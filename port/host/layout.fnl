@@ -15,12 +15,12 @@
  : memory-size
  :low-size 0x110000            ; the first megabyte: BIOS data, DOS memory, the video window
  :gdt 0x800                    ; the selectors the program runs with
+ :helper 0x600                 ; machine code of the host's own
  :returned 0x500               ; a called routine returns here
  :mouse-returned 0x510         ; the program's mouse handler returns here
  :psp 0x1000
  :environment 0x1200
  :dos-memory 0x20000           ; handed out by DPMI 0100h
- :call-stack 0x100000          ; the stack of a routine called from outside, growing down
  :window 0xA0000               ; one 64 KB bank of the picture
  :bank-size 0x10000
  :ticks 0x46C                  ; the BIOS clock

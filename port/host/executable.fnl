@@ -92,7 +92,7 @@
     (let [code (. objects (field 0x18))
           stack (. objects (field 0x20))
           top (accumulate [top 0 _ {: base : size} (ipairs objects)] (math.max top (+ base size)))]
-      {:base (. objects 1 :base) : top
+      {:base (. objects 1 :base) : top :code-end (+ code.base code.size)
        :entry (+ code.base (field 0x1C)) :stack (+ stack.base (field 0x24))})))
 
 {: load}

@@ -63,10 +63,18 @@
           file (when path (io.open path (case mode :read :rb :change :r+b :create :w+b)))]
       (when file
         (file:setvbuf :no)
-        {: file : path : mode}))))
+        {: file :name dos-path : mode}))))
 
 (fn delete-file [disk dos-path]
   "Delete the program's own version of a file; true if there was one."
   (not= nil (os.remove (get-written-path disk dos-path))))
 
-{: make-disk : list-names : read-file : write-file : get-name : find-path : open-file : delete-file}
+{: make-disk
+ : exists?
+ : list-names
+ : read-file
+ : write-file
+ : get-name
+ : find-path
+ : open-file
+ : delete-file}

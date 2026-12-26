@@ -10,6 +10,7 @@
 (local extender (require :host.extender))
 (local video (require :host.video))
 (local input (require :host.input))
+(local shortcuts (require :host.shortcuts))
 
 (local page 0x1000)
 (local program-name "cm2e16.exe")
@@ -88,15 +89,16 @@
     (each [_ [start size] (ipairs [[0 layout.low-size]
                                    [program.base (- end program.base)]
                                    [layout.heap (- layout.memory-size layout.heap)]])]
-      (unicorn.map cpu start size (+ guest.bytes start)))))
+      (unicorn.map cpu start size (+ guest.bytes start))))
+  (unicorn.expect-code cpu [[0 page] [program.base program.code-end]]))
 
 (fn serve-interrupt [machine number]
   "Answer one of the program's interrupts."
   (let [?serve (. interrupts number)]
     (if ?serve (?serve machine) (fail machine (string.format "interrupt %02x" number)))))
 
-(fn add-hooks [machine]
-  "Connect the processor to the services."
+(fn add-hooks [machine shortcuts?]
+  "Connect the processor to the services, and to the shortcuts if wanted."
   (let [add (fn [name action ?begin ?end]
               (unicorn.add-hook machine.cpu name (guard machine action) ?begin ?end))]
     (add :interrupt (fn [number] (serve-interrupt machine number)))
@@ -105,13 +107,17 @@
     (add :bad-access (fn [_ address]
                        (fail machine (string.format "no memory at %x" (tonumber address)))
                        false))
-    (add :code (fn [] (input.poll machine) (input.deliver-mouse machine))
-         (+ button-wait layout.slide) (+ button-wait layout.slide))))
+    (fn add-at [listing action]
+      "Call `action` each time the program gets to a listing address."
+      (add :code action (+ listing layout.slide) (+ listing layout.slide)))
+    (add-at button-wait (fn [] (input.poll machine) (input.deliver-mouse machine)))
+    (when shortcuts? (shortcuts.install machine add-at))))
 
 (fn make-machine [options]
   "The original, ready to boot. `options`: `library`, the path of the Unicorn library; `game-folder`
 and `written-folder`; and if wanted `block`, memory to run in; `start` and `get-seconds`, the clock;
-`arguments`, the command line; `log`, called with each notable event."
+`arguments`, the command line; `log`, called with each notable event; `slow?`, to run every loop of
+the original itself."
   (let [guest (memory.make-memory options.block)
         game-disk (disk.make-disk options.game-folder options.written-folder)
         path (assert (disk.find-path game-disk program-name)
@@ -132,7 +138,7 @@ and `written-folder`; and if wanted `block`, memory to run in; `start` and `get-
     (map-memory machine)
     (prepare-segments machine)
     (prepare-program machine (or options.arguments ""))
-    (add-hooks machine)
+    (add-hooks machine (not options.slow?))
     machine))
 
 (fn run-from [machine address]
@@ -155,8 +161,8 @@ and `written-folder`; and if wanted `block`, memory to run in; `start` and `get-
   "Call one of the original's routines, by listing address, with `registers` and stack arguments;
 returns its `eax` as a signed number."
   (let [{: cpu :memory guest} machine
-        stack (- layout.call-stack (* 4 (+ 1 (select "#" ...))))
-        saved (unicorn.get cpu :esp)]
+        saved (unicorn.get cpu :esp)            ; the original checks that it stays on its own stack
+        stack (- saved (* 4 (+ 1 (select "#" ...))))]
     (memory.write-u32 guest stack layout.returned)
     (each [i value (ipairs [...])] (memory.write-u32 guest (+ stack (* 4 i)) value))
     (unicorn.put cpu :esp stack)

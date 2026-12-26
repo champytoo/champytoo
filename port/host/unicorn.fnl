@@ -6,6 +6,7 @@
 typedef struct uc_struct uc_engine;
 typedef size_t uc_hook;
 typedef struct { uint16_t selector; uint64_t base; uint32_t limit; uint32_t flags; } uc_x86_mmr;
+typedef struct { uint64_t address; int rights; } page_entry;
 int uc_open(int arch, int mode, uc_engine **engine);
 int uc_close(uc_engine *engine);
 const char *uc_strerror(int code);
@@ -14,6 +15,7 @@ int uc_reg_read(uc_engine *engine, int number, void *value);
 int uc_reg_write(uc_engine *engine, int number, const void *value);
 int uc_emu_start(uc_engine *engine, uint64_t begin, uint64_t end, uint64_t timeout, size_t count);
 int uc_emu_stop(uc_engine *engine);
+int uc_ctl(uc_engine *engine, uint32_t control, ...);
 int uc_hook_add(uc_engine *engine, uc_hook *hook, int kind, void *callback, void *data,
                 uint64_t begin, uint64_t end, ...);
 int uc_hook_del(uc_engine *engine, uc_hook hook);
@@ -22,17 +24,20 @@ int uc_hook_del(uc_engine *engine, uc_hook hook);
 (local x86 4)
 (local protected-mode 4)
 (local all-rights 7)
+(local data-rights 3)               ; read and write, but not run
+(local use-own-pages 0x4400000C)    ; the control that lets the `page` hook decide what a page is
 (local numbers {:eax 19 :ebx 21 :ecx 22 :edx 24 :esi 29 :edi 23 :ebp 20 :esp 30 :eip 26 :eflags 25
-                :cs 11 :ds 17 :es 28 :fs 32 :gs 33 :ss 49 :fpcw 246})
+                :cs 11 :ds 17 :es 28 :fs 32 :gs 33 :ss 49 :fpcw 246 :fpsw 31 :fptag 247})
 (local gdtr 243)
 (local general [:eax :ebx :ecx :edx :esi :edi :ebp :esp :eip :eflags])
-(local segments [:ds :es :fs :gs])
 
 ;; What each kind of hook watches, and the C function it calls.
 (local hooks {:interrupt {:kind 1 :type "void(*)(uc_engine*, uint32_t, void*)"}
               :code {:kind 4 :type "void(*)(uc_engine*, uint64_t, uint32_t, void*)"}
               :bad-access {:kind 0x3F0
                            :type "bool(*)(uc_engine*, int, uint64_t, int, int64_t, void*)"}
+              :page {:kind 0x20000
+                     :type "bool(*)(uc_engine*, uint64_t, int, page_entry*, void*)"}
               :port-in {:kind 2 :type "uint32_t(*)(uc_engine*, uint32_t, int, void*)"
                         :instruction 218}
               :port-out {:kind 2 :type "void(*)(uc_engine*, uint32_t, int, uint32_t, void*)"
@@ -92,6 +97,19 @@ int uc_hook_del(uc_engine *engine, uc_hook hook);
                                         (ffi.cast :int (or instruction 0))))
     (table.insert cpu.callbacks callback)))      ; or it would be collected as garbage
 
+(fn expect-code [cpu ranges]
+  "Say where the program's code is, as `[start end]` ranges; everything else is data. Unicorn looks
+for changed code after every write to a page that may hold some: such writes are six times slower."
+  (check cpu (cpu.library.uc_ctl cpu.engine use-own-pages (ffi.cast :int 1)))
+  (add-hook cpu :page
+            (fn [_ address _ entry]
+              (let [page (tonumber address)
+                    code? (accumulate [found? false _ [start end] (ipairs ranges)]
+                            (or found? (and (<= start page) (< page end))))]
+                (set entry.address address)
+                (set entry.rights (if code? all-rights data-rights))
+                true))))
+
 (fn run [cpu address until-address]
   "Run from `address` until `until-address` or `stop`; the library's message if the program broke."
   (let [code (cpu.library.uc_emu_start cpu.engine address until-address 0 0)]
@@ -112,7 +130,7 @@ int uc_hook_del(uc_engine *engine, uc_hook hook);
  : put-flag
  : put-descriptors
  : add-hook
+ : expect-code
  : run
  : stop
- : general
- : segments}
+ : general}

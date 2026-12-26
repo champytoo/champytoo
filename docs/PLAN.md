@@ -10,7 +10,7 @@ quality-of-life features. Status and next step are at the end; keep this file sh
   every absolute address in the image.
 - Ghidra decompiles 1,195 of 1,206 functions in about a minute. 858 are the game's own
   (700 KB, median 318 bytes); the rest is the C runtime.
-- The original boots headlessly in Unicorn in 0.25 s with a DOS shim in Python (`tools/oracle`).
+- The original boots without a window in Unicorn in 0.25 s, with DOS answered in Fennel (`port/host`).
   It is deterministic, can be snapshotted, and is driven by script. No DOSBox.
 - Unicorn also runs through LuaJIT's FFI inside LÖVE 11.5 and 12 (400M simple guest instructions in
   0.4 s), with guest memory visible to Lua as one shared buffer.
@@ -25,8 +25,8 @@ quality-of-life features. Status and next step are at the end; keep this file sh
 | There | Here |
 |---|---|
 | The port became playable only after the 27 Oct reorientation, 1,870 commits in. In the next week port code went from 14k to 31k lines. | Playable first: the app hosts the original from the first milestone. |
-| 93k lines of tools and 9 MB of docs for 40k lines of port. Its own note of 26 Dec: "the new tools outgrew the port code". | One oracle, one plan, facts next to the code. No ledgers, gates or per-screen witness tools. |
-| Emulator work (DOSBox-X forks, Spice86) went on for weeks. | Solved by `tools/oracle`. |
+| 93k lines of tools and 9 MB of docs for 40k lines of port. Its own note of 26 Dec: "the new tools outgrew the port code". | One host, one plan, facts next to the code. No ledgers, gates or per-screen witness tools. |
+| Emulator work (DOSBox-X forks, Spice86) went on for weeks. | Solved by `port/host`. |
 | Roughly 150 commit titles correct or retract earlier readings, many from 16-bit segments and misprinted far calls. | Flat addresses and full relocations remove that class. |
 | Offline calls of original routines were the correctness anchor. | Keep this: it is the main test method. |
 | Green-field modules, domain names, bytes only in `io/`, bug switches in one list. | Keep these. |
@@ -74,20 +74,23 @@ and the screens show it, so a match gives the same result watched or skipped.
 
 ## Status (2026-12-26)
 
-Done: loader, decompilation, oracle, and the host in Fennel: `love port` shows the original's front
-menu with a working mouse, on its own thread, and draws the same pictures as the Python oracle up to
-the save slots of a new game. In the oracle, the original has been driven from boot through a new English
-game, taking over Arsenal, season setup and the first day's news. Not yet seen running: the main
-menu, a match, a save and restore, and typing or
+Done: loader, decompilation, and the host in Fennel, with snapshots. `love port` shows the original's
+front menu with a working mouse. Without a window, a new English game has been created, Arsenal taken
+over, and the first day's news read up to the main menu. Not yet seen running: a match, a save and restore, and typing or
 a new game in the window.
 
-Real code is much slower under emulation than the simple loop above. Creating the game took 5 min
-23 s, season setup under a minute, and the first day 25 s. So the name lookup and sorting of
-milestone 2 come right after the host works, before comfort features.
+Part of milestone 2 came early, because everything after it needs a game to start from. Creating one
+took 5 min 23 s of emulation and now takes 70 s of processor time; season setup takes 9 s. What helped:
+telling Unicorn which pages hold no code (six times faster writes), and shortcuts through the table of
+names, the two sorts of all players, and the search for players of past seasons
+(`port/host/*-shortcuts.fnl`). Of the rest, 30 s are 273 clubs choosing whom to shortlist (48504).
 
-**Next: milestone 1, continued.** Snapshots for the Fennel host, so that it replaces the Python oracle
-(`tools/oracle` goes away then). With it: start a game, play a match, save, quit and restore. Then the
-recorded season.
+LÖVE 11.5 turns LuaJIT's compiler off on Apple chips, and turning it on made the app slower. Without
+the compiler, creating the game takes more than twice as long. The `luajit` tests do have it.
+
+**Next: milestone 1, continued.** Find what makes game creation slow without the compiler (`luajit
+-joff`), and fix it. Then play a match, save, quit and restore, also in the window. Then the recorded
+season.
 
 ## Open questions
 

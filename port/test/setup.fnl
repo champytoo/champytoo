@@ -17,10 +17,11 @@
   (while (< 0 (length folders))
     (os.execute (.. "rm -r " (table.remove folders)))))
 
-(fn make-game []
-  "The original, ready to boot, always with the same clock."
+(fn make-game [?options]
+  "The original, ready to boot, always with the same clock. `?options` may have `:slow?`."
   (machine.make-machine {:library (or (os.getenv "UNICORN_LIBRARY") "work/lib/libunicorn.2.dylib")
                          :game-folder (or (os.getenv "CM9798") "cm9798")
-                         :written-folder (make-folder)}))
+                         :written-folder (make-folder)
+                         :slow? (?. ?options :slow?)}))
 
 {: make-game : make-folder : clean-up}

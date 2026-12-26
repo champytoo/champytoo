@@ -9,6 +9,7 @@
 (local driver (require :test.driver))
 (local setup (require :test.setup))
 (local video (require :host.video))
+(local snapshot (require :host.snapshot))
 
 (local prime 65599)
 (local steps [{:name :front :controls "0 4 5 6 7 99" :checksum 711094185}
@@ -29,12 +30,24 @@
   (when (not= found expected)
     (error (string.format "%s: %s is %s, not %s" step.name what found expected) 0)))
 
+(fn check-snapshot [game]
+  "A new machine that goes on from a snapshot has to do what this one does."
+  (let [path (.. (setup.make-folder) "/slots")
+        other (driver.attach (setup.make-game))]
+    (snapshot.save game path)
+    (snapshot.restore other path)
+    (each [_ each-game (ipairs [game other])] (driver.press each-game 99))
+    (expect {:name :snapshot} :picture (sum-picture other.memory) (sum-picture game.memory))
+    (expect {:name :snapshot} :controls (table.concat (driver.list-numbers other) " ")
+            (table.concat (driver.list-numbers game) " "))))
+
 (fn run []
   "Go through the steps."
   (let [game (driver.attach (setup.make-game))]
     (each [_ step (ipairs steps)]
       (if step.press (driver.press game step.press) (driver.start game))
       (expect step :controls (table.concat (driver.list-numbers game) " ") step.controls)
-      (expect step :picture (sum-picture game.memory) step.checksum))))
+      (expect step :picture (sum-picture game.memory) step.checksum))
+    (check-snapshot game)))
 
 {: run}
