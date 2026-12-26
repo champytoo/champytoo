@@ -73,33 +73,60 @@ key `i` is node `size` + `i`."
         (set key higher)
         (set ?next (find-higher maxima ?next key))))))
 
-(fn make-shortcut [read-key loop-end]
-  "A shortcut for one of the two sorts: `read-key` gives a record's key, the highest to go first."
-  (var state {})
-  (fn [{: cpu :memory guest}]
-    (let [first (unicorn.get cpu :esi)
-          address (unicorn.get cpu :ebp)
-          count (memory.read-i16 guest (+ (unicorn.get cpu :esp) count-at))
-          records (+ guest.bytes address)]
-      ;; Passes come in order; anything else is a new sort, or one that a snapshot was in.
-      (when (not (and (= state.guest guest) (= state.next first)
-                      (= state.address address) (= state.count count)))
-        (set state {: guest : address : count
-                    :maxima (make-maxima count (fn [i]
-                                                 (read-key guest (+ address (* i record-size)))))}))
-      (do-pass state.maxima records first)
-      (set state.next (+ first 1))
-      (unicorn.put cpu :ecx count)
-      (unicorn.put cpu :edx count)
-      (unicorn.put cpu :edi (- count 1))
-      (unicorn.put cpu :eip (+ loop-end layout.slide)))))
+(fn end-pass [cpu count loop-end]
+  "Go on after the original's loop, with what it leaves in the processor."
+  (unicorn.put cpu :ecx count)
+  (unicorn.put cpu :edx count)
+  (unicorn.put cpu :edi (- count 1))
+  (unicorn.put cpu :eip (+ loop-end layout.slide)))
 
-(local by-ability (make-shortcut (fn [guest record] (. guest.bytes (+ record ability-at)))
-                                 0x39EE3))
-(local by-file-order (make-shortcut (fn [guest record]
-                                      (- (memory.read-i16 guest (+ record file-order-at))))
-                                    0x3A364))
+(fn read-pass [{: cpu :memory guest}]
+  "What the pass that starts now works on."
+  {: guest
+   :first (unicorn.get cpu :esi)
+   :address (unicorn.get cpu :ebp)
+   :count (memory.read-i16 guest (+ (unicorn.get cpu :esp) count-at))})
 
-(local shortcuts {0x39EAA by-ability 0x3A329 by-file-order})
+(fn follows? [pass ?last]
+  "Is this the pass after `?last`? If not, it is a new sort, or one that a snapshot was in."
+  (and ?last (= pass.guest ?last.guest) (= pass.address ?last.address) (= pass.count ?last.count)
+       (= pass.first (+ ?last.first 1))))
+
+(var ?last-by-ability nil)
+
+(fn sort-by-ability [machine]
+  "Do one pass of the first sort."
+  (let [pass (read-pass machine)
+        {: guest : first : address : count} pass]
+    (set pass.maxima
+         (if (follows? pass ?last-by-ability) ?last-by-ability.maxima
+             (make-maxima count (fn [i]
+                                  (. guest.bytes (+ address (* i record-size) ability-at))))))
+    (do-pass pass.maxima (+ guest.bytes address) first)
+    (set ?last-by-ability pass)
+    (end-pass machine.cpu count 0x39EE3)))
+
+(fn put-in-file-order [{: guest : address : count}]
+  "Sort all records at once: no two have the same place in the file, so there is only one order."
+  (let [records (+ guest.bytes address)
+        old (ffi.new "uint8_t[?]" (* count record-size))
+        places (fcollect [i 0 (- count 1)] i)
+        key (fn [i] (memory.read-i16 guest (+ address (* i record-size) file-order-at)))
+        keys (collect [_ i (ipairs places)] (values i (key i)))]
+    (ffi.copy old records (* count record-size))
+    (table.sort places (fn [one other] (< (. keys one) (. keys other))))
+    (each [i place (ipairs places)]
+      (ffi.copy (+ records (* (- i 1) record-size)) (+ old (* place record-size)) record-size))))
+
+(var ?last-by-file-order nil)
+
+(fn sort-by-file-order [machine]
+  "Do the whole second sort in its first pass, and nothing in the others."
+  (let [pass (read-pass machine)]
+    (when (not (follows? pass ?last-by-file-order)) (put-in-file-order pass))
+    (set ?last-by-file-order pass)
+    (end-pass machine.cpu pass.count 0x3A364)))
+
+(local shortcuts {0x39EAA sort-by-ability 0x3A329 sort-by-file-order})
 
 {: shortcuts}

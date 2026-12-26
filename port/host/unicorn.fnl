@@ -31,11 +31,10 @@ int uc_hook_del(uc_engine *engine, uc_hook hook);
 (local gdtr 243)
 (local general [:eax :ebx :ecx :edx :esi :edi :ebp :esp :eip :eflags])
 
-;; What each kind of hook watches, and the C function it calls.
+;; What each kind of hook watches, and the C function it calls. A hook for access to missing memory
+;; would make every write six times slower; `run` reports such access anyway.
 (local hooks {:interrupt {:kind 1 :type "void(*)(uc_engine*, uint32_t, void*)"}
               :code {:kind 4 :type "void(*)(uc_engine*, uint64_t, uint32_t, void*)"}
-              :bad-access {:kind 0x3F0
-                           :type "bool(*)(uc_engine*, int, uint64_t, int, int64_t, void*)"}
               :page {:kind 0x20000
                      :type "bool(*)(uc_engine*, uint64_t, int, page_entry*, void*)"}
               :port-in {:kind 2 :type "uint32_t(*)(uc_engine*, uint32_t, int, void*)"

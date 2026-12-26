@@ -76,21 +76,23 @@ and the screens show it, so a match gives the same result watched or skipped.
 
 Done: loader, decompilation, and the host in Fennel, with snapshots. `love port` shows the original's
 front menu with a working mouse. Without a window, a new English game has been created, Arsenal taken
-over, and the first day's news read up to the main menu. Not yet seen running: a match, a save and restore, and typing or
-a new game in the window.
+over, the first day's news read up to the main menu, and the game saved, quit and restored. Not yet
+seen running: a match, and typing, a new game or a restore in the window.
 
 Part of milestone 2 came early, because everything after it needs a game to start from. Creating one
-took 5 min 23 s of emulation and now takes 70 s of processor time; season setup takes 9 s. What helped:
-telling Unicorn which pages hold no code (six times faster writes), and shortcuts through the table of
-names, the two sorts of all players, and the search for players of past seasons
-(`port/host/*-shortcuts.fnl`). Of the rest, 30 s are 273 clubs choosing whom to shortlist (48504).
+took 5 min 23 s of emulation and now takes about 46 s of processor time; season setup takes 9 s. What
+helped: telling Unicorn which pages hold no code, having no hook for bad memory access (each makes
+writes six times faster), and shortcuts through the table of names, the two sorts of all players, and
+the search for players of past seasons (`port/host/*-shortcuts.fnl`). Of the rest, 30 s are 273 clubs
+choosing whom to shortlist (48504).
 
-LÖVE 11.5 turns LuaJIT's compiler off on Apple chips, and turning it on made the app slower. Without
-the compiler, creating the game takes more than twice as long. The `luajit` tests do have it.
+LÖVE 11.5 turns LuaJIT's compiler off on Apple chips, and turning it on made the app slower. So time
+the port with `luajit -joff`; the `luajit` tests do have the compiler.
 
-**Next: milestone 1, continued.** Find what makes game creation slow without the compiler (`luajit
--joff`), and fix it. Then play a match, save, quit and restore, also in the window. Then the recorded
-season.
+Bugs of the original that are fixed while it still runs are in `port/host/fixes.fnl`.
+
+**Next: milestone 1, continued.** Play a match. Then a new game, a match, a save and a restore in the
+window. Then the recorded season.
 
 ## Open questions
 

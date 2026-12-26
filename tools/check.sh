@@ -12,10 +12,12 @@ run keywords fennel --add-fennel-path 'port/?.fnl' tools/keywords.fnl port/app/*
 run host luajit port/test/run.lua host &
 run names luajit port/test/run.lua names &
 run sorting luajit port/test/run.lua sorting &
+run files luajit port/test/run.lua files &
+run saving luajit port/test/run.lua saving &
 run history luajit port/test/run.lua history &
 run app love port --check &
 wait
-for name in style keywords host names sorting history app; do
+for name in style keywords host files names sorting saving history app; do
   [ -e "$results/$name.failed" ] && echo "FAILED: $name" && cat "$results/$name.txt"
 done
-[ -z "$(ls "$results" | grep failed)" ] && echo "ok: style, keywords, host, names, sorting, history, app"
+[ -z "$(ls "$results" | grep failed)" ] && echo "ok: style, keywords, host, files, names, sorting, saving, history, app"

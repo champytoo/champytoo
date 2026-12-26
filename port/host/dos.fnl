@@ -20,7 +20,14 @@
 
 (fn make-files []
   "No open files yet."
-  {:open {} :next-handle first-handle})
+  {:open {}})
+
+(fn find-free-handle [files]
+  "The lowest handle that no open file has. The program's C library only knows small ones, and loses
+long writes to any other without a word."
+  (var handle first-handle)
+  (while (. files.open handle) (set handle (+ handle 1)))
+  handle)
 
 (fn fail [machine code]
   "Tell the program that its request failed, and why."
@@ -41,11 +48,10 @@
   "Open the file named at `edx` and answer with its handle."
   (let [name (memory.read-text machine.memory edx)
         ?entry (disk.open-file machine.disk name mode)
-        handle machine.files.next-handle]
+        handle (find-free-handle machine.files)]
     (machine:log mode name (if ?entry "" :missing))
     (if ?entry
         (do (set (. machine.files.open handle) ?entry)
-            (set machine.files.next-handle (+ handle 1))
             (unicorn.put machine.cpu :eax handle))
         (fail machine not-found))))
 
@@ -73,12 +79,13 @@
       (unicorn.put machine.cpu :eax (length data)))))
 
 (fn write-file [machine eax ebx ecx edx]
-  "40h: write `ecx` bytes from `edx`. What goes to the console goes to the log."
+  "40h: write `ecx` bytes from `edx`; none at all means that the file ends here. What goes to the
+console goes to the log."
   (let [?entry (get-file machine ebx)
         data (memory.read-string machine.memory edx ecx)]
-    (if ?entry
-        (do (turn-to ?entry :writing)
-            (?entry.file:write data))
+    (if (and ?entry (= ecx 0)) (disk.cut-file ?entry)
+        ?entry (do (turn-to ?entry :writing)
+                   (?entry.file:write data))
         (machine:log :console data))
     (unicorn.put machine.cpu :eax ecx)))
 

@@ -14,6 +14,11 @@ why it changed, and the setting that restores it if there is one.
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the
   app's save folder (`original/` inside it). The original wrote next to its own files.
 
+- **Restoring a save keeps everyone's name.** The original loses names that were added late: a new
+  game has over 37,000, and a manager or player whose first or last name is past number 32767 comes
+  back without it. That always hits a first name the player makes up. `--keep-bug=lost-names`
+  restores it.
+
 ## Window
 
 - **The picture is scaled to the window, always 4:3.** F11 or Alt+Enter fills the screen, and F12

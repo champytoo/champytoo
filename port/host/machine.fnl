@@ -11,6 +11,7 @@
 (local video (require :host.video))
 (local input (require :host.input))
 (local shortcuts (require :host.shortcuts))
+(local fixes (require :host.fixes))
 
 (local page 0x1000)
 (local program-name "cm2e16.exe")
@@ -97,27 +98,26 @@
   (let [?serve (. interrupts number)]
     (if ?serve (?serve machine) (fail machine (string.format "interrupt %02x" number)))))
 
-(fn add-hooks [machine shortcuts?]
-  "Connect the processor to the services, and to the shortcuts if wanted."
+(fn add-hooks [machine shortcuts? bugs]
+  "Connect the processor to the services, to the fixes for all but `bugs`, and to the shortcuts if
+wanted."
   (let [add (fn [name action ?begin ?end]
               (unicorn.add-hook machine.cpu name (guard machine action) ?begin ?end))]
     (add :interrupt (fn [number] (serve-interrupt machine number)))
     (add :port-out (fn [port size value] (video.write-port machine port size value)))
     (add :port-in (fn [port] (video.read-port machine port)))
-    (add :bad-access (fn [_ address]
-                       (fail machine (string.format "no memory at %x" (tonumber address)))
-                       false))
     (fn add-at [listing action]
       "Call `action` each time the program gets to a listing address."
       (add :code action (+ listing layout.slide) (+ listing layout.slide)))
     (add-at button-wait (fn [] (input.poll machine) (input.deliver-mouse machine)))
+    (fixes.install machine bugs add-at)
     (when shortcuts? (shortcuts.install machine add-at))))
 
 (fn make-machine [options]
   "The original, ready to boot. `options`: `library`, the path of the Unicorn library; `game-folder`
 and `written-folder`; and if wanted `block`, memory to run in; `start` and `get-seconds`, the clock;
 `arguments`, the command line; `log`, called with each notable event; `slow?`, to run every loop of
-the original itself."
+the original itself; `bugs`, names from `fixes.fnl` to leave unfixed."
   (let [guest (memory.make-memory options.block)
         game-disk (disk.make-disk options.game-folder options.written-folder)
         path (assert (disk.find-path game-disk program-name)
@@ -138,7 +138,7 @@ the original itself."
     (map-memory machine)
     (prepare-segments machine)
     (prepare-program machine (or options.arguments ""))
-    (add-hooks machine (not options.slow?))
+    (add-hooks machine (not options.slow?) (or options.bugs {}))
     machine))
 
 (fn run-from [machine address]

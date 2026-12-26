@@ -3,6 +3,8 @@
 ;; The game's folder is only ever read. A file opened for writing is copied to the other folder
 ;; first, and from then on that copy is the file.
 
+(local null-name "nul")          ; DOS keeps this name for its null device
+
 (fn quote-for-shell [text]
   "`text` as one word of a shell command."
   (.. "'" (text:gsub "'" "'\\''") "'"))
@@ -53,7 +55,11 @@
     (if (exists? written) written
         ?name (.. disk.game-folder "/" ?name))))
 
-(fn open-file [disk dos-path mode]
+(fn open-null [name mode]
+  "The device that takes everything and gives nothing."
+  {:file (assert (io.open "/dev/null" :r+b)) : name : mode :path "/dev/null"})
+
+(fn open-written [disk dos-path mode]
   "Open a file to `:read`, `:change` or `:create` it; nil if it is not there."
   (let [written (get-written-path disk dos-path)
         ?path (find-path disk dos-path)]
@@ -63,7 +69,23 @@
           file (when path (io.open path (case mode :read :rb :change :r+b :create :w+b)))]
       (when file
         (file:setvbuf :no)
-        {: file :name dos-path : mode}))))
+        {: file :name dos-path : mode : path}))))
+
+(fn open-file [disk dos-path mode]
+  "Open a file or the null device, as `open-written` does."
+  (if (= (get-name dos-path) null-name) (open-null dos-path mode)
+      (open-written disk dos-path mode)))
+
+(fn cut-file [entry]
+  "End an open file at the place it is at."
+  (let [size (entry.file:seek)]
+    (entry.file:seek :set 0)
+    (let [kept (if (= size 0) "" (entry.file:read size))]
+      (entry.file:close)
+      (write-file entry.path kept)
+      (set entry.file (assert (io.open entry.path :r+b)))
+      (entry.file:setvbuf :no)
+      (entry.file:seek :end))))
 
 (fn delete-file [disk dos-path]
   "Delete the program's own version of a file; true if there was one."
@@ -77,4 +99,5 @@
  : get-name
  : find-path
  : open-file
+ : cut-file
  : delete-file}

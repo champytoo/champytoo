@@ -17,6 +17,8 @@
 (local records 0x30000)
 (local player-count 700)
 (local record-size 10)
+(local file-order-at 6)
+(local file-order-step 37)          ; shares no factor with the number of players
 
 (fn sort-players [game]
   "Sort players with random abilities by ability, then back, with a snapshot of both orders."
@@ -24,6 +26,9 @@
     (math.randomseed 2)
     (for [address records (+ records (* record-size player-count) -1)]
       (set (. game.memory.bytes address) (math.random 0 255)))
+    (for [i 0 (- player-count 1)]         ; each player has a place of their own in the file
+      (memory.write-u16 game.memory (+ records (* i record-size) file-order-at)
+                        (% (* i file-order-step) player-count)))
     (memory.write-u16 game.memory (+ stack count-at) player-count)
     (unicorn.put game.cpu :esp stack)
     (unicorn.put game.cpu :ebp records)

@@ -9,6 +9,12 @@
   "Was the app started with this word?"
   (accumulate [found? false _ value (ipairs (or _G.arg []))] (or found? (= value name))))
 
+(fn list-kept-bugs []
+  "The bugs of the original that `--keep-bug=NAME` asks for; the names are in `host/fixes.fnl`."
+  (collect [_ value (ipairs (or _G.arg []))]
+    (case (value:match "^%-%-keep%-bug=(.+)$")
+      name (values name true))))
+
 (fn configure []
   "Tell LÖVE about the window. `--check` runs without one."
   (fn love.conf [config]
@@ -79,6 +85,7 @@
      :written-folder (.. (love.filesystem.getSaveDirectory) "/" written-folder)
      :start (get-local-time)
      :verbose (has-argument? "--verbose")
+     :bugs (list-kept-bugs)
      :problem (find-problem game-folder library)}))
 
 {: configure : has-argument? : get-options}

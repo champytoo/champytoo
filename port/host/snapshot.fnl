@@ -26,9 +26,10 @@
     (values handle {: name :mode (if (= mode :read) :read :change) :position (file:seek)})))
 
 (fn read-written [folder]
-  "What the original has written so far: `[name contents]` for each file."
-  (icollect [_ name (pairs (disk.list-names folder))]
-    [name (disk.read-file (.. folder "/" name))]))
+  "What the original has written so far: `[name contents]` for each file, by name."
+  (let [names (icollect [_ name (pairs (disk.list-names folder))] name)]
+    (table.sort names)
+    (icollect [_ name (ipairs names)] [name (disk.read-file (.. folder "/" name))])))
 
 (fn save [machine path]
   "Save `machine`, stopped where it asks for input, to the file at `path`."
@@ -40,7 +41,6 @@
                 : parts
                 :written (icollect [_ [name data] (ipairs written)] [name (length data)])
                 :open-files (describe-files machine.files)
-                :next-handle machine.files.next-handle
                 :search-result machine.files.search-result
                 :input {: keys : mouse : events : polls : handler : interrupted}
                 :video machine.video
@@ -76,7 +76,6 @@
     (each [name value (pairs header.input)] (set (. machine.input name) value))
     (set machine.video header.video)
     (set machine.files.open (open-files machine header.open-files))
-    (set machine.files.next-handle header.next-handle)
     (set machine.files.search-result header.search-result)
     (set machine.clock.start header.start)
     (clock.resume-at machine.clock header.milliseconds)
