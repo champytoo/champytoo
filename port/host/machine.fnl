@@ -15,6 +15,7 @@
 (local stack-checks (require :host.stack-checks))
 (local text-field (require :host.text-field))
 (local current-game (require :host.current-game))
+(local drawing (require :host.drawing))
 (local fixes (require :host.fixes))
 
 (local page 0x1000)
@@ -103,9 +104,9 @@
   (let [?serve (. interrupts number)]
     (if ?serve (?serve machine) (fail machine (string.format "interrupt %02x" number)))))
 
-(fn add-hooks [machine shortcuts? bugs]
-  "Connect the processor to the services, to the fixes for all but `bugs`, and to the shortcuts if
-wanted."
+(fn add-hooks [machine shortcuts? bugs ?draw]
+  "Connect the processor to the services, to the fixes for all but `bugs`, and if wanted to the
+shortcuts and to `?draw`."
   (let [add (fn [name action ?begin ?end]
               (unicorn.add-hook machine.cpu name (guard machine action) ?begin ?end))]
     (add :interrupt (fn [number] (serve-interrupt machine number)))
@@ -119,6 +120,7 @@ wanted."
     (add-at current-game.saving-done (fn [] (set machine.saved? true)))
     (add-at text-field.asks-at (fn [] (text-field.note-asking machine)))
     (fixes.install machine bugs add-at)
+    (when ?draw (drawing.install machine ?draw add-at))
     (when shortcuts? (shortcuts.install machine add-at))))
 
 (fn make-machine [options]
@@ -126,7 +128,8 @@ wanted."
 and `written-folder`; and if wanted `block`, memory to run in; `start` and `get-seconds`, the clock;
 `arguments`, the command line; `log`, called with each notable event; `slow?`, to run every loop of
 the original itself; `bugs`, names from `fixes.fnl` to leave unfixed; `while-alone`, which calls a
-function while no other thread looks at the picture."
+function while no other thread looks at the picture; `draw`, called with each command of
+`drawing.fnl`."
   (let [guest (memory.make-memory options.block)
         game-disk (disk.make-disk options.game-folder options.written-folder)
         path (assert (disk.find-path game-disk program-name)
@@ -149,7 +152,7 @@ function while no other thread looks at the picture."
     (map-memory machine)
     (prepare-segments machine)
     (prepare-program machine (or options.arguments ""))
-    (add-hooks machine (not options.slow?) (or options.bugs {}))
+    (add-hooks machine (not options.slow?) (or options.bugs {}) options.draw)
     machine))
 
 (fn run-from [machine address]

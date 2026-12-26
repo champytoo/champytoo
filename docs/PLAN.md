@@ -109,7 +109,7 @@ The record is complete: 381 days from 16 July 1997 to 31 July 1998, with 147 mil
 was played again with today's shortcuts and came out the same.
 
 A controller works every screen, by the table of controls (A0606C) and the one routine that takes text
-(1482C). It has been tested through LÖVE's callbacks, not yet with a real controller.
+(1482C). The user has played with a real one (2026-12-26) and it works well.
 
 The autosave (`port/app/autosave.fnl`) is a snapshot of the host with the current slot's files. It needs
 another form when the host goes; raise the version in `port/host/snapshot.fnl` if older ones stop working.
@@ -120,8 +120,20 @@ Milestone 2 is done. If more speed is wanted: on ordinary days a quarter of the 
 well a player suits a position. Its calls are too short for a shortcut each, so look at the team selection
 around it (704A0 and what it calls).
 
-**Next: milestone 3, drawing and text.** Find the routines that draw text, boxes and pictures, and record
-what one screen asks of them.
+Milestone 3 has begun. The original draws everything with six routines on a hidden page of 640x480 and
+copies parts of it to the screen. `port/host/drawing.fnl` reports them as commands: fill, shade, line, text,
+keep a part, put it back. The test `drawing` carries the commands out in plain memory and gets the
+original's pixels, so nothing is drawn in any other way. All text goes through one of them (1A68C), in seven
+fonts; the pointer and the frame around something dragged are drawn on the screen itself.
+
+The window paints the commands itself (`port/app/painter.fnl`): boxes and lines at its own resolution,
+pictures smoothed, texts in the game's own pixel fonts (user decision, 2026-12-26: outline fonts looked too
+different; commit 069fc13 has them if they are wanted one day). Colors are those of the page being drawn; the original's fades between pages are left out. After an
+autosave the first page is made of the original's pixels until another one opens.
+
+**Next: the database and the save files as named records,** in `port/io`. Start with the save code, for it lists
+what the game remembers: 45B48 calls a routine for each file (36958 to 3BB34). `tools/db1.py` reads the
+`.DB1` files, which name their own fields.
 
 ## Open questions
 

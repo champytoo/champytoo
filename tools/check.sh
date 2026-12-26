@@ -6,9 +6,9 @@ results=$(mktemp -d)
 trap 'rm -rf "$results"' EXIT
 run() { name=$1; shift; "$@" > "$results/$name.txt" 2>&1 || touch "$results/$name.failed"; }
 run style fennel --add-fennel-path 'port/?.fnl' tools/style.fnl port/app/*.fnl port/host/*.fnl \
-    port/test/*.fnl tools/style.fnl &
+    port/io/*.fnl port/test/*.fnl tools/style.fnl &
 run keywords fennel --add-fennel-path 'port/?.fnl' tools/keywords.fnl port/app/*.fnl \
-    port/host/*.fnl -- port/test/*.fnl &
+    port/host/*.fnl port/io/*.fnl -- port/test/*.fnl &
 run host luajit port/test/run.lua host &
 run names luajit port/test/run.lua names &
 run sorting luajit port/test/run.lua sorting &
@@ -19,10 +19,11 @@ run history luajit port/test/run.lua history &
 run name-choice luajit port/test/run.lua name-choice &
 run controller luajit port/test/run.lua controller &
 run printing luajit port/test/run.lua printing &
+run drawing luajit port/test/run.lua drawing &
 run autosave luajit port/test/run.lua autosave &
 run app tools/bin/love port --check &
 wait
-for name in style keywords host files names sorting saving match history name-choice controller autosave printing app; do
+for name in style keywords host files names sorting saving match history name-choice controller autosave printing drawing app; do
   [ -e "$results/$name.failed" ] && echo "FAILED: $name" && cat "$results/$name.txt"
 done
-[ -z "$(ls "$results" | grep failed)" ] && echo "ok: style, keywords, host, files, names, sorting, saving, match, history, name-choice, controller, autosave, printing, app"
+[ -z "$(ls "$results" | grep failed)" ] && echo "ok: style, keywords, host, files, names, sorting, saving, match, history, name-choice, controller, autosave, printing, drawing, app"

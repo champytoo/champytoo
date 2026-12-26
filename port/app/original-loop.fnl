@@ -2,6 +2,7 @@
 
 (local ffi (require :ffi))
 (local autosave (require :app.autosave))
+(local drawing (require :host.drawing))
 (local machine (require :host.machine))
 (local input (require :host.input))
 (local memory (require :host.memory))
@@ -12,6 +13,7 @@
 (local busy-gap 0.002)       ; seconds: requests closer than this mean that the program only waits
 (local patience 20)          ; that many such requests in a row, and it may rest
 (local picture-gap 0.004)    ; seconds between pictures for the window: it shows 60 to 120 a second
+(local longest-wait 0.1)     ; seconds: during a long computation show what is drawn this often
 (local rest-time 0.004)      ; seconds of rest, cut short by any input
 
 (fn act [game message]
@@ -31,6 +33,20 @@
     (set watch.in-a-row (if soon? (+ watch.in-a-row 1) 0))
     (< patience watch.in-a-row)))
 
+(fn hand-over [game]
+  "Give the window the commands to draw what is new."
+  (set game.handed-at (love.timer.getTime))
+  (when (< 0 (length game.commands))
+    (game.drawings:push game.commands)
+    (set game.commands [])))
+
+(fn note-drawing [game command]
+  "The program draws something."
+  (table.insert game.commands command)
+  (when (and (= command.surface :screen)
+             (< longest-wait (- (love.timer.getTime) game.handed-at)))
+    (hand-over game)))
+
 (fn report-pause [game]
   "The program has finished drawing and is not in the middle of a long computation: hand the window
 the picture. Taken at any other moment it could be half drawn."
@@ -38,6 +54,7 @@ the picture. Taken at any other moment it could be half drawn."
   (let [now (love.timer.getTime)]
     (when (< picture-gap (- now game.shown-at))
       (set game.shown-at now)
+      (hand-over game)
       (game.while-alone (fn [] (video.copy-screen game.memory game.screen))))))
 
 (fn take-message [game channel]
@@ -78,7 +95,11 @@ the picture. Taken at any other moment it could be half drawn."
   (when options.autosave-path
     (set game.autosave (autosave.make-autosave options.autosave-path love.timer.getTime))
     (when (not options.resume?) (autosave.set-aside game.autosave))
-    (autosave.restore game.autosave game)))
+    (let [resumed? (autosave.restore game.autosave game)]
+      (when resumed?
+        (drawing.draw-all game)
+        (game.draw {:kind :show}))         ; without the pointer that the original has drawn there
+      resumed?)))
 
 (fn play [game resumed?]
   "Run the original until it ends or the player leaves, stopping only for autosaves."
@@ -91,14 +112,20 @@ the picture. Taken at any other moment it could be half drawn."
         (set over? true)))
   ending)
 
-(fn run [block shown options from-window to-window turns]
+(fn run [block shown options from-window to-window turns drawings]
   "Run the original in the memory of `block` until it ends, and report how it ended. Its finished
-pictures go to `shown`, in turns with the window."
+pictures go to `shown`, in turns with the window, and the commands to draw them to `drawings`."
   (set options.block (block:getFFIPointer))
   (set options.get-seconds love.timer.getTime)
   (set options.while-alone (fn [action] (turns:performAtomic action)))
   (when options.verbose (set options.log (make-log to-window)))
+  (var ?game nil)
+  (set options.draw (fn [command] (note-drawing ?game command)))
   (let [game (machine.make-machine options)]
+    (set ?game game)
+    (set game.commands [])
+    (set game.drawings drawings)
+    (set game.handed-at 0)
     (set game.screen (ffi.cast "uint8_t*" (shown:getFFIPointer)))
     (set game.shown-at 0)
     (set game.polls (make-watch))

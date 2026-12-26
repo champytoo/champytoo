@@ -11,20 +11,23 @@
 
 (fn start [options]
   "Start the original on its own thread. That puts each finished picture, with its palette, in
-`shown`, and `turns` lets only one thread at a time at any picture."
+`shown`, and `turns` lets only one thread at a time at any picture. The commands to draw it
+yourself go to `drawings`."
   (let [block (love.data.newByteData (+ layout.block-size layout.alignment))
         shown (love.data.newByteData (+ video.picture-size video.palette-size))
         original {: block
                   : shown
                   :screen (ffi.cast "uint8_t*" (shown:getFFIPointer))
                   :turns (love.thread.newChannel)
+                  :drawings (love.thread.newChannel)
                   :memory (memory.make-memory (block:getFFIPointer))
                   :thread (love.thread.newThread "app/original-thread.lua")
                   :input (love.thread.newChannel)
                   :news (love.thread.newChannel)
                   :beat 0
                   :beat-at (love.timer.getTime)}]
-    (original.thread:start block shown options original.input original.news original.turns)
+    (original.thread:start block shown options original.input original.news original.turns
+                            original.drawings)
     original))
 
 (fn send-mouse [original x y buttons]
@@ -42,6 +45,10 @@
 (fn take-news [original]
   "The next thing the original reports, or nil: `:kind` is `:log` or `:ended`."
   (original.news:pop))
+
+(fn take-commands [original]
+  "The next commands for drawing, see `host/drawing.fnl`, or nil."
+  (original.drawings:pop))
 
 (fn get-silence [original]
   "For how many seconds the original has not asked for input: it is computing."
@@ -81,6 +88,7 @@ take the picture as it is, for that shows how far it has got."
  : send-key
  : ask-to-leave
  : take-news
+ : take-commands
  : get-silence
  : list-controls
  : get-last-character

@@ -1,5 +1,7 @@
 ;; settings.fnl -- How the app is set up: LÖVE's configuration, the command line and the folders.
 
+(local disk (require :host.disk))
+
 (local identity-name "championship-manager-9798")
 (local title "Championship Manager 97/98")
 (local written-name "original")     ; in LÖVE's save folder: what the original writes
@@ -75,6 +77,11 @@
     (set universal.isdst (. (os.date "*t" now) :isdst))
     (+ now (os.difftime now (os.time universal)))))
 
+(fn read-game-font [number]
+  "The data of one of the game's own fonts."
+  (let [game-disk (disk.make-disk (find-game) "")]
+    (disk.read-file (disk.find-path game-disk (.. "my" number ".fnt")))))
+
 (fn get-options []
   "What the original needs to run, and `:problem` if something is missing."
   (let [game-folder (find-game)
@@ -92,4 +99,4 @@
      :bugs (list-kept-bugs)
      :problem (find-problem game-folder library)}))
 
-{: configure : has-argument? : get-options}
+{: configure : has-argument? : get-options : read-game-font}

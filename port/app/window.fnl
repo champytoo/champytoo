@@ -63,7 +63,7 @@
       (set state.controller (make-controller)))
     (if (settings.has-argument? "--check")
         (if options.problem (leave 1) (check.start state.game))
-        (do (set state.picture (picture.make-picture))
+        (do (set state.picture (picture.make-picture settings.read-game-font))
             (love.keyboard.setTextInput true)          ; LÖVE 12 reports no typing without this
             (love.keyboard.setKeyRepeat true)))))
 
@@ -101,7 +101,7 @@
   "Show the original's picture, or what is missing."
   (if state.problem
       (love.graphics.printf state.problem 40 40 (- (love.graphics.getWidth) 80))
-      (picture.draw state.picture)))
+      (picture.draw state.picture (when (not state.busy?) state.pointer))))
 
 (fn love.mousemoved [x y]
   "The mouse moved."
@@ -142,10 +142,15 @@
   "Save what the window shows in LÖVE's save folder."
   (love.graphics.captureScreenshot (os.date "picture-%Y%m%d-%H%M%S.png")))
 
-(local app-keys {:f11 toggle-fullscreen :f12 save-picture})
+(fn switch-picture []
+  "Compare the painted picture with the original's own pixels."
+  (picture.switch state.picture))
+
+(local app-keys {:f9 switch-picture :f11 toggle-fullscreen :f12 save-picture})
 
 (fn love.keypressed [key]
-  "Alt+Enter and F11 fill the screen, F12 saves a picture; other keys go to the original."
+  "Alt+Enter and F11 fill the screen, F9 shows the original's own pixels, F12 saves a picture;
+other keys go to the original."
   (let [option? (love.keyboard.isDown :lalt :ralt)
         ?action (if (and option? (= key :return)) toggle-fullscreen (. app-keys key))
         ?code (keyboard.key->code key)]
