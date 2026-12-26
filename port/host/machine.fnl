@@ -13,6 +13,7 @@
 (local shortcuts (require :host.shortcuts))
 (local stack-checks (require :host.stack-checks))
 (local text-field (require :host.text-field))
+(local current-game (require :host.current-game))
 (local fixes (require :host.fixes))
 
 (local page 0x1000)
@@ -114,6 +115,7 @@ wanted."
       (add :code action (+ listing layout.slide) (+ listing layout.slide)))
     (each [_ wait (ipairs button-waits)]
       (add-at wait (fn [] (input.poll machine) (input.deliver-mouse machine))))
+    (add-at current-game.saving-done (fn [] (set machine.saved? true)))
     (add-at text-field.asks-at (fn [] (text-field.note-asking machine)))
     (fixes.install machine bugs add-at)
     (when shortcuts? (shortcuts.install machine add-at))))

@@ -8,6 +8,7 @@
 (local check (require :app.check))
 
 (local busy-after 0.25)      ; seconds without a request for input before the pointer says "busy"
+(local most-patience 5)      ; seconds to wait for the original when the player leaves
 (local button-bits {1 1 2 2})
 
 (local stick-axes {:leftx :x :lefty :y})
@@ -72,7 +73,8 @@
   (while ?news
     (case ?news.kind
       :log (report ?news.text)
-      :ended (do (when (= ?news.reason :failed) (report ?news.message))
+      :ended (do (when (= ?news.reason :failed)
+                   (report (.. ?news.message "\nTo start without the autosave, add --no-resume.")))
                  (leave (if (= ?news.reason :failed) 1 0))))
     (set ?news (original.take-news state.game))))
 
@@ -86,6 +88,7 @@
 
 (fn love.update [seconds]
   "Keep up with the original."
+  (when (and state.leave-by (< state.leave-by (love.timer.getTime))) (leave 0))
   (when state.game
     (read-news)
     (if state.picture
@@ -155,8 +158,11 @@
     (when (and ?code state.game) (original.send-key state.game ?code))))
 
 (fn love.quit []
-  "The window was closed."
-  (leave 0))
+  "The window was closed. The first time, stay until the game is kept, but not for long."
+  (when (or state.leave-by (not state.game)) (leave 0))
+  (set state.leave-by (+ (love.timer.getTime) most-patience))
+  (original.ask-to-leave state.game)
+  true)
 
 (fn love.threaderror [_ message]
   "The original's thread broke."

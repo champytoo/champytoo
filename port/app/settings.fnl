@@ -3,6 +3,7 @@
 (local identity-name "championship-manager-9798")
 (local title "Championship Manager 97/98")
 (local written-name "original")     ; in LÖVE's save folder: what the original writes
+(local autosave-name "autosave")
 (local library-name "libunicorn.2.dylib")
 
 (fn has-argument? [name]
@@ -83,6 +84,9 @@
     {: game-folder
      : library
      :written-folder (.. (love.filesystem.getSaveDirectory) "/" written-folder)
+     :autosave-path (when (not (has-argument? "--check"))
+                      (.. (love.filesystem.getSaveDirectory) "/" autosave-name))
+     :resume? (not (has-argument? "--no-resume"))
      :start (get-local-time)
      :verbose (has-argument? "--verbose")
      :bugs (list-kept-bugs)

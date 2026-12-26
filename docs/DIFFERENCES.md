@@ -21,6 +21,11 @@ why it changed, and the setting that restores it if there is one.
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the
   app's save folder (`original/` inside it). The original wrote next to its own files.
 
+- **The game goes on where the window was closed.** The original lost everything since the last save.
+  Now the game in progress is also kept every five minutes and after each save, in `autosave`, apart
+  from the player's own saves. Quitting inside the game ends it as before, and the next start shows the
+  front menu. `--no-resume` starts at the front menu too; what was kept is then in `autosave.old`.
+
 - **Restoring a save keeps everyone's name.** The original loses names that were added late: a new
   game has over 37,000, and a manager or player whose first or last name is past number 32767 comes
   back without it. That always hits a first name the player makes up. `--keep-bug=lost-names`

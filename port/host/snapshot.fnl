@@ -11,6 +11,7 @@
 (local layout (require :host.layout))
 (local stack-checks (require :host.stack-checks))
 
+(local version 1)            ; to be raised when older snapshots can no longer be restored
 (local processor-state [:eax :ebx :ecx :edx :esi :edi :ebp :esp :eip :eflags
                         :ds :es :fs :gs :fpcw :fpsw :fptag])
 
@@ -26,18 +27,20 @@
   (collect [handle {: file : name : mode} (pairs files.open)]
     (values handle {: name :mode (if (= mode :read) :read :change) :position (file:seek)})))
 
-(fn read-written [folder]
-  "What the original has written so far: `[name contents]` for each file, by name."
-  (let [names (icollect [_ name (pairs (disk.list-names folder))] name)]
+(fn read-written [folder wanted?]
+  "What the original has written so far: `[name contents]` for each `wanted?` file, by name."
+  (let [names (icollect [_ name (pairs (disk.list-names folder))] (when (wanted? name) name))]
     (table.sort names)
     (icollect [_ name (ipairs names)] [name (disk.read-file (.. folder "/" name))])))
 
-(fn save [machine path]
-  "Save `machine`, stopped where it asks for input, to the file at `path`."
+(fn save [machine path ?wanted?]
+  "Save `machine`, stopped where it asks for input, to the file at `path`, with the files it has
+written: all, or those whose names `?wanted?` accepts."
   (let [parts (list-parts machine)
-        written (read-written machine.disk.written-folder)
+        written (read-written machine.disk.written-folder (or ?wanted? (fn [] true)))
         {: keys : mouse : events : polls : handler : interrupted} machine.input
-        header {:processor (collect [_ name (ipairs processor-state)]
+        header {: version
+                :processor (collect [_ name (ipairs processor-state)]
                              (values name (unicorn.get machine.cpu name)))
                 : parts
                 :written (icollect [_ [name data] (ipairs written)] [name (length data)])
@@ -56,6 +59,19 @@
     (each [_ [_ data] (ipairs written)] (file:write data))
     (assert (file:close))))
 
+(fn find-written [path pattern]
+  "The name and contents of the first written file whose name fits `pattern` in the snapshot at
+`path`. Raises if the snapshot is from a version that cannot be restored."
+  (with-open [file (assert (io.open path :rb))]
+    (let [header (fennel.eval (file:read "*l"))]
+      (assert (= header.version version) "the snapshot has another version")
+      (each [_ [_ size] (ipairs header.parts)] (file:seek :cur size))
+      (var (?name ?data) nil)
+      (each [_ [name size] (ipairs header.written) &until ?name]
+        (if (name:match pattern) (set (?name ?data) (values name (file:read size)))
+            (file:seek :cur size)))
+      (values ?name ?data))))
+
 (fn open-files [machine descriptions]
   "Open the files that were open, each at its old place."
   (collect [handle {: name : mode : position} (pairs descriptions)]
@@ -64,7 +80,8 @@
       (values handle entry))))
 
 (fn restore [machine path]
-  "Make a new machine continue from the file at `path`. Its folder for writing has to be empty."
+  "Make a new machine continue from the file at `path`. Files in its folder for writing that are not
+in the snapshot stay as they are."
   (let [file (assert (io.open path :rb))
         header (fennel.eval (file:read "*l"))]
     (each [_ [address size] (ipairs header.parts)]
@@ -84,4 +101,4 @@
     (set machine.heap-top header.heap-top)
     (set machine.dos-top header.dos-top)))
 
-{: save : restore}
+{: save : restore : find-written}

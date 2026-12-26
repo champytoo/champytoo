@@ -1,6 +1,7 @@
 ;; original-loop.fnl -- The original's own thread: run it, hand it input, and let it rest when idle.
 
 (local ffi (require :ffi))
+(local autosave (require :app.autosave))
 (local machine (require :host.machine))
 (local input (require :host.input))
 (local memory (require :host.memory))
@@ -16,6 +17,7 @@
 (fn act [game message]
   "Do what one message from the window asks."
   (case message.kind
+    :leave (set game.leaving? true)
     :mouse (input.move-mouse game.input message.x message.y message.buttons)
     :key (input.press-key game.input message.code)))
 
@@ -61,13 +63,33 @@ the picture. Taken at any other moment it could be half drawn."
     (var ?message (take-message game channel))
     (while ?message
       (act game ?message)
-      (set ?message (channel:pop)))))
+      (set ?message (channel:pop)))
+    (when (or game.leaving? (and game.autosave (autosave.due? game.autosave game)))
+      (machine.halt game :asked))))
 
 (fn make-log [channel]
   "Send each notable event to the window's thread."
   (fn [...]
     (channel:push {:kind :log :text (table.concat (icollect [_ word (ipairs [...])]
                                                     (tostring word)) " ")})))
+
+(fn start-autosave [game options]
+  "Keep the game, if the app wants that; true if there is one from last time to go on with."
+  (when options.autosave-path
+    (set game.autosave (autosave.make-autosave options.autosave-path love.timer.getTime))
+    (when (not options.resume?) (autosave.set-aside game.autosave))
+    (autosave.restore game.autosave game)))
+
+(fn play [game resumed?]
+  "Run the original until it ends or the player leaves, stopping only for autosaves."
+  (var ending (if resumed? (machine.resume game) (machine.boot game)))
+  (var over? false)
+  (while (not over?)
+    (when (and game.autosave (= ending.reason :asked)) (autosave.save game.autosave game))
+    (when (and game.autosave (= ending.reason :exit)) (autosave.set-aside game.autosave))
+    (if (and (= ending.reason :asked) (not game.leaving?)) (set ending (machine.resume game))
+        (set over? true)))
+  ending)
 
 (fn run [block shown options from-window to-window turns]
   "Run the original in the memory of `block` until it ends, and report how it ended. Its finished
@@ -83,7 +105,7 @@ pictures go to `shown`, in turns with the window."
     (set game.looks (make-watch))
     (set game.on-look rest-between-looks)
     (set game.on-poll (make-poll from-window))
-    (let [{: reason : message} (machine.boot game)]
+    (let [{: reason : message} (play game (start-autosave game options))]
       (to-window:push {:kind :ended : reason : message}))))
 
 {: run}

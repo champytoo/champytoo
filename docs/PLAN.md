@@ -111,9 +111,17 @@ was played again with today's shortcuts and came out the same.
 A controller works every screen, by the table of controls (A0606C) and the one routine that takes text
 (1482C). It has been tested through LÖVE's callbacks, not yet with a real controller.
 
-**Next: autosave,** the last part of milestone 2. If more speed is wanted: on ordinary days a quarter of the
-code that runs is 742B8, how well a player suits a position. Its calls are too short for a shortcut each,
-so look at the team selection around it (704A0 and what it calls).
+The autosave (`port/app/autosave.fnl`) is a snapshot of the host with the current slot's files. It needs
+another form when the host goes; raise the version in `port/host/snapshot.fnl` if older ones stop working.
+The original itself changes the match facts and the history of managers and players while it plays, so a
+save that is restored after quitting without saving has a later history than it should.
+
+Milestone 2 is done. If more speed is wanted: on ordinary days a quarter of the code that runs is 742B8, how
+well a player suits a position. Its calls are too short for a shortcut each, so look at the team selection
+around it (704A0 and what it calls).
+
+**Next: milestone 3, drawing and text.** Find the routines that draw text, boxes and pictures, and record
+what one screen asks of them.
 
 ## Open questions
 

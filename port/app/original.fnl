@@ -35,6 +35,10 @@
   "A key was pressed: its BIOS code."
   (original.input:push {:kind :key : code}))
 
+(fn ask-to-leave [original]
+  "Let the original stop when it next asks for input, and keep the game."
+  (original.input:push {:kind :leave}))
+
 (fn take-news [original]
   "The next thing the original reports, or nil: `:kind` is `:log` or `:ended`."
   (original.news:pop))
@@ -75,6 +79,7 @@ take the picture as it is, for that shows how far it has got."
 {: start
  : send-mouse
  : send-key
+ : ask-to-leave
  : take-news
  : get-silence
  : list-controls
