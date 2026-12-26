@@ -51,7 +51,7 @@ and the screens show it, so a match gives the same result watched or skipped.
 - The original's side is recorded once and reused, so everyday tests run only the Fennel side.
 - The original plays one season unattended for that recording, which also supplies the mid-season, cup
   and season-end states. The port's season is compared when a feature is finished, not on every run.
-- Every random draw is logged with its caller. Looks and rules share one stream in the original: 14D48
+- Every random draw is counted with its caller, and listed when needed. Looks and rules share one stream in the original: 14D48
   picks a random background when some screens open, and 13714 draws while something is dragged.
   Comparisons copy that; the finished port gives looks their own stream.
 - Replaced sorting keeps the original's order for equals, or league tables change.
@@ -74,10 +74,12 @@ and the screens show it, so a match gives the same result watched or skipped.
 
 ## Status (2026-12-26)
 
-Done: loader, decompilation, and the host in Fennel, with snapshots. In the app's window a new
-English game has been created with typed names, Arsenal taken over, the game saved, quit and restored,
-and a first match picked by dragging and played to full time. The same runs without a window as tests.
-Not yet seen running: other leagues, substitutions and tactics in a match, and a whole season.
+Milestone 1 is done: loader, decompilation, and the host in Fennel, with snapshots. In the app's
+window a new English game has been created with typed names, Arsenal taken over, the game saved, quit
+and restored, and a first match picked by dragging and played to full time. The same runs without a
+window as tests.
+Not yet seen running: other leagues, substitutions and tactics in a match, and a whole
+season with a human manager.
 
 Part of milestone 2 came early, because everything after it needs a game to start from. Creating one
 took 5 min 23 s of emulation and now takes about 46 s of processor time; season setup takes 9 s. What
@@ -92,11 +94,17 @@ time with it than without. (On 11.5 the compiler was off, and slowed the app dow
 
 Bugs of the original that are fixed while it still runs are in `port/host/fixes.fnl`.
 
-**Next: the recorded season,** the last part of milestone 1. Started with a league's code such as `eng`
-as its argument, the original creates a new game without asking for a slot, a name or a manager
-(44C94). With no human manager it leaves every page and menu by itself after 2.5 s (13CE0), so the
-days go by without any input: about 3 s of processor time a day in July. Record a season that way: a
-snapshot for each month, and every random draw with its caller. Then see what takes the time.
+The original plays a season without a human manager by itself (`port/test/season.fnl`): it leaves every
+page after 2.5 s when there is none (13CE0), and a league's code such as `eng` as its argument skips
+the questions about one. The record has a snapshot for each month, and for each day the number of
+random draws and a checksum of who drew them; a day has 20,000 to 2.7 million. Any month can be played
+again and compared, and any day's draws listed. Playing it takes about 25 minutes.
+
+The record is complete: 381 days from 16 July 1997 to 31 July 1998, with 147 million draws. July 1997
+and June 1998 were played again and came out the same.
+
+**Next: milestone 2, speed first.** A fifth of what runs on ordinary days is the original's stack check
+at the start of every routine (BE238), then 66AB4, 7F6F0 and 7B6BC.
 
 ## Open questions
 

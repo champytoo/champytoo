@@ -49,6 +49,7 @@ tools/bin/love port                                  # play; --verbose prints wh
 sh tools/check.sh                                    # every check, about ten seconds
 luajit port/test/run.lua host                        # one headless test: a module of port/test
 luajit port/test/run.lua play boot slots 0 0 99      # play from a terminal; see port/test/play.fnl
+luajit port/test/run.lua season                      # record a season without a player, about 25 minutes
 python3 tools/le.py cm9798/CM2E16.EXE --out work/og   # flat image and relocations
 sh tools/decompile.sh                                # Ghidra project and work/ghidra/og/all.c, about a minute
 python3 tools/fn.py 13ce0                            # a function's C, callers and callees

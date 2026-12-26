@@ -44,9 +44,18 @@
                            done-control)))
   game)
 
+(fn create-unattended []
+  "On the first day of a new English game that has no human manager. A league's code as argument
+makes the original leave out the questions about a slot, a name and a manager."
+  (let [game (driver.attach (setup.make-game {:arguments "eng"}))]
+    (driver.start game)
+    (each [_ number (ipairs [0 0 done-control])] (driver.press game number))
+    game))
+
 ;; How to get to each state, and the one to start from, if any.
 (local recipes {:created {:make create-game}
                 :main {:from :created :make reach-main-menu}
+                :unattended {:make create-unattended}
                 :match-day {:from :main :make reach-match-day}})
 
 (fn restore [name ?options]

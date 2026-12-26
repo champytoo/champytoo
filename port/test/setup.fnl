@@ -18,12 +18,13 @@
     (os.execute (.. "rm -r " (table.remove folders)))))
 
 (fn make-game [?options]
-  "The original, ready to boot, always with the same clock. `?options` may have `:slow?`, `:bugs`
-and `:written-folder`, to go on with the files that another machine wrote."
+  "The original, ready to boot, always with the same clock. `?options` may have `:slow?`, `:bugs`,
+`:arguments` and `:written-folder`, to go on with the files that another machine wrote."
   (machine.make-machine {:library (or (os.getenv "UNICORN_LIBRARY") "work/lib/libunicorn.2.dylib")
                          :game-folder (or (os.getenv "CM9798") "cm9798")
                          :written-folder (or (?. ?options :written-folder) (make-folder))
                          :slow? (?. ?options :slow?)
-                         :bugs (?. ?options :bugs)}))
+                         :bugs (?. ?options :bugs)
+                         :arguments (?. ?options :arguments)}))
 
 {: make-game : make-folder : clean-up}
