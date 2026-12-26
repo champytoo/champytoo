@@ -3,7 +3,8 @@
 ;; The game's folder is only ever read. A file opened for writing is copied to the other folder
 ;; first, and from then on that copy is the file.
 
-(local null-name "nul")          ; DOS keeps this name for its null device
+(local null-name "nul")          ; DOS keeps these names for its null device and the console
+(local console-name "con")
 
 (fn quote-for-shell [text]
   "`text` as one word of a shell command."
@@ -55,9 +56,13 @@
     (if (exists? written) written
         ?name (.. disk.game-folder "/" ?name))))
 
-(fn open-null [name mode]
-  "The device that takes everything and gives nothing."
-  {:file (assert (io.open "/dev/null" :r+b)) : name : mode :path "/dev/null"})
+(fn open-device [name mode]
+  "The null device takes everything and gives nothing. What goes to the console is for the log."
+  {:file (assert (io.open "/dev/null" :r+b))
+   : name
+   : mode
+   :path "/dev/null"
+   :console? (= (get-name name) console-name)})
 
 (fn open-written [disk dos-path mode]
   "Open a file to `:read`, `:change` or `:create` it; nil if it is not there."
@@ -72,9 +77,10 @@
         {: file :name dos-path : mode : path}))))
 
 (fn open-file [disk dos-path mode]
-  "Open a file or the null device, as `open-written` does."
-  (if (= (get-name dos-path) null-name) (open-null dos-path mode)
-      (open-written disk dos-path mode)))
+  "Open a file or a device, as `open-written` does."
+  (let [name (get-name dos-path)]
+    (if (or (= name null-name) (= name console-name)) (open-device dos-path mode)
+        (open-written disk dos-path mode))))
 
 (fn cut-file [entry]
   "End an open file at the place it is at."

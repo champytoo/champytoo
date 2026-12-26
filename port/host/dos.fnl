@@ -83,10 +83,10 @@ long writes to any other without a word."
 console goes to the log."
   (let [?entry (get-file machine ebx)
         data (memory.read-string machine.memory edx ecx)]
-    (if (and ?entry (= ecx 0)) (disk.cut-file ?entry)
-        ?entry (do (turn-to ?entry :writing)
-                   (?entry.file:write data))
-        (machine:log :console data))
+    (if (or (not ?entry) ?entry.console?) (machine:log :console data)
+        (= ecx 0) (disk.cut-file ?entry)
+        (do (turn-to ?entry :writing)
+            (?entry.file:write data)))
     (unicorn.put machine.cpu :eax ecx)))
 
 (fn move-in-file [machine eax ebx ecx edx]
@@ -150,6 +150,7 @@ console goes to the log."
 (fn read-time [machine]
   "2Ch: the time of day."
   (clock.look machine.clock machine.memory)
+  (when machine.on-look (machine:on-look))
   (let [date (clock.read-date machine.clock)]
     (unicorn.put-low machine.cpu :ecx (+ (* date.hour 0x100) date.min))
     (unicorn.put-low machine.cpu :edx (+ (* date.sec 0x100) date.hundredths))))

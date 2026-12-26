@@ -41,12 +41,22 @@
     (when (not= (disk.read-file (disk.find-path game.disk name)) (string.rep text record-count))
       (error (.. "records of " size " bytes got lost") 0))))
 
+(fn check-devices [game]
+  "The null device and the console are no files."
+  (each [_ name (ipairs ["nul" "CON"])]
+    (let [stream (open game name "wb")]
+      (memory.write-string game.memory record-at "Goal!")
+      (machine.call game write-file {:eax record-at :edx 5 :ebx 1 :ecx stream})
+      (machine.call game close-file {:eax stream})
+      (assert (not (disk.find-path game.disk name)) (.. name " became a file")))))
+
 (fn run []
   "Open and close many files, then write records of many sizes."
   (let [game (driver.attach (setup.make-game))]
     (driver.start game)
     (for [_ 1 open-count]
       (machine.call game close-file {:eax (open game "pl_org.db1" "rb")}))
-    (each [_ size (ipairs record-sizes)] (check-records game size))))
+    (each [_ size (ipairs record-sizes)] (check-records game size))
+    (check-devices game)))
 
 {: run}

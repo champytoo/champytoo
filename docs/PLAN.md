@@ -74,10 +74,10 @@ and the screens show it, so a match gives the same result watched or skipped.
 
 ## Status (2026-12-26)
 
-Done: loader, decompilation, and the host in Fennel, with snapshots. `love port` shows the original's
-front menu with a working mouse. Without a window, a new English game has been created, Arsenal taken
-over, a first match picked and played, and the game saved, quit and restored. Not yet seen running:
-any of that in the window.
+Done: loader, decompilation, and the host in Fennel, with snapshots. In the `love port` window a new
+English game has been created with typed names, Arsenal taken over, the game saved, quit and restored,
+and a first match picked by dragging and played to full time. The same runs without a window as tests.
+Not yet seen running: other leagues, substitutions and tactics in a match, and a whole season.
 
 Part of milestone 2 came early, because everything after it needs a game to start from. Creating one
 took 5 min 23 s of emulation and now takes about 46 s of processor time; season setup takes 9 s. What
@@ -91,12 +91,15 @@ the port with `luajit -joff`; the `luajit` tests do have the compiler.
 
 Bugs of the original that are fixed while it still runs are in `port/host/fixes.fnl`.
 
-**Next: milestone 1, continued.** A new game, a match, a save and a restore in the window. Then the
-recorded season.
+**Next: the recorded season,** the last part of milestone 1. Started with a league's code such as `eng`
+as its argument, the original creates a new game without asking for a slot, a name or a manager
+(44C94). With no human manager it leaves every page and menu by itself after 2.5 s (13CE0), so the
+days go by without any input: about 3 s of processor time a day in July. Record a season that way: a
+snapshot for each month, and every random draw with its caller. Then see what takes the time.
 
 ## Open questions
 
-- Hidden switches `auto`, `diag` and league codes (`eng`, `ita`, ...) are parsed by `main`. `auto`
-  alone, without a save, only cycles the front menu; it may give unattended seasons.
+- Hidden switches of `main`: `auto` and the league codes leave out the questions of a new game, see the
+  next step; what `diag` does besides naming another output file is not known.
 - 105 jump tables are unresolved in the decompilation; the relocations should supply them.
 - Unicorn is GPLv2, which matters if a hosted build is ever distributed. Game files never are.
