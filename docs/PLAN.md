@@ -131,9 +131,17 @@ pictures smoothed, texts in the game's own pixel fonts (user decision, 2026-12-2
 different; commit 069fc13 has them if they are wanted one day). Colors are those of the page being drawn; the original's fades between pages are left out. After an
 autosave the first page is made of the original's pixels until another one opens.
 
-**Next: the database and the save files as named records,** in `port/io`. Start with the save code, for it lists
-what the game remembers: 45B48 calls a routine for each file (36958 to 3BB34). `tools/db1.py` reads the
-`.DB1` files, which name their own fields.
+`port/io/saved-game.fnl` reads a slot's nine files as one table and writes them back byte for byte, and
+`port/io/database.fnl` reads the `.DB1` files. Players, clubs, managers and names have named fields
+(`port/io/layouts.fnl`), found by following what the original loads from which field of its database. The
+rest is kept as bytes, and gets its names when a screen or rule needs them: competitions, fixtures,
+transfers, awards. The original never loads the database's `Marking`. The app does not use these modules yet.
+
+Milestone 3 is done.
+
+**Next: the first screen of the port's own,** the squad (milestone 4). It needs the bridge first: the same
+layouts read from the original's memory, where players are at 1F3DE0, clubs at 585260 and managers at
+1EFDB0. Then the page itself, compared with the original by its drawing commands.
 
 ## Open questions
 

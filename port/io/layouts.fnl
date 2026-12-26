@@ -1,0 +1,85 @@
+;; layouts.fnl -- Where the original keeps what in its records. See `record.fnl` for the kinds.
+;;
+;; Most names come from the databases, whose files name their own fields.
+
+(local attributes              ; one byte each, from 1 to 20
+       [[:aggression 0xEA] [:big-occasion 0xEB] [:character 0xEC] [:consistency 0xEE]
+        [:creativity 0xEF] [:determination 0xF0] [:dirtiness 0xF1] [:dribbling 0xF2]
+        [:flair 0xF3] [:heading 0xF4] [:influence 0xF5] [:injury-proneness 0xF6]
+        [:adaptability 0xF7] [:off-the-ball 0xF8] [:pace 0xF9] [:passing 0xFA]
+        [:positioning 0xFB] [:set-pieces 0xFC] [:shooting 0xFD] [:stamina 0xFE]
+        [:strength 0xFF] [:tackling 0x100] [:technique 0x101]])
+
+(local player
+       [[:nation :link 0x8]
+        [:caps :u8 0xA]
+        [:goals :u8 0xC]
+        [:club :link 0xF]
+        [:manager :link 0x11]          ; himself, if he is a manager too
+        [:born :date 0x14]
+        [:goalkeeper :pair 0x17 0]     ; how well he plays there: 0 not at all, 1 or 2
+        [:sweeper :pair 0x17 2]
+        [:defender :pair 0x17 4]
+        [:anchor :pair 0x17 6]
+        [:midfielder :pair 0x18 0]
+        [:support :pair 0x18 2]
+        [:attacker :pair 0x18 4]
+        [:right-sided :pair 0x18 6]
+        [:left-sided :pair 0x19 0]
+        [:central :pair 0x19 2]
+        [:ability :i16 0x1A]
+        [:potential :i16 0x1C]
+        [:reputation :i16 0x1E]
+        [:joined :date 0x4C]
+        [:contract-ends :date 0x4F]])
+
+(each [_ [name offset] (ipairs attributes)] (table.insert player [name :u8 offset]))
+
+(local club                            ; nations are clubs too
+       [[:nation :link 0x1C]
+        [:region :i16 0x1E]
+        [:developed :i16 0x20]
+        [:x :u8 0x22]                  ; on the map
+        [:y :u8 0x23]
+        [:in-european-union :flag 0x24]
+        [:manager :link 0x25]
+        [:home-text-color :i16 0x34]
+        [:home-color :i16 0x36]
+        [:away-text-color :i16 0x38]
+        [:away-color :i16 0x3A]
+        [:reputation :u8 0x3C]
+        [:blend :u8 0x3D]
+        [:league-standard :u8 0x3F]
+        [:formation :u8 0x40]
+        [:style :u8 0x41]
+        [:reserve-team :flag 0x44]
+        [:capacity :i32 0x45]
+        [:seats :i32 0x49]
+        [:following :i16 0x4D]
+        [:under-21-team :flag 0x4F]
+        [:cash :f64 0x57]
+        [:division :u8 0x67]
+        [:last-division :u8 0x68]
+        [:last-position :u8 0x69]
+        [:european-points :i32 0x81]   ; a fifth of those of the five years before
+        [:transfer-record :f64 0x596]])
+
+(local manager
+       [[:nation :link 0x8]
+        [:favorite-club :link 0xA]
+        [:club :link 0xC]
+        [:national-team :link 0xE]
+        [:player :link 0x14]           ; himself, if he still plays
+        [:years-in-game :u8 0x16]
+        [:reputation :u8 0x18]
+        [:motivation :u8 0x1A]
+        [:judgement :u8 0x1B]
+        [:formation :u8 0x1D]
+        [:style :u8 0x1E]])
+
+(local name                            ; a name that players, managers, clubs or places have
+       [[:kind :u8 0x4]                ; 3 first names, 4 second names
+        [:owner :link 0x5]             ; the nation it is from
+        [:uses :i16 0xB]])
+
+{: player : club : manager : name}

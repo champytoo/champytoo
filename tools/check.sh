@@ -14,6 +14,7 @@ run names luajit port/test/run.lua names &
 run sorting luajit port/test/run.lua sorting &
 run files luajit port/test/run.lua files &
 run saving luajit port/test/run.lua saving &
+run saved-game luajit port/test/run.lua saved-game &
 run match luajit port/test/run.lua match &
 run history luajit port/test/run.lua history &
 run name-choice luajit port/test/run.lua name-choice &
@@ -23,7 +24,7 @@ run drawing luajit port/test/run.lua drawing &
 run autosave luajit port/test/run.lua autosave &
 run app tools/bin/love port --check &
 wait
-for name in style keywords host files names sorting saving match history name-choice controller autosave printing drawing app; do
+for name in style keywords host files names sorting saving saved-game match history name-choice controller autosave printing drawing app; do
   [ -e "$results/$name.failed" ] && echo "FAILED: $name" && cat "$results/$name.txt"
 done
-[ -z "$(ls "$results" | grep failed)" ] && echo "ok: style, keywords, host, files, names, sorting, saving, match, history, name-choice, controller, autosave, printing, drawing, app"
+[ -z "$(ls "$results" | grep failed)" ] && echo "ok: style, keywords, host, files, names, sorting, saving, saved-game, match, history, name-choice, controller, autosave, printing, drawing, app"
