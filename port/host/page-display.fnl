@@ -28,6 +28,7 @@
 (local shading 4)
 (local plain 3)
 (local shade-color 64)
+(local pictures {:pitch 0x16564})     ; the routine that draws each
 (local nothing 0xFFFF)               ; what the routine returns if nothing was clicked
 (local beside 0xFFFE)                ; and if something was dropped where no control is
 (local show-part 0x17970)            ; copies it from the hidden page to the screen
@@ -35,6 +36,8 @@
 (local restart-controls 0x13CAC)
 (local clicked-half (+ layout.slide 0xA4497E))
 (local left 1)
+(local pressed-last (+ layout.slide 0xA4497C))       ; which button
+(local right-button 2)
 
 (fn fill [machine {: x : y : width : height} color]
   "Fill a rectangle in the current mode."
@@ -61,12 +64,17 @@
       (memory.write-u16 guest address value))
     (machine:call draw-text {:eax layout.text})))
 
+(fn show-picture [machine {: name : x : y}]
+  "Draw one of the game's own pictures."
+  (machine:call (. pictures name) {:eax x :edx y}))
+
 (fn draw [machine step]
   "Carry out one step of a page."
   (case step.kind
     :fill (fill machine step step.color)
     :shade (shade machine step)
     :line (line machine step)
+    :picture (show-picture machine step)
     :text (write machine step)))
 
 (fn add [machine page]
@@ -95,13 +103,19 @@ is dragged the number comes as soon as it is picked up."
     (set number (bit.band (machine:call ask-control {}) 0xFFFF)))
   number)
 
-(fn ask-target [machine first last]
+(fn ask-target [machine {:stop ?stop :wake ?wake}]
   "Wait until the control that is dragged is dropped, and return the number of the one below it, or
-nil for none. Those from `first` to `last` do not count."
-  (machine:call stop-controls {:eax first :edx last})
-  (let [number (ask machine)]
-    (machine:call restart-controls {:eax first :edx last})
-    (when (not= number beside) number)))
+nil for none. Meanwhile the controls from the first to the last in `:stop` do not count, and those
+in `:wake` do."
+  (let [switch (fn [routine ?range]
+                 (when ?range
+                   (let [[first last] ?range] (machine:call routine {:eax first :edx last}))))]
+    (switch stop-controls ?stop)
+    (switch restart-controls ?wake)
+    (let [number (ask machine)]
+      (switch restart-controls ?stop)
+      (switch stop-controls ?wake)
+      (when (not= number beside) number))))
 
 (fn read-widths [machine number]
   "How wide each character of a font is, by its code."
@@ -123,8 +137,9 @@ nil for none. Those from `first` to `last` do not count."
   {:show (fn [page] (show machine page))
    :change (fn [page] (change machine page))
    :ask (fn [?useless] (ask machine ?useless))
-   :ask-target (fn [first last] (ask-target machine first last))
+   :ask-target (fn [ranges] (ask-target machine ranges))
    :draggable? (fn [number] (controls.draggable? machine.memory number))
+   :right-button? (fn [] (= right-button (. machine.memory.bytes pressed-last)))
    :on-left-half? (fn [] (= left (. machine.memory.bytes clicked-half)))
    :measure (fn [words number] (measure machine words number))})
 

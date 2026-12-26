@@ -4,6 +4,7 @@
 (local colors (require :ui.colors))
 (local grid (require :ui.grid))
 (local money (require :ui.money))
+(local names (require :ui.names))
 (local page (require :ui.page))
 (local positions (require :sim.positions))
 (local rules (require :sim.squad))
@@ -55,7 +56,7 @@
 (local ruling {:background colors.dark-blue :color colors.white})
 (local rumor {:background colors.dark-gray :color colors.soft-yellow})
 (local notices {:no-permit ["Wp" alarm] :injured ["Inj" alarm] :suspended ["Sus" alarm]
-                :with-country ["Int" {:background colors.light-blue :color colors.black}]
+                :with-country ["Int" {:background colors.gold :color colors.black}]
                 :needed-by-club ["Clu" alarm]
                 :cup-tied ["Cup" ruling] :just-moved ["Trd" ruling] :foreign ["Fgn" ruling]
                 :bid ["Bid" rumor] :wanted ["Wnt" rumor] :for-sale ["Lst" rumor]
@@ -96,7 +97,7 @@ is the player's own team, both can be dragged."
                              {:size :small :on colors.dark-blue
                               :color (if (not ?shirt) colors.black
                                          (<= ?shirt lineup-size) colors.white
-                                         colors.light-blue)})
+                                         colors.gold)})
         (when ours? (page.add-control sheet number area colors.dark-blue extra))))
     (for [shirt 1 shirt-count]
       (let [area (get-area across (. down shirt))
@@ -104,7 +105,7 @@ is the player's own team, both can be dragged."
         (page.add-box sheet area background)
         (page.write-centered sheet area [(tostring shirt)]
                              {:size :tiny :on background
-                              :color (if (. club.shirts shirt) colors.sky-blue colors.pale-blue)})
+                              :color (if (. club.shirts shirt) colors.dark-cyan colors.cyan)})
         (when ours?
           (page.add-control sheet (+ controls.shirt shirt -1) area background extra))))))
 
@@ -113,17 +114,12 @@ is the player's own team, both can be dragged."
   (let [player (. game.players place)]
     (if (and (teams.national? game team) player.club (teams.led-by-human? game player.club))
         colors.soft-yellow
-        (< game.player-count place) colors.gold
+        (< game.player-count place) colors.pale-gray
         (not (availability.permitted? game team player)) colors.red
-        (rules.borrowed? game team player) colors.light-violet
-        (rules.lent-out? game team player) colors.sky-blue
+        (rules.borrowed? game team player) colors.light-cyan
+        (rules.lent-out? game team player) colors.dark-cyan
         player.marked colors.white
         colors.silver)))
-
-(fn shorten-name [{: first-name : second-name}]
-  "The second name, and one letter of the first."
-  (if (= first-name "") second-name
-      (.. second-name " " (first-name:match "^[^\x80-\xBF][\x80-\xBF]*"))))
 
 (fn describe-fact [player {: topic : dash? : describe} value]
   "What the list tells of a player in the last column."
@@ -146,11 +142,11 @@ is the player's own team, both can be dragged."
             (page.add-button sheet notice-area [text] {:size :tiny : color : background})))
         (page.add-control sheet (+ controls.name i -1) name-area nil {:player place})
         (page.write-left sheet name-area
-                         (.. " " (if player.marked "*" "") (shorten-name player))
+                         (.. " " (if player.marked "*" "") (names.shorten player))
                          {:size :large :color (choose-name-color game team place)})
         (page.write-left sheet fact-area
                          (describe-fact player (. topics topic) (. measures i))
-                         {:size :small :color colors.light-blue})))))
+                         {:size :small :color colors.gold})))))
 
 (fn add-bar [sheet area buttons]
   "A row of buttons of the same width, as `[number texts]`; without a number they do nothing."

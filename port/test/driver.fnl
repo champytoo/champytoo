@@ -50,23 +50,27 @@
   (boot game)
   (click game 320 240))
 
+(fn get-middle [{: x : y : width : height}]
+  "The middle of a control."
+  (values (+ x (math.floor (/ width 2))) (+ y (math.floor (/ height 2)))))
+
 (fn find-middle [game number]
   "The middle of the control with this number."
   (let [found (icollect [_ control (ipairs (controls.list-controls game.memory))]
-                (when (= control.number number) control))
-        {: x : y : width : height} (assert (. found 1) (.. "no control " number " here"))]
-    (values (+ x (math.floor (/ width 2))) (+ y (math.floor (/ height 2))))))
+                (when (= control.number number) control))]
+    (get-middle (assert (. found 1) (.. "no control " number " here")))))
 
 (fn press [game number ?button]
   "Click in the middle of the control with this number."
   (let [(x y) (find-middle game number)]
     (click game x y ?button)))
 
-(fn drag-to [game from-x from-y to-x to-y]
-  "Drag from one place to another, and wait until that is done."
-  (each [_ [x y buttons] (ipairs [[from-x from-y 0] [from-x from-y 1] [to-x to-y 1]
-                                  [to-x to-y 1] [to-x to-y 0]])]
-    (table.insert game.driver.script (fn [] (input.move-mouse game.input x y buttons))))
+(fn drag-to [game from-x from-y to-x to-y ?button]
+  "Drag from one place to another with button 1 or `?button`, and wait until that is done."
+  (let [button (or ?button 1)]
+    (each [_ [x y buttons] (ipairs [[from-x from-y 0] [from-x from-y button] [to-x to-y button]
+                                    [to-x to-y button] [to-x to-y 0]])]
+      (table.insert game.driver.script (fn [] (input.move-mouse game.input x y buttons)))))
   (continue game))
 
 (fn hold [game number]
@@ -78,11 +82,11 @@
     (table.insert game.driver.script (fn [] (input.move-mouse game.input x y 0)))
     (continue game)))
 
-(fn drag [game from to]
+(fn drag [game from to ?button]
   "Drag the control numbered `from` onto the one numbered `to`, and wait until it has landed."
   (let [(from-x from-y) (find-middle game from)
-        (to-x to-y) (find-middle game to)]
-    (drag-to game from-x from-y to-x to-y)))
+        (to-x to-y) (get-middle (controls.read-control game.memory to))]     ; it may only wake now
+    (drag-to game from-x from-y to-x to-y ?button)))
 
 (fn type-text [game text]
   "Type `text` and press Enter."

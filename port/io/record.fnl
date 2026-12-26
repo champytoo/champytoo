@@ -9,6 +9,8 @@
 ;;     :nation                a link to the country, or for a country its continent, as a keyword
 ;;     :links                 several links; `?extra` has their `:count`, and the `:step` in bytes
 ;;                            from each to the next. A table by number, without those that are none
+;;     :numbers               several numbers in the same way; `?extra` has their `:kind` too
+;;     :choice                a byte that means one of the keywords in `?extra`, from 0
 ;;     :date                  three bytes, as `{:day :month :year}`; the year counts from 1900
 ;;     :pair                  two bits of a byte; `?extra` is the number of the lower one
 ;;
@@ -43,6 +45,16 @@
     (for [i 1 count] (set (. links i) (read-link bytes (+ offset (* step (- i 1))))))
     links))
 
+(fn read-numbers [bytes offset {: count : step : kind}]
+  "Several numbers, by their place from 1."
+  (fcollect [i 1 count] (read-number bytes kind (+ offset (* step (- i 1))))))
+
+(fn find-choice [choices value]
+  "The number of a keyword, from 0. A number that has none stays as it is."
+  (or (faccumulate [?found nil i 1 (length choices)]
+        (if (= value (. choices i)) (- i 1) ?found))
+      value))
+
 (fn read-nation [bytes offset]
   "The place of a country's record, or a continent."
   (or (. continents (+ 1 (- (read-number bytes :link offset) first-continent)))
@@ -60,6 +72,8 @@
     :flag (not= 0 (. bytes offset))
     :link (read-link bytes offset)
     :links (read-links bytes offset ?extra)
+    :numbers (read-numbers bytes offset ?extra)
+    :choice (or (. ?extra (+ 1 (. bytes offset))) (. bytes offset))
     :short-link (when (not= no-short-link (. bytes offset)) (+ 1 (. bytes offset)))
     :nation (read-nation bytes offset)
     :date {:day (. bytes offset) :month (. bytes (+ offset 1)) :year (. bytes (+ offset 2))}
@@ -74,6 +88,9 @@
     :link (write-number bytes kind offset (if value (- value 1) -1))
     :links (for [i 1 ?extra.count]
              (write-field bytes (. value i) :link (+ offset (* ?extra.step (- i 1)))))
+    :numbers (for [i 1 ?extra.count]
+               (write-number bytes ?extra.kind (+ offset (* ?extra.step (- i 1))) (. value i)))
+    :choice (set (. bytes offset) (find-choice ?extra value))
     :short-link (set (. bytes offset) (if value (- value 1) no-short-link))
     :nation (write-number bytes :link offset (get-nation-number value))
     :date (do (set (. bytes offset) value.day)

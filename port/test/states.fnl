@@ -30,6 +30,11 @@
 (local main-menu "0 1 2 3 4 5 6")
 (local go-on-control 0)
 (local shirts-control 64)        ; the first shirt number, only there when a team has to be picked
+(local boxes [0 3 5 14 7 12 15 22 30 29 26 19 2 28 21 13])    ; of the player for each shirt, from 1
+(local yes-control 1)
+(local pitch-x 320)              ; no control is there
+(local pitch-y 240)
+(local clock-step 50)            ; milliseconds, ten times the usual: the match waits by the clock
 
 (fn reach-match-day [game]
   "At the choice of a team for Arsenal's first match."
@@ -37,6 +42,17 @@
     (driver.press game (if (= main-menu (table.concat (driver.list-numbers game) " "))
                            go-on-control
                            done-control)))
+  game)
+
+(fn play-match [game]
+  "In Arsenal's first match, which a click has stopped after the kick-off. The team is picked by
+dragging each number to the box of a player."
+  (each [i control (ipairs boxes)] (driver.drag game (+ shirts-control i -1) control))
+  (each [_ number (ipairs [done-control done-control yes-control])]     ; past the captain's page
+    (driver.press game number))
+  (set game.clock.step clock-step)
+  (driver.press game done-control)                                      ; kick off
+  (driver.click game pitch-x pitch-y)
   game)
 
 (fn create-unattended []
@@ -51,7 +67,8 @@ makes the original leave out the questions about a slot, a name and a manager."
 (local recipes {:created {:make create-game}
                 :main {:from :created :make reach-main-menu}
                 :unattended {:make create-unattended}
-                :match-day {:from :main :make reach-match-day}})
+                :match-day {:from :main :make reach-match-day}
+                :in-match {:from :match-day :make play-match}})
 
 (fn restore [name ?options]
   "A machine in the state called `name`. `?options` are those of `setup.make-game`."
@@ -65,4 +82,4 @@ makes the original leave out the questions about a slot, a name and a manager."
     (snapshot.restore game path)
     game))
 
-{: restore}
+{: restore : play-match}

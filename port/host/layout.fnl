@@ -20,6 +20,7 @@
  :fraction 0x660               ; where that leaves the number
  :returned 0x500               ; a called routine returns here
  :text 0x700                   ; a text for the program to draw
+ :message 0x900                ; the title and the words of a message
  :mouse-returned 0x510         ; the program's mouse handler returns here
  :psp 0x1000
  :environment 0x1200

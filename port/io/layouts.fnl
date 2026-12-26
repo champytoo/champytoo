@@ -89,12 +89,18 @@
         [:squad :links 0xDA {:count 35 :step 2}]
         [:squad-size :u8 0x120]
         [:shirts :links 0x125 {:count 16 :step 4}]    ; who wears each number
+        [:places :numbers 0x127 {:count 16 :step 4 :kind :u8}]     ; and where on the pitch he is
+        [:runs :numbers 0x128 {:count 16 :step 4 :kind :u8}]       ; and where he runs to
+        [:current-formation :u8 0x165] ; the one last chosen, from 0
+        [:current-style :u8 0x166]     ; from 1
         ;; The number on the shirt of whoever does this:
         [:captain :u8 0x167]
+        [:captain-chosen :flag 0x168]
         [:corners :i16 0x169]
         [:penalties :i16 0x16B]
+        [:next-penalties :numbers 0x16D {:count 4 :step 2 :kind :i16}]     ; the four after him
         [:free-kicks :i16 0x175]
-        [:playing :flag 0x177]         ; a match that is going on
+        [:match-phase :choice 0x177 [:none :before :during]]       ; of today's match
         [:transfer-record :f64 0x596]])
 
 (local manager
@@ -111,7 +117,34 @@
         [:formation :u8 0x1D]
         [:style :u8 0x1E]])
 
-(local competition [[:foreigners :u8 0x42]])    ; how many a team may have; 16 is any number
+(local competition
+       [[:substitutes :u8 0x40]        ; how many sit on the bench
+        [:most-substitutions :i8 0x41]
+        [:foreigners :u8 0x42]])       ; how many a team may have; 16 is any number
+
+(local live-match                      ; the one that is played or shown
+       [[:competition :short-link 0x0]
+        [:home :link 0x2]
+        [:away :link 0x4]
+        [:home-text-color :i16 0x2F]
+        [:home-color :i16 0x31]
+        [:away-text-color :i16 0x33]
+        [:away-color :i16 0x35]
+        [:home-substitutions :i8 0x6A1]
+        [:away-substitutions :i8 0x6A2]
+        [:home-replaced :i8 0x6A3]     ; how many went off for a substitute
+        [:away-replaced :i8 0x6A4]
+        [:best-shirt :u8 0x748]        ; the man of the match, and his team
+        [:best-team :link 0x74D]])
+
+(local match-player                    ; whoever wears one number in a match
+       [[:status :choice 0x8 [:bench :replaced :carried-off :sent-off :injured :playing :came-on]]
+        [:minute-on :u8 0x9]
+        [:minute-off :u8 0xA]
+        [:yellow-cards :u8 0xC]
+        [:red-card :u8 0xD]
+        [:rating :u8 0x24]
+        [:goals :u8 0x30]])
 
 (local human [[:on-holiday :flag 0x11FA]])      ; the computer leads the team meanwhile
 
@@ -120,4 +153,4 @@
         [:owner :link 0x5]             ; the nation it is from
         [:uses :i16 0xB]])
 
-{: player : club : manager : competition : human : name}
+{: player : club : manager : competition : live-match : match-player : human : name}

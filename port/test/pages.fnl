@@ -9,21 +9,25 @@
 (local driver (require :test.driver))
 (local layout (require :host.layout))
 (local machine (require :host.machine))
+(local memory (require :host.memory))
 (local states (require :test.states))
 (local video (require :host.video))
 
 (local page (+ layout.slide 0xA47702))
 (local controls-table (+ layout.slide 0xA0606C))
-(local controls-size 3300)
+(local control-count 150)
+(local control-size 22)
+(local width-at 4)
 (local random-state 0xF6ED8)
 (local random-size 4)
 
 ;; What differs because the port does not use it: the original's notes on its last box and grid, the
 ;; text for the printer, the ring of texts being put together, what its C library remembers of the
-;; last file that it closed, and the host's place for texts.
-(local scratch [[0xA3AF7C 0x26] [0xA06D50 0x194] [0x8BCEA0 10000] [0x8BF998 0x1F40] [0xA4497D 1]
-                [0xF6CCE 26]
-                [(- layout.text layout.slide) 0x100]])
+;; last file that it closed, and the host's places for texts. The controls come first; they were
+;; compared on each page.
+(local scratch [[0xA0606C 0xCE4] [0xA3AF7C 0x26] [0xA06D50 0x194] [0x8BCEA0 10000]
+                [0x8BF998 0x1F40] [0xA4497D 1] [0xF6CCE 26]
+                [(- layout.text layout.slide) 0x100] [(- layout.message layout.slide) 0x600]])
 
 (fn same-bytes? [one other start size]
   "Do the two machines agree on a stretch of memory?"
@@ -35,12 +39,19 @@
     (when (not= (. one.memory.bytes (+ page i)) (. other.memory.bytes (+ page i)))
       (string.format "%d,%d" (% i video.width) (math.floor (/ i video.width))))))
 
+(fn same-control? [one other number]
+  "Have both the same control with this number? One without a width cannot be clicked."
+  (let [at (+ controls-table (* number control-size))
+        empty? (fn [game] (= 0 (memory.read-u16 game.memory (+ at width-at))))]
+    (or (same-bytes? one other at control-size) (and (empty? one) (empty? other)))))
+
 (fn compare-pages [[one other] where]
   "Raise unless both show the same page with the same controls."
   (when (not (same-bytes? one other page video.picture-size))
     (error (.. where ": the page differs at " (find-pixel one other)) 0))
-  (when (not (same-bytes? one other controls-table controls-size))
-    (error (.. where ": other controls") 0)))
+  (for [number 0 (- control-count 1)]
+    (when (not (same-control? one other number))
+      (error (.. where ": another control " number) 0))))
 
 (fn compare-shown [[one other &as pair] where]
   "Raise unless they are the same in everything that can be compared while a page is shown."

@@ -78,8 +78,8 @@ Milestone 1 is done: loader, decompilation, and the host in Fennel, with snapsho
 window a new English game has been created with typed names, Arsenal taken over, the game saved, quit
 and restored, and a first match picked by dragging and played to full time. The same runs without a
 window as tests.
-Not yet seen running: other leagues, substitutions and tactics in a match, and a whole
-season with a human manager.
+Not yet seen running: other leagues, a whole season with a human
+manager.
 
 Creating a game took 5 min 23 s of emulation. Now it takes about 15 s of processor time to the choice of
 a club and 7 s from there to the main menu, a little more in the app. What
@@ -159,7 +159,13 @@ page starts from `port/test/pages.fnl`, which gives two machines the same clicks
 season; `tools/check.sh` only uses the first days. Opening another team takes about 110 ms against 45,
 as the names of the game are read again; one page takes the same time as the original's.
 
-**Next: the tactics page** (6CBDC), which the squad page leads to and which is also reached during a match.
+The tactics page (6CBDC) is the third: `port/mode/tactics.fnl` and `port/ui/tactics.fnl`, with its rules in
+`port/sim/lineup.fnl`, `formations.fnl` and `substitution.fnl`. A match in progress is read and written by
+`port/host/live-match.fnl`. The test state `in-match` stops Arsenal's first match after the kick-off. The
+page before a shootout is compared, but no shootout has been played up to it.
+
+**Next: the transfer pages.** `Player Search & Transfers` on the main menu is routine 12194. Take its lists
+first (`Latest Transfers` and those by country), then the search and the shortlist.
 
 ## Open questions
 

@@ -2,6 +2,7 @@
 
 (local layout (require :host.layout))
 (local live-game (require :host.live-game))
+(local live-match (require :host.live-match))
 (local page-display (require :host.page-display))
 (local rules (require :sim.squad))
 (local squad-page (require :mode.squad))
@@ -28,7 +29,6 @@
 (local team-message-page 0x797B0)
 (local report-page 0x20868)
 (local load-report 0x3BDF4)
-(local match-facts {:start 0xA42B1C :size 0x887})     ; of the match shown or played
 
 (local pages {:squad 0x76154 :general 0x79174 :transfers 0x8FC54 :tactics 0x6CBDC
               :competition 0x2FC94 :fixtures 0x3E224 :table 0x68750 :print 0x78940
@@ -67,12 +67,10 @@
 
 (fn show-report [machine number]
   "Show the page of an earlier match, and bring back the facts of the current one after it."
-  (let [{:memory guest} machine
-        at (+ match-facts.start layout.slide)
-        kept (memory.read-string guest at match-facts.size)]
+  (let [restore-match (live-match.keep machine.memory)]
     (machine:call load-report {:eax (read-byte machine slot) :edx (- number 1)})
     (machine:call report-page {:eax (+ no-text layout.slide)})
-    (memory.write-string guest at kept)))
+    (restore-match)))
 
 (fn show-message [machine team words]
   "Show a message on a page with the name of the team."
@@ -116,7 +114,7 @@
      :store {:squad (fn [team club] (live-game.write guest :clubs team club))
              :marks (fn [marked] (store-marks machine count marked))}
      :choose-photo (fn [team]
-                     (when (not (. (read-game) :clubs team :playing))
+                     (when (= :none (. (read-game) :clubs team :match-phase))
                        (machine:call pick-photo {:eax (- team 1)})))
      :open (list-pages machine read-game)}))
 
@@ -131,7 +129,7 @@
   (count-page machine 1)
   (when (not playing?) (machine:call fill-squad {:eax (- team 1) :edx 0}))
   (squad-page.run team (make-actions machine) (page-display.make-display machine))
-  (when (not (. (live-game.read machine.memory) :clubs team :playing))
+  (when (= :none (. (live-game.read machine.memory) :clubs team :match-phase))
     (machine:call empty-squad {:eax (- team 1)}))
   (count-page machine -1))
 
@@ -143,7 +141,7 @@
         (machine:call message-page {:eax (put-text machine club.english-long-name)
                                     :edx (+ no-text layout.slide)
                                     :ebx (put-text machine vanished second-text) :ecx 1})
-        (show-team machine team club.playing))
+        (show-team machine team (not= club.match-phase :none)))
     0))
 
 {: show}

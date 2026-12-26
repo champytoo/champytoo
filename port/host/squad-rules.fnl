@@ -44,12 +44,15 @@
   (bit.arshift (bit.lshift answer 16) 16))
 
 (fn read-match [guest {: day : month} index]
-  "The match with a number among those of a day: its competition, both teams, and its report."
+  "The match with a number among those of a day: its competition and the round there, both teams,
+and its report."
   (let [day-number (memory.read-i16 guest (+ day-numbers (* day day-size) (* 2 month)))
         at (+ matches (* day-number matches-size) (* index match-size))
         team (fn [offset] (+ 1 (bit.band 0xFFF (memory.read-u16 guest (+ at offset)))))
+        low (fn [byte] (bit.arshift (bit.lshift byte 25) 25))       ; without the highest bit
         report (bit.arshift (bit.lshift (memory.read-u16 guest (+ at 11)) 18) 18)]
-    {:competition (+ 1 (bit.arshift (bit.lshift (. guest.bytes at) 25) 25))
+    {:competition (+ 1 (low (. guest.bytes at)))
+     :round (low (. guest.bytes (+ at 1)))
      :home (team 2)
      :away (team 4)
      :report (when (not= 0 report) report)}))

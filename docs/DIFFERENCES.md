@@ -25,6 +25,10 @@ why it changed, and the setting that restores it if there is one.
 - **A player who loses his shirt number shows `---` like the others without one.** The original wrote a
   shorter `--` until the page was opened again.
 
+## Tactics
+
+- **A button held while the page opens does not click there.** The original took it for a second click.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the

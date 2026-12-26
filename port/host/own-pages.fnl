@@ -8,10 +8,12 @@
 (local memory (require :host.memory))
 (local page-display (require :host.page-display))
 (local squad-bridge (require :host.squad-bridge))
+(local tactics-bridge (require :host.tactics-bridge))
 (local team-choice (require :ui.team-choice))
 
 (local choose-team 0x753A0)
 (local show-squad 0x76154)
+(local show-tactics 0x6CBDC)
 (local get-random 0x1E3C8)
 (local wasted-range 5)
 (local team-kinds [:vacant :represented :national :under-21 :top-european :other-european
@@ -48,4 +50,6 @@ team to leave out, or for a new manager his number."
     (set (. machine.memory.bytes registers.eax) (get-kind-number kind))
     (if ?team (- ?team 1) -1)))
 
-{:routines {choose-team answer-team-choice show-squad squad-bridge.show}}
+{:routines {choose-team answer-team-choice
+            show-squad squad-bridge.show
+            show-tactics tactics-bridge.show}}

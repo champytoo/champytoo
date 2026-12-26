@@ -34,6 +34,10 @@
   "Draw a line, with both of its ends."
   (table.insert page.steps {:kind :line : x : y : to-x : to-y : color :pattern solid}))
 
+(fn add-picture [page name x y]
+  "Show one of the game's own pictures."
+  (table.insert page.steps {:kind :picture : name : x : y}))
+
 (fn add-shade [page {: x : y : width : height}]
   "Dim a part of the photo, so that text can be read on it."
   (table.insert page.steps {:kind :shade : x : y : width : height}))
@@ -91,17 +95,20 @@
     (add-text page (+ area.x 2) (find-row area style.size 1 1)
               (fit page text number area.width) style)))
 
+(fn write-row [page area text row count style]
+  "Write the row numbered `row` of `count` that are together in the middle of an area."
+  (let [{: number} (. sizes style.size)
+        fitting (fit page text number area.width)
+        x (+ area.x (halve (- area.width (page.measure fitting number))))]
+    (add-text page x (find-row area style.size row count) fitting style)))
+
 (fn write-centered [page area texts style]
   "Write one or two rows in the middle of an area."
-  (let [{: number} (. sizes style.size)]
-    (each [row text (ipairs texts)]
-      (let [fitting (fit page text number area.width)
-            x (+ area.x (halve (- area.width (page.measure fitting number))))]
-        (add-text page x (find-row area style.size row (length texts)) fitting style)))))
+  (each [row text (ipairs texts)] (write-row page area text row (length texts) style)))
 
 (fn add-control [page number {: x : y : width : height} ?color ?extra]
   "Let an area be clicked. `?color` is that of its box. `?extra` has the `:club` or `:player` whose
-page it opens, or `:draggable?`."
+page it opens, `:draggable?`, or `:resting?` if it counts only while something is dragged."
   (let [control {: number : x : y : width : height :color ?color}]
     (each [name value (pairs (or ?extra {}))] (set (. control name) value))
     (table.insert page.controls control)))
@@ -133,12 +140,13 @@ page it opens, or `:draggable?`."
                      (space? (+ half step)) (+ half step)))]
     (if ?break [(text:sub 1 ?break) (text:sub (+ ?break 2))] [text ""])))
 
-(fn add-title [page text ?colors]
-  "The broad band with the name of the page, if wanted in the colors of a team."
+(fn add-title [page text ?colors ?area]
+  "The broad band with the name of the page, if wanted in the colors of a team, or elsewhere."
   (let [{:text color : background} (or ?colors {:text colors.yellow
-                                                :background colors.dark-green})]
-    (add-box page title-area background)
-    (write-centered page title-area [text] {:size :title : color :on background})))
+                                                :background colors.dark-green})
+        area (or ?area title-area)]
+    (add-box page area background)
+    (write-centered page area [text] {:size :title : color :on background})))
 
 (fn add-note [page area text]
   "A small box at the upper edge."
@@ -158,9 +166,12 @@ page it opens, or `:draggable?`."
     (add-note page {: x : y : width : height} text)))
 
 {: make-page
+ : add-line
+ : add-picture
  : add-shade
  : add-box
  : write-left
+ : write-row
  : write-centered
  : add-control
  : add-button

@@ -8,6 +8,7 @@
 
 (local controls squad-page.controls)
 (local topics squad-page.topics)
+(local shirt-controls {:stop [controls.shirt controls.done]})     ; nothing is dropped there
 (local first-day {:day 15 :month 7})       ; no match of the season is before it
 
 (fn measure-players [game team topic answers]
@@ -65,7 +66,7 @@
   (while (not ?chosen)
     (let [control (display.ask)]
       (if (display.draggable? control)
-          (when (move-shirt squad control (display.ask-target controls.shirt controls.done) store)
+          (when (move-shirt squad control (display.ask-target shirt-controls) store)
             (display.change (squad-page.draw-shirts display.measure squad)))
           (= control controls.print) (open.print squad.team)
           (set ?chosen control))))

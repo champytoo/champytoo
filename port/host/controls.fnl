@@ -16,15 +16,19 @@
 (local none -1)
 (local no-color -1)
 
+(fn read-control [guest number]
+  "The number and the rectangle of a control, whether it is in force or not."
+  (let [at (+ controls-at layout.slide (* number control-size))
+        read (fn [offset] (memory.read-i16 guest (+ at offset)))]
+    {: number :x (read 0) :y (read 2) :width (read 4) :height (read 6)
+     :active? (not= 0 (read active-at))}))
+
 (fn list-controls [guest]
   "The areas in force: `:number`, the value the original gives a click there, and the rectangle."
   (let [controls []]
     (for [number 0 (- control-count 1)]
-      (let [at (+ controls-at layout.slide (* number control-size))
-            read (fn [offset] (memory.read-i16 guest (+ at offset)))]
-        (when (not= 0 (read active-at))
-          (table.insert controls {: number :x (read 0) :y (read 2) :width (read 4)
-                                  :height (read 6)}))))
+      (let [control (read-control guest number)]
+        (when control.active? (table.insert controls control))))
     controls))
 
 (fn get-index [?place]
@@ -32,11 +36,12 @@
   (if ?place (- ?place 1) none))
 
 (fn add-control [guest {: number : x : y : width : height : color :club ?club :player ?player
-                        :draggable? ?draggable}]
-  "Let an area be clicked. That opens the page of a `:club` or `:player` that belongs to it."
+                        :draggable? ?draggable :resting? ?resting}]
+  "Let an area be clicked. That opens the page of a `:club` or `:player` that belongs to it. One
+that is `:resting?` does nothing until it is woken."
   (let [at (+ controls-at layout.slide (* number control-size))]
-    (each [i value (ipairs [x y width height (or color no-color) 1 (get-index ?club)
-                            (get-index ?player) none (if ?draggable 1 0) 0])]
+    (each [i value (ipairs [x y width height (or color no-color) (if ?resting 0 1)
+                            (get-index ?club) (get-index ?player) none (if ?draggable 1 0) 0])]
       (memory.write-u16 guest (+ at (* 2 (- i 1))) value))
     (each [address wanted (pairs {opens-players ?player opens-clubs ?club})]
       (when wanted (memory.write-u16 guest (+ address layout.slide) 1)))))
@@ -55,4 +60,4 @@
   (each [i address (ipairs page-counts)]
     (set (. guest.bytes (+ address layout.slide)) (. counts i))))
 
-{: list-controls : add-control : draggable? : read-page-counts : write-page-counts}
+{: read-control : list-controls : add-control : draggable? : read-page-counts : write-page-counts}
