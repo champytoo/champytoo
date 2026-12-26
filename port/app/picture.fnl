@@ -1,0 +1,73 @@
+;; picture.fnl -- Show the original's picture in the window, as large as fits, always 4:3.
+
+(local ffi (require :ffi))
+(local original (require :app.original))
+(local video (require :host.video))
+
+(local color-count 256)
+
+;; The original's picture holds palette indexes; the graphics card looks up their colors.
+(local look-up "
+uniform Image palette;
+vec4 effect(vec4 color, Image indexes, vec2 at, vec2 screen_at) {
+  float index = floor(Texel(indexes, at).r * 255.0 + 0.5);
+  return vec4(Texel(palette, vec2((index + 0.5) / 256.0, 0.5)).rgb, 1.0);
+}")
+
+(fn make-picture []
+  "The images the picture goes through on its way to the screen."
+  (let [indexes (love.image.newImageData video.width video.height :r8)
+        colors (love.image.newImageData color-count 1)
+        picture {: indexes
+                 : colors
+                 :shader (love.graphics.newShader look-up)
+                 :image (love.graphics.newImage indexes)
+                 :palette (love.graphics.newImage colors)}]
+    (picture.image:setFilter :nearest :nearest)
+    (picture.palette:setFilter :nearest :nearest)
+    picture))
+
+(fn update [picture game]
+  "Take the original's current picture."
+  (for [index 0 (- color-count 1)]
+    (let [(red green blue) (original.get-color game index)]
+      (picture.colors:setPixel index 0 (/ red 255) (/ green 255) (/ blue 255) 1)))
+  (original.copy-picture game (ffi.cast "uint8_t*" (picture.indexes:getFFIPointer)))
+  (picture.palette:replacePixels picture.colors)
+  (picture.image:replacePixels picture.indexes))
+
+(fn fit [width height]
+  "Where the picture goes in a window of this size: its corner and its scale."
+  (let [scale (math.min (/ width video.width) (/ height video.height))]
+    (values (/ (- width (* scale video.width)) 2) (/ (- height (* scale video.height)) 2) scale)))
+
+(fn get-enlarged [picture factor]
+  "A canvas with every pixel `factor` pixels wide, so that the last step to the window stays sharp."
+  (when (not= picture.factor factor)
+    (set picture.factor factor)
+    (set picture.canvas (love.graphics.newCanvas (* factor video.width) (* factor video.height)
+                                                 {:dpiscale 1}))
+    (picture.canvas:setFilter :linear :linear))
+  picture.canvas)
+
+(fn draw [picture]
+  "Draw the picture in the middle of the window."
+  (let [(x y scale) (fit (love.graphics.getDimensions))
+        factor (math.max 1 (math.ceil (* scale (love.graphics.getDPIScale))))
+        canvas (get-enlarged picture factor)]
+    (picture.shader:send :palette picture.palette)
+    (love.graphics.setCanvas canvas)
+    (love.graphics.setShader picture.shader)
+    (love.graphics.draw picture.image 0 0 0 factor factor)
+    (love.graphics.setShader)
+    (love.graphics.setCanvas)
+    (love.graphics.draw canvas x y 0 (/ scale factor) (/ scale factor))))
+
+(fn window->picture [window-x window-y width height]
+  "The place on the picture under a place in a window of this size, kept inside the picture."
+  (let [(x y scale) (fit width height)
+        clamp (fn [value limit] (math.max 0 (math.min (- limit 1) (math.floor value))))]
+    (values (clamp (/ (- window-x x) scale) video.width)
+            (clamp (/ (- window-y y) scale) video.height))))
+
+{: make-picture : update : draw : fit : window->picture}

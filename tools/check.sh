@@ -1,0 +1,18 @@
+#!/bin/sh
+# Every check, at the same time: style and names, the original without a window, and the app itself.
+#     sh tools/check.sh
+cd "$(dirname "$0")/.."
+results=$(mktemp -d)
+trap 'rm -rf "$results"' EXIT
+run() { name=$1; shift; "$@" > "$results/$name.txt" 2>&1 || touch "$results/$name.failed"; }
+run style fennel --add-fennel-path 'port/?.fnl' tools/style.fnl port/app/*.fnl port/host/*.fnl \
+    port/test/*.fnl tools/style.fnl &
+run keywords fennel --add-fennel-path 'port/?.fnl' tools/keywords.fnl port/app/*.fnl \
+    port/host/*.fnl -- port/test/*.fnl &
+run host luajit port/test/run.lua host &
+run app love port --check &
+wait
+for name in style keywords host app; do
+  [ -e "$results/$name.failed" ] && echo "FAILED: $name" && cat "$results/$name.txt"
+done
+[ -z "$(ls "$results" | grep failed)" ] && echo "ok: style, keywords, host, app"

@@ -1,0 +1,121 @@
+;; window.fnl -- The app: LÖVE's callbacks, passing input to the original and showing its picture.
+
+(local settings (require :app.settings))
+(local original (require :app.original))
+(local picture (require :app.picture))
+(local keyboard (require :app.keyboard))
+(local check (require :app.check))
+
+(local busy-after 0.25)      ; seconds without a request for input before the pointer says "busy"
+(local button-bits {1 1 2 2})
+
+(local state {:buttons 0})
+
+(fn report [text]
+  "Print a line in the terminal."
+  (io.stderr:write text "\n"))
+
+(fn leave [code]
+  "End the app at once: the original's thread may be in the middle of a long computation."
+  (os.exit code))
+
+(fn love.load []
+  "Start the original, or say what is missing."
+  (let [options (settings.get-options)]
+    (set state.problem options.problem)
+    (when options.problem (report options.problem))
+    (when (not options.problem) (set state.game (original.start options)))
+    (if (settings.has-argument? "--check")
+        (if options.problem (leave 1) (check.start state.game))
+        (do (set state.picture (picture.make-picture))
+            (love.keyboard.setKeyRepeat true)))))
+
+(fn read-news []
+  "Print what the original reports, and leave when it has ended."
+  (var ?news (original.take-news state.game))
+  (while ?news
+    (case ?news.kind
+      :log (report ?news.text)
+      :ended (do (when (= ?news.reason :failed) (report ?news.message))
+                 (leave (if (= ?news.reason :failed) 1 0))))
+    (set ?news (original.take-news state.game))))
+
+(fn show-pointer []
+  "The original draws its own pointer; while it computes that stands still, so show a busy one."
+  (let [busy? (< busy-after (original.get-silence state.game))]
+    (when (not= busy? state.busy?)
+      (set state.busy? busy?)
+      (love.mouse.setCursor (when busy? (love.mouse.getSystemCursor :wait)))
+      (love.mouse.setVisible busy?))))
+
+(fn love.update []
+  "Keep up with the original."
+  (when state.game
+    (read-news)
+    (if state.picture
+        (do (show-pointer)
+            (picture.update state.picture state.game))
+        (check.update leave))))
+
+(fn love.draw []
+  "Show the original's picture, or what is missing."
+  (if state.problem
+      (love.graphics.printf state.problem 40 40 (- (love.graphics.getWidth) 80))
+      (picture.draw state.picture)))
+
+(fn send-mouse [x y]
+  "Tell the original where the mouse is and which buttons are down."
+  (when state.game
+    (let [(picture-x picture-y) (picture.window->picture x y (love.graphics.getDimensions))]
+      (original.send-mouse state.game picture-x picture-y state.buttons))))
+
+(fn love.mousemoved [x y]
+  "The mouse moved."
+  (send-mouse x y))
+
+(fn love.mousepressed [x y button]
+  "A mouse button went down."
+  (set state.buttons (bit.bor state.buttons (or (. button-bits button) 0)))
+  (send-mouse x y))
+
+(fn love.mousereleased [x y button]
+  "A mouse button came up."
+  (set state.buttons (bit.band state.buttons (bit.bnot (or (. button-bits button) 0))))
+  (send-mouse x y))
+
+(fn toggle-fullscreen []
+  "Fill the screen, or go back to a window."
+  (love.window.setFullscreen (not (love.window.getFullscreen)) :desktop))
+
+(fn save-picture []
+  "Save what the window shows in LÖVE's save folder."
+  (love.graphics.captureScreenshot (os.date "picture-%Y%m%d-%H%M%S.png")))
+
+(local app-keys {:f11 toggle-fullscreen :f12 save-picture})
+
+(fn love.keypressed [key]
+  "Alt+Enter and F11 fill the screen, F12 saves a picture; other keys go to the original."
+  (let [option? (love.keyboard.isDown :lalt :ralt)
+        ?action (if (and option? (= key :return)) toggle-fullscreen (. app-keys key))
+        ?code (keyboard.key->code key)]
+    (if ?action (?action)
+        (and ?code state.game) (original.send-key state.game ?code))))
+
+(fn love.textinput [text]
+  "A character was typed."
+  (let [?code (keyboard.text->code text)]
+    (when (and ?code state.game) (original.send-key state.game ?code))))
+
+(fn love.quit []
+  "The window was closed."
+  (leave 0))
+
+(fn love.threaderror [_ message]
+  "The original's thread broke."
+  (report message)
+  (leave 1))
+
+(fn love.errorhandler [message]
+  "Something in the app broke: say so in the terminal, and never wait in a window."
+  (report (debug.traceback message 2))
+  (leave 1))

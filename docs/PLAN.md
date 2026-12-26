@@ -74,16 +74,20 @@ and the screens show it, so a match gives the same result watched or skipped.
 
 ## Status (2026-12-26)
 
-Done: loader, decompilation, oracle. The original has been driven from boot through a new English
+Done: loader, decompilation, oracle, and the host in Fennel: `love port` shows the original's front
+menu with a working mouse, on its own thread, and draws the same pictures as the Python oracle up to
+the save slots of a new game. In the oracle, the original has been driven from boot through a new English
 game, taking over Arsenal, season setup and the first day's news. Not yet seen running: the main
-menu, a match, a save and restore, and anything in LÖVE beyond the FFI test.
+menu, a match, a save and restore, and typing or
+a new game in the window.
 
 Real code is much slower under emulation than the simple loop above. Creating the game took 5 min
 23 s, season setup under a minute, and the first day 25 s. So the name lookup and sorting of
 milestone 2 come right after the host works, before comfort features.
 
-**Next: milestone 1.** Port `tools/oracle/machine.py`'s DOS shim to Fennel over libunicorn, and show
-the front menu in a LÖVE window with a working mouse. Then start a game, save, and restore.
+**Next: milestone 1, continued.** Snapshots for the Fennel host, so that it replaces the Python oracle
+(`tools/oracle` goes away then). With it: start a game, play a match, save, quit and restore. Then the
+recorded season.
 
 ## Open questions
 
