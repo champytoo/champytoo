@@ -2,18 +2,21 @@
 
 (local ffi (require :ffi))
 (local layout (require :host.layout))
+(local memory (require :host.memory))
 (local unicorn (require :host.unicorn))
 
-(local stack-size 0x1000)       ; what routines leave below the stack pointer means nothing
+(local stack-end (+ layout.slide 0xF6F1C))      ; the lowest address the stack may reach
 (local helper-size 32)
 
 (fn compare-memory [one other scratch]
-  "Raise at the first byte that differs, other than in `scratch`: `[address size]`, by listing."
-  (each [_ {: memory : cpu} (ipairs [one other])]
+  "Raise at the first byte that differs, other than in `scratch`: `[address size]`, by listing. What
+routines have left below the stack pointer means nothing either."
+  (each [_ {:memory guest : cpu} (ipairs [one other])]
     (each [_ [address size] (ipairs scratch)]
-      (ffi.fill (+ memory.bytes address layout.slide) size))
-    (ffi.fill (+ memory.bytes layout.helper) helper-size)
-    (ffi.fill (+ memory.bytes (- (unicorn.get cpu :esp) stack-size)) stack-size))
+      (ffi.fill (+ guest.bytes address layout.slide) size))
+    (ffi.fill (+ guest.bytes layout.helper) helper-size)
+    (let [stack-start (memory.read-u32 guest stack-end)]
+      (ffi.fill (+ guest.bytes stack-start) (- (unicorn.get cpu :esp) stack-start))))
   (for [address 0 (- one.heap-top 1)]
     (when (not= (. one.memory.bytes address) (. other.memory.bytes address))
       (error (string.format "memory differs at %x" address) 0))))
