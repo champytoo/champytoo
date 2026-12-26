@@ -88,8 +88,10 @@ writes six times faster), and shortcuts through the table of names, the two sort
 the search for players of past seasons (`port/host/*-shortcuts.fnl`). Of the rest, 30 s are 273 clubs
 choosing whom to shortlist (48504).
 
-On ordinary days the original spent up to half its time listing names for new players (66AB4); with a
-shortcut there, June 1998 takes 21 s of processor time instead of 36.
+On ordinary days the original spent up to half its time listing names for new players (66AB4), which has
+a shortcut now, and a tenth on a check of the stack at the start of 164 routines, which is left out. June
+1998 took 36 s of processor time and takes about 17. Compare the best of several short runs: the same
+run can take half as long again when the computer is busy.
 
 The app runs on LÖVE 12, built from the same commit of LÖVE's main branch as in `../decomp` (user
 decision, 2026-12-26). LuaJIT's compiler is on there, and a new game takes about a fifth less processor
@@ -103,12 +105,12 @@ the questions about one. The record has a snapshot for each month, and for each 
 random draws and a checksum of who drew them; a day has 20,000 to 2.7 million. Any month can be played
 again and compared, and any day's draws listed. Playing it takes about 25 minutes.
 
-The record is complete: 381 days from 16 July 1997 to 31 July 1998, with 147 million draws. July and
-December 1997 and June 1998 were played again and came out the same.
+The record is complete: 381 days from 16 July 1997 to 31 July 1998, with 147 million draws. Every month
+was played again with today's shortcuts and came out the same.
 
 **Next: more speed.** On ordinary days 742B8, how well a player suits a position, is now a quarter of the
-code that runs. Leaving out the stack check at the start of 164 routines (BE238) saves 9 %, but a
-snapshot holds the code too. Then 72834, 70AF0 and 5635C.
+code that runs. Its calls are too short for a shortcut each, so look at the team selection around it
+(704A0 and what it calls).
 
 ## Open questions
 

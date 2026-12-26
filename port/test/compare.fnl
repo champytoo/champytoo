@@ -8,6 +8,11 @@
 (local stack-end (+ layout.slide 0xF6F1C))      ; the lowest address the stack may reach
 (local helper-size 32)
 
+(fn find-stack [game]
+  "The whole stack, as scratch for `compare-memory`."
+  (let [start (memory.read-u32 game.memory stack-end)]
+    [(- start layout.slide) (- game.program.stack start)]))
+
 (fn compare-memory [one other scratch]
   "Raise at the first byte that differs, other than in `scratch`: `[address size]`, by listing. What
 routines have left below the stack pointer means nothing either."
@@ -21,4 +26,4 @@ routines have left below the stack pointer means nothing either."
     (when (not= (. one.memory.bytes address) (. other.memory.bytes address))
       (error (string.format "memory differs at %x" address) 0))))
 
-{: compare-memory}
+{: find-stack : compare-memory}

@@ -101,7 +101,7 @@ machine that has not run yet can be watched: Unicorn does not look for new hooks
           (set month next-month)))))
 
 (fn check-month [month]
-  "Play a month again, and compare each day's draws and all memory at the end."
+  "Play a month again, and compare each day's draws, and at the end all memory but the stack."
   (let [(game date lines) (play-month month)
         recorded (disk.read-file (.. folder month ".days"))]
     (var day 0)
@@ -109,7 +109,9 @@ machine that has not run yet can be watched: Unicorn does not look for new hooks
       (set day (+ day 1))
       (when (not= line (. lines day))
         (error (.. "recorded " line ", now " (tostring (. lines day))) 0)))
-    (compare.compare-memory game (start-month (get-month date)) [])))
+    ;; The record is from when routines still checked the stack, which left numbers of its own
+    ;; in places that they had not used yet.
+    (compare.compare-memory game (start-month (get-month date)) [(compare.find-stack game)])))
 
 (fn list-draws [day]
   "Print the caller and the limit of each random draw of a day."

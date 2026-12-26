@@ -9,6 +9,7 @@
 (local clock (require :host.clock))
 (local disk (require :host.disk))
 (local layout (require :host.layout))
+(local stack-checks (require :host.stack-checks))
 
 (local processor-state [:eax :ebx :ecx :edx :esi :edi :ebp :esp :eip :eflags
                         :ds :es :fs :gs :fpcw :fpsw :fptag])
@@ -68,6 +69,7 @@
         header (fennel.eval (file:read "*l"))]
     (each [_ [address size] (ipairs header.parts)]
       (ffi.copy (+ machine.memory.bytes address) (file:read size) size))
+    (stack-checks.remove machine.memory machine.program)      ; old snapshots still have them
     (each [_ [name size] (ipairs header.written)]
       (disk.write-file (.. machine.disk.written-folder "/" name)
                        (if (= size 0) "" (file:read size))))

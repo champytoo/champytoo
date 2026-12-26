@@ -11,6 +11,7 @@
 (local video (require :host.video))
 (local input (require :host.input))
 (local shortcuts (require :host.shortcuts))
+(local stack-checks (require :host.stack-checks))
 (local fixes (require :host.fixes))
 
 (local page 0x1000)
@@ -139,6 +140,7 @@ function while no other thread looks at the picture."
                  :while-alone (or options.while-alone (fn [action] (action)))
                  :log (if options.log (fn [_ ...] (options.log ...)) (fn []))
                  : fail : exit : miss}]
+    (stack-checks.remove guest machine.program)
     (map-memory machine)
     (prepare-segments machine)
     (prepare-program machine (or options.arguments ""))
