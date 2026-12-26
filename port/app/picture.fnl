@@ -63,11 +63,14 @@ vec4 effect(vec4 color, Image indexes, vec2 at, vec2 screen_at) {
     (love.graphics.setCanvas)
     (love.graphics.draw canvas x y 0 (/ scale factor) (/ scale factor))))
 
+(fn keep-inside [x y]
+  "The place on the picture nearest to `x`, `y`."
+  (values (math.max 0 (math.min (- video.width 1) x))
+          (math.max 0 (math.min (- video.height 1) y))))
+
 (fn window->picture [window-x window-y width height]
   "The place on the picture under a place in a window of this size, kept inside the picture."
-  (let [(x y scale) (fit width height)
-        clamp (fn [value limit] (math.max 0 (math.min (- limit 1) (math.floor value))))]
-    (values (clamp (/ (- window-x x) scale) video.width)
-            (clamp (/ (- window-y y) scale) video.height))))
+  (let [(x y scale) (fit width height)]
+    (keep-inside (/ (- window-x x) scale) (/ (- window-y y) scale))))
 
-{: make-picture : update : draw : fit : window->picture}
+{: make-picture : update : draw : fit : keep-inside : window->picture}

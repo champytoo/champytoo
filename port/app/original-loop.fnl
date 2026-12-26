@@ -6,6 +6,7 @@
 (local memory (require :host.memory))
 (local layout (require :host.layout))
 (local video (require :host.video))
+(local text-field (require :host.text-field))
 
 (local busy-gap 0.002)       ; seconds: requests closer than this mean that the program only waits
 (local patience 20)          ; that many such requests in a row, and it may rest
@@ -56,6 +57,7 @@ the picture. Taken at any other moment it could be half drawn."
   "What to do each time the program asks for input."
   (fn [game]
     (report-pause game)
+    (text-field.report game)
     (var ?message (take-message game channel))
     (while ?message
       (act game ?message)

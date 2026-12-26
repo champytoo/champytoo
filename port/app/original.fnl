@@ -3,6 +3,8 @@
 (local ffi (require :ffi))
 (local memory (require :host.memory))
 (local layout (require :host.layout))
+(local controls (require :host.controls))
+(local text-field (require :host.text-field))
 (local video (require :host.video))
 
 (local long-silence 0.1)     ; seconds: the original computes and finishes no picture meanwhile
@@ -46,6 +48,14 @@
       (set original.beat-at now))
     (- now original.beat-at)))
 
+(fn list-controls [original]
+  "What can be clicked now: tables with `:number`, `:x`, `:y`, `:width` and `:height`."
+  (controls.list-controls original.memory))
+
+(fn get-last-character [original]
+  "The code of the last typed character, 0 if there is none yet, or nil if nothing is being typed."
+  (text-field.get-last-character original.memory))
+
 (fn copy-picture [original to]
   "Copy the last finished picture's palette indexes to `to`. While the original computes for long,
 take the picture as it is, for that shows how far it has got."
@@ -62,4 +72,12 @@ take the picture as it is, for that shows how far it has got."
             (video.scale-level (. at 1))
             (video.scale-level (. at 2)))))
 
-{: start : send-mouse : send-key : take-news : get-silence : copy-picture : get-color}
+{: start
+ : send-mouse
+ : send-key
+ : take-news
+ : get-silence
+ : list-controls
+ : get-last-character
+ : copy-picture
+ : get-color}

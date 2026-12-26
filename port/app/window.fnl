@@ -4,12 +4,15 @@
 (local original (require :app.original))
 (local picture (require :app.picture))
 (local keyboard (require :app.keyboard))
+(local controller (require :app.controller))
 (local check (require :app.check))
 
 (local busy-after 0.25)      ; seconds without a request for input before the pointer says "busy"
 (local button-bits {1 1 2 2})
 
-(local state {:buttons 0})
+(local stick-axes {:leftx :x :lefty :y})
+
+(local state {:pointer {:x 320 :y 240 :buttons 0}})
 
 (fn report [text]
   "Print a line in the terminal."
@@ -19,12 +22,44 @@
   "End the app at once: the original's thread may be in the middle of a long computation."
   (os.exit code))
 
+(fn send-pointer []
+  "Tell the original where the pointer is and which buttons are down."
+  (when state.game
+    (let [{: x : y : buttons} state.pointer]
+      (original.send-mouse state.game (math.floor x) (math.floor y) buttons))))
+
+(fn move-pointer [x y]
+  "Put the pointer at a place on the picture."
+  (let [(inside-x inside-y) (picture.keep-inside x y)]
+    (set state.pointer.x inside-x)
+    (set state.pointer.y inside-y)
+    (send-pointer)))
+
+(fn set-button [button down?]
+  "A mouse button, given as its bit, or what stands for it went down or came up."
+  (let [{: buttons} state.pointer]
+    (set state.pointer.buttons (if down? (bit.bor buttons button)
+                                   (bit.band buttons (bit.bnot button))))
+    (send-pointer)))
+
+(fn make-controller []
+  "A game controller that works the pointer and the keyboard of the original."
+  (controller.make-controller
+    {:list-controls (fn [] (original.list-controls state.game))
+     :get-last-character (fn [] (original.get-last-character state.game))
+     :get-pointer (fn [] (values state.pointer.x state.pointer.y))
+     :move move-pointer
+     : set-button
+     :send-key (fn [code] (original.send-key state.game code))}))
+
 (fn love.load []
   "Start the original, or say what is missing."
   (let [options (settings.get-options)]
     (set state.problem options.problem)
     (when options.problem (report options.problem))
-    (when (not options.problem) (set state.game (original.start options)))
+    (when (not options.problem)
+      (set state.game (original.start options))
+      (set state.controller (make-controller)))
     (if (settings.has-argument? "--check")
         (if options.problem (leave 1) (check.start state.game))
         (do (set state.picture (picture.make-picture))
@@ -49,12 +84,13 @@
       (love.mouse.setCursor (when busy? (love.mouse.getSystemCursor :wait)))
       (love.mouse.setVisible busy?))))
 
-(fn love.update []
+(fn love.update [seconds]
   "Keep up with the original."
   (when state.game
     (read-news)
     (if state.picture
-        (do (show-pointer)
+        (do (controller.update state.controller seconds)
+            (show-pointer)
             (picture.update state.picture state.game))
         (check.update leave))))
 
@@ -64,25 +100,36 @@
       (love.graphics.printf state.problem 40 40 (- (love.graphics.getWidth) 80))
       (picture.draw state.picture)))
 
-(fn send-mouse [x y]
-  "Tell the original where the mouse is and which buttons are down."
-  (when state.game
-    (let [(picture-x picture-y) (picture.window->picture x y (love.graphics.getDimensions))]
-      (original.send-mouse state.game picture-x picture-y state.buttons))))
-
 (fn love.mousemoved [x y]
   "The mouse moved."
-  (send-mouse x y))
+  (move-pointer (picture.window->picture x y (love.graphics.getDimensions))))
 
 (fn love.mousepressed [x y button]
   "A mouse button went down."
-  (set state.buttons (bit.bor state.buttons (or (. button-bits button) 0)))
-  (send-mouse x y))
+  (love.mousemoved x y)
+  (set-button (or (. button-bits button) 0) true))
 
 (fn love.mousereleased [x y button]
   "A mouse button came up."
-  (set state.buttons (bit.band state.buttons (bit.bnot (or (. button-bits button) 0))))
-  (send-mouse x y))
+  (love.mousemoved x y)
+  (set-button (or (. button-bits button) 0) false))
+
+(fn love.gamepadpressed [_ button]
+  "A button of the game controller went down."
+  (when state.controller (controller.press state.controller button)))
+
+(fn love.gamepadreleased [_ button]
+  "A button of the game controller came up."
+  (when state.controller (controller.release state.controller button)))
+
+(fn love.gamepadaxis [_ axis value]
+  "A stick of the game controller moved."
+  (when (and state.controller (. stick-axes axis))
+    (controller.move-stick state.controller (. stick-axes axis) value)))
+
+(fn love.joystickremoved []
+  "The game controller was switched off or unplugged."
+  (when state.controller (controller.let-go state.controller)))
 
 (fn toggle-fullscreen []
   "Fill the screen, or go back to a window."

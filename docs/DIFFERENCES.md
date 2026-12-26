@@ -3,6 +3,13 @@
 What a player of the original could notice, one entry each: what happens now, what the original did,
 why it changed, and the setting that restores it if there is one.
 
+## Controller
+
+- **The game can be played with a game controller.** The original only knew mouse and keyboard. The
+  directions jump from button to button on the screen and the left stick moves the pointer. A and X are
+  the left and right mouse buttons; hold A while moving to drag. B and Start press the screen's Done.
+  While typing, up and down change the letter, right adds one, left deletes one, A accepts and B cancels.
+
 ## Keys
 
 - **`*` and `&` do nothing.** In the original `*` ended the game at once, without saving, even while

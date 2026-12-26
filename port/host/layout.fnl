@@ -29,6 +29,7 @@
  :palette (+ memory-size video-size)
  :bank (+ memory-size video-size 0x400)
  :beat (+ memory-size video-size 0x404)  ; counts the program's requests for input
+ :typed (+ memory-size video-size 0x408) ; the last typed character + 1, or 0: nothing is typed
  :block-size (+ memory-size video-size 0x1000)
  :alignment 0x4000
  :code-selector 0x08

@@ -81,12 +81,12 @@ window as tests.
 Not yet seen running: other leagues, substitutions and tactics in a match, and a whole
 season with a human manager.
 
-Part of milestone 2 came early, because everything after it needs a game to start from. Creating one
-took 5 min 23 s of emulation and now takes about 46 s of processor time; season setup takes 9 s. What
+Creating a game took 5 min 23 s of emulation. Now it takes about 15 s of processor time to the choice of
+a club and 7 s from there to the main menu, a little more in the app. What
 helped: telling Unicorn which pages hold no code, having no hook for bad memory access (each makes
 writes six times faster), and shortcuts through the table of names, the two sorts of all players, and
-the search for players of past seasons (`port/host/*-shortcuts.fnl`). Of the rest, 30 s are 273 clubs
-choosing whom to shortlist (48504).
+the search for players of past seasons (`port/host/*-shortcuts.fnl`). A quarter of the
+rest is the original filling in each player's attributes (49138), which belongs to the simulation.
 
 On ordinary days the original spent up to half its time listing names for new players (66AB4), which has
 a shortcut now, and a tenth on a check of the stack at the start of 164 routines, which is left out. June
@@ -108,9 +108,12 @@ again and compared, and any day's draws listed. Playing it takes about 25 minute
 The record is complete: 381 days from 16 July 1997 to 31 July 1998, with 147 million draws. Every month
 was played again with today's shortcuts and came out the same.
 
-**Next: more speed.** On ordinary days 742B8, how well a player suits a position, is now a quarter of the
-code that runs. Its calls are too short for a shortcut each, so look at the team selection around it
-(704A0 and what it calls).
+A controller works every screen, by the table of controls (A0606C) and the one routine that takes text
+(1482C). It has been tested through LÖVE's callbacks, not yet with a real controller.
+
+**Next: autosave,** the last part of milestone 2. If more speed is wanted: on ordinary days a quarter of the
+code that runs is 742B8, how well a player suits a position. Its calls are too short for a shortcut each,
+so look at the team selection around it (704A0 and what it calls).
 
 ## Open questions
 
