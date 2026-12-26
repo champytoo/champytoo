@@ -8,7 +8,7 @@ milestones and the next step.
 A pass is one coherent piece of work, small enough to describe in one commit.
 
 1. Start from `docs/PLAN.md`'s next step, unless the user asks for something else.
-2. Finish with the game still playable from `love port` (once it exists) and the checks passing.
+2. Finish with the game still playable from `tools/bin/love port` and the checks passing.
 3. Update the next step in `docs/PLAN.md`, and `docs/DIFFERENCES.md` if a player could notice the change.
 4. Commit to `main` and push. Do not leave finished work uncommitted, and do not start the next pass first.
 
@@ -44,7 +44,8 @@ A pass is one coherent piece of work, small enough to describe in one commit.
 
 ```sh
 pip3 install --user unicorn && sh tools/setup.sh     # once: the emulator library, to work/lib
-love port                                            # play; --verbose prints what the original asks DOS
+sh tools/build_love.sh                               # once: LÖVE 12, to work/love; the script lists what it needs
+tools/bin/love port                                  # play; --verbose prints what the original asks DOS
 sh tools/check.sh                                    # every check, about ten seconds
 luajit port/test/run.lua host                        # one headless test: a module of port/test
 luajit port/test/run.lua play boot slots 0 0 99      # play from a terminal; see port/test/play.fnl

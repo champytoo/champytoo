@@ -28,6 +28,7 @@
     (if (settings.has-argument? "--check")
         (if options.problem (leave 1) (check.start state.game))
         (do (set state.picture (picture.make-picture))
+            (love.keyboard.setTextInput true)          ; LÖVE 12 reports no typing without this
             (love.keyboard.setKeyRepeat true)))))
 
 (fn read-news []

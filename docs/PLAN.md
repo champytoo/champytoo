@@ -12,7 +12,7 @@ quality-of-life features. Status and next step are at the end; keep this file sh
   (700 KB, median 318 bytes); the rest is the C runtime.
 - The original boots without a window in Unicorn in 0.25 s, with DOS answered in Fennel (`port/host`).
   It is deterministic, can be snapshotted, and is driven by script. No DOSBox.
-- Unicorn also runs through LuaJIT's FFI inside LÖVE 11.5 and 12 (400M simple guest instructions in
+- Unicorn also runs through LuaJIT's FFI inside LÖVE 12 (400M simple guest instructions in
   0.4 s), with guest memory visible to Lua as one shared buffer.
 - `.DB1` files name their own fields (`tools/db1.py`), and `EDITHELP.TXT` documents them.
 - Every clickable area goes through one table (A0606C, 150 entries of 22 bytes) polled by 13CE0.
@@ -60,7 +60,7 @@ and the screens show it, so a match gives the same result watched or skipped.
 
 ## Milestones
 
-1. **Host.** `love port` shows the original with mouse, keyboard and 4:3 scaling: front menu, new game,
+1. **Host.** The app shows the original with mouse, keyboard and 4:3 scaling: front menu, new game,
    a match, save and restore. Then the recorded season.
 2. **Speed, then controller and autosave.** Name lookup (a linear search that upper-cases with a
    `strlen` per character, 1C0A8 and 1BCF4), byte-by-byte record swaps (1338C), and reopening `PLHIST`
@@ -74,7 +74,7 @@ and the screens show it, so a match gives the same result watched or skipped.
 
 ## Status (2026-12-26)
 
-Done: loader, decompilation, and the host in Fennel, with snapshots. In the `love port` window a new
+Done: loader, decompilation, and the host in Fennel, with snapshots. In the app's window a new
 English game has been created with typed names, Arsenal taken over, the game saved, quit and restored,
 and a first match picked by dragging and played to full time. The same runs without a window as tests.
 Not yet seen running: other leagues, substitutions and tactics in a match, and a whole season.
@@ -86,8 +86,9 @@ writes six times faster), and shortcuts through the table of names, the two sort
 the search for players of past seasons (`port/host/*-shortcuts.fnl`). Of the rest, 30 s are 273 clubs
 choosing whom to shortlist (48504).
 
-LÖVE 11.5 turns LuaJIT's compiler off on Apple chips, and turning it on made the app slower. So time
-the port with `luajit -joff`; the `luajit` tests do have the compiler.
+The app runs on LÖVE 12, built from the same commit of LÖVE's main branch as in `../decomp` (user
+decision, 2026-12-26). LuaJIT's compiler is on there, and a new game takes about a fifth less processor
+time with it than without. (On 11.5 the compiler was off, and slowed the app down when turned on.)
 
 Bugs of the original that are fixed while it still runs are in `port/host/fixes.fnl`.
 

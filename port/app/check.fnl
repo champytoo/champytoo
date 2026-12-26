@@ -1,4 +1,4 @@
-;; check.fnl -- `love port --check`: the app without a window has to reach New Game and come back.
+;; check.fnl -- What `--check` does: the app without a window has to reach New Game and come back.
 
 (local original (require :app.original))
 (local controls (require :host.controls))

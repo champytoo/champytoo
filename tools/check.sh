@@ -16,7 +16,7 @@ run files luajit port/test/run.lua files &
 run saving luajit port/test/run.lua saving &
 run match luajit port/test/run.lua match &
 run history luajit port/test/run.lua history &
-run app love port --check &
+run app tools/bin/love port --check &
 wait
 for name in style keywords host files names sorting saving match history app; do
   [ -e "$results/$name.failed" ] && echo "FAILED: $name" && cat "$results/$name.txt"

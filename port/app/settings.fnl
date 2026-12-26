@@ -20,14 +20,14 @@
   (fn love.conf [config]
     "LÖVE calls this before it opens the window."
     (set config.identity identity-name)
-    (set config.version "11.5")
+    (set config.version "12.0")
+    (set config.highdpi true)
     (set config.window.title title)
     (set config.window.width 960)
     (set config.window.height 720)
     (set config.window.minwidth 320)
     (set config.window.minheight 240)
     (set config.window.resizable true)
-    (set config.window.highdpi true)
     (set config.modules.physics false)
     (set config.modules.video false)
     (when (has-argument? "--check")

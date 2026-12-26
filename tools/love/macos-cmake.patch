@@ -1,0 +1,13 @@
+# Local AI-authored Apple CMake build correction; not an upstream contribution.
+# Match Metal ARC ownership to the supported Xcode build.
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -672,6 +672,8 @@
+ 		src/modules/graphics/metal/Texture.h
+ 		src/modules/graphics/metal/Texture.mm
+ 	)
++	# Metal objects use ARC ownership, matching the Apple Xcode build.
++	target_compile_options(love_graphics_metal PRIVATE -fobjc-arc)
+ 	target_link_libraries(love_graphics_metal PUBLIC
+ 		objc
+ 		"-framework Metal"
