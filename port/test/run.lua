@@ -1,5 +1,6 @@
 -- run.lua -- Run a module of this folder under plain LuaJIT: `luajit port/test/run.lua host`.
 package.path = "port/?.lua;" .. package.path
+require("speed")
 local fennel = require("lib.fennel").install({correlate = true})
 fennel.path = "port/?.fnl"
 local name = arg[1]

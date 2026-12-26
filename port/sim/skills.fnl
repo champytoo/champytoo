@@ -31,11 +31,13 @@
         (< place 1) least
         (or (. limits place) after))))
 
+(fn limit-by-age [player age kind]
+  "The highest number that a player can have now in what a kind of limit is for."
+  (get-limit kind age (- (% player.aging spread) (math.floor (/ spread 2)))))
+
 (fn measure [player age {: name :limit ?limit}]
   "What the player has of a skill now."
   (let [full (. player name)]
-    (if ?limit
-        (math.min full (get-limit ?limit age (- (% player.aging spread) (math.floor (/ spread 2)))))
-        full)))
+    (if ?limit (math.min full (limit-by-age player age ?limit)) full)))
 
-{: least : most : skills : measure}
+{: least : most : skills : limit-by-age : measure}

@@ -87,6 +87,12 @@
       (fill-places lineup)
       (put-goalkeeper-in-goal lineup players))))
 
+(fn empty-shirts [club]
+  "Take back all shirts, and who was captain."
+  (for [shirt 1 most-shirts] (set (. club.shirts shirt) nil))
+  (set club.captain 1)
+  (set club.captain-chosen false))
+
 (fn move-player [{: club &as lineup} shirt place]
   "Put a player at another place. Whoever has it already gets his."
   (when (not= place (. club.places shirt))
@@ -136,6 +142,7 @@
  : someone-at?
  : find-formation
  : use-formation
+ : empty-shirts
  : swap-places
  : move-player
  : name-takers

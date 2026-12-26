@@ -116,9 +116,7 @@ another form when the host goes; raise the version in `port/host/snapshot.fnl` i
 The original itself changes the match facts and the history of managers and players while it plays, so a
 save that is restored after quitting without saving has a later history than it should.
 
-Milestone 2 is done. If more speed is wanted: on ordinary days a quarter of the code that runs is 742B8, how
-well a player suits a position. Its calls are too short for a shortcut each, so look at the team selection
-around it (704A0 and what it calls).
+Milestone 2 is done.
 
 Milestone 3 has begun. The original draws everything with six routines on a hidden page of 640x480 and
 copies parts of it to the screen. `port/host/drawing.fnl` reports them as commands: fill, shade, line, text,
@@ -172,10 +170,38 @@ menu and ten others. The test plays with the bugs of the port's own pages kept (
 The search for players and the shortlist (903C0), with the page for the limits of skills (92898), are
 `port/mode/search.fnl` and `skills.fnl`, with the filters and the order in `port/sim/search.fnl`. A player's
 value, his interest and a scout's opinion are still the original's (`port/host/search-bridge.fnl`). A search
-of the whole world takes about 110 ms against 60, nearly all of it for asking the value of each player.
+of the whole world takes about 110 ms against 60. Half of that is for asking the value of each player, a
+quarter is filtering and sorting, and the rest is reading the original's memory.
 
-**Next: the main menu** (106F4), which is a page of `port/ui/menu.fnl`, and then the pages of news and of
-competitions that it leads to.
+**Speed is a goal of its own** (user decision, 2026-12-26): with several leagues at once, at least 90% of the
+changes of screen have to load in less than 2 seconds. The language stays Fennel as long as that works; the
+way out is a small routine in C called through the FFI, not another language for the game. So the hardest
+part of the simulation went first, to see: the computer's choice of a team (704A0), which made 63% of all
+ratings of players on a busy day.
+
+It is `port/sim/selection.fnl`, with `suitability.fnl` (742B8, how well a player suits a place),
+`set-pieces.fnl` and `foreigners.fnl`, connected by `port/host/selection-bridge.fnl`. One choice takes 2.1 ms
+in the original and 0.5 ms in the port, or 0.2 ms once LuaJIT has compiled it. What helped: working out once
+per choice what does not depend on the place, no functions made in inner loops, and more room for the
+compiler (`port/speed.lua`; with its usual limits it compiled the same code again and again). A record's
+fields are read when they are asked for, which every page gains from too. 742B8 itself still serves the
+other callers in the original.
+
+**Next: more of the simulated day**, by what it costs. Before the season it is not matches but the transfer
+market. With England, Scotland and Spain (9,900 players) the first eight days of August take 1.1 to 1.5 s
+each, and the port's choice of teams saves nothing there; 9 August, with many matches, takes 4.4 to 5.5 s
+against 4.9 to 6.5. (The same run takes 1.4 times as long when the computer slows down on battery.) The time
+goes to the clubs' search for players (7E574, 7EE18, 7F6F0), players' values (8B8D8, which the search page wants too) and looking up
+matches (40CC4). On days with many matches it is 66390, which makes up a player by looking through all others
+up to three times, with a rating for each; the matches themselves (5422C, 537B4); 72834 and 5635C. The
+leagues are controls 0 to 8 of the second page of a new game.
+
+For comparison, the same choice of teams was written in Rust (not kept): on a quiet computer it takes 0.017 ms,
+the port 0.14 to 0.25 ms, and the hosted original 0.9 to 1.4 ms. So a routine in C or Rust is worth about ten
+times where Fennel turns out too slow. Decide that when the transfer market is done.
+
+After that the main menu (106F4), which is a page of `port/ui/menu.fnl`, and the pages of news
+and of competitions that it leads to.
 
 ## Open questions
 

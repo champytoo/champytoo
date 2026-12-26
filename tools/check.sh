@@ -32,6 +32,10 @@ run search-finds luajit port/test/run.lua search finds &
 run search-orders luajit port/test/run.lua search orders &
 run search-words luajit port/test/run.lua search words &
 run search-others luajit port/test/run.lua search others &
+run ratings luajit port/test/run.lua selection ratings in-match &
+run foreigners luajit port/test/run.lua selection foreigners match-day &
+run teams luajit port/test/run.lua selection teams season/1997-11 &
+run teams-match luajit port/test/run.lua selection match in-match &
 run drawing luajit port/test/run.lua drawing &
 run autosave luajit port/test/run.lua autosave &
 run app tools/bin/love port --check &
@@ -39,7 +43,7 @@ wait
 all="style keywords host files names sorting saving saved-game match history name-choice controller autosave
 printing drawing team-choice squad squad-teams tactics tactics-match
 tactics-teams transfers search-finds search-orders search-words search-others
-app"
+ratings foreigners teams teams-match app"
 for name in $all; do
   [ -e "$results/$name.failed" ] && echo "FAILED: $name" && cat "$results/$name.txt"
 done

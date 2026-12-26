@@ -14,7 +14,9 @@
 ;;     :date                  three bytes, as `{:day :month :year}`; the year counts from 1900
 ;;     :pair                  two bits of a byte; `?extra` is the number of the lower one
 ;;
-;; Bytes that no field names stay in `bytes`, so that writing a record loses nothing.
+;; Bytes that no field names stay in `bytes`, so that writing a record loses nothing. A field is
+;; read when it is first asked for, because most of them never are; so `pairs` does not find them
+;; all.
 
 (local ffi (require :ffi))
 
@@ -101,12 +103,34 @@
                                          (bit.lshift (bit.band value 3) ?extra)))
     _ (write-number bytes kind offset value)))
 
+(local optional-kinds {:link true :short-link true})
+(local readers (setmetatable {} {:__mode :k}))       ; for each layout, how to read its fields
+
+(fn make-reader [layout]
+  "The metatable of records of this layout. The links are listed apart: they are read at once, so
+that one that is taken away later stays nil."
+  (let [fields (collect [_ [name kind &as field] (ipairs layout)]
+                 (when (not (. optional-kinds kind)) (values name field)))]
+    {:links (icollect [_ [_ kind &as field] (ipairs layout)]
+              (when (. optional-kinds kind) field))
+     :__index (fn [record name]
+                (let [?field (. fields name)]
+                  (when ?field
+                    (let [[_ kind offset ?extra] ?field
+                          bytes (ffi.cast "const uint8_t*" (rawget record :bytes))
+                          value (read-field bytes kind offset ?extra)]
+                      (rawset record name value)
+                      value))))}))
+
 (fn read [layout data]
   "The record in the string `data`."
-  (let [bytes (ffi.cast "const uint8_t*" data)]
-    (accumulate [record {:bytes data} _ [name kind offset ?extra] (ipairs layout)]
-      (do (set (. record name) (read-field bytes kind offset ?extra))
-          record))))
+  (when (not (. readers layout)) (set (. readers layout) (make-reader layout)))
+  (let [bytes (ffi.cast "const uint8_t*" data)
+        reader (. readers layout)
+        record {:bytes data}]
+    (each [_ [name kind offset] (ipairs reader.links)]
+      (set (. record name) (read-field bytes kind offset)))
+    (setmetatable record reader)))
 
 (fn write [layout record]
   "The bytes of a record, as a string."

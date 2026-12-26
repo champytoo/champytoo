@@ -16,6 +16,7 @@
         [:goals :u8 0xC]
         [:club :link 0xF]
         [:manager :link 0x11]          ; himself, if he is a manager too
+        [:settled :i8 0x13]            ; of 100: how much he has played with his team
         [:born :date 0x14]
         [:goalkeeper :pair 0x17 0]     ; how well he plays there: 0 not at all, 1 or 2
         [:sweeper :pair 0x17 2]
@@ -30,6 +31,7 @@
         [:ability :i16 0x1A]
         [:potential :i16 0x1C]
         [:reputation :i16 0x1E]
+        [:usual-level :i16 0x20]       ; what he mostly shows of his ability
         [:marked :flag 0x28]           ; with a star, on the page of his team
         [:wage :f64 0x44]              ; for a week
         [:joined :date 0x4C]
@@ -63,6 +65,9 @@
         [:national-rating-sum :i16 0x11F]
         [:national-best-man :i8 0x121]
         [:form :i8 0x138]
+        [:national-form :i8 0x139]
+        [:unavailable :flag 0x162]     ; for the team that is being chosen
+        [:match-shirt :i8 0x163]       ; the number that he has in the match, or 0
         [:aging :u8 0x166]])           ; a number of his own, which says how early he ages
 
 (each [_ [name offset] (ipairs attributes)] (table.insert player [name :u8 offset]))
@@ -117,7 +122,8 @@
         ;; Its scouts: how good each is, and a number that makes his mistakes his own.
         [:scout-skills :numbers 0x1C9 {:count 5 :step 2 :kind :u8}]
         [:scout-whims :numbers 0x1CA {:count 5 :step 2 :kind :u8}]
-        [:transfer-record :f64 0x596]])
+        [:transfer-record :f64 0x596]
+        [:whim :u8 0x5B9]])            ; a number of its own, which some habits depend on
 
 (local manager
        [[:nation :link 0x8]
@@ -152,6 +158,8 @@
        [[:competition :short-link 0x0]
         [:home :link 0x2]
         [:away :link 0x4]
+        [:home-importance :i8 0x23]    ; of the match for each team, from 1 to 20
+        [:away-importance :i8 0x24]
         [:home-text-color :i16 0x2F]
         [:home-color :i16 0x31]
         [:away-text-color :i16 0x33]
@@ -160,6 +168,8 @@
         [:away-substitutions :i8 0x6A2]
         [:home-replaced :i8 0x6A3]     ; how many went off for a substitute
         [:away-replaced :i8 0x6A4]
+        [:home-sent-off :i8 0x6A5]
+        [:away-sent-off :i8 0x6A6]
         [:best-shirt :u8 0x748]        ; the man of the match, and his team
         [:best-team :link 0x74D]])
 

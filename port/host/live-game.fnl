@@ -53,6 +53,15 @@
 (local today {:day 0xA4496C :month 0xA4496E :year 0xA4496F})
 (local last-turn {:day 0xA4496B :month 0xA44969 :year 0xA4496D})   ; when the player last went on
 (local season 0xA44975)
+(local seasons-begun 0xA44978)
+(local setting-up 0xA44965)
+;; Countries that some rules name, and the kinds of friendly match.
+(local named-nations {:england 0xA3AF70 :scotland 0xA3AF74 :portugal 0xA3AF58 :jamaica 0xA3AF44
+                      :mozambique 0xA3AF52 :angola 0xA3AF54 :brazil 0xA3AF5A})
+(local friendlies [0xA44944 0xA4494D])
+(local home-friendlies {:england 0xA44934 :scotland 0xA44933 :germany 0xA44936 :france 0xA4491B
+                        :italy 0xA4491F :spain 0xA44924 :netherlands 0xA4491D :belgium 0xA44906
+                        :portugal 0xA44904})
 
 (fn read-byte [guest address]
   "The byte at a listing address."
@@ -83,10 +92,11 @@
 
 (fn read-when-needed [guest list]
   "A list so long that each record is read the first time that it is asked for."
-  (setmetatable {} {:__index (fn [items number]
-                               (let [item (read-item guest list number)]
-                                 (rawset items number item)
-                                 item))}))
+  (setmetatable {} {:__index (fn [items ?number]
+                               (when ?number
+                                 (let [item (read-item guest list ?number)]
+                                   (rawset items ?number item)
+                                   item)))}))
 
 (fn read-countries [guest]
   "The countries that can have leagues, with their national teams and divisions."
@@ -107,26 +117,50 @@
     (when ?date (set ?date.weekday (. weekdays (read-byte guest weekday))))
     ?date))
 
+(fn read-friendlies [guest countries]
+  "The competitions that are only friendly matches."
+  (let [numbers (icollect [_ address (ipairs friendlies)] address)]
+    (each [name address (pairs home-friendlies)]
+      (when (. countries name :played?) (table.insert numbers address)))
+    (collect [_ address (ipairs numbers)] (values (+ 1 (read-byte guest address)) true))))
+
+(fn read-numbers-of [guest addresses]
+  "A set of the records whose numbers are at some addresses."
+  (collect [_ address (ipairs addresses)] (values (read-link guest address) true)))
+
+(fn read-around [guest game]
+  "Add to a game what is not in its lists."
+  (set game.player-count (count-items guest lists.players))   ; others are made up for a while
+  (set game.stand-ins (read-numbers-of guest stand-ins))
+  (set game.ways-out (read-numbers-of guest ways-out))
+  (set game.countries (read-countries guest))
+  (set game.leagues (icollect [_ country (pairs game.countries)]
+                      (when country.played? country)))
+  (set game.nations (collect [name address (pairs named-nations)]
+                      (values name (read-link guest address))))
+  (set game.friendlies (read-friendlies guest game.countries))
+  (set game.offered-club (read-link guest offered-club))
+  (set game.today (read-today guest))
+  (set game.last-turn (read-date guest last-turn))
+  (set game.season (+ century (read-byte guest season)))
+  (set game.seasons-begun (read-byte guest seasons-begun))
+  (set game.setting-up? (not= 0 (read-byte guest setting-up)))
+  game)
+
 (fn read [guest]
   "The whole game, as far as it is known. Changing the tables does not change the original."
   (let [game (collect [name list (pairs lists)]
                (values name (if (= name :players) (read-when-needed guest list)
                                 (read-list guest list))))]
-    (set game.player-count (count-items guest lists.players))   ; others are made up for a while
     (set game.club-order (fcollect [i 0 (- (length game.clubs) 1)]
                            (read-link guest (+ club-order (* 2 i)))))
-    (set game.stand-ins (collect [_ address (ipairs stand-ins)]
-                          (values (read-link guest address) true)))
-    (set game.ways-out (collect [_ address (ipairs ways-out)]
-                         (values (read-link guest address) true)))
-    (set game.countries (read-countries guest))
-    (set game.leagues (icollect [_ country (pairs game.countries)]
-                        (when country.played? country)))
-    (set game.offered-club (read-link guest offered-club))
-    (set game.today (read-today guest))
-    (set game.last-turn (read-date guest last-turn))
-    (set game.season (+ century (read-byte guest season)))
-    game))
+    (read-around guest game)))
+
+(fn read-little [guest]
+  "The same, but every record of a list is read when it is first asked for. So the lists have no
+length, and nothing in them may change meanwhile."
+  (read-around guest (collect [name list (pairs lists)]
+                       (values name (read-when-needed guest list)))))
 
 (fn read-transfers [guest]
   "Every transfer of the last twelve months, as they came."
@@ -138,4 +172,4 @@
     (memory.write-string guest (+ start layout.slide (* (- number 1) size))
                          (record.write fields item))))
 
-{: read : read-transfers : write}
+{: read : read-little : read-transfers : write}
