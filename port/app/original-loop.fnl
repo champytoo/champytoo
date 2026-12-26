@@ -1,12 +1,15 @@
 ;; original-loop.fnl -- The original's own thread: run it, hand it input, and let it rest when idle.
 
+(local ffi (require :ffi))
 (local machine (require :host.machine))
 (local input (require :host.input))
 (local memory (require :host.memory))
 (local layout (require :host.layout))
+(local video (require :host.video))
 
 (local busy-gap 0.002)       ; seconds: requests closer than this mean that the program only waits
 (local patience 20)          ; that many such requests in a row, and it may rest
+(local picture-gap 0.004)    ; seconds between pictures for the window: it shows 60 to 120 a second
 (local rest-time 0.004)      ; seconds of rest, cut short by any input
 
 (fn act [game message]
@@ -25,9 +28,14 @@
     (set watch.in-a-row (if soon? (+ watch.in-a-row 1) 0))
     (< patience watch.in-a-row)))
 
-(fn show-life [game]
-  "Let the window see that the program is not in the middle of a long computation."
-  (memory.write-u32 game.memory layout.beat (+ 1 (memory.read-u32 game.memory layout.beat))))
+(fn report-pause [game]
+  "The program has finished drawing and is not in the middle of a long computation: hand the window
+the picture. Taken at any other moment it could be half drawn."
+  (memory.write-u32 game.memory layout.beat (+ 1 (memory.read-u32 game.memory layout.beat)))
+  (let [now (love.timer.getTime)]
+    (when (< picture-gap (- now game.shown-at))
+      (set game.shown-at now)
+      (game.while-alone (fn [] (video.copy-screen game.memory game.screen))))))
 
 (fn take-message [game channel]
   "The next message; an idle program waits a moment for one, so that it does not use a whole core."
@@ -40,14 +48,14 @@
 (fn rest-between-looks [game]
   "The program reads the clock. During a match it waits that way, without asking for input."
   (when (only-waiting? game.looks)
-    (show-life game)
+    (report-pause game)
     (love.timer.sleep rest-time))
   (set game.looks.last-at (love.timer.getTime)))
 
 (fn make-poll [channel]
   "What to do each time the program asks for input."
   (fn [game]
-    (show-life game)
+    (report-pause game)
     (var ?message (take-message game channel))
     (while ?message
       (act game ?message)
@@ -59,12 +67,16 @@
     (channel:push {:kind :log :text (table.concat (icollect [_ word (ipairs [...])]
                                                     (tostring word)) " ")})))
 
-(fn run [block options from-window to-window]
-  "Run the original in the memory of `block` until it ends, and report how it ended."
+(fn run [block shown options from-window to-window turns]
+  "Run the original in the memory of `block` until it ends, and report how it ended. Its finished
+pictures go to `shown`, in turns with the window."
   (set options.block (block:getFFIPointer))
   (set options.get-seconds love.timer.getTime)
+  (set options.while-alone (fn [action] (turns:performAtomic action)))
   (when options.verbose (set options.log (make-log to-window)))
   (let [game (machine.make-machine options)]
+    (set game.screen (ffi.cast "uint8_t*" (shown:getFFIPointer)))
+    (set game.shown-at 0)
     (set game.polls (make-watch))
     (set game.looks (make-watch))
     (set game.on-look rest-between-looks)

@@ -119,7 +119,8 @@ wanted."
   "The original, ready to boot. `options`: `library`, the path of the Unicorn library; `game-folder`
 and `written-folder`; and if wanted `block`, memory to run in; `start` and `get-seconds`, the clock;
 `arguments`, the command line; `log`, called with each notable event; `slow?`, to run every loop of
-the original itself; `bugs`, names from `fixes.fnl` to leave unfixed."
+the original itself; `bugs`, names from `fixes.fnl` to leave unfixed; `while-alone`, which calls a
+function while no other thread looks at the picture."
   (let [guest (memory.make-memory options.block)
         game-disk (disk.make-disk options.game-folder options.written-folder)
         path (assert (disk.find-path game-disk program-name)
@@ -135,6 +136,7 @@ the original itself; `bugs`, names from `fixes.fnl` to leave unfixed."
                  :heap-top layout.heap
                  :dos-top layout.dos-memory
                  :missed {}
+                 :while-alone (or options.while-alone (fn [action] (action)))
                  :log (if options.log (fn [_ ...] (options.log ...)) (fn []))
                  : fail : exit : miss}]
     (map-memory machine)

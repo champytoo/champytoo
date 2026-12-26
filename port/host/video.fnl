@@ -7,6 +7,7 @@
 
 (local width 640)
 (local height 480)
+(local picture-size (* width height))
 (local palette-size 768)
 (local vesa-success 0x4F)
 (local palette-index-port 0x3C8)
@@ -30,12 +31,16 @@
 
 (fn copy-picture [guest to]
   "Copy the picture's palette indexes to `to`, without disturbing the program."
-  (let [size (* width height)
-        start (* layout.bank-size (. guest.bytes layout.bank))]
-    (ffi.copy to (+ guest.bytes layout.video) size)
-    (when (< start size)
+  (let [start (* layout.bank-size (. guest.bytes layout.bank))]
+    (ffi.copy to (+ guest.bytes layout.video) picture-size)
+    (when (< start picture-size)
       (ffi.copy (+ to start) (+ guest.bytes layout.window)
-                (math.min layout.bank-size (- size start))))))
+                (math.min layout.bank-size (- picture-size start))))))
+
+(fn copy-screen [guest to]
+  "Copy the picture to `to`, and its palette after it."
+  (copy-picture guest to)
+  (ffi.copy (+ to picture-size) (+ guest.bytes layout.palette) palette-size))
 
 (fn scale-level [level]
   "One of the card's 64 levels of a color as one of 256."
@@ -47,7 +52,8 @@
     (if (= request 0x4F02) (unicorn.put-low machine.cpu :eax vesa-success)
         (= request 0x4F05)
         (do (when (= 0 (bit.band (unicorn.get machine.cpu :ebx) 0x100))
-              (choose-bank machine.memory (unicorn.get machine.cpu :edx)))
+              (let [bank (unicorn.get machine.cpu :edx)]
+                (machine.while-alone (fn [] (choose-bank machine.memory bank)))))
             (unicorn.put-low machine.cpu :eax vesa-success))
         (= (math.floor (/ request 0x100)) 0x0F) (unicorn.put-low machine.cpu :eax 0x5003)
         (not= (math.floor (/ request 0x100)) 0)
@@ -94,6 +100,7 @@
 
 {: make-video
  : copy-picture
+ : copy-screen
  : scale-level
  : serve
  : describe-mode
@@ -101,4 +108,5 @@
  : read-port
  : width
  : height
+ : picture-size
  : palette-size}

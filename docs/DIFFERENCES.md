@@ -23,4 +23,7 @@ why it changed, and the setting that restores it if there is one.
 
 - **The picture is scaled to the window, always 4:3.** F11 or Alt+Enter fills the screen, and F12
   saves a picture.
+- **A page appears when it is finished.** The original drew straight onto the screen, so that its
+  drawing could be seen. When it computes for longer than a tenth of a second, what it has drawn so far
+  is shown.
 - **A busy pointer appears while the original computes.** It used to leave its arrow standing still.

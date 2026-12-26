@@ -1,20 +1,28 @@
 ;; original.fnl -- The original game as the window sees it: a picture, and somewhere to send input.
 
+(local ffi (require :ffi))
 (local memory (require :host.memory))
 (local layout (require :host.layout))
 (local video (require :host.video))
 
+(local long-silence 0.1)     ; seconds: the original computes and finishes no picture meanwhile
+
 (fn start [options]
-  "Start the original on its own thread."
+  "Start the original on its own thread. That puts each finished picture, with its palette, in
+`shown`, and `turns` lets only one thread at a time at any picture."
   (let [block (love.data.newByteData (+ layout.block-size layout.alignment))
+        shown (love.data.newByteData (+ video.picture-size video.palette-size))
         original {: block
+                  : shown
+                  :screen (ffi.cast "uint8_t*" (shown:getFFIPointer))
+                  :turns (love.thread.newChannel)
                   :memory (memory.make-memory (block:getFFIPointer))
                   :thread (love.thread.newThread "app/original-thread.lua")
                   :input (love.thread.newChannel)
                   :news (love.thread.newChannel)
                   :beat 0
                   :beat-at (love.timer.getTime)}]
-    (original.thread:start block options original.input original.news)
+    (original.thread:start block shown options original.input original.news original.turns)
     original))
 
 (fn send-mouse [original x y buttons]
@@ -39,12 +47,17 @@
     (- now original.beat-at)))
 
 (fn copy-picture [original to]
-  "Copy the picture's palette indexes to `to`."
-  (video.copy-picture original.memory to))
+  "Copy the last finished picture's palette indexes to `to`. While the original computes for long,
+take the picture as it is, for that shows how far it has got."
+  (let [silent? (< long-silence (get-silence original))]
+    (original.turns:performAtomic
+      (fn []
+        (when silent? (video.copy-screen original.memory original.screen))
+        (ffi.copy to original.screen video.picture-size)))))
 
 (fn get-color [original index]
-  "The red, green and blue of a palette index, 0 to 255 each."
-  (let [at (+ original.memory.bytes layout.palette (* 3 index))]
+  "The red, green and blue of a palette index of that picture, 0 to 255 each."
+  (let [at (+ original.screen video.picture-size (* 3 index))]
     (values (video.scale-level (. at 0))
             (video.scale-level (. at 1))
             (video.scale-level (. at 2)))))

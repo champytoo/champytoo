@@ -29,10 +29,10 @@ vec4 effect(vec4 color, Image indexes, vec2 at, vec2 screen_at) {
 
 (fn update [picture game]
   "Take the original's current picture."
+  (original.copy-picture game (ffi.cast "uint8_t*" (picture.indexes:getFFIPointer)))
   (for [index 0 (- color-count 1)]
     (let [(red green blue) (original.get-color game index)]
       (picture.colors:setPixel index 0 (/ red 255) (/ green 255) (/ blue 255) 1)))
-  (original.copy-picture game (ffi.cast "uint8_t*" (picture.indexes:getFFIPointer)))
   (picture.palette:replacePixels picture.colors)
   (picture.image:replacePixels picture.indexes))
 
