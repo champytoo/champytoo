@@ -20,6 +20,11 @@ why it changed, and the setting that restores it if there is one.
 - **`Print` does nothing.** On league tables and some other pages the original printed on a printer.
   There is none now, and like the original without one, the game just goes on.
 
+## Squad
+
+- **A player who loses his shirt number shows `---` like the others without one.** The original wrote a
+  shorter `--` until the page was opened again.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the

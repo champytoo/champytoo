@@ -62,14 +62,27 @@
   (let [(x y) (find-middle game number)]
     (click game x y ?button)))
 
+(fn drag-to [game from-x from-y to-x to-y]
+  "Drag from one place to another, and wait until that is done."
+  (each [_ [x y buttons] (ipairs [[from-x from-y 0] [from-x from-y 1] [to-x to-y 1]
+                                  [to-x to-y 1] [to-x to-y 0]])]
+    (table.insert game.driver.script (fn [] (input.move-mouse game.input x y buttons))))
+  (continue game))
+
+(fn hold [game number]
+  "Press the control with this number, and do not let go until all is quiet again."
+  (let [(x y) (find-middle game number)]
+    (each [_ buttons (ipairs [0 1])]
+      (table.insert game.driver.script (fn [] (input.move-mouse game.input x y buttons))))
+    (continue game)
+    (table.insert game.driver.script (fn [] (input.move-mouse game.input x y 0)))
+    (continue game)))
+
 (fn drag [game from to]
   "Drag the control numbered `from` onto the one numbered `to`, and wait until it has landed."
   (let [(from-x from-y) (find-middle game from)
         (to-x to-y) (find-middle game to)]
-    (each [_ [x y buttons] (ipairs [[from-x from-y 0] [from-x from-y 1] [to-x to-y 1]
-                                    [to-x to-y 1] [to-x to-y 0]])]
-      (table.insert game.driver.script (fn [] (input.move-mouse game.input x y buttons))))
-    (continue game)))
+    (drag-to game from-x from-y to-x to-y)))
 
 (fn type-text [game text]
   "Type `text` and press Enter."
@@ -81,4 +94,26 @@
   "The numbers of the controls on the screen."
   (icollect [_ {: number} (ipairs (controls.list-controls game.memory))] number))
 
-{: attach : boot : start : continue : click : press : drag : type-text : list-numbers}
+(fn has-control? [game wanted]
+  "Is there a control with this number?"
+  (accumulate [found? false _ number (ipairs (list-numbers game)) &until found?]
+    (= number wanted)))
+
+(fn draggable? [game number]
+  "Is there a control with this number that can be dragged?"
+  (and (has-control? game number) (controls.draggable? game.memory number)))
+
+{: attach
+ : boot
+ : start
+ : continue
+ : click
+ : find-middle
+ : press
+ : hold
+ : drag
+ : drag-to
+ : type-text
+ : list-numbers
+ : has-control?
+ : draggable?}

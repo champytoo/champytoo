@@ -1,0 +1,101 @@
+;; pages.fnl -- Let the original's own page and the port's go the same way, and compare them.
+;;
+;; A pair is two machines in the same state: the first shows the original's pages. After each step
+;; the pages, the controls and the state of the random numbers have to be equal, and in the end all
+;; memory.
+
+(local ffi (require :ffi))
+(local compare (require :test.compare))
+(local driver (require :test.driver))
+(local layout (require :host.layout))
+(local machine (require :host.machine))
+(local states (require :test.states))
+(local video (require :host.video))
+
+(local page (+ layout.slide 0xA47702))
+(local controls-table (+ layout.slide 0xA0606C))
+(local controls-size 3300)
+(local random-state 0xF6ED8)
+(local random-size 4)
+
+;; What differs because the port does not use it: the original's notes on its last box and grid, the
+;; text for the printer, the ring of texts being put together, what its C library remembers of the
+;; last file that it closed, and the host's place for texts.
+(local scratch [[0xA3AF7C 0x26] [0xA06D50 0x194] [0x8BCEA0 10000] [0x8BF998 0x1F40] [0xA4497D 1]
+                [0xF6CCE 26]
+                [(- layout.text layout.slide) 0x100]])
+
+(fn same-bytes? [one other start size]
+  "Do the two machines agree on a stretch of memory?"
+  (= 0 (ffi.C.memcmp (+ one.memory.bytes start) (+ other.memory.bytes start) size)))
+
+(fn find-pixel [one other]
+  "The first place where the pages differ."
+  (faccumulate [?found nil i 0 (- video.picture-size 1) &until ?found]
+    (when (not= (. one.memory.bytes (+ page i)) (. other.memory.bytes (+ page i)))
+      (string.format "%d,%d" (% i video.width) (math.floor (/ i video.width))))))
+
+(fn compare-pages [[one other] where]
+  "Raise unless both show the same page with the same controls."
+  (when (not (same-bytes? one other page video.picture-size))
+    (error (.. where ": the page differs at " (find-pixel one other)) 0))
+  (when (not (same-bytes? one other controls-table controls-size))
+    (error (.. where ": other controls") 0)))
+
+(fn compare-shown [[one other &as pair] where]
+  "Raise unless they are the same in everything that can be compared while a page is shown."
+  (compare-pages pair where)
+  (when (not (same-bytes? one other (+ layout.slide random-state) random-size))
+    (error (.. where ": other random draws") 0)))
+
+(fn make-pair [state ?prepare]
+  "The original and the port in the same state, which `?prepare` may change."
+  (let [pair [(states.restore state {:original-pages? true}) (states.restore state)]]
+    (each [_ game (ipairs pair)] (when ?prepare (?prepare game.memory.bytes)))
+    pair))
+
+(fn begin [pair listing registers]
+  "Call the routine of a page in both, up to where it waits or returns. Returns both endings."
+  (icollect [_ game (ipairs pair)]
+    (do (set game.answer nil)
+        (machine.start game (fn []
+                              (set game.answer (machine.call game listing
+                                                             (collect [k v (pairs registers)]
+                                                               (values k v)))))))))
+
+(fn act [pair action]
+  "Do the same in both. Returns both endings."
+  (icollect [_ game (ipairs pair)]
+    (let [(ok? message) (pcall action game)]
+      (if ok? {:reason :asked}
+          game.answer {:reason :returned}
+          {:reason :failed : message}))))
+
+(fn compare-endings [[one other &as pair] endings where]
+  "Raise unless both have returned, or both wait on the same page; true if they have returned."
+  (each [i {: reason : message} (ipairs endings)]
+    (assert (or (= reason :asked) (= reason :returned))
+            (.. where (if (= i 1) ", the original: " ", the port: ") (or message ""))))
+  (assert (= (. endings 1 :reason) (. endings 2 :reason)) (.. where ": only one has returned"))
+  (let [returned? (= :returned (. endings 1 :reason))]
+    (when (not returned?) (compare-shown pair where))
+    returned?))
+
+(fn press [pair number where]
+  "Click a control in both and compare; true if the page is left."
+  (compare-endings pair (act pair (fn [game] (driver.press game number))) where))
+
+(fn compare-everything [[one other]]
+  "Compare all memory. The machines are of no use after it."
+  (let [ignored (icollect [_ region (ipairs scratch)] region)]
+    (table.insert ignored (compare.find-stack one))
+    (compare.compare-memory one other ignored)))
+
+{: same-bytes?
+ : compare-pages
+ : make-pair
+ : begin
+ : act
+ : compare-endings
+ : press
+ : compare-everything}

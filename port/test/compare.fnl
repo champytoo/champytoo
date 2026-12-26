@@ -6,7 +6,7 @@
 (local unicorn (require :host.unicorn))
 
 (local stack-end (+ layout.slide 0xF6F1C))      ; the lowest address the stack may reach
-(local helper-size 32)
+(local helper-size 0x70)
 
 (fn find-stack [game]
   "The whole stack, as scratch for `compare-memory`."

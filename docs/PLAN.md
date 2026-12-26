@@ -151,7 +151,15 @@ the files of the CD (v2.81) with the official patch of March 1998 over them. The
 (MD5 43f68f8f...), found on the cover discs SSERVCD 57A and Score 53 at discmaster.textfiles.com. Its
 `PATCHZIP.EXE` unpacks the program in DOSBox-X, and wants a drive with a `setup.cfg` on it.
 
-**Next: the squad page** (76154), the port's second page of its own.
+The squad page (76154) is the port's second page: `port/mode/squad.fnl` runs it, `port/ui/squad.fnl` says
+what it shows, and `port/sim/squad.fnl` and `availability.fnl` hold its rules. What belongs to the simulation
+it still asks the original (`port/host/squad-rules.fnl`): matches, bans, bids, a player's value. A test of a
+page starts from `port/test/pages.fnl`, which gives two machines the same clicks and compares everything.
+`run.lua squad pages season/1998-03` and `squad teams season/1998-03` try it with a month of the recorded
+season; `tools/check.sh` only uses the first days. Opening another team takes about 110 ms against 45,
+as the names of the game are read again; one page takes the same time as the original's.
+
+**Next: the tactics page** (6CBDC), which the squad page leads to and which is also reached during a match.
 
 ## Open questions
 

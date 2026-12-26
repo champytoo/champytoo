@@ -30,8 +30,31 @@
         [:ability :i16 0x1A]
         [:potential :i16 0x1C]
         [:reputation :i16 0x1E]
+        [:marked :flag 0x28]           ; with a star, on the page of his team
+        [:wage :f64 0x44]              ; for a week
         [:joined :date 0x4C]
-        [:contract-ends :date 0x4F]])
+        [:contract-ends :date 0x4F]
+        [:contract-over :flag 0x5C]    ; he may go without a fee
+        [:transfer-status :u8 0x8A]    ; 1 for sale, 2 wants to go, 3 can be borrowed
+        [:work-permit :flag 0x8C]
+        [:loan-club :link 0xBF]        ; where he plays on loan, with this flag:
+        [:on-loan :flag 0xC2]
+        [:fitness :i8 0xC5]            ; of 100, and the next of 10000
+        [:condition :i16 0xC6]
+        [:days-injured :i16 0xCB]
+        [:morale :i8 0xED]
+        [:games :i8 0x102]             ; this season, for his club
+        [:season-goals :i8 0x103]
+        [:assists :i8 0x104]
+        [:rating-sum :i16 0x105]
+        [:best-man :i8 0x107]          ; in how many games
+        [:discipline :i8 0x10A]        ; points
+        [:national-games :i8 0x11C]    ; this season, for his country
+        [:national-goals :i8 0x11D]
+        [:national-assists :i8 0x11E]
+        [:national-rating-sum :i16 0x11F]
+        [:national-best-man :i8 0x121]
+        [:form :i8 0x138]])
 
 (each [_ [name offset] (ipairs attributes)] (table.insert player [name :u8 offset]))
 
@@ -61,8 +84,17 @@
         [:division :u8 0x67]
         [:last-division :u8 0x68]
         [:last-position :u8 0x69]
+        [:reserves :link 0x51]
         [:european-points :i32 0x81]   ; a fifth of those of the five years before
+        [:squad :links 0xDA {:count 35 :step 2}]
         [:squad-size :u8 0x120]
+        [:shirts :links 0x125 {:count 16 :step 4}]    ; who wears each number
+        ;; The number on the shirt of whoever does this:
+        [:captain :u8 0x167]
+        [:corners :i16 0x169]
+        [:penalties :i16 0x16B]
+        [:free-kicks :i16 0x175]
+        [:playing :flag 0x177]         ; a match that is going on
         [:transfer-record :f64 0x596]])
 
 (local manager
@@ -79,6 +111,8 @@
         [:formation :u8 0x1D]
         [:style :u8 0x1E]])
 
+(local competition [[:foreigners :u8 0x42]])    ; how many a team may have; 16 is any number
+
 (local human [[:on-holiday :flag 0x11FA]])      ; the computer leads the team meanwhile
 
 (local name                            ; a name that players, managers, clubs or places have
@@ -86,4 +120,4 @@
         [:owner :link 0x5]             ; the nation it is from
         [:uses :i16 0xB]])
 
-{: player : club : manager : human : name}
+{: player : club : manager : competition : human : name}

@@ -79,7 +79,7 @@ At the start of a season that page is still empty."
   "The numbers of the controls that do not let days go by."
   (let [numbers (driver.list-numbers game)
         ?slow (if (= main-menu (table.concat numbers " ")) go-on-control
-                  (states.has-control? game first-shirt) done-control)]
+                  (driver.has-control? game first-shirt) done-control)]
     (icollect [_ number (ipairs numbers)] (when (not= number ?slow) number))))
 
 (fn wander [state]

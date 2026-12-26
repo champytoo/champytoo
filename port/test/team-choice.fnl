@@ -2,27 +2,19 @@
 ;;
 ;;     luajit port/test/run.lua team-choice
 ;;
-;; Both machines get the same request and the same clicks. After each the page, the controls and the
-;; state of the random numbers have to be equal, and in the end all memory.
+;; Both machines get the same request and the same clicks; see `pages.fnl` for what is compared.
 
-(local ffi (require :ffi))
-(local compare (require :test.compare))
 (local controls (require :host.controls))
 (local driver (require :test.driver))
 (local layout (require :host.layout))
-(local machine (require :host.machine))
-(local memory (require :host.memory))
+(local pages (require :test.pages))
 (local setup (require :test.setup))
 (local snapshot (require :host.snapshot))
 (local states (require :test.states))
-(local video (require :host.video))
 
 (local choose-team 0x753A0)
 (local kind-address (+ layout.heap 0x2F00000))    ; where the original has nothing
 (local nothing 0xFFFFFFFF)
-(local page (+ layout.slide 0xA47702))
-(local controls-table (+ layout.slide 0xA0606C))
-(local controls-size 3300)
 (local first-kind-control 80)
 (local kind-count 7)
 (local second-page-control 51)
@@ -43,83 +35,42 @@
 (local human-teams 8)                             ; the kind that no button is for
 (local holiday (+ layout.slide 0x18CDC2))
 
-;; What differs because the port does not use it: the original's notes on its last box and grid, the
-;; text for the printer, the ring of texts being put together, and the host's place for texts.
-(local scratch [[0xA3AF7C 0x26] [0xA06D50 0x194] [0x8BCEA0 10000] [0x8BF998 0x1F40] [0xA4497D 1]
-                [(- layout.text layout.slide) 0x100]])
-
-(fn same-bytes? [one other start size]
-  "Do the two machines agree on a stretch of memory?"
-  (= 0 (ffi.C.memcmp (+ one.memory.bytes start) (+ other.memory.bytes start) size)))
-
-(fn find-pixel [one other]
-  "The first place where the pages differ."
-  (faccumulate [?found nil i 0 (- video.picture-size 1) &until ?found]
-    (when (not= (. one.memory.bytes (+ page i)) (. other.memory.bytes (+ page i)))
-      (string.format "%d,%d" (% i video.width) (math.floor (/ i video.width))))))
-
-(fn compare-pages [one other where]
-  "Raise unless both show the same page."
-  (when (not (same-bytes? one other page video.picture-size))
-    (error (.. where ": the page differs at " (find-pixel one other)) 0))
-  (when (not (same-bytes? one other controls-table controls-size))
-    (error (.. where ": other controls") 0)))
-
-(fn make-pair [?prepare]
-  "The original and the port in the same state, which `?prepare` may change."
-  (let [pair [(states.restore :main {:original-pages? true}) (states.restore :main)]]
-    (each [_ game (ipairs pair)] (when ?prepare (?prepare game.memory.bytes)))
-    pair))
-
-(fn ask [pair kind only except]
-  "Ask both for a team, and return how that goes on: a page or an answer, for each."
-  (icollect [_ game (ipairs pair)]
-    (do (set (. game.memory.bytes kind-address) kind)
-        (set game.answer nil)
-        (machine.start game (fn []
-                              (set game.answer
-                                   (machine.call game choose-team
-                                                 {:eax kind-address :edx only :ebx except})))))))
-
-(fn compare-answers [[one other] endings where]
+(fn compare-answers [[one other &as pair] endings where]
   "Raise unless both have answered the same, or both wait on the same page; true for an answer."
-  (each [_ {: reason : message} (ipairs endings)]
-    (assert (or (= reason :asked) (= reason :returned)) (.. where ": " (or message ""))))
-  (let [(answer own-answer) (values (?. one.answer) (?. other.answer))]
-    (assert (= (. endings 1 :reason) (. endings 2 :reason)) (.. where ": only one has answered"))
-    (if answer
-        (do (assert (= (bit.band answer 0xFFFF) (bit.band own-answer 0xFFFF))
-                    (.. where ": other answers"))
-            (assert (same-bytes? one other kind-address 1) (.. where ": other kinds")))
-        (compare-pages one other where))
-    (not= nil answer)))
+  (let [answered? (pages.compare-endings pair endings where)]
+    (when answered?
+      (assert (= (bit.band one.answer 0xFFFF) (bit.band other.answer 0xFFFF))
+              (.. where ": other answers"))
+      (assert (pages.same-bytes? one other kind-address 1) (.. where ": other kinds")))
+    answered?))
 
-(fn press [pair number]
-  "Click a control in both."
-  (icollect [_ game (ipairs pair)]
-    (let [(ok? message) (pcall driver.press game number)]
-      (if ok? {:reason :asked}
-          game.answer {:reason :returned}
-          {:reason :failed : message}))))
+(fn ask [pair kind only except where]
+  "Ask both for a team, and compare how that goes on: true for an answer, false for a page."
+  (each [_ game (ipairs pair)] (set (. game.memory.bytes kind-address) kind))
+  (compare-answers pair (pages.begin pair choose-team {:eax kind-address :edx only :ebx except})
+                   where))
+
+(fn press [pair number where]
+  "Click a control in both, and compare; true for an answer."
+  (compare-answers pair (pages.act pair (fn [game] (driver.press game number))) where))
 
 (fn has-control? [[one] wanted]
   "Is there a control with this number?"
-  (accumulate [found? false _ {: number} (ipairs (controls.list-controls one.memory))]
-    (or found? (= number wanted))))
+  (driver.has-control? one wanted))
 
 (fn follow-request [pair kind only except where]
   "Ask for a team, look at the second page of the list, and choose the last team on it."
   (let [where (string.format "%s: kind %d only %d except %d" where kind (bit.tobit only)
                              (bit.tobit except))]
-    (var answered? (compare-answers pair (ask pair kind only except) where))
+    (var answered? (ask pair kind only except where))
     (when (and (not answered?) (has-control? pair second-page-control))
-      (compare-answers pair (press pair second-page-control) (.. where ", second page")))
+      (press pair second-page-control (.. where ", second page")))
     (when (not answered?)
       (let [names (icollect [_ {: number} (ipairs (controls.list-controls (. pair 1 :memory)))]
                     (when (< number second-page-control) number))
             last-name (accumulate [last nil _ number (ipairs names)]
                         (if (< number 45) number last))]
-        (assert (compare-answers pair (press pair last-name) (.. where ", a team"))
+        (assert (press pair last-name (.. where ", a team"))
                 "choosing a team is no answer")))))
 
 (fn check-requests [pair where]
@@ -130,13 +81,12 @@
 
 (fn check-kinds [pair where]
   "Go through the buttons for the kinds of teams, and leave."
-  (compare-answers pair (ask pair 1 nothing nothing) where)
+  (ask pair 1 nothing nothing where)
   (for [i 0 (- kind-count 1)]
-    (compare-answers pair (press pair (+ first-kind-control i)) (.. where ", button " i))
+    (press pair (+ first-kind-control i) (.. where ", button " i))
     (when (has-control? pair second-page-control)
-      (compare-answers pair (press pair second-page-control)
-                       (.. where ", second page of button " i))))
-  (assert (compare-answers pair (press pair done-control) (.. where ", done"))
+      (press pair second-page-control (.. where ", second page of button " i))))
+  (assert (press pair done-control (.. where ", done"))
           "leaving is no answer"))
 
 (fn play-others [bytes first]
@@ -157,7 +107,8 @@
          (. bytes (+ clubs (* arsenal club-size) i)))))
 
 (fn check-snapshot []
-  "Going on from a snapshot of this page shows it again, and it leads to the same squad."
+  "Going on from a snapshot of this page shows it again, and it leads to the same squad. Only the
+random numbers are others: the page begins again, and draws one when it does."
   (let [path (.. (setup.make-folder) "/snapshot")
         game (states.restore :main)
         other (driver.attach (setup.make-game))]
@@ -165,22 +116,21 @@
     (snapshot.save game path)
     (snapshot.restore other path)
     (driver.continue other)
-    (compare-pages game other "after going on")
+    (pages.compare-pages [game other] "after going on")
     (each [_ either (ipairs [game other])] (driver.press either 0))
-    (compare-pages game other "the squad after going on")))
+    (pages.compare-pages [game other] "the squad after going on")))
 
 (fn run []
   "Go through it all."
-  (let [pair (make-pair)
-        [one other] pair]
+  (let [pair (pages.make-pair :main)]
     (check-kinds pair "England")
     (check-requests pair "England")
-    (table.insert scratch (compare.find-stack one))
-    (compare.compare-memory one other scratch))
+    (pages.compare-everything pair))
   (for [first 0 (- country-count 1) most-countries]
-    (check-kinds (make-pair (fn [bytes] (play-others bytes first))) (.. "countries from " first)))
-  (check-requests (make-pair go-on-holiday) "on holiday")
-  (let [pair (make-pair lead-england)]
+    (check-kinds (pages.make-pair :main (fn [bytes] (play-others bytes first)))
+                 (.. "countries from " first)))
+  (check-requests (pages.make-pair :main go-on-holiday) "on holiday")
+  (let [pair (pages.make-pair :main lead-england)]
     (check-kinds pair "leading England")
     (follow-request pair human-teams nothing nothing "leading England"))
   (check-snapshot))

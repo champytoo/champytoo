@@ -128,7 +128,7 @@
   (let [game (states.restore :match-day)
         gamepad (connect game)]
     (tap game gamepad :b)
-    (assert (not (states.has-control? game first-shirt)) "Done was not pressed")))
+    (assert (not (driver.has-control? game first-shirt)) "Done was not pressed")))
 
 (fn check-logos []
   "B leaves the logos, which have no control, for the front menu."
@@ -137,7 +137,7 @@
         gamepad (connect game)]
     (assert (= 0 (length (driver.list-numbers game))) "no logo")
     (tap game gamepad :b)
-    (assert (states.has-control? game done-control) "still at the logos")))
+    (assert (driver.has-control? game done-control) "still at the logos")))
 
 (fn run []
   "Go through it all."

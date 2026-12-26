@@ -9,13 +9,17 @@
 ;; Where a list is, and how many it has: a number, or where that number is. `:texts` are the places
 ;; in a record of the addresses of its texts.
 (local lists {:clubs {:start 0x585260 :size 0x5BA :count-at 0xA3AF6A :fields layouts.club
-                      :texts {:short-name 0 :long-name 4 :english-short-name 8}}
+                      :texts {:short-name 0 :long-name 4 :english-short-name 8
+                              :english-long-name 12}}
               :managers {:start 0x1EFDB0 :size 0x27 :count-at 0xA3AF30 :fields layouts.manager
                          :texts {:first-name 0 :second-name 4}}
               :humans {:start 0x18BBC8 :size 0x11FB :count-at 0xA4495A :fields layouts.human
                        :texts {}}
-              :competitions {:start 0x172D08 :size 0x7D4 :count-at 0xA3AF2C :fields []
-                             :texts {:code 0}}})
+              :players {:start 0x1F3DE0 :size 0x168 :count-at 0xA3AF32 :fields layouts.player
+                        :texts {:first-name 0 :second-name 4}}
+              :competitions {:start 0x172D08 :size 0x7D4 :count-at 0xA3AF2C
+                             :fields layouts.competition
+                             :texts {:code 0 :name 12}}})
 (local club-order 0x1E8EC0)
 (local stand-ins [0xA3AF38 0xA3AF40 0xA3AF42 0xA3AF48 0xA3AF5C])
 
@@ -48,17 +52,30 @@
   (let [number (memory.read-i16 guest (+ address layout.slide))]
     (when (<= 0 number) (+ number 1))))
 
-(fn read-list [guest {: start : size : count-at : fields : texts}]
+(fn read-item [guest {: start : size : fields : texts} number]
+  "The record at a place of a list."
+  (let [at (+ start layout.slide (* (- number 1) size))
+        item (record.read fields (memory.read-string guest at size))]
+    (each [name offset (pairs texts)]
+      (let [place (memory.read-u32 guest (+ at offset))]
+        (set (. item name) (text.decode (memory.read-text guest place)))))
+    item))
+
+(fn count-items [guest {: count-at}]
+  "How many records a list has."
+  (if (= count-at lists.humans.count-at) (read-byte guest count-at)
+      (memory.read-i16 guest (+ count-at layout.slide))))
+
+(fn read-list [guest list]
   "The records of a list."
-  (let [count (if (= count-at lists.humans.count-at) (read-byte guest count-at)
-                  (memory.read-i16 guest (+ count-at layout.slide)))]
-    (fcollect [i 0 (- count 1)]
-      (let [at (+ start layout.slide (* i size))
-            item (record.read fields (memory.read-string guest at size))]
-        (each [name offset (pairs texts)]
-          (let [place (memory.read-u32 guest (+ at offset))]
-            (set (. item name) (text.decode (memory.read-text guest place)))))
-        item))))
+  (fcollect [i 1 (count-items guest list)] (read-item guest list i)))
+
+(fn read-when-needed [guest list]
+  "A list so long that each record is read the first time that it is asked for."
+  (setmetatable {} {:__index (fn [items number]
+                               (let [item (read-item guest list number)]
+                                 (rawset items number item)
+                                 item))}))
 
 (fn read-leagues [guest]
   "The national teams and divisions of the countries whose leagues are played."
@@ -77,7 +94,10 @@
 
 (fn read [guest]
   "The whole game, as far as it is known. Changing the tables does not change the original."
-  (let [game (collect [name list (pairs lists)] (values name (read-list guest list)))]
+  (let [game (collect [name list (pairs lists)]
+               (values name (if (= name :players) (read-when-needed guest list)
+                                (read-list guest list))))]
+    (set game.player-count (count-items guest lists.players))   ; others are made up for a while
     (set game.club-order (fcollect [i 0 (- (length game.clubs) 1)]
                            (read-link guest (+ club-order (* 2 i)))))
     (set game.stand-ins (collect [_ address (ipairs stand-ins)]
@@ -87,4 +107,10 @@
     (set game.today (read-today guest))
     game))
 
-{: read}
+(fn write [guest name number item]
+  "Store a record that was changed in one of the lists; its texts cannot be."
+  (let [{: start : size : fields} (. lists name)]
+    (memory.write-string guest (+ start layout.slide (* (- number 1) size))
+                         (record.write fields item))))
+
+{: read : write}

@@ -16,6 +16,8 @@
  :low-size 0x110000            ; the first megabyte: BIOS data, DOS memory, the video window
  :gdt 0x800                    ; the selectors the program runs with
  :helper 0x600                 ; machine code of the host's own
+ :fraction-helper 0x640        ; more of it, for `fraction-call.fnl`
+ :fraction 0x660               ; where that leaves the number
  :returned 0x500               ; a called routine returns here
  :text 0x700                   ; a text for the program to draw
  :mouse-returned 0x510         ; the program's mouse handler returns here

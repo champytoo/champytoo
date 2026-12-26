@@ -17,6 +17,8 @@
 (local date-area {:x 555 :y 0 :width 80 :height 18})
 (local count-area {:x 5 :y 0 :height 18})
 (local count-margin 20)
+(local arrow-margin 6)           ; above and below
+(local arrow-width 6)
 (local solid 0xFFFF)             ; the pattern of a line without gaps
 
 (fn make-page [measure]
@@ -71,7 +73,7 @@
         add (fn [x y color]
               (table.insert page.steps {:kind :text : x : y : text :font number : color}))]
     (when (not= text "")
-      (when (not= color colors.black)
+      (when (and (not= color colors.black) (not= ?background colors.black))
         (add (+ x shadow) (+ y shadow)
              (if ?background (colors.darken ?background (if (= size :title) 1 2))
                  colors.black)))
@@ -97,9 +99,12 @@
             x (+ area.x (halve (- area.width (page.measure fitting number))))]
         (add-text page x (find-row area style.size row (length texts)) fitting style)))))
 
-(fn add-control [page number {: x : y : width : height} ?color]
-  "Let an area be clicked. `?color` is that of its box."
-  (table.insert page.controls {: number : x : y : width : height :color ?color}))
+(fn add-control [page number {: x : y : width : height} ?color ?extra]
+  "Let an area be clicked. `?color` is that of its box. `?extra` has the `:club` or `:player` whose
+page it opens, or `:draggable?`."
+  (let [control {: number : x : y : width : height :color ?color}]
+    (each [name value (pairs (or ?extra {}))] (set (. control name) value))
+    (table.insert page.controls control)))
 
 (fn add-button [page area texts {: number : size : color : background}]
   "A box with one or two rows of text. Without a number it cannot be pressed."
@@ -107,11 +112,33 @@
   (write-centered page area texts {: size : color :on background})
   (when number (add-control page number area background)))
 
-(fn add-title [page text]
-  "The broad band with the name of the page."
-  (add-box page title-area colors.dark-green)
-  (write-centered page title-area [text] {:size :title :color colors.yellow
-                                          :on colors.dark-green}))
+(fn add-arrows [page {: x : y : width : height} background]
+  "Show that a click on either half of a button leads the other way."
+  (let [(top bottom) (values (+ y arrow-margin) (+ y height (- arrow-margin) -1))
+        middle (+ y (halve height))]
+    (each [i color (ipairs [(colors.lighten background 1) (colors.darken background 2)])]
+      (let [left (+ x 3 i)
+            right (- (+ x width) 4 i)]
+        (add-line page (+ left arrow-width) top left middle color)
+        (add-line page left middle (+ left arrow-width) bottom color)
+        (add-line page (- right arrow-width) top right middle color)
+        (add-line page right middle (- right arrow-width) bottom color)))))
+
+(fn split-rows [text]
+  "A text in two rows, at the space that is nearest to its middle."
+  (let [half (math.floor (/ (length text) 2))
+        space? (fn [offset] (= " " (text:sub (+ offset 1) (+ offset 1))))
+        ?break (faccumulate [?found nil step 0 half &until ?found]
+                 (if (space? (- half step)) (- half step)
+                     (space? (+ half step)) (+ half step)))]
+    (if ?break [(text:sub 1 ?break) (text:sub (+ ?break 2))] [text ""])))
+
+(fn add-title [page text ?colors]
+  "The broad band with the name of the page, if wanted in the colors of a team."
+  (let [{:text color : background} (or ?colors {:text colors.yellow
+                                                :background colors.dark-green})]
+    (add-box page title-area background)
+    (write-centered page title-area [text] {:size :title : color :on background})))
 
 (fn add-note [page area text]
   "A small box at the upper edge."
@@ -137,6 +164,8 @@
  : write-centered
  : add-control
  : add-button
+ : add-arrows
+ : split-rows
  : add-title
  : add-date
  : add-page-count}

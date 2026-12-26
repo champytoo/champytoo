@@ -31,14 +31,9 @@
 (local go-on-control 0)
 (local shirts-control 64)        ; the first shirt number, only there when a team has to be picked
 
-(fn has-control? [game wanted]
-  "Is there a control with this number?"
-  (accumulate [found? false _ number (ipairs (driver.list-numbers game))]
-    (or found? (= number wanted))))
-
 (fn reach-match-day [game]
   "At the choice of a team for Arsenal's first match."
-  (while (not (has-control? game shirts-control))
+  (while (not (driver.has-control? game shirts-control))
     (driver.press game (if (= main-menu (table.concat (driver.list-numbers game) " "))
                            go-on-control
                            done-control)))
@@ -70,4 +65,4 @@ makes the original leave out the questions about a slot, a name and a manager."
     (snapshot.restore game path)
     game))
 
-{: restore : has-control?}
+{: restore}

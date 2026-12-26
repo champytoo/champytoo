@@ -7,6 +7,7 @@
 (local fennel (require :lib.fennel))
 (local unicorn (require :host.unicorn))
 (local clock (require :host.clock))
+(local controls (require :host.controls))
 (local disk (require :host.disk))
 (local layout (require :host.layout))
 (local stack-checks (require :host.stack-checks))
@@ -19,7 +20,7 @@
   "The processor's registers. While Fennel stands in for a routine they are those from its start:
 the restored game begins that routine again."
   (collect [_ name (ipairs processor-state)]
-    (values name (or (?. replaced-at name) (unicorn.get cpu name)))))
+    (values name (or (?. replaced-at :registers name) (unicorn.get cpu name)))))
 
 (fn list-parts [machine]
   "The stretches of memory that are in use, as `[address size]`."
@@ -47,6 +48,7 @@ written: all, or those whose names `?wanted?` accepts."
         {: keys : mouse : events : polls : handler : interrupted} machine.input
         header {: version
                 :processor (read-processor machine)
+                :page-counts (?. machine.replaced-at :page-counts)
                 : parts
                 :written (icollect [_ [name data] (ipairs written)] [name (length data)])
                 :open-files (describe-files machine.files)
@@ -97,6 +99,8 @@ in the snapshot stay as they are."
                        (if (= size 0) "" (file:read size))))
     (file:close)
     (each [name value (pairs header.processor)] (unicorn.put machine.cpu name value))
+    (when header.page-counts      ; the routine that begins again counts its page itself
+      (controls.write-page-counts machine.memory header.page-counts))
     (each [name value (pairs header.input)] (set (. machine.input name) value))
     (set machine.video header.video)
     (set machine.files.open (open-files machine header.open-files))

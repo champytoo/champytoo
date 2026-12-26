@@ -39,9 +39,22 @@
     (accumulate [found? false _ {: nations : divisions} (ipairs game.leagues)]
       (or found? (has? nations number) (has? divisions division)))))
 
+(fn find-under-21 [game number]
+  "The number of a country's team of players under 21, or nil."
+  (when (national? game number)
+    (let [wanted (.. (. game.clubs number :english-long-name) " U21")]
+      (accumulate [?found nil i club (ipairs game.clubs) &until ?found]
+        (when (= club.english-long-name wanted) i)))))
+
 (fn get-continent [game number]
   "The continent of a club's country, or nil for one without a country."
   (let [{: nation} (. game.clubs number)]
     (?. game.clubs nation :nation)))
 
-{: real? : national? : get-human : led-by-human? : played? : get-continent}
+{: real?
+ : national?
+ : get-human
+ : led-by-human?
+ : played?
+ : find-under-21
+ : get-continent}

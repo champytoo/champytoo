@@ -9,19 +9,29 @@
 (local colors {:black first
                :white 129
                :silver 130
+               :red 136
                :orange 138
                :yellow 143
                :soft-yellow 144
+               :light-blue 145
                :dark-green 152
+               :darkest-green 154
+               :blue 155
+               :dark-blue 156
+               :gold 163
                :light-gray 164
                :gray 165
-               :dark-gray 166})
+               :dark-gray 166
+               :light-violet 169
+               :pale-blue 170
+               :sky-blue 171})
 
 (local plain {colors.white true colors.silver true})      ; these have no other shades
 
 (fn lighten [color steps]
-  "Up to so many shades lighter, within the group."
+  "Up to so many shades lighter, within the group; for black it is a very dark green."
   (if (. plain color) color
+      (= color colors.black) colors.darkest-green
       (- color (math.min steps (% (- color first) group-size)))))
 
 (fn darken [color steps]

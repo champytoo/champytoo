@@ -30,7 +30,7 @@
 (fn finish-half [game]
   "Wait for the page that comes after the half."
   (var waits 0)
-  (while (not (states.has-control? game last-player-control))
+  (while (not (driver.has-control? game last-player-control))
     (set waits (+ waits 1))
     (assert (< waits most-waits) "the match does not end")
     (driver.continue game)))
@@ -39,7 +39,7 @@
   "Kick off and click during play, which opens the same page; then go on."
   (driver.press game done-control)
   (driver.click game pitch-x pitch-y)
-  (assert (states.has-control? game last-player-control) "a click does not stop the match")
+  (assert (driver.has-control? game last-player-control) "a click does not stop the match")
   (driver.press game done-control))
 
 (fn run []
@@ -54,6 +54,6 @@
     (driver.press game done-control)           ; kick off again
     (finish-half game)
     (driver.press game done-control)
-    (assert (not (states.has-control? game last-player-control)) "still in the match")))
+    (assert (not (driver.has-control? game last-player-control)) "still in the match")))
 
 {: run}

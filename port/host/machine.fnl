@@ -14,6 +14,7 @@
 (local shortcuts (require :host.shortcuts))
 (local stack-checks (require :host.stack-checks))
 (local text-field (require :host.text-field))
+(local controls (require :host.controls))
 (local current-game (require :host.current-game))
 (local drawing (require :host.drawing))
 (local fixes (require :host.fixes))
@@ -124,7 +125,8 @@ on. Outside of those nobody can let it go on, so that is an error."
   "Do in Fennel what a routine of the original does that was about to begin, and return from it."
   (let [{: cpu :memory guest} machine
         outermost? (= nil machine.replaced-at)]
-    (when outermost? (set machine.replaced-at registers))
+    (when outermost?
+      (set machine.replaced-at {: registers :page-counts (controls.read-page-counts guest)}))
     (let [result (action machine registers)]
       (each [name value (pairs registers)] (unicorn.put cpu name value))
       (unicorn.put cpu :eax result)

@@ -2,11 +2,13 @@
 ;;
 ;; A layout is a list of fields `[name kind offset ?extra]`. The kinds:
 ;;
-;;     :u8 :i16 :i32 :f64     a number
+;;     :u8 :i8 :i16 :i32 :f64     a number
 ;;     :flag                  a byte that is 0 or 1, as false or true
 ;;     :link                  the place of another record in its list, or nil for none
 ;;     :short-link            the same in one byte
 ;;     :nation                a link to the country, or for a country its continent, as a keyword
+;;     :links                 several links; `?extra` has their `:count`, and the `:step` in bytes
+;;                            from each to the next. A table by number, without those that are none
 ;;     :date                  three bytes, as `{:day :month :year}`; the year counts from 1900
 ;;     :pair                  two bits of a byte; `?extra` is the number of the lower one
 ;;
@@ -18,7 +20,7 @@
 (local first-continent 1100)
 (local continents [:africa :asia :north-america :europe :oceania :south-america :defunct])
 
-(local pointer-types {:u8 "uint8_t*" :i16 "int16_t*" :i32 "int32_t*" :f64 "double*"
+(local pointer-types {:u8 "uint8_t*" :i8 "int8_t*" :i16 "int16_t*" :i32 "int32_t*" :f64 "double*"
                       :link "int16_t*"})
 
 (fn read-number [bytes kind offset]
@@ -34,6 +36,12 @@
   "The place of the record that the number at `offset` means, or nil. The original counts from 0."
   (let [number (read-number bytes :link offset)]
     (when (not= number -1) (+ number 1))))
+
+(fn read-links [bytes offset {: count : step}]
+  "Several links, by their number from 1."
+  (let [links {}]
+    (for [i 1 count] (set (. links i) (read-link bytes (+ offset (* step (- i 1))))))
+    links))
 
 (fn read-nation [bytes offset]
   "The place of a country's record, or a continent."
@@ -51,6 +59,7 @@
   (case kind
     :flag (not= 0 (. bytes offset))
     :link (read-link bytes offset)
+    :links (read-links bytes offset ?extra)
     :short-link (when (not= no-short-link (. bytes offset)) (+ 1 (. bytes offset)))
     :nation (read-nation bytes offset)
     :date {:day (. bytes offset) :month (. bytes (+ offset 1)) :year (. bytes (+ offset 2))}
@@ -63,6 +72,8 @@
     :flag (when (not= value (not= 0 (. bytes offset)))
             (set (. bytes offset) (if value 1 0)))
     :link (write-number bytes kind offset (if value (- value 1) -1))
+    :links (for [i 1 ?extra.count]
+             (write-field bytes (. value i) :link (+ offset (* ?extra.step (- i 1)))))
     :short-link (set (. bytes offset) (if value (- value 1) no-short-link))
     :nation (write-number bytes :link offset (get-nation-number value))
     :date (do (set (. bytes offset) value.day)

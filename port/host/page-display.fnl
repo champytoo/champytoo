@@ -12,6 +12,7 @@
 (local text (require :io.text))
 
 (local open-page 0x14D48)
+(local pressed-button (+ layout.slide 0xF41E6))
 (local current-picture (+ layout.slide 0x97F400))    ; the name of the photo behind the page
 (local fill-box 0x18C7C)
 (local filled-box 3)
@@ -28,6 +29,12 @@
 (local plain 3)
 (local shade-color 64)
 (local nothing 0xFFFF)               ; what the routine returns if nothing was clicked
+(local beside 0xFFFE)                ; and if something was dropped where no control is
+(local show-part 0x17970)            ; copies it from the hidden page to the screen
+(local stop-controls 0x13C7C)
+(local restart-controls 0x13CAC)
+(local clicked-half (+ layout.slide 0xA4497E))
+(local left 1)
 
 (fn fill [machine {: x : y : width : height} color]
   "Fill a rectangle in the current mode."
@@ -62,18 +69,39 @@
     :line (line machine step)
     :text (write machine step)))
 
-(fn show [machine page]
-  "Draw a page, on the photo that is there already, and let its controls be clicked."
-  (machine:call open-page {:eax current-picture})
+(fn add [machine page]
+  "Draw what is on `page`, and let its controls be clicked."
   (each [_ step (ipairs page.steps)] (draw machine step))
   (each [_ control (ipairs page.controls)] (controls.add-control machine.memory control)))
 
-(fn ask [machine useless]
-  "Wait until a control is clicked, and return its number, but not for the `useless` one."
+(fn show [machine page]
+  "Draw a page, on the photo that is there already. A button that is still held from the page before
+counts no more, or it would click here too."
+  (machine:call open-page {:eax current-picture})
+  (memory.write-u16 machine.memory pressed-button 0)
+  (add machine page))
+
+(fn change [machine page]
+  "Draw some controls anew, on the page that is shown."
+  (add machine page)
+  (each [_ {: x : y : width : height} (ipairs page.controls)]
+    (machine:call show-part {:eax x :edx y :ebx width :ecx height} 1)))
+
+(fn ask [machine ?useless]
+  "Wait until a control is clicked, and return its number, but not for the useless one. For one that
+is dragged the number comes as soon as it is picked up."
   (var number nothing)
-  (while (or (= number nothing) (= number useless))
+  (while (or (= number nothing) (= number ?useless))
     (set number (bit.band (machine:call ask-control {}) 0xFFFF)))
   number)
+
+(fn ask-target [machine first last]
+  "Wait until the control that is dragged is dropped, and return the number of the one below it, or
+nil for none. Those from `first` to `last` do not count."
+  (machine:call stop-controls {:eax first :edx last})
+  (let [number (ask machine)]
+    (machine:call restart-controls {:eax first :edx last})
+    (when (not= number beside) number)))
 
 (fn read-widths [machine number]
   "How wide each character of a font is, by its code."
@@ -93,7 +121,11 @@
 (fn make-display [machine]
   "What the modules in `ui/` need to show a page and to wait for the player."
   {:show (fn [page] (show machine page))
-   :ask (fn [useless] (ask machine useless))
+   :change (fn [page] (change machine page))
+   :ask (fn [?useless] (ask machine ?useless))
+   :ask-target (fn [first last] (ask-target machine first last))
+   :draggable? (fn [number] (controls.draggable? machine.memory number))
+   :on-left-half? (fn [] (= left (. machine.memory.bytes clicked-half)))
    :measure (fn [words number] (measure machine words number))})
 
 {: make-display}
