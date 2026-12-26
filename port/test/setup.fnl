@@ -20,12 +20,14 @@
 (local game-folder (or (os.getenv "CM9798") "cm9798"))
 
 (fn make-game [?options]
-  "The original, ready to boot, always with the same clock. `?options` may have `:slow?`, `:bugs`,
-`:arguments`, `:draw` and `:written-folder`, to go on with the files that another machine wrote."
+  "The original, ready to boot, always with the same clock. `?options` may have `:slow?`,
+`:original-pages?`, `:bugs`, `:arguments`, `:draw` and `:written-folder`, to go on with the files
+that another machine wrote."
   (machine.make-machine {:library (or (os.getenv "UNICORN_LIBRARY") "work/lib/libunicorn.2.dylib")
                          : game-folder
                          :written-folder (or (?. ?options :written-folder) (make-folder))
                          :slow? (?. ?options :slow?)
+                         :original-pages? (?. ?options :original-pages?)
                          :bugs (?. ?options :bugs)
                          :draw (?. ?options :draw)
                          :arguments (?. ?options :arguments)}))

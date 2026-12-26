@@ -17,6 +17,7 @@
  :gdt 0x800                    ; the selectors the program runs with
  :helper 0x600                 ; machine code of the host's own
  :returned 0x500               ; a called routine returns here
+ :text 0x700                   ; a text for the program to draw
  :mouse-returned 0x510         ; the program's mouse handler returns here
  :psp 0x1000
  :environment 0x1200

@@ -17,6 +17,7 @@
 (local current-game (require :host.current-game))
 (local drawing (require :host.drawing))
 (local fixes (require :host.fixes))
+(local own-pages (require :host.own-pages))
 
 (local page 0x1000)
 (local program-name "cm2e16.exe")
@@ -104,9 +105,91 @@
   (let [?serve (. interrupts number)]
     (if ?serve (?serve machine) (fail machine (string.format "interrupt %02x" number)))))
 
-(fn add-hooks [machine shortcuts? bugs ?draw]
-  "Connect the processor to the services, to the fixes for all but `bugs`, and if wanted to the
-shortcuts and to `?draw`."
+(fn run-from [machine address]
+  "Run from `address` until something ends it; returns why, as `{:reason :message}`."
+  (set machine.ending nil)
+  (let [?message (unicorn.run machine.cpu address layout.returned)]
+    (or machine.ending
+        (if ?message {:reason :failed :message (.. ?message " at " (get-place machine))}
+            {:reason :returned}))))
+
+(fn pause [machine ending]
+  "Tell whoever called `boot`, `start` or `resume` why the program stopped; returns when it is to go
+on. Outside of those nobody can let it go on, so that is an error."
+  (if (= (coroutine.running) machine.thread) (coroutine.yield ending)
+      (error (or ending.message ending.reason))))
+
+(fn stand-in [machine {: action : registers}]
+  "Do in Fennel what a routine of the original does that was about to begin, and return from it."
+  (let [{: cpu :memory guest} machine
+        outermost? (= nil machine.replaced-at)]
+    (when outermost? (set machine.replaced-at registers))
+    (let [result (action machine registers)]
+      (each [name value (pairs registers)] (unicorn.put cpu name value))
+      (unicorn.put cpu :eax result)
+      (unicorn.put cpu :eip (memory.read-u32 guest registers.esp))
+      (unicorn.put cpu :esp (+ registers.esp 4)))
+    (when outermost? (set machine.replaced-at nil))))
+
+(fn run-until-returned [machine address]
+  "Run from `address` until the routine that it is in has returned."
+  (var ?next address)
+  (while ?next
+    (let [ending (run-from machine ?next)]
+      (case ending.reason
+        :returned (set ?next nil)
+        :replaced (do (stand-in machine ending)
+                      (set ?next (unicorn.get machine.cpu :eip)))
+        _ (do (pause machine ending)
+              (set ?next (unicorn.get machine.cpu :eip)))))))
+
+(fn go-on [machine]
+  "Let the program's thread run until it pauses or ends; returns why it did."
+  (let [{: thread} machine
+        (ok? ending) (coroutine.resume thread)]
+    (when (or (not ok?) (= nil ending)) (set machine.thread nil))
+    (if ok? (or ending {:reason :returned})
+        {:reason :failed :message (debug.traceback thread (tostring ending))})))
+
+(fn start [machine action]
+  "Begin with `action`, a function that may `call` the original's routines."
+  (set machine.thread (coroutine.create action))
+  (go-on machine))
+
+(fn boot [machine]
+  "Run the program from its start."
+  (start machine (fn [] (run-until-returned machine machine.program.entry))))
+
+(fn resume [machine]
+  "Go on after `halt`, or after a snapshot was restored."
+  (if machine.thread (go-on machine)
+      (start machine (fn []
+                       (run-until-returned machine (unicorn.get machine.cpu :eip))))))
+
+(fn call [machine listing registers ...]
+  "Call one of the original's routines, by listing address, with `registers` and stack arguments;
+returns its `eax` as a signed number."
+  (let [{: cpu :memory guest} machine
+        saved (unicorn.get cpu :esp)            ; the original checks that it stays on its own stack
+        stack (- saved (* 4 (+ 1 (select "#" ...))))]
+    (memory.write-u32 guest stack layout.returned)
+    (each [i value (ipairs [...])] (memory.write-u32 guest (+ stack (* 4 i)) value))
+    (unicorn.put cpu :esp stack)
+    (each [name value (pairs registers)] (unicorn.put cpu name value))
+    (run-until-returned machine (+ listing layout.slide))
+    (unicorn.put cpu :esp saved)
+    (bit.tobit (unicorn.get cpu :eax))))
+
+(fn replace-routine [machine action]
+  "At the start of a routine: let `action` do its work. It gets the machine and the registers, and
+returns the result."
+  (let [registers (collect [_ name (ipairs unicorn.general)]
+                    (values name (unicorn.get machine.cpu name)))]
+    (set machine.ending {:reason :replaced : action : registers})
+    (unicorn.stop machine.cpu)))
+
+(fn add-hooks [machine {: slow? : original-pages? : bugs :draw ?draw}]
+  "Connect the processor to the services, and to what the options of `make-machine` ask for."
   (let [add (fn [name action ?begin ?end]
               (unicorn.add-hook machine.cpu name (guard machine action) ?begin ?end))]
     (add :interrupt (fn [number] (serve-interrupt machine number)))
@@ -119,17 +202,20 @@ shortcuts and to `?draw`."
       (add-at wait (fn [] (input.poll machine) (input.deliver-mouse machine))))
     (add-at current-game.saving-done (fn [] (set machine.saved? true)))
     (add-at text-field.asks-at (fn [] (text-field.note-asking machine)))
-    (fixes.install machine bugs add-at)
+    (fixes.install machine (or bugs {}) add-at)
     (when ?draw (drawing.install machine ?draw add-at))
-    (when shortcuts? (shortcuts.install machine add-at))))
+    (when (not slow?) (shortcuts.install machine add-at))
+    (when (not original-pages?)
+      (each [address action (pairs own-pages.routines)]
+        (add-at address (fn [] (replace-routine machine action)))))))
 
 (fn make-machine [options]
   "The original, ready to boot. `options`: `library`, the path of the Unicorn library; `game-folder`
 and `written-folder`; and if wanted `block`, memory to run in; `start` and `get-seconds`, the clock;
 `arguments`, the command line; `log`, called with each notable event; `slow?`, to run every loop of
-the original itself; `bugs`, names from `fixes.fnl` to leave unfixed; `while-alone`, which calls a
-function while no other thread looks at the picture; `draw`, called with each command of
-`drawing.fnl`."
+the original itself; `original-pages?`, to leave it the pages that the port has too; `bugs`, names
+from `fixes.fnl` to leave unfixed; `while-alone`, which calls a function while no other thread looks
+at the picture; `draw`, called with each command of `drawing.fnl`."
   (let [guest (memory.make-memory options.block)
         game-disk (disk.make-disk options.game-folder options.written-folder)
         path (assert (disk.find-path game-disk program-name)
@@ -147,43 +233,12 @@ function while no other thread looks at the picture; `draw`, called with each co
                  :missed {}
                  :while-alone (or options.while-alone (fn [action] (action)))
                  :log (if options.log (fn [_ ...] (options.log ...)) (fn []))
-                 : fail : exit : miss}]
+                 : fail : exit : miss : call}]
     (stack-checks.remove guest machine.program)
     (map-memory machine)
     (prepare-segments machine)
     (prepare-program machine (or options.arguments ""))
-    (add-hooks machine (not options.slow?) (or options.bugs {}) options.draw)
+    (add-hooks machine options)
     machine))
 
-(fn run-from [machine address]
-  "Run from `address` until something ends it; returns why, as `{:reason :message}`."
-  (set machine.ending nil)
-  (let [?message (unicorn.run machine.cpu address layout.returned)]
-    (or machine.ending
-        (if ?message {:reason :failed :message (.. ?message " at " (get-place machine))}
-            {:reason :returned}))))
-
-(fn boot [machine]
-  "Run the program from its start."
-  (run-from machine machine.program.entry))
-
-(fn resume [machine]
-  "Go on after `halt`."
-  (run-from machine (unicorn.get machine.cpu :eip)))
-
-(fn call [machine listing registers ...]
-  "Call one of the original's routines, by listing address, with `registers` and stack arguments;
-returns its `eax` as a signed number."
-  (let [{: cpu :memory guest} machine
-        saved (unicorn.get cpu :esp)            ; the original checks that it stays on its own stack
-        stack (- saved (* 4 (+ 1 (select "#" ...))))]
-    (memory.write-u32 guest stack layout.returned)
-    (each [i value (ipairs [...])] (memory.write-u32 guest (+ stack (* 4 i)) value))
-    (unicorn.put cpu :esp stack)
-    (each [name value (pairs registers)] (unicorn.put cpu name value))
-    (let [{: reason : message} (run-from machine (+ listing layout.slide))]
-      (assert (= reason :returned) (or message reason)))
-    (unicorn.put cpu :esp saved)
-    (bit.tobit (unicorn.get cpu :eax))))
-
-{: make-machine : halt : boot : resume : call}
+{: make-machine : halt : start : boot : resume : call}

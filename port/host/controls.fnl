@@ -9,6 +9,8 @@
 (local control-size 22)
 (local control-count 150)
 (local active-at 10)
+(local none -1)
+(local no-color -1)
 
 (fn list-controls [guest]
   "The areas in force: `:number`, the value the original gives a click there, and the rectangle."
@@ -21,4 +23,10 @@
                                   :height (read 6)}))))
     controls))
 
-{: list-controls}
+(fn add-control [guest {: number : x : y : width : height : color}]
+  "Let an area be clicked. No player, manager or person belongs to it, and it cannot be dragged."
+  (let [at (+ controls-at layout.slide (* number control-size))]
+    (each [i value (ipairs [x y width height (or color no-color) 1 none none none 0 0])]
+      (memory.write-u16 guest (+ at (* 2 (- i 1))) value))))
+
+{: list-controls : add-control}

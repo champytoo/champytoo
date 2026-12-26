@@ -36,7 +36,7 @@
 (each [_ [name offset] (ipairs attributes)] (table.insert player [name :u8 offset]))
 
 (local club                            ; nations are clubs too
-       [[:nation :link 0x1C]
+       [[:nation :nation 0x1C]
         [:region :i16 0x1E]
         [:developed :i16 0x20]
         [:x :u8 0x22]                  ; on the map
@@ -62,6 +62,7 @@
         [:last-division :u8 0x68]
         [:last-position :u8 0x69]
         [:european-points :i32 0x81]   ; a fifth of those of the five years before
+        [:squad-size :u8 0x120]
         [:transfer-record :f64 0x596]])
 
 (local manager
@@ -71,15 +72,18 @@
         [:national-team :link 0xE]
         [:player :link 0x14]           ; himself, if he still plays
         [:years-in-game :u8 0x16]
+        [:human :short-link 0x17]      ; the person who plays as this manager
         [:reputation :u8 0x18]
         [:motivation :u8 0x1A]
         [:judgement :u8 0x1B]
         [:formation :u8 0x1D]
         [:style :u8 0x1E]])
 
+(local human [[:on-holiday :flag 0x11FA]])      ; the computer leads the team meanwhile
+
 (local name                            ; a name that players, managers, clubs or places have
        [[:kind :u8 0x4]                ; 3 first names, 4 second names
         [:owner :link 0x5]             ; the nation it is from
         [:uses :i16 0xB]])
 
-{: player : club : manager : name}
+{: player : club : manager : human : name}

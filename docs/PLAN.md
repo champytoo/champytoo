@@ -139,9 +139,18 @@ transfers, awards. The original never loads the database's `Marking`. The app do
 
 Milestone 3 is done.
 
-**Next: the first screen of the port's own,** the squad (milestone 4). It needs the bridge first: the same
-layouts read from the original's memory, where players are at 1F3DE0, clubs at 585260 and managers at
-1EFDB0. Then the page itself, compared with the original by its drawing commands.
+Milestone 4 has begun: the choice of a team (753A0) is the port's first page of its own. `port/ui/` says what
+the page shows, `port/sim/teams.fnl` holds its rules, `port/host/live-game.fnl` reads the original's memory
+with the layouts of the saved game, and `port/host/own-pages.fnl` lists the routines that the port stands in
+for. Such a page is drawn through the original's own routines (`port/host/page-display.fnl`), so the window
+and the next page need to know nothing of it. The option `original-pages?` leaves the page to the original,
+which is how the test `team-choice` compares the two: pixels, answers, controls, and all memory written.
+
+`CM2E16.EXE` is v2.93, the official patch of March 1998, and the CD has v2.81. The user
+wants the latest official version, untouched.
+
+**Next: settle on untouched files of v2.93** (the user's CD copy and the official patch), and then the squad
+page (76154).
 
 ## Open questions
 

@@ -15,6 +15,12 @@
 (local processor-state [:eax :ebx :ecx :edx :esi :edi :ebp :esp :eip :eflags
                         :ds :es :fs :gs :fpcw :fpsw :fptag])
 
+(fn read-processor [{: cpu : replaced-at}]
+  "The processor's registers. While Fennel stands in for a routine they are those from its start:
+the restored game begins that routine again."
+  (collect [_ name (ipairs processor-state)]
+    (values name (or (?. replaced-at name) (unicorn.get cpu name)))))
+
 (fn list-parts [machine]
   "The stretches of memory that are in use, as `[address size]`."
   [[0 layout.low-size]
@@ -40,8 +46,7 @@ written: all, or those whose names `?wanted?` accepts."
         written (read-written machine.disk.written-folder (or ?wanted? (fn [] true)))
         {: keys : mouse : events : polls : handler : interrupted} machine.input
         header {: version
-                :processor (collect [_ name (ipairs processor-state)]
-                             (values name (unicorn.get machine.cpu name)))
+                :processor (read-processor machine)
                 : parts
                 :written (icollect [_ [name data] (ipairs written)] [name (length data)])
                 :open-files (describe-files machine.files)

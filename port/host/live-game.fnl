@@ -1,0 +1,90 @@
+;; live-game.fnl -- Read the game in progress out of the original's memory, as `sim/` knows it.
+
+(local layout (require :host.layout))
+(local layouts (require :io.layouts))
+(local memory (require :host.memory))
+(local record (require :io.record))
+(local text (require :io.text))
+
+;; Where a list is, and how many it has: a number, or where that number is. `:texts` are the places
+;; in a record of the addresses of its texts.
+(local lists {:clubs {:start 0x585260 :size 0x5BA :count-at 0xA3AF6A :fields layouts.club
+                      :texts {:short-name 0 :long-name 4 :english-short-name 8}}
+              :managers {:start 0x1EFDB0 :size 0x27 :count-at 0xA3AF30 :fields layouts.manager
+                         :texts {:first-name 0 :second-name 4}}
+              :humans {:start 0x18BBC8 :size 0x11FB :count-at 0xA4495A :fields layouts.human
+                       :texts {}}
+              :competitions {:start 0x172D08 :size 0x7D4 :count-at 0xA3AF2C :fields []
+                             :texts {:code 0}}})
+(local club-order 0x1E8EC0)
+(local stand-ins [0xA3AF38 0xA3AF40 0xA3AF42 0xA3AF48 0xA3AF5C])
+
+;; For each country, whether it is played, where the numbers of its national teams are, and where
+;; those of its divisions are.
+(local countries [{:played 0xA448FB :nations [0xA3AF70 0xA3AF64 0xA3AF6E 0xA3AF66]
+                   :divisions [0xA44943 0xA4492B 0xA4492C 0xA4492D]}        ; England
+                  {:played 0xA448FC :nations [0xA3AF74]
+                   :divisions [0xA4493C 0xA4493E 0xA44942 0xA44940]}        ; Scotland
+                  {:played 0xA448FE :nations [0xA3AF6C] :divisions [0xA44931 0xA44932]}
+                  {:played 0xA448FF :nations [0xA3AF68] :divisions [0xA4492E 0xA4492F]}
+                  {:played 0xA448FD :nations [0xA3AF4E] :divisions [0xA44917 0xA44918]}
+                  {:played 0xA44900 :nations [0xA3AF72] :divisions [0xA44920 0xA44922]}
+                  {:played 0xA44901 :nations [0xA3AF62] :divisions [0xA44913 0xA44914]}
+                  {:played 0xA44902 :nations [0xA3AF60] :divisions [0xA4490E 0xA4490F]}
+                  {:played 0xA44903 :nations [0xA3AF58] :divisions [0xA4490A 0xA4490C]}])
+(local offered-club 0xA3AF76)
+(local weekday 0xA44970)
+(local weekdays [:Sun :Mon :Tue :Wed :Thu :Fri :Sat])
+(local day 0xA4496C)
+(local month 0xA4496E)
+(local year 0xA4496F)
+
+(fn read-byte [guest address]
+  "The byte at a listing address."
+  (. guest.bytes (+ address layout.slide)))
+
+(fn read-link [guest address]
+  "The place in its list of the record whose number is at a listing address; nil for none."
+  (let [number (memory.read-i16 guest (+ address layout.slide))]
+    (when (<= 0 number) (+ number 1))))
+
+(fn read-list [guest {: start : size : count-at : fields : texts}]
+  "The records of a list."
+  (let [count (if (= count-at lists.humans.count-at) (read-byte guest count-at)
+                  (memory.read-i16 guest (+ count-at layout.slide)))]
+    (fcollect [i 0 (- count 1)]
+      (let [at (+ start layout.slide (* i size))
+            item (record.read fields (memory.read-string guest at size))]
+        (each [name offset (pairs texts)]
+          (let [place (memory.read-u32 guest (+ at offset))]
+            (set (. item name) (text.decode (memory.read-text guest place)))))
+        item))))
+
+(fn read-leagues [guest]
+  "The national teams and divisions of the countries whose leagues are played."
+  (icollect [_ {: played : nations : divisions} (ipairs countries)]
+    (when (not= 0 (read-byte guest played))
+      {:nations (icollect [_ address (ipairs nations)] (read-link guest address))
+       :divisions (icollect [_ address (ipairs divisions)] (read-byte guest address))})))
+
+(fn read-today [guest]
+  "The date, or nil before the game has begun."
+  (when (not= 0 (read-byte guest day))
+    {:weekday (. weekdays (read-byte guest weekday))
+     :day (read-byte guest day)
+     :month (read-byte guest month)
+     :year (read-byte guest year)}))
+
+(fn read [guest]
+  "The whole game, as far as it is known. Changing the tables does not change the original."
+  (let [game (collect [name list (pairs lists)] (values name (read-list guest list)))]
+    (set game.club-order (fcollect [i 0 (- (length game.clubs) 1)]
+                           (read-link guest (+ club-order (* 2 i)))))
+    (set game.stand-ins (collect [_ address (ipairs stand-ins)]
+                          (values (read-link guest address) true)))
+    (set game.leagues (read-leagues guest))
+    (set game.offered-club (read-link guest offered-club))
+    (set game.today (read-today guest))
+    game))
+
+{: read}

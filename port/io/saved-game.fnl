@@ -3,7 +3,8 @@
 ;; Each file is a row of parts, in the order of the original's own routines for saving:
 ;;
 ;;     {:list :players :count :i16 :texts [...] :size 360 :fields [...]}
-;;                            how many records there are; then for each its texts and its bytes
+;;                            how many records there are; then for each its texts and its bytes.
+;;                            If `:count` is a number, there are always so many
 ;;     {:record :date :size 3 :fields [...]}      one record
 ;;     {:rest :fixtures :size 505500}             bytes that nobody has named yet
 ;;
@@ -23,7 +24,8 @@
 (local files
        {:nmdata [{:list :names :count :i32 :texts [:text] :size 13 :fields layouts.name}
                  (rest :name-order 180000)]
-        :gndata [(rest :at-a44978 1) (rest :at-a44971 1) (rest :at-a44970 1)
+        :gndata [(rest :at-a44978 1) (rest :at-a44971 1)
+                 {:record :weekday :size 1 :fields [[:number :u8 0]]}    ; 1 is Sunday
                  {:record :day :size 1 :fields [[:number :u8 0]]}
                  {:record :month :size 1 :fields [[:number :u8 0]]}
                  {:record :year :size 1 :fields [[:number :u8 0]]}       ; from 1900
@@ -49,7 +51,7 @@
         :mgdata [{:list :managers :count :i16 :texts [:first-name :second-name] :size 0x27
                   :fields layouts.manager}
                  {:record :human-managers :size 1 :fields [[:number :u8 0]]}
-                 (rest :at-18bbc8 0x11FB0)]})
+                 {:list :humans :count 16 :texts [] :size 0x11FB :fields layouts.human}]})
 
 (fn get-file-name [name slot]
   "What the original calls a file of a slot."
@@ -67,11 +69,13 @@
 
 (fn read-size [take kind]
   "A number in front of something: how many or how long."
-  (. (record.read [[:size kind 0]] (take (. count-sizes kind))) :size))
+  (if (= :number (type kind)) kind
+      (. (record.read [[:size kind 0]] (take (. count-sizes kind))) :size)))
 
 (fn write-size [size kind]
   "Such a number as bytes."
-  (record.write [[:size kind 0]] {:bytes (string.rep "\0" (. count-sizes kind)) : size}))
+  (if (= :number (type kind)) ""
+      (record.write [[:size kind 0]] {:bytes (string.rep "\0" (. count-sizes kind)) : size})))
 
 (fn read-item [take {: texts : size : fields}]
   "One record of a list, with its texts."
