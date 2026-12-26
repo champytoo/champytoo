@@ -26,6 +26,9 @@ why it changed, and the setting that restores it if there is one.
   from the player's own saves. Quitting inside the game ends it as before, and the next start shows the
   front menu. `--no-resume` starts at the front menu too; what was kept is then in `autosave.old`.
 
+- **`Print` does nothing.** On league tables and some other pages the original printed on a printer. There
+  is none now, and like the original without one, the game just goes on.
+
 - **Restoring a save keeps everyone's name.** The original loses names that were added late: a new
   game has over 37,000, and a manager or player whose first or last name is past number 32767 comes
   back without it. That always hits a first name the player makes up. `--keep-bug=lost-names`

@@ -10,6 +10,7 @@
 (local extender (require :host.extender))
 (local video (require :host.video))
 (local input (require :host.input))
+(local printer (require :host.printer))
 (local shortcuts (require :host.shortcuts))
 (local stack-checks (require :host.stack-checks))
 (local text-field (require :host.text-field))
@@ -22,8 +23,8 @@
 ;; Where the program waits for the mouse handler to change the button, without asking DOS for
 ;; anything: a loop at the end of dragging, and the routine that every other such loop calls.
 (local button-waits [0x17E81 0x1367C])
-(local interrupts {0x10 video.serve 0x16 input.serve-keyboard 0x21 dos.serve 0x31 extender.serve
-                   0x33 input.serve-mouse 0xF0 input.finish-mouse})
+(local interrupts {0x10 video.serve 0x16 input.serve-keyboard 0x17 printer.serve 0x21 dos.serve
+                   0x31 extender.serve 0x33 input.serve-mouse 0xF0 input.finish-mouse})
 
 (fn halt [machine reason ?message]
   "Stop running after this instruction. `reason` is `:asked`, `:exit` or `:failed`."
