@@ -252,4 +252,9 @@ at the picture; `draw`, called with each command of `drawing.fnl`."
     (add-hooks machine options)
     machine))
 
-{: make-machine : halt : start : boot : resume : call}
+(fn close [machine]
+  "Give back the memory of a machine that is not used any more."
+  (unicorn.close machine.cpu)
+  (set machine.memory nil))
+
+{: make-machine : close : halt : start : boot : resume : call}

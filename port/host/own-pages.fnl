@@ -7,6 +7,7 @@
 (local live-game (require :host.live-game))
 (local memory (require :host.memory))
 (local page-display (require :host.page-display))
+(local search-bridge (require :host.search-bridge))
 (local squad-bridge (require :host.squad-bridge))
 (local tactics-bridge (require :host.tactics-bridge))
 (local transfers-bridge (require :host.transfers-bridge))
@@ -19,6 +20,7 @@
 (local month-transfers 0x8EA00)
 (local latest-transfers 0x8F570)
 (local team-transfers 0x8FC54)
+(local search 0x903C0)
 (local get-random 0x1E3C8)
 (local wasted-range 5)
 (local team-kinds [:vacant :represented :national :under-21 :top-european :other-european
@@ -61,4 +63,5 @@ team to leave out, or for a new manager his number."
             transfer-menu transfers-bridge.show-menu
             month-transfers transfers-bridge.show-months
             latest-transfers transfers-bridge.show-latest
-            team-transfers transfers-bridge.show-team}}
+            team-transfers transfers-bridge.show-team
+            search search-bridge.show}}

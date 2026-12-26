@@ -84,7 +84,8 @@ page to more empty ones."
   "The menu with as many lists as there can be."
   (let [pair (make-pair state)]
     (play-most pair)
-    (open-page pair show-menu 0 (.. state ", most lists"))))
+    (open-page pair show-menu 0 (.. state ", most lists"))
+    (pages.close pair)))
 
 (fn check-months [state vary?]
   "Every list in every month, there and back."

@@ -49,12 +49,21 @@
         [:rating-sum :i16 0x105]
         [:best-man :i8 0x107]          ; in how many games
         [:discipline :i8 0x10A]        ; points
+        [:league-games :i8 0x10B]      ; the same without the cups
+        [:league-goals :i8 0x10C]
+        [:league-assists :i8 0x10D]
+        [:league-rating-sum :i16 0x10E]
+        [:cup-games :i8 0x114]         ; and only in them
+        [:cup-goals :i8 0x115]
+        [:cup-assists :i8 0x116]
+        [:cup-rating-sum :i16 0x117]
         [:national-games :i8 0x11C]    ; this season, for his country
         [:national-goals :i8 0x11D]
         [:national-assists :i8 0x11E]
         [:national-rating-sum :i16 0x11F]
         [:national-best-man :i8 0x121]
-        [:form :i8 0x138]])
+        [:form :i8 0x138]
+        [:aging :u8 0x166]])           ; a number of his own, which says how early he ages
 
 (each [_ [name offset] (ipairs attributes)] (table.insert player [name :u8 offset]))
 
@@ -82,11 +91,12 @@
         [:following :i16 0x4D]
         [:under-21-team :flag 0x4F]
         [:cash :f64 0x57]
-        [:division :u8 0x67]
-        [:last-division :u8 0x68]
+        [:division :short-link 0x67]   ; a competition
+        [:last-division :short-link 0x68]
         [:last-position :u8 0x69]
         [:reserves :link 0x51]
         [:european-points :i32 0x81]   ; a fifth of those of the five years before
+        [:matches-played :i8 0xD8]     ; this season
         [:squad :links 0xDA {:count 35 :step 2}]
         [:squad-size :u8 0x120]
         [:squad-quality :u8 0x122]     ; worked out from its players
@@ -103,6 +113,10 @@
         [:next-penalties :numbers 0x16D {:count 4 :step 2 :kind :i16}]     ; the four after him
         [:free-kicks :i16 0x175]
         [:match-phase :choice 0x177 [:none :before :during]]       ; of today's match
+        [:shortlist :links 0x179 {:count 16 :step 5}]      ; players that it may want
+        ;; Its scouts: how good each is, and a number that makes his mistakes his own.
+        [:scout-skills :numbers 0x1C9 {:count 5 :step 2 :kind :u8}]
+        [:scout-whims :numbers 0x1CA {:count 5 :step 2 :kind :u8}]
         [:transfer-record :f64 0x596]])
 
 (local manager

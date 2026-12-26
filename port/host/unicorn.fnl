@@ -121,7 +121,14 @@ for changed code after every write to a page that may hold some: such writes are
   "End the current `run` after this instruction."
   (cpu.library.uc_emu_stop cpu.engine))
 
+(fn close [cpu]
+  "Give back the memory of a processor that is not used any more."
+  (check cpu (cpu.library.uc_close cpu.engine))
+  (each [_ callback (ipairs cpu.callbacks)] (callback:free))
+  (set cpu.callbacks []))
+
 {: open
+ : close
  : map
  : get
  : put

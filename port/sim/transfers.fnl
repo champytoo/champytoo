@@ -3,6 +3,7 @@
 ;; The game keeps those of the last twelve months: when a month begins, the ones of a year ago go.
 
 (local calendar (require :sim.calendar))
+(local sorting (require :sim.sorting))
 (local teams (require :sim.teams))
 
 (local month-count 12)
@@ -45,15 +46,6 @@ are from. `:other` are those that have nothing to do with a league that is playe
   "Did the player only move between a club and its reserves?"
   (or (= from (. game.clubs to :reserves)) (= to (. game.clubs from :reserves))))
 
-(fn sort-by-swapping [list first?]
-  "Sort as the original does it, which decides the order of equal ones. `first?` tells whether one
-has to be before another."
-  (for [i 1 (- (length list) 1)]
-    (for [j (+ i 1) (length list)]
-      (when (first? (. list j) (. list i))
-        (set ((. list i) (. list j)) (values (. list j) (. list i))))))
-  list)
-
 (fn dearer? [one other]
   "Did one cost more? Among those without a fee, loans come last."
   (or (< other.fee one.fee)
@@ -72,13 +64,13 @@ has to be before another."
                            (not (within-club? game transfer)))
                   transfer))
         measure (fn [transfer] (measure-club (. game.clubs transfer.from)))]
-    (sort-by-swapping found (case kind
-                              :other (fn [one other]
-                                       (or (< other.fee one.fee)
-                                           (and (= other.fee one.fee)
-                                                (< (measure other) (measure one)))))
-                              :released (fn [one other] (< other.fee one.fee))
-                              _ dearer?))))
+    (sorting.sort-by-swapping
+      found (case kind
+              :other (fn [one other]
+                       (or (< other.fee one.fee)
+                           (and (= other.fee one.fee) (< (measure other) (measure one)))))
+              :released (fn [one other] (< other.fee one.fee))
+              _ dearer?))))
 
 (fn list-latest [game transfers]
   "The transfers since the player last went on, the dearest first; if there are none, the last."
@@ -88,14 +80,14 @@ has to be before another."
                 (when (not (calendar.later? since transfer.date)) (public transfer)))]
     (when (and (= 0 (length found)) (< 0 (length transfers)))
       (table.insert found (public (. transfers (length transfers)))))
-    (sort-by-swapping found dearer?)))
+    (sorting.sort-by-swapping found dearer?)))
 
 (fn list-team [transfers team direction]
   "Those who came to a team, for `:in`, or who left it, for `:out`; the latest first."
   (let [side (if (= direction :in) :to :from)]
-    (sort-by-swapping (icollect [_ transfer (ipairs transfers)]
-                        (when (= team (. transfer side)) transfer))
-                      (fn [one other] (calendar.later? one.date other.date)))))
+    (sorting.sort-by-swapping (icollect [_ transfer (ipairs transfers)]
+                                (when (= team (. transfer side)) transfer))
+                              (fn [one other] (calendar.later? one.date other.date)))))
 
 (fn turn-month [today {: month : year} step keep-bug?]
   "The month before or after another; `step` is -1 or 1. After this month comes the next one of last

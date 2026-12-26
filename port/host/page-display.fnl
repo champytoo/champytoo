@@ -32,6 +32,9 @@
 (local nothing 0xFFFF)               ; what the routine returns if nothing was clicked
 (local beside 0xFFFE)                ; and if something was dropped where no control is
 (local show-part 0x17970)            ; copies it from the hidden page to the screen
+(local keep-part 0x1AED4)             ; remembers it, up to its right and bottom edge
+(local put-part-back 0x1AFD4)
+(local opens-players (+ layout.slide 0xA3AF82))      ; whether a click on a player opens his page
 (local stop-controls 0x13C7C)
 (local restart-controls 0x13CAC)
 (local clicked-half (+ layout.slide 0xA4497E))
@@ -68,6 +71,10 @@
   "Draw one of the game's own pictures."
   (machine:call (. pictures name) {:eax x :edx y}))
 
+(fn keep [machine {: number : x : y : width : height}]
+  "Remember how a part of the page looks."
+  (machine:call keep-part {:eax x :edx y :ebx (+ x width -1) :ecx (+ y height -1)} number))
+
 (fn draw [machine step]
   "Carry out one step of a page."
   (case step.kind
@@ -75,6 +82,8 @@
     :shade (shade machine step)
     :line (line machine step)
     :picture (show-picture machine step)
+    :keep (keep machine step)
+    :put-back (machine:call put-part-back {:eax step.number})
     :text (write machine step)))
 
 (fn add [machine page]
@@ -90,10 +99,12 @@ counts no more, or it would click here too."
   (add machine page))
 
 (fn change [machine page]
-  "Draw some controls anew, on the page that is shown."
+  "Draw some controls anew, and what is put back, on the page that is shown."
   (add machine page)
-  (each [_ {: x : y : width : height} (ipairs page.controls)]
-    (machine:call show-part {:eax x :edx y :ebx width :ecx height} 1)))
+  (let [show-area (fn [{: x : y : width : height}]
+                    (machine:call show-part {:eax x :edx y :ebx width :ecx height} 1))]
+    (each [_ control (ipairs page.controls)] (show-area control))
+    (each [_ step (ipairs page.steps)] (when (= step.kind :put-back) (show-area step)))))
 
 (fn ask [machine ?useless]
   "Wait until a control is clicked, and return its number, but not for the useless one. For one that
@@ -139,6 +150,7 @@ in `:wake` do."
    :ask (fn [?useless] (ask machine ?useless))
    :ask-target (fn [ranges] (ask-target machine ranges))
    :draggable? (fn [number] (controls.draggable? machine.memory number))
+   :open-players (fn [open?] (memory.write-u16 machine.memory opens-players (if open? 1 0)))
    :right-button? (fn [] (= right-button (. machine.memory.bytes pressed-last)))
    :on-left-half? (fn [] (= left (. machine.memory.bytes clicked-half)))
    :measure (fn [words number] (measure machine words number))})

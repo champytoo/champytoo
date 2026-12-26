@@ -22,7 +22,7 @@ number for `not found` stays negative."
 (local fixes {:lost-names {:address 0x1BA6B :repair widen-name-number}})
 
 ;; Bugs of pages that the port has itself, by name: they ask whether to keep them.
-(local on-pages {:wrong-transfer-year true})
+(local on-pages {:wrong-search-ages true :wrong-transfer-year true})
 
 (fn install [machine bugs add-hook]
   "Fix everything but `bugs`, a table with true for each name to leave alone. `add-hook` connects a

@@ -20,13 +20,15 @@
                :darkest-green 154
                :blue 155
                :dark-blue 156
+               :darkest-blue 157
                :pale-gray 163
                :light-gray 164
                :gray 165
                :dark-gray 166
                :light-cyan 169
                :cyan 170
-               :dark-cyan 171})
+               :dark-cyan 171
+               :photo-black 255})   ; the last one of each photo
 
 (local plain {colors.white true colors.silver true})      ; these have no other shades
 

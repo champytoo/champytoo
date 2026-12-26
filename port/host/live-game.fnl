@@ -10,7 +10,7 @@
 ;; in a record of the addresses of its texts.
 (local lists {:clubs {:start 0x585260 :size 0x5BA :count-at 0xA3AF6A :fields layouts.club
                       :texts {:short-name 0 :long-name 4 :english-short-name 8
-                              :english-long-name 12}}
+                              :english-long-name 12 :nationality 16}}
               :managers {:start 0x1EFDB0 :size 0x27 :count-at 0xA3AF30 :fields layouts.manager
                          :texts {:first-name 0 :second-name 4}}
               :humans {:start 0x18BBC8 :size 0x11FB :count-at 0xA4495A :fields layouts.human
@@ -19,7 +19,7 @@
                         :texts {:first-name 0 :second-name 4}}
               :competitions {:start 0x172D08 :size 0x7D4 :count-at 0xA3AF2C
                              :fields layouts.competition
-                             :texts {:code 0 :name 12}}})
+                             :texts {:code 0 :short-name 8 :name 12}}})
 (local transfers {:start 0xF9850 :size 0x15 :count-at 0xA3AF26 :fields layouts.transfer
                   :texts {}})
 (local club-order 0x1E8EC0)
@@ -94,7 +94,7 @@
     (values name {:played? (not= 0 (read-byte guest played))
                   :nations (icollect [_ address (ipairs nations)] (read-link guest address))
                   :divisions (icollect [_ address (ipairs divisions)]
-                               (read-byte guest address))})))
+                               (+ 1 (read-byte guest address)))})))
 
 (fn read-date [guest places]
   "A date, or nil before the game has begun."

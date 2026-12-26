@@ -169,7 +169,13 @@ The transfer menu (12194), its lists by month (8EA00), the latest transfers (8F5
 `port/ui/menu.fnl` draws any page with a few large buttons, which is how the original's 141F0 makes the main
 menu and ten others. The test plays with the bugs of the port's own pages kept (`port/host/fixes.fnl`).
 
-**Next: the search for players and the shortlist** (903C0), which the transfer menu opens; still the original's.
+The search for players and the shortlist (903C0), with the page for the limits of skills (92898), are
+`port/mode/search.fnl` and `skills.fnl`, with the filters and the order in `port/sim/search.fnl`. A player's
+value, his interest and a scout's opinion are still the original's (`port/host/search-bridge.fnl`). A search
+of the whole world takes about 110 ms against 60, nearly all of it for asking the value of each player.
+
+**Next: the main menu** (106F4), which is a page of `port/ui/menu.fnl`, and then the pages of news and of
+competitions that it leads to.
 
 ## Open questions
 

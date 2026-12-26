@@ -35,6 +35,13 @@ why it changed, and the setting that restores it if there is one.
   those of last year. The original wrote this year behind them, as if they were still to come.
   `--keep-bug=wrong-transfer-year` restores it.
 
+- **The search finds the ages on its button.** In the original `Age 15-19 yrs` found players up to 21,
+  `15-24` those from 19 to 25, `20-29` up to 30 and `25-29` up to 32.
+  `--keep-bug=wrong-search-ages` restores it.
+
+- **While `Remove` is on, a click on a name in the shortlist only asks about removing him.** If another
+  page had been open in between, the original showed the player's own page first.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the

@@ -4,10 +4,14 @@
   "The whole name."
   (if (= first-name "") second-name (.. first-name " " second-name)))
 
+(fn get-first-letter [text]
+  "The first letter, which can have two bytes."
+  (text:match "^[^\x80-\xBF][\x80-\xBF]*"))
+
 (fn shorten [{: first-name : second-name}]
   "The second name, and one letter of the first."
   (if (= first-name "") second-name
-      (.. second-name " " (first-name:match "^[^\x80-\xBF][\x80-\xBF]*"))))
+      (.. second-name " " (get-first-letter first-name))))
 
 (fn shared? [club shirt-count players name]
   "Do two of those with a shirt have the same second name?"
@@ -27,4 +31,20 @@
     (if (< count 2) (or (. names 1) "")
         (.. (table.concat names ", " 1 (- count 1)) " and " (. names count)))))
 
-{: describe : shorten : describe-wearer : join}
+(fn capitalize [text]
+  "The text in capitals, with or without accents."
+  (let [raise (fn [letter] (string.char 0xC3 (- (letter:byte 2) 0x20)))]
+    (pick-values 1 (: (text:upper) :gsub "\xC3[\xA0-\xBD]" raise))))
+
+(fn starts-with? [text start]
+  "Does a text begin like this? Capitals do not matter."
+  (= (capitalize start) (: (capitalize text) :sub 1 (length (capitalize start)))))
+
+(fn list-forms [{: first-name : second-name &as person}]
+  "The ways to write a name."
+  (let [forms [second-name (describe person) (shorten person) (.. second-name "," first-name)]]
+    (when (not= first-name "")
+      (table.insert forms (.. (get-first-letter first-name) "." second-name)))
+    forms))
+
+{: describe : shorten : describe-wearer : join : starts-with? : list-forms}

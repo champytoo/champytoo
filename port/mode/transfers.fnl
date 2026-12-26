@@ -1,5 +1,6 @@
 ;; transfers.fnl -- The menu of transfers, and the lists that it and a team's page lead to.
 
+(local bar (require :ui.bar))
 (local menu (require :ui.menu))
 (local transfers-page (require :ui.transfers))
 (local transfers (require :sim.transfers))
@@ -29,7 +30,7 @@ place among them is returned."
         last-page (math.max 1 (transfers-page.count-pages view.transfers))]
     (var page-number 1)
     (var control nil)
-    (while (not (and control (or (= control transfers-page.done-control) (< control previous))))
+    (while (not (and control (or (= control bar.done-control) (< control previous))))
       (display.show (transfers-page.draw display.measure game view page-number))
       (set control (ask-with-effect display (fn [clicked]
                                               (or (and (= clicked previous) (= page-number 1))

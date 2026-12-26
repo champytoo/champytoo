@@ -1,5 +1,6 @@
 ;; transfers.fnl -- A list of transfers, with the buttons to turn its pages.
 
+(local bar (require :ui.bar))
 (local colors (require :ui.colors))
 (local grid (require :ui.grid))
 (local money (require :ui.money))
@@ -11,9 +12,6 @@
 (local list-margin 2)
 (local list-weights [6 14 16 6])
 (local top-bar {:x 0 :y 57 :height 21})
-(local bottom-bar {:x 10 :y 445 :width 621 :height 31})
-(local bottom-weights [1 3 1])
-(local done-control 99)
 (local first-player-control 10)
 (local month-names ["January" "February" "March" "April" "May" "June" "July" "August" "September"
                     "October" "November" "December"])
@@ -34,7 +32,7 @@
 (fn describe-fee [{: kind : by-tribunal : with-player &as transfer}]
   "What was paid. `T` is for a tribunal, and `px` for a player in exchange."
   (or (. without-fee kind)
-      (.. (if (= 0 transfer.fee) "Free" (money.shorten transfer.fee)) (if by-tribunal "T" "")
+      (.. (money.describe-price transfer.fee) (if by-tribunal "T" "")
           (if with-player " px" ""))))
 
 (fn count-pages [transfers]
@@ -73,13 +71,6 @@
                      {:x column.start :y (+ start half-row)
                       :width column.size :height size})))))))
 
-(fn add-buttons [sheet area weights buttons]
-  "Buttons next to each other, each with the number of its control."
-  (each [i place (ipairs (grid.split area.x area.width weights))]
-    (let [{: number : texts : size} (. buttons i)]
-      (page.add-button sheet {:x place.start :y area.y :width place.size :height area.height} texts
-                       {: number : size :color colors.white :background colors.gray}))))
-
 (fn get-turning-controls [{: buttons}]
   "The numbers of the controls for the page before and the one after."
   (values (length buttons) (+ (length buttons) 1)))
@@ -96,18 +87,13 @@
     (when game.today (page.add-date sheet game.today))
     (when (< 1 page-count) (page.add-page-count sheet page-number page-count))
     (when (< 0 (length buttons))
-      (add-buttons sheet {:x top-bar.x :y top-bar.y :width bar-width :height top-bar.height}
-               (icollect [_ _ (ipairs buttons)] 1)
+      (bar.add sheet {:x top-bar.x :y top-bar.y :width bar-width :height top-bar.height}
                (icollect [i text (ipairs buttons)] {:number (- i 1) :texts [text] :size :tiny})))
     (add-list sheet game view page-number)
-    (add-buttons sheet bottom-bar bottom-weights
-             [{:number previous :texts ["Previous" "Screen"] :size :tiny}
-              {:number done-control :texts ["Done"] :size :large}
-              {:number next :texts ["Next" "Screen"] :size :tiny}])
+    (bar.add-bottom sheet previous next)
     sheet))
 
-{: done-control
- : describe-month
+{: describe-month
  : describe-season
  : count-pages
  : get-turning-controls

@@ -24,11 +24,12 @@
 
 ;; What differs because the port does not use it: the original's notes on its last box and grid, the
 ;; text for the printer, the ring of texts being put together, what its C library remembers of the
-;; last file that it closed, and the host's places for texts. The controls come first; they were
-;; compared on each page.
+;; last file that it closed, the host's places for texts, and the choices of the search for players
+;; with its list of who was found. The controls come first; they were compared on each page.
 (local scratch [[0xA0606C 0xCE4] [0xA3AF7C 0x26] [0xA06D50 0x194] [0x8BCEA0 10000]
                 [0x8BF998 0x1F40] [0xA4497D 1] [0xF6CCE 26]
-                [(- layout.text layout.slide) 0x100] [(- layout.message layout.slide) 0x600]])
+                [(- layout.text layout.slide) 0x100] [(- layout.message layout.slide) 0x600]
+                [0x97F4B0 0x1E0] [0x19E7A8 0x182B8]])
 
 (fn same-bytes? [one other start size]
   "Do the two machines agree on a stretch of memory?"
@@ -99,11 +100,17 @@ bugs of its pages."
   "Click a control in both and compare; true if the page is left."
   (compare-endings pair (act pair (fn [game] (driver.press game number))) where))
 
-(fn compare-everything [[one other]]
-  "Compare all memory. The machines are of no use after it."
+(fn close [pair]
+  "Give back the memory of both, which is much."
+  (each [_ game (ipairs pair)] (machine.close game))
+  (collectgarbage))
+
+(fn compare-everything [[one other &as pair]]
+  "Compare all memory. The machines are of no use after it, and closed."
   (let [ignored (icollect [_ region (ipairs scratch)] region)]
     (table.insert ignored (compare.find-stack one))
-    (compare.compare-memory one other ignored)))
+    (compare.compare-memory one other ignored)
+    (close pair)))
 
 {: same-bytes?
  : compare-pages
@@ -112,4 +119,5 @@ bugs of its pages."
  : act
  : compare-endings
  : press
+ : close
  : compare-everything}

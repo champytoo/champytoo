@@ -27,6 +27,11 @@
   "The months from the one that a date is in to that of another, or 0 if that is not later."
   (math.max 0 (+ (- to.month from.month) (* 12 (- to.year from.year)))))
 
+(fn count-years [from to]
+  "The whole years from one date to another, such as an age."
+  (let [before? (or (< to.month from.month) (and (= to.month from.month) (< to.day from.day)))]
+    (- to.year from.year (if before? 1 0))))
+
 (fn later? [one other]
   "Is one date after another?"
   (< (number-day other) (number-day one)))
@@ -38,4 +43,4 @@
         (set before.day (count-month-days before))
         before)))
 
-{: count-days : count-months : later? : get-day-before}
+{: count-days : count-months : count-years : later? : get-day-before}

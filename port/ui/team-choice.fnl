@@ -114,7 +114,7 @@ and `:human` are the teams that people manage."
   "Where a team is from, for behind its name."
   (let [{: nation : division} (. game.clubs number)]
     (if (teams.national? game number) "(Int)"
-        (= kind :vacant) (.. "(" (. game.competitions (+ division 1) :code) ")")
+        (= kind :vacant) (.. "(" (. game.competitions division :code) ")")
         (.. "(" (string.sub (get-name game nation) 1 country-size) ")"))))
 
 (fn offered? [kind {:only ?only :except ?except}]

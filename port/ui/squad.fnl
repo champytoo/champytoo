@@ -7,6 +7,7 @@
 (local names (require :ui.names))
 (local page (require :ui.page))
 (local positions (require :sim.positions))
+(local rating (require :ui.rating))
 (local rules (require :sim.squad))
 (local teams (require :sim.teams))
 
@@ -40,8 +41,7 @@
          :describe (fn [value] (. morale-levels (+ value 1)))}
         {:topic :form :title "Player Form" :describe (fn [value] (. form-levels (+ value 1)))}
         {:topic :ratings :title "Average Ratings" :dash? true
-         :describe (fn [value]
-                     (string.format "%d.%02d" (math.floor (/ value 100)) (% value 100)))}
+         :describe rating.describe}
         {:topic :goals :title "Goals Scored" :dash? true}
         {:topic :assists :title "Goal Assists" :dash? true}
         {:topic :best-man :title "Man Of Match Awards" :dash? true}
@@ -49,7 +49,7 @@
         {:topic :contracts :title "Contract Ends" :dash? true}
         {:topic :wages :title "Weekly Wage" :dash? true :describe money.describe}
         {:topic :value :title "Estimated Value"
-         :describe (fn [value] (if (= value 0) "Free" (money.shorten value)))}])
+         :describe money.describe-price}])
 
 ;; What to know about a player before the next match: a few letters, and their colors.
 (local alarm {:background colors.red :color colors.white})

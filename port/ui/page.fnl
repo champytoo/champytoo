@@ -30,6 +30,10 @@
   "An empty page. `measure` returns how wide a text is in the font with a number."
   {: measure :steps [] :controls []})
 
+(fn measure-text [page text size]
+  "How wide a text is in letters of a size."
+  (page.measure text (. sizes size :number)))
+
 (fn add-fill [page x y right bottom color]
   "Fill a rectangle; `right` and `bottom` are still in it."
   (table.insert page.steps {:kind :fill : x : y :width (+ 1 (- right x))
@@ -46,6 +50,16 @@
 (fn add-shade [page {: x : y : width : height}]
   "Dim a part of the photo, so that text can be read on it."
   (table.insert page.steps {:kind :shade : x : y : width : height}))
+
+(fn keep-area [page area number]
+  "Remember under a number how an area looks now, for `put-back`."
+  (table.insert page.steps {:kind :keep : number :x area.x :y area.y :width area.width
+                            :height area.height}))
+
+(fn put-back [page area number]
+  "Let the area with this number look as it was remembered, to write something else on it."
+  (table.insert page.steps {:kind :put-back : number :x area.x :y area.y :width area.width
+                            :height area.height}))
 
 (fn add-box [page {: x : y : width : height} color]
   "A raised box: black around it, light from the top left, and a shadow two pixels wide. The photo
@@ -81,14 +95,16 @@ can be seen through one whose color is `:glass`."
   (if (< number 0) (math.ceil (/ number 2)) (math.floor (/ number 2))))
 
 (fn add-text [page x y text {: size : color :on ?background}]
-  "Write a text, with its shadow. `:on` is the color of the box that it is in, if it is in one."
+  "Write a text, with its shadow. `:on` is the color of the box that it is in, if it is in one, or
+`:shade` in an area of its own that is only dim."
   (let [{: number : shadow} (. sizes size)
         add (fn [x y color]
               (table.insert page.steps {:kind :text : x : y : text :font number : color}))]
     (when (not= text "")
       (when (and (not= color colors.black) (not= ?background colors.black))
         (add (+ x shadow) (+ y shadow)
-             (if ?background (colors.darken ?background (if (= shadow far-shadow) 1 2))
+             (if (= ?background :shade) colors.photo-black
+                 ?background (colors.darken ?background (if (= shadow far-shadow) 1 2))
                  colors.black)))
       (add x y color))))
 
@@ -180,9 +196,12 @@ page it opens, `:draggable?`, or `:resting?` if it counts only while something i
     (add-note page {: x : y : width : height} text)))
 
 {: make-page
+ : measure-text
  : add-line
  : add-picture
  : add-shade
+ : keep-area
+ : put-back
  : add-box
  : write-left
  : write-row
