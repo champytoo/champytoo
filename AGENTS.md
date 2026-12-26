@@ -20,7 +20,8 @@ A pass is one coherent piece of work, small enough to describe in one commit.
 
 ## Working rules
 
-- `cm9798/` is the user's copy of the game: never modify or commit it. `work/` is regenerable output.
+- `cm9798-official/` is the original, v2.93, that everything is built on and tested with. Never modify or commit
+  it. `work/` is regenerable output.
 - Work on what a player can reach. Reading, writing and comparing a feature are one pass, not three.
 - Addresses are listing addresses (Ghidra's), in hex. The host runs the image 1000000 higher.
 - Record a fact once, in the module or tool that uses it. Do not add ledgers, journals or status files.
@@ -49,10 +50,10 @@ tools/bin/love port                                  # play; --verbose prints wh
 sh tools/check.sh                                    # every check, about ten seconds
 luajit port/test/run.lua host                        # one headless test: a module of port/test
 luajit port/test/run.lua play boot slots 0 0 99      # play from a terminal; see port/test/play.fnl
-luajit port/test/run.lua season                      # record a season without a player, about 25 minutes
-python3 tools/le.py cm9798/CM2E16.EXE --out work/og   # flat image and relocations
+luajit port/test/run.lua season                      # record a season without a player, about 15 minutes
+python3 tools/le.py cm9798-official/CM2E16.EXE --out work/og   # flat image and relocations
 sh tools/decompile.sh                                # Ghidra project and work/ghidra/og/all.c, about a minute
 python3 tools/fn.py 13ce0                            # a function's C, callers and callees
 python3 tools/fn.py --string 'Transfer'              # who uses a text
-python3 tools/db1.py cm9798/PL_ORG.DB1               # a database's fields; --find NAME for records
+python3 tools/db1.py cm9798-official/PLAYERS.DB1           # a database's fields; --find NAME for records
 ```

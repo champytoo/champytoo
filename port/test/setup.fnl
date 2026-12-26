@@ -17,7 +17,7 @@
   (while (< 0 (length folders))
     (os.execute (.. "rm -r " (table.remove folders)))))
 
-(local game-folder (or (os.getenv "CM9798") "cm9798"))
+(local game-folder (or (os.getenv "CM9798") "cm9798-official"))
 
 (fn make-game [?options]
   "The original, ready to boot, always with the same clock. `?options` may have `:slow?`,

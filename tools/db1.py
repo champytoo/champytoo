@@ -3,8 +3,8 @@
 
 Numbers are base 128, high byte first; 255 in the last byte alone means "not set". Texts are fixed-width.
 
-    python3 tools/db1.py cm9798/PLAYERS.DB1                 # the schema and the record count
-    python3 tools/db1.py cm9798/PLAYERS.DB1 --find Shearer  # matching records, by field name
+    python3 tools/db1.py cm9798-official/PLAYERS.DB1                 # the schema and the record count
+    python3 tools/db1.py cm9798-official/PLAYERS.DB1 --find Shearer  # matching records, by field name
 """
 import argparse
 import struct

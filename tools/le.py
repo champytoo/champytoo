@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Load a DOS/4GW LE executable: objects, relocations, and the flat image the game runs from.
 
-    python3 tools/le.py cm9798/CM2E16.EXE            # header, objects, relocation counts
-    python3 tools/le.py cm9798/CM2E16.EXE --out work/og   # work/og.bin (flat, from 0x10000) and work/og.relocs
+    python3 tools/le.py cm9798-official/CM2E16.EXE            # header, objects, relocation counts
+    python3 tools/le.py cm9798-official/CM2E16.EXE --out work/og   # work/og.bin (flat, from 0x10000) and work/og.relocs
 
 The flat image is linked at the addresses the header asks for (code 0x10000, data 0xE0000), so a
 listing address, a Ghidra address and an emulator address are all the same number.

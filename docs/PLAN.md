@@ -102,11 +102,11 @@ Bugs of the original that are fixed while it still runs are in `port/host/fixes.
 The original plays a season without a human manager by itself (`port/test/season.fnl`): it leaves every
 page after 2.5 s when there is none (13CE0), and a league's code such as `eng` as its argument skips
 the questions about one. The record has a snapshot for each month, and for each day the number of
-random draws and a checksum of who drew them; a day has 20,000 to 2.7 million. Any month can be played
-again and compared, and any day's draws listed. Playing it takes about 25 minutes.
+random draws and a checksum of who drew them; a day has 19,000 to 2.8 million. Any month can be played
+again and compared, and any day's draws listed. Playing it takes about 15 minutes.
 
-The record is complete: 381 days from 16 July 1997 to 31 July 1998, with 147 million draws. Every month
-was played again with today's shortcuts and came out the same.
+The record is complete: 381 days from 16 July 1997 to 31 July 1998, with 148 million draws, made with
+the official files. Every month was played again and came out the same, in all memory.
 
 A controller works every screen, by the table of controls (A0606C) and the one routine that takes text
 (1482C). The user has played with a real one (2026-12-26) and it works well.
@@ -146,11 +146,12 @@ for. Such a page is drawn through the original's own routines (`port/host/page-d
 and the next page need to know nothing of it. The option `original-pages?` leaves the page to the original,
 which is how the test `team-choice` compares the two: pixels, answers, controls, and all memory written.
 
-`CM2E16.EXE` is v2.93, the official patch of March 1998, and the CD has v2.81. The user
-wants the latest official version, untouched.
+**The original is v2.93 as Sports Interactive released it** (user decision, 2026-12-26), in `cm9798-official/`:
+the files of the CD (v2.81) with the official patch of March 1998 over them. The patch is `cm98_upd.zip`
+(MD5 43f68f8f...), found on the cover discs SSERVCD 57A and Score 53 at discmaster.textfiles.com. Its
+`PATCHZIP.EXE` unpacks the program in DOSBox-X, and wants a drive with a `setup.cfg` on it.
 
-**Next: settle on untouched files of v2.93** (the user's CD copy and the official patch), and then the squad
-page (76154).
+**Next: the squad page** (76154), the port's second page of its own.
 
 ## Open questions
 

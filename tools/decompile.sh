@@ -8,7 +8,7 @@ mkdir -p work/ghidra
 if [ "${1:-}" = --dump ]; then
     set -- -process og.bin -noanalysis
 else
-    python3 tools/le.py cm9798/CM2E16.EXE --out work/og
+    python3 tools/le.py cm9798-official/CM2E16.EXE --out work/og
     set -- -import work/og.bin -overwrite -processor x86:LE:32:default -cspec gcc \
         -loader BinaryLoader -loader-baseAddr 0x10000 \
         -preScript PrepareImage.java work/og.relocs bdc64 d8e52 fa000 a04ab0

@@ -1,7 +1,8 @@
 ;; controller.fnl -- Playing with a game controller.
 ;;
 ;; The directions jump from control to control and the left stick moves the pointer freely. A and X
-;; are the mouse buttons, so holding A while moving drags. B and Start press the screen's Done.
+;; are the mouse buttons, so holding A while moving drags. B and Start press the screen's Done, or
+;; click where nothing can be chosen, as on the logos.
 ;; While a text is typed, up and down change its last letter, right adds one, left takes one away, A
 ;; accepts the text and B gives up.
 
@@ -63,13 +64,19 @@
     (if ?last-character (change-text controller direction ?last-character)
         (go controller direction))))
 
+(fn click [actions]
+  "Press and release the left mouse button."
+  (actions.set-button 1 true)
+  (actions.set-button 1 false))
+
 (fn finish-screen [{: actions &as controller}]
-  "Press the screen's Done, if it has one."
-  (each [_ control (ipairs (actions.list-controls))]
-    (when (= control.number done-control)
-      (jump-to controller control)
-      (actions.set-button 1 true)
-      (actions.set-button 1 false))))
+  "Press the screen's Done, if it has one. A screen without any control is left with a click."
+  (let [controls (actions.list-controls)]
+    (when (= 0 (length controls)) (click actions))
+    (each [_ control (ipairs controls)]
+      (when (= control.number done-control)
+        (jump-to controller control)
+        (click actions)))))
 
 (fn press [{: actions &as controller} button]
   "A button went down."

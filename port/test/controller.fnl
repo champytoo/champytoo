@@ -5,6 +5,7 @@
 (local ffi (require :ffi))
 (local controller (require :app.controller))
 (local driver (require :test.driver))
+(local setup (require :test.setup))
 (local states (require :test.states))
 (local controls (require :host.controls))
 (local input (require :host.input))
@@ -13,6 +14,7 @@
 
 (local first-club 0)
 (local first-player 0)
+(local done-control 99)
 (local first-shirt 64)
 (local most-steps 12)        ; more than it takes to get from any control to another
 
@@ -122,16 +124,26 @@
       (assert (= picture (read-picture with-mouse)) "a drag ended differently"))))
 
 (fn check-done []
-  "B presses Done, and does nothing where there is none."
+  "B presses Done."
   (let [game (states.restore :match-day)
         gamepad (connect game)]
     (tap game gamepad :b)
     (assert (not (states.has-control? game first-shirt)) "Done was not pressed")))
 
+(fn check-logos []
+  "B leaves the logos, which have no control, for the front menu."
+  (let [game (driver.attach (setup.make-game))
+        _ (driver.boot game)
+        gamepad (connect game)]
+    (assert (= 0 (length (driver.list-numbers game))) "no logo")
+    (tap game gamepad :b)
+    (assert (states.has-control? game done-control) "still at the logos")))
+
 (fn run []
   "Go through it all."
   (check-typing)
   (check-dragging)
-  (check-done))
+  (check-done)
+  (check-logos))
 
 {: run}

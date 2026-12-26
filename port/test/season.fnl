@@ -6,7 +6,7 @@
 ;;
 ;; Without a human manager, the original leaves each page and menu by itself. For each month,
 ;; `work/states/season` gets a snapshot of its first moment and, for each day, how many random
-;; numbers were drawn and a checksum of who drew them. The whole season takes about 25 minutes.
+;; numbers were drawn and a checksum of who drew them. The whole season takes about 15 minutes.
 
 (local compare (require :test.compare))
 (local disk (require :host.disk))
@@ -101,7 +101,7 @@ machine that has not run yet can be watched: Unicorn does not look for new hooks
           (set month next-month)))))
 
 (fn check-month [month]
-  "Play a month again, and compare each day's draws, and at the end all memory but the stack."
+  "Play a month again, and compare each day's draws, and at the end all memory."
   (let [(game date lines) (play-month month)
         recorded (disk.read-file (.. folder month ".days"))]
     (var day 0)
@@ -109,9 +109,7 @@ machine that has not run yet can be watched: Unicorn does not look for new hooks
       (set day (+ day 1))
       (when (not= line (. lines day))
         (error (.. "recorded " line ", now " (tostring (. lines day))) 0)))
-    ;; The record is from when routines still checked the stack, which left numbers of its own
-    ;; in places that they had not used yet.
-    (compare.compare-memory game (start-month (get-month date)) [(compare.find-stack game)])))
+    (compare.compare-memory game (start-month (get-month date)) [])))
 
 (fn list-draws [day]
   "Print the caller and the limit of each random draw of a day."

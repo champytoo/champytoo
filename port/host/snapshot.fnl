@@ -11,7 +11,7 @@
 (local layout (require :host.layout))
 (local stack-checks (require :host.stack-checks))
 
-(local version 1)            ; to be raised when older snapshots can no longer be restored
+(local version 2)            ; to be raised when older snapshots can no longer be restored
 (local processor-state [:eax :ebx :ecx :edx :esi :edi :ebp :esp :eip :eflags
                         :ds :es :fs :gs :fpcw :fpsw :fptag])
 

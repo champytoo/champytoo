@@ -7,7 +7,8 @@ why it changed, and the setting that restores it if there is one.
 
 - **The game can be played with a game controller.** The original only knew mouse and keyboard. The
   directions jump from button to button on the screen and the left stick moves the pointer. A and X are
-  the left and right mouse buttons; hold A while moving to drag. B and Start press the screen's Done.
+  the left and right mouse buttons; hold A while moving to drag. B and Start press the screen's Done, or
+  leave a page without buttons, such as the logos.
   While typing, up and down change the letter, right adds one, left deletes one, A accepts and B cancels.
 
 ## Keys

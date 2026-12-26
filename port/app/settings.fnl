@@ -53,7 +53,7 @@
 (fn find-game []
   "The folder with the player's copy of the game, or nil."
   (choose [(or (os.getenv "CM9798") "")
-           (.. (love.filesystem.getSource) "/../cm9798")
+           (.. (love.filesystem.getSource) "/../cm9798-official")
            (.. (love.filesystem.getSaveDirectory) "/cm9798")]
           (fn [folder] (.. folder "/CM2E16.EXE"))))
 
@@ -66,7 +66,8 @@
 (fn find-problem [game-folder library]
   "What the player has to do before the game can start, or nil."
   (if (not game-folder)
-      (.. "The game's files were not found.\n\nPut your copy of Championship Manager 97/98 in\n"
+      (.. "The game's files were not found.\n\nPut your copy of Championship Manager 97/98,\n"
+          "with the official patch (v2.93), in\n"
           (love.filesystem.getSaveDirectory) "/cm9798")
       (not library) "The Unicorn library was not found.\n\nRun  sh tools/setup.sh  once."))
 

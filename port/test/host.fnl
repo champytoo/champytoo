@@ -2,8 +2,8 @@
 ;;
 ;;     luajit port/test/run.lua host
 ;;
-;; The checksums are of pictures the first, Python version of this host drew. With the clock that
-;; moves only when looked at, a run is the same every time, random backgrounds included.
+;; The checksums are of pictures that were looked at once. With the clock that moves only when
+;; looked at, a run is the same every time, random backgrounds included.
 
 (local ffi (require :ffi))
 (local driver (require :test.driver))
@@ -12,10 +12,10 @@
 (local snapshot (require :host.snapshot))
 
 (local prime 65599)
-(local steps [{:name :front :controls "0 4 5 6 7 99" :checksum 711094185}
-              {:name :leagues :press 0 :controls "0 1 2 3 4 5 6 7 8 99" :checksum 3195780661}
-              {:name :chosen :press 0 :controls "0 1 2 3 4 5 6 7 8 99" :checksum 462954420}
-              {:name :slots :press 99 :controls "1 2 3 4 5 6 7 99" :checksum 639434631}])
+(local steps [{:name :front :controls "0 4 5 6 7 99" :checksum 3935125724}
+              {:name :leagues :press 0 :controls "0 1 2 3 4 5 6 7 8 99" :checksum 3587642019}
+              {:name :chosen :press 0 :controls "0 1 2 3 4 5 6 7 8 99" :checksum 854815778}
+              {:name :slots :press 99 :controls "1 2 3 4 5 6 7 99" :checksum 4293660035}])
 
 (fn sum-picture [guest]
   "A number that changes when any pixel of the picture does."

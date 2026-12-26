@@ -55,7 +55,7 @@
   (let [game (driver.attach (setup.make-game))]
     (driver.start game)
     (for [_ 1 open-count]
-      (machine.call game close-file {:eax (open game "pl_org.db1" "rb")}))
+      (machine.call game close-file {:eax (open game "players.db1" "rb")}))
     (each [_ size (ipairs record-sizes)] (check-records game size))
     (check-devices game)))
 

@@ -21,6 +21,7 @@
 
 (local page 0x1000)
 (local program-name "cm2e16.exe")
+(local program-version "2.93")
 (local start-flags 0x202)
 ;; Where the program waits for the mouse handler to change the button, without asking DOS for
 ;; anything: a loop at the end of dragging, and the routine that every other such loop calls.
@@ -209,6 +210,12 @@ returns the result."
       (each [address action (pairs own-pages.routines)]
         (add-at address (fn [] (replace-routine machine action)))))))
 
+(fn check-version [program]
+  "The same program, if it is the version that every address here belongs to."
+  (assert (program:find program-version 1 true)
+          (.. program-name " is another version; install the official patch, v" program-version))
+  program)
+
 (fn make-machine [options]
   "The original, ready to boot. `options`: `library`, the path of the Unicorn library; `game-folder`
 and `written-folder`; and if wanted `block`, memory to run in; `start` and `get-seconds`, the clock;
@@ -220,9 +227,10 @@ at the picture; `draw`, called with each command of `drawing.fnl`."
         game-disk (disk.make-disk options.game-folder options.written-folder)
         path (assert (disk.find-path game-disk program-name)
                      (.. "there is no CM2E16.EXE in " options.game-folder))
+        program (disk.read-file path)
         machine {:cpu (unicorn.open options.library)
                  :memory guest
-                 :program (executable.load (disk.read-file path) guest layout.slide)
+                 :program (executable.load (check-version program) guest layout.slide)
                  :disk game-disk
                  :files (dos.make-files)
                  :clock (clock.make-clock (or options.start 883656000) options.get-seconds)

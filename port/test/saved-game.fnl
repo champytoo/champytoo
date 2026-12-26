@@ -135,11 +135,11 @@
                     (. files name))
         game (saved-game.read read-file slot)]
     (compare-files (saved-game.write game slot) files)
-    (check-database game.players get-person-key "PL_ORG.DB1" get-source-person-key
+    (check-database game.players get-person-key "PLAYERS.DB1" get-source-person-key
                     same-in-players alike-in-players)
-    (check-database game.clubs get-club-key "TM_ORG.DB1" get-source-club-key
+    (check-database game.clubs get-club-key "TMDATA.DB1" get-source-club-key
                     same-in-clubs alike-in-clubs)
-    (check-database game.managers get-person-key "MG_ORG.DB1" get-source-person-key
+    (check-database game.managers get-person-key "MGDATA.DB1" get-source-person-key
                     same-in-managers)
     (check-links game)
     (check-changing game (fn []

@@ -37,7 +37,7 @@
     (or found? (= number wanted))))
 
 (fn reach-match-day [game]
-  "At the choice of a team for Arsenal's first match, away to Derby."
+  "At the choice of a team for Arsenal's first match."
   (while (not (has-control? game shirts-control))
     (driver.press game (if (= main-menu (table.concat (driver.list-numbers game) " "))
                            go-on-control

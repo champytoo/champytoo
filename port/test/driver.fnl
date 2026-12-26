@@ -31,10 +31,6 @@
   (when (not= ending.reason :asked)
     (error (.. ending.reason ": " (or ending.message "")) 0)))
 
-(fn start [game]
-  "Boot, up to the first screen that waits."
-  (expect-waiting (machine.boot game)))
-
 (fn continue [game]
   "Go on until the program waits again."
   (expect-waiting (machine.resume game)))
@@ -44,6 +40,15 @@
   (each [_ buttons (ipairs [0 (or ?button 1) 0])]
     (table.insert game.driver.script (fn [] (input.move-mouse game.input x y buttons))))
   (continue game))
+
+(fn boot [game]
+  "Boot, up to the first logo."
+  (expect-waiting (machine.boot game)))
+
+(fn start [game]
+  "Boot, and leave the logos with a click, up to the front menu."
+  (boot game)
+  (click game 320 240))
 
 (fn find-middle [game number]
   "The middle of the control with this number."
@@ -76,4 +81,4 @@
   "The numbers of the controls on the screen."
   (icollect [_ {: number} (ipairs (controls.list-controls game.memory))] number))
 
-{: attach : start : continue : click : press : drag : type-text : list-numbers}
+{: attach : boot : start : continue : click : press : drag : type-text : list-numbers}
