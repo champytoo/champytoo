@@ -1,0 +1,93 @@
+# Plan: Championship Manager 97/98 in Fennel
+
+Goal: a Fennel/LÖVE implementation with controller support, better performance, bug fixes and
+quality-of-life features. Status and next step are at the end; keep this file short.
+
+## What we have (measured 2026-12-26)
+
+- `CM2E16.EXE` (v2.93) is 32-bit flat Watcom C++ under DOS/4GW, not packed. Code is 823 KB at 10000,
+  data at E0000, and 10.6 MB of static arrays hold the whole game state. 35,367 relocations mark
+  every absolute address in the image.
+- Ghidra decompiles 1,195 of 1,206 functions in about a minute. 858 are the game's own
+  (700 KB, median 318 bytes); the rest is the C runtime.
+- The original boots headlessly in Unicorn in 0.25 s with a DOS shim in Python (`tools/oracle`).
+  It is deterministic, can be snapshotted, and is driven by script. No DOSBox.
+- Unicorn also runs through LuaJIT's FFI inside LÖVE 11.5 and 12 (400M simple guest instructions in
+  0.4 s), with guest memory visible to Lua as one shared buffer.
+- `.DB1` files name their own fields (`tools/db1.py`), and `EDITHELP.TXT` documents them.
+- Every clickable area goes through one table (A0606C, 150 entries of 22 bytes) polled by 13CE0.
+  Only the UI module 13714-14D48 and one screen, 76154, touch it.
+- Randomness: `random(n)` at 1E3C8 is `rand() % n` over Watcom's generator at BE27E.
+- Video is 640x480 in 256 colours. Fonts are Windows `.FNT`, pictures are `.PCX`.
+
+## What ../decomp taught
+
+| There | Here |
+|---|---|
+| The port became playable only after the 27 Oct reorientation, 1,870 commits in. In the next week port code went from 14k to 31k lines. | Playable first: the app hosts the original from the first milestone. |
+| 93k lines of tools and 9 MB of docs for 40k lines of port. Its own note of 26 Dec: "the new tools outgrew the port code". | One oracle, one plan, facts next to the code. No ledgers, gates or per-screen witness tools. |
+| Emulator work (DOSBox-X forks, Spice86) went on for weeks. | Solved by `tools/oracle`. |
+| Roughly 150 commit titles correct or retract earlier readings, many from 16-bit segments and misprinted far calls. | Flat addresses and full relocations remove that class. |
+| Offline calls of original routines were the correctness anchor. | Keep this: it is the main test method. |
+| Green-field modules, domain names, bytes only in `io/`, bug switches in one list. | Keep these. |
+
+## Approach: host the original, then replace it
+
+A pure rewrite would again be unplayable until most of 858 functions were done. Instead:
+
+1. The LÖVE app, written in Fennel, runs the original in Unicorn. Fennel supplies DOS, the screen,
+   input, sound and saves. The game is complete and playable at once.
+2. Fennel takes over whole features, one at a time. A temporary bridge in `host/` turns the original's
+   memory into plain named tables and back; rules and screens never see it. Each piece of data has one
+   owner at a time, and bytes nobody understands survive the trip.
+3. When nothing calls into the original any more, the emulator, the bridge and the executable go.
+
+Layers: `io/` files, `sim/` rules, `ui/` what a screen shows, `mode/` running it, `app/` LÖVE. Data is
+split by lifetime: the saved season, the current matchday, fixed rules. The rules report what happened
+and the screens show it, so a match gives the same result watched or skipped.
+
+## Accuracy
+
+- The original's side is recorded once and reused, so everyday tests run only the Fennel side.
+- The original plays one season unattended for that recording, which also supplies the mid-season, cup
+  and season-end states. The port's season is compared when a feature is finished, not on every run.
+- Every random draw is logged with its caller. Looks and rules share one stream in the original: 14D48
+  picks a random background when some screens open, and 13714 draws while something is dragged.
+  Comparisons copy that; the finished port gives looks their own stream.
+- Replaced sorting keeps the original's order for equals, or league tables change.
+- Screens are compared by the texts, places and colours they draw, not by pixels.
+- Dozens of routines use x87 floating point. Where its extra precision changes a result, match it.
+
+## Milestones
+
+1. **Host.** `love port` shows the original with mouse, keyboard and 4:3 scaling: front menu, new game,
+   a match, save and restore. Then the recorded season.
+2. **Speed, then controller and autosave.** Name lookup (a linear search that upper-cases with a
+   `strlen` per character, 1C0A8 and 1BCF4), byte-by-byte record swaps (1338C), and reopening `PLHIST`
+   for every player. The controller moves between entries of the hotspot table; text entry (1482C) and
+   dragging (probably 17A50) need their own handling.
+3. **Drawing and text** at the window's resolution, then **the database and save files** as named
+   records. The save code is read early: it lists what the game remembers.
+4. **Screens**, one at a time: squad, tactics, transfers, competitions, news.
+5. **Simulation:** fixtures, finances, transfers, computer managers, and the match engine last.
+6. **Remove the host.** The port gets its own versioned save format, with the random state in it.
+
+## Status (2026-12-26)
+
+Done: loader, decompilation, oracle. The original has been driven from boot through a new English
+game, taking over Arsenal, season setup and the first day's news. Not yet seen running: the main
+menu, a match, a save and restore, and anything in LÖVE beyond the FFI test.
+
+Real code is much slower under emulation than the simple loop above. Creating the game took 5 min
+23 s, season setup under a minute, and the first day 25 s. So the name lookup and sorting of
+milestone 2 come right after the host works, before comfort features.
+
+**Next: milestone 1.** Port `tools/oracle/machine.py`'s DOS shim to Fennel over libunicorn, and show
+the front menu in a LÖVE window with a working mouse. Then start a game, save, and restore.
+
+## Open questions
+
+- Hidden switches `auto`, `diag` and league codes (`eng`, `ita`, ...) are parsed by `main`. `auto`
+  alone, without a save, only cycles the front menu; it may give unattended seasons.
+- 105 jump tables are unresolved in the decompilation; the relocations should supply them.
+- Unicorn is GPLv2, which matters if a hosted build is ever distributed. Game files never are.
