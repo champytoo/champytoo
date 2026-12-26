@@ -27,13 +27,14 @@ run squad-teams luajit port/test/run.lua squad teams &
 run tactics luajit port/test/run.lua tactics &
 run tactics-match luajit port/test/run.lua tactics match &
 run tactics-teams luajit port/test/run.lua tactics teams &
+run transfers luajit port/test/run.lua transfers &
 run drawing luajit port/test/run.lua drawing &
 run autosave luajit port/test/run.lua autosave &
 run app tools/bin/love port --check &
 wait
 all="style keywords host files names sorting saving saved-game match history name-choice controller autosave
 printing drawing team-choice squad squad-teams tactics tactics-match
-tactics-teams app"
+tactics-teams transfers app"
 for name in $all; do
   [ -e "$results/$name.failed" ] && echo "FAILED: $name" && cat "$results/$name.txt"
 done

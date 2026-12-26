@@ -9,16 +9,21 @@
 ;; The sizes of letters: `number` is that of the font, `rise` the room above its capitals, `height`
 ;; that of the capitals, `gap` what is between two rows, and `shadow` how far that falls.
 (local sizes {:title {:number 7 :rise 9 :height 17 :gap 4 :shadow 4}
+              :subtitle {:number 6 :rise 9 :height 17 :gap 4 :shadow 4}
               :large {:number 4 :rise 5 :height 14 :gap 3 :shadow 2}
+              :medium {:number 3 :rise 4 :height 12 :gap 2 :shadow 2}
               :small {:number 2 :rise 3 :height 10 :gap 2 :shadow 2}
               :tiny {:number 1 :rise 2 :height 9 :gap 2 :shadow 2}})
 
 (local title-area {:x 0 :y 5 :width 640 :height 50})
+(local subtitle-area {:x 0 :y 75 :width 640 :height 30})
+(local glass-edges colors.dark-blue)       ; what the edges of a box of glass are made from
 (local date-area {:x 555 :y 0 :width 80 :height 18})
 (local count-area {:x 5 :y 0 :height 18})
 (local count-margin 20)
 (local arrow-margin 6)           ; above and below
 (local arrow-width 6)
+(local far-shadow 4)              ; of the largest letters
 (local solid 0xFFFF)             ; the pattern of a line without gaps
 
 (fn make-page [measure]
@@ -43,11 +48,15 @@
   (table.insert page.steps {:kind :shade : x : y : width : height}))
 
 (fn add-box [page {: x : y : width : height} color]
-  "A raised box: black around it, light from the top left, and a shadow two pixels wide."
+  "A raised box: black around it, light from the top left, and a shadow two pixels wide. The photo
+can be seen through one whose color is `:glass`."
   (let [(left top) (values (+ x 1) (+ y 1))
         (right bottom) (values (+ x width -1) (+ y height -2))
-        (light shadow) (values (colors.lighten color 2) (colors.darken color 2))]
-    (add-fill page left top right bottom color)
+        glass? (= color :glass)
+        edges (if glass? glass-edges color)
+        (light shadow) (values (colors.lighten edges 2) (colors.darken edges 2))]
+    (if glass? (add-shade page {: x : y :width (+ width 1) : height})
+        (add-fill page left top right bottom color))
     (add-line page left bottom left top light)
     (add-line page left top right top light)
     (add-line page right top right bottom shadow)
@@ -79,7 +88,7 @@
     (when (not= text "")
       (when (and (not= color colors.black) (not= ?background colors.black))
         (add (+ x shadow) (+ y shadow)
-             (if ?background (colors.darken ?background (if (= size :title) 1 2))
+             (if ?background (colors.darken ?background (if (= shadow far-shadow) 1 2))
                  colors.black)))
       (add x y color))))
 
@@ -116,7 +125,8 @@ page it opens, `:draggable?`, or `:resting?` if it counts only while something i
 (fn add-button [page area texts {: number : size : color : background}]
   "A box with one or two rows of text. Without a number it cannot be pressed."
   (add-box page area background)
-  (write-centered page area texts {: size : color :on background})
+  (write-centered page area texts
+                  {: size : color :on (when (not= background :glass) background)})
   (when number (add-control page number area background)))
 
 (fn add-arrows [page {: x : y : width : height} background]
@@ -148,6 +158,10 @@ page it opens, `:draggable?`, or `:resting?` if it counts only while something i
     (add-box page area background)
     (write-centered page area [text] {:size :title : color :on background})))
 
+(fn add-subtitle [page text]
+  "A second title below the band."
+  (write-centered page subtitle-area [text] {:size :subtitle :color colors.white}))
+
 (fn add-note [page area text]
   "A small box at the upper edge."
   (add-box page area colors.light-gray)
@@ -178,5 +192,6 @@ page it opens, `:draggable?`, or `:resting?` if it counts only while something i
  : add-arrows
  : split-rows
  : add-title
+ : add-subtitle
  : add-date
  : add-page-count}

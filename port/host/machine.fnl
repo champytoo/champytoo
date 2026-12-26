@@ -241,6 +241,7 @@ at the picture; `draw`, called with each command of `drawing.fnl`."
                  :heap-top layout.heap
                  :dos-top layout.dos-memory
                  :missed {}
+                 :kept-bugs (or options.bugs {})
                  :while-alone (or options.while-alone (fn [action] (action)))
                  :log (if options.log (fn [_ ...] (options.log ...)) (fn []))
                  : fail : exit : miss : call}]

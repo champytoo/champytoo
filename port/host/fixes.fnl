@@ -21,11 +21,15 @@ number for `not found` stays negative."
 ;; By name: the listing address where the fix steps in, and what it does there.
 (local fixes {:lost-names {:address 0x1BA6B :repair widen-name-number}})
 
+;; Bugs of pages that the port has itself, by name: they ask whether to keep them.
+(local on-pages {:wrong-transfer-year true})
+
 (fn install [machine bugs add-hook]
   "Fix everything but `bugs`, a table with true for each name to leave alone. `add-hook` connects a
 function to a listing address."
-  (each [name (pairs bugs)] (assert (. fixes name) (.. "there is no bug called " name)))
+  (each [name (pairs bugs)]
+    (assert (or (. fixes name) (. on-pages name)) (.. "there is no bug called " name)))
   (each [name {: address : repair} (pairs fixes)]
     (when (not (. bugs name)) (add-hook address (fn [] (repair machine))))))
 
-{: install}
+{: on-pages : install}

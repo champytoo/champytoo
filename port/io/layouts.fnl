@@ -72,6 +72,7 @@
         [:away-color :i16 0x3A]
         [:reputation :u8 0x3C]
         [:blend :u8 0x3D]
+        [:extra-reputation :i8 0x3E]   ; added to it, and mostly 0
         [:league-standard :u8 0x3F]
         [:formation :u8 0x40]
         [:style :u8 0x41]
@@ -88,6 +89,7 @@
         [:european-points :i32 0x81]   ; a fifth of those of the five years before
         [:squad :links 0xDA {:count 35 :step 2}]
         [:squad-size :u8 0x120]
+        [:squad-quality :u8 0x122]     ; worked out from its players
         [:shirts :links 0x125 {:count 16 :step 4}]    ; who wears each number
         [:places :numbers 0x127 {:count 16 :step 4 :kind :u8}]     ; and where on the pitch he is
         [:runs :numbers 0x128 {:count 16 :step 4 :kind :u8}]       ; and where he runs to
@@ -122,6 +124,16 @@
         [:most-substitutions :i8 0x41]
         [:foreigners :u8 0x42]])       ; how many a team may have; 16 is any number
 
+(local transfer
+       [[:date :date 0x1]
+        [:player :link 0x4]
+        [:from :link 0x6]
+        [:to :link 0x8]
+        [:kind :choice 0xA [0 1 2 :loan :free 5 :player-manager]]      ; the others have a fee
+        [:fee :f64 0xB]
+        [:by-tribunal :flag 0x13]      ; whether that set the fee
+        [:with-player :flag 0x14]])    ; whether one was given in exchange
+
 (local live-match                      ; the one that is played or shown
        [[:competition :short-link 0x0]
         [:home :link 0x2]
@@ -153,4 +165,4 @@
         [:owner :link 0x5]             ; the nation it is from
         [:uses :i16 0xB]])
 
-{: player : club : manager : competition : live-match : match-player : human : name}
+{: player : club : manager : competition : transfer : live-match : match-player : human : name}

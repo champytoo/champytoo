@@ -164,8 +164,12 @@ The tactics page (6CBDC) is the third: `port/mode/tactics.fnl` and `port/ui/tact
 `port/host/live-match.fnl`. The test state `in-match` stops Arsenal's first match after the kick-off. The
 page before a shootout is compared, but no shootout has been played up to it.
 
-**Next: the transfer pages.** `Player Search & Transfers` on the main menu is routine 12194. Take its lists
-first (`Latest Transfers` and those by country), then the search and the shortlist.
+The transfer menu (12194), its lists by month (8EA00), the latest transfers (8F570) and a team's ins and outs
+(8FC54) are `port/mode/transfers.fnl`, with `port/ui/transfers.fnl` and `port/sim/transfers.fnl`.
+`port/ui/menu.fnl` draws any page with a few large buttons, which is how the original's 141F0 makes the main
+menu and ten others. The test plays with the bugs of the port's own pages kept (`port/host/fixes.fnl`).
+
+**Next: the search for players and the shortlist** (903C0), which the transfer menu opens; still the original's.
 
 ## Open questions
 

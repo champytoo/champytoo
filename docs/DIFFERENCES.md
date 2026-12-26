@@ -29,6 +29,12 @@ why it changed, and the setting that restores it if there is one.
 
 - **A button held while the page opens does not click there.** The original took it for a second click.
 
+## Transfers
+
+- **`Month >>` shows the right year.** The lists hold the last twelve months, so after this month come
+  those of last year. The original wrote this year behind them, as if they were still to come.
+  `--keep-bug=wrong-transfer-year` restores it.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the

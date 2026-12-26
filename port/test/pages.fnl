@@ -7,6 +7,7 @@
 (local ffi (require :ffi))
 (local compare (require :test.compare))
 (local driver (require :test.driver))
+(local fixes (require :host.fixes))
 (local layout (require :host.layout))
 (local machine (require :host.machine))
 (local memory (require :host.memory))
@@ -60,8 +61,10 @@
     (error (.. where ": other random draws") 0)))
 
 (fn make-pair [state ?prepare]
-  "The original and the port in the same state, which `?prepare` may change."
-  (let [pair [(states.restore state {:original-pages? true}) (states.restore state)]]
+  "The original and the port in the same state, which `?prepare` may change. The port keeps the
+bugs of its pages."
+  (let [pair [(states.restore state {:original-pages? true})
+              (states.restore state {:bugs fixes.on-pages})]]
     (each [_ game (ipairs pair)] (when ?prepare (?prepare game.memory.bytes)))
     pair))
 

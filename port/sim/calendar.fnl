@@ -27,6 +27,10 @@
   "The months from the one that a date is in to that of another, or 0 if that is not later."
   (math.max 0 (+ (- to.month from.month) (* 12 (- to.year from.year)))))
 
+(fn later? [one other]
+  "Is one date after another?"
+  (< (number-day other) (number-day one)))
+
 (fn get-day-before [{: day : month : year}]
   "The date one day earlier."
   (if (< 1 day) {:day (- day 1) : month : year}
@@ -34,4 +38,4 @@
         (set before.day (count-month-days before))
         before)))
 
-{: count-days : count-months : get-day-before}
+{: count-days : count-months : later? : get-day-before}

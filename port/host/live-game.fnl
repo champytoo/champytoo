@@ -20,28 +20,39 @@
               :competitions {:start 0x172D08 :size 0x7D4 :count-at 0xA3AF2C
                              :fields layouts.competition
                              :texts {:code 0 :name 12}}})
+(local transfers {:start 0xF9850 :size 0x15 :count-at 0xA3AF26 :fields layouts.transfer
+                  :texts {}})
 (local club-order 0x1E8EC0)
+(local ways-out [0xA3AF48 0xA3AF5C])       ; the stand-ins that released players go to
 (local stand-ins [0xA3AF38 0xA3AF40 0xA3AF42 0xA3AF48 0xA3AF5C])
 
-;; For each country, whether it is played, where the numbers of its national teams are, and where
-;; those of its divisions are.
-(local countries [{:played 0xA448FB :nations [0xA3AF70 0xA3AF64 0xA3AF6E 0xA3AF66]
+;; For each country, its name, whether it is played, where the numbers of its national teams are,
+;; and where those of its divisions are.
+(local countries [{:name :england :played 0xA448FB :nations [0xA3AF70 0xA3AF64 0xA3AF6E 0xA3AF66]
                    :divisions [0xA44943 0xA4492B 0xA4492C 0xA4492D]}        ; England
-                  {:played 0xA448FC :nations [0xA3AF74]
+                  {:name :scotland :played 0xA448FC :nations [0xA3AF74]
                    :divisions [0xA4493C 0xA4493E 0xA44942 0xA44940]}        ; Scotland
-                  {:played 0xA448FE :nations [0xA3AF6C] :divisions [0xA44931 0xA44932]}
-                  {:played 0xA448FF :nations [0xA3AF68] :divisions [0xA4492E 0xA4492F]}
-                  {:played 0xA448FD :nations [0xA3AF4E] :divisions [0xA44917 0xA44918]}
-                  {:played 0xA44900 :nations [0xA3AF72] :divisions [0xA44920 0xA44922]}
-                  {:played 0xA44901 :nations [0xA3AF62] :divisions [0xA44913 0xA44914]}
-                  {:played 0xA44902 :nations [0xA3AF60] :divisions [0xA4490E 0xA4490F]}
-                  {:played 0xA44903 :nations [0xA3AF58] :divisions [0xA4490A 0xA4490C]}])
+                  {:name :germany :played 0xA448FE :nations [0xA3AF6C]
+                   :divisions [0xA44931 0xA44932]}
+                  {:name :france :played 0xA448FF :nations [0xA3AF68]
+                   :divisions [0xA4492E 0xA4492F]}
+                  {:name :italy :played 0xA448FD :nations [0xA3AF4E]
+                   :divisions [0xA44917 0xA44918]}
+                  {:name :spain :played 0xA44900 :nations [0xA3AF72]
+                   :divisions [0xA44920 0xA44922]}
+                  {:name :netherlands :played 0xA44901 :nations [0xA3AF62]
+                   :divisions [0xA44913 0xA44914]}
+                  {:name :belgium :played 0xA44902 :nations [0xA3AF60]
+                   :divisions [0xA4490E 0xA4490F]}
+                  {:name :portugal :played 0xA44903 :nations [0xA3AF58]
+                   :divisions [0xA4490A 0xA4490C]}])
 (local offered-club 0xA3AF76)
 (local weekday 0xA44970)
+(local century 1900)
 (local weekdays [:Sun :Mon :Tue :Wed :Thu :Fri :Sat])
-(local day 0xA4496C)
-(local month 0xA4496E)
-(local year 0xA4496F)
+(local today {:day 0xA4496C :month 0xA4496E :year 0xA4496F})
+(local last-turn {:day 0xA4496B :month 0xA44969 :year 0xA4496D})   ; when the player last went on
+(local season 0xA44975)
 
 (fn read-byte [guest address]
   "The byte at a listing address."
@@ -77,20 +88,24 @@
                                  (rawset items number item)
                                  item))}))
 
-(fn read-leagues [guest]
-  "The national teams and divisions of the countries whose leagues are played."
-  (icollect [_ {: played : nations : divisions} (ipairs countries)]
-    (when (not= 0 (read-byte guest played))
-      {:nations (icollect [_ address (ipairs nations)] (read-link guest address))
-       :divisions (icollect [_ address (ipairs divisions)] (read-byte guest address))})))
+(fn read-countries [guest]
+  "The countries that can have leagues, with their national teams and divisions."
+  (collect [_ {: name : played : nations : divisions} (ipairs countries)]
+    (values name {:played? (not= 0 (read-byte guest played))
+                  :nations (icollect [_ address (ipairs nations)] (read-link guest address))
+                  :divisions (icollect [_ address (ipairs divisions)]
+                               (read-byte guest address))})))
+
+(fn read-date [guest places]
+  "A date, or nil before the game has begun."
+  (when (not= 0 (read-byte guest places.day))
+    (collect [name address (pairs places)] (values name (read-byte guest address)))))
 
 (fn read-today [guest]
-  "The date, or nil before the game has begun."
-  (when (not= 0 (read-byte guest day))
-    {:weekday (. weekdays (read-byte guest weekday))
-     :day (read-byte guest day)
-     :month (read-byte guest month)
-     :year (read-byte guest year)}))
+  "Today's date, or nil before the game has begun."
+  (let [?date (read-date guest today)]
+    (when ?date (set ?date.weekday (. weekdays (read-byte guest weekday))))
+    ?date))
 
 (fn read [guest]
   "The whole game, as far as it is known. Changing the tables does not change the original."
@@ -102,10 +117,20 @@
                            (read-link guest (+ club-order (* 2 i)))))
     (set game.stand-ins (collect [_ address (ipairs stand-ins)]
                           (values (read-link guest address) true)))
-    (set game.leagues (read-leagues guest))
+    (set game.ways-out (collect [_ address (ipairs ways-out)]
+                         (values (read-link guest address) true)))
+    (set game.countries (read-countries guest))
+    (set game.leagues (icollect [_ country (pairs game.countries)]
+                        (when country.played? country)))
     (set game.offered-club (read-link guest offered-club))
     (set game.today (read-today guest))
+    (set game.last-turn (read-date guest last-turn))
+    (set game.season (+ century (read-byte guest season)))
     game))
+
+(fn read-transfers [guest]
+  "Every transfer of the last twelve months, as they came."
+  (read-list guest transfers))
 
 (fn write [guest name number item]
   "Store a record that was changed in one of the lists; its texts cannot be."
@@ -113,4 +138,4 @@
     (memory.write-string guest (+ start layout.slide (* (- number 1) size))
                          (record.write fields item))))
 
-{: read : write}
+{: read : read-transfers : write}

@@ -15,6 +15,7 @@
 (local page-counts [0xA4495E 0xA44962 0xA44963 0xA44964])  ; of competition, manager, player, club
 (local none -1)
 (local no-color -1)
+(local glass -2)                 ; a box that the photo is seen through
 
 (fn read-control [guest number]
   "The number and the rectangle of a control, whether it is in force or not."
@@ -31,6 +32,10 @@
         (when control.active? (table.insert controls control))))
     controls))
 
+(fn get-color [?color]
+  "How the original writes the color of a control's box."
+  (if (= ?color :glass) glass (or ?color no-color)))
+
 (fn get-index [?place]
   "How the original counts what is at a place of a list."
   (if ?place (- ?place 1) none))
@@ -40,7 +45,7 @@
   "Let an area be clicked. That opens the page of a `:club` or `:player` that belongs to it. One
 that is `:resting?` does nothing until it is woken."
   (let [at (+ controls-at layout.slide (* number control-size))]
-    (each [i value (ipairs [x y width height (or color no-color) (if ?resting 0 1)
+    (each [i value (ipairs [x y width height (get-color color) (if ?resting 0 1)
                             (get-index ?club) (get-index ?player) none (if ?draggable 1 0) 0])]
       (memory.write-u16 guest (+ at (* 2 (- i 1))) value))
     (each [address wanted (pairs {opens-players ?player opens-clubs ?club})]
