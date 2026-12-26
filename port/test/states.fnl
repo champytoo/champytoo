@@ -27,9 +27,27 @@
     (driver.press created done-control))
   created)
 
+(local main-menu "0 1 2 3 4 5 6")
+(local go-on-control 0)
+(local shirts-control 64)        ; the first shirt number, only there when a team has to be picked
+
+(fn has-control? [game wanted]
+  "Is there a control with this number?"
+  (accumulate [found? false _ number (ipairs (driver.list-numbers game))]
+    (or found? (= number wanted))))
+
+(fn reach-match-day [game]
+  "At the choice of a team for Arsenal's first match, away to Derby."
+  (while (not (has-control? game shirts-control))
+    (driver.press game (if (= main-menu (table.concat (driver.list-numbers game) " "))
+                           go-on-control
+                           done-control)))
+  game)
+
 ;; How to get to each state, and the one to start from, if any.
 (local recipes {:created {:make create-game}
-                :main {:from :created :make reach-main-menu}})
+                :main {:from :created :make reach-main-menu}
+                :match-day {:from :main :make reach-match-day}})
 
 (fn restore [name ?options]
   "A machine in the state called `name`. `?options` are those of `setup.make-game`."
@@ -43,4 +61,4 @@
     (snapshot.restore game path)
     game))
 
-{: restore}
+{: restore : has-control?}

@@ -9,15 +9,19 @@
 
 (fn make-clock [start ?get-seconds]
   "A clock starting at `start`, seconds since 1970 in the player's own time zone. It follows
-`?get-seconds` if given; without, every look moves it a little, so that a run can be repeated."
-  {: start :milliseconds 0 :get-seconds ?get-seconds :began (when ?get-seconds (?get-seconds))})
+`?get-seconds` if given; without, every look moves it by `step`, so that a run can be repeated."
+  {: start
+   :milliseconds 0
+   :step milliseconds-per-look
+   :get-seconds ?get-seconds
+   :began (when ?get-seconds (?get-seconds))})
 
 (fn look [clock guest]
   "Move the clock on and show the time in the BIOS tick counter."
   (set clock.milliseconds
        (if clock.get-seconds
            (math.floor (* 1000 (- (clock.get-seconds) clock.began)))
-           (+ clock.milliseconds milliseconds-per-look)))
+           (+ clock.milliseconds clock.step)))
   (let [seconds (+ (% clock.start seconds-per-day) (/ clock.milliseconds 1000))]
     (memory.write-u32 guest layout.ticks (math.floor (* seconds ticks-per-second)))))
 

@@ -14,10 +14,11 @@ run names luajit port/test/run.lua names &
 run sorting luajit port/test/run.lua sorting &
 run files luajit port/test/run.lua files &
 run saving luajit port/test/run.lua saving &
+run match luajit port/test/run.lua match &
 run history luajit port/test/run.lua history &
 run app love port --check &
 wait
-for name in style keywords host files names sorting saving history app; do
+for name in style keywords host files names sorting saving match history app; do
   [ -e "$results/$name.failed" ] && echo "FAILED: $name" && cat "$results/$name.txt"
 done
-[ -z "$(ls "$results" | grep failed)" ] && echo "ok: style, keywords, host, files, names, sorting, saving, history, app"
+[ -z "$(ls "$results" | grep failed)" ] && echo "ok: style, keywords, host, files, names, sorting, saving, match, history, app"

@@ -45,12 +45,26 @@
     (table.insert game.driver.script (fn [] (input.move-mouse game.input x y buttons))))
   (continue game))
 
-(fn press [game number ?button]
-  "Click in the middle of the control with this number."
+(fn find-middle [game number]
+  "The middle of the control with this number."
   (let [found (icollect [_ control (ipairs (controls.list-controls game.memory))]
                 (when (= control.number number) control))
         {: x : y : width : height} (assert (. found 1) (.. "no control " number " here"))]
-    (click game (+ x (math.floor (/ width 2))) (+ y (math.floor (/ height 2))) ?button)))
+    (values (+ x (math.floor (/ width 2))) (+ y (math.floor (/ height 2))))))
+
+(fn press [game number ?button]
+  "Click in the middle of the control with this number."
+  (let [(x y) (find-middle game number)]
+    (click game x y ?button)))
+
+(fn drag [game from to]
+  "Drag the control numbered `from` onto the one numbered `to`, and wait until it has landed."
+  (let [(from-x from-y) (find-middle game from)
+        (to-x to-y) (find-middle game to)]
+    (each [_ [x y buttons] (ipairs [[from-x from-y 0] [from-x from-y 1] [to-x to-y 1]
+                                    [to-x to-y 1] [to-x to-y 0]])]
+      (table.insert game.driver.script (fn [] (input.move-mouse game.input x y buttons))))
+    (continue game)))
 
 (fn type-text [game text]
   "Type `text` and press Enter."
@@ -62,4 +76,4 @@
   "The numbers of the controls on the screen."
   (icollect [_ {: number} (ipairs (controls.list-controls game.memory))] number))
 
-{: attach : start : continue : click : press : type-text : list-numbers}
+{: attach : start : continue : click : press : drag : type-text : list-numbers}

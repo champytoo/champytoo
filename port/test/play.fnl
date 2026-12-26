@@ -3,9 +3,9 @@
 ;;     luajit port/test/run.lua play FROM TO STEP ...
 ;;
 ;; FROM is a snapshot in work/states, or `boot`; TO is the name of the snapshot to leave there. A
-;; STEP is `3`, press control 3; `right:3`, with the right button; `at:320,200`, click there;
-;; `type:Text`, type it and press Enter; or `wait`. It prints the controls after each step and the
-;; processor time so far, and saves the last picture as TO.bmp.
+;; STEP is `3`, press control 3; `right:3`, with the right button; `drag:3,5`, drag control 3 onto
+;; 5; `at:320,200`, click there; `type:Text`, type it and press Enter; or `wait`. It prints the
+;; controls after each step and the processor time so far, and saves the last picture as TO.bmp.
 
 (local ffi (require :ffi))
 (local driver (require :test.driver))
@@ -47,6 +47,8 @@
     (:right number) (driver.press game (tonumber number) right-button)
     (:at place) (let [(x y) (place:match "(%d+),(%d+)")]
                   (driver.click game (tonumber x) (tonumber y)))
+    (:drag places) (let [(from to) (places:match "(%d+),(%d+)")]
+                     (driver.drag game (tonumber from) (tonumber to)))
     (:type text) (driver.type-text game text)
     (:wait _) (driver.continue game)
     (_ number) (driver.press game (tonumber number))))

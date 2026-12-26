@@ -16,8 +16,9 @@
 (local page 0x1000)
 (local program-name "cm2e16.exe")
 (local start-flags 0x202)
-;; A loop that waits for the mouse handler to change the button, without asking DOS for anything.
-(local button-wait 0x17E81)
+;; Where the program waits for the mouse handler to change the button, without asking DOS for
+;; anything: a loop at the end of dragging, and the routine that every other such loop calls.
+(local button-waits [0x17E81 0x1367C])
 (local interrupts {0x10 video.serve 0x16 input.serve-keyboard 0x21 dos.serve 0x31 extender.serve
                    0x33 input.serve-mouse 0xF0 input.finish-mouse})
 
@@ -109,7 +110,8 @@ wanted."
     (fn add-at [listing action]
       "Call `action` each time the program gets to a listing address."
       (add :code action (+ listing layout.slide) (+ listing layout.slide)))
-    (add-at button-wait (fn [] (input.poll machine) (input.deliver-mouse machine)))
+    (each [_ wait (ipairs button-waits)]
+      (add-at wait (fn [] (input.poll machine) (input.deliver-mouse machine))))
     (fixes.install machine bugs add-at)
     (when shortcuts? (shortcuts.install machine add-at))))
 

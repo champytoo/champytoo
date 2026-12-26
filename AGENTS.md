@@ -45,7 +45,7 @@ A pass is one coherent piece of work, small enough to describe in one commit.
 ```sh
 pip3 install --user unicorn && sh tools/setup.sh     # once: the emulator library, to work/lib
 love port                                            # play; --verbose prints what the original asks DOS
-sh tools/check.sh                                    # every check, about five seconds
+sh tools/check.sh                                    # every check, about ten seconds
 luajit port/test/run.lua host                        # one headless test: a module of port/test
 luajit port/test/run.lua play boot slots 0 0 99      # play from a terminal; see port/test/play.fnl
 python3 tools/le.py cm9798/CM2E16.EXE --out work/og   # flat image and relocations
