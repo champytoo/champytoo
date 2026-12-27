@@ -8,6 +8,8 @@ import player, suites
 
 putEnv("SDL_VIDEO_DRIVER", "dummy")
 putEnv("SDL_RENDER_DRIVER", "software")
+# The stick of a real controller trembles, and what it says would mix with what the tests say.
+putEnv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "0x0000/0x0000")
 
 {.push header: "<SDL3/SDL.h>".}
 proc pushEvent(event: ptr Event): bool {.importc: "SDL_PushEvent".}

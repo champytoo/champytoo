@@ -71,12 +71,15 @@ Done, each part compared with the original:
 - **Pages**: the start with its options, leagues, slots and new managers; the main menu and those of competitions
   and managers, manager tables, hall of fame, resigning and retiring; typing; choice of a team, squad, tactics, a
   player with all his views, transfers, bids, contracts and all else that a person does on the market, search with
-  shortlist and limits of skills; the matches of a day and of a team, friendlies, the rules of a match; awards, and the records, history and tables of a club.
+  shortlist and limits of skills; the matches of a day and of a team, friendlies, the rules of a match; the match
+  itself with its comments, breaks and report; awards,
+  and the records, history and tables of a club.
 - **Rules**: lineups, formations, the computer's choice of a team, the names of new players, made-up players for teams
   that have too few, the search for a team's next match; what the database leaves out of a player, how players
   develop, retire, train, get hurt and heal; the course of a match from kick-off to penalties with ratings, crowds
   and what it leaves in the records; who gets which award; the calendar with days, grounds, draws
-  and the schedules of leagues. `tests/tdays.nim` compares whole days of the game.
+  and the schedules of leagues; the days of the computer's clubs on the transfer market; the money of clubs.
+  `tests/tdays.nim` compares whole days of the game.
 
 `tests/season.nim` records a season that the original plays by itself, without a human manager: a snapshot for each
 month and the random draws of each day, in `work/states/nim/season/`. A month can be played again and compared.
@@ -87,15 +90,12 @@ The game has 732 routines of its own, 578 KB; this is what still runs as the ori
 Each part goes over whole, with its pages and its rules, in the order that suits the work.
 
 1. **The program's own course**: creating a game's data (46014), the start of a season (46B38), the loop of days (10010).
-2. **Matches**: their flow and the choice of teams around the course (537B4, 6FA00, 6EFEC), the page that shows a match
-   (1F1AC-25C9C), reports, bans.
+2. **Matches**: the day around them (53290) and another match to play meanwhile (53520), who is kept away (67A68-67D98).
 3. **Fixtures** are done but for the names of rounds (43FF4).
 4. **Competitions**: tables (68750-6C334), cups and leagues (93144-9D94C), their pages (2FC94-333F4), the day itself.
-5. **Transfer market**: bids, contracts, values, the clubs' search, unhappy players (7D4A4-8D460).
-6. **People**: retired players who come back as newcomers (4B500), the rest of the end of a season (46F38, 488AC) and of
-   the players' day (62984: bans, contracts, loans, wishes to leave, news), managers' careers, jobs and boards
-   (47E55-51E60, 4BE1C), national squads (4C744-4D798).
-7. **Clubs**: what is done for them each day (7BB28), finances (7B000).
+5. **Transfer market**: only how good a player is for a buyer (8A9A0), and what 80930, 88884 and 89200 tell a person.
+6. **People**: managers' careers, jobs and boards (47E55-51E60), national squads (4C744-4D798).
+7. **Clubs** are done but for the form after a result (7A020).
 8. **News**: the best players of a competition (5E254), pages of messages.
 9. **Files**: loading databases, saving and restoring (36190-3C10C).
 

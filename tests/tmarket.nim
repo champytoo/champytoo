@@ -1,11 +1,11 @@
 ## The transfer market of the computer's clubs, against the original's.
 
-import std/[options, os, strutils, unittest]
+import std/[options, os, strutils]
 import host/[computer, fraction_calls, guest_memory, layout, live_game, live_random,
              market_bridge, original, processor]
 import io/[layouts, records]
 import sim/[complaints, joining, market, random, scouts, selling, teams, wages, worth]
-import pairs, player, states
+import pairs, player, states, suites
 
 const
   (worthAt, wageAt, wageLimitAt) = (0x8B8D8'u32, 0x8C1A8'u32, 0x8C6B4'u32)

@@ -38,6 +38,13 @@ func ordinal*(number: int; isWrongFrom111 = false): string =
 func describeDay*(date: Date): string = date.day.ordinal & " " & shortMonthName(date.month)
   ## A day of the year, such as `5th Jan`.
 
+func describeLongDay*(date: Date): string =
+  ## A day of the year, such as `5th of January`.
+  date.day.ordinal & " of " & monthNames[date.month - 1]
+
+func describeMonth*(date: Date): string = monthNames[date.month - 1] & " " & $date.year
+  ## Such as `January 1998`.
+
 func shortDate*(date: Date): string =
   ## A date such as `5.1.98`.
   $date.day & "." & $date.month & "." & align($(date.year mod 100), 2, '0')

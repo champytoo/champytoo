@@ -1,126 +1,204 @@
-## What the days do to the players, by the port's rules in the middle of the original's routine. The
-## original still tells about it, and goes on with contracts and transfers.
+## A day in the life of all players, in the place of the original's routine: health, bans,
+## contracts, wishes and loans. The news about it are the port's too, on the original's pages for
+## messages.
+##
+## A person can take as long as they want to read a page. See `day_pause` for what happens if the
+## game is saved meanwhile.
 
-import std/[options, sets, tables]
-import ../sim/[development, games, health, random, squads, teams]
-import computer, completion_bridge, fixture_list, guest_memory, injuries_bridge, layout, live_game,
-    live_random, partial_game, player_questions, processor
+import std/options
+import ../sim/[development, games, health_days, market, player_days, profiles, random, reports,
+               squads, wishes]
+import ../ui/[display, report_texts]
+import computer, day_pause, fixture_list, followed_game, guest_memory,
+    health_help, layout, live_game, live_random, messages, player_questions, processor, stand_ins
 
 const
-  nextPlayerAt = 0x62A01'u32 ## in a loop over all players, after what happens once a year
-  tellAboutInjuryAt = 0x62A6E'u32
-  tellAboutReturnAt = 0x63075'u32
-  recoveredAt = 0x6345A'u32 ## where it goes on with bans, with 0 in `edx`
-  playerAt = 0x3E'u32 ## from `ebp`
-  playersDoneAt = 0x652E1'u32
-  leaveAt = 0x65412'u32
-  preseasonStart = (month: 7, day: 16)
-  chance = -1
+  passDaysAt* = 0x62984'u32
+  (transferAt, releaseAt, endLoanAt) = (0x86FE0'u32, 0x88528'u32, 0x88454'u32)
+  toReserves = 4 ## a kind of transfer
+  isAskingAt = 0xA4495D'u32.listed
+    ## While somebody asks to leave, no page may tell who wants him or what he complains about.
+  cupBarsAt = 0x8D ## of a player: whether each competition lets him play
+  cupKindAt = 0x1C ## of a competition
+  (europeanKind, tooLateForGroups) = (2, 3)
+  competitionCount = 50
+  europeanSpring = (month: 1, day: 15) ## when those who came too late for the groups may play
+  noTextAt = 0xE9F80'u32.listed
 
-type Day = ref object
-  ## What stays the same for all players.
-  partial: PartialGame
-  teams: HashSet[ClubId] ## that were read today
-  matches: Table[ClubId, Option[int]] ## the days until the next match of each team seen so far
+type LiveDays = ref object
+  ## The players of the game in progress. They are only brought up to date for each day.
+  computer: Computer
+  followed: FollowedGame
+  market: Market
+  matches: Matches
+  help: HealthHelp
+  random: Random
 
-template game(day: Day): untyped = day.partial.game
+template memory(days: LiveDays): GuestMemory = days.computer.memory
 
-proc begin(day: Day) =
-  day.partial.refreshFacts
-  day.teams.clear
-  day.matches.clear
+proc refresh(days: LiveDays) =
+  ## See what others have changed. The talks between clubs do not matter for the rules here.
+  days.random = days.memory.readRandom
+  if days.market.game.clubs.len == days.memory.count(clubTable):
+    days.followed.refresh(days.market.game)
+    days.market.lookAgain
+  else:
+    var game: Game
+    days.followed.refresh(game)
+    let towns = newSeq[string](game.clubs.len) # nor does it matter who comes from the same one
+    days.market = openMarket(game, towns, nil)
+  for club in days.market.game.clubs.ids:
+    for id in days.market.club(club).squadPlayers:
+      if int(id) >= days.memory.countPlayers: days.memory.addMadeUpPlayer(days.market.game, id)
 
-proc readTeam(day: Day; team: ClubId) =
-  ## Read a team, once a day.
-  if not day.teams.containsOrIncl(team): day.partial.refresh(team)
+proc store(days: LiveDays; id: PlayerId) =
+  days.followed.storePlayer(days.market.game, id)
 
-proc daysToMatch(day: Day; computer: Computer; team: ClubId): Option[int] =
-  day.matches.withValue(team, days): return days[]
-  result = computer.countDaysToMatch(team, day.game.today.get)
-  day.matches[team] = result
+proc storeAll(days: LiveDays; id: PlayerId; outcome = Outcome()) =
+  ## Let the original know all that has changed since the player before.
+  days.store(id)
+  for other in outcome.affected: days.store(other)
+  if outcome.manager.isSome: days.followed.storeManager(days.market.game, outcome.manager.get)
+  days.memory.writeRandom(days.random)
 
-proc readPlans(day: Day; computer: Computer; id: PlayerId; player: Player): Plans =
-  ## The search for a match takes long, so it is only for the teams that matter.
-  let (team, nation) = (player.playsFor, player.nation.get)
-  day.readTeam(team)
-  day.readTeam(nation)
-  if day.game.isPlayed(team): result.clubMatch = day.daysToMatch(computer, team)
-  if player.isWithCountry(day.game.clubs[nation], id):
-    result.countryMatch = day.daysToMatch(computer, nation)
+func profile(player: Player): Profile =
+  ## What others are compared with when somebody has to become as good as an injured player was.
+  Profile(nation: player.nation, ability: player.ability, potential: player.potential,
+          born: player.born, positions: player.positions, sides: player.sides,
+          attributes: player.attributes, morale: player.morale)
 
-proc injure(computer: Computer; id: PlayerId; injury: int) =
-  ## Let something happen to a player outside of a match.
-  let memory = computer.memory
-  var random = memory.readRandom
-  let area = random.below(2)
-  memory.writeRandom(random)
-  computer.call(injureAt, {eax: int(id), edx: area, ebx: injury, ecx: 0})
+proc openHelp(days: LiveDays): HealthHelp =
+  template askOriginal(answer: untyped): untyped =
+    {.cast(noSideEffect).}: answer # the rules see only the answer
+  let computer = days.computer
+  result.others = Others(count: days.memory.countPlayers,
+    look: proc (id: PlayerId): Profile = askOriginal(days.market.player(id).profile))
+  result.countDaysToMatch = proc (team: ClubId): Option[int] =
+    askOriginal(days.matches.countDays(computer, team, days.market.today))
+  result.countDaysToSeason = proc (club: ClubId): Option[int] =
+    askOriginal(computer.countDaysToSeason(club, days.market.today))
+  result.isAwayWithCountry = proc (player: PlayerId): bool =
+    askOriginal(computer.isAwayWithCountry(player))
+  result.findDuty = proc (nation: ClubId): Option[Duty] = askOriginal(computer.findDuty(nation))
+  result.withdraw = proc (market: var Market; id: PlayerId; takesShirt: bool) =
+    askOriginal:
+      days.store(id)
+      computer.sendHome(id, market.player(id).nation.get, takesShirt)
+      days.followed.refresh(market.game)
 
-proc spreadIllness(computer: Computer; day: Day; id: PlayerId; sick: Player) =
-  ## Let those catch it who are with him now.
-  let memory = computer.memory
-  let team = if computer.isAwayWithCountry(id): sick.nation.get else: sick.playsFor
-  day.partial.refresh(team)
-  for other in day.game.clubs[team].squadPlayers:
-    day.partial.refresh(other)
-    var random = memory.readRandom
-    let isCaught = day.game.players[other].catches(sick, random)
-    memory.writeRandom(random)
-    if isCaught: computer.injure(other, ord(sick.injury))
+proc letIn(days: LiveDays) =
+  ## Let all play in Europe whom their clubs had signed too late for the groups.
+  let memory = days.memory
+  for number in 0 ..< competitionCount:
+    let kindAt = competitionTable.start.listed + Address(number * competitionTable.size + cupKindAt)
+    if int(memory.read(kindAt, uint8)) != europeanKind: continue
+    for id in 0 ..< memory.countPlayers:
+      let place = playerTable.start.listed + Address(id * playerTable.size + cupBarsAt + number)
+      if int(memory.read(place, uint8)) == tooLateForGroups: memory.write(place, 0'u8)
 
-proc passDay(computer: Computer; day: Day; id: PlayerId): Address =
-  ## Do all that happens to the health of a player. Returns where the original goes on.
-  let memory = computer.memory
-  var player: Player
-  memory.refresh(id, player)
-  let plans = day.readPlans(computer, id, player)
-  let isTraining = day.game.isTraining(player, plans)
-  var random = memory.readRandom
-  if isTraining and player.daysInjured == 0 and player.hurtsHimself(random):
-    memory.writeRandom(random)
-    computer.injure(id, chance)
-    return tellAboutInjuryAt
-  if player.daysInjured != 0 and not player.isInjuryKnown: return tellAboutInjuryAt
-  let isHealing = player.isHealing(random)
-  let today = day.game.today.get
-  if isHealing: player.heal(random)
-  elif (today.month, today.day) == preseasonStart:
-    player.startPreseason(computer.countDaysToSeason(player.club.get, today))
-  elif isTraining: player.train(random)
-  else: player.rest(random)
-  if isHealing and (player.daysInjured == 0 or player.isInfectious and isTraining):
-    memory.writePlayer(id, player)
-    memory.writeRandom(random)
-    if player.daysInjured == 0: return tellAboutReturnAt
-    computer.spreadIllness(day, id, player)
-    random = memory.readRandom
-  player.recover(random)
-  memory.writePlayer(id, player)
-  memory.writeRandom(random)
-  recoveredAt
+proc follow(days: LiveDays; id: PlayerId; aftermath: Aftermath) =
+  ## Do what comes after a report. The transfer market does some of it.
+  let club = days.market.player(id).club.get
+  case aftermath
+  of nothingFollows: return
+  of accepts, refuses:
+    days.market.takeAnswer(id, aftermath == accepts, days.random)
+    return
+  of isReleased:
+    let nowhere = days.market.game.freeTransfer.get
+    days.computer.call(releaseAt, {eax: int(id), edx: int(nowhere)})
+  of returnsFromLoan: days.computer.call(endLoanAt, {eax: int(id)})
+  of joinsReserves:
+    const nothing = 0
+    let reserves = days.market.club(club).reserves.get
+    days.computer.call(transferAt, {eax: int(id), edx: int(reserves), ebx: toReserves},
+                       nothing, nothing, nothing, nothing, nothing, nothing, int(noTextAt))
+  days.refresh
 
-proc swapAbilities(computer: Computer; day: Day) =
+proc tell(days: LiveDays; place: DayPlace; page: Message; isQuestion: bool;
+          aftermath: Aftermath): bool =
+  ## Show a page. Returns the answer, if it is a question.
+  let (computer, memory) = (days.computer, days.memory)
+  memory.note(DayPause(place: place, page: page, isQuestion: isQuestion,
+                       aftermath: aftermath))
+  if isQuestion:
+    memory.write(isAskingAt, 1'u8)
+    result = computer.askAbout(place.player, page)
+    memory.write(isAskingAt, 0'u8)
+  else: computer.showMessage(page)
+  memory.forgetPause
+  days.refresh
+
+proc nameFor(days: LiveDays; id: PlayerId) =
+  ## Find out the names that a report about a player may need. Usually nobody knows them here.
+  let memory = days.memory
+  template game: untyped = days.market.game
+  game.players[id] = memory.readPlayer(id)
+  for club in [game.players[id].club, game.players[id].loanClub, game.players[id].nation]:
+    if club.isSome: game.clubs[club.get] = memory.readClub(club.get)
+
+proc settle(days: LiveDays; place: DayPlace; outcome: Outcome) =
+  ## Tell of what has happened, and let happen what follows.
+  let id = place.player
+  var aftermath = outcome.aftermath
+  if outcome.report.isSome:
+    let report = outcome.report.get
+    let isQuestion = report.kind == asksToLeave
+    days.nameFor(id)
+    let isAllowed = days.tell(place, days.market.game.write(report), isQuestion, aftermath)
+    if isQuestion:
+      days.settle(place, answer(id, report.team, isAllowed))
+      return
+  days.follow(id, aftermath)
+  days.storeAll(id)
+
+proc live(days: LiveDays; id: PlayerId; first = DayStep.low) =
+  ## Let a player live his day, from a step on.
+  for step in first .. DayStep.high:
+    if days.market.player(id).isIdle(step): continue
+    let outcome = days.market.takeStep(id, step, days.help, days.random)
+    if outcome == Outcome(): continue
+    days.storeAll(id, outcome)
+    days.settle(DayPlace(player: id, step: step), outcome)
+  days.store(id)
+
+proc swapAbilities(days: LiveDays) =
   ## At the end of the day.
-  let memory = computer.memory
-  var random = memory.readRandom
-  day.partial.refreshFacts
-  let pair = day.game.drawSwap(memory.readOthers, random)
-  memory.writeRandom(random)
-  if pair.isSome:
-    var players: array[2, Player]
-    for i, id in pair.get: memory.refresh(id, players[i])
-    swap(players[0].ability, players[1].ability)
-    for i, id in pair.get: memory.writePlayer(id, players[i])
-  computer.processor[eip] = leaveAt.listed
+  let pair = days.market.game.drawSwap(days.help.others, days.random)
+  if pair.isNone: return
+  let (one, other) = (pair.get[0], pair.get[1])
+  swap(days.market.game.players[one].ability, days.market.game.players[other].ability)
+  for id in pair.get: days.store(id)
+
+proc begin(days: LiveDays): DayPlace =
+  ## Start the day of the first player, or go on where it stood.
+  days.refresh
+  days.matches.forget
+  days.help = days.openHelp
+  let pause = days.memory.readPause
+  if pause.isNone:
+    let today = days.market.today
+    if (today.month, today.day) == europeanSpring: days.letIn
+    return
+  result = pause.get.place
+  let isAllowed = days.tell(result, pause.get.page, pause.get.isQuestion, pause.get.aftermath)
+  if pause.get.isQuestion:
+    let club = days.market.player(result.player).club.get
+    days.settle(result, answer(result.player, club, isAllowed))
+  else: days.settle(result, Outcome(aftermath: pause.get.aftermath))
+  if result.step < DayStep.high: inc result.step
+  else: result = DayPlace(player: PlayerId(int(result.player) + 1))
+
+proc passDay(days: LiveDays) =
+  let start = days.begin
+  for number in int(start.player) ..< days.memory.countPlayers:
+    let id = PlayerId(number)
+    days.live(id, if id == start.player: start.step else: DayStep.low)
+  days.swapAbilities
+  days.memory.writeRandom(days.random)
 
 proc passDays*(computer: Computer) =
   ## Take over from now on.
-  let day = Day(partial: computer.memory.newPartialGame)
-  computer.onReaching(nextPlayerAt, proc (computer: Computer) =
-    let id = PlayerId(computer.memory.read(computer.processor[ebp] + playerAt, int16))
-    # A game that goes on from a snapshot may be in the middle of the players.
-    if int(id) == 0 or day.game.today.isNone: day.begin
-    let next = computer.passDay(day, id)
-    if next == recoveredAt: computer.processor[edx] = 0
-    computer.processor[eip] = next.listed)
-  computer.onReaching(playersDoneAt, proc (computer: Computer) = computer.swapAbilities(day))
+  let days = LiveDays(computer: computer, followed: computer.memory.followGame, matches: Matches())
+  computer.standInFor(passDaysAt, proc (computer: Computer; registers: Registers): int32 =
+    days.passDay)

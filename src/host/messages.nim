@@ -2,6 +2,7 @@
 
 import std/options
 import ../io/texts
+import ../sim/lists
 import ../ui/[display, page]
 import computer, guest_memory, layout, photos, processor
 
@@ -14,6 +15,11 @@ const
   messagePage = 0x7972C'u32
   linePage = 0x797B0'u32 ## the same with a single line in larger letters
   pageWithoutTeam = 0x154A4'u32
+  (divideArea, setColumns, setRows) = (0x17164'u32, 0x171E8'u32, 0x17350'u32)
+  areaAt = [0xA06E1C'u32, 0xA06E80, 0xA06D54, 0xA06DB8] ## of the box: from where to where
+  (drawBox, addControl, setTarget) = (0x17474'u32, 0x13A68'u32, 0x13B90'u32)
+  (writeInBox, waitForControl) = (0x194EC'u32, 0x13CE0'u32)
+  buttonPlace = textPlace
   linePageWithoutTeam = 0x156F4'u32
   competitionPage = 0x31E48'u32
   competitionLinePage = 0x31E94'u32
@@ -33,6 +39,24 @@ proc putTexts(memory: GuestMemory; title, words: string) =
   memory.writeBytes(titlePlace, titleBytes & "\0")
   memory.writeBytes(wordsPlace, wordBytes & "\0")
   memory.writeBytes(nothingPlace, "\0")
+
+proc addFactfileButton(computer: Computer; player: PlayerId) =
+  ## Draw a button for the page of a player below a question, as the original does.
+  const
+    (left, top, right, bottom) = (0, 57, 100, 77)
+    (color, textColor, inMiddle, control) = (0xA5, 0x81, 7, 2)
+  let memory = computer.memory
+  computer.call(divideArea, {eax: left, edx: top, ebx: right, ecx: bottom}, 0)
+  computer.call(setColumns, noRegisters, 1, 1)
+  computer.call(setRows, {eax: 1})
+  let sides = [eax, edx, ebx, ecx]
+  var area: array[4, (Register, int)]
+  for i, place in areaAt: area[i] = (sides[i], int(memory.read(place.listed, int16)))
+  computer.call(drawBox, area, color)
+  memory.writeBytes(buttonPlace, "Factfile\0")
+  computer.call(addControl, {eax: control})
+  computer.call(setTarget, {eax: int(player)})
+  computer.call(writeInBox, {eax: textColor, edx: inMiddle, ebx: int(buttonPlace)})
 
 proc putHeading(memory: GuestMemory; heading: string) =
   ## The same for what stands in the place of the name of a team.
@@ -75,6 +99,17 @@ proc askYesOrNo*(computer: Computer; question: Message): bool =
 proc showQuestion*(computer: Computer; question: Message) =
   ## Show the same, but go on at once.
   discard computer.open(question, yesOrNoLater)
+
+proc askAbout*(computer: Computer; player: PlayerId; question: Message): bool =
+  ## Ask a question with a third button that opens the page of a player. True for yes.
+  const noAnswer = -1
+  while true:
+    computer.showQuestion(question)
+    computer.addFactfileButton(player)
+    var answer = noAnswer
+    while answer == noAnswer:
+      answer = int(cast[int8](computer.call(waitForControl, noRegisters) and 0xFF))
+    if answer in 0 .. 1: return answer == 1
 
 proc showNotice*(computer: Computer; title, text: string) =
   ## Show a message that no team is behind.

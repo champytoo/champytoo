@@ -3,6 +3,8 @@
 import std/options
 import calendar, injuries, lists
 
+const placeCount* = 20 ## of the last matches of a player
+
 type
   Position* = enum
     goalkeeper, sweeper, defender, anchor, midfielder, support, attacker
@@ -32,6 +34,13 @@ type
     bonuses*: set[Bonus]
     clauses*: set[ReleaseClause]
     isOver*: bool ## he may go without a fee
+  Column* = enum
+    ## Where across the pitch.
+    onLeft, inMiddle, onRight
+  PastPlace* = object
+    ## Where somebody played in a match.
+    line*: int ## 0 is the goal, and 6 the attack
+    column*: Column
   LoanUse* = enum
     ## How well the club that has lent out a player could use him itself.
     unused, onBench, playing
@@ -73,12 +82,14 @@ type
     contractEnds*: Option[Date]
     bonuses*: set[Bonus]
     clauses*: set[ReleaseClause]
+    dueClauses*: set[ReleaseClause] ## those whose time has come, after the last season
     isContractOver*: bool ## he may go without a fee
+    hasExtended*: bool ## he has signed what his club offered him; nothing depends on it
     daysOutOfContract*: int ## since it was over
     offer*: Option[Contract] ## a new one that his club has offered him
     askingPrice*: float ## what his club wants for him; 0 lets it follow what he is worth
+    isPriceFixed*: bool ## it does not follow what he is worth, until his contract is nearly over
     refusedOffer*: float ## the highest that his club has refused
-    suitors*: int ## how many clubs have him on their shortlist
     transferStatus*: TransferStatus
     suitors*: int ## how many clubs have him on their shortlist
     hasWorkPermit*: bool
@@ -101,7 +112,7 @@ type
     domesticSeason*, europeanSeason*: PlayingRecord ## the parts of it
     nationalSeason*: PlayingRecord ## for his country
     form*, nationalForm*: int
-    lastPlaces*: array[20, PastPlace] ## of his last matches
+    lastPlaces*: array[placeCount, PastPlace] ## of his last matches, only to look at
     isUnavailable*: bool ## for the team that is being chosen
     matchShirt*: int ## the number that he has in the match, or 0
     isMadeUp*: bool ## for a team that has too few, and not in the list of all players

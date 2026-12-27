@@ -1,9 +1,13 @@
 ## What players complain about.
 
-import market, morale, random, wages, worth
+import market, random, teams, wages, worth
 
-type Complaint* = enum
-  wantsOtherClub, wantsBiggerClub, wantsToPlay, wantsContract, dislikesPrice
+type
+  Complaint* = enum
+    wantsOtherClub, wantsBiggerClub, wantsToPlay, wantsContract, dislikesPrice
+  Thought = object
+    complaint: Option[Complaint]
+    isQuiet: bool ## there is something, but he does not say so
 
 const
   restlessDays = 28 ## without a contract
@@ -21,7 +25,7 @@ func countPatience(market: Market; id: PlayerId): int =
     of 0: 20
     of 1: -10
     else: -20
-  market.liking(id, player.club.get) + 25 - player.level div 5 + interest
+  market.game.liking(id, player.club.get) + 25 - player.level div 5 + interest
 
 func wantsToLeave(market: Market; player: Player; patience: int): Option[Complaint] =
   ## Is he too good for his club?
@@ -44,7 +48,7 @@ func isLeftOut(market: Market; player: Player; patience: int): bool =
     return false
   let club = player.club.get
   let restlessness = if player.transferStatus == wantsToGo: 10 else: 0
-  let homesick = if market.isFromElsewhere(player, club): player.reputation div 5 else: 0
+  let homesick = if market.game.isFromElsewhere(club, player): player.reputation div 5 else: 0
   let expected = 4 * (player.reputation - market[club].fairPull + patience) div 5 + 40 -
                  player.attributes[determination] div 2 + homesick
   let settled = player.settled - restlessness
@@ -68,20 +72,31 @@ func findsPriceTooHigh(market: Market; id: PlayerId; random: var Random): bool =
   let wanted = estimate(asked)
   market.game.priceLevel * leastExcess < wanted - estimate(freeOnContractEnd)
 
-func findComplaint*(market: var Market; id: PlayerId; random: var Random): Option[Complaint] =
-  ## What a player complains about now. One who plays regularly keeps quiet about his price, but it
-  ## makes him less happy.
+func think(market: var Market; id: PlayerId; random: var Random): Thought =
+  ## What a player thinks of his club now. One who plays regularly keeps quiet about his price, but
+  ## it makes him less happy.
   const regular = 80
   template player: untyped = market.game.players[id]
   let club = player.club.get
   if player.transferStatus == released or market.isPlayerManager(player, club) or
       player.isMadeUp or market.isNewHere(player):
-    return none(Complaint)
+    return
   let patience = market.countPatience(id)
-  result = market.wantsToLeave(player, patience)
-  if result.isSome: return
-  if market.isLeftOut(player, patience): return some(wantsToPlay)
-  if market.lacksContract(id): return some(wantsContract)
-  if not market.findsPriceTooHigh(id, random): return none(Complaint)
-  if player.settled <= regular: return some(dislikesPrice)
-  market.changeMorale(id, -random.below(11), random)
+  result.complaint = market.wantsToLeave(player, patience)
+  if result.complaint.isSome: return
+  if market.isLeftOut(player, patience): result.complaint = some(wantsToPlay)
+  elif market.lacksContract(id): result.complaint = some(wantsContract)
+  elif market.findsPriceTooHigh(id, random):
+    if player.settled <= regular: result.complaint = some(dislikesPrice)
+    else:
+      result.isQuiet = true
+      market.changeMorale(id, -random.below(11), random)
+
+func findComplaint*(market: var Market; id: PlayerId; random: var Random): Option[Complaint] =
+  ## What a player complains about now.
+  market.think(id, random).complaint
+
+func isContent*(market: var Market; id: PlayerId; random: var Random): bool =
+  ## Is there nothing at all that he minds?
+  let thought = market.think(id, random)
+  thought.complaint.isNone and not thought.isQuiet

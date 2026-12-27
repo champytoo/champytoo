@@ -1,6 +1,6 @@
 ## What a player is worth.
 
-import amounts, market, random
+import amounts, market, price_divisors, random
 
 type WorthOf* = enum
   ## What is asked for.
@@ -28,15 +28,6 @@ func misjudge*(market: Market; player: Player; club: Option[ClubId]): int =
   let manager = market.game.managers[market.club(club.get).manager.get]
   (player.aging - 127) * (manager.whim - 127) mod max(1, 10 - manager.judgement div 20)
 
-func priceDivisor*(market: Market; country: Option[ClubId]): float =
-  ## By how much everything is cheaper in a country than where football is richest.
-  for (league, divisor) in [(england, 1.0), (spain, 1.0), (portugal, 2.1), (france, 1.7),
-                            (italy, 1.2), (germany, 2.0), (belgium, 2.0), (netherlands, 2.0),
-                            (scotland, 1.5)]:
-    if country == some(market.game.leagues[league].nations[0]): return divisor
-  let team = market.country(country)
-  float(10 - team.reputation div (2 * max(1, team.developed)))
-
 func interpolate*(level: int; amounts: openArray[float]; priceLevel, divisor: float): float =
   ## An amount for a level between two that a table has. The order of the steps is the original's,
   ## for the same rounding.
@@ -55,7 +46,7 @@ func priceCountry*(market: Market; player: Player; club: Option[ClubId]): Option
 func rateTalent(market: Market; player: Player; club: Option[ClubId]; standing: int): float =
   ## What his skill alone is worth, in thousands, if he plays for a club with this standing.
   let level = clamp(player.level + market.misjudge(player, club), 1, 200)
-  let divisor = market.priceDivisor(market.priceCountry(player, club))
+  let divisor = market.game.priceDivisor(market.priceCountry(player, club))
   let points = 100 + 2 * player.positions[attacker] * (player.attributes[shooting] - 10) -
                5 * player.positions[defender]
   let talent = float(points) * level.interpolate(worthOfLevel, market.game.priceLevel, divisor) *
@@ -82,15 +73,21 @@ func limitByAge(market: Market; player: Player; worth: float; settled, standing:
   if age >= isOldAt:
     result = min(result, worthOfAge[min(age, 40) - isOldAt] * priceLevel)
 
-func keepsShare(market: Market; player: Player; hasPrice: bool): int =
+func ageAtContractEnd*(player: Player): int =
+  player.born.yearsUntil(player.contractEnds.get(Date(year: 1900)))
+
+func shareLeft*(market: Market; player: Player; age: int): int =
   ## How much of his worth is left, in hundredths, as he can go for nothing when his contract ends.
-  ## That is so for grown-ups who play in the European Union.
+  ## That is so for those who play in the European Union and are grown up at an age.
   const (grownUp, safeMonths) = (24, 9)
-  var age = if hasPrice: 0 else: market.age(player)
-  if age == 0: age = player.born.yearsUntil(player.contractEnds.get(Date(year: 1900)))
   if age < grownUp or not market.hasFreeTransfers(market[player.club.get].country): return 100
   if player.isContractOver or player.contractEnds.isNone: return 0
   100 * min(safeMonths, market.today.monthsUntil(player.contractEnds.get)) div safeMonths
+
+func shareLeft(market: Market; player: Player; hasPrice: bool): int =
+  ## The same at his age now, but for a price that he already has at the end of his contract.
+  let age = if hasPrice: 0 else: market.age(player)
+  market.shareLeft(player, if age == 0: player.ageAtContractEnd else: age)
 
 func countSettled(market: Market; player: Player; random: var Random): int =
   ## How much he has played with his team. Of the players of a minor team that is not known.
@@ -119,5 +116,5 @@ func estimateWorth*(market: Market; id: PlayerId; kind: WorthOf; club: Option[Cl
               else: market.estimate(player, club, settled)
   worth = max(worth, 5)
   if kind != untroubled:
-    worth = float(market.keepsShare(player, hasPrice)) * worth * percent
+    worth = float(market.shareLeft(player, hasPrice)) * worth * percent
   min(roundDown(worth * thousands), mostWorth * market.game.priceLevel)

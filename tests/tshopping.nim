@@ -1,10 +1,10 @@
 ## The daily search of the computer's clubs for players, against the original's.
 
-import std/[os, sequtils, unittest]
+import std/[os, sequtils]
 import host/[computer, guest_memory, layout, live_deals, live_game, live_random, market_bridge,
              original, processor]
 import sim/[bids, hindrances, market, random, teams]
-import leftovers, pairs, player, states
+import leftovers, match_days, pairs, player, states, suites
 
 const
   goOnWithTalksAt = 0x7C590'u32
@@ -18,8 +18,6 @@ const
   busiestMonths = ["1997-08", "1998-02", "1998-06"]
   (acceptControl, considerControl, refuseControl) = (3, 4, 5)
   fewestDecisions = 4
-  shownLast = [(videoWindow, 0x10000), (0xADFEE5'u32.listed, 0x80)]
-    ## a part of the picture and the pointer, which the original turns while the clubs think
   rulesMonth = "1998-02"
   wishes = 5 ## that a club looks at
 
@@ -29,24 +27,40 @@ proc readMarket(memory: GuestMemory): string =
   memory.clearUnusedFlags
   for (start, size) in marketParts: result.add memory.readBytes(start.listed, size)
 
-proc shopForDays(computer: Computer): seq[Note] =
-  ## Let the clubs look for players on some days, and let the talks go on in between.
-  let memory = computer.memory
+proc shopForDays(path: string) =
+  ## Let the clubs look for players on some days in both, and let the talks go on in between. Those
+  ## tell of the biggest transfers, even if nobody plays.
+  var pair = newPair(path, nil)
+  pair.ignoresAnswers = true
   for day in 1 .. days:
-    memory.write(weekdayAt, uint8(monday + day mod workingDays))
-    memory.write(daysPlayedAt, memory.read(daysPlayedAt, int16) + 1)
-    computer.call(goShoppingAt, noRegisters)
-    result.add Note(what: "the market on day " & $day, result: memory.readMarket)
-    computer.call(goOnWithTalksAt, noRegisters)
+    for player in [pair.original, pair.port]:
+      let memory = player.computer.memory
+      memory.write(weekdayAt, uint8(monday + day mod workingDays))
+      memory.write(daysPlayedAt, memory.read(daysPlayedAt, int16) + 1)
+    for (routine, what) in [(goShoppingAt, "the market on day "),
+                            (goOnWithTalksAt, "talks on day ")]:
+      var answer = pair.begin(routine, noRegisters, what & $day)
+      while answer.isNone:
+        answer = pair.press(pair.original.controls[^1].number, "a page of " & what & $day)
+      if pair.original.computer.memory.readMarket != pair.port.computer.memory.readMarket:
+        raise newException(Mismatch, what & $day)
+  pair.compareEverything(timesOfDay)
 
 proc shopAlone(computer: Computer): seq[Note] =
-  ## The same without the talks, which show pages in some months: so the bids become more and more.
+  ## The same without the talks, so that the bids become more and more.
   let memory = computer.memory
   for day in 1 .. days:
     memory.write(weekdayAt, uint8(monday + day mod workingDays))
     memory.write(daysPlayedAt, memory.read(daysPlayedAt, int16) + 1)
     computer.call(goShoppingAt, noRegisters)
     result.add Note(what: "the market on day " & $day, result: memory.readMarket)
+
+proc planAll(computer: Computer): seq[Note] =
+  ## Let all clubs think before a season about whom to sell and to buy.
+  computer.call(planAllSquadsAt, noRegisters)
+  # The port names only one busy club in twenty, so that another one is shown last.
+  computer.memory.clearPage
+  @[Note(what: "all plans", result: computer.memory.readMarket)]
 
 proc complicate(memory: GuestMemory; id: PlayerId; random: var Random) =
   ## Change what decides about a player, in one of many ways.
@@ -99,7 +113,7 @@ proc involveHuman(memory: GuestMemory) =
   for id in game.clubs.ids:
     if game.isNational(id):
       var country = memory.readClub(id)
-      country.shoppingInterval = 1 # on the first day nobody has looked at the calendar yet
+      country.bidInterval = 1 # on the first day nobody has looked at the calendar yet
       memory.writeClub(id, country)
     if not game.isPlayed(id) or game.isNational(id) or id == own: continue
     var club = memory.readClub(id)
@@ -131,9 +145,9 @@ proc answerAll() =
     inc pages
     answer = pair.press(choice, "page " & $pages)
   if decisions < fewestDecisions: raise newException(Mismatch, $decisions & " decisions")
-  for player in [pair.original, pair.port]:
-    for (start, size) in shownLast: zeroMem(player.computer.memory.place(start, size), size)
-  pair.compareEverything
+  # The original turns the pointer while the clubs think.
+  for player in [pair.original, pair.port]: player.computer.memory.clearPage
+  pair.compareEverything(timesOfDay)
 
 proc compareAnswers(computer: Computer) =
   ## Ask the clubs about each bid, at each moment, with and without the original.
@@ -201,13 +215,13 @@ proc check(snapshot: string; prepare: proc (memory: GuestMemory);
            work: proc (computer: Computer): seq[Note] {.nimcall, gcsafe.}) =
   let pair = newPair(snapshot, prepare)
   pair.doBoth(work)
-  pair.compareEverything
+  pair.compareEverything(timesOfDay)
 
 suite "the clubs' search for players":
   for month in months:
     test "goes as in the original in " & month:
       let path = seasonFolder / month
-      if fileExists(path): check(path, nil, shopForDays) else: skip()
+      if fileExists(path): shopForDays(path) else: skip()
   test "follows the original's rules about talks and bids":
     let path = seasonFolder / rulesMonth
     if fileExists(path): checkRules(path) else: skip()
@@ -217,3 +231,6 @@ suite "the clubs' search for players":
     test "copes with rare cases as the original does in " & month:
       let path = seasonFolder / month
       if fileExists(path): check(path, complicate, shopAlone) else: skip()
+    test "plans before a season as the original does in " & month:
+      let path = seasonFolder / month
+      if fileExists(path): check(path, complicate, planAll) else: skip()

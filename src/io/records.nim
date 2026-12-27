@@ -24,8 +24,6 @@ func openRecord*(start: pointer; size: int; isWriting: bool): Record =
   ## The record of `size` bytes at `start`, for reading or for writing.
   Record(start: cast[ptr UncheckedArray[byte]](start), size: size, isWriting: isWriting)
 
-func isForWriting*(record: Record): bool = record.isWriting
-
 func place(record: Record; offset, size: int): pointer =
   if offset < 0 or offset + size > record.size:
     raise newException(IndexDefect, "no field at " & $offset & " of a record of " & $record.size)
@@ -62,6 +60,14 @@ func member*[T: enum](record: Record; offset: int; item: T; items: var set[T]) =
   record.flag(offset, isIn)
   if isIn: items.incl item else: items.excl item
 
+func mark*[T: enum](record: Record; offset, number: int; item: T; items: var set[T]) =
+  ## Whether a byte has a number that puts an item into a set. Any other says something else, and is
+  ## only changed if it has to.
+  let isIn = record.load(offset, uint8) == uint8(number)
+  if not record.isWriting:
+    if isIn: items.incl item else: items.excl item
+  elif isIn != (item in items): record.store(offset, if isIn: 1'u8 else: uint8(number))
+
 func choice*[T: enum](record: Record; offset: int; value: var T) =
   ## One byte for one of several meanings, counted from 0.
   record.move(value, T(record.load(offset, uint8)), record.store(offset, uint8(ord(value))))
@@ -72,12 +78,6 @@ func choice*[T: enum](record: Record; offset: int; value: var Option[T]) =
   let stored = record.load(offset, uint8)
   record.move(value, (if stored == noShortLink: none(T) else: some(T(stored))),
               record.store(offset, number))
-
-func member*[T: enum](record: Record; offset: int; item: T; items: var set[T]) =
-  ## Whether one item is in a set, in a byte of its own.
-  var isIn = item in items
-  record.flag(offset, isIn)
-  if isIn: items.incl item else: items.excl item
 
 func toLink[Id](number, none: int): Option[Id] =
   if number == none: options.none(Id) else: some(Id(number))

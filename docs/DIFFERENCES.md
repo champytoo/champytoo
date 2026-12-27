@@ -39,6 +39,11 @@ why it changed, and the setting that restores it if there is one.
   such as one of twelve seasons, with nothing but the total.
   `--keep-bug=empty-career-page` restores it.
 
+- **Players between 27 and 30 are judged by what they show.** How good a player seems to other clubs
+  includes how much better known he is about to be. For these ages the original forgot to say how much,
+  and took whatever number was left in its memory: mostly none, but for some the most there is, and
+  not the same every day. Now it is none for all of them.
+
 ## Tactics
 
 - **A button held while the page opens does not click there.** The original took it for a second click.

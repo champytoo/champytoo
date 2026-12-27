@@ -24,6 +24,11 @@ type
   Colors* = object
     ## Of a team's shirts and pages, as places in the palette.
     text*, background*: int
+  ShortlistPlace* = object
+    ## Somebody whom a club may want.
+    player*: Option[PlayerId]
+    insteadOf*: Option[PlayerId] ## one of its own, whose place he would take
+    importance*: int ## 1 if he would play, 2 as a substitute or for later
   Account* = enum
     ## What the money of a month came from and went to.
     seasonTickets, gateReceipts
@@ -70,6 +75,7 @@ type
     cash*: float ## at the beginning of the month
     accounts*: Accounts ## since then
     lastMonth*, thisSeason*, lastSeason*: Accounts ## for the page about its finances
+    wageLimit*: float ## the most that it pays a player for a week
     ticketHolders*: int ## fans who have paid for the whole season
     confidence*: int ## of the board in its manager, up to 10000
     pastConfidence*: int ## the same at the beginning of the season

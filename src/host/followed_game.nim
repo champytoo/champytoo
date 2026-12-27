@@ -23,7 +23,7 @@ proc followGame*(memory: GuestMemory): FollowedGame = FollowedGame(memory: memor
 proc refresh[Id, T](followed: var Followed[Id, T]; memory: GuestMemory; table: RecordTable;
                     list: var List[Id, T]) =
   let count = memory.count(table)
-  let isNew = list.len != count
+  let isNew = list.len < count # it may have some more, who are made up for a while
   list.items.setLen(count)
   followed.bytes.setLen(count * table.size)
   for number in 0 ..< count:
@@ -53,3 +53,15 @@ proc storeWishes*(followed: FollowedGame; game: var Game) =
     let seen = addr followed.players.bytes[id * playerTable.size]
     followed.memory.open(playerTable, id, isWriting = true).exchangeWishes(player)
     openRecord(seen, playerTable.size, isWriting = true).exchangeWishes(player)
+
+proc storePlayer*(followed: FollowedGame; game: Game; id: PlayerId) =
+  ## Store a player whom the port has changed.
+  let memory = followed.memory
+  let (start, size) = (int(id) * playerTable.size, playerTable.size)
+  memory.writePlayer(id, game.players[id])
+  copyMem(addr followed.players.bytes[start],
+          memory.place(playerTable.start.listed + Address(start), size), size)
+
+proc storeManager*(followed: FollowedGame; game: Game; id: ManagerId) =
+  var manager = game.managers[id]
+  followed.memory.open(managerTable, int(id), isWriting = true).exchange(manager)
