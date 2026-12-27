@@ -55,7 +55,7 @@ func playerTablePage*(lettering: Lettering; game: Game; competition: Competition
 
 func emptyPlayerTable*(game: Game; id: CompetitionId): Message =
   const text = "No table to view"
-  func shared(typical: FamousCompetition): Message =
+  template shared(typical: FamousCompetition): Message =
     Message(heading: game.describeKind(id), isLine: true, text: text,
             colors: some(game.competitions[game.famous[typical]].colors))
   case game.competitions[id].kind

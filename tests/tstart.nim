@@ -38,9 +38,12 @@ proc escape(pair: Pair; where: string) =
     player.computer.input.pressKey(uint16(escapeKey))
     player.wait)
 
+proc checkAnswer(player: Player; isSaved: bool) =
+  ## The start has returned whether the game is one that was saved.
+  check (player.answer[].get and 0xFF) == int32(isSaved)
+
 proc checkAnswers(pair: Pair; isSaved: bool) =
-  ## Both have returned whether the game is one that was saved.
-  for player in pair.both: check (player.answer[].get and 0xFF) == int32(isSaved)
+  for player in pair.both: player.checkAnswer(isSaved)
 
 proc fill(player: Player; slots: openArray[int]) =
   ## Have something in these slots.
@@ -131,7 +134,7 @@ suite "the first menu":
   test "creates a game without a player in the place of another":
     let pair = openStart(proc (player: Player) = player.fill([1]), automatic = 1)
     for number in [newGame, 2, 3, 7, doneControl]: pair.press(number, "a slot in use")
-    require pair.press(yes, "creating").isSome
-    pair.checkAnswers(isSaved = false)
-    check pair.findDifference == ""
+    pair.port.press(yes) # `tcreation` compares how both create games
+    require pair.port.answer[].isSome # at once, as nobody is asked for a team
+    pair.port.checkAnswer(isSaved = false)
     pair.close

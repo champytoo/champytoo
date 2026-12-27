@@ -71,16 +71,12 @@ func isDearer(one, other: Transfer): bool =
 func listMonth*(game: Game; transfers: seq[Transfer]; list: MonthlyList;
                 month: int): seq[Transfer] =
   ## Those of a list in a month, the dearest first.
-  func isBefore(one, other: Transfer): bool =
-    func oldStanding(transfer: Transfer): int = game.clubs[transfer.oldClub].standing
-    case list
-    of releasedPlayers: one.fee > other.fee
-    of otherTransfers:
-      one.fee > other.fee or one.fee == other.fee and one.oldStanding > other.oldStanding
-    of britishTransfers .. portugueseTransfers: one.isDearer(other)
   result = transfers.filterIt(it.date.month == month and game.belongsIn(it, list) and
                               not game.isWithinClub(it))
-  result.sortBySwapping(isBefore)
+  case list
+  of releasedPlayers: result.sortByWorth(result.mapIt(it.fee))
+  of otherTransfers: result.sortByWorth(result.mapIt((it.fee, game.clubs[it.oldClub].standing)))
+  of britishTransfers .. portugueseTransfers: result.sortBySwapping(isDearer)
 
 func listLatest*(game: Game; transfers: seq[Transfer]): seq[Transfer] =
   ## Those since the player last went on, the dearest first; if there are none, the very last.

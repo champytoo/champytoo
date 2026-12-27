@@ -10,9 +10,10 @@ type
   DealDay* = object
     display*: Display
     office*: TransferOffice
-    game*: Game ## as it was when somebody last decided something on a page
     number*: int ## of the deal
     deal*: Deal
+
+template game*(day: DealDay): untyped = day.office.game
 
 template player*(day: DealDay): untyped = day.game.players[day.deal.player]
 
@@ -33,7 +34,7 @@ proc readDeal*(day: var DealDay) = day.deal = day.office.readDeal(day.number)
 
 proc readAll*(day: var DealDay) =
   ## The same after something else may have changed too.
-  day.game = day.office.readGame
+  day.office.look
   day.readDeal
 
 proc store*(day: DealDay) = day.office.storeDeal(day.number, day.deal)

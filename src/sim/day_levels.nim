@@ -28,7 +28,7 @@ func findStrangeness(player: Player; club: Club): int =
 
 func drawLevel(contest: var Contest; side: MatchSide; player: Player; leader: int): int =
   ## What a player can do today. `leader` is how much the most influential teammate helps.
-  let club = contest.clubOf(side)
+  template club: untyped = contest.clubOf(side)
   let isPlayed = contest.game.isPlayed(contest.team(side).club.get)
   let nerve = contest.findNerve(side, player)
   let (most, less) = if club.isNational: (bestLuck.country, luckyHere.country)

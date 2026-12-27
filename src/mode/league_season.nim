@@ -95,8 +95,7 @@ proc orderByName*(office: CompetitionOffice; competition: CompetitionId; group =
   ## Before the first match, a table is in the order of the alphabet.
   var table = office.readTable(competition, group)
   for line in table.lines: office.refresh(line.club)
-  let game = office.game
-  table.orderByName(proc (club: ClubId): string = game.clubs[club].englishShortName)
+  table.orderByName(proc (club: ClubId): string = office.game.clubs[club].englishShortName)
   office.storeTable(competition, group, table)
 
 proc beginLeague*(office: CompetitionOffice; display: Display; plan: LeaguePlan) =

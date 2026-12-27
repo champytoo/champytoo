@@ -7,7 +7,7 @@ type
   Filling* = object
     ## The work on one team. The changes are also made in the game that it is done with.
     club*: ClubId
-    choice*: NameChoice
+    choice: Option[NameChoice] ## once somebody new is needed, as it takes long to find
     spareIds*: seq[PlayerId] ## numbers that no player has, for new ones
     newPlayers*: seq[NewPlayer]
     attempts*: int ## to make up a player; it fails if nobody is a model for him
@@ -85,13 +85,22 @@ func findModel(game: Game; need: Need; nation: ClubId; world: World): Option[Pla
   for best in nearest:
     if best.isSome: return best
 
+func chooseNames(game: Game; world: World; id: ClubId): NameChoice =
+  ## What new players of a team can be called.
+  let home = if game.clubs[id].isUnder21: game.clubs[id].nation.get else: game.homeOf(id)
+  template list(kind: NameKind): seq[int] =
+    var random = beginNames(int(id), kind, game.clubs[home].whim)
+    listNames(world.names, world.homes, home, kind, random)
+  NameChoice(first: list(firstName), family: list(familyName))
+
 func addNewPlayer(game: var Game; filling: var Filling; need: Need; world: World) =
   ## Make up a player and add him to the team.
   let model = game.findModel(need, game.homeOf(filling.club), world)
   inc filling.attempts
   if model.isNone: return
   let id = filling.spareIds[filling.newPlayers.len]
-  let newPlayer = game.makeUp(id, model.get, filling.club, need.isYoung, filling.choice,
+  if filling.choice.isNone: filling.choice = some(game.chooseNames(world, filling.club))
+  let newPlayer = game.makeUp(id, model.get, filling.club, need.isYoung, filling.choice.get,
                               world.names, world.spell)
   filling.newPlayers.add newPlayer
   var player = game.players[model.get]

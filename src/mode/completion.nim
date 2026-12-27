@@ -76,7 +76,8 @@ proc isSettled(day: var DealDay; number: int): bool =
 
 proc pay(day: DealDay; bid: Bid; seller: ClubId) =
   ## Count the money for both clubs.
-  let game = day.office.readGame
+  day.office.look
+  template game: untyped = day.game
   var (selling, buying) = (game.clubs[seller], game.clubs[bid.club])
   selling.accounts[playerSales] += bid.cash
   buying.accounts[playerPurchases] += bid.cash

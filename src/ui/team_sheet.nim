@@ -24,8 +24,8 @@ func describeObstacle*(contest: Contest; game: Game; side: MatchSide; shirt: int
   let team = contest.team(side).club.get
   let player {.cursor.} = game.players[game.clubs[team].shirts[shirt].wearer.get]
   let (name, short) = (player.fullName, player.secondName)
-  func nameOf(club: Option[ClubId]): string = game.clubs[club.get].englishLongName
-  func shortNameOf(club: Option[ClubId]): string = game.clubs[club.get].englishShortName
+  template nameOf(club: Option[ClubId]): string = game.clubs[club.get].englishLongName
+  template shortNameOf(club: Option[ClubId]): string = game.clubs[club.get].englishShortName
   let known = if obstacle == movedTooLate and not saysTooLate: isCupTied else: obstacle
   let (title, text) = case known
     of isLentOut:
@@ -82,18 +82,20 @@ func lastQuestion*(team: ClubId): Message =
   ## The last question before the match.
   Message(team: team, title: "Confirm Selection", text: "Go ahead and play match ?", isLine: true)
 
+func tell(game: Game; players: seq[PlayerId]; deed: string): string =
+  ## That these players did something.
+  var names: seq[string]
+  for id in players: names.add game.players[id].fullName
+  names.joinNames & (if deed.startsWith("was"): " " elif names.len > 1: " were " else: " was ") &
+    deed
+
 func describeGuests*(contest: Contest; game: Game; side: MatchSide; guests: Guests): Message =
   ## Who of the player's own men was named by this team, and the question whether to see more.
-  func list(players: seq[PlayerId]; what: string): string =
-    var names: seq[string]
-    for id in players: names.add game.players[id].fullName
-    names.joinNames & (if what.startsWith("was"): " " elif names.len > 1: " were " else: " was ") &
-      what
   const deeds: array[Naming, string] = [
     "was named as captain", "named in the starting eleven", "named on the subs bench"]
   var parts: seq[string]
   for role, players in guests:
-    if players.len > 0: parts.add players.list(deeds[role])
+    if players.len > 0: parts.add game.tell(players, deeds[role])
   let team = contest.team(side).club.get
   let opponent = contest.team(side.other).club.get
   let occasion = game.nameRound(contest.match.competition.get, contest.match.round, fullForm)

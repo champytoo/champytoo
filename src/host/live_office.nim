@@ -28,6 +28,10 @@ method readGame(office: LiveOffice): Game =
   office.live.open
   office.live.market.game
 
+method look(office: LiveOffice) = office.live.open
+
+method game(office: LiveOffice): lent Game = office.live.market.game
+
 method storePlayer(office: LiveOffice; id: PlayerId; player: Player) =
   office.live.store(id, player)
 

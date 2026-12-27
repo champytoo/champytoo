@@ -28,15 +28,6 @@ func findSpareIds(memory: GuestMemory; playerCount: int): seq[PlayerId] =
     if result.len == mostNew: return
     if memory.read(isUsedAt + Address(number), uint8) == 0: result.add PlayerId(number)
 
-func chooseNames(game: Game; world: World; id: ClubId): NameChoice =
-  ## What new players of a team can be called.
-  let team = game.clubs[id]
-  let home = if team.isUnder21 or not team.isNational: team.nation.get else: id
-  func list(kind: NameKind): seq[int] =
-    var random = beginNames(int(id), kind, game.clubs[home].whim)
-    listNames(world.names, world.homes, home, kind, random)
-  NameChoice(first: list(firstName), family: list(familyName))
-
 proc writeNewPlayer(memory: GuestMemory; newPlayer: NewPlayer) =
   ## Copy the model, and change what is different.
   let start = newPlayer.id.recordOf
@@ -96,7 +87,6 @@ proc fillUp(computer: Computer; partial: PartialGame; id: ClubId; isForMatch: bo
                     spell: proc (place: int): string = memory.readText(memory.readNameText(place)))
   var filling = Filling(club: id, spareIds: memory.findSpareIds(world.playerCount))
   partial.refreshFor(memory, id, filling.spareIds)
-  filling.choice = partial.game.chooseNames(world, id)
   partial.game.fillSquad(filling, world)
   memory.writeFilling(partial.game, filling, world.playerCount)
   let match = memory.readMatch

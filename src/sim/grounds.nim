@@ -25,8 +25,9 @@ func movesFromHome*(game: Game; proposal: Proposal): bool =
 
 func isHalfway(game: Game; club: ClubId; teams: array[MatchSide, ClubId]): bool =
   ## Are the ways of both teams about the same?
-  func way(team: ClubId): int = game.clubs[club].findDistance(game.clubs[team]).get(-1)
-  abs(way(teams[homeSide]) - way(teams[awaySide])) <= mostDifference
+  template way(side: MatchSide): int =
+    game.clubs[club].findDistance(game.clubs[teams[side]]).get(-1)
+  abs(way(homeSide) - way(awaySide)) <= mostDifference
 
 func isSuitable(game: Game; proposal: Proposal; club: ClubId): bool =
   ## Do the rules of the round allow a ground?

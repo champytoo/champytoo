@@ -74,8 +74,7 @@ proc judge(day: DealDay; bid: Bid): Option[int] =
 
 proc compare(day: DealDay; choice: var Choice; number: int) =
   ## Let the player think about one more bid. The first of equal ones stays the best.
-  func name(bid: int): string =
-    day.game.clubs[day.deal.bids[bid].club].englishShortName
+  template name(bid: int): string = day.game.clubs[day.deal.bids[bid].club].englishShortName
   let points = day.judge(day.deal.bids[number])
   if points.isNone or choice.best.isSome and points.get <= choice.points:
     choice.rejected.add number.name

@@ -30,6 +30,11 @@ func findKinship*(homes: openArray[Home]; one, other: ClubId): Kinship =
   elif one.home.continent == other.home.continent: sameContinent
   else: foreign
 
+func beginNames*(start: int; kind: NameKind; whim: int): Random =
+  ## The generator that decides where a list of names begins, which is the same each time.
+  const whimWorth = 256
+  Random(state: uint32(start + ord(kind) + whim * whimWorth))
+
 func listNames*(names: openArray[KnownName]; homes: openArray[Home]; nation: ClubId;
                 kind: NameKind; random: var Random): seq[int] =
   ## The names of a kind that a new player from this country could have, by their places in the

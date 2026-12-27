@@ -1,5 +1,6 @@
 ## What a computer's club does to have a better squad: whom it wants to buy, and to sell.
 
+import std/sequtils
 import market, offers, random, reinforcements, swap_sorting
 export ReleasePlayer
 
@@ -12,14 +13,13 @@ func rankSquad(market: Market; club: ClubId): seq[PlayerId] =
   ## first in each group, and then the rest.
   const (groupSize, groups) = (11, 2)
   for i in 0 ..< market.club(club).squadSize: result.add market.club(club).squad[i].get
-  result.sortBySwapping(proc (one, other: PlayerId): bool =
-    market.player(one).settled > market.player(other).settled)
+  result.sortByWorth(result.mapIt(market.player(it).settled))
   for group in 0 ..< groups:
     let start = group * groupSize
     if start > result.high: return
-    result.toOpenArray(start, min(start + groupSize, result.len) - 1).sortBySwapping(
-      proc (one, other: PlayerId): bool =
-        market.judgeLevel(club, market.player(one)) > market.judgeLevel(club, market.player(other)))
+    let last = min(start + groupSize, result.len) - 1
+    let levels = result[start .. last].mapIt(market.judgeLevel(club, market.player(it)))
+    result.toOpenArray(start, last).sortByWorth(levels)
 
 func planSquad*(market: var Market; club: ClubId; plan: Plan; release: ReleasePlayer;
                 random: var Random) =

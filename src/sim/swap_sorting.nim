@@ -11,6 +11,17 @@ func sortBySwapping*[T](list: var openArray[T];
     for j in i + 1 .. list.high:
       if isBefore(list[j], list[i]): swap(list[i], list[j])
 
+func sortByWorth*[T, W](list: var openArray[T]; worths: seq[W]) =
+  ## The same order by what each item of the list is worth, the highest first. Each worth has to be
+  ## worked out only once for that, and by somebody who can look at the whole game: a routine for
+  ## `isBefore` that did so would keep a copy of it.
+  var worths = worths
+  for i in 0 ..< list.high:
+    for j in i + 1 .. list.high:
+      if worths[j] > worths[i]:
+        swap(list[i], list[j])
+        swap(worths[i], worths[j])
+
 func rankBySwapping*(worths: seq[Natural]): seq[int] =
   ## The same order for a long list, by a number that each item has: the places of those with the
   ## highest come first. It is quicker, as it knows when the highest that is left was found.

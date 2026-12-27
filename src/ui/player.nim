@@ -51,22 +51,26 @@ func listTopics*(player: Player): Slice[PlayerTopic] =
   ## There is less to know of somebody who is only made up.
   skillsTopic .. (if player.isMadeUp: conditionTopic else: careerTopic)
 
+func describe(game: Game; id: PlayerId; action: PlayerAction): seq[string] =
+  ## What is on the button for something that can be done with a player.
+  case action
+  of manage: @["Manager", "Options"]
+  of buy: @["Buying", "Options"]
+  of callUp:
+    let nation = game.players[id].nation.get
+    @[game.clubs[nation].englishShortName,
+      if game.clubs[nation].hasPlayer(id): "Withdraw" else: "Call up"]
+
 func addTopics(page: var Page; game: Game; view: PlayerView) =
   ## The buttons for the parts of the page, and for what can be done with him.
   template player: untyped = game.players[view.player]
-  func texts(action: PlayerAction): seq[string] =
-    case action
-    of manage: @["Manager", "Options"]
-    of buy: @["Buying", "Options"]
-    of callUp:
-      let isCalledUp = game.clubs[player.nation.get].hasPlayer(view.player)
-      @[game.clubs[player.nation.get].englishShortName, if isCalledUp: "Withdraw" else: "Call up"]
   var buttons: seq[BarButton]
   for topic in player.listTopics:
     let isShown = topic == view.topic
     buttons.add barButton(some(ord(topic)), @(topicTexts[topic]), tiny,
                           if isShown: softYellow else: silver, if isShown: darkGray else: gray)
-  for action in view.actions: buttons.add barButton(some(ord(action)), action.texts, tiny, silver)
+  for action in view.actions:
+    buttons.add barButton(some(ord(action)), game.describe(view.player, action), tiny, silver)
   page.addBar(topicBar, buttons)
 
 func describeCaps(game: Game; player: Player): string =

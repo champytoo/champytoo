@@ -17,6 +17,15 @@ method readGame*(office: TransferOffice): Game {.base, gcsafe.} =
   ## The game as it is now.
   fail()
 
+method look*(office: TransferOffice) {.base, gcsafe.} =
+  ## Get to know what has changed elsewhere, for `game`.
+  fail()
+
+method game*(office: TransferOffice): lent Game {.base, gcsafe, noSideEffect.} =
+  ## The game as it was when somebody last looked, or asked for anything here. Unlike `readGame`,
+  ## this makes no copy of it, which takes long.
+  fail()
+
 method storePlayer*(office: TransferOffice; id: PlayerId; player: Player) {.base, gcsafe.} =
   ## Keep what was changed in a player. The same for a club below.
   fail()

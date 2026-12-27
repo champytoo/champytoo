@@ -102,7 +102,8 @@ func bidKind(player: Player; isLoan: bool): TransferKind =
 
 proc approach(interest: Interest; isLoan: bool) =
   ## Begin talks, unless something is against it.
-  let (office, game, team) = (interest.office, interest.game, interest.team)
+  let (office, team) = (interest.office, interest.team)
+  template game: untyped = interest.game
   let wanted = interest.deals.listWanted(team)
   if wanted.len == mostTalks:
     interest.tell("Maximum Approaches", describeTooMany(wanted.mapIt(game.players[it].fullName)))
@@ -135,7 +136,7 @@ proc adjust(interest: Interest) =
   interest.office.dropFinishedBids(place.deal)
 
 proc endLoan(interest: Interest) =
-  let game = interest.game
+  template game: untyped = interest.game
   let club = game.clubs[interest.seller].englishLongName
   if not game.clubs[game.clubs[interest.seller].nation.get].isTransferWindowOpen:
     interest.display.tell(game.tellDeadline(interest.team, interest.seller))

@@ -69,7 +69,7 @@ func addNotes*(page: var Page; left, right: string) =
 
 func addViews(page: var Page; game: Game; match: Match; current: ReportView) =
   ## The buttons for the other ways to look at the match.
-  func nameOf(side: MatchSide): string = game.clubs[match.teams[side].club.get].shortName
+  template nameOf(side: MatchSide): string = game.clubs[match.teams[side].club.get].shortName
   var buttons: seq[BarButton]
   for view in ReportView:
     let texts = case view
@@ -92,7 +92,7 @@ func addExit(page: var Page; game: Game; match: Match) =
   if not game.isRunning(match):
     page.addDone
     return
-  func tacticsButton(side: MatchSide): BarButton =
+  template tacticsButton(side: MatchSide): BarButton =
     barButton(some(tacticsTargets[side]),
               @[game.clubs[match.teams[side].club.get].shortName, "Tactics"], tiny)
   page.addBar(bottomBar, [tacticsButton(homeSide), doneButton, tacticsButton(awaySide)],

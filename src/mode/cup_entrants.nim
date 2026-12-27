@@ -52,13 +52,10 @@ proc findEntrants*(office: CompetitionOffice; plan: CupPlan): seq[ClubId] =
 proc orderEntrants*(office: CompetitionOffice; plan: CupPlan; teams: seq[ClubId]): seq[ClubId] =
   ## The order in which they enter: by division if some are seeds, or by where in the country they
   ## are.
-  let game = office.game
   result = teams
   case plan.drawRule
-  of withSeeds: result.sortBySwapping(proc (one, other: ClubId): bool =
-    game.findTier(one) < game.findTier(other))
-  of regional: result.sortBySwapping(proc (one, other: ClubId): bool =
-    game.clubs[one].y > game.clubs[other].y)
+  of withSeeds: result.sortByWorth(teams.mapIt(-office.game.findTier(it)))
+  of regional: result.sortByWorth(teams.mapIt(office.game.clubs[it].y))
   of byChance, lowerAtHome, asPlanned, seededLate: discard
 
 proc fillUp*(office: CompetitionOffice; plan: CupPlan; cup: CompetitionId; entered: int) =

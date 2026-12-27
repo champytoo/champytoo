@@ -15,7 +15,8 @@ func wasOpenYesterday(game: Game; country: ClubId; forgets: bool): bool =
 func findDeadlineNews*(game: Game; country: ClubId; forgetsReopening = false):
                        Option[DeadlineNews] =
   ## What there is to tell today. The original never finds that clubs may change players again.
-  func isOpen(days: int): bool = game.countBidInterval(country, game.today.get.daysLater(days)) > 0
+  template isOpen(days: int): bool =
+    game.countBidInterval(country, game.today.get.daysLater(days)) > 0
   let wasOpen = game.wasOpenYesterday(country, forgetsReopening)
   if isOpen(0):
     if not wasOpen: some(reopened)

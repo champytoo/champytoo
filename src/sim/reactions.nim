@@ -36,7 +36,7 @@ func countryLevel(game: Game; nation: Option[ClubId]): int =
 
 func noteForm(contest: var Contest; performance: Performance; habits: var Habits) =
   ## The form for players under 21 is a little lower than their ratings say.
-  let club = contest.clubOf(performance.side)
+  template club: untyped = contest.clubOf(performance.side)
   let less = if club.isUnder21: contest.random.below(2) else: 0
   habits.noteRating(contest.playerOf(performance), if club.isNational: forCountry else: forClub,
                     contest.appearanceOf(performance).rating - less)
@@ -66,7 +66,7 @@ func judgeMatch(contest: Contest; performance: Performance): int =
 func findStage(contest: Contest; performance: Performance): int =
   ## The reputation up to which a match like this can raise a player's.
   let competition = contest.match.competition.get
-  let club = contest.clubOf(performance.side)
+  template club: untyped = contest.clubOf(performance.side)
   var level = contest.game.countryLevel(club.nation)
   if competition == contest.game.famous[under21Matches]: level = under21Level
   elif contest.isFriendly:

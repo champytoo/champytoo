@@ -17,7 +17,8 @@ proc goOn(day: var DealDay): bool =
 proc passDayOfDeals*(display: Display; office: TransferOffice) =
   ## The part of each day that belongs to the deals.
   if office.countDeals == 0: return
-  var day = DealDay(display: display, office: office, game: office.readGame)
+  office.look
+  var day = DealDay(display: display, office: office)
   while day.number < office.countDeals:
     day.readDeal
     if day.game.hasToEndToday(day.deal) and not day.deal.isUrgent:

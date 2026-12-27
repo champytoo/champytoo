@@ -63,7 +63,7 @@ proc letClubAnswer*(display: Display; office: TransferOffice; place: BidPlace;
                     moment: BidMoment) =
   ## The days do not go by on their own any longer if somebody has to act now.
   office.answerBid(place, moment)
-  var day = DealDay(display: display, office: office, number: place.deal, game: office.readGame,
+  var day = DealDay(display: display, office: office, number: place.deal,
                     deal: office.readDeal(place.deal))
   let bid = day.deal.bids[place.bid]
   day.tellAnswer(bid, moment)

@@ -33,7 +33,7 @@ func describe(kind: ManagerTableKind; row: TableRow): string =
 
 func describeClub(game: Game; row: TableRow): string =
   ## Where a manager is, which can be two teams.
-  func name(team: Option[ClubId]): string =
+  template name(team: Option[ClubId]): string =
     if team.isSome: game.clubs[team.get].englishShortName else: ""
   if row.club.isNone and row.nationalTeam.isNone: return "No Club"
   let separator = if row.club.isSome and row.nationalTeam.isSome: "/" else: ""

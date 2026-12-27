@@ -57,7 +57,7 @@ func describeRound(game: Game; note: CareerNote): string =
   ## How far a team came in a cup. To qualify for a championship is not a round.
   let cup = note.competition.get
   let finals = game.findFinals(cup)
-  func stageOf(round: int): string = game.round(cup, round).name(shortStageForm)
+  template stageOf(which: int): string = game.round(cup, which).name(shortStageForm)
   if note.event == reachedRound:
     if finals.isSome: "Qualified for the " & game.competitions[finals.get].name
     else: "Reached the $1 of the $2" % [game.round(cup, note.number).limit.stageOf,

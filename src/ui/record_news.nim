@@ -36,8 +36,8 @@ func nameMatch(game: Game; occasion: Occasion; form: NameForm): seq[string] =
 func wordsFor(game: Game; best: SeasonBook; kind: RecordKind): seq[string] =
   ## What fills the text about a record, but for its first and its last word.
   let records = best.records
-  func words(crowd: CrowdRecord): seq[string] =
-    countPeople(crowd.crowd) & game.nameMatch(crowd.occasion, fullForm)
+  template words(record: CrowdRecord): seq[string] =
+    countPeople(record.crowd) & game.nameMatch(record.occasion, fullForm)
   case kind
   of finishRecord: @[ordinal(best.league.position), game.competitions[best.league.division].name]
   of crowdRecord: words(records.crowds.biggest)

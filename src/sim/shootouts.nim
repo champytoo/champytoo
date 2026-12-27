@@ -15,7 +15,7 @@ func countMen(contest: Contest; side: MatchSide): int =
 
 func isDecided(contest: Contest; shootout: Shootout): bool =
   ## Can one of the teams no longer be caught?
-  func most(side: MatchSide): int =
+  template most(side: MatchSide): int =
     contest.team(side).score.shootout + max(shootout.round, usualRounds) - shootout.taken[side]
   most(homeSide) < contest.team(awaySide).score.shootout or
     most(awaySide) < contest.team(homeSide).score.shootout
