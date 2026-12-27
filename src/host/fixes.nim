@@ -30,6 +30,7 @@ type Bug* = enum
   lostCareers = "lost-careers"
   forgottenRecordTransfer = "forgotten-record-transfer"
   forgottenPrime = "forgotten-prime"
+  wrongDayForUnder21 = "wrong-day-for-under-21"
 
 const
   pageBugs* = {keptCancelledOffers .. forgottenPrime} ## of what the port does itself

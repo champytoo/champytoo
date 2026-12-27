@@ -52,6 +52,15 @@ proc writeDate(memory: GuestMemory; places: array[3, Address]; date: Date) =
   for i, part in [date.day, date.month, date.year - firstYear]:
     memory.write(places[i], uint8(part))
 
+func newFixtureReader*(partial: PartialGame; memory: GuestMemory; needsTeams: bool): FixturesOn =
+  ## The matches of each day, and what the search has to know of the teams, if that is something.
+  result = proc (date: Date; club: Option[ClubId]): seq[Fixture] =
+    result = memory.readFixtures(date, club)
+    if needsTeams:
+      for fixture in result:
+        {.cast(noSideEffect).}: # the game stays the same, only the port's copy changes
+          for club in fixture.teams: partial.refreshLedClub(club)
+
 func readDaySearch(memory: GuestMemory; registers: Registers): FixtureSearch =
   ## The same for a single day, whose date is in `eax` and `edx`.
   func argument(number: int): int =
@@ -66,12 +75,7 @@ func readFixturesFor(partial: PartialGame; memory: GuestMemory;
                      search: FixtureSearch): FixturesOn =
   ## The matches of each day, with what the search has to know of the teams.
   let needsTeams = search.withNationalTeam.isSome or search.withHuman.isSome
-  result = proc (date: Date; club: Option[ClubId]): seq[Fixture] =
-    result = memory.readFixtures(date, club)
-    if needsTeams:
-      for fixture in result:
-        {.cast(noSideEffect).}: # the game stays the same, only the port's copy changes
-          for club in fixture.teams: partial.refreshLedClub(club)
+  partial.newFixtureReader(memory, needsTeams)
 
 func readDay(registers: Registers): Date =
   ## A day of this season. In which year it is does not matter.

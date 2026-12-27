@@ -126,6 +126,16 @@ why it changed, and the setting that restores it if there is one.
   the season began, and the page about a country put its biggest win, its biggest defeat and the most
   goals in a match a year too early then. `--keep-bug=forgotten-july` restores it.
 
+## National squads
+
+- **A club keeps its young players if it has a match within two days of the one of the under 21 team.**
+  The original looked for the match of each club from where its search for the last club had ended, so
+  that later and later days counted, and players came whose clubs needed them.
+  `--keep-bug=wrong-day-for-under-21` restores it.
+
+- **A match against Trinidad and Tobago is one match.** The original took the name for those of two
+  opponents: `squad to play Trinidad and Tobago`, without the name of the competition.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the

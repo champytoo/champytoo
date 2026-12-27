@@ -67,6 +67,7 @@ type
     nation*: Option[ClubId]
     caps*, goals*: int ## for his country
     callUp*: CallUp
+    calledFor*: int ## the place that he was called up for; below 0 for any but the goal
     club*: Option[ClubId]
     manager*: Option[ManagerId] ## himself, if he is a manager too
     settled*: int ## of 100: how much he has played with his team

@@ -47,7 +47,7 @@ const
   greatMatch = 15 ## importance; below it there is room for the young
   mostImportance = 20
   fewGames = 10
-  usualMorale = 10
+  usualMorale* = 10
   usualRunning = 30 ## what three average skills give for a run to another place
   settlingTime = 60 ## minutes: only then does his play today count in full
   percent = 100
@@ -99,7 +99,7 @@ func mix(one, other, share, whole: int): int =
   ## Something between two numbers: `share` parts of `whole` of the first.
   (one * share + other * (whole - share)) div whole
 
-func addForm(reputation, form: int): int =
+func addForm*(reputation, form: int): int =
   ## How good someone with this reputation is taken to be while he plays like this.
   (2 * form + 3 * reputation) div 4
 

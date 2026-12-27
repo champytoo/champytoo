@@ -97,6 +97,7 @@ type
     lastWish*: int ## what the computer last wanted from a match, see `selection.nim`
     squad*: array[mostSquadPlayers, Option[PlayerId]] ## in the order last shown
     squadSize*: int
+    missing*: int ## how many players withdrew from a national squad and are not replaced yet
     squadQuality*: int ## worked out from its players
     borrowed*: int ## how many players it has on loan
     borrowedThisSeason*: int

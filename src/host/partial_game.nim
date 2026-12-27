@@ -51,6 +51,19 @@ proc refreshGround*(partial: PartialGame; club: ClubId) =
   partial.refresh(club)
   partial.memory.refreshGround(club, partial.game.clubs[club])
 
+proc refreshWithNames*(partial: PartialGame; id: ClubId) =
+  ## A team with all its names, which nothing else here has.
+  partial.refresh(id)
+  partial.game.clubs[id] = partial.memory.readClub(id)
+
+proc refreshWithNames*(partial: PartialGame; id: PlayerId) =
+  partial.refresh(id)
+  partial.game.players[id] = partial.memory.readPlayer(id)
+
+proc refreshWithNames*(partial: PartialGame; id: CompetitionId) =
+  partial.refresh(id)
+  partial.game.competitions[id] = partial.memory.readCompetition(id)
+
 proc refreshLeader*(partial: PartialGame; club: ClubId) =
   ## The manager of a club, and the person who plays as him.
   let id = partial.game.clubs[club].manager
