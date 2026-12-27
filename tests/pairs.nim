@@ -26,6 +26,8 @@ const
   widthAt = 4
   randomAt = 0xF6ED8'u32.listed
 
+  # Where the original keeps a line of a table while two change places. Nothing else reads it.
+  swappedLine: seq[Part] = @[(0xA3AEE2'u32, 0x42)]
   # What differs because the port does not use it: the original's notes on its last box or grid, a
   # text for the printer and whether a page adds to it, the ring of texts being put together, what
   # its C library remembers of the last file that it closed, the host's places for texts and for

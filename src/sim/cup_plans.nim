@@ -24,7 +24,10 @@ type
   DrawRule* = enum
     byChance
     lowerAtHome ## in the early rounds, whoever has the lower place in the leagues plays at home
-    withSeeds ## the clubs of the first division do not meet each other when most of them enter
+    withSeeds ## the clubs of the first division do not meet each other when most of them enter,
+              ## and chance decides once more who plays at home
+    asPlanned ## by the places at which teams entered, so that there is nothing to draw
+  Pairing* = array[2, int] ## who is at home against whom, by their places among those left
   CupPlan* = object
     cup*: FamousCompetition
     country*: Country
@@ -38,6 +41,9 @@ type
     entries*: seq[Entry]
     breaks*: seq[LeagueBreak]
     drawRule*: DrawRule
+    pairings*: seq[seq[Pairing]] ## for each round, if they are planned
+    holders*: seq[FamousCompetition] ## whose last winners take part before anybody else
+    isQuiet*: bool ## nobody is told of the draws, and nothing is ever replayed
 
 const never* = 1 .. 0
 

@@ -1,7 +1,7 @@
 ## The draw of a cup: who is in it, in which order, and who meets whom.
 
-import std/options
-import games, random, round_robin, swap_sorting
+import std/[options, sequtils]
+import draws, games, random, swap_sorting
 
 type
   Contender* = object
@@ -53,6 +53,29 @@ func drawTies*(contenders: seq[Contender]; random: var Random): seq[Tie] =
     let home = teams.drawOne(drawn, random)
     let away = teams.drawOne(drawn, random)
     result.add Tie(home: contenders[teams.find(home)], away: contenders[teams.find(away)])
+
+func drawWithSeeds*(contenders: seq[Contender]; seeds: seq[ClubId]; seededTies: int;
+                    random: var Random): seq[Tie] =
+  ## Draw everybody. In the first ties, one of the two is a seed and the other is not, for as long
+  ## as there are seeds left.
+  var teams, seeded, others, drawn: seq[ClubId]
+  for contender in contenders:
+    let team = contender.team.get
+    teams.add team
+    if team in seeds: seeded.add team else: others.add team
+  for i in 0 ..< teams.len div 2:
+    let isSeeded = i < seededTies
+    let hasSeeds = isSeeded and seeded.anyIt(it notin drawn)
+    let one = teams.drawOne(drawn, random, if hasSeeds: seeded else: teams)
+    let other = teams.drawOne(drawn, random, if isSeeded: others else: teams)
+    result.add Tie(home: contenders[teams.find(one)], away: contenders[teams.find(other)])
+    if random.below(2) == 0: swap(result[^1].home, result[^1].away)
+
+func pairInOrder*(contenders: seq[Contender]; random: var Random): seq[Tie] =
+  ## Each plays the one after it, and chance decides who of them is at home.
+  for i in 0 ..< contenders.len div 2:
+    result.add Tie(home: contenders[2 * i], away: contenders[2 * i + 1])
+    if random.below(2) == 0: swap(result[^1].home, result[^1].away)
 
 func letLowerPlayAtHome*(tie: var Tie; home, away: Rank) =
   if home.isBetter(away): swap(tie.home, tie.away)

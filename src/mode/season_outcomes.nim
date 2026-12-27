@@ -12,7 +12,7 @@ const
                      ("Borussia MGB", "ger_1.pcx")]
   managerSacked = "Sacked"
 
-template clubAt(office: CompetitionOffice; spot: Spot): ClubId =
+template clubAt*(office: CompetitionOffice; spot: Spot): ClubId =
   office.readTable(spot.competition, spot.group).lines[spot.line].club
 
 proc announce(office: CompetitionOffice; display: Display; event: TableEvent; club: ClubId;

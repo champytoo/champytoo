@@ -12,6 +12,8 @@ const
   columns: array[DrawColumn, uint32] = [0x20B'u32, 0x2FB, 0x3EB, 0x4DB]
   (seedCountAt, enteredAt, roundAt, teamCountAt, lastMatchAt) =
     (0x1CA'u32, 0x149'u32, 0x5CF'u32, 0x5D0'u32, 0x5D1'u32)
+  (seedsAt, seedGroupsAt) = (0x14A'u32, 0x1CB'u32)
+  (lastWinnerAt, lastSecondAt) = (0x5D7'u32, 0x5D9'u32)
   (nothing, arranged) = (-1'i16, -2'i16)
 
 proc clearDraw*(memory: GuestMemory; competition: CompetitionId) =
@@ -69,3 +71,22 @@ proc storeTies*(memory: GuestMemory; cup: CompetitionId; ties: seq[Tie]) =
 
 proc noteArranged*(memory: GuestMemory; cup: CompetitionId; tie: int) =
   memory.write(cup.cell(homeOthers, tie), arranged)
+
+proc storeSeeds*(memory: GuestMemory; cup: CompetitionId; seeds: seq[ClubId]) =
+  ## Name those who do not meet each other. All are in the first group of seeds.
+  let start = cup.placeOf.address
+  for i, team in seeds:
+    memory.write(start + seedsAt + uint32(2 * i), int16(team))
+    memory.write(start + seedGroupsAt + uint32(i), 1'u8)
+  memory.write(start + seedCountAt, uint8(seeds.len))
+
+func readSeeds*(memory: GuestMemory; cup: CompetitionId): seq[ClubId] =
+  let start = cup.placeOf.address
+  for i in 0 ..< int(memory.read(start + seedCountAt, int8)):
+    result.add ClubId(memory.read(start + seedsAt + uint32(2 * i), int16))
+
+func readLastFinal*(memory: GuestMemory; competition: CompetitionId): (ClubId, ClubId) =
+  ## The newest line of the history: who was first and second.
+  let start = competition.placeOf.address
+  (ClubId(memory.read(start + lastWinnerAt, int16)),
+   ClubId(memory.read(start + lastSecondAt, int16)))

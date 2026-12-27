@@ -16,3 +16,4 @@ type FamousCompetition* = enum
   dutchFirst, dutchSecond, dutchCup, dutchSuperCup, dutchPlayoffs
   belgianFirst, belgianSecond, belgianCup, belgianPlayoffs, belgianSuperCup
   portugueseFirst, portugueseSecond, portugueseCup, portugueseOther
+  portugueseChampionshipPlayoff

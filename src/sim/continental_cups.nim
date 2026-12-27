@@ -3,6 +3,16 @@
 import cup_plans
 
 const
+  germanLeagueCupPlan* = CupPlan(
+    cup: germanLeagueCup, country: germany, teams: 6, isQuiet: true, drawRule: asPlanned,
+    divisions: @[germanFirst], holders: @[germanFirst, germanCup],
+    entries: @[Entry(round: 0, teams: 2 .. 5),
+               Entry(round: 1, teams: 0 .. 1)],
+    pairings: @[@[[0, 3], [1, 2]], @[[2, 0], [3, 1]], @[[0, 1]]],
+    singleRounds: 0 .. 1, lastRound: 2,
+    rounds: @[planned(firstRound, 19, 7, penaltyShootout, 1),
+              planned(semiFinal, 23, 7, penaltyShootout, 2),
+              planned(final, 26, 7, penaltyShootout, 0, singleMatch, onNeutralGround)])
   germanCupPlan* = CupPlan(
     cup: germanCup, country: germany, isFilledUp: true, teams: 64,
     divisions: @[germanFirst, germanSecond],

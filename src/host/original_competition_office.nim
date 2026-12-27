@@ -27,6 +27,7 @@ const
   usualWageLimit = 0x8C6B4'u32
   standingOf = 0x7ABDC'u32
   nobody = -1
+  lateEntrantsAt = 0xA44972'u32.listed
   announceTieAt = 0x433DC'u32
   keepHistoryAt = 0x327A8'u32
   printTableAt = 0x6993C'u32
@@ -142,6 +143,22 @@ method storeTies(office: OriginalCompetitionOffice; cup: CompetitionId; ties: se
 
 method noteArranged(office: OriginalCompetitionOffice; cup: CompetitionId; tie: int) =
   office.computer.memory.noteArranged(cup, tie)
+
+method storeSeeds(office: OriginalCompetitionOffice; cup: CompetitionId; seeds: seq[ClubId]) =
+  office.computer.memory.storeSeeds(cup, seeds)
+
+method readSeeds(office: OriginalCompetitionOffice; cup: CompetitionId): seq[ClubId] =
+  office.computer.memory.readSeeds(cup)
+
+method countLateEntrants(office: OriginalCompetitionOffice): int =
+  int(office.computer.memory.read(lateEntrantsAt, uint8))
+
+method storeLateEntrants(office: OriginalCompetitionOffice; count: int) =
+  office.computer.memory.write(lateEntrantsAt, uint8(count))
+
+method readLastFinal(office: OriginalCompetitionOffice; competition: CompetitionId): LastFinal =
+  let (winner, second) = office.computer.memory.readLastFinal(competition)
+  LastFinal(winner: winner, second: second)
 
 method announce(office: OriginalCompetitionOffice; cup: CompetitionId; tie: Tie) =
   func number(team: Option[ClubId]): int = (if team.isSome: int(team.get) else: nobody)

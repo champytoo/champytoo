@@ -16,6 +16,8 @@ type
     tookOver = 0, resigned = 1, dismissed = 2, cameThrough = 3, wentOut = 4, wonTitle = 5,
     finishedSeason = 6, wasPromoted = 7, wasRelegated = 8, managerOfMonth = 13,
     managerOfYear = 14, pointsOfSeason = 15
+  LastFinal* = object
+    winner*, second*: ClubId
   Spot* = object
     ## A line in one of the tables of a competition, all counted from 0.
     competition*: CompetitionId
@@ -123,6 +125,25 @@ method storeTies*(office: CompetitionOffice; cup: CompetitionId; ties: seq[Tie])
 
 method noteArranged*(office: CompetitionOffice; cup: CompetitionId; tie: int) {.base, gcsafe.} =
   ## Remember that the match of a tie, by its number from 0, is in the calendar.
+  fail()
+
+method storeSeeds*(office: CompetitionOffice; cup: CompetitionId; seeds: seq[ClubId])
+    {.base, gcsafe.} =
+  ## Name those who do not meet each other.
+  fail()
+
+method readSeeds*(office: CompetitionOffice; cup: CompetitionId): seq[ClubId] {.base, gcsafe.} =
+  fail()
+
+method countLateEntrants*(office: CompetitionOffice): int {.base, gcsafe.} =
+  ## How many clubs enter the English League Cup late because they play in Europe.
+  fail()
+
+method storeLateEntrants*(office: CompetitionOffice; count: int) {.base, gcsafe.} = fail()
+
+method readLastFinal*(office: CompetitionOffice; competition: CompetitionId): LastFinal
+    {.base, gcsafe.} =
+  ## Who was first and second when a competition was last over.
   fail()
 
 method announce*(office: CompetitionOffice; cup: CompetitionId; tie: Tie) {.base, gcsafe.} =

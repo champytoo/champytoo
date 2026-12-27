@@ -2,8 +2,9 @@
 ## the same days as in the original, and the same people hear of it.
 
 import std/[options, os]
-import host/[computer, cups_bridge, guest_memory, layout, live_draws, live_game, live_random]
-import sim/[calendar, cup_draws, cup_plans, random]
+import host/[computer, cups_bridge, guest_memory, layout, live_draws, live_game, live_random,
+    live_tables]
+import sim/[british_cups, calendar, cup_draws, cup_plans, random, super_cups]
 import sim/games except Player
 import leagues, pairs, player, states, suites
 
@@ -17,13 +18,30 @@ proc setToday(memory: GuestMemory; date: Date) =
   for i, part in [date.day, date.month, date.year - 1900]:
     memory.write(todayAt[i], uint8(part))
 
-proc playRound(memory: GuestMemory; cup: CompetitionId; random: var Random) =
+proc winBoth(memory: GuestMemory; league, cup: CompetitionId) =
+  ## Let the champions have won the cup too, with a runner-up in the league that no order of the
+  ## clubs would name.
+  const
+    (competitionsAt, competitionSize) = (0x172D08'u32, 0x7D4)
+    (winnerAt, secondAt) = (0x5D7'u32, 0x5D9'u32)
+  func placeOf(id: CompetitionId): Address =
+    (competitionsAt + uint32(int(id) * competitionSize)).listed
+  let winner = memory.readLastFinal(league)[0]
+  memory.write(cup.placeOf + winnerAt, int16(winner))
+  memory.write(league.placeOf + secondAt, int16(memory.readTable(league).lines[^1].club))
+
+proc playRound(memory: GuestMemory; cup: CompetitionId; plan: CupPlan; random: var Random) =
   ## Chance decides who wins, and which matches have to be replayed.
   var ties = memory.readTies(cup)
-  for tie in ties.mitems:
-    if random.below(2) == 0: swap(tie.home, tie.away)
-    tie.home.other = none(ClubId)
-    if random.below(10) >= replaysInTen: tie.away.team = none(ClubId)
+  if plan.drawRule == asPlanned:
+    let teams = memory.readContenders(cup)
+    for i, pairing in plan.pairings[memory.readGame.competitions[cup].currentRound]:
+      ties[i] = Tie(home: teams[pairing[random.below(2)]])
+  else:
+    for tie in ties.mitems:
+      if random.below(2) == 0: swap(tie.home, tie.away)
+      tie.home.other = none(ClubId)
+      if plan.isQuiet or random.below(10) >= replaysInTen: tie.away.team = none(ClubId)
   memory.storeTies(cup, ties)
 
 proc playCup(pair: Pair; address: Address; plan: CupPlan; seed: int) =
@@ -46,8 +64,8 @@ proc playCup(pair: Pair; address: Address; plan: CupPlan; seed: int) =
     let (round, rounds) = (competition.currentRound, competition.rounds)
     if round >= rounds.len or memory.readTies(cup).len == 0: break
     var once = random
-    pair.port.computer.memory.playRound(cup, once)
-    memory.playRound(cup, random)
+    pair.port.computer.memory.playRound(cup, plan, once)
+    memory.playRound(cup, plan, random)
     let last = if rounds[round].leg == firstLeg: round + 1 else: round
     runOn(rounds[last].date.get.nextWorkingDay)
 
@@ -59,5 +77,27 @@ suite "domestic cups":
         let pair = newLeaguePair(path)
         for i, (address, plan) in cupRoutines:
           if plan.country in countries: pair.playCup(address, plan, seed = i + 1)
+        if england in countries:
+          pair.playCup(leagueCupAt, planLeagueCup(inEurope = 0), seed = 1)
         pair.compareLeagues
+      else: skip()
+
+  for countries in seasons:
+    test "open the season with the same super cups in " & $countries:
+      let path = countries.seasonsFolder / "1998-07-16"
+      if fileExists(path):
+        for hasDouble in [false, true]:
+          let pair = newLeaguePair(path)
+          let game = pair.original.computer.memory.readGame
+          for player in [pair.original, pair.port]:
+            player.computer.memory.setToday(seasonStart.dateIn(game.season))
+          for (address, cup) in superCupRoutines:
+            let plan = cup.superCupFor(game.season)
+            if plan.country notin countries: continue
+            if hasDouble:
+              for player in [pair.original, pair.port]:
+                player.computer.memory.winBoth(game.famous[plan.league],
+                                               game.famous[plan.nationalCup])
+            pair.begin(address, [], $cup & (if hasDouble: " after a double" else: ""))
+          pair.compareLeagues
       else: skip()

@@ -79,3 +79,50 @@ const
       unused(semiFinal, replayedMatch, extraTimeAndPenalties, 10, onNeutralGround),
       planned(final, 24, 11, extraTimeAndPenalties, 0, singleMatch, inNationalStadium),
       unused(final, replayedMatch, extraTimeAndPenalties, 0, inNationalStadium)])
+
+  scottishChallengeCupPlan* = CupPlan(
+    cup: scottishChallengeCup, country: scotland, teams: 30, isQuiet: true,
+    divisions: @[scottishFirst, scottishSecond, scottishThird],
+    entries: @[Entry(round: 0, teams: 2 .. 29),
+               Entry(round: 2, teams: 0 .. 1)],
+    breaks: @[LeagueBreak(rounds: 0 .. 3, divisions: @[scottishFirst, scottishSecond,
+                                                       scottishThird])],
+    singleRounds: never, lastRound: 8,
+    rounds: @[
+      planned(firstRound, 21, 8, extraTimeAndPenalties, 2),
+      unused(firstRound, replayedMatch, extraTimeAndPenalties, 2),
+      planned(secondRound, 11, 9, extraTimeAndPenalties, 4),
+      unused(secondRound, replayedMatch, extraTimeAndPenalties, 4),
+      planned(quarterFinal, 25, 9, extraTimeAndPenalties, 6),
+      unused(quarterFinal, replayedMatch, extraTimeAndPenalties, 6),
+      planned(semiFinal, 2, 10, extraTimeAndPenalties, 8, singleMatch, onNeutralGround),
+      unused(semiFinal, replayedMatch, extraTimeAndPenalties, 8, onNeutralGround),
+      planned(final, 3, 11, extraTimeAndPenalties, 0, singleMatch, inNationalStadium),
+      unused(final, replayedMatch, extraTimeAndPenalties, 0, inNationalStadium)])
+
+func planLeagueCup*(inEurope: int): CupPlan =
+  ## The English League Cup, with so many clubs that also play in Europe and enter it last. For each
+  ## of them, two more have to begin in the first round.
+  const teams = 92
+  let entering = 36 - 2 * inEurope ## before the second round
+  CupPlan(
+    cup: englishLeagueCup, country: england, teams: teams, drawRule: withSeeds,
+    divisions: @[englishPremier, englishFirst, englishSecond, englishThird],
+    entries: @[Entry(round: 0, teams: entering .. teams - 1),
+               Entry(round: 2, teams: inEurope .. entering - 1),
+               Entry(round: 4, teams: 0 .. inEurope - 1)],
+    breaks: @[LeagueBreak(rounds: 0 .. 1, divisions: @[englishSecond, englishThird]),
+              LeagueBreak(rounds: 2 .. 4, divisions: @[englishPremier, englishFirst]),
+              LeagueBreak(rounds: 5 .. 6, divisions: @[englishPremier])],
+    singleRounds: 4 .. 6, lastRound: 9,
+    rounds: @[
+      planned(firstRound, 13, 8, noDecider, 1, firstLeg),
+      planned(firstRound, 20, 8, extraTimeAndAwayGoals, 2, secondLeg),
+      planned(secondRound, 17, 9, noDecider, 3, firstLeg),
+      planned(secondRound, 1, 10, extraTimeAndAwayGoals, 4, secondLeg),
+      planned(thirdRound, 29, 10, extraTimeAndPenalties, 5),
+      planned(fourthRound, 3, 12, extraTimeAndPenalties, 6),
+      planned(quarterFinal, 7, 1, extraTimeAndPenalties, 7),
+      planned(semiFinal, 8, 2, noDecider, 8, firstLeg),
+      planned(semiFinal, 18, 2, extraTimeAndAwayGoals, 9, secondLeg),
+      planned(final, 28, 3, extraTimeAndPenalties, 0, singleMatch, inNationalStadium)])
