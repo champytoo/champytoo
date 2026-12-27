@@ -2,15 +2,21 @@
 
 import std/[options, os]
 import states, suites, world_days
-import host/[live_calendar, original_year_office, page_display, processor]
+import host/[guest_memory, live_calendar, live_fixtures, original_year_office, page_display,
+             processor]
+from walks import appoint, brentford, chelsea
 import mode/football_year
 import offices/[own_people, own_year_office]
 
-const day = Date(year: 1998, month: 2, day: 28)
+const
+  tellNextMatches = 0x43874'u32
+  showResults = 0x44414'u32
+  firstMatches = Date(year: 1997, month: 8, day: 9)
+  day = Date(year: 1998, month: 2, day: 28)
 
-proc compareDays(path: string; daysOfMonth: seq[int]) =
+proc compareDays(path: string; daysOfMonth: seq[int]; prepare: proc (memory: GuestMemory) = nil) =
   ## Compare what both offices know of some days, and how they go on to the next one.
-  let days = newWorldDays(path)
+  let days = newWorldDays(path, prepare)
   let hosted = days.hosted.newYearOffice(days.hosted.newHostDisplay)
   let own = newPeople(days.world, days.display).newYearOffice
   for day in daysOfMonth:
@@ -26,6 +32,10 @@ proc compareDays(path: string; daysOfMonth: seq[int]) =
                      proc () = expectedOutlook[] = hosted.lookAhead(today),
                      proc () = foundOutlook[] = own.lookAhead(today))
     check foundOutlook[] == expectedOutlook[]
+    days.compareStep("the next matches on " & $today, tellNextMatches,
+                     proc () = own.perform(nextMatchesAreTold))
+    days.compareStep("the results of " & $today, showResults,
+                     proc () = own.perform(matchesAreMoved))
     days.compareStep("after " & $today, proc () = hosted.turnPage(today),
                      proc () = own.turnPage(today))
   days.close
@@ -47,6 +57,13 @@ proc compareQuietDays(path: string; daysOfMonth: seq[int]) =
       days.compareStep($step & " on " & $today, listing, proc () = own.perform(step), registers)
   days.close
 
+proc announceNothing(memory: GuestMemory) =
+  ## Let nobody know yet when the season begins.
+  for match in memory.readFixtures(firstMatches):
+    var unknown = match
+    unknown.isAnnounced = false
+    memory.changeFixture(unknown)
+
 suite "the days of a world":
   test "are those of the hosted game when nobody plays":
     compareDays(seasonFolder / "1998-02", @[9, 28])
@@ -59,6 +76,12 @@ suite "the days of a world":
   test "need nothing about matches when there are none":
     compareQuietDays(mainMenu.makePath, @[16, 17, 25])
     compareQuietDays(seasonFolder / "1998-02", @[5, 27])
+
+  test "are those of the hosted game when somebody waits for a match":
+    compareDays(seasonFolder / "1997-11", @[1, 8, 9, 19], proc (memory: GuestMemory) =
+      memory.appoint(chelsea, 0)
+      memory.appoint(brentford, 1))
+    compareDays(mainMenu.makePath, @[16], announceNothing)
 
   test "stop at what nobody does yet without the original":
     let days = newWorldDays(seasonFolder / "1998-02")

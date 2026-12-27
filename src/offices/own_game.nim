@@ -81,7 +81,7 @@ proc playOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: 
   doors.connect(people)
   let game = OwnGame(display: display, doors: doors, desk: desk,
                      front: world.newFrontOffice(store, display, doors),
-                     year: people.newYearOffice)
+                     year: people.newYearOffice(doors))
   try:
     var isSaved = false
     game.whileInMenu:

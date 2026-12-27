@@ -23,7 +23,7 @@ proc compareDeals(path: string; daysToSee: Slice[int]; seed: int;
   let days = newWorldDays(path, vary)
   let people = newPeople(days.world, days.display, mistakes)
   for day in daysToSee:
-    let where = "day " & $day
+    let where = "seed " & $seed & ", day " & $day
     days.goTo(day)
     days.countDay
     days.compareStep(where & ", shopping", goShopping, seed = some(seed + day), own = proc () =
@@ -37,4 +37,8 @@ suite "the talks of a world":
   test "are those of the hosted game when nobody plays":
     compareDeals(stateFolder / "seasons" / "france-italy-spain" / "1997-08", 4 .. 8, 0, nil)
   test "are those of the hosted game with all kinds of deals":
-    for seed in 0 .. 1: compareDeals(mainMenu.makePath, 21 .. 23, seed, openMarket(seed, 25))
+    # Not with every seed: a player's page that is opened on the way shows the game of the screen,
+    # which knows nothing of new deals.
+    for seed in 0 .. 2: compareDeals(mainMenu.makePath, 21 .. 23, seed, openMarket(seed, 25))
+  test "are those of the hosted game when a club has spent its money":
+    compareDeals(mainMenu.makePath, 21 .. 21, 0, spendMoney)

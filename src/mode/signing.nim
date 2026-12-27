@@ -64,7 +64,7 @@ proc judge(day: DealDay; bid: Bid): Option[int] =
   if not isLoan and not day.office.hasEnough(day.deal.player, bid.club, bid.contract.get):
     return none(int)
   # What a loan pays is not known. The original looks at a contract that was offered to somebody
-  # else before, if there is one left. Without it he earns what he does now.
+  # else before and is still in its memory. A world has none, so there he earns what he does now.
   let gain = if bid.contract.isSome: weighWage(day.wage, bid.contract.get.wage) else: 0
   if not isLoan and not day.office.wouldJoin(day.deal.player, bid.club, isLoan = false, gain):
     return none(int)

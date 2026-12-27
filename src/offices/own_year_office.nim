@@ -4,16 +4,18 @@
 ## between two steps, and the days do not pile up as calls within calls.
 
 import std/[options, strutils]
-import ../mode/football_year
+import ../mode/[day_results, fixture_office, football_year]
 import ../sim/[calendar, days_ahead, teams]
 import ../ui/[day_notes, display]
 import ../world/bookkeeping
-import own_associations, own_club_days, own_jobs, own_people, own_player_days, own_transfer_office
+import doors, own_associations, own_club_days, own_fixture_office, own_jobs, own_people,
+    own_player_days, own_transfer_office
 
 type
   UnfinishedStep* = object of CatchableError ## Nothing does this without the original yet.
   OwnYearOffice* = ref object of YearOffice
     people: OwnPeople
+    fixtures: FixtureOffice
     next: Option[DayStep] ## the one that has begun, if there is a game
     hasSquads: bool ## Do all persons have the squads that they need, as far as was checked?
 
@@ -21,7 +23,9 @@ const menuKey = 'M'
 
 template world(office: OwnYearOffice): World = office.people.world
 
-proc newYearOffice*(people: OwnPeople): OwnYearOffice = OwnYearOffice(people: people)
+proc newYearOffice*(people: OwnPeople; doors = newDoors()): OwnYearOffice =
+  OwnYearOffice(people: people,
+                fixtures: people.world.newFixtureOffice(people.display, doors))
 
 func nextStep*(office: OwnYearOffice): Option[DayStep] = office.next
 
@@ -44,16 +48,19 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of clubsLiveOn: people.letClubsLive
   of playersLiveOn: people.letPlayersLive
   of boardsDecide: people.letBoardsDecide
+  of nextMatchesAreTold: office.fixtures.tellNextMatches(people.display)
+  of matchesAreMoved, moreMatchesAreMoved:
+    office.fixtures.showResults(people.display)
   of countriesNameSquads: people.letCountriesNameSquads
   of clubsLookForPlayers: people.letClubsShop
   of squadsAreChecked: office.hasSquads = people.haveAllNamedSquads
   of talksGoOn: people.letTalksGoOn
-  of matchesAreMoved, matchesArePlayed, tablesAreOrdered, moreMatchesAreMoved:
+  of matchesArePlayed, tablesAreOrdered:
     if office.world.calendar.fixturesOn(office.world.game.today.get).len > 0: miss(step)
-  of newSeasonBegins, competitionsGoOn, nextMatchesAreTold, newYearIsSaved, dayIsPlanned, menuOpens,
-      menuCloses, seasonIsSaved, longGameIsSaved, awardsOfMonthAreGiven, awardsOfMonthAreShown,
-      belgiansFinish, dutchFinish, spaniardsFinish, awardsOfYearAreGiven, awardsOfYearAreShown,
-      gameIsOver, seasonEnds, booksAreClosed, dayEnds:
+  of newSeasonBegins, competitionsGoOn, newYearIsSaved, dayIsPlanned, menuOpens, menuCloses,
+      seasonIsSaved, longGameIsSaved, awardsOfMonthAreGiven, awardsOfMonthAreShown, belgiansFinish,
+      dutchFinish, spaniardsFinish, awardsOfYearAreGiven, awardsOfYearAreShown, gameIsOver,
+      seasonEnds, booksAreClosed, dayEnds:
     miss(step)
 
 proc playStep*(office: OwnYearOffice) =

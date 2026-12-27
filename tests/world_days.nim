@@ -39,6 +39,10 @@ method change(display: LuckyDisplay; page: Page) = display.shown.change(page)
 
 method forget(display: LuckyDisplay; number: int) = display.shown.forget(number)
 
+method letPlayersOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letPlayersOpen(canOpen)
+
+method letClubsOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letClubsOpen(canOpen)
+
 method wasRightButton(display: LuckyDisplay): bool = display.shown.wasRightButton
 
 method wasLeftHalf(display: LuckyDisplay): bool = display.shown.wasLeftHalf
@@ -52,10 +56,6 @@ method askForKey(display: LuckyDisplay; typed: string): TypedKey = display.shown
 method addNote(display: LuckyDisplay; page: Page; area: Area) = display.shown.addNote(page, area)
 
 method pressedKey(display: LuckyDisplay): Option[char] = display.shown.pressedKey
-
-method letPlayersOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letPlayersOpen(canOpen)
-
-method letClubsOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letClubsOpen(canOpen)
 
 method finish(display: LuckyDisplay) = display.shown.finish
 

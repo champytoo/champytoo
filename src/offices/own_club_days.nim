@@ -1,6 +1,6 @@
 ## What the days bring to the clubs of a world.
 
-import std/[options, sets]
+import std/[options, sequtils, sets]
 import ../mode/[club_days, squad_plans]
 import ../sim/[eligibility, profiles]
 import ../ui/[deadline_news, display]
@@ -11,8 +11,7 @@ const firstWithTable = CompetitionId(0)
 
 type OwnClubDays = ref object of ClubDays
   people: OwnPeople
-  before: seq[tuple[id: PlayerId, profile: Profile]]
-    ## how the players of the club in its unseen week were when that began
+  players: seq[PlayerId] ## of the club in its unseen week
   told: HashSet[ClubId] ## the countries of which the news was told today
 
 template world(days: OwnClubDays): World = days.people.world
@@ -50,26 +49,20 @@ method noteBest(days: OwnClubDays; club: ClubId) =
   days.world.noteBest(club, news)
   news.show(days.people.display)
 
-func look(days: OwnClubDays; id: PlayerId): Profile =
-  ## Somebody as he was before the week, which is not over yet.
-  for (player, profile) in days.before:
-    if player == id: return profile
-  days.week.game.profile(id)
-
 method openWeek(days: OwnClubDays; club: ClubId): UnseenWeek =
   let premier = days.world.game.famous[englishPremier]
-  result = UnseenWeek(club: club, others: Others(
-    count: days.world.game.players.len, look: proc (id: PlayerId): Profile = days.look(id)))
-  days.before.setLen(0)
-  for player in days.world.game.clubs[club].squadPlayers:
+  let others = Others(count: days.world.game.players.len,
+                      look: proc (id: PlayerId): Profile = days.week.game.profile(id))
+  result = UnseenWeek(club: club, others: others)
+  days.players = toSeq(days.world.game.clubs[club].squadPlayers)
+  for player in days.players:
     let annals {.cursor.} = days.world.playerAnnals[player]
     result.habits.add annals.habits
     result.cameTooLate.add annals.eligibilities[int(premier)] == waitsForNextSeason
-    days.before.add (player, days.world.game.profile(player))
 
 method storeWeek(days: OwnClubDays) =
   for place, habits in days.week.habits:
-    days.world.playerAnnals[days.before[place].id].habits = habits
+    days.world.playerAnnals[days.players[place]].habits = habits
 
 method planAllSquads(days: OwnClubDays) =
   let people = days.people

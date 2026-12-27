@@ -14,7 +14,7 @@ CACHE = Path(__file__).resolve().parent.parent / 'work/nimcache'
 BIG = {'Game', 'Market', 'World'}
 ALLOWED = {
     # They read a game to keep it.
-    'src/host/call_up_bridge.nim: readGame', 'src/host/live_office.nim: readGame',
+    'src/host/live_office.nim: readGame',
     'src/host/live_scouting.nim: readGame', 'src/offices/own_club_archive.nim: readGame',
     'src/offices/own_front_office.nim: readGame', 'src/offices/own_transfer_office.nim: readGame',
     'src/offices/own_backstage.nim: readGame',

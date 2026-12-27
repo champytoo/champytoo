@@ -48,9 +48,21 @@ method describe*(associations: Associations; gathering: Gathering; team: ClubId)
   ## What the squad is for, in words.
   fail()
 
-method tell*(associations: Associations; message: Message) {.base, gcsafe.} =
-  ## Let it be read.
+method lookAt*(associations: Associations; club: ClubId) {.base, gcsafe.} =
+  ## Get to know how a club and its manager are now.
   fail()
+
+method openRandom*(associations: Associations) {.base, gcsafe.} = discard
+  ## Somebody else may have used the random numbers.
+
+method closeRandom*(associations: Associations) {.base, gcsafe.} = discard
+  ## Let others go on with them.
+
+proc tell(associations: Associations; message: Message) =
+  ## The page can need some luck too, for its photo.
+  associations.closeRandom
+  associations.display.tell(message)
+  associations.openRandom
 
 func findYoungTeam*(game: Game; country: ClubId): Option[ClubId] =
   ## The team of the players under 21.

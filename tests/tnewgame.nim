@@ -37,7 +37,8 @@ proc goOn(step: Step; player: Player) =
     let next = if isInMenu: goOnControl
                elif player.has(doneControl): doneControl
                else: player.controlNumbers[0]
-    step("page $# on day $#, $#" % [$page, $day, $player.controlNumbers], proc (player: Player) = player.press(next))
+    let where = "page $# on day $#, $#" % [$page, $day, $player.controlNumbers]
+    step(where, proc (player: Player) = player.press(next))
   raise newException(ValueError, "the days do not go by")
 
 suite "a new game":

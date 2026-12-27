@@ -41,10 +41,8 @@ method storePlayer(office: OwnTransferOffice; id: PlayerId; player: Player) =
   office.world.game.players[id] = player
 
 method storeClub(office: OwnTransferOffice; id: ClubId; club: Club) =
-  let people = office.people
-  people.onMarket:
-    people.market.game.clubs[id] = club
-    people.market.lookAgain(id)
+  ## Whoever changes what others think of a club, such as its money, also calls `look` afterwards.
+  office.world.game.clubs[id] = club
 
 method readDeals(office: OwnTransferOffice): seq[Deal] = office.world.deals
 

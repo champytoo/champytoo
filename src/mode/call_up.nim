@@ -1,85 +1,91 @@
 ## Let a person call up a player for the country that they lead, or put him on its short list.
 
 import std/options
-import ../sim/[call_ups, games, gatherings]
+import ../sim/[call_ups, gatherings, shortlists]
 import ../ui/[bars, call_up, display]
+import national_squads
 
-type
-  Association* = ref object of RootObj
-    ## What goes on behind the page. As long as the original is there, it does some of this.
-  Gathered* = object
-    ## The next matches of the country, as they were when the page was opened.
-    task*: SquadTask
-    squad*: string ## which squad that is, in words
+type CallUpPage = object
+  associations: Associations
+  player: PlayerId
+  subject: Subject
+  task: SquadTask ## what the squad is for, when the page was opened
 
-proc fail() {.noreturn.} = raise newException(CatchableError, "there is no association")
+template game(page: CallUpPage): untyped = page.associations.game
 
-method readGame*(association: Association; player: PlayerId): Game {.base, gcsafe.} =
-  ## The game as it is now, with this player and his country.
-  fail()
+template display(page: CallUpPage): untyped = page.associations.display
 
-method callUp*(association: Association; player: PlayerId; task: SquadTask) {.base, gcsafe.} =
-  ## Add him to the squad.
-  fail()
+template team(page: CallUpPage): ClubId = page.subject.team
 
-method withdraw*(association: Association; player: PlayerId; task: SquadTask) {.base, gcsafe.} =
-  ## Take him out of it.
-  fail()
+proc store(page: CallUpPage; others: seq[ClubId] = @[]) =
+  page.associations.store(@[page.player], page.team & others)
 
-method isOnShortlist*(association: Association; player: PlayerId): bool {.base, gcsafe.} =
-  ## Has his country him on its short list?
-  fail()
+proc addToSquad(page: CallUpPage) =
+  let associations = page.associations
+  let club = page.game.players[page.player].club
+  if club.isSome: associations.lookAt(club.get)
+  let youngTeam = page.game.findYoungTeam(page.team)
+  associations.openRandom
+  associations.game.callUpByHand(page.player, page.task, youngTeam, associations.random)
+  associations.closeRandom
+  page.store(if youngTeam.isSome: @[youngTeam.get] else: @[])
 
-method hasShortlistRoom*(association: Association; team: ClubId): bool {.base, gcsafe.} =
-  fail()
-
-method putOnShortlist*(association: Association; player: PlayerId) {.base, gcsafe.} =
-  fail()
-
-method takeOffShortlist*(association: Association; player: PlayerId) {.base, gcsafe.} =
-  fail()
-
-proc callUp(association: Association; display: Display; club: Club; id: PlayerId;
-            subject: Subject; task: SquadTask) =
-  case club.answerCallUp(task)
-  of isTooLate: display.tell(subject.tellItIsTooLate)
-  of squadIsFull: display.tell(subject.tellSquadIsFull(club.squadSize, task.mostPlayers))
+proc callUp(page: CallUpPage) =
+  let club {.cursor.} = page.game.clubs[page.team]
+  case club.answerCallUp(page.task)
+  of isTooLate: page.display.tell(page.subject.tellItIsTooLate)
+  of squadIsFull:
+    page.display.tell(page.subject.tellSquadIsFull(club.squadSize, page.task.mostPlayers))
   of canCallUp:
-    if not display.confirm(subject.askWhetherToCallUp): return
-    display.tell(subject.tellCalledUp)
-    association.callUp(id, task)
+    if not page.display.confirm(page.subject.askWhetherToCallUp): return
+    page.display.tell(page.subject.tellCalledUp)
+    page.addToSquad
 
-proc withdraw(association: Association; display: Display; id: PlayerId; subject: Subject;
-              task: SquadTask) =
-  if not display.confirm(subject.askWhetherToWithdraw): return
-  display.tell(subject.tellWithdrawn)
-  association.withdraw(id, task)
+proc withdraw(page: CallUpPage) =
+  if not page.display.confirm(page.subject.askWhetherToWithdraw): return
+  page.display.tell(page.subject.tellWithdrawn)
+  page.game.withdraw(page.player, page.task)
+  page.store
 
-proc putOnShortlist(association: Association; display: Display; id: PlayerId; subject: Subject) =
-  if association.hasShortlistRoom(subject.team):
-    display.tell(subject.tellShortlisted)
-    association.putOnShortlist(id)
-  else: display.tell(subject.tellShortlistIsFull)
+proc putOnShortlist(page: CallUpPage) =
+  const importance = 1
+  let place = page.game.clubs[page.team].findFreePlace
+  if place.isNone:
+    page.display.tell(page.subject.tellShortlistIsFull)
+    return
+  page.display.tell(page.subject.tellShortlisted)
+  page.game.putOnShortlist(page.team, place.get,
+                           ShortlistPlace(player: some(page.player), importance: importance))
+  page.store
 
-proc takeOffShortlist(association: Association; display: Display; id: PlayerId;
-                      subject: Subject) =
-  if not display.confirm(subject.askWhetherToForget): return
-  display.tell(subject.tellForgotten)
-  association.takeOffShortlist(id)
+proc takeOffShortlist(page: CallUpPage) =
+  if not page.display.confirm(page.subject.askWhetherToForget): return
+  page.display.tell(page.subject.tellForgotten)
+  page.game.dropFromShortlist(page.team, page.player)
+  page.store
 
-proc showCallUp*(display: Display; association: Association; id: PlayerId; gathered: Gathered) =
-  ## Show the page until the person leaves it.
+proc openPage(associations: Associations; id: PlayerId): CallUpPage =
+  ## What the page is about, with the next matches of his country as they are now.
+  let team = associations.game.players[id].nation.get
+  let gathering = associations.game.findGathering(team, associations.fixturesOn)
+  CallUpPage(associations: associations, player: id, task: gathering.task,
+             subject: Subject(team: team, squad: associations.describe(gathering, team)))
+
+proc showCallUp*(associations: Associations; id: PlayerId) =
+  ## Let the person who leads the country of a player call him up, or put him on its short list,
+  ## until they leave the page.
+  associations.look(@[id])
+  var page = associations.openPage(id)
   while true:
-    let game = association.readGame(id)
-    let player = game.players[id]
-    let subject = Subject(player: player, team: player.nation.get, squad: gathered.squad)
-    let club = game.clubs[subject.team]
-    display.show(callUpPage(display.lettering, game, subject, club.isInSquad(id),
-                            association.isOnShortlist(id)))
-    let number = display.ask
+    associations.readNames(page.team, @[id])
+    page.subject.player = page.game.players[id]
+    page.display.show(callUpPage(page.display.lettering, page.game, page.subject,
+                                 page.game.clubs[page.team].isInSquad(id),
+                                 page.game.isOnShortlist(id, page.team)))
+    let number = page.display.ask
     if number == doneTarget: return
     case CallUpAction(number)
-    of callUpNow: association.callUp(display, club, id, subject, gathered.task)
-    of withdrawFromSquad: association.withdraw(display, id, subject, gathered.task)
-    of addToShortlist: association.putOnShortlist(display, id, subject)
-    of takeOffShortlist: association.takeOffShortlist(display, id, subject)
+    of callUpNow: page.callUp
+    of withdrawFromSquad: page.withdraw
+    of addToShortlist: page.putOnShortlist
+    of takeOffShortlist: page.takeOffShortlist

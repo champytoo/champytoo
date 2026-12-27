@@ -122,7 +122,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showTablePages(display)
   computer.fillUpTeams
   computer.nameNationalSquads(associations)
-  computer.showCallUps(display, associations)
+  computer.showCallUps(associations)
   computer.startSeasons(display, associations)
   let boards = computer.newBoards
   computer.noteCareers

@@ -1,7 +1,7 @@
 ## The national squads of a world.
 
 import std/options
-import ../mode/national_squads
+import ../mode/[call_up, national_squads]
 import ../sim/fixtures
 import ../ui/national_squads as squad_words
 import ../world/bookkeeping
@@ -30,9 +30,9 @@ method readNames(associations: OwnAssociations; team: ClubId; players: seq[Playe
 method describe(associations: OwnAssociations; gathering: Gathering; team: ClubId): string =
   associations.world.game.describe(gathering, team)
 
-method tell(associations: OwnAssociations; message: Message) = associations.display.tell(message)
+method lookAt(associations: OwnAssociations; club: ClubId) = discard
 
-proc newAssociations(people: OwnPeople): Associations =
+proc newAssociations*(people: OwnPeople): Associations =
   OwnAssociations(world: people.world, display: people.display,
                   keepsWrongDay: wrongDayForUnder21 in people.mistakes)
 
@@ -43,3 +43,7 @@ proc letCountriesNameSquads*(people: OwnPeople) =
 proc haveAllNamedSquads*(people: OwnPeople): bool =
   ## Do all persons have the squads that they need by now? Those who do not hear of it.
   people.newAssociations.visitCountries(onlyChecks = true)
+
+proc letPersonCallUp*(people: OwnPeople; player: PlayerId) =
+  ## Show the page on which the person who leads the country of a player calls him up.
+  people.newAssociations.showCallUp(player)

@@ -50,11 +50,14 @@ method readNames(associations: LiveAssociations; team: ClubId; players: seq[Play
   associations.partial.refreshWithNames(team)
   for id in players: associations.partial.refreshWithNames(id)
 
-method tell(associations: LiveAssociations; message: Message) =
-  ## The page can need some luck too, for its photo.
-  associations.memory.writeRandom(associations.luck)
-  associations.display.tell(message)
+method lookAt(associations: LiveAssociations; club: ClubId) =
+  associations.partial.refreshLedClub(club)
+
+method openRandom*(associations: LiveAssociations) =
   associations.luck = associations.memory.readRandom
+
+method closeRandom*(associations: LiveAssociations) =
+  associations.memory.writeRandom(associations.luck)
 
 method store*(associations: LiveAssociations; players: seq[PlayerId]; teams: seq[ClubId]) =
   for id in players: associations.memory.writePlayer(id, associations.game.players[id])
@@ -109,9 +112,9 @@ proc newAssociations*(computer: Computer; display: Display; keptBugs: set[Bug]):
 template meet*(everybody: LiveAssociations; action: untyped) =
   ## Let the associations do something that concerns all teams and needs luck.
   everybody.readTeams
-  everybody.random = everybody.memory.readRandom
+  everybody.openRandom
   action
-  everybody.memory.writeRandom(everybody.random)
+  everybody.closeRandom
 
 proc nameNationalSquads*(computer: Computer; associations: LiveAssociations) =
   ## Take over from now on.

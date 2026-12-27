@@ -1,13 +1,14 @@
 ## The jobs of managers in a world, against those of the hosted game.
 
-import std/[os]
+import std/[options, os]
 import countries, states, suites, vacancies, world_days
-import host/[guest_memory, layout, live_game, live_jobs]
+import host/[guest_memory, layout, live_game, live_jobs, manager_careers, processor]
 import offices/[own_jobs, own_people]
-import sim/games
+import sim/[career_notes, games]
 
 const
   passDay = 0x508E8'u32
+  askToApply = 0x51C2C'u32
   dayCountAt = 0xA3AF7A'u32.listed
   springDay = Date(year: 1998, month: 2, day: 10)
   lastOfMonth = Date(year: 1998, month: 2, day: 28)
@@ -18,15 +19,44 @@ proc prepareDay(memory: GuestMemory; date: Date; count: int) =
   memory.write(dayCountAt, int16(count))
 
 proc compareJobs(path: string; date: Date; days: seq[int];
-                 prepare: proc (memory: GuestMemory)): int {.discardable.} =
+                 prepare: proc (memory: GuestMemory); seed = none(int)): int {.discardable.} =
   ## Let all boards decide on some days, which are counted from the start of the game. Returns how
-  ## many pages there were.
+  ## many pages there were, if there is no seed for the answers.
   let both = newWorldDays(path, prepare)
   let people = newPeople(both.world, both.display, {directorsOfCountry, wrongApproach})
   for number in 0 ..< days.len:
     let day = days[number]
     both.vary(proc (memory: GuestMemory) = memory.prepareDay(date, day))
-    result += both.compareStep("day " & $day, passDay, proc () = people.letBoardsDecide)
+    result += both.compareStep("day " & $day, passDay, proc () = people.letBoardsDecide,
+                               seed = seed)
+  both.close
+
+proc compareApplication(answer: int) =
+  ## Say, or do not say, that the person wants the job at Liverpool.
+  let both = newWorldDays(mainMenu.makePath, proc (memory: GuestMemory) =
+    memory.leaveVacant("Liverpool"))
+  let people = newPeople(both.world, both.display)
+  let game {.cursor.} = both.world.game
+  let (id, team) = (game.humans[person].manager, game.findTeam("Liverpool"))
+  both.compareStep("answer " & $answer, askToApply, proc () = people.letPersonApply(id, team),
+                   @[(eax, int(id)), (edx, int(team))], some(answer))
+  both.close
+
+proc compareGrudge() =
+  ## Let Liverpool look for a manager. The best one had to go there a moment ago.
+  let both = newWorldDays(mainMenu.makePath)
+  let people = newPeople(both.world, both.display)
+  let team = both.world.game.findTeam("Liverpool")
+  let best = both.world.game.clubs[team].manager.get
+  both.hosted.noteEnd(team, dismissed)
+  both.vary(proc (memory: GuestMemory) =
+    memory.leaveVacant("Liverpool")
+    var manager = memory.readManager(best)
+    manager.reputation = 150
+    memory.writeManager(best, manager)
+    memory.prepareDay(springDay, daysOfGame))
+  both.compareStep("a new manager", passDay, proc () = people.letBoardsDecide)
+  check both.world.game.clubs[team].manager.get != best
   both.close
 
 suite "the jobs of a world":
@@ -44,11 +74,24 @@ suite "the jobs of a world":
       check compareJobs(mainMenu.makePath, springDay, days, proc (memory: GuestMemory) =
         memory.leaveVacant(name)
         memory.noteAnswer(person, memory.readGame.findTeam(name), applied)) > 0
+    for seed in 0 .. 3: # so that they refuse it in the end, too
+      compareJobs(mainMenu.makePath, springDay, @[daysOfGame], proc (memory: GuestMemory) =
+        memory.leaveVacant("Liverpool")
+        memory.noteAnswer(person, memory.readGame.findTeam("Liverpool"), applied), some(seed))
 
   test "are those of the hosted game when one is for a player of a person":
     for ties in allTies:
       check compareJobs(mainMenu.makePath, springDay, @[daysOfGame],
                         proc (memory: GuestMemory) = memory.tempt(ties)) > 0
+    for seed in 0 .. 3: # so that he is refused too
+      compareJobs(mainMenu.makePath, springDay, @[daysOfGame],
+                  proc (memory: GuestMemory) = memory.tempt(allTies[0]), some(seed))
+
+  test "are those of the hosted game when a person applies":
+    for answer in 0 .. 3: compareApplication(answer)
+
+  test "are not for somebody who had to go there lately":
+    compareGrudge()
 
   test "are judged at the end of a month":
     check compareJobs(mainMenu.makePath, lastOfMonth, @[daysOfGame], proc (memory: GuestMemory) =

@@ -2,7 +2,7 @@
 
 import std/[options, random, sequtils]
 import host/[guest_memory, live_deals, live_game]
-import sim/[deals, games, injuries]
+import sim/[deals, finances, games, injuries]
 import walks
 
 const
@@ -51,6 +51,18 @@ proc makeDeal(market: var Market): Deal =
     if club != seller and market.chance.rand(2) == 0: result.bids.add market.makeBid(club)
   if result.bids.len == 0:
     result.bids.add market.makeBid(if seller == arsenal: chelsea else: arsenal)
+
+proc spendMoney*(memory: GuestMemory) =
+  ## Let Chelsea be about to buy somebody from Brentford for nearly all the money that they have.
+  var market = Market(memory: memory, today: memory.readGame.today.get)
+  var bid = openBid(chelsea, unlisted, market.today)
+  bid.answer = some(accepted)
+  bid.isForced = true # so that the board has nothing against it
+  bid.value = memory.readClub(chelsea).countFunds * 0.9
+  bid.contract = some(Contract(wage: 50_000, joined: some(market.today),
+                               ends: some(Date(day: 30, month: 6, year: market.today.year + 3))))
+  let player = memory.readClub(brentford).squad[0].get
+  memory.writeDeal(0, Deal(player: player, stage: playerSigns, bids: @[bid]))
 
 proc varyPerson(market: var Market; id: PlayerId) =
   ## Let him be hurt, or from far away, or both.
