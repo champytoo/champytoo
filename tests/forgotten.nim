@@ -9,6 +9,9 @@ const
   levelBegun = 0x8A9A9'u32 ## where it works out how good a player is for a buyer
   # How much better somebody gets between 27 and 30, from `esp`.
   growthAt = 0x1C'u32
+  # How much luck the first candidate for a team without a manager has, from `esp`.
+  choiceBegun = 0x50E6B'u32
+  luckAt = 0x14'u32
   complete = 0x49138'u32 ## where it makes up what is not known of a player
   settingUpAt = 0xA44965'u32.listed
   frameSize = 0x110 + 6 * 4 ## with the registers that it saves
@@ -18,6 +21,9 @@ const
 
 proc setLevelGrowth(computer: Computer) =
   computer.memory.write(computer.processor[esp] + growthAt, 0'u8)
+
+proc setFirstLuck(computer: Computer) =
+  computer.memory.write(computer.processor[esp] + luckAt, 0'u16)
 
 proc setCompletion(computer: Computer) =
   let memory = computer.memory
@@ -32,4 +38,5 @@ proc setForgotten*(port: Player) =
 proc setForgotten*(pair: Pair) =
   ## In both.
   for player in [pair.original, pair.port]: player.setForgotten
+  pair.original.computer.onReaching(choiceBegun, setFirstLuck)
   pair.original.computer.onReaching(complete, setCompletion) # the port does this itself

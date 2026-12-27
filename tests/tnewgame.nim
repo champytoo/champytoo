@@ -1,21 +1,22 @@
 ## A new game as people begin it: from the first menu on, and into its first days.
 
 import std/strutils
-import player, states, suites
+from days import clearLeftovers
+import host/[computer, live_random]
+import forgotten, match_days, pairs, player, states, suites
 
 const
   (newGame, firstSlot, firstTeam, yes) = (0, 1, 0, 1)
-  days = 4
   mostPages = 150 ## more than those days show
   leagues = [@[0, 1, 2], @[3, 4, 5], @[6, 7, 8]] ## all, three at a time
 
-type Step = proc (where: string; action: proc (player: Player))
+type Act = proc (where: string; action: proc (player: Player))
 
-proc begin(step: Step; leagues: openArray[int]) =
+proc begin(act: Act; leagues: openArray[int]) =
   ## Create a game, from the first menu up to the first page after the choice of a team.
   proc press(number: int) =
-    step("control " & $number, proc (player: Player) = player.press(number))
-  proc enter(text: string) = step(text, proc (player: Player) = player.typeText(text))
+    act("control " & $number, proc (player: Player) = player.press(number))
+  proc enter(text: string) = act(text, proc (player: Player) = player.typeText(text))
   press(newGame)
   for league in leagues: press(league)
   press(doneControl)
@@ -27,7 +28,7 @@ proc begin(step: Step; leagues: openArray[int]) =
   enter("Porter")
   press(doneControl)
 
-proc goOn(step: Step; player: Player) =
+proc goOn(act: Act; player: Player; days: int) =
   ## Leave each page that comes, for some days.
   var day = 0
   for page in 1 .. mostPages:
@@ -38,7 +39,7 @@ proc goOn(step: Step; player: Player) =
                elif player.has(doneControl): doneControl
                else: player.controlNumbers[0]
     let where = "page $# on day $#, $#" % [$page, $day, $player.controlNumbers]
-    step(where, proc (player: Player) = player.press(next))
+    act(where, proc (player: Player) = player.press(next))
   raise newException(ValueError, "the days do not go by")
 
 suite "a new game":
@@ -47,9 +48,25 @@ suite "a new game":
       checkpoint("leagues " & $chosen)
       let player = newPlayer()
       player.start
-      let step: Step = proc (where: string; action: proc (player: Player)) =
+      let act: Act = proc (where: string; action: proc (player: Player)) =
         checkpoint(where)
         action(player)
-      step.begin(chosen)
-      step.goOn(player)
+      act.begin(chosen)
+      act.goOn(player, days = 4)
       player.close
+
+suite "a new game beside the original":
+  test "is the same up to the first match":
+    let pair = Pair(original: newPlayer(originalOnly), port: newPlayer(portToCompare))
+    pair.setForgotten
+    pair.clearUnknowns
+    for player in [pair.original, pair.port]:
+      player.stopTime # which every match of the original looks at
+      player.computer.clearLeftovers
+    for player in [pair.original, pair.port]: player.start
+    # The original draws lots for its logos.
+    pair.port.computer.memory.writeRandom(pair.original.computer.memory.readRandom)
+    let act: Act = proc (where: string; action: proc (player: Player)) = pair.act(where, action)
+    act.begin([0])
+    act.goOn(pair.original, days = 6) # after that comes a team sheet
+    pair.close

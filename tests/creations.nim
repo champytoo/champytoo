@@ -41,9 +41,7 @@ const
   # nobody: the shirts of a team and its shortlist, and the last teams of a manager.
   laterInClub: seq[Unused] = @[(0x125, 64), (0x179, 80)]
   laterInManager: seq[Unused] = @[(0x10, 4)]
-  # What nobody reads: when a manager came to a club, whose past was found, and where a player is on
-  # loan who is not.
-  neverInClub: seq[Unused] = @[(0x29, 1)]
+  # What nobody reads: whose past was found, and where a player is on loan who is not.
   neverInPlayer: seq[Unused] = @[(0x28, 1), (0xBF, 2)]
   # The records of all histories that were read or written last.
   histories: seq[Part] = @[(0xA42B1C'u32, 0x887), (0xA433C8'u32, 0x13DD), (0x19DB78'u32, 0x2D0),
@@ -179,7 +177,6 @@ proc look(player: Player; hasBegun, isRestored: bool): View =
   result.numberNames(memory, isRestored)
   if not isRestored: result.sortCompetitionNames
   result.completeCompetitions
-  result.forget(clubRecords, neverInClub)
   result.forget(playerRecords, neverInPlayer)
   result.forgetWithoutMonth
   result.forgetEndOfSquads

@@ -151,6 +151,22 @@ Once the emulator is gone:
   choice by chance between values that are named (not `Foul(4 + random.below(2))`), with the same random draws.
 - Checks on GitHub of all that needs no files of the original; a formatter; a guide for contributors with an example.
 
+## Limits of the original to drop
+
+Once the emulator is gone, as until then the comparison needs them. The first is a bug fix, with a setting where a
+player could notice; each of the others only removes what fixed tables in memory asked for.
+
+- **Numbers that wrap around** as in 8 and 16 bits: `wrapByte`, `wrapSmall` (the same), `wrapShort`, `seenReputation`.
+  Somebody with a reputation below 0 asks for the wage of a star.
+- **The end in 2026** and the 30 seasons that a career keeps.
+- **Most of anything**: 400 managers, 200 deals at once, 2,300 teams. A squad of 35 and 16 shirts stay: they are how
+  the game plays.
+- **`swap_sorting`**, which decides who of two equals comes first: a usual sort that names its second criterion.
+- Tidying up with it: one name for each limit (32 players has several), clearer names than `whim` and `clubTune`, and
+  folders within `src/sim/`, such as match, transfers and competitions, as 200 files are too many for one.
+
+Pages of fixed pixels in 256 colors stay until fonts and translations need more, see below.
+
 ## Wanted later (the user, 2026-12-27)
 
 Once the port runs without the original, in no fixed order. All from the port's own rules.

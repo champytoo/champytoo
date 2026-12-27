@@ -7,6 +7,7 @@ const
   mostManagers = 380
   thisYear = 1997
   usualConfidence = 5000
+  aYear = 12 ## months: nobody knows how long the others were there
   matchesToProve: array[bool, int] = [40, 5] ## of a new manager, for a club and for a country
 
 type
@@ -79,6 +80,7 @@ func hire*(team: var Club; id: ManagerId; entry: ManagerEntry; mixesUpDates = fa
   let joined = if isCountry != mixesUpDates: entry.joinedNationalTeam else: entry.joinedClub
   let isNew = joined.isSome and joined.get.year == thisYear
   team.manager = some(id)
+  team.monthsInCharge = if isNew: 0 else: aYear
   team.matchesToProve = if isNew: matchesToProve[isCountry] else: 0
   team.confidence = if entry.confidence in 1 .. mostConfidence: entry.confidence
                     else: usualConfidence
