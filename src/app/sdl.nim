@@ -23,15 +23,27 @@ type
     windowID*: uint32
     button*: uint8
     x*, y*: cfloat
+  GamepadAxisEvent* {.importc: "SDL_GamepadAxisEvent".} = object
+    axis*: uint8
+    value*: int16
+  GamepadButtonEvent* {.importc: "SDL_GamepadButtonEvent".} = object
+    button*: uint8
+    down*: bool
+  GamepadDeviceEvent* {.importc: "SDL_GamepadDeviceEvent".} = object
+    which*: uint32
   Event* {.importc: "SDL_Event", union.} = object
     `type`*: EventType
     key*: KeyboardEvent
     text*: TextInputEvent
     motion*: MouseMotionEvent
     button*: MouseButtonEvent
+    gaxis*: GamepadAxisEvent
+    gbutton*: GamepadButtonEvent
+    gdevice*: GamepadDeviceEvent
 
 const
   initVideo* = 0x20'u32
+  initGamepad* = 0x2000'u32
   windowResizable* = 0x20'u64
   windowHighPixelDensity* = 0x2000'u64
   windowFullscreen* = 0x1'u64
@@ -48,9 +60,24 @@ const
   eventMouseMotion* = 0x400'u32
   eventMouseButtonDown* = 0x401'u32
   eventMouseButtonUp* = 0x402'u32
+  eventGamepadAxisMotion* = 0x650'u32
+  eventGamepadButtonDown* = 0x651'u32
+  eventGamepadButtonUp* = 0x652'u32
+  eventGamepadAdded* = 0x653'u32
+  eventGamepadRemoved* = 0x654'u32
 
   buttonLeft* = 1'u8
   buttonRight* = 3'u8
+  gamepadSouth* = 0'u8
+  gamepadEast* = 1'u8
+  gamepadWest* = 2'u8
+  gamepadStart* = 6'u8
+  gamepadUp* = 11'u8
+  gamepadDown* = 12'u8
+  gamepadLeft* = 13'u8
+  gamepadRight* = 14'u8
+  axisLeftX* = 0'u8
+  axisLeftY* = 1'u8
   keyReturn* = 0xD'u32
   keyKeypadEnter* = 0x40000058'u32
   keyEscape* = 0x1B'u32
@@ -102,6 +129,7 @@ proc updateTexture*(texture: ptr Texture; area, pixels: pointer; pitch: cint): b
   {.importc: "SDL_UpdateTexture".}
 
 proc pollEvent*(event: ptr Event): bool {.importc: "SDL_PollEvent".}
+proc openGamepad*(id: uint32): pointer {.importc: "SDL_OpenGamepad".}
 proc startTextInput*(window: ptr Window): bool {.importc: "SDL_StartTextInput".}
 proc createSystemCursor*(id: cint): ptr Cursor {.importc: "SDL_CreateSystemCursor".}
 proc setCursor*(cursor: ptr Cursor): bool {.importc: "SDL_SetCursor".}

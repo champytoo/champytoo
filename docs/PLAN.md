@@ -35,9 +35,11 @@ Done in Nim:
 
 4. Autosave (`src/app/autosave.nim`), with the rules of the Fennel version and the same commands.
 
-**Next in Nim:** the controller, then the painted
-picture, the `io/` layouts, a new recording of the season with snapshots for the tests, and the port's own
-pages and rules in the order they were made: team choice, squad, tactics, transfers, search, choice of teams.
+5. The controller (`src/app/controller.nim`), with the same buttons as in the Fennel version.
+
+**Next in Nim:** the painted picture (`port/app/painter.fnl`), then the `io/` layouts, a new recording of
+the season with snapshots for the tests, and the port's own pages and rules in the order they were made:
+team choice, squad, tactics, transfers, search, choice of teams.
 After that comes what "Next" at the end of the status says.
 
 ## What we have (measured 2026-12-26)

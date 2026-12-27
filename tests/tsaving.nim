@@ -14,7 +14,6 @@ const
   yesControl = 1
   restoreControl = 4
   optionsControl = 6
-  mainMenuControls = [0, 1, 2, 3, 4, 5, 6]
   namesFile = "nmdata1.s16"
 
 type Files = OrderedTable[string, string]

@@ -1,7 +1,7 @@
 ## The window without a screen: where clicks land on the picture, what keys mean, what is drawn.
 
 import std/[os, sequtils, unittest]
-import app/[sdl, window]
+import app/[player_action, sdl, window]
 import host/[graphics_card, input]
 import player
 
@@ -49,6 +49,20 @@ proc pushText(text: cstring) =
   event.text.text = text
   discard pushEvent(addr event)
 
+proc pushGamepadButton(number: uint8; isDown: bool) =
+  var event: Event
+  event.`type` = if isDown: eventGamepadButtonDown else: eventGamepadButtonUp
+  event.gbutton.button = number
+  event.gbutton.down = isDown
+  discard pushEvent(addr event)
+
+proc pushStick(axis: uint8; value: int16) =
+  var event: Event
+  event.`type` = eventGamepadAxisMotion
+  event.gaxis.axis = axis
+  event.gaxis.value = value
+  discard pushEvent(addr event)
+
 suite "the window":
   let window = new GameWindow
   window[].open("test")
@@ -69,6 +83,16 @@ suite "the window":
     let actions = window[].nextActions
     check actions.filterIt(it.kind == keyAction).mapIt(it.code) == [0x1C0D'u16, 0x61, 0x5A]
     check actions.countIt(it.kind == fullscreenAction) == 1
+
+  test "a game controller is understood":
+    pushGamepadButton(gamepadSouth, isDown = true)
+    pushGamepadButton(gamepadSouth, isDown = false)
+    pushStick(axisLeftX, int16.high)
+    pushStick(axisLeftY, -int16.high)
+    let actions = window[].nextActions
+    check actions.mapIt(it.kind) == [gamepadPressed, gamepadReleased, stickMoved, stickMoved]
+    check actions[0].button == padA
+    check actions[3].stick == (1.0, -1.0)
 
   test "a picture is drawn in its colors":
     let picture = new Picture

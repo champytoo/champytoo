@@ -2,22 +2,16 @@
 
 import std/options
 import ../host/[graphics_card, input]
-import keyboard, sdl
+import keyboard, player_action, sdl
 
 type
-  PlayerActionKind* = enum
-    mouseAction, keyAction, fullscreenAction, savePictureAction, leaveAction
-  PlayerAction* = object
-    case kind*: PlayerActionKind
-    of mouseAction: mouse*: MouseState
-    of keyAction: code*: uint16
-    of fullscreenAction, savePictureAction, leaveAction: discard
   GameWindow* = object
     window: ptr Window
     renderer: ptr Renderer
     texture: ptr Texture
     busyCursor: ptr Cursor
     mouse: MouseState
+    stick: StickPosition
     pixels: array[pictureWidth * pictureHeight, uint32]
   WindowError* = object of CatchableError
 
@@ -35,7 +29,7 @@ proc `=copy`(target: var GameWindow; source: GameWindow) {.error.}
 
 proc open*(window: var GameWindow; title: string) =
   ## Show the window, with nothing in it yet.
-  check init(initVideo)
+  check init(initVideo or initGamepad)
   check createWindowAndRenderer(cstring(title), startWidth, startHeight,
                                 windowResizable or windowHighPixelDensity,
                                 addr window.window, addr window.renderer)
@@ -98,7 +92,7 @@ func toButton(number: uint8): Option[MouseButton] =
 func toAction(event: KeyboardEvent): Option[PlayerAction] =
   ## What a key that is not a character asks for.
   func press(key: SpecialKey): Option[PlayerAction] =
-    some(PlayerAction(kind: keyAction, code: uint16(key)))
+    some(toKey(key))
   let withAlt = (event.`mod` and modifierAlt) != 0
   case event.key
   of keyF11: some(PlayerAction(kind: fullscreenAction))
@@ -113,13 +107,43 @@ func toActions(text: string): seq[PlayerAction] =
   ## The keys for a typed text.
   for character in text:
     let code = character.toKeyCode
-    if code.isSome: result.add PlayerAction(kind: keyAction, code: code.get)
+    if code.isSome: result.add toKey(code.get)
 
 proc changeButton(window: var GameWindow; event: MouseButtonEvent; isDown: bool) =
   ## Remember that a mouse button went down or came up.
   let button = event.button.toButton
   if button.isNone: return
   if isDown: window.mouse.buttons.incl button.get else: window.mouse.buttons.excl button.get
+
+func toGamepadButton(number: uint8): Option[GamepadButton] =
+  case number
+  of gamepadSouth: some(padA)
+  of gamepadEast: some(padB)
+  of gamepadWest: some(padX)
+  of gamepadStart: some(padStart)
+  of gamepadUp: some(padUp)
+  of gamepadDown: some(padDown)
+  of gamepadLeft: some(padLeft)
+  of gamepadRight: some(padRight)
+  else: none(GamepadButton)
+
+func toAction(event: GamepadButtonEvent): Option[PlayerAction] =
+  let button = event.button.toGamepadButton
+  if button.isNone: none(PlayerAction)
+  elif event.down: some(PlayerAction(kind: gamepadPressed, button: button.get))
+  else: some(PlayerAction(kind: gamepadReleased, button: button.get))
+
+func moveStick(window: var GameWindow; event: GamepadAxisEvent): Option[PlayerAction] =
+  ## Remember where the left stick is.
+  let position = event.value.float / int16.high.float
+  case event.axis
+  of axisLeftX: window.stick.x = position
+  of axisLeftY: window.stick.y = position
+  else: return none(PlayerAction)
+  some(PlayerAction(kind: stickMoved, stick: window.stick))
+
+func toSeq(action: Option[PlayerAction]): seq[PlayerAction] =
+  if action.isSome: @[action.get] else: @[]
 
 proc nextActions*(window: var GameWindow): seq[PlayerAction] =
   ## What the player has done since the last time.
@@ -128,17 +152,19 @@ proc nextActions*(window: var GameWindow): seq[PlayerAction] =
     discard convertEventToRenderCoordinates(window.renderer, addr event)
     case event.`type`
     of eventQuit: result.add PlayerAction(kind: leaveAction)
-    of eventKeyDown:
-      let action = event.key.toAction
-      if action.isSome: result.add action.get
+    of eventKeyDown: result.add event.key.toAction.toSeq
     of eventTextInput: result.add toActions($event.text.text)
     of eventMouseMotion:
       window.moveMouse(event.motion.x, event.motion.y)
-      result.add PlayerAction(kind: mouseAction, mouse: window.mouse)
+      result.add toMouse(window.mouse)
     of eventMouseButtonDown, eventMouseButtonUp:
       window.moveMouse(event.button.x, event.button.y)
       window.changeButton(event.button, isDown = event.`type` == eventMouseButtonDown)
-      result.add PlayerAction(kind: mouseAction, mouse: window.mouse)
+      result.add toMouse(window.mouse)
+    of eventGamepadAdded: discard openGamepad(event.gdevice.which) # or it reports nothing
+    of eventGamepadRemoved: result.add PlayerAction(kind: gamepadRemoved)
+    of eventGamepadButtonDown, eventGamepadButtonUp: result.add event.gbutton.toAction.toSeq
+    of eventGamepadAxisMotion: result.add window.moveStick(event.gaxis).toSeq
     else: discard
 
 proc showProblem*(title, message: string) =

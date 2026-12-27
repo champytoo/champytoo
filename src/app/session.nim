@@ -3,7 +3,8 @@
 ## It runs beside the window, so that the window never waits for it.
 
 import std/[atomics, locks, monotimes, options, times]
-import ../host/[clock, computer, controls, current_game, disk, graphics_card, input, original]
+import ../host/[clock, computer, controls, current_game, disk, graphics_card, input, original,
+    text_field]
 import autosave, idleness
 
 type
@@ -22,6 +23,8 @@ type
     asking, timing: Idleness
     shown: tuple[picture: Picture, palette: Palette] ## the last finished picture
     shownAt: MonoTime
+    typingNext: Typing ## for the next request, which only the original's thread knows of
+    typing: Typing
     autosave: Option[Autosave]
     isLeaving: bool
     turn: Lock ## held to look at the shown picture or change it
@@ -70,6 +73,7 @@ proc keepGame(session: Session) =
 
 proc giveInput(session: Session) =
   ## The original asks for input: hand on what came from the window.
+  withLock session.turn: session.typing = move session.typingNext
   session.finishPicture
   session.asking.note(getMonoTime())
   if session.asking.isIdle: session.asking.rest
@@ -106,6 +110,7 @@ proc startSession*(disk: Disk; options = SessionOptions()): Session =
   let session {.cursor.} = result
   GC_ref(session) # the original's thread uses it for as long as the app runs
   let computer = result.original.computer
+  computer.onTyping(proc (typing: Typing) = session.typingNext = typing)
   computer.onRequest = proc (computer: Computer) = session.giveInput
   computer.onTime = proc (computer: Computer) = session.rest
   computer.onEvent = proc (text: string) = session.events.send(text)
@@ -132,6 +137,10 @@ proc nextEvent*(session: Session): Option[string] =
 proc silence*(session: Session): Duration =
   ## For how long the original has not asked for input: it computes.
   initDuration(nanoseconds = getMonoTime().ticks - session.askedAt.load)
+
+proc typing*(session: Session): Typing =
+  ## Is the player typing a text, and what was the last letter?
+  withLock session.turn: result = session.typing
 
 proc controls*(session: Session): seq[Control] =
   ## What can be clicked now.

@@ -2,7 +2,7 @@
 
 import std/[deques, exitprocs, options, os, sequtils, tempfiles, times]
 import app/keyboard
-import host/[clock, computer, controls, disk, input, original]
+import host/[clock, computer, controls, disk, graphics_card, input, original]
 
 type
   Player* = ref object
@@ -103,6 +103,26 @@ proc pressLast*(player: Player; number: int): Ending =
   let (x, y) = player.readControl(number).middle
   player.queueClick(x, y, leftButton)
   player.original.resume.get
+
+proc drag*(player: Player; number, target: int) =
+  ## Drag a control onto another, and wait until it has landed.
+  let (x, y) = player.readControl(number).middle
+  let (targetX, targetY) = player.computer.memory.readControl(target).middle # it may only wake now
+  for (stepX, stepY, buttons) in [(x, y, {}), (x, y, {leftButton}),
+                                  (targetX, targetY, {leftButton}),
+                                  (targetX, targetY, {leftButton}), (targetX, targetY, {})]:
+    player.script.addLast MouseState(x: stepX, y: stepY, buttons: buttons)
+  player.wait
+
+proc moveMouse*(player: Player; mouse: MouseState) =
+  ## Move the mouse when the original next runs.
+  player.script.addLast mouse
+
+proc pictureChecksum*(player: Player): uint32 =
+  ## A number that changes when any pixel on the screen does.
+  let picture = new Picture
+  player.computer.card.copyPicture(player.computer.memory, picture[])
+  for pixel in picture[]: result = result * 65599 + pixel
 
 proc typeText*(player: Player; text: string) =
   ## Type `text` and press Enter.

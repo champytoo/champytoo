@@ -6,13 +6,11 @@ import host/[computer, current_game, disk]
 import comparison, player, states
 
 const
-  goOnControl = 0
   noControl = 0
   saveControl = 0
   optionsControl = 6
   otherSlot = "pldata2.s16"
   playersSave = "gndata1.s16"
-  mainMenuControls = [0, 1, 2, 3, 4, 5, 6]
 
 proc writtenFiles(player: Player): Table[string, string] =
   for name in player.computer.disk.writtenFiles:

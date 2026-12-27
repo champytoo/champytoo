@@ -100,6 +100,7 @@ proc waitForButton(computer: Computer) =
   ## The program asks for nothing here, but it does wait for the player.
   computer.ask
   computer.deliverMouse
+  computer.finishAnswer
 
 proc answerPortRead(engine: Engine; port: uint32; size: cint; data: pointer): uint32 {.cdecl.} =
   guard(computer, data): result = computer.readPort(port)

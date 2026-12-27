@@ -4,17 +4,8 @@
 ## looked at, a run is the same every time, random backgrounds included.
 
 import std/unittest
-import host/[computer, graphics_card, original, snapshot]
+import host/[original, snapshot]
 import player
-
-func checksum(picture: Picture): uint32 =
-  ## A number that changes when any pixel of the picture does.
-  for pixel in picture: result = result * 65599 + pixel
-
-proc pictureChecksum(player: Player): uint32 =
-  let picture = new Picture
-  player.original.computer.card.copyPicture(player.original.computer.memory, picture[])
-  picture[].checksum
 
 suite "the original":
   test "starts and opens New Game":
@@ -40,9 +31,9 @@ suite "the original":
     player.start
     player.press(0)
     let path = newFolder() & "/leagues"
-    player.original.computer.saveSnapshot(player.original.program, path)
+    player.computer.saveSnapshot(player.original.program, path)
     let other = newPlayer()
-    other.original.computer.restoreSnapshot(path)
+    other.computer.restoreSnapshot(path)
     for someone in [player, other]:
       someone.press(0)
       someone.press(doneControl)
