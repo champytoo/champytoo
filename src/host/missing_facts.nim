@@ -1,7 +1,6 @@
 ## What version 2.81 of the original does not know yet, for a game that it has saved.
 ##
-## Prices never go up there: `older_games.nim` gives them the level of a first season, from which
-## they rise with the next ones. The other two are here. Nobody who plays is likely to notice.
+## Nobody who plays is likely to notice.
 
 import std/[options, tables]
 import ../sim/entries

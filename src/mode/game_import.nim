@@ -16,8 +16,8 @@ const
   title = $importItem
   otherPlace = "Type A Folder"
   mostFolderLetters = 40
-  oldGame = "It was saved by version 2.81, which did not know how far prices have risen, nor the " &
-    "most that each club pays a player. Both begin anew. All else is as you left it."
+  oldGame = "It was saved by version 2.81, which did not know the most that each club pays a " &
+    "player. That begins anew. All else is as you left it."
 
 proc typeFolder(display: Display; shelf: GameShelf): Option[FolderContents] =
   ## Let the player type where the games are; none if they give up, or there is no such folder.

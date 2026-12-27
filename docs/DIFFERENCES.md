@@ -182,8 +182,8 @@ why it changed, and the setting that restores it if there is one.
 - **Games of the original can be imported.** So far only with `--port`: `Import Game` on the first menu
   looks in the app's own folder and in your copy of the game, or in any other folder, which is only
   read. It takes games of versions 2.81 and 2.93, of both programs, puts them in a slot and goes on
-  with them. Version 2.81 did not save how far prices have risen, nor the most that each club pays a
-  player, so both begin anew. Each program of the original only opened its own games.
+  with them. Version 2.81 did not know the most that each club pays a player, so that begins
+  anew. Each program of the original only opened its own games.
 
 - **Restoring a save keeps everyone's name, however many there are.** The original loses the names past
   number 32767: a manager or player with one comes back without it. The official game has some 31,300

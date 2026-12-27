@@ -20,7 +20,7 @@ const
   topFolder = "C:\\"
   slotAt = 0xA44977'u32.listed
   noSlot = 99'u8
-  priceLevelAt = 0x8BC5C8'u32.listed ## what money is worth now, which changes each season
+  priceLevelAt = 0x8BC5C8'u32.listed ## what all prices are multiplied by: 1.0 in every game
   titleColorsAt = [0xA3AF98'u32.listed, 0xA3AF96'u32.listed]
   settingUpAt = 0xA44965'u32.listed
   gameStartedAt = 0xA44960'u32.listed ## the main loop looks at these two

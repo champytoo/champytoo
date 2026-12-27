@@ -158,6 +158,7 @@ player could notice; each of the others only removes what fixed tables in memory
 - **Most of anything**: 400 managers, 200 deals at once, 2,300 teams. A squad of 35 and 16 shirts stay: they are how
   the game plays.
 - **`swap_sorting`**, which decides who of two equals comes first: a usual sort that names its second criterion.
+- **The level of prices**, by which all sums are multiplied. It is always 1: the original only sets it at the start.
 - Tidying up with it: one name for each limit (32 players has several), clearer names than `whim` and `clubTune`, and
   folders within `src/sim/`, such as match, transfers and competitions, as 200 files are too many for one.
 

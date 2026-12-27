@@ -19,7 +19,7 @@ const
   typeOnly = 1 ## when there is none but the home folder
   firstRow = firstRowTarget
   chosenSlot = 3
-  inOldGame = "how far prices have risen"
+  inOldGame = "the most that each club pays"
   longFolder = "/a/" & "Fußball/".repeat(40) & "the end"
 
 proc play(own: string; places: seq[Place]; words: openArray[string];
