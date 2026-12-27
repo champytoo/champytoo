@@ -25,6 +25,7 @@ type
     foulPlayAward ## the fair play award goes to the club with the most cards
     rareEuropeanMatches ## a few matches in Europe count as much as many for the best player there
     strangersSkills ## a player who becomes a manager gets the skills of nobody
+    mixedUpHosts ## the last country that is thought of decides who is at home in a friendly match
   OwnPeople* = ref object of People
     world*: World
     display*: Display

@@ -53,22 +53,27 @@ func isWorthIt(club, opponent: Club; isAtHome: bool; random: var Random): bool =
   opponent.standing >= most - luck or isAtHome or club.developed != 1
 
 func findOffer*(game: Game; search: FriendlySearch; fixturesOn: FixturesOn;
-                leagueDays: LeagueDays; random: var Random): Option[FriendlyOffer] =
+                leagueDays: LeagueDays; random: var Random;
+                mixesUpHosts = false): Option[FriendlyOffer] =
   ## The best opponent that has nothing against it. The original lets the last one that it looks at
-  ## decide who is at home, and asks each as if it were the other way round.
+  ## decide who is at home, not the one that it takes, if `mixesUpHosts`. It also asks each as if it
+  ## were the other way round, which stays.
   let team = game.clubs[search.team]
   let looksInEurope = random.below(3) > 0
-  var best: Option[ClubId]
-  var isAtHome = false
+  var best: Option[FriendlyOffer]
+  var isLastAtHome = false
   for id, club in game.clubs:
     if not game.hasFriendlies(id) or not game.isReal(id) or game.isLedByHuman(id) or
         id in search.met or id == search.team or
         (club.continent == some(europe)) != looksInEurope or
         not game.canPlayFriendly(id, search.date, fixturesOn, leagueDays): continue
-    isAtHome = team.rate > club.rate and random.below(8) > 0 or
+    let isAtHome = team.rate > club.rate and random.below(8) > 0 or
       search.awayMatches > mostAwayMatches
+    isLastAtHome = isAtHome
     if not game.wantsFriendly(id, search.team, isAway = not isAtHome, search.date, fixturesOn):
       continue
-    if best.isSome and club.standing <= game.clubs[best.get].standing: continue
-    if team.isWorthIt(club, isAtHome, random): best = some(id)
-  if best.isSome: result = some(FriendlyOffer(opponent: best.get, isAtHome: isAtHome))
+    if best.isSome and club.standing <= game.clubs[best.get.opponent].standing: continue
+    if team.isWorthIt(club, isAtHome, random):
+      best = some(FriendlyOffer(opponent: id, isAtHome: isAtHome))
+  result = best
+  if result.isSome and mixesUpHosts: result.get.isAtHome = isLastAtHome

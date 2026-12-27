@@ -53,7 +53,8 @@ proc findOpponents(office: CompetitionOffice; game: Game; cup: CompetitionId; te
                                                      fixtures.leagueDays): continue
     search.date = round.date.get
     var random = office.readRandom
-    let offer = game.findOffer(search, fixtures.fixturesOn, fixtures.leagueDays, random)
+    let offer = game.findOffer(search, fixtures.fixturesOn, fixtures.leagueDays, random,
+                               mixesUpHosts = office.mixesUpHosts)
     office.storeRandom(random)
     if offer.isNone: continue
     let (opponent, isAtHome) = (offer.get.opponent, offer.get.isAtHome)

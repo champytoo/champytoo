@@ -14,7 +14,8 @@ const
     cutBosmanNews: Bug.cutBosmanNews, wrongDayForUnder21: Bug.wrongDayForUnder21,
     directorsOfCountry: Bug.directorsOfCountry, wrongApproach: Bug.wrongApproach,
     wrongExchangeClub: Bug.wrongExchangeClub, foulPlayAward: Bug.foulPlayAward,
-    rareEuropeanMatches: Bug.rareEuropeanMatches, strangersSkills: Bug.strangersSkills]
+    rareEuropeanMatches: Bug.rareEuropeanMatches, strangersSkills: Bug.strangersSkills,
+    mixedUpHosts: Bug.mixedUpHosts]
   bugsInCreation: array[CreationMistake, Bug] = [
     mixedUpClubs: Bug.mixedUpClubs, mixedUpStartDates: Bug.mixedUpStartDates,
     lostCareers: Bug.lostCareers, wrongCareerYears: Bug.wrongCareerYears,

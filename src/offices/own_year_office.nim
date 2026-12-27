@@ -36,6 +36,7 @@ proc newYearOffice*(people: OwnPeople; doors: Doors; day: OwnMatchDay;
   let (world, display) = (people.world, people.display)
   let competitions = world.newCompetitionOffice(display, doors)
   competitions.letsBannedHolderPlay = letsBannedHolderPlay
+  competitions.mixesUpHosts = mixedUpHosts in people.mistakes
   doors.connectPrizes(display, competitions)
   OwnYearOffice(people: people, doors: doors, competitions: competitions,
                 fixtures: competitions.fixtures,

@@ -58,7 +58,7 @@ suite "a game of the port alone":
     let restored = folder.play([], startTargets[restoreItem], slot, ord(squadsItem), first,
                                doneTarget, doneTarget, ord(goOnItem), doneTarget,
                                ord(optionsItem), ord(saveItem), yesTarget)
-    check restored.findPages("Apoel Nicosia").len == 1 # among the results of the day
+    check restored.findPages(" / 100%").len == 1 # the last of the results of the day
     check restored.findPages("Thursday 24th July 1997").len == 1
     check restored.findPages("Aston Villa Squad").len == 1
 

@@ -50,6 +50,7 @@ proc newContest*(path: string; seed = 1; prepare: proc (memory: GuestMemory) = n
                           newLuckyDisplay(offices.screen, offices.world))
   let doors = offices.screen.newPhotoDoors
   let own = offices.world.newCompetitionOffice(second, doors)
+  for office in [hosted, own]: office.mixesUpHosts = true
   doors.connectPrizes(second, own)
   Contest(offices: offices, hosted: hosted, first: offices.hosted.newHostDisplay, second: second,
           own: own, results: Random(state: uint32(seed)))

@@ -14,6 +14,7 @@ type
     fixtures*: FixtureOffice ## where the matches are arranged
     places*: PlaceOffice ## where it is known who may play in Europe
     letsBannedHolderPlay*: bool ## as the original did, see `dropBanned`
+    mixesUpHosts*: bool ## of friendly matches, as the original did, see `findOffer`
   LastFinal* = object
     winner*, second*: ClubId
   Rewards* = object

@@ -29,7 +29,7 @@ proc giveTraces(memory: GuestMemory) =
 proc beginSeason(days: WorldDays; where: string; hasEnded: bool) =
   ## Compare the steps that only the first day of a season has, or that have most to do then.
   let doors = days.newPhotoDoors
-  let office = newPeople(days.world, days.display).newYearOffice(doors)
+  let office = newPeople(days.world, days.display, {YearMistake.mixedUpHosts}).newYearOffice(doors)
   days.compareStep(where & ", everybody", startSeasonAt,
                    proc () = office.perform(newSeasonBegins))
   if hasEnded: # else clubs still know how far they came in the last one

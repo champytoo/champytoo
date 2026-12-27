@@ -68,6 +68,7 @@ proc playCups*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   let takeover = Takeover(computer: computer, office: computer.newCompetitionOffice,
                           display: display)
   takeover.office.letsBannedHolderPlay = bannedHolderPlays in keptBugs
+  takeover.office.mixesUpHosts = mixedUpHosts in keptBugs
   takeover.takeAll(qualifierRoutines, playQualifiers)
   takeover.takeAll(tournamentRoutines, playTournament)
   takeover.take(worldCupPlayoffsAt, worldCupPlayoffPlan, holdNationalPlayoffs)

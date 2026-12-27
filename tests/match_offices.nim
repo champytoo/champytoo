@@ -26,4 +26,4 @@ proc newMatchOffice*(days: WorldDays; mistakes = oldMistakes;
   let day = world.newMatchDay(display, backstage, doors, lines, mistakes, callsLateCupTied = true,
                               leavesTraces = differsWhenWatched)
   if differsWhenWatched: day.differWhenWatched
-  newPeople(world, display).newYearOffice(doors, day)
+  newPeople(world, display, {YearMistake.mixedUpHosts}).newYearOffice(doors, day)

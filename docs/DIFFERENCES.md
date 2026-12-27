@@ -174,6 +174,10 @@ why it changed, and the setting that restores it if there is one.
 - **The Dutch Cup has a `Draw` button too.** The main cup of each other country had one in the original.
   `--keep-bug=no-dutch-draw` restores it.
 
+- **Friendly matches between countries are played where they should be.** A country looks at many others,
+  and works out for each who would be at home. The original then took what it had worked out for the last
+  one it looked at, not for the one it had chosen. `--keep-bug=mixed-up-hosts` restores it.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else that is written go to the
