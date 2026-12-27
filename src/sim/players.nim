@@ -57,5 +57,15 @@ type
     isMadeUp*: bool ## for a team that has too few, and not in the list of all players
     aging*: int ## a number of his own, which says how early he ages
 
+func `+`*(one, other: PlayingRecord): PlayingRecord =
+  ## What a player did in the matches of both kinds.
+  PlayingRecord(games: one.games + other.games, goals: one.goals + other.goals,
+                assists: one.assists + other.assists, ratingSum: one.ratingSum + other.ratingSum,
+                bestMan: one.bestMan + other.bestMan)
+
+func averageRating*(record: PlayingRecord): Option[int] =
+  ## In hundredths; none without a game.
+  if record.games > 0: some(100 * record.ratingSum div record.games) else: none(int)
+
 func age*(player: Player; today: Date): int =
   player.born.yearsUntil(today)

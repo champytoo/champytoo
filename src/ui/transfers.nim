@@ -97,9 +97,7 @@ func addTransfer(page: var Page; game: Game; transfer: Transfer; clubs: ShownClu
 func addList(page: var Page; game: Game; view: TransferView; shown: int) =
   ## The transfers on one page of the list.
   page.addShade(listArea)
-  let inner = area(listArea.x + listMargin, listArea.y + listMargin,
-                   listArea.width - 2 * listMargin, listArea.height - 2 * listMargin)
-  let lines = inner.rows(rows + 1)
+  let lines = listArea.inside(listMargin).rows(rows + 1)
   let first = (shown - 1) * rows
   for row in 0 ..< min(rows, view.transfers.len - first):
     var line = lines[row]

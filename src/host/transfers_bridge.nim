@@ -4,14 +4,14 @@ import std/options
 import ../mode/transfers
 import ../sim/[games, team_kinds, transfers]
 import ../ui/display
-import computer, guest_memory, layout, live_game, processor, stand_ins
+import computer, guest_memory, layout, live_game, processor, search_bridge,
+    stand_ins
 
 const
   showMenuAt* = 0x12194'u32
   showMonthsAt* = 0x8EA00'u32
   showLatestAt* = 0x8F570'u32
   showTeamAt* = 0x8FC54'u32
-  showSearchAt = 0x903C0'u32 ## of a team in `eax`; with 1 in `edx`, its shortlist
   chooseTeam = 0x753A0'u32
   countManagers = 0x7A258'u32
   showNoManager = 0x15EB0'u32 ## a page that says that nobody plays
