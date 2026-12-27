@@ -1,11 +1,13 @@
 ## The course of a match by the port's rules, in the place of the original's.
 
-import ../sim/[contests, course, match_ratings]
-import computer, fixes, live_match, match_names, match_stage, original_match_page, processor,
-       stand_ins
+import ../sim/[contests, course, day_levels, match_plans, match_ratings]
+import computer, fixes, live_match, live_random, match_names, match_stage, original_match_page,
+       processor, stand_ins
 
 const
   playCourseAt = 0x5422C'u32
+  findWishAt = 0x71E28'u32
+  findLevelsAt = 0x72A9C'u32
   rateAt = 0x1E6B0'u32
 
 func mistakes(kept: set[Bug]): set[OldMistake] =
@@ -28,3 +30,23 @@ proc playMatches*(computer: Computer; keptBugs: set[Bug]) =
     contest.rateEverybody(isFinal = (registers[eax] and 0xFF) != 0)
     computer.memory.writeMatch(contest.match)
     computer.writeNameNumbers(contest))
+
+func readSide(registers: Registers): MatchSide =
+  if (registers[eax] and 0xFF) == 0: homeSide else: awaySide
+
+proc prepareMatches*(computer: Computer) =
+  ## Take over what the computer managers want from a match, and how well everybody can play in it.
+  let stage = MatchStage()
+  stage.attach(computer)
+  computer.standInFor(findWishAt, proc (computer: Computer; registers: Registers): int32 =
+    var contest = Contest(stage: stage)
+    stage.read(contest)
+    int32(ord(contest.findWish(registers.readSide, Moment(registers[edx] and 0xFF)))))
+  computer.standInFor(findLevelsAt, proc (computer: Computer; registers: Registers): int32 =
+    let side = registers.readSide
+    var contest = Contest(stage: stage)
+    stage.read(contest)
+    contest.findDayLevels(side)
+    computer.memory.writeDayLevels(side, contest.team(side))
+    computer.memory.writeMatch(contest.match)
+    computer.memory.writeRandom(contest.random))

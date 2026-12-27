@@ -65,3 +65,10 @@ proc refreshGround*(partial: PartialGame; club: ClubId) =
   ## A club with where it plays.
   partial.refresh(club)
   partial.memory.refreshGround(club, partial.game.clubs[club])
+
+proc refreshDivisions*(partial: PartialGame; club: ClubId) =
+  ## The division of a club, and all above it.
+  var division = partial.game.clubs[club].division
+  while division.isSome:
+    partial.refresh(division.get)
+    division = partial.game.competitions[division.get].divisionAbove

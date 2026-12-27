@@ -25,13 +25,17 @@ type
     league, domesticCup, european, international
   Competition* = object
     code*, shortName*, name*: string
-    colors*: Colors ## of its pages
     kind*: CompetitionKind
+    standard*: int ## how good the teams of a division are
+    importance*: int
+    teamsLeft*: int ## in a cup
+    divisionAbove*: Option[CompetitionId]
+    colors*: Colors ## of its pages
     substitutes*: int ## how many sit on the bench
     mostSubstitutions*: int
     foreigners*: int ## how many a team may have; 16 is any number
-    otherParts*: array[2, Option[CompetitionId]] ## that belong to it, such as its last stage
     groups*: int ## how many tables it has, 1 for a league and none for most cups
+    otherParts*: array[2, Option[CompetitionId]] ## that belong to it, such as its last stage
   Country* = enum
     ## Those that can have leagues.
     england, scotland, germany, france, italy, spain, netherlands, belgium, portugal
@@ -61,6 +65,8 @@ type
     specialNations*: array[SpecialNation, Option[ClubId]]
     friendlies*: seq[CompetitionId] ## the competitions that are only friendly matches
     famous*: array[FamousCompetition, CompetitionId]
+    priceLevel*: float ## how much dearer everything is than when the game began
+    usualRating*: int ## of a player in a match, in hundredths
     offeredClub*: Option[ClubId] ## whose manager the player is about to become
     today*: Option[Date] ## none before the game has begun
     weekday*: Weekday

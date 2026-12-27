@@ -42,6 +42,10 @@ type
   Ban* = object
     matches*: int ## that he still has to miss
     start*: Option[Date] ## none if it counts from the next match on
+    isForPoints*, isForRedCard*: bool ## why he got it
+    latest*: int ## how many matches were added last
+    isOver*: bool ## he may play again, and his manager was not told yet
+    isAnnounced*: bool
   PlayingRecord* = object
     ## What a player did in the matches of one kind, this season.
     games*, goals*, assists*: int
@@ -93,8 +97,6 @@ type
     season*: PlayingRecord ## for his club
     domesticSeason*, europeanSeason*: PlayingRecord ## the parts of it
     nationalSeason*: PlayingRecord ## for his country
-    discipline*: int ## points
-    bans*: array[BanKind, Ban]
     form*, nationalForm*: int
     isUnavailable*: bool ## for the team that is being chosen
     matchShirt*: int ## the number that he has in the match, or 0

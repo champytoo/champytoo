@@ -1,0 +1,77 @@
+## What a match leaves, in the original's memory: the records of clubs, and of each player what is
+## not read with him.
+
+import std/options
+import ../io/[club_record_layouts, records]
+import ../sim/[after_match, club_records, contests, reactions, season_counts, teams]
+import computer, guest_memory, layout, live_game, match_names
+
+const
+  entriesAt = 0x8D'u32 ## in a player's record, a byte for each competition
+  (nationAt, clubAt, loanClubAt, isOnLoanAt) = (0x8'u32, 0xF'u32, 0xBF'u32, 0xC2'u32)
+
+func openBook(memory: GuestMemory; club: ClubId; isWriting: bool): Record =
+  let (start, size) = club.placeOf
+  openRecord(memory.place(start, size), size, isWriting)
+
+func readBook*(memory: GuestMemory; club: ClubId): ClubRecords =
+  ## The records of a club.
+  memory.openBook(club, isWriting = false).exchange(result)
+
+proc writeHolder(computer: Computer; club: ClubId; offset: int; holder: Holder) =
+  ## Note the names of somebody who has just set a record.
+  if holder.isNone: return
+  let start = club.placeOf.address + uint32(offset)
+  let names = computer.findNameNumbers(holder.get)
+  computer.memory.write(start, names.first)
+  computer.memory.write(start + 4, names.family)
+
+proc writeBook*(computer: Computer; club: ClubId; book: ClubRecords) =
+  ## Store the records of a club after a match.
+  var fields = book
+  computer.memory.openBook(club, isWriting = true).exchange(fields)
+  for feat, best in book.seasons: computer.writeHolder(club, featHolders[feat], best.holder)
+  computer.writeHolder(club, bestAverageHolder, book.bestAverage.holder)
+  computer.writeHolder(club, goalsInMatchHolder, book.goalsInMatch.holder)
+
+func readCrowds*(memory: GuestMemory; club: ClubId): Crowds =
+  memory.openBook(club, isWriting = false).exchange(result)
+
+proc writeCrowds*(memory: GuestMemory; club: ClubId; crowds: Crowds) =
+  var fields = crowds
+  memory.openBook(club, isWriting = true).exchange(fields)
+
+func placeOfEntry(player: PlayerId; contest: Contest): Address =
+  player.placeOf.address + entriesAt + uint32(contest.match.competition.get)
+
+func readBackgrounds*(memory: GuestMemory; contest: Contest): Backgrounds =
+  ## What is behind everybody who has played.
+  for side in MatchSide:
+    for shirt in 1 .. contest.lastShirt:
+      let performance = contest.findPerformance(side, shirt)
+      if performance.isNone: continue
+      let player = performance.get.player
+      result[side][shirt] = Background(
+        habits: memory.readHabits(player),
+        entry: Entry(memory.read(player.placeOfEntry(contest), uint8)))
+
+proc writeBackgrounds*(memory: GuestMemory; contest: Contest; backgrounds: Backgrounds) =
+  for side in MatchSide:
+    for shirt in 1 .. contest.lastShirt:
+      let performance = contest.findPerformance(side, shirt)
+      if performance.isNone: continue
+      let player = performance.get.player
+      memory.writeHabits(player, backgrounds[side][shirt].habits)
+      memory.write(player.placeOfEntry(contest), uint8(ord(backgrounds[side][shirt].entry)))
+
+func listMembers*(memory: GuestMemory; contest: Contest; side: MatchSide): seq[PlayerId] =
+  ## Everybody who can play for a team: for a club those who are not lent out, for a country all of
+  ## its people. Nobody belongs to a team of players under 21 alone.
+  let team = contest.team(side).club.get
+  let isNational = contest.game.isNational(team)
+  for number in 0 ..< memory.countPlayers:
+    let start = PlayerId(number).placeOf.address
+    let place = if isNational: nationAt
+                elif memory.read(start + isOnLoanAt, uint8) != 0: loanClubAt
+                else: clubAt
+    if memory.read(start + place, int16) == int16(team): result.add PlayerId(number)

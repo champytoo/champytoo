@@ -9,9 +9,9 @@ const
   (firstNameKind, familyNameKind) = (3, 4)
 
 proc findNameNumbers*(computer: Computer; player: PlayerId): tuple[first, family: int32] =
-  ## The numbers of a player's names.
+  ## The numbers of a player's names. Whoever keeps them has 16 bits for each.
   proc numberOf(text: Address; kind: int): int32 =
-    computer.call(numberOfName, {eax: int(text), edx: kind})
+    int32(cast[int16](computer.call(numberOfName, {eax: int(text), edx: kind}) and 0xFFFF))
   let (first, family) = computer.memory.nameAddresses(player)
   (numberOf(first, firstNameKind), numberOf(family, familyNameKind))
 

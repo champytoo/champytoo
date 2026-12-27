@@ -2,7 +2,8 @@
 
 import std/options
 import ../sim/contests
-import computer, guest_memory, live_game, live_match, live_random, partial_game, processor
+import computer, guest_memory, live_game, live_match, live_random, partial_game, player_questions,
+       processor
 
 const
   injureAt = 0x65420'u32
@@ -35,9 +36,28 @@ proc read*(stage: MatchStage; contest: var Contest) =
   stage.partial.refreshGround(contest.match.venue)
   for team in contest.match.teams:
     stage.partial.refreshTeam(team.club.get)
+    stage.partial.refreshDivisions(team.club.get)
     stage.partial.refreshGround(team.club.get)
     for appearance in team.appearances:
       if appearance.wearer.isSome: stage.partial.refresh(appearance.wearer.get)
+  swap(stage.partial.game, contest.game)
+
+func listWearers*(contest: Contest): seq[PlayerId] =
+  ## Everybody who wore a shirt in the match.
+  for team in contest.match.teams:
+    for shirt in 1 .. contest.lastShirt:
+      let wearer = team.appearances[shirt].wearer
+      if wearer.isSome: result.add wearer.get
+
+proc readPlayers*(stage: MatchStage; contest: var Contest; players: openArray[PlayerId]) =
+  ## Get to know these players too, with the managers of their clubs.
+  swap(stage.partial.game, contest.game)
+  for id in players:
+    stage.partial.refresh(id)
+    let club = stage.partial.game.players[id].club
+    if club.isSome:
+      stage.partial.refresh(club.get)
+      stage.partial.refreshLeader(club.get)
   swap(stage.partial.game, contest.game)
 
 proc write*(stage: MatchStage; contest: var Contest) =
@@ -61,6 +81,12 @@ proc rememberIn*(contest: Contest; computer: Computer) =
     for id in contest.squadOf(side): places.add id.placeOf
   for (address, size) in places:
     computer.restart.get.memory.add (address, computer.memory.readBytes(address, size))
+
+method isKeptAway*(stage: MatchStage; contest: Contest; side: MatchSide;
+                   player: PlayerId): bool {.gcsafe.} =
+  stage.computer.isAwayWithCountry(player) or
+    stage.computer.findCupBar(contest.team(side).club.get, player,
+                              contest.match.competition.get).isSome
 
 method injure*(stage: MatchStage; contest: var Contest; player: PlayerId; isHead: bool) {.gcsafe.} =
   let memory = stage.computer.memory

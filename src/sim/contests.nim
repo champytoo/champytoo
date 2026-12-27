@@ -66,6 +66,12 @@ method injure*(stage: Stage; contest: var Contest; player: PlayerId; isHead: boo
   ## Decide what kind of injury a player has, and for how long.
   discard
 
+method isKeptAway*(stage: Stage; contest: Contest; side: MatchSide; player: PlayerId): bool {.
+    base, gcsafe.} =
+  ## Can a player of a team not take part because he is with his country, or because of the rules of
+  ## the competition?
+  discard
+
 func wrapByte*(number: int): int = ((number + 0x80) and 0xFF) - 0x80
   ## The original keeps some numbers in 8 bits.
 

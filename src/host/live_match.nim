@@ -78,11 +78,17 @@ proc writeMatch*(memory: GuestMemory; match: Match) =
     for number, appearance in team.appearances.mpairs:
       memory.openAppearance(side, number, isWriting = true).exchange(appearance)
 
+proc writeDayLevels*(memory: GuestMemory; side: MatchSide; team: MatchTeam) =
+  ## Store how well everybody in a team can play today.
+  for number, appearance in team.appearances:
+    var level = appearance.ownLevel
+    memory.openLevels(side, number, isWriting = true).number(0x0, int16, level)
+
 proc writeNames*(memory: GuestMemory; side: MatchSide; shirt: int; first, family: int32) =
-  ## Note the numbers of the names of whoever wears a shirt. A number has 16 bits here.
+  ## Note the numbers of the names of whoever wears a shirt.
   let start = appearancesAt + uint32(appearanceSize * indexOf(side, shirt))
-  memory.write(start + firstNameAt, int32(cast[int16](first and 0xFFFF)))
-  memory.write(start + familyNameAt, int32(cast[int16](family and 0xFFFF)))
+  memory.write(start + firstNameAt, first)
+  memory.write(start + familyNameAt, family)
 
 proc writeClock*(memory: GuestMemory; match: Match) =
   memory.write(minuteAt, int16(match.minute))

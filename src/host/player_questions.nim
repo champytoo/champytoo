@@ -36,14 +36,19 @@ proc isAwayWithCountry*(computer: Computer; player: PlayerId): bool =
   ## Is he with his national team now?
   computer.call(onCountryDuty, {eax: int(player), edx: 0, ebx: 0}).lowByte != 0
 
+proc findCupBar*(computer: Computer; team: ClubId; player: PlayerId;
+                 competition: CompetitionId): Option[Notice] =
+  ## Why a player of a team is not allowed in a competition.
+  let bar = computer.call(checkCup, {eax: int(player), edx: int(team), ebx: int(competition)})
+  cupBars[bar.lowByte]
+
 proc readNews*(computer: Computer; team: ClubId; player: PlayerId;
                nextMatch: Option[Fixture]): PlayerNews =
   ## What is going on around a player of a team.
   result.isAwayWithCountry = computer.isAwayWithCountry(player)
   if nextMatch.isSome:
     let competition = int(nextMatch.get.competition)
-    let bar = computer.call(checkCup, {eax: int(player), edx: int(team), ebx: competition})
-    result.cupBar = cupBars[bar.lowByte]
+    result.cupBar = computer.findCupBar(team, player, nextMatch.get.competition)
     let suspension = computer.call(checkSuspension, {eax: int(player), edx: competition})
     result.isSuspended = suspension.lowByte == isSuspendedNow
   result.hasBid = computer.askForText(listBids, player) != ""

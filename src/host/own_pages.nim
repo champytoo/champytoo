@@ -1,6 +1,7 @@
 ## All that the port does itself while the original does the rest.
 
 import
+  aftermath_bridge,
   beginnings_bridge,
   careers_bridge,
   completion_bridge,
@@ -11,6 +12,7 @@ import
   fixtures_bridge,
   health_bridge,
   injuries_bridge,
+  match_bridge,
   menus_bridge,
   new_names_bridge,
   new_players_bridge,
@@ -40,13 +42,15 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
   computer.showDeals(display, keptBugs)
   computer.chooseTeams
+  computer.prepareMatches
+  computer.playMatches(keptBugs)
+  computer.settleMatches
   computer.completePlayers
   computer.beginPlayers
   computer.developPlayers
   computer.injurePlayers
   computer.passDays
   computer.noteSeasons
-  computer.playMatches(keptBugs)
   computer.listNewNames
   computer.findFixtures
   computer.fillUpTeams

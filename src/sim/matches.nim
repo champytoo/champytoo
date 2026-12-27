@@ -73,6 +73,7 @@ type
     ## The part of a competition that a match belongs to.
     isSecondLeg*: bool
     isOfLeague*: bool ## that goes on for months
+    isLast*: bool ## the final
     afterDraw*: AfterDraw
   Decision* = enum
     ## How the winner of a draw was found.

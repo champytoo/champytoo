@@ -38,7 +38,20 @@ const
   changeBegun = 0x6FFCD'u32
   placesNote = 0x390 ## the new places of the squad, also of those who have none
   runsNote = 0x370
-  lostRowAt = 0xA08166'u32.listed ## the distances from behind the goal, for which there is no list
+  levelsBegun = 0x72ABC'u32
+  leaderNote = 8 ## how much the best leader steadies the others, before the first one is known
+  wearerFound = 0x72B0C'u32 ## in a loop over the shirts, whose end is the next one
+  nextShirt = 0x72E00'u32
+  nobody = 0xFFFF'u32
+
+  # The distances from behind the goal, for which there is no list: the original takes what is after
+  # the others, which are the deals about players. It looks them up at two places.
+  zoneCount = 25
+  lostRow = 25
+  distanceForPass = 0x54B79'u32
+  passKnown = 0x54B80'u32
+  distanceForTackle = 0x565AB'u32
+  tackleKnown = 0x565B2'u32
 
   clubsAt = 0x585260'u32
   clubSize = 0x5BA
@@ -58,6 +71,17 @@ proc noteBlock(computer: Computer) =
   ## At a penalty nobody is in the way, but the original draws a number for how good he is.
   computer.memory.write(computer.processor[esp] + blockNote, 0'i32)
 
+proc noteLeader(computer: Computer) =
+  computer.memory.write(computer.processor[esp] + leaderNote, 0'u8)
+
+proc skipNobody(computer: Computer) =
+  ## Where nobody wears a shirt, as when a country has too few players, the original takes the bytes
+  ## before its list of players for one, and draws how well he can play. Nothing uses the
+  ## result, whatever it is, but the random numbers after it are others: the port leaves it out.
+  if (computer.processor[esi] and nobody) != nobody: return
+  computer.processor[ebx] = computer.processor[ebx] + 1 # the number of the shirt
+  computer.processor[eip] = nextShirt.listed
+
 proc notePlaces(computer: Computer) =
   ## Whoever goes off keeps his place. It matters if he still has the ball.
   let memory = computer.memory
@@ -70,6 +94,27 @@ proc notePlaces(computer: Computer) =
     memory.write(computer.processor[esp] + placesNote + i, memory.read(place + 2, uint8))
     memory.write(computer.processor[esp] + runsNote + i, memory.read(place + 3, uint8))
 
+func lostDistance(row, column: int): Option[int16] =
+  ## What the port takes, if it is one of these distances.
+  if row == lostRow and column in 9 .. 16: some(int16(distance(Zone(23), Zone(column))))
+  else: none(int16)
+
+proc notePassDistance(computer: Computer) =
+  ## `ebx` has the row and `edx` the column. The number comes into the upper half of `edx`.
+  let found = lostDistance(int(computer.processor[ebx]) div (2 * zoneCount),
+                           int(computer.processor[edx]))
+  if found.isNone: return
+  computer.processor[edx] = uint32(found.get) shl 16
+  computer.processor[eip] = passKnown.listed
+
+proc noteTackleDistance(computer: Computer) =
+  ## `eax` has both, and the number comes into the lower half of `edi`.
+  let place = int(computer.processor[eax]) div 2
+  let found = lostDistance(place div zoneCount, place mod zoneCount)
+  if found.isNone: return
+  computer.processor[edi] = (computer.processor[edi] and 0xFFFF0000'u32) or uint32(found.get)
+  computer.processor[eip] = tackleKnown.listed
+
 proc clearUnknowns*(pair: Pair) =
   ## Where the original reads what it does not know, let it know what the port takes. New names
   ## restart the random numbers by the time of day: let it be the same.
@@ -77,11 +122,13 @@ proc clearUnknowns*(pair: Pair) =
   original.onReaching(courseBegun, noteStart)
   original.onReaching(shotBegun, noteBlock)
   original.onReaching(changeBegun, notePlaces)
+  original.onReaching(levelsBegun, noteLeader)
+  original.onReaching(wearerFound, skipNobody)
+  original.onReaching(distanceForPass, notePassDistance)
+  original.onReaching(distanceForTackle, noteTackleDistance)
   for player in [pair.original, pair.port]:
     player.computer.onReaching(timeRead, proc (computer: Computer) =
       computer.processor[eax] = sameTime)
-    for zone in Zone(9) .. Zone(16):
-      player.computer.memory.write(lostRowAt + uint32(2 * zone), int16(distance(Zone(23), zone)))
 
 func findDay*(memory: GuestMemory; day: int): Address =
   ## Where the matches of a day of this month are, or 0 if there are none.

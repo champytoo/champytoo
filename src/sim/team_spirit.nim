@@ -92,7 +92,7 @@ func judgeTeam*(contest: var Contest; side: MatchSide) =
     team.appearances[shirt].level = team.appearances[shirt].ownLevel + 3 * (others - usualSpirit)
   team.standing = if count > 0: sum div count else: 0
 
-func findLead(match: Match; side: MatchSide): int =
+func findLead*(match: Match; side: MatchSide): int =
   ## By how many goals a team leads, with those of the first leg.
   const winners: array[MatchSide, set[Decision]] = [
     {homeByAwayGoals, homeByPenalties}, {awayByAwayGoals, awayByPenalties}]

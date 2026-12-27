@@ -73,7 +73,7 @@ func findPlan(contest: Contest; side: MatchSide; moment: Moment; lead: int): int
   let time = if contest.match.rules.isSecondLeg: max(moment, afterBreak) else: moment
   (if isOpponentAtHome: plansAway else: plansAtHome)[time][Standing(clamp(lead, -3, 3))]
 
-func findWish(contest: Contest; side: MatchSide; moment: Moment): Wish =
+func findWish*(contest: Contest; side: MatchSide; moment: Moment): Wish =
   ## What a computer manager wants from the match now.
   let lead = contest.findStanding(side)
   let opponentLevel = contest.findLevel(side.other)

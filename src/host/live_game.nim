@@ -30,6 +30,8 @@ const
     (0xA3AF38'u32, 0xA3AF42'u32, 0xA3AF48'u32, 0xA3AF5C'u32)
   standInsAt = [0xA3AF38'u32, 0xA3AF40, 0xA3AF42, 0xA3AF48, 0xA3AF5C]
   unattachedAt = [0xA3AF40'u32, 0xA3AF42]
+  priceLevelAt = 0x8BC5C8'u32
+  usualRatingAt = 0xA3AF78'u32
   offeredClubAt = 0xA3AF76'u32
   weekdayAt = 0xA44970'u32 ## 1 is Sunday
   todayAt = [0xA4496C'u32, 0xA4496E, 0xA4496F] ## day, month and year
@@ -134,6 +136,16 @@ func readPlayer*(memory: GuestMemory; id: PlayerId): Player =
   result.firstName = memory.text(playerTable, int(id), 0)
   result.secondName = memory.text(playerTable, int(id), 4)
 
+func nameAddresses*(memory: GuestMemory; id: PlayerId): tuple[first, family: Address] =
+  ## Where the texts of a player's names are.
+  let (start, _) = id.placeOf
+  (memory.read(start, Address), memory.read(start + 4, Address))
+
+func refreshGround*(memory: GuestMemory; id: ClubId; club: var Club) =
+  ## Read where a club plays, which `refresh` leaves out like all names.
+  club.town = memory.text(clubTable, int(id), 20)
+  club.ground = memory.text(clubTable, int(id), 24)
+
 func readProfile*(memory: GuestMemory; id: PlayerId): Profile =
   ## What other players are compared with. It is quick to read.
   let start = playerTable.start.listed + Address(int(id) * playerTable.size)
@@ -145,16 +157,6 @@ func readProfile*(memory: GuestMemory; id: PlayerId): Profile =
 
 func readHabits*(memory: GuestMemory; id: PlayerId): Habits =
   memory.open(playerTable, int(id), isWriting = false).exchange(result)
-
-func nameAddresses*(memory: GuestMemory; id: PlayerId): tuple[first, family: Address] =
-  ## Where the texts of a player's names are.
-  let (start, _) = id.placeOf
-  (memory.read(start, Address), memory.read(start + 4, Address))
-
-func refreshGround*(memory: GuestMemory; id: ClubId; club: var Club) =
-  ## Read where a club plays, which `refresh` leaves out like all names.
-  club.town = memory.text(clubTable, int(id), 20)
-  club.ground = memory.text(clubTable, int(id), 24)
 
 func readClub*(memory: GuestMemory; id: ClubId): Club =
   memory.refresh(id, result)
@@ -301,6 +303,8 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   for nation, place in specialNationsAt: game.specialNations[nation] = memory.readClubId(place)
   game.friendlies = memory.readFriendlies(game.leagues)
   game.famous = memory.readFamous
+  game.priceLevel = memory.read(priceLevelAt.listed, float64)
+  game.usualRating = memory.read(usualRatingAt.listed, int16)
   game.offeredClub = memory.readClubId(offeredClubAt)
   game.today = memory.readDate(todayAt)
   game.weekday = Weekday(max(0, memory.readByte(weekdayAt) - 1))

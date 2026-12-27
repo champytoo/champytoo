@@ -42,6 +42,9 @@ template move(record: Record; value, stored, storing: untyped) =
   if not record.isWriting: value = stored
   elif stored != value: storing
 
+func isWriting*(record: Record): bool = record.isWriting
+  ## Does it take the values, or give them?
+
 func number*(record: Record; offset: int; T: typedesc[SomeInteger]; value: var int) =
   ## A whole number that is stored as a `T`.
   record.move(value, int(record.load(offset, T)), record.store(offset, T(value)))

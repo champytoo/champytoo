@@ -24,6 +24,12 @@ type
   Colors* = object
     ## Of a team's shirts and pages, as places in the palette.
     text*, background*: int
+  Account* = enum
+    ## What the money of a month came from and went to.
+    seasonTickets, gateReceipts
+    unusedAccount ## the game never counts it
+    prizeMoney ## also of television
+    playerSales, otherIncome, playerWages, playerBonuses, playerPurchases, otherCosts
   MatchPhase* = enum
     ## How far today's match is.
     noMatch, beforeMatch, duringMatch
@@ -42,15 +48,18 @@ type
     reputation*, blend*: int
     extraReputation*: int ## added to it, and mostly 0
     leagueStandard*: int
-    confidence*: int ## of the board in its manager, up to 10000
-    pastConfidence*: int ## the same at the beginning of the season
     formation*, style*: int
     bidInterval*: int
       ## of a country: how many days go by before a club there bids again. 0 if nobody may change
       ## clubs now, and 1 on the last day before that.
     isReserveTeam*, isUnder21*: bool
     capacity*, seats*, following*: int
-    cash*: float
+    cash*: float ## at the beginning of the month
+    accounts*: array[Account, float] ## since then
+    ticketHolders*: int ## fans who have paid for the whole season
+    confidence*: int ## of the board in its manager, up to 10000
+    pastConfidence*: int ## the same at the beginning of the season
+    matchesToProve*: int ## that a new manager has before the board judges him
     division*, lastDivision*: Option[CompetitionId]
     lastPosition*: int
     reserves*: Option[ClubId]
@@ -75,10 +84,9 @@ type
       ## in whose place it wants each of them; the computer's clubs know that
     scouts*: array[scoutCount, Scout]
     transferRecord*: float
-    transferIncome*, transferSpending*: float ## for players
     whim*: int ## a number of its own, which some habits depend on
 
-const mostConfidence = 10000
+const mostConfidence* = 10000
 
 func changeConfidence*(club: var Club; change: int) =
   ## Let the board trust its manager more, or less.
