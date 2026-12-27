@@ -15,7 +15,7 @@ const
     (0xF533C'u32, 0xD), # The original changes its own plan of the playoffs.
     (0x18BB78'u32, 0x40)] # the name of a ground, which the port passes on as such
 
-proc silencePrinting(computer: Computer) =
+proc silencePrinting*(computer: Computer) =
   ## The original prints notes for its makers, where nobody can see them.
   computer.standInFor(printAt, proc (computer: Computer; registers: Registers): int32 = 0)
 

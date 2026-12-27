@@ -1,16 +1,16 @@
 ## The hosted competitions beside those of a world, day after day, with results made up by chance.
 
-import std/options
+import std/[options, sequtils]
 import host/[computer, guest_memory, hosted_world, live_fixtures, live_game, live_random,
              original_competition_office, page_display, processor]
 import mode/[competition_office, competitions_today, fixture_office, league_days]
 import offices/[doors, own_competition_office]
-import sim/[cup_draws, random]
+import sim/[cup_draws, playoffs, random]
 import sim/games except Player
 import ui/[display, page]
 import world/differences
 import world/worlds except Player
-import cup_days, lucky_display, offices, pairs
+import cup_days, leagues, lucky_display, offices, pairs
 from player import doneControl
 
 type
@@ -18,7 +18,7 @@ type
     ## Both offices with their displays, and the results so far.
     offices*: Offices
     hosted*, own*: CompetitionOffice
-    first, second: Display
+    first*, second*: Display
     results: Random
     pagesRead*: int ## that people were shown
   Work* = proc (office: CompetitionOffice; display: Display) {.gcsafe.}
@@ -28,6 +28,7 @@ const
   orderTablesAt = 0x6A028'u32
   losersAt = [0x5CB'u32, 0x5CD] ## in a competition
   mostGoals = 4
+  capsStep = 40
 
 proc newPrizeDoors*(world: World; screen: Computer): Doors =
   ## What the world has nobody for yet is left to the computer that shows its pages.
@@ -49,8 +50,16 @@ proc newPrizeDoors*(world: World; screen: Computer): Doors =
     payFor(team): elsewhere.payForPlace(team, amount, competition, place)
   result.showPhoto = proc (files: seq[string]) = elsewhere.choosePhoto(Photo(file: files[0]))
 
+proc addCaps*(memory: GuestMemory) =
+  ## Some players have played for their countries, which is forgotten when new qualifiers begin.
+  for number in countup(0, memory.countPlayers - 1, capsStep):
+    var player = memory.readPlayer(PlayerId(number))
+    player.nationalSeason.games = 3
+    memory.writePlayer(PlayerId(number), player)
+
 proc newContest*(path: string; seed = 1; prepare: proc (memory: GuestMemory) = nil): Contest =
-  let offices = newOffices(path, prepare)
+  let offices = newOffices(path, prepare, hosted = originalOnly)
+  offices.hosted.silencePrinting
   let (hosted, second) = (offices.hosted.newCompetitionOffice,
                           newLuckyDisplay(offices.screen, offices.world))
   let doors = offices.world.newPrizeDoors(offices.screen)
@@ -78,7 +87,8 @@ proc compare*(contest: Contest; where: string) =
 
 proc goTo*(contest: Contest; date: Date) =
   for computer in [contest.offices.hosted, contest.offices.screen]: computer.memory.setToday(date)
-  contest.offices.world.game.today = some(date)
+  template game: untyped = contest.offices.world.game
+  (game.today, game.weekday) = (some(date), date.weekday)
 
 proc noteLoser(contest: Contest; cup: CompetitionId; team: ClubId) =
   ## Matches do that. There is room for two.
@@ -134,6 +144,16 @@ proc sendToOtherCup(office: CompetitionOffice; cup: CompetitionId; loser: ClubId
   if cup == office.game.famous[championsLeague] and
       office.game.competitions[other].currentRound == lateEntry: office.addEntrant(other, loser)
 
+func makeEven(goals: var array[MatchSide, int]) =
+  ## The home team wins. If all do, all have the same points in the end, also against each other.
+  goals[homeSide] = max(goals[homeSide], goals[awaySide] + 1)
+
+func isEven(contest: Contest; competition: CompetitionId): bool =
+  ## Is it a league with matches between two that cannot be told apart? By chance they are rare.
+  template game: untyped = contest.offices.world.game
+  game.competitions[competition].kind == league and
+    deciderPlans.anyIt(game.famous[it.league] == competition)
+
 proc playMatches*(contest: Contest) =
   ## Chance decides how the matches of today end, but not those between two others.
   template world: untyped = contest.offices.world
@@ -142,6 +162,7 @@ proc playMatches*(contest: Contest) =
     var fixture = planned
     let competition = world.game.competitions[fixture.competition]
     for goals in fixture.goals.mitems: goals = contest.results.below(mostGoals)
+    if contest.isEven(fixture.competition): fixture.goals.makeEven
     let isInTable = world.campaigns[fixture.competition].findPlace(fixture.teams[homeSide])
     let isLeague = isInTable.isSome and (competition.kind == league or
       competition.currentRound < competition.rounds.len and
@@ -175,21 +196,23 @@ proc orderTables*(contest: Contest) =
                  hosted = proc () = discard computer.call(orderTablesAt, noRegisters),
                  own = proc () = own.orderTables(second))
 
-proc finishDay*(contest: Contest) =
-  ## The rest of a day on which the competitions have gone on already, and the next morning.
+proc playRest*(contest: Contest) =
+  ## What a day has after the competitions.
   contest.playMatches
   contest.orderTables
+
+proc finishDay*(contest: Contest) =
+  ## The rest of a day on which the competitions have gone on already, and the next morning.
+  contest.playRest
   contest.goTo(contest.offices.world.game.today.get.dayAfter)
 
 proc playDays*(contest: Contest; count: int; compareEach = 0) =
   ## Let days go by, from today on: what the competitions do, the matches, and the tables.
-  var date = contest.offices.world.game.today.get
   for number in 1 .. count:
-    contest.goTo(date)
     contest.letCompetitionsGoOn
-    contest.playMatches
-    contest.orderTables
-    if compareEach > 0 and number mod compareEach == 0: contest.compare("after " & $date)
-    date = date.dayAfter
+    contest.playRest
+    let today = contest.offices.world.game.today.get
+    if compareEach > 0 and number mod compareEach == 0: contest.compare("after " & $today)
+    contest.goTo(today.dayAfter)
 
 proc close*(contest: Contest) = contest.offices.close

@@ -14,23 +14,28 @@ const
   randomNumber = 0x1E3C8'u32
   wastedRange = 5
     ## The original draws a number below this whenever a team is chosen, and does nothing with it.
-    ## The port's office does not have to.
+    ## The port's office does not have to. By itself the original also draws such numbers for good
+    ## reasons.
 
 type Offices* = object
   pages*: Pair
   world*: World ## of the second office
   luck*: Random ## that the world has had since the beginning
 
-proc newOffices*(path: string; prepare: proc (memory: GuestMemory) = nil): Offices =
-  ## Two computers in the state of a snapshot, which `prepare` may change, and its world.
-  result.pages = Pair(original: restoreFrom(path, portToCompare),
+proc newOffices*(path: string; prepare: proc (memory: GuestMemory) = nil;
+                 hosted = portToCompare): Offices =
+  ## Two computers in the state of a snapshot, which `prepare` may change, and its world. The first
+  ## one follows the port's rules too, if it is not to be the original alone. A mistake in rules
+  ## that both follow stays unseen.
+  result.pages = Pair(original: restoreFrom(path, hosted),
                       port: restoreFrom(path, portToCompare))
   if prepare != nil:
     for player in [result.pages.original, result.pages.port]: prepare(player.computer.memory)
   result.world = result.pages.port.computer.readWorld
   result.luck = result.world.random
-  result.pages.original.computer.onReaching(randomNumber, proc (computer: Computer) =
-    if computer.processor[eax] == wastedRange: computer.returnFromRoutine)
+  if hosted.showsOwnPages:
+    result.pages.original.computer.onReaching(randomNumber, proc (computer: Computer) =
+      if computer.processor[eax] == wastedRange: computer.returnFromRoutine)
 
 proc hosted*(offices: Offices): Computer = offices.pages.original.computer
   ## Where the game of the first office is.

@@ -89,8 +89,10 @@ proc drawFinals(office: CompetitionOffice; display: Display; plan: FinalsPlan) =
   office.expect(cup, entrants)
   office.orderByRecord(cup, first = some(entrants[0]))
   let groups = office.game.competitions[cup].groups
-  office.seed(display, cup, toSeq(0 ..< groups * plan.groups.size).mapIt(1 + it div groups))
-  office.enterDraw(cup, office.readEntrants(cup))
+  let places = groups * plan.groups.size
+  office.seed(display, cup, toSeq(0 ..< places).mapIt(1 + it div groups))
+  # One too many can have qualified, if teams in second place cannot be told apart.
+  office.enterDraw(cup, office.readEntrants(cup)[0 ..< places])
   office.fillGroups(cup, plan.groups)
   let host = office.game.competitions[cup].host.get
   office.moveToTop(cup, host, plan.hostGroup, plan.groups.size)

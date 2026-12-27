@@ -12,11 +12,13 @@ export live_draws, season_days
 
 const
   todayAt = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]
+  weekdayAt = 0xA44970'u32.listed ## 1 is Sunday
   replaysInTen = 3
 
 proc setToday*(memory: GuestMemory; date: Date) =
   for i, part in [date.day, date.month, date.year - 1900]:
     memory.write(todayAt[i], uint8(part))
+  memory.write(weekdayAt, uint8(ord(date.weekday) + 1))
 
 proc setLastFinal*(memory: GuestMemory; cup: CompetitionId; winner = ClubId(-1);
                     second = ClubId(-1)) =
@@ -32,14 +34,12 @@ proc setSeason*(player: player.Player; season: int) =
   ## Let it be the first day of a season that begins in another year, before any match is arranged.
   const
     seasonAt = 0xA44975'u32.listed
-    weekdayAt = 0xA44970'u32.listed ## 1 is Sunday
     listWeekdays = 0x3506C'u32 ## of a year from today on
   let memory = player.computer.memory
   let start = seasonStart.dateIn(season)
   memory.setToday(start)
   memory.clearCalendar
   memory.write(seasonAt, uint8(season - 1900))
-  memory.write(weekdayAt, uint8(ord(start.weekday) + 1))
   let computer = player.computer
   player.perform(proc () = discard computer.call(listWeekdays, {eax: 0}))
 

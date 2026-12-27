@@ -6,6 +6,7 @@ import competition_past, lists, random
 func drawOne*(teams: openArray[ClubId]; drawn: var seq[ClubId]; random: var Random;
               pot: openArray[ClubId]): ClubId =
   ## Draw a team that was not drawn yet and is in a pot, which means trying until it is one.
+  doAssert teams.anyIt(it notin drawn and it in pot), "nobody is left who could be drawn"
   while true:
     result = teams[random.below(teams.len)]
     if result notin drawn and result in pot: break
