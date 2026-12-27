@@ -3,9 +3,9 @@
 ## The answers that depend on one club alone are worked out once, when the market opens. So after a
 ## change to a club it has to be looked at again.
 
-import std/math
-import finances, fixtures, games, teams
-export games
+import competition_ranks, deals, distances, finances, fixtures, games, likings, morale,
+    random, teams
+export deals, distances, games, likings
 
 type
   Business* = object
@@ -21,28 +21,14 @@ type
     country*: Option[ClubId]
   Market* = object
     game*: Game
+    deals*: seq[Deal] ## the talks about players that are going on
     businesses: List[ClubId, Business]
     towns: seq[string] ## of all clubs
     fixturesOn: FixturesOn
     nowhere: Club ## stands for the country of a team that has none
 
 const
-  belowAll = 3
   fairest = 30 .. 170
-  distanceScale = (975.0, 0.01)
-
-func isBelowDivisions(game: Game; id: ClubId): bool =
-  ## Is it a club below the divisions of a country that are played?
-  let division = game.clubs[id].division
-  for league in game.leagues:
-    if league.isPlayed and division == some(league.lowerDivision): return true
-
-func findTier(game: Game; id: ClubId): int =
-  if game.isBelowDivisions(id): return belowAll
-  var division = game.clubs[id].division
-  while division.isSome:
-    division = game.competitions[division.get].divisionAbove
-    if division.isSome: inc result
 
 func assess(game: Game; id: ClubId): Business =
   let club = game.clubs[id]
@@ -50,7 +36,7 @@ func assess(game: Game; id: ClubId): Business =
   let withMoney = known + club.wealth(game.priceLevel)
   Business(isReal: game.isReal(id), isPlayed: game.isPlayed(id),
            isLedByHuman: game.isLedByHuman(id), tier: game.findTier(id), standing: club.standing,
-           fairStanding: clamp(known, fairest.a, fairest.b),
+           fairStanding: club.standing(fairest.a, fairest.b),
            pull: clamp(withMoney, 1, 200), fairPull: clamp(withMoney, fairest.a, fairest.b),
            funds: club.countFunds, country: club.nation,
            region: (if club.nation.isSome: game.clubs[club.nation.get].region else: 0))
@@ -87,10 +73,10 @@ func today*(market: Market): Date = market.game.today.get
 
 func age*(market: Market; player: Player): int = player.age(market.today)
 
-func isBritish*(game: Game; country: Option[ClubId]): bool =
-  ## Is it one of those that the rules treat as one, with Ireland?
-  country.isSome and
-    (country.get in game.leagues[england].nations or country.get in game.leagues[scotland].nations)
+func isEnglishOrScottish*(market: Market; country: Option[ClubId]): bool =
+  ## Is it one of the two whose authorities have rules of their own for transfers?
+  country.isSome and country in [market.game.specialNations[theEnglish],
+                                 market.game.specialNations[theScots]]
 
 func countryOfPlay*(market: Market; player: Player): ClubId =
   ## Where he plays, or where he is from while he has no real club.
@@ -105,10 +91,6 @@ func isPlayerManager*(market: Market; player: Player; club: ClubId): bool =
   ## Does he manage the club himself?
   player.manager.isSome and market.game.managers[player.manager.get].club == some(club)
 
-func isFromElsewhere*(market: Market; player: Player; club: ClubId): bool =
-  ## Is he from another part of the world than the club?
-  market.club(player.nation.get).region != market[club].region
-
 func areRivals*(market: Market; one, other: ClubId): bool =
   ## Are they from the same town, or well known to hate each other?
   for rivals in market.game.greatRivals:
@@ -116,30 +98,10 @@ func areRivals*(market: Market; one, other: ClubId): bool =
   market[one].country == market[other].country and
     market.towns[int(one)] == market.towns[int(other)]
 
-func wrapToByte*(number: int): int = floorMod(number + 128, 256) - 128
-  ## The original keeps some numbers in a byte, and others come out if they do not fit.
-
-func findDistance(one, other: Club): Option[int] =
-  ## How far apart two clubs are, if the map has both.
-  if one.x == 0 or other.x == 0: return none(int)
-  let (across, along) = (wrapToByte(one.x - other.x), wrapToByte(one.y - other.y))
-  let (scale, unit) = distanceScale
-  some(int(sqrt(float(across * across + along * along)) * scale * unit))
-
 func homesickness*(market: Market; player: Player; club: ClubId): int =
   ## How much he minds, below 0, that a club is far from his own. Some do not mind at all.
   let distance = market.club(player.club.get).findDistance(market.club(club))
-  if distance.isNone: 0 else: wrapToByte(-(player.aging mod 100) * distance.get div 1000)
-
-func liking*(market: Market; id: PlayerId; club: ClubId): int =
-  ## How much a player likes a club for no reason, from -39 to 20.
-  const (moods, favorite) = (20, 20)
-  template player: untyped = market.game.players[id]
-  if market.isFromElsewhere(player, club): result = -((player.aging * int(id)) mod moods)
-  if market.club(club).isNational or not market[club].isPlayed: return
-  let (mood, clubMood) = (player.aging mod moods, market.club(club).whim mod moods)
-  if mood == clubMood: result += favorite
-  elif mood == moods - clubMood: result -= favorite
+  if distance.isNone: 0 else: wrapByte(-(player.aging mod 100) * distance.get div 1000)
 
 func isReleasedFor*(market: Market; player: Player; buyer: ClubId): bool =
   ## Does his contract let him go to this club, because it is so much bigger?
@@ -163,3 +125,9 @@ func hasFreeTransfers*(market: Market; country: Option[ClubId]): bool =
   ## Can players there go for nothing when their contracts end? It is so in the European Union.
   country.isSome and
     (market.game.isBritish(country) or market.club(country.get).isInEuropeanUnion)
+
+func changeMorale*(market: var Market; id: PlayerId; change: int; random: var Random) =
+  ## Something makes a player happier, or below 0 less happy.
+  template player: untyped = market.game.players[id]
+  player.changeMorale(change, market.age(player), market.game.motivationFor(player.club.get),
+                      random)

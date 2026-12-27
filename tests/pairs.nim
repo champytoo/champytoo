@@ -5,7 +5,7 @@
 
 import std/[options, sequtils, strutils]
 import host/[computer, fixes, graphics_card, guest_memory, layout, original, processor]
-import comparison, player, states
+import comparison, leftovers, player, states
 
 type
   Pair* = object

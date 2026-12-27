@@ -39,6 +39,11 @@ proc writeDeal*(memory: GuestMemory; number: int; deal: Deal) =
   var fields = deal
   memory.open(number, isWriting = true).exchange(fields)
 
+proc writeDeals*(memory: GuestMemory; deals: seq[Deal]) =
+  ## Store all of them, and how many there are. What is behind the last one stays.
+  memory.write(dealCount, int16(deals.len))
+  for number, deal in deals: memory.writeDeal(number, deal)
+
 proc closeGap(memory: GuestMemory; row: Row; number, count: int) =
   ## Let the records behind one of them follow without it. The last one stays there too, but no
   ## longer counts.

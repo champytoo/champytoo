@@ -19,6 +19,15 @@ func clearShortlist*(game: var Game; id: ClubId) =
     place.insteadOf = none(PlayerId)
     if game.clubs[id].findOnShortlist(player).isNone: dec game.players[player].suitors
 
+func takeOffShortlist*(game: var Game; id: ClubId; player: PlayerId) =
+  ## A computer's club does not want a player any more, or already has made a bid for him.
+  let number = game.clubs[id].findOnShortlist(player)
+  if number.isNone: return
+  # How important he was stays there, but means nothing now.
+  let importance = game.clubs[id].shortlist[number.get].importance
+  game.clubs[id].shortlist[number.get] = ShortlistPlace(importance: importance)
+  game.players[player].suitors = max(0, game.players[player].suitors - 1)
+
 func putOnShortlist*(game: var Game; id: ClubId; number: int; place: ShortlistPlace) =
   ## Put a player at a place, from 0.
   let player = place.player.get

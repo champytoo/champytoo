@@ -4,7 +4,7 @@
 ## his club decides about each bid, then he says with which clubs he talks, and at last he signs.
 
 import std/[math, options, sequtils]
-import games, random, teams, transfers
+import games, random, shortlists, teams, transfers
 export transfers
 
 const
@@ -97,7 +97,7 @@ func isWantedByHuman*(game: Game; deal: Deal): bool =
   ## Has a person made a bid, or put the player on their shortlist?
   if deal.bids.anyIt(game.isLedByHuman(it.club)): return true
   for id, club in game.clubs:
-    if some(deal.player) in club.shortlist and game.isLedByHuman(id): return true
+    if club.findOnShortlist(deal.player).isSome and game.isLedByHuman(id): return true
 
 func listWanted*(deals: seq[Deal]; club: ClubId): seq[PlayerId] =
   ## The players for whom a club has made a bid.

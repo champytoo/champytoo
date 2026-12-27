@@ -45,6 +45,21 @@ func isPlayed*(game: Game; id: ClubId): bool =
     if league.isPlayed:
       if id in league.nations or division.isSome and division.get in league.divisions: return true
 
+func isBritish*(game: Game; nation: ClubId): bool =
+  ## Is it a country of the British Isles?
+  nation in game.leagues[england].nations or nation in game.leagues[scotland].nations
+
+func isBritish*(game: Game; nation: Option[ClubId]): bool =
+  nation.isSome and game.isBritish(nation.get)
+
+func isFromElsewhere*(game: Game; team: ClubId; player: Player): bool =
+  ## Is he from another part of the world than his team? For the first team of a country the
+  ## original looks this up in the wrong place, and finds region 0.
+  let nation = game.clubs[team].nation
+  let homeRegion = if nation.isNone or game.isNational(team) and not game.clubs[team].isUnder21: 0
+                   else: game.clubs[nation.get].region
+  game.clubs[player.nation.get].region != homeRegion
+
 func isBelowDivisions*(game: Game; id: ClubId): bool =
   ## Is it a club below the divisions of a country that are played?
   let division = game.clubs[id].division
@@ -67,3 +82,9 @@ func findContinent*(game: Game; id: ClubId): Option[Continent] =
   ## The continent of a club's country, or none for a team without a country.
   let nation = game.clubs[id].nation
   if nation.isSome: game.clubs[nation.get].continent else: none(Continent)
+
+func motivationFor*(game: Game; club: ClubId): Option[int] =
+  ## How well the manager of a club motivates, if he is not a person who plays.
+  let manager = game.clubs[club].manager
+  if manager.isSome and not game.isLedByHuman(club): some(game.managers[manager.get].motivation)
+  else: none(int)

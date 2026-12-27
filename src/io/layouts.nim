@@ -250,6 +250,7 @@ func exchangeWishes*(record: Record; player: var Player) =
   ## Only what the clubs that buy and sell think of him, and he of that.
   record.flag 0x28, player.isMarked
   record.amount 0x7A, player.askingPrice
+  record.amount 0x82, player.refusedOffer
   record.choice 0x8A, player.transferStatus
   record.number 0x8B, int8, player.suitors
   record.number 0xED, int8, player.morale
@@ -274,6 +275,7 @@ func exchangeTeam(record: Record; club: var Club) =
   record.number 0x120, uint8, club.squadSize
   record.number 0x122, uint8, club.squadQuality
   record.number 0x123, uint8, club.borrowed
+  record.number 0x124, uint8, club.borrowedThisSeason
   for number, shirt in club.shirts.mpairs:
     let start = 0x125 + 4 * (number - 1)
     record.link start, shirt.wearer
@@ -303,6 +305,13 @@ func exchange*(record: Record; dearest: var FeeRecord; start = 0) =
 
 func exchange(record: Record; start: int; accounts: var Accounts) =
   for account, amount in accounts.mpairs: record.amount start + 8 * ord(account), amount
+
+func exchangeShortlist*(record: Record; club: var Club) =
+  ## Only whom it may want.
+  for i, place in club.shortlist.mpairs:
+    record.link 0x179 + 5 * i, place.player
+    record.link 0x17B + 5 * i, place.insteadOf
+    record.number 0x17D + 5 * i, int8, place.importance
 
 func exchange*(record: Record; club: var Club) =
   ## All fields of a team but its names.
@@ -345,10 +354,7 @@ func exchange*(record: Record; club: var Club) =
   record.number 0xD8, int8, club.matchesPlayed
   record.number 0xD9, int8, club.cancelledFriendlies
   record.exchangeTeam club
-  for i, place in club.shortlist.mpairs:
-    record.link 0x179 + 5 * i, place.player
-    record.link 0x17B + 5 * i, place.insteadOf
-    record.number 0x17D + 5 * i, int8, place.importance
+  record.exchangeShortlist club
   for i, scout in club.scouts.mpairs:
     record.number 0x1C9 + 2 * i, uint8, scout.skill
     record.number 0x1CA + 2 * i, uint8, scout.whim

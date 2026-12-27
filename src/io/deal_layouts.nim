@@ -18,7 +18,7 @@ func exchangeLength[T](record: Record; offset: int; items: var seq[T]) =
 
 func exchangeContract(record: Record; start: int; contract: var Option[Contract]) =
   ## The last one that was here, until there is a new one: nothing tells whether it counts yet.
-  if record.isForWriting and contract.isNone: return
+  if record.isWriting and contract.isNone: return
   var fields = contract.get(Contract())
   record.exchange fields, start
   contract = some(fields)

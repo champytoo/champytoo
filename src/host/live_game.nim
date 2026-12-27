@@ -33,6 +33,7 @@ const
   priceLevelAt = 0x8BC5C8'u32
   usualRatingAt = 0xA3AF78'u32
   offeredClubAt = 0xA3AF76'u32
+  daysPlayedAt = 0xA3AF7A'u32
   weekdayAt = 0xA44970'u32 ## 1 is Sunday
   todayAt = [0xA4496C'u32, 0xA4496E, 0xA4496F] ## day, month and year
   lastTurnAt = [0xA4496B'u32, 0xA44969, 0xA4496D]

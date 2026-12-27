@@ -45,6 +45,10 @@ proc refresh*(followed: FollowedGame; game: var Game) =
 
 proc storeWishes*(followed: FollowedGame; game: var Game) =
   ## Store what the clubs and players think of each other now.
+  for id, club in game.clubs.items.mpairs:
+    let seen = addr followed.clubs.bytes[id * clubTable.size]
+    followed.memory.open(clubTable, id, isWriting = true).exchangeShortlist(club)
+    openRecord(seen, clubTable.size, isWriting = true).exchangeShortlist(club)
   for id, player in game.players.items.mpairs:
     let seen = addr followed.players.bytes[id * playerTable.size]
     followed.memory.open(playerTable, id, isWriting = true).exchangeWishes(player)

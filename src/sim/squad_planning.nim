@@ -11,8 +11,7 @@ func rankSquad(market: Market; club: ClubId): seq[PlayerId] =
   ## The players of a club: first the eleven who have played most and then the next eleven, the best
   ## first in each group, and then the rest.
   const (groupSize, groups) = (11, 2)
-  let team = market.club(club)
-  for i in 0 ..< team.squadSize: result.add team.squad[i].get
+  for i in 0 ..< market.club(club).squadSize: result.add market.club(club).squad[i].get
   result.sortBySwapping(proc (one, other: PlayerId): bool =
     market.player(one).settled > market.player(other).settled)
   for group in 0 ..< groups:
@@ -27,4 +26,7 @@ func planSquad*(market: var Market; club: ClubId; plan: Plan; release: ReleasePl
   ## Let a club think about its players, and about those of others.
   let squad = market.rankSquad(club)
   if plan != whomToBuy: market.offerPlayers(club, squad, release, random)
-  if plan != whomToSell: market.findReinforcements(club, squad, random)
+  if plan == whomToSell: return
+  # If it has just released somebody, the original forgets the last ones and not him.
+  let left = min(squad.len, market.club(club).squadSize)
+  market.findReinforcements(club, squad[0 ..< left], random)

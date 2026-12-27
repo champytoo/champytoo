@@ -87,6 +87,7 @@ type
     squadSize*: int
     squadQuality*: int ## worked out from its players
     borrowed*: int ## how many players it has on loan
+    borrowedThisSeason*: int
     shirts*: array[1 .. shirtCount, Shirt]
     currentFormation*: int ## the one last chosen, from 0
     currentStyle*: int ## from 1
