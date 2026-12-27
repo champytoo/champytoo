@@ -8,6 +8,7 @@ import ui/[controls, draw_commands, mouse]
 type Clicker* = ref object of InputSource
   exchange*: Exchange
   decide*: proc (clicker: Clicker) {.gcsafe.} ## does something when there is no list any more
+  watchesFast*: bool ## Does more time go by while a match is played?
   goesOn*: bool ## The game does not stop to wait, so that nothing has to be done.
   numbers*: Deque[int] ## still to be clicked
   wanders*: int ## so many clicks at random come after those
@@ -23,6 +24,7 @@ type Clicker* = ref object of InputSource
 
 const
   moment = initDuration(milliseconds = 10)
+  passage = initDuration(milliseconds = 150) ## of a match that somebody watches
   someWords = ["", "7", "Ada"]
   mostGlances = 20 ## before the next click, on a page that does not stop to wait for it
 
@@ -38,6 +40,10 @@ proc find(clicker: Clicker; number: int): Control =
   let found = clicker.exchange.readControls.filterIt(it.number == number)
   doAssert found.len > 0, "nothing with the number " & $number & " on " & $clicker.texts[^1]
   found[0]
+
+func has*(clicker: Clicker; number: int): bool =
+  ## Can this be clicked now?
+  clicker.exchange.readControls.anyIt(it.number == number)
 
 proc moveTo(clicker: Clicker; control: Control; buttons: set[MouseButton]) =
   let (x, y) = control.middle
@@ -66,6 +72,9 @@ proc enter*(clicker: Clicker; word: string) =
   clicker.typed.add word
   clicker.write(word)
 
+proc press*(clicker: Clicker) = clicker.write("")
+  ## Press a key that means nothing special.
+
 proc leave*(clicker: Clicker) = clicker.inputs.addLast PlayerInput(kind: leaveInput)
   ## Close the window.
 
@@ -87,7 +96,8 @@ proc act(clicker: Clicker) =
 method time(clicker: Clicker): Duration = clicker.now
 
 method next(clicker: Clicker; patience: Option[Duration]): Option[PlayerInput] =
-  clicker.now += moment
+  let isWatching = clicker.goesOn and clicker.watchesFast
+  clicker.now += (if isWatching: passage else: moment)
   if clicker.inputs.len == 0:
     inc clicker.glances
     if patience.isSome and clicker.glances <= mostGlances: return none(PlayerInput)

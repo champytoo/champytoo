@@ -1,0 +1,29 @@
+## A world's matches, put together to be compared with those of the hosted game.
+
+import std/os
+import world_days
+import io/comments_file
+import mode/football_year
+import offices/[doors, own_backstage, own_match_day, own_people, own_year_office, team_pages]
+import sim/contests
+import world/worlds
+from host/sentences import commentaryFile
+from player import gameFolder
+
+const
+  (playMatchesAt*, orderTablesAt*) = (0x53290'u32, 0x6A028'u32)
+  oldMistakes* = {low(OldMistake) .. high(OldMistake)}
+
+proc newMatchOffice*(days: WorldDays; mistakes = oldMistakes;
+                     differsWhenWatched = false): OwnYearOffice =
+  ## With the comments on matches, and the pages of teams and players.
+  let (world, display, doors) = (days.world, days.display, days.newPhotoDoors)
+  let backstage = world.newBackstage(display, doors)
+  backstage.mistakes = mistakes
+  doors.openSquad = proc (team: ClubId) = backstage.showTeam(team)
+  doors.openPlayer = proc (player: PlayerId) = backstage.showPlayer(player)
+  let lines = readFile(gameFolder / commentaryFile).readComments
+  let day = world.newMatchDay(display, backstage, doors, lines, mistakes, callsLateCupTied = true,
+                              leavesTraces = differsWhenWatched)
+  if differsWhenWatched: day.differWhenWatched
+  newPeople(world, display).newYearOffice(doors, day)

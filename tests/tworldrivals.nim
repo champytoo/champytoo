@@ -1,0 +1,33 @@
+## Matches of two persons in a world, also with each other and what can come after a draw, against
+## those of the original.
+
+import std/[options, sequtils]
+import host/[guest_memory, live_fixtures, live_game]
+import led_days, match_days, suites, walks
+import sim/[contests, matches, rounds]
+
+const (chelsea, everton) = (ClubId(620), ClubId(640))
+
+proc letDecide(day: int; rule: AfterDraw): proc (memory: GuestMemory) =
+  ## What happens after a draw of the persons' teams on this day.
+  return proc (memory: GuestMemory) =
+    for place, fixture in memory.readFixtures(memory.readToday.get):
+      if chelsea in fixture.teams: memory.setRule(day, place, rule)
+
+suite "a world's matches of two persons":
+  test "are those of the original up to the penalties":
+    let led = playLed("1998-03", 28, @[arsenal, chelsea], luck = 9,
+                      letDecide(day = 28, penaltyShootout))
+    check led.matches.len == 1
+    check led.matches.anyIt(it.isMatchOf(arsenal, chelsea) and it.decision == awayByPenalties)
+
+  test "are the same with extra time, for ten men":
+    let led = playLed("1998-01", 18, @[chelsea, everton], luck = 12,
+                      letDecide(day = 18, extraTimeAndPenalties))
+    check led.matches.anyIt(it.isMatchOf(chelsea, everton) and
+                            it.teams[homeSide].score.extraTime > 0)
+    check led.has(dismissal)
+
+  test "are those of the original one after the other, each at the usual speed at first":
+    let led = playLed("1997-08", 30, @[arsenal, chelsea])
+    check led.matches.len == 2

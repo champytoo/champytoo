@@ -14,6 +14,8 @@ type OwnBackstage* = ref object of Backstage
   display*: Display
   doors*: Doors
   mistakes*: set[OldMistake] ## for a comparison with the original
+  playNext*: proc () {.gcsafe.}
+    ## Plays another match of today, if matches are to differ when somebody watches them.
 
 const mostCompetitions = 2 ## whose pages can be open at the same time
 
@@ -56,6 +58,12 @@ method settleChange(backstage: OwnBackstage; side: MatchSide): Option[Player] =
 method ratePlayers(backstage: OwnBackstage) =
   backstage.world.withContest(Stage(), backstage.mistakes, contest):
     contest.rateEverybody(isFinal = false)
+
+method playAnother(backstage: OwnBackstage; random: var Random) =
+  let world = backstage.world
+  world.random = random
+  backstage.playNext()
+  random = world.random
 
 method storeMatch(backstage: OwnBackstage; match: Match) = backstage.world.current.match = match
 

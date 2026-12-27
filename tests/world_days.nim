@@ -8,13 +8,14 @@
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[algorithm, monotimes, options, sequtils, tables, times]
-import host/[computer, guest_memory, hosted_world, layout, live_desk, live_draws, live_game,
-             new_names_bridge, new_players_bridge, original_competition_office, player_bridge,
-             processor, sentences, squad_bridge, stand_ins]
+import host/[computer, disk, guest_memory, hosted_world, layout, live_desk, live_draws, live_game,
+             new_names_bridge, new_players_bridge, photos, player_bridge, processor, sentences,
+             squad_bridge, stand_ins]
+import io/texts
 import forgotten, lucky_display, pairs, states
 import mode/competition_office except Player
 import offices/doors
-import ui/[display, page]
+import ui/[display]
 import world/differences
 import world/worlds except Player
 from cup_days import setToday
@@ -80,15 +81,25 @@ proc screen*(days: WorldDays): Computer = days.pages.port.computer
 
 proc newPhotoDoors*(days: WorldDays): Doors =
   ## Doors that lead nowhere yet, but the world's photos are behind its pages. The original never
-  ## finds the photo of a cup whose name fills all of its place in the record.
+  ## finds the photo of a cup whose name fills all of its place in the record, and does not show the
+  ## ground behind the report of a match that somebody wants to read because of their players.
   const longestPhoto = 12
-  let elsewhere = days.screen.newCompetitionOffice
   let world = days.world
   func isLost(file: string): bool =
     file.len == longestPhoto and world.campaigns.items.anyIt(it.photo == file)
+  proc isThere(file: string): bool =
+    not file.isLost and days.screen.disk.findPath(file.encode).isSome
+  let memory = days.screen.memory
+  proc show(files: seq[string]) =
+    let found = files.filterIt(it.isThere)
+    if found.len > 0: memory.bringBack(KeptPhoto(found[0].encode))
   result = newDoors()
-  result.showPhoto = proc (files: seq[string]) =
-    if not files[0].isLost: elsewhere.choosePhoto(Photo(file: files[0]))
+  result.showPhoto = show
+  result.showOnPhoto = proc (files: seq[string]; page: ShowPage) =
+    let before = memory.keepPhoto
+    if days.world.current.match.showing != onlyReport: show(files)
+    page()
+    memory.bringBack(before)
 
 proc vary*(days: WorldDays; change: proc (memory: GuestMemory)) =
   ## Change the same in both.
@@ -273,6 +284,16 @@ proc compareStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.
                   seed = none(int)): int {.discardable.} =
   ## Let both do a step, and compare the games too.
   result = days.doStep(where, hosted, own, seed)
+  days.compareWorlds(where)
+
+proc compareWalk*(days: WorldDays; where: string; listing: Address; own: proc () {.gcsafe.};
+                  walk: proc (pages: Pair)) =
+  ## The same with a routine of the hosted game, and somebody who answers in their own way.
+  let (first, computer) = (days.pages.original, days.hosted)
+  let answer = days.pages.act(where, proc (player: Player) =
+    if player == first: player.begin(proc () = discard computer.call(listing, noRegisters))
+    else: player.begin(own))
+  if answer.isNone: walk(days.pages)
   days.compareWorlds(where)
 
 proc compareStep*(days: WorldDays; where: string; listing: Address; own: proc () {.gcsafe.};

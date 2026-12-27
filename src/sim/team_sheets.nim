@@ -46,12 +46,15 @@ proc nameTeam*(contest: var Contest; side: MatchSide; wish: Wish): bool =
   true
 
 func findGuests*(contest: Contest; side: MatchSide): Guests =
-  ## Those of the named whose own club is led by a person who plays.
+  ## Those of the named whose own club is led by a person, as when a country calls them up. Who is
+  ## lent out plays for another club anyway.
   for shirt in 1 .. contest.lastShirt:
     let wearer = contest.clubOf(side).shirts[shirt].wearer
     if wearer.isNone: continue
-    let club = contest.game.players[wearer.get].club
+    let player {.cursor.} = contest.game.players[wearer.get]
+    let club = player.club
     if club.isNone or not contest.game.isLedByHuman(club.get): continue
+    if contest.game.isLentOut(club.get, player): continue
     let role = if shirt == contest.clubOf(side).captain: asCaptain
                elif shirt <= lineupSize: inTeam
                else: asSubstitute

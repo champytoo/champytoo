@@ -14,6 +14,7 @@ type
     world: World
     doors: Doors
     stage: OwnStage
+    show: MatchShow
     mistakes: set[OldMistake]
     before: Table[PlayerId, Standing] ## of everybody in the squads of today
   Standing = object
@@ -29,8 +30,16 @@ proc newMatchDay*(world: World; display: Display; backstage: Backstage; doors: D
   ## The `lines` are what can be said about a match that somebody watches.
   let show = MatchShow(display: display, backstage: backstage, lines: lines,
                        leavesTraces: leavesTraces)
-  OwnMatchDay(world: world, doors: doors, stage: world.newStage(show), mistakes: mistakes,
-              display: display, backstage: backstage, callsLateCupTied: callsLateCupTied)
+  OwnMatchDay(world: world, doors: doors, stage: world.newStage(show), show: show,
+              mistakes: mistakes, display: display, backstage: backstage,
+              callsLateCupTied: callsLateCupTied)
+
+proc differWhenWatched*(day: OwnMatchDay) =
+  ## Let matches go another way when somebody watches them, as the original's do.
+  day.show.changesMatch = true
+  day.pagesChangeLuck = true
+
+func isDifferentWhenWatched*(day: OwnMatchDay): bool = day.show.changesMatch
 
 method readGame(day: OwnMatchDay; contest: Contest; team: ClubId): Game = contest.game
 

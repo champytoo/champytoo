@@ -5,7 +5,7 @@ import std/os
 import host/[computer, fixes, guest_memory, layout, live_game, live_random, season_start_bridge]
 import mode/[football_year, game_shelf]
 import offices/[own_people, own_year_office]
-import competition_offices, countries, cup_days, new_games, pairs, states, suites, world_days
+import countries, cup_days, new_games, pairs, states, suites, world_days
 import world/creation
 from player import close, computer, gameFolder, newFolder
 
@@ -28,7 +28,7 @@ proc giveTraces(memory: GuestMemory) =
 
 proc beginSeason(days: WorldDays; where: string; hasEnded: bool) =
   ## Compare the steps that only the first day of a season has, or that have most to do then.
-  let doors = days.screen.newPhotoDoors
+  let doors = days.newPhotoDoors
   let office = newPeople(days.world, days.display).newYearOffice(doors)
   days.compareStep(where & ", everybody", startSeasonAt,
                    proc () = office.perform(newSeasonBegins))

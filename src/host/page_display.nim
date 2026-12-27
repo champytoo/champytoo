@@ -12,6 +12,7 @@ import computer, controls, disk, guest_memory, layout, messages, photos, process
 
 type HostDisplay = ref object of Display
   computer: Computer
+  lastTime, daysPassed: Duration ## of the original's clock, which begins again at midnight
 
 const
   pressedButton = 0xF41E6'u32.listed
@@ -143,14 +144,18 @@ method ask(display: HostDisplay; ignored = none(int)): int =
   while result == nothing or some(result) == ignored:
     result = display.computer.call(askControl, noRegisters) and 0xFFFF
 
+method time(display: HostDisplay): Duration =
+  let now = initDuration(milliseconds = display.computer.call(readTime, noRegisters))
+  if now < display.lastTime: display.daysPassed += initDuration(days = 1)
+  display.lastTime = now
+  now + display.daysPassed
+
 method askFor(display: HostDisplay; patience: Option[Duration]): Option[int] =
   ## Looks at the time exactly as often as the original: it seeds its random numbers by that.
-  let computer = display.computer
-  let start = computer.call(readTime, noRegisters)
+  let start = display.time
   while true:
-    let number = int(computer.call(askControl, noRegisters)) and 0xFFFF
-    let isTooLate = patience.isSome and
-      computer.call(readTime, noRegisters) - start >= patience.get.inMilliseconds
+    let number = int(display.computer.call(askControl, noRegisters)) and 0xFFFF
+    let isTooLate = patience.isSome and display.time - start >= patience.get
     if number != nothing: return some(number)
     if isTooLate: return none(int)
 
@@ -191,9 +196,6 @@ method pressedKey(display: HostDisplay): Option[char] =
   let key = display.computer.call(readKey, {eax: 0}) and 0xFF
   if key == 0: none(char) else: some(char(key))
 
-method time(display: HostDisplay): Duration =
-  initDuration(milliseconds = display.computer.call(readTime, noRegisters))
-
 method letPass(display: HostDisplay; time: Duration) =
   let start = display.time
   while display.time - start < time: discard
@@ -216,9 +218,9 @@ method showPhoto(display: HostDisplay; photo: Photo; longest: Duration) =
   let computer = display.computer
   computer.openPage(photo)
   computer.call(finishPage, noRegisters)
-  let start = computer.call(readTime, noRegisters)
+  let start = display.time
   while not computer.isTrue(isButtonDown) and not computer.isTrue(hasKey):
-    if computer.call(readTime, noRegisters) - start >= longest.inMilliseconds: return
+    if display.time - start >= longest: return
 
 proc newHostDisplay*(computer: Computer): Display =
   ## A display that the original draws.

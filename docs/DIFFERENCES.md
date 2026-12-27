@@ -233,23 +233,35 @@ why it changed, and the setting that restores it if there is one.
 - **Namesakes in a team can always be told apart.** Where two wear a shirt the page of tactics and the
   comments give the whole names. The original has some family names twice in its list, took the two for
   different ones, and showed `Hughes` for both.
+  It also left out the first names of some whom a manager brought on or took off, since it looked for
+  namesakes while it was still changing the team.
 
-- **A game that was closed during a match goes on at its kick-off.** The match is played again from
-  the start, and goes the same way as before unless the team is changed at other times. A game that was
-  closed at the naming of the teams or at the report goes on there. The original could not be closed
-  there without losing all since the last save. This will go once the port has saves of its own.
+- **A player without a first name keeps his name beside a namesake.** Pages about a match put one letter
+  of the first name before the second one if two in a team have the same. Without a first name the
+  original left the whole name empty.
+
+- **A game that was closed during a match goes on at its kick-off**, with the original beside the
+  window. The match is played again from the start, and goes the same way as before unless the team is
+  changed at other times. A game that was closed at the naming of the teams or at the report goes on
+  there. The original could not be closed there without losing all since the last save. This goes when
+  the original does: the autosave under "Files" takes its place.
 
 ## With `--port`
 
 These come with the port that runs without the original, and have no setting.
+
+- **A report spells each name as its owner does.** The original keeps a name once for all who have it,
+  whatever the capitals. So in the reports of matches `de Souza` became `De Souza` if somebody else had
+  been written like that before.
+
+- **The Coupe de France has its photo.** The page about its winner is meant to have one behind it. Its
+  name fills all the room that the original has for it, so that the original never finds the file.
+
+- **The report of another team's match shows its ground.** When a team has named players of yours, you
+  can read the report of its match. The original left any photo behind it that was there before.
 
 - **No bar shows how far the end of a season is.** The original had to work so long for it that it
   showed one. It takes about half a second now.
 
 - **A report never leads to a namesake.** When a player leaves the game somebody else gets his number.
   If that one happens to have the same name too, the original opened his page from the old reports.
-- **A game that was closed during a match goes on at its kick-off**, with the original beside the
-  window. The match is played again from the start, and goes the same way as before unless the team is
-  changed at other times. A game that was closed at the naming of the teams or at the report goes on
-  there. The original could not be closed there without losing all since the last save. This goes when
-  the original does: the autosave under "Files" takes its place.

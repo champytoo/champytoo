@@ -5,7 +5,7 @@ import host/[computer, guest_memory, layout, live_game, processor, snapshot]
 import sim/[clubs, lists, squads, teams]
 from sim/games import Game
 import ui/squad
-import pairs, player, states, suites
+import match_days, pairs, player, states, suites
 
 const
   showSquad = 0x76154'u32
@@ -15,7 +15,6 @@ const
   duties = [(0, 2'u8), (2, 3), (4, 2), (14, 8)] ## how far after that, whose shirt
   nobodyLeavesAt = 0xA44965'u32.listed ## or pages without a manager close by themselves
   openSquadsAt = 0xA44964'u32.listed
-  dashesAt = 0xEC5C4'u32.listed
   arsenal = 592
   england = 755
   firstTeam = 5 ## those before are no real teams
@@ -38,7 +37,7 @@ proc prepare(memory: GuestMemory) =
   ## for a player who loses his shirt, as it does for the others without one. Name a captain and
   ## others for their duties.
   memory.write(nobodyLeavesAt, 1'u8)
-  memory.write(dashesAt + 2, uint8('-'))
+  memory.lengthenDash
   for (offset, shirt) in duties:
     memory.write(clubsAt + uint32(arsenal * clubSize + dutiesAt + offset), shirt)
 

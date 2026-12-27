@@ -7,6 +7,7 @@ import std/[options, sequtils, strutils]
 import host/[computer, fixes, graphics_card, guest_memory, history_files, layout, original,
              processor]
 import comparison, leftovers, player, states
+from sim/lists import PlayerId
 
 type
   Pair* = object
@@ -27,6 +28,7 @@ const
   controlSize = 22
   widthAt = 4
   clubAt = 12 ## whose page the control opens; below 0 for none
+  playerAt = 14 ## the same for a player
   randomAt = 0xF6ED8'u32.listed
 
   # Where the original keeps a line of a table while two change places. Nothing else reads it.
@@ -91,6 +93,11 @@ func hasSameControl(pair: Pair; number: int): bool =
   pair.isSame(start, controlSize) or pair.original.isEmpty and pair.port.isEmpty or
     pair.original.opensNoClub and pair.port.opensNoClub and pair.isSame(start, clubAt) and
       pair.isSame(start + clubAt + 2, controlSize - clubAt - 2)
+
+func readPlayer*(pair: Pair; number: int): PlayerId =
+  ## The player whose page the control with this number opens.
+  let start = controlTable + uint32(number * controlSize)
+  PlayerId(pair.original.computer.memory.read(start + playerAt, int16))
 
 proc comparePages*(pair: Pair; where: string) =
   ## Raise unless both show the same page with the same controls.

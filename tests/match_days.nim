@@ -13,6 +13,7 @@ const
   playMatchAt* = 0x537B4'u32
   timeRead = 0x1E3C2'u32 ## the end of a routine that tells the time of day
   sameTime = 40000'u32
+  dashesAt = 0xEC5C4'u32.listed
   dayAt* = 0xA4496C'u32.listed
   leaveAloneAt* = 0xA44966'u32.listed ## or pages without a manager close by themselves
   firstMatchDay* = Date(day: 9, month: 8, year: 1997)
@@ -57,6 +58,10 @@ const
   passKnown = 0x54B80'u32
   distanceForTackle = 0x565AB'u32
   tackleKnown = 0x565B2'u32
+
+  # A match that is played while another one is shown.
+  asideBegun = 0x5362E'u32
+  asideOver = 0x53633'u32
 
   clubsAt = 0x585260'u32
   clubSize = 0x5BA
@@ -125,6 +130,16 @@ proc noteTackleDistance(computer: Computer) =
   computer.processor[edi] = (computer.processor[edi] and 0xFFFF0000'u32) or uint32(found.get)
   computer.processor[eip] = tackleKnown.listed
 
+proc holdClockAside(computer: Computer) =
+  ## The original looks at the clock in every match, and the port only in those that are shown. So
+  ## no time is to pass in a match that is played while another one is shown.
+  var time: Option[string]
+  computer.onReaching(asideBegun, proc (computer: Computer) = time = some($computer.clock))
+  computer.onReaching(asideOver, proc (computer: Computer) =
+    if time.isNone: return # there was no match left to play
+    computer.clock.continueFrom(time.get)
+    time.reset)
+
 proc clearUnknowns*(pair: Pair) =
   ## Where the original reads what it does not know, let it know what the port takes.
   let original = pair.original.computer
@@ -135,6 +150,7 @@ proc clearUnknowns*(pair: Pair) =
   original.onReaching(wearerFound, skipNobody)
   original.onReaching(distanceForPass, notePassDistance)
   original.onReaching(distanceForTackle, noteTackleDistance)
+  original.holdClockAside
   for player in [pair.original, pair.port]:
     player.stopTime
 
@@ -154,6 +170,11 @@ iterator matchesOf*(memory: GuestMemory; day: int): int =
 proc showKept*(memory: GuestMemory; match: int) =
   ## Put a match that was played today in the place of the one going on, for a page about it.
   memory.writeBytes(currentAt, memory.readBytes(matchesAt + uint32(match * matchSize), matchSize))
+
+proc lengthenDash*(memory: GuestMemory) =
+  ## Whoever loses a shirt gets a shorter dash in its place than the others in the original's list
+  ## of the squad. The port always writes the same.
+  memory.write(dashesAt + 2, uint8('-'))
 
 proc setWatched*(memory: GuestMemory; day, match: int) =
   ## Let a match be shown although nobody plays in it.

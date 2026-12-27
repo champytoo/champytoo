@@ -107,6 +107,17 @@ proc arrangeForTheYoung(offices: Offices; pick: Pick) =
     offices.doBoth(pick, $proposal, proc (office: FixtureOffice; display: Display) =
       office.arrange(display, Arrangement(proposal: proposal, start: date, direction: forward)))
 
+proc tell(offices: Offices; pick: Pick; wish: Arrangement) =
+  ## Arrange a match, and read all that people are told of it.
+  var answer = offices.doBoth(pick, $wish.proposal,
+    proc (office: FixtureOffice; display: Display) = office.arrange(display, wish))
+  var hasSeenDraw = false
+  while answer.isNone:
+    if not hasSeenDraw and 2 in offices.pages.port.controlNumbers:
+      hasSeenDraw = true
+      offices.pages.press(2, "the draw")
+    answer = offices.pages.press(doneControl, $wish.proposal & ", told")
+
 proc arrangeAndTell(offices: Offices; pick: Pick) =
   ## Matches of teams that people lead, who are told of each. None of these needs luck, as the
   ## photos behind the messages take the same.
@@ -120,15 +131,23 @@ proc arrangeAndTell(offices: Offices; pick: Pick) =
     var wish = random.drawWish(game, teams)
     while game.drawsGround(wish.proposal): wish = random.drawWish(game, teams)
     if number mod 2 == 0: wish.reason = "It is raining."
-    let asked = wish
-    var answer = offices.doBoth(pick, $asked.proposal,
-      proc (office: FixtureOffice; display: Display) = office.arrange(display, asked))
-    var hasSeenDraw = false
-    while answer.isNone:
-      if not hasSeenDraw and 2 in offices.pages.port.controlNumbers:
-        hasSeenDraw = true
-        offices.pages.press(2, "the draw")
-      answer = offices.pages.press(doneControl, $asked.proposal & ", told")
+    offices.tell(pick, wish)
+
+proc rewardPeople(offices: Offices; pick: Pick): int =
+  ## Let a team that a person leads come to each round of a cup that is paid for. Returns how many.
+  let game = offices.world.game
+  let team = toSeq(game.clubs.ids).filterIt(game.isLedByHuman(it) and not game.isNational(it))[0]
+  var random = initRand(3)
+  let rival = random.pickTeams(game, 1, false)[0]
+  for id, competition in game.competitions:
+    if competition.kind in {league, international} or competition.prize == 0: continue
+    for number, round in competition.rounds:
+      let proposal = Proposal(competition: id, round: number, teams: [team, rival])
+      if round.date.isNone or round.leg == secondLeg or round.baseStage <= firstRound or
+        round.date.get <= game.today.get or round.date.get.month == lastMonth or
+        game.drawsGround(proposal): continue
+      offices.tell(pick, Arrangement(proposal: proposal, start: round.date.get, direction: forward))
+      inc result
 
 proc findOtherPlace(offices: Offices; pick: Pick): string =
   ## Where the offices do not agree about how a team stands.
@@ -195,6 +214,12 @@ suite "the fixture office of a world":
     let offices = newOffices(severalManagers.makePath)
     let pick = offices.newPick
     offices.arrangeAndTell(pick)
+    check offices.findDifference == ""
+    offices.close
+  test "pays people for each round of a cup that they come to":
+    let offices = newOffices(severalManagers.makePath)
+    let pick = offices.newPick
+    check offices.rewardPeople(pick) > 5
     check offices.findDifference == ""
     offices.close
   test "shows days, tables and reports":

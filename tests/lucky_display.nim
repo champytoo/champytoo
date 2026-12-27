@@ -1,7 +1,7 @@
 ## A display of the host for a world. Some pages choose a photo by chance, with the random numbers
 ## of the game, which are the world's then.
 
-import std/options
+import std/[options, times]
 import host/[computer, live_random, page_display]
 import ui/[display, letters, page]
 import world/worlds
@@ -14,6 +14,10 @@ type LuckyDisplay = ref object of Display
 proc newLuckyDisplay*(screen: Computer; world: World): Display =
   let shown = screen.newHostDisplay
   LuckyDisplay(screen: screen, world: world, shown: shown, lettering: shown.lettering)
+
+proc passLuck(display: LuckyDisplay) =
+  ## Something may have been left to chance since the page was shown.
+  display.screen.memory.writeRandom(display.world.random)
 
 method show(display: LuckyDisplay; page: Page) =
   display.screen.memory.writeRandom(display.world.random)
@@ -32,7 +36,9 @@ method wasRightButton(display: LuckyDisplay): bool = display.shown.wasRightButto
 
 method wasLeftHalf(display: LuckyDisplay): bool = display.shown.wasLeftHalf
 
-method isPressed(display: LuckyDisplay): bool = display.shown.isPressed
+method isPressed(display: LuckyDisplay): bool =
+  display.passLuck
+  display.shown.isPressed
 
 method waitForRelease(display: LuckyDisplay) = display.shown.waitForRelease
 
@@ -40,14 +46,41 @@ method askForKey(display: LuckyDisplay; typed: string): TypedKey = display.shown
 
 method addNote(display: LuckyDisplay; page: Page; area: Area) = display.shown.addNote(page, area)
 
-method pressedKey(display: LuckyDisplay): Option[char] = display.shown.pressedKey
+method pressedKey(display: LuckyDisplay): Option[char] =
+  display.passLuck
+  display.shown.pressedKey
 
 method finish(display: LuckyDisplay) = display.shown.finish
 
 method ask(display: LuckyDisplay; ignored: Option[int]): int =
-  ## Something may have been left to chance since the page was shown.
-  display.screen.memory.writeRandom(display.world.random)
+  display.passLuck
   display.shown.ask(ignored)
+
+method askFor(display: LuckyDisplay; patience: Option[Duration]): Option[int] =
+  display.passLuck
+  display.shown.askFor(patience)
+
+method look(display: LuckyDisplay): Option[int] =
+  display.passLuck
+  display.shown.look
+
+method askWhereDropped(display: LuckyDisplay; ranges: DragRanges): Option[int] =
+  ## While something is dragged the original draws random numbers, whatever for.
+  result = display.shown.askWhereDropped(ranges)
+  display.world.random = display.screen.memory.readRandom
+
+method isDraggable(display: LuckyDisplay; number: int): bool = display.shown.isDraggable(number)
+
+method time(display: LuckyDisplay): Duration =
+  display.passLuck
+  display.shown.time
+
+method letPass(display: LuckyDisplay; time: Duration) =
+  display.passLuck
+  display.shown.letPass(time)
+
+method showPhoto(display: LuckyDisplay; photo: Photo; longest: Duration) =
+  display.shown.showPhoto(photo, longest)
 
 method address(display: LuckyDisplay; message: Message; answers: Answers): Letter =
   display.shown.address(message, answers)

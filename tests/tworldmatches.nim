@@ -2,10 +2,10 @@
 ## tables, news and luck.
 
 import std/[options, os]
-import created_days, states, suites, world_days
+import created_days, match_offices, states, suites, world_days
 import host/[computer, guest_memory, hosted_world, layout, live_game, season_start_bridge]
 import mode/football_year
-import offices/[own_backstage, own_match_day, own_people, own_year_office]
+import offices/own_year_office
 import sim/contests except Player
 import sim/squads
 import world/[guests, soundness]
@@ -13,24 +13,14 @@ import world/worlds except Player
 from player import computer
 
 const
-  (playMatchesAt, orderTablesAt) = (0x53290'u32, 0x6A028'u32)
   playTodayAt = 0x31EE0'u32
-  allOldMistakes = {low(OldMistake) .. high(OldMistake)}
-
-proc newOffice(days: WorldDays): OwnYearOffice =
-  let (world, display, doors) = (days.world, days.display, days.newPhotoDoors)
-  let backstage = world.newBackstage(display, doors)
-  backstage.mistakes = allOldMistakes
-  let day = world.newMatchDay(display, backstage, doors, mistakes = allOldMistakes,
-                              callsLateCupTied = true)
-  newPeople(world, display).newYearOffice(doors, day)
 
 proc compareDays(path: string; daysOfMonth: seq[int]; hasDraws = false) =
   ## Play the matches of some days of a month and order the tables, or let the competitions go on
   ## in the morning too.
   let days = newWorldDays(path)
   days.prepareMatches
-  let own = days.newOffice
+  let own = days.newMatchOffice
   var matches = 0
   for day in daysOfMonth:
     days.goTo(day)
@@ -63,7 +53,7 @@ proc compareUnheldMatch() =
         memory.writePlayer(member, player))
   days.prepareMatches
   days.prepareNotes
-  let own = days.newOffice
+  let own = days.newMatchOffice
   days.compareStep("the matches with one that is not held", proc () =
     discard days.hosted.call(playMatchesAt, noRegisters)
     days.sendGuestsAway,
@@ -77,7 +67,7 @@ proc compareNewGame(leagues: set[Country]; count: int) =
   ## Let the first days of a new game go by, but only with what is about matches.
   let days = createDays(leagues)
   days.prepareMatches
-  let own = days.newOffice
+  let own = days.newMatchOffice
   let first = days.world.game.today.get
   var (date, matches) = (first, 0)
   proc compare(step: DayStep; listing: Address) =

@@ -132,7 +132,11 @@ proc report*(show: MatchShow; contest: Contest; event: Event; ofMatch: var Rando
   if event.isAnnouncement: show.telling = waitsAgain
 
 proc beginPart*(show: MatchShow; contest: Contest) =
-  if contest.match.period == firstHalf: show.chance = contest.random
+  if contest.match.period == firstHalf: # nothing is left of the match before
+    show.chance = contest.random
+    show.isFast = false
+    show.telling = waits
+    show.waiting.setLen(0)
   for i, side in show.pressure.mpairs: side = MatchSide(i mod 2)
   show.drawAll(isKickOff = true)
 

@@ -5,7 +5,7 @@ import ../mode/[competition_office, day_matches, match_results]
 import ../sim/[games, squads, teams]
 import ../ui/[day_notes, display]
 import ../world/worlds
-import own_match_day
+import own_backstage, own_match_day
 
 type
   OwnMatches* = ref object of MatchOffice
@@ -18,7 +18,11 @@ type
 
 proc newMatches*(world: World; display: Display; day: OwnMatchDay;
                  competitions: CompetitionOffice): OwnMatches =
-  OwnMatches(world: world, display: display, day: day, competitions: competitions)
+  ## If the matches differ when they are watched, others are played meanwhile.
+  result = OwnMatches(world: world, display: display, day: day, competitions: competitions)
+  if not day.isDifferentWhenWatched: return
+  let office {.cursor.} = result
+  OwnBackstage(day.backstage).playNext = proc () = office.playAnother
 
 method listMatches(office: OwnMatches): seq[Fixture] =
   office.world.calendar.fixturesOn(office.world.game.today.get)

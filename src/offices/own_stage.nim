@@ -26,7 +26,11 @@ template share(stage: OwnStage; contest: var Contest; work: untyped) =
 
 method report*(stage: OwnStage; contest: var Contest; event: Event) =
   var luck = contest.random # the comments have their own, so that the match stays as it is
-  stage.show.report(contest, event, luck)
+  if stage.show.changesMatch: # another match can be played meanwhile
+    let shown = contest # a copy, which takes long, but only a comparison needs it
+    stage.share(contest): stage.show.report(shown, event, luck)
+    contest.random = luck
+  else: stage.show.report(contest, event, luck)
 
 method beginPart*(stage: OwnStage; contest: var Contest) =
   stage.share(contest): stage.show.beginPart(contest)
