@@ -1,6 +1,6 @@
 ## The port's way from the start of the program to a game against the original's.
 
-import std/[options, strutils]
+import std/options
 import app/keyboard
 import host/[computer, disk, input, processor, start_bridge]
 import sim/games except Player
@@ -14,10 +14,6 @@ const
   slotFiles = ["gndata", "pldata"] ## two of those that a saved game has
   tooManyLeagues = [0, 1, 2, 3]
   neighbours = [[0, 5, 1], [1, 3, 4], [4, 2, 6], [6, 8, 7]] ## in the title of a game
-
-  # What loads a saved game. There is none in these tests.
-  loading = [0x36804'u32, 0x36A20, 0x36DF8, 0x36F90, 0x370F8, 0x37238, 0x38294, 0x39B80, 0x3B0E4]
-  loadsDatabase = [0x37238'u32, 0x38294, 0x39B80, 0x3B0E4] ## as new, or from the slot
 
 proc both(pair: Pair): array[2, Player] = [pair.original, pair.port]
 
@@ -41,19 +37,6 @@ proc escape(pair: Pair; where: string) =
   discard pair.act(where, proc (player: Player) =
     player.computer.input.pressKey(uint16(escapeKey))
     player.wait)
-
-proc noteWork(player: Player): ref seq[string] =
-  ## Note what is loaded and how, instead of doing it.
-  let work = new seq[string]
-  for routine in loading:
-    proc addNote(routine: uint32) =
-      player.computer.onReaching(routine, proc (computer: Computer) =
-        var note = routine.toHex & " " & $computer.processor[eax]
-        if routine in loadsDatabase: note.add " " & $computer.processor[edx]
-        work[].add note
-        computer.returnFromRoutine)
-    addNote(routine)
-  work
 
 proc checkAnswers(pair: Pair; isSaved: bool) =
   ## Both have returned whether the game is one that was saved.
@@ -124,8 +107,11 @@ suite "the first menu":
     pair.compareEverything
 
   test "loads and deletes saved games":
-    let pair = openStart(proc (player: Player) = player.fill([2, 5]))
-    let (expected, found) = (pair.original.noteWork, pair.port.noteWork)
+    let saved = restore(mainMenu)
+    let pair = openStart(proc (player: Player) =
+      player.fill([2])
+      player.putGame(saved, 5))
+    saved.close
     for number in [newGame, 1, doneControl, 5]: pair.press(number, "a slot in use")
     pair.press(no, "keeping the old game")
     pair.press(doneControl, "the wrong message")
@@ -138,9 +124,8 @@ suite "the first menu":
     for number in [deleteGame, no]: pair.press(number, "a single one")
     require pair.press(restoreGame, "restoring").isSome
     pair.checkAnswers(isSaved = true)
-    check found[] == expected[]
-    check expected[].len == loading.len
-    check pair.findDifference == ""
+    pair.original.computer.memory.exchangeClubNames
+    check pair.findDifference(isRestored = true) == ""
     pair.close
 
   test "creates a game without a player in the place of another":

@@ -16,6 +16,10 @@ func readShort*(registers: Registers; register: Register): int =
   ## The number that a routine takes from the lower half of a register. It can be negative.
   int(cast[int16](registers[register] and 0xFFFF))
 
+func readByte*(registers: Registers; register: Register): int =
+  ## The same for the lowest quarter.
+  int(cast[int8](registers[register] and 0xFF))
+
 proc whileRestartable(computer: Computer; action: proc () {.gcsafe.}) =
   ## Do the port's own work. Nobody can save the computer in the middle of it: a snapshot that is
   ## made meanwhile holds the computer as it was when that began, so that it begins again.

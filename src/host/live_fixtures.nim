@@ -162,10 +162,14 @@ proc orderFixtures*(memory: GuestMemory; date: Date; order: seq[int]) =
   for place in order: ordered.add records[place]
   for i, record in ordered: records[i] = record
 
+func leagueUsePlace(date: Date; division: CompetitionId): Address =
+  leagueDaysAt + uint32(date.day * leagueDaySize + date.month * leagueMonthSize + int(division))
+
 func readLeagueUse*(memory: GuestMemory; date: Date; division: CompetitionId): LeagueUse =
-  ## Whether a division plays on a day.
-  LeagueUse(memory.read(leagueDaysAt + uint32(date.day * leagueDaySize +
-                                              date.month * leagueMonthSize + int(division)), uint8))
+  LeagueUse(memory.read(date.leagueUsePlace(division), uint8))
+
+proc writeLeagueUse*(memory: GuestMemory; date: Date; division: CompetitionId; use: LeagueUse) =
+  memory.write(date.leagueUsePlace(division), uint8(ord(use)))
 
 proc clearCalendar*(memory: GuestMemory) =
   ## Make room for the matches of a new season.

@@ -20,6 +20,9 @@ const
   filledBox = 3
   drawLine = 0xBD728'u32
   surfaceAt = 0xA47680'u32.listed
+  linePattern = 0xF6C48'u32.listed ## sixteen pixels; those of a 0 are left out
+  dashes = 0xF0F0'u16
+  wholeLine = 0xFFFF'u16
   drawText = 0x1A68C'u32
   askControl = 0x13CE0'u32
   drawPitch = 0x16564'u32
@@ -81,8 +84,10 @@ proc draw(computer: Computer; stroke: Stroke) =
   of fillStroke: computer.fill(stroke.area, stroke.color)
   of shadeStroke: computer.shade(stroke.area)
   of lineStroke:
+    if stroke.isDashed: computer.memory.write(linePattern, dashes)
     computer.call(drawLine, noRegisters, computer.memory.read(surfaceAt, int32).int, stroke.x,
                   stroke.y, stroke.toX, stroke.toY, stroke.color)
+    computer.memory.write(linePattern, wholeLine)
   of textStroke: computer.write(stroke)
   of pictureStroke:
     let routine = case stroke.picture

@@ -48,6 +48,9 @@ type
     pointsPerWin*: int
     countsDifference*: bool ## of goals, and not only those scored, for teams with the same points
     divisionAbove*: Option[CompetitionId]
+    divisionBelow*: CompetitionId ## the last one is that of the clubs below all divisions
+    playsOnSundays*: bool ## a league, instead of Saturdays and holidays
+    placeMoney*: float ## that a club gets at the end of a league for each one behind it
     otherParts*: array[2, Option[CompetitionId]] ## that belong to it, such as its last stage
     currentRound*: int
     lastMatch*: Option[Date] ## that is arranged so far

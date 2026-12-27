@@ -6,6 +6,9 @@ import ../sim/[games, transfers]
 import guest_memory, layout, live_clubs, live_facts, live_players, record_tables
 export live_clubs, live_facts, live_players, record_tables
 
+func placeOf*(id: CompetitionId): tuple[address: Address, size: int] =
+  competitionTable.placeOf(int(id))
+
 func refresh*(memory: GuestMemory; id: CompetitionId; competition: var Competition) =
   memory.open(competitionTable, int(id), isWriting = false).exchange(competition)
 
@@ -14,6 +17,12 @@ func readCompetition*(memory: GuestMemory; id: CompetitionId): Competition =
   result.code = memory.text(competitionTable, int(id), 0)
   result.shortName = memory.text(competitionTable, int(id), 8)
   result.name = memory.text(competitionTable, int(id), 12)
+
+func countCompetitions*(memory: GuestMemory): int = memory.count(competitionTable)
+
+proc writeCompetition*(memory: GuestMemory; id: CompetitionId; competition: Competition) =
+  var fields = competition
+  memory.open(competitionTable, int(id), isWriting = true).exchange(fields)
 
 func readList[Id, T](memory: GuestMemory; table: RecordTable;
                      readItem: proc (memory: GuestMemory; id: Id): T {.nimcall, noSideEffect.}):

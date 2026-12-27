@@ -23,7 +23,8 @@ const
   greatCups = {faCup, worldCup, europeanChampionship, championsLeague}
   belowAll = 3
 
-func isOneOf(game: Game; id: CompetitionId; wanted: set[FamousCompetition]): bool =
+func isOneOf*(game: Game; id: CompetitionId; wanted: set[FamousCompetition]): bool =
+  ## Is it one of these?
   for competition in wanted:
     if game.famous[competition] == id: return true
 
@@ -35,6 +36,12 @@ func isOneOf(game: Game; id: CompetitionId; wanted: CompetitionsOfCountries): bo
 func isMajor*(game: Game; id: CompetitionId): bool = game.isOneOf(id, majorCompetitions)
   ## Is it one that people talk about? Those of countries whose leagues are not played have the
   ## number of the World Cup, which is one too.
+
+func finalStageOf*(game: Game; id: CompetitionId): Option[CompetitionId] =
+  ## What national teams qualify for in a competition.
+  if id == game.famous[europeanQualifiers]: some(game.famous[europeanChampionship])
+  elif id == game.famous[worldCupQualifiers]: some(game.famous[worldCup])
+  else: none(CompetitionId)
 
 func isFinal*(game: Game; id: CompetitionId; round: CompetitionRound): bool =
   ## Does the match decide who wins the competition?

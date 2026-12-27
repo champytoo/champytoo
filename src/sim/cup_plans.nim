@@ -1,0 +1,56 @@
+## What tells one domestic cup from another: who enters when, on which days its rounds are, and how
+## they are drawn. All of them follow the same rules, which are in `mode/cups.nim`.
+
+import std/options
+import famous_competitions, games, rounds, season_days
+export famous_competitions, games, rounds, season_days
+
+type
+  PlannedRound* = object
+    stage*: RoundStage
+    leg*: Leg
+    day*: Option[SeasonDay] ## none for a replay that there is never one of
+    afterDraw*: AfterDraw
+    limit*: int
+    groundRule*: GroundRule
+  Entry* = object
+    ## Which teams join a cup before a round, by their places among those that take part.
+    round*: int
+    teams*: Slice[int]
+  LeagueBreak* = object
+    ## Divisions that do not play on the days of some rounds.
+    rounds*: Slice[int]
+    divisions*: seq[FamousCompetition]
+  DrawRule* = enum
+    byChance
+    lowerAtHome ## in the early rounds, whoever has the lower place in the leagues plays at home
+    withSeeds ## the clubs of the first division do not meet each other when most of them enter
+  CupPlan* = object
+    cup*: FamousCompetition
+    country*: Country
+    divisions*: seq[FamousCompetition] ## whose clubs take part, the best first
+    isFilledUp*: bool ## with clubs from below the divisions
+    teams*: int ## that take part, or at most so many
+    start*: Option[SeasonDay] ## of the first draw, if it is not on the first day of the season
+    rounds*: seq[PlannedRound]
+    singleRounds*: Slice[int] ## these have no replay and no second leg, so that one follows another
+    lastRound*: int
+    entries*: seq[Entry]
+    breaks*: seq[LeagueBreak]
+    drawRule*: DrawRule
+
+const never* = 1 .. 0
+
+func planned*(stage: RoundStage; day, month: int; afterDraw: AfterDraw; limit = 0;
+              leg = singleMatch; groundRule = onOwnGround): PlannedRound =
+  PlannedRound(stage: stage, leg: leg, day: some(on(day, month)), afterDraw: afterDraw,
+               limit: limit, groundRule: groundRule)
+
+func unused*(stage = noStage; leg = singleMatch; afterDraw = noDecider; limit = 0;
+             groundRule = onOwnGround): PlannedRound =
+  ## A round that is only there because most have two.
+  PlannedRound(stage: stage, leg: leg, afterDraw: afterDraw, limit: limit, groundRule: groundRule)
+
+func roundAfter*(plan: CupPlan; round: int): int =
+  ## Where the next stage begins.
+  if round in plan.singleRounds: round + 1 else: round + 2

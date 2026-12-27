@@ -24,6 +24,10 @@ func openRecord*(start: pointer; size: int; isWriting: bool): Record =
   ## The record of `size` bytes at `start`, for reading or for writing.
   Record(start: cast[ptr UncheckedArray[byte]](start), size: size, isWriting: isWriting)
 
+func reading*(record: Record): Record =
+  ## The same record, to look at what is in it now.
+  Record(start: record.start, size: record.size, isWriting: false)
+
 func place(record: Record; offset, size: int): pointer =
   if offset < 0 or offset + size > record.size:
     raise newException(IndexDefect, "no field at " & $offset & " of a record of " & $record.size)
@@ -97,6 +101,10 @@ func shortLink*[Id](record: Record; offset: int; value: var Option[Id]) =
   record.move(value, toLink[Id](int(record.load(offset, uint8)), noShortLink),
               record.store(offset, number))
 
+func shortLink*[Id: AnyId](record: Record; offset: int; value: var Id) =
+  ## The same for one that is always there.
+  record.move(value, Id(record.load(offset, uint8)), record.store(offset, uint8(value)))
+
 func pair*[T: range](record: Record; offset, shift: int; value: var T) =
   ## A number from 0 to 3 in two bits of a byte, `shift` bits up.
   let others = record.load(offset, uint8) and not (3'u8 shl shift)
@@ -120,6 +128,11 @@ func date*(record: Record; offset: int; value: var Option[Date]) =
   let stored = record.loadDate(offset)
   record.move(value, (if stored.day == 0: none(Date) else: some(stored)),
               record.storeDate(offset, value.get(Date(year: firstYear))))
+
+func season*(record: Record; offset: int; value: var int) =
+  ## The year that a season began in, in two bytes. If there was none yet, they are 0.
+  record.move(value, firstYear + int(record.load(offset, int16)),
+              record.store(offset, int16(max(value, firstYear) - firstYear)))
 
 func colors*(record: Record; offset: int; value: var Colors) =
   record.number offset, int16, value.text

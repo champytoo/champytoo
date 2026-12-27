@@ -22,8 +22,8 @@ type
   FixturesOn* = proc (date: Date; club: Option[ClubId]): seq[Fixture] {.noSideEffect, gcsafe.}
     ## The matches of a day, all or those of one club.
   LeagueUse* = enum
-    ## What a day is to a division.
-    unusedDay, dayAfterMatch, matchDay
+    ## What a day is to a division: free for a match, too near to another one, or in a pause.
+    freeDay, takenDay, restDay
   LeagueDays* = proc (date: Date; division: CompetitionId): LeagueUse {.noSideEffect, gcsafe.}
 
 const

@@ -28,6 +28,7 @@ const
   lightGray*: PaletteColor = 164
   gray*: PaletteColor = 165
   darkGray*: PaletteColor = 166
+  paleCyan*: PaletteColor = 168
   lightCyan*: PaletteColor = 169
   cyan*: PaletteColor = 170
   darkCyan*: PaletteColor = 171

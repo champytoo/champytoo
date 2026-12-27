@@ -12,6 +12,7 @@ import
   club_years_bridge,
   completion_bridge,
   computer,
+  cups_bridge,
   deals_bridge,
   fixes,
   fixture_pages_bridge,
@@ -35,6 +36,7 @@ import
   squad_bridge,
   start_bridge,
   successors_bridge,
+  tables_bridge,
   tactics_bridge,
   team_choice_bridge,
   transfers_bridge,
@@ -81,5 +83,8 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.arrangeFriendlies
   computer.makeSchedules
   computer.showFixtures(display)
+  computer.playLeagues(display)
+  computer.playCups(display)
+  computer.showTablePages(display)
   computer.fillUpTeams
   market.runMarket

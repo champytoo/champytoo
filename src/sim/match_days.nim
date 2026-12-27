@@ -22,12 +22,12 @@ type
 
 const wantedDays = [wednesday, tuesday, monday, thursday, friday, saturday, sunday]
 
-func isPlayingLeague(request: DayRequest; date: Date; game: Game; leagueDays: LeagueDays): bool =
-  ## Does the division of one of the teams play then? Playoffs do not care.
+func hasLeaguePause(request: DayRequest; date: Date; game: Game; leagueDays: LeagueDays): bool =
+  ## Does the division of one of the teams rest then? Playoffs do not care.
   if game.isPlayoff(request.proposal.competition, 0): return false
   for team in request.proposal.teams:
     if not game.isNational(team) and game.isPlayed(team) and
-        leagueDays(date, game.clubs[team].division.get) == matchDay: return true
+        leagueDays(date, game.clubs[team].division.get) == restDay: return true
 
 func isChristmas(date: Date): bool = date.month == 12 and date.day in 24 .. 25
 
@@ -40,7 +40,7 @@ func tryDay(request: DayRequest; date: Date; patience: Patience; game: Game;
             fixturesOn: FixturesOn; leagueDays: LeagueDays): Trial =
   ## Look at all that could stand in the way of a match on a day.
   if request.isLimit(date, game): return Trial(isLimit: true)
-  if request.isPlayingLeague(date, game, leagueDays) or date.isChristmas: return
+  if request.hasLeaguePause(date, game, leagueDays) or date.isChristmas: return
   for daysApart in -1 .. 1:
     for other in fixturesOn(date.daysLater(daysApart), none(ClubId)):
       let clash = game.findClash(request.proposal, other, daysApart, patience)

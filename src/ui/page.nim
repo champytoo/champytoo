@@ -19,6 +19,7 @@ type
       area*: Area
     of lineStroke:
       x*, y*, toX*, toY*: int ## both ends are drawn
+      isDashed*: bool
     of textStroke:
       textX*, textY*: int
       text*: string
@@ -105,9 +106,10 @@ func onBox*(style: Style; color: PaletteColor): Style =
 func onBox*(style: Style; box: BoxColor): Style =
   if box.isGlass: style else: style.onBox(box.color)
 
-func addLine*(page: var Page; x, y, toX, toY: int; color: PaletteColor) =
+func addLine*(page: var Page; x, y, toX, toY: int; color: PaletteColor; isDashed = false) =
   ## Draw a line, with both of its ends.
-  page.strokes.add Stroke(kind: lineStroke, x: x, y: y, toX: toX, toY: toY, color: color)
+  page.strokes.add Stroke(kind: lineStroke, x: x, y: y, toX: toX, toY: toY, color: color,
+                          isDashed: isDashed)
 
 func addDashes*(page: var Page; x, y, toX: int; color: PaletteColor) =
   ## Draw a dashed line across.

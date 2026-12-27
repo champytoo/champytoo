@@ -46,3 +46,8 @@ func findNextMatch*(turn: var Turn; teams: int): array[MatchSide, int] =
       result = [turn.team - 1, meeting.opponent - 1]
       if turn.isReturn: swap(result[homeSide], result[awaySide])
       return
+
+func listMatches*(teams, meetings: int): seq[array[MatchSide, int]] =
+  ## All matches in the order of the rounds, if the teams meet so often.
+  var turn: Turn
+  for _ in 1 .. meetings * teams * (teams - 1) div 2: result.add turn.findNextMatch(teams)

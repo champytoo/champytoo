@@ -1,7 +1,7 @@
-## Where the original keeps each field of a competition and of its rounds.
+## Where the original keeps each field of a competition, of its rounds and of its tables.
 
 import std/[math, options]
-import ../sim/games
+import ../sim/[games, tables]
 import records
 
 const noRound = 0xFF ## also the end of a competition's rounds
@@ -40,13 +40,23 @@ func exchange*(record: Record; progress: var Progress) =
   progress.season = if season == 0: none(int) else: some(firstYear + season)
   record.exchangeStage 2, progress.round
 
+func exchangeGround(record: Record; offset: int; round: var CompetitionRound) =
+  ## A number that means nothing, as in the final of one cup, is for the home team's ground.
+  var number = ord(round.groundRule)
+  if record.isWriting:
+    var before: CompetitionRound
+    record.reading.exchangeGround offset, before
+    if before.groundRule == round.groundRule: return
+  record.number offset, uint8, number
+  round.groundRule = if number <= ord(high(GroundRule)): GroundRule(number) else: onOwnGround
+
 func exchange*(record: Record; round: var CompetitionRound) =
   ## A round of a competition.
   record.exchangeStage 0, round
   record.date 1, round.date
   record.choice 4, round.afterDraw
   record.number 5, int8, round.limit
-  record.choice 6, round.groundRule
+  record.exchangeGround 6, round
 
 func exchangeRounds(record: Record; rounds: var seq[CompetitionRound]) =
   ## One after the other, up to one with a special number.
@@ -63,7 +73,10 @@ func exchangeRounds(record: Record; rounds: var seq[CompetitionRound]) =
     record.date start + 1, round.date
     record.choice start + 4, round.afterDraw
     record.number start + 5, int8, round.limit
-    record.choice start + 6, round.groundRule
+    record.exchangeGround start + 6, round
+  if record.isWriting and rounds.len < mostRounds:
+    var code = noRound
+    record.number first + size * rounds.len, uint8, code
 
 func exchangeDivisionAbove(record: Record; competition: var Competition) =
   ## The number of the division above, or 0 if there is none.
@@ -87,6 +100,7 @@ func exchange*(record: Record; competition: var Competition) =
   record.choice 0x1C, competition.kind
   record.number 0x1D, int8, competition.standard
   record.number 0x1E, int8, competition.importance
+  record.flag 0x1F, competition.playsOnSundays
   record.amount 0x20, competition.prize
   record.amount 0x30, competition.placePrize
   record.number 0x40, uint8, competition.substitutes
@@ -102,6 +116,8 @@ func exchange*(record: Record; competition: var Competition) =
   record.number 0x52, int8, competition.pointsPerWin
   record.flag 0x53, competition.countsDifference
   record.exchangeDivisionAbove competition
+  record.shortLink 0x55, competition.divisionBelow
+  record.amount 0x30, competition.placeMoney
   record.countTeams competition
   for i, part in competition.otherParts.mpairs:
     var number = int(part.get(noPart))
@@ -112,3 +128,30 @@ func exchange*(record: Record; competition: var Competition) =
   record.link 0x674, competition.host
   if not record.isWriting: competition.rounds.setLen(0)
   record.exchangeRounds competition.rounds
+
+func exchange*(record: Record; table: var LeagueTable) =
+  ## A table without its lines.
+  record.number 0x3, int8, table.matches
+  record.number 0x4, int8, table.goUp
+  record.number 0x5, int8, table.playToGoUp
+  record.number 0x6, int8, table.playToStay
+  record.number 0x7, int8, table.goDown
+  record.choice 0x67A, table.news
+
+func exchangeBalance(record: Record; start, goals: int; balance: var Balance) =
+  ## How a team did, and at another place its goals.
+  record.number start, int8, balance.won
+  record.number start + 1, int8, balance.drawn
+  record.number start + 2, int8, balance.lost
+  record.number goals, uint8, balance.scored
+  record.number goals + 1, uint8, balance.conceded
+
+func exchange*(record: Record; line: var Standing) =
+  record.link 0x0, line.club
+  record.choice 0x2, line.fate
+  record.number 0x3, int8, line.played
+  record.exchangeBalance 0x4, 0x7, line.home
+  record.exchangeBalance 0x9, 0xC, line.away
+  record.number 0xE, uint8, line.points
+  record.number 0xF, uint8, line.mutualPoints
+  for matches, place in line.positions.mpairs: record.number 0x10 + matches, uint8, place

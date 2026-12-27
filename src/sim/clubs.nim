@@ -51,6 +51,11 @@ type
   MatchPhase* = enum
     ## How far today's match is.
     noMatch, beforeMatch, duringMatch
+  LeaguePlace* = object
+    ## Where a club is in the table of a division.
+    season*: int ## the year it began in, counted from 1900
+    division*: CompetitionId
+    place*: int
   Club* = object
     shortName*, longName*: string
     englishShortName*, englishLongName*: string
@@ -73,15 +78,16 @@ type
     isReserveTeam*, isUnder21*: bool
     capacity*, seats*, following*: int
     cash*: float ## at the beginning of the month
+    wageLimit*: float ## the most that it pays a player for a week
     accounts*: Accounts ## since then
     lastMonth*, thisSeason*, lastSeason*: Accounts ## for the page about its finances
-    wageLimit*: float ## the most that it pays a player for a week
     ticketHolders*: int ## fans who have paid for the whole season
     confidence*: int ## of the board in its manager, up to 10000
     pastConfidence*: int ## the same at the beginning of the season
     matchesToProve*: int ## that a new manager has before the board judges him
     division*, lastDivision*: Option[CompetitionId]
     lastPosition*: int
+    newest*: LeaguePlace ## where it is now, or was when its division played last
     reserves*: Option[ClubId]
     europeanPoints*: int ## a fifth of those of the five years before
     homeForm*, awayForm*: Form ## its last matches at home, or on neutral ground, and elsewhere

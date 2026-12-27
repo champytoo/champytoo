@@ -1,10 +1,9 @@
 ## What the original writes down in the careers of managers.
 
-import ../sim/lists
+import ../mode/competition_office
 import computer, fraction_calls
 
-type CareerEvent* = enum
-  tookOver = 0, resigned = 1, managerOfMonth = 13, managerOfYear = 14, pointsOfSeason = 15
+export CareerEvent
 
 const noteInCareerAt = 0x4EEC8'u32
 

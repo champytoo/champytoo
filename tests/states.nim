@@ -1,8 +1,9 @@
 ## Snapshots that tests start from, made when they are first needed. They hold the original's memory
 ## and stay in work/.
 
-import std/[options, os, times]
+import std/[options, os, strutils, times]
 import host/[clock, original, snapshot]
+import sim/games except Player
 import days, player
 
 type State* = enum
@@ -23,10 +24,18 @@ const
   firstShirtControl* = 64 ## a shirt number, only there when a team has to be picked
   leaguesControls = [0, 0, doneControl, 1]
   seasonFolder* = stateFolder / "season" ## with a snapshot of each month, if it was recorded
+  firstDay* = "1997-07" ## of a season
+  seasonOptions* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
   boxes = [0, 3, 5, 14, 7, 12, 15, 22, 30, 29, 26, 19, 2, 28, 21, 13] ## of the players to pick
   yesControl* = 1
   (managersControl, addControl) = (3, 3)
   matchStep* = initDuration(milliseconds = 50) ## the match waits by the clock, so let it run
+
+func seasonsFolder*(leagues: set[Country]): string =
+  ## Where the days of a season with these leagues are, if `league_seasons` recorded it.
+  var names: seq[string]
+  for country in leagues: names.add $country
+  stateFolder / "seasons" / names.join("-")
 
 proc restore*(state: State; options = OriginalOptions()): Player
 
