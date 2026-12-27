@@ -15,8 +15,6 @@ const
   small = SaveFormat(program: eightMegabytes, version: version293)
   oldSmall = SaveFormat(program: eightMegabytes, version: version281)
   old = SaveFormat(program: sixteenMegabytes, version: version281)
-  indexNames: array[OriginalProgram, string] = ["gamess16.idx", "gamess8.idx"]
-  index = "Small" & '\0'.repeat(555)
   elsewhere = [1, 2, 3, 4, 5] ## from the main menu, without going on or saving
   steps = 150
   firstDraws = 20_000 ## of random numbers, from Monday on
@@ -36,10 +34,6 @@ proc convert(folder: string; format: SaveFormat): string =
 proc openBoth(format: SaveFormat; folder: string): Both =
   ## This changes the game in the folder.
   let converted = folder.convert(format)
-  # Those in the first list have the same best managers.
-  for (place, program) in [(folder, format.program), (converted, latest.program)]:
-    writeFile(place / indexNames[program], index)
-    writeFile(place / "hiscores.bin", openOfficial(gameFolder)("hiscores.bin"))
   result = Both(other: openGame(format, folder), latest: openGame(latest, converted))
 
 proc press(both: Both; number: int) =

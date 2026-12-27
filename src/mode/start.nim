@@ -2,7 +2,7 @@
 
 import std/[options, strutils, times]
 import ../ui/[bars, display, page]
-import front_office, game_shelf, manager_tables, new_game, slots, typing
+import front_office, game_import, game_shelf, manager_tables, new_game, slots, typing
 
 const
   logos = [Photo(file: "silogo.pcx"), Photo(file: "eidos.pcx")]
@@ -10,11 +10,12 @@ const
   patience = initDuration(seconds = 5) ## when nobody plays
   mostFolderLetters = 40
 
-proc chooseStart(display: Display; folder: string; isAutomatic: bool): Option[StartItem] =
+proc chooseStart(display: Display; shelf: GameShelf; isAutomatic: bool): Option[StartItem] =
   ## What to begin with; none to leave the program. When nobody plays the page opens anew now and
   ## then.
+  let canImport = shelf.listPlaces.len > 0
   while true:
-    display.show(startPage(display.lettering, folder))
+    display.show(startPage(display.lettering, shelf.readFolder, canImport))
     let number = display.askFor(if isAutomatic: some(patience) else: none(Duration))
     if number == some(doneTarget): return none(StartItem)
     for item, target in startTargets:
@@ -25,19 +26,8 @@ proc restoreGame(display: Display; shelf: GameShelf; isAutomatic: bool): bool =
   let slots = shelf.readSlots
   let game = if isAutomatic: some(SavedGame(slot: some(SlotNumber.low)))
              else: display.chooseGame(slots, $restoreItem, shelf.describeAutosave)
-  let slot = if game.isSome: game.get.slot else: none(SlotNumber)
-  shelf.choose(slot)
-  if game.isNone: return false
-  let name = if slot.isSome: slots[slot.get].name else: "Autosave"
-  display.showBusy(Message(heading: $restoreItem, isLine: true,
-                           text: "Restoring <" & name & "> data"))
-  shelf.beginLoading(isNew = false)
-  try:
-    if slot.isSome: shelf.restore(slot.get) else: shelf.restoreAutosave
-  except SavedGameError as error:
-    display.tell(Message(heading: $restoreItem, title: name, text: error.msg))
-    return false
-  true
+  if game.isNone: shelf.choose(none(SlotNumber))
+  else: result = display.openGame(shelf, game.get, $restoreItem)
 
 proc deleteGame(display: Display; shelf: GameShelf; isAutomatic: bool) =
   ## Delete a saved game, if the player is sure.
@@ -64,7 +54,7 @@ proc showStart*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): boo
   shelf.readShared
   var isReady = false
   while not isReady:
-    let item = display.chooseStart(shelf.readFolder, rules.isAutomatic)
+    let item = display.chooseStart(shelf, rules.isAutomatic)
     if item.isNone:
       office.quit
       return
@@ -76,4 +66,7 @@ proc showStart*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): boo
     of deleteItem: display.deleteGame(shelf, rules.isAutomatic)
     of changeFolderItem: display.askForFolder(shelf)
     of bestManagersItem: office.showHallOfFame
+    of importItem:
+      result = display.importGame(shelf)
+      isReady = result
   shelf.endStart

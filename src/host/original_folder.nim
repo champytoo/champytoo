@@ -40,7 +40,9 @@ proc listOriginalGames*(folder: string): seq[OriginalGame] =
       if files.findPath(facts).isNone: continue
       var game = OriginalGame(program: program, slot: slot)
       game.name = files.readSlotName(game)
-      try: game.date = files.readWhole(facts).readDate
+      try:
+        let contents = files.readWhole(facts)
+        (game.version, game.date) = (contents.findVersion, contents.readDate)
       except SavedGameError: discard # so it is not known
       result.add game
 

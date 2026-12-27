@@ -1,8 +1,8 @@
 ## The saved games of the port, and new ones, without the original.
 
-import std/options
+import std/[options, os]
 import ../host/original_folder
-import ../io/official_files
+import ../io/[folder_listing, official_files]
 import ../mode/game_shelf
 import ../sim/football_year
 import ../ui/wording
@@ -16,10 +16,13 @@ type OwnShelf* = ref object of GameShelf
   nextStep*: Option[DayStep] ## of a game that goes on from the autosave
   wanted: NewWorld
   folder: string ## of the files that the game comes with
+  places: seq[Place]
 
-proc newShelf*(world: World; store: GameStore; folder: string; autosave: Autosave): OwnShelf =
-  ## The world is filled when a game is chosen. A new one goes on with its random numbers.
-  OwnShelf(world: world, store: store, folder: folder, autosave: autosave)
+proc newShelf*(world: World; store: GameStore; folder: string; autosave: Autosave;
+               places: seq[Place] = @[]): OwnShelf =
+  ## The world is filled when a game is chosen. A new one goes on with its random numbers. `places`
+  ## may have games of the original.
+  OwnShelf(world: world, store: store, folder: folder, autosave: autosave, places: places)
 
 method beginStart(shelf: OwnShelf) = shelf.world.game.isBeingSetUp = true
 
@@ -60,8 +63,16 @@ method load(shelf: OwnShelf; slot: SlotNumber; step: LoadingStep) =
 
 method restore(shelf: OwnShelf; slot: SlotNumber) = shelf.world[] = shelf.store.restore(slot)[]
 
-method listOriginalGames(shelf: OwnShelf; folder: string): seq[OriginalGame] =
-  listOriginalGames(folder)
+method listPlaces(shelf: OwnShelf): seq[Place] =
+  for place in shelf.places:
+    if listOriginalGames(place.folder).len > 0: result.add place
+  result.add Place(name: "Your Home Folder", folder: getHomeDir())
+
+method look(shelf: OwnShelf; folder: string): Option[FolderContents] =
+  let folder = folder.expandTilde.absolutePath.normalizedPath
+  if dirExists(folder):
+    result = some(FolderContents(folder: folder, games: listOriginalGames(folder),
+                                 folders: listFolders(folder)))
 
 method importGame(shelf: OwnShelf; folder: string; game: OriginalGame; into: SlotNumber) =
   shelf.store.put(into, game.name, readOriginalGame(folder, game, openOfficial(shelf.folder),

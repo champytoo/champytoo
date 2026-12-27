@@ -109,7 +109,8 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 4. **Import** of saved games of the original, as a `World`, without the emulator: `GameShelf` lists and imports the
    games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
    four kinds, v2.81 and v2.93, `.s16` and `.s8`: `src/host/older_games.nim` first turns the files into those of a
-   `.s16` of v2.93, and says what the older ones lack. The page that leads there is being made.
+   `.s16` of v2.93, and says what the older ones lack. "Import Game" on the first menu leads there
+   (`src/mode/game_import.nim`), only with `--port`.
    - The readers work on a plain block of memory without a computer (`slot_storage.nim`, `history_files.nim`,
      `live_world.nim`), so they stay when the host goes, and should move to `src/original_saves/`.
    - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,

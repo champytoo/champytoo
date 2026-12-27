@@ -7,8 +7,8 @@
 import std/options
 import ../app/window_display
 import ../io/[comments_file, official_files]
-import ../mode/[club_info, football_year, front_office, main_menu, new_game, save_questions, start,
-                team_fixtures]
+import ../mode/[club_info, football_year, front_office, game_shelf, main_menu, new_game,
+                save_questions, start, team_fixtures]
 import ../ui/[display, notices]
 import ../world/game_store
 from ../host/sentences import commentaryFile
@@ -28,6 +28,7 @@ type
     year: OwnYearOffice
     world*: World
     folder: string ## of the original's files
+    places: seq[Place] ## that may have games of the original
     store: GameStore
     autosave: Autosave
     lastSearch: LastSearch
@@ -108,9 +109,9 @@ proc connectHall(doors: Doors; store: GameStore) =
   doors.enterHallOfFame = proc (people: seq[BestManager]) = store.enter(people)
 
 proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
-                 autosave: Autosave): OwnGame =
+                 autosave: Autosave; places: seq[Place] = @[]): OwnGame =
   ## Put everything together. The original's files come from one folder, and saved games are in the
-  ## other.
+  ## other. Games of the original are looked for in the `places` first.
   let (world, store) = (World(random: luck), newGameStore(saveFolder))
   let doors = world.newConnectedDoors(display)
   let desk = world.newDesk(doors)
@@ -123,7 +124,8 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
   doors.connectHall(store)
   let year = people.newYearOffice(doors, world.newMatchDay(display, doors, gameFolder))
   let game = OwnGame(display: display, doors: doors, desk: desk, year: year, world: world,
-                     folder: gameFolder, store: store, autosave: autosave, lastSearch: lastSearch)
+                     folder: gameFolder, store: store, autosave: autosave, lastSearch: lastSearch,
+                     places: places)
   game.front = world.newFrontOffice(store, display, doors,
                                     beforeMenu = proc () = game.keepPlace)
   doors.connectCompetitions(world, display, game.front)
@@ -131,7 +133,7 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
 
 proc start(game: OwnGame) =
   ## Begin with the first menu.
-  let shelf = game.world.newShelf(game.store, game.folder, game.autosave)
+  let shelf = game.world.newShelf(game.store, game.folder, game.autosave, game.places)
   var isSaved = false
   game.whileInMenu: isSaved = game.front.showStart(shelf, NewGameRules())
   if shelf.nextStep.isSome: game.year.resume(shelf.nextStep.get)

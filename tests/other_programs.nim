@@ -4,7 +4,7 @@
 ## Version 2.81 is not the one that the port is made from: it is only there if `CM9798_V281` or
 ## `work/cm9798-v281` is a folder with it.
 
-import std/[os, sequtils, times]
+import std/[os, sequtils, strutils, times]
 import host/[clock, computer, disk, fixes, guest_memory, layout, original, processor, snapshot,
              stored_games]
 import mode/game_shelf
@@ -36,6 +36,8 @@ const
   playedUntil = (month: 8, day: 11) ## after the first day of the league
   dayStep = initDuration(milliseconds = 100) ## pages stay for a while, so let the time fly
   leftoverSize = 0x200
+  indexNames: array[OriginalProgram, string] = ["gamess16.idx", "gamess8.idx"]
+  index = "Small" & '\0'.repeat(555) ## of the slots: the first has this name
   allPlaces: array[GameVersion, array[OriginalProgram, Places]] = [
     [Places(controls: 0x8B09F4, day: 0x94C382, random: 0xF62E4, drawRandom: 0x1DC14,
             drawText: 0x1A5D8, forgetful: [0x88398'u32, 0x486CC]),
@@ -115,6 +117,12 @@ proc setRandom*(program: AnyProgram; state: uint32) =
   ## Let the next numbers be the same as in another program with this state.
   program.computer.memory.write(program.places.random.listed, state)
 
+proc passDay*(program: AnyProgram) =
+  ## Let one day pass, or more if nobody can stop on the next.
+  let today = program.readToday
+  while program.readToday == today or not program.isInMenu:
+    program.press(if program.isInMenu: goOnControl else: doneControl)
+
 proc goOn*(program: AnyProgram; draws: int) =
   ## Let days pass until so many random numbers were drawn, or a page waits for an answer.
   let (heard, original) = (program.heard, program.player.original)
@@ -155,17 +163,24 @@ proc play(format: SaveFormat): AnyProgram =
   result = newProgram(format)
   result.computer.restoreSnapshot(path)
 
-proc saveGame*(format: SaveFormat): string =
-  ## A folder with such a game, as the program saves it.
-  let program = play(format)
+proc saveGame*(program: AnyProgram): string =
+  ## A folder with the game as the program saves it now.
   for number in [saving, saveNow, stay]: program.press(number)
   result = newFolder()
   let written = program.computer.disk.writtenFolder
   for name in program.computer.disk.writtenFiles: copyFile(written / name, result / name)
+
+proc saveGame*(format: SaveFormat): string =
+  ## A folder with a game that has gone on for a few weeks.
+  let program = play(format)
+  result = program.saveGame
   program.player.close
 
 proc openGame*(format: SaveFormat; folder: string): AnyProgram =
-  ## Go on with the game that is saved in this folder.
+  ## Go on with the game that is saved in this folder. This changes what is in it.
+  writeFile(folder / indexNames[format.program], index)
+  # All programs have the same best managers in their first list.
+  writeFile(folder / "hiscores.bin", readFile(gameFolder / "HISCORES.BIN"))
   result = newProgram(format, folder)
   result.player.start
   result.press(restore)

@@ -1,7 +1,8 @@
 ## Let the player choose one of the saved games.
 
 import std/[options, sequtils, sugar]
-import ../ui/[bars, display, start_menu]
+import ../ui/[bars, display]
+import game_shelf
 
 type SavedGame* = object
   ## What the player can go on with.
@@ -39,3 +40,15 @@ proc chooseGame*(display: Display; slots: Slots; title: string;
   if number.isNone: none(SavedGame)
   elif number == some(autosaveTarget): some(SavedGame())
   else: some(SavedGame(slot: some(SlotNumber(number.get))))
+
+proc openGame*(display: Display; shelf: GameShelf; game: SavedGame; heading: string): bool =
+  ## Go on with a saved game. False if it cannot be opened, and then the player knows why.
+  let name = if game.slot.isSome: shelf.readSlots[game.slot.get].name else: "Autosave"
+  shelf.choose(game.slot)
+  display.showBusy(Message(heading: heading, text: "Restoring <" & name & "> data", isLine: true))
+  shelf.beginLoading(isNew = false)
+  try:
+    if game.slot.isSome: shelf.restore(game.slot.get) else: shelf.restoreAutosave
+    result = true
+  except SavedGameError as error:
+    display.tell(Message(heading: heading, title: name, text: error.msg))

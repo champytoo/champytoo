@@ -10,6 +10,7 @@ import std/[options, os, times]
 import app/[folders, playing, port_session, session, settings, window, window_display]
 import host/disk
 import io/game_files
+import mode/game_shelf
 import offices/own_game
 import sim/random
 import ui/[ending, game_fonts]
@@ -25,10 +26,12 @@ proc playHosted(window: ref GameWindow; gameFolder: string; settings: Settings):
 proc playPort(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
   ## Play with the port alone, which is unfinished: only for whoever works on it.
   let folder = saveFolder() / "port"
+  let places = @[Place(name: "Earlier Games In This App", folder: writtenFolder()),
+                 Place(name: "Your Copy Of The Game", folder: gameFolder)]
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let session = startPortSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
     display.newOwnGame(gameFolder, folder, luck,
-                       newAutosave(folder / "autosave")).play)
+                       newAutosave(folder / "autosave"), places).play)
   window.play(session, settings.isVerbose, settings.hasGlow)
 
 proc main() =

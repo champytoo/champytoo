@@ -15,12 +15,25 @@ type
     ## The two programs of the original, by how the names of the files end that they save: for
     ## computers with 16 megabytes of memory and for those with 8.
     sixteenMegabytes = "s16", eightMegabytes = "s8"
+  GameVersion* = enum
+    ## Of the original, as it names itself.
+    version281 = "2.81", version293 = "2.93"
   OriginalGame* = object
     ## A game that one of them has saved.
     program*: OriginalProgram
+    version*: Option[GameVersion] ## none if it is another one, whose games nobody can read
     slot*: int
     name*: string ## as the player called it
     date*: Option[Date] ## the day in the game, if it can be told
+  Place* = object
+    ## Where the player may have games of the original.
+    name*: string ## in a few words
+    folder*: string
+  FolderContents* = object
+    ## What the player can choose in a folder.
+    folder*: string ## its full path
+    games*: seq[OriginalGame]
+    folders*: seq[string] ## the paths of those in it
   LoadingStep* = enum
     ## What is done for a new game, in this order, as the player is told.
     loadCompetitions = "Loading Competition Data", loadTeams = "Loading Team Data"
@@ -83,8 +96,12 @@ method restore*(shelf: GameShelf; slot: SlotNumber) {.base, gcsafe.} =
   ## Load a saved game. Raises a `SavedGameError` if that is not possible.
   fail()
 
-method listOriginalGames*(shelf: GameShelf; folder: string): seq[OriginalGame] {.base, gcsafe.} =
-  ## The games that the original has saved in a folder.
+method listPlaces*(shelf: GameShelf): seq[Place] {.base, gcsafe.} =
+  ## Where to look for games of the original first; none if they cannot be imported.
+  @[]
+
+method look*(shelf: GameShelf; folder: string): Option[FolderContents] {.base, gcsafe.} =
+  ## What is in a folder, if there is such a one. A `~` at its beginning is the player's own.
   fail()
 
 method importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: SlotNumber)

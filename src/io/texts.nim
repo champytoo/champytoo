@@ -8,6 +8,14 @@ func decode*(text: string): string =
   ## A text of the game as UTF-8.
   for character in text: result.add Rune(character)
 
+func readable*(text: string): string =
+  ## A text from elsewhere, such as the name of a folder, with nothing in it that the game has no
+  ## letters for. An accent that is a character of its own is left out.
+  const accents = 0x300 .. 0x36F
+  for rune in text.runes:
+    if int(rune) in accents: continue
+    result.add(if int(rune) in 32 .. 255: $rune else: "?")
+
 func encode*(text: string): string =
   ## A UTF-8 text as the game stores it. Raises if the game has no such character.
   for rune in text.runes:

@@ -12,9 +12,6 @@ import guest_memory, layout, live_competitions, live_fixtures, live_game, live_n
 type
   DamagedGameError* = object of CatchableError
     ## The files are not as the original writes them.
-  GameVersion* = enum
-    ## Of the original, as it names itself.
-    version281 = "2.81", version293 = "2.93"
   SaveFormat* = object
     ## Which program has saved a game. All four have files of their own form.
     program*: OriginalProgram

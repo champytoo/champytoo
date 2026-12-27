@@ -4,6 +4,7 @@ import std/[deques, os]
 import app/[exchange, photos, window_display]
 import host/hosted_world
 import io/[game_files, official_files]
+import mode/game_shelf
 import offices/own_game
 import sim/random
 import ui/[game_fonts, start_menu]
@@ -24,24 +25,27 @@ proc newWindow*(exchange: exchange.Exchange; clicker: Clicker; luck: Random): Wi
   newWindowDisplay(exchange, clicker, newPhotos(files, luck), files.readGameFonts.measure)
 
 proc playWith*(folder: string; autosave: Autosave; luck: Random;
-               prepare: proc (clicker: Clicker; world: World)): Played =
+               prepare: proc (clicker: Clicker; world: World); places: seq[Place] = @[]): Played =
   ## Let somebody play who was prepared for it, until they close the window or the program ends.
+  ## Games of the original are in the `places`.
   let exchange = newExchange()
   let clicker = newClicker(exchange)
   let display = newWindow(exchange, clicker, luck)
-  let game = display.newOwnGame(gameFolder, folder, luck, autosave)
+  let game = display.newOwnGame(gameFolder, folder, luck, autosave, places)
   result = Played(clicker: clicker, world: game.world)
   prepare(clicker, game.world)
   try: game.play
   except PlayerLeft: result.wasClosed = true
 
 proc playUntilClosed*(folder: string; autosave: Autosave; words: openArray[string];
-                      clicks: openArray[int]; wanders = 0; leaves = true): Played =
+                      clicks: openArray[int]; wanders = 0; leaves = true;
+                      places: seq[Place] = @[]): Played =
   ## Type and click all this, and so many things at random, and then close the window.
   let (words, clicks) = (words.toDeque, clicks.toDeque)
-  result = folder.playWith(autosave, Random(state: 1997), proc (clicker: Clicker; world: World) =
+  proc prepare(clicker: Clicker; world: World) =
     (clicker.numbers, clicker.words) = (clicks, words)
-    (clicker.wanders, clicker.leaves) = (wanders, leaves))
+    (clicker.wanders, clicker.leaves) = (wanders, leaves)
+  result = folder.playWith(autosave, Random(state: 1997), prepare, places)
   doAssert result.clicker.numbers.len == 0, "the program ended too soon"
 
 proc play*(folder: string; words: openArray[string]; clicks: varargs[int]): Clicker =
