@@ -2,14 +2,14 @@
 ## each step.
 
 import std/options
-import host/[computer, disk, fixes, guest_memory, layout, live_game,
+import host/[computer, disk, fixes, guest_memory, layout, live_game, live_random, live_world,
     original_competition_archive, original_shelf, processor]
 import mode/[competition_info, game_shelf]
 import sim/games except Player
 import sim/[competition_past, lists, teams]
 import creations, forgotten, pairs, states, suites
 from player import Player, close, computer, gameFolder, newPlayer, perform, start
-import world/creation
+import world/[creation, differences]
 from world/worlds import Random, World
 
 type Loading = tuple[routine: Address, slot, mode: int]
@@ -18,6 +18,7 @@ const
   slot = 1
   stepCountAt = 0xA06EE8'u32.listed ## The original divides by it to show how far loading is.
   stepsForNew = 0x7B'i32
+  allMistakes = {low(CreationMistake) .. high(CreationMistake)}
   leaguesOfGames = [{england, italy, spain}, {scotland, germany, france},
                     {netherlands, belgium, portugal}]
   loadings: array[LoadingStep, seq[Loading]] = [
@@ -60,8 +61,23 @@ proc keepSome(memory: GuestMemory) =
     player.transferStatus = keptByClub
     memory.writePlayer(id, player)
 
+proc begin(player: Player; keptBugs: set[Bug]) =
+  ## Do the last step by the port.
+  let shelf = player.computer.newShelf(keptBugs)
+  player.perform(proc () =
+    shelf.load(SlotNumber(slot), beginGame)
+    shelf.endStart)
+
+proc findDifferentWorld(player: Player; leagues: set[Country]; random: Random;
+                        mistakes = allMistakes): string =
+  ## What is not the same in a game that has begun with some luck and in one without the original.
+  let world = create(NewWorld(leagues: leagues, random: random, mistakes: mistakes,
+                              readOfficial: openOfficial(gameFolder)))
+  findDifference(player.computer.readWorld, world)
+
 proc findDifference(leagues: set[Country]; last: LoadingStep): string =
-  ## Create a game in both ways up to a step, and tell what differs first, or "".
+  ## Create a game in both ways up to a step, and tell what differs first, or "". If the game does
+  ## not begin yet, the port goes on, and creates it once more without the original.
   let pair = newPair(starting)
   pair.setForgotten
   defer: pair.close
@@ -70,6 +86,7 @@ proc findDifference(leagues: set[Country]; last: LoadingStep): string =
     let shelf = computer.newShelf(pageBugs)
     player.perform(proc () = computer.begin(shelf, leagues))
   let shelf = pair.port.computer.newShelf(pageBugs)
+  let random = pair.port.computer.memory.readRandom
   for step in loadCompetitions .. last:
     if step == beginGame:
       for player in [pair.original, pair.port]: player.computer.memory.keepSome
@@ -81,15 +98,19 @@ proc findDifference(leagues: set[Country]; last: LoadingStep): string =
     if result != "": return $step & ": " & result
     if step >= loadCommentary: result = pair.findDifferentHistory(step)
     if result != "": return
+  if last == beginGame: return
+  pair.port.begin(pageBugs)
+  result = pair.port.findDifferentWorld(leagues, random)
 
-proc createWithoutBugs(leagues: set[Country]): Player =
-  ## Everything up to where the game begins, as a player gets it.
-  result = newPlayer()
-  let computer = result.computer
+proc createWithoutBugs(leagues: set[Country]): tuple[player: Player, random: Random] =
+  ## Everything up to where the game begins, as a player gets it, and the luck that it began with.
+  result.player = newPlayer()
+  let computer = result.player.computer
   let shelf = computer.newShelf(keptBugs = {})
-  result.start
-  result.perform(proc () = computer.begin(shelf, leagues))
-  result.perform(proc () =
+  result.player.start
+  result.player.perform(proc () = computer.begin(shelf, leagues))
+  result.random = computer.memory.readRandom
+  result.player.perform(proc () =
     for step in loadCompetitions .. loadCommentary: shelf.load(SlotNumber(slot), step))
 
 suite "a new game":
@@ -128,10 +149,12 @@ proc lastSeasonOf(world: World; name: string): int =
 
 suite "bugs of a new game":
   test "are fixed":
-    let player = createWithoutBugs({spain, portugal})
+    let (player, random) = createWithoutBugs({spain, portugal})
     check player.computer.memory.readGame.countNewManagers > 50
     check player.knowsPast("Juninho", "Atletico Madrid")
     check player.computer.winnerOf("Taça de Portugal", year = 1995) == "Sporting Lisbon"
+    player.begin(keptBugs = {})
+    check player.findDifferentWorld({spain, portugal}, random, mistakes = {}) == ""
     player.close
   test "are not made without the original either":
     let world = create(NewWorld(leagues: {italy}, random: Random(state: 1),

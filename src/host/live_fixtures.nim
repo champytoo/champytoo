@@ -103,6 +103,13 @@ func readFixtures*(memory: GuestMemory; date: Date; club = none(ClubId)): seq[Fi
     if club.isNone or club.get in [records[i].home.toClub, records[i].away.toClub]:
       result.add records[i].toFixture(date, i)
 
+func listMatchDays*(memory: GuestMemory): seq[Date] =
+  ## The days that have a sheet, in the order in which they got it.
+  for number in 0 ..< int(memory.read(usedSheetsAt, int16)):
+    let start = fixturesAt + uint32(number) * sheetSize + dateAt
+    result.add Date(day: int(memory.read(start, uint8)), month: int(memory.read(start + 1, uint8)),
+                    year: firstYear + int(memory.read(start + 2, uint8)))
+
 proc startSheet(memory: GuestMemory; date: Date): Address =
   ## Give a day room for its matches.
   let number = memory.read(usedSheetsAt, int16)
@@ -139,9 +146,12 @@ proc storeResult*(memory: GuestMemory; fixture: Fixture) =
   record.isPlayed.store flagBits, int(fixture.isPlayed)
   record.report.store reportBits, fixture.report.get(0)
 
+func countReports*(memory: GuestMemory): int = int(memory.read(reportCountAt, int16))
+  ## How many reports there are of the matches of this season.
+
 proc countReport*(memory: GuestMemory): int =
   ## The number for the report of one more match.
-  result = int(memory.read(reportCountAt, int16)) + 1
+  result = memory.countReports + 1
   if result > mostReports: raise newException(ValueError, "there are too many reports of matches")
   memory.write(reportCountAt, int16(result))
 

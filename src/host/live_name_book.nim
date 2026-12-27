@@ -21,6 +21,9 @@ func readBook*(memory: GuestMemory): LiveBook =
                                 holder: NameHolder(record.kind), owner: record.link,
                                 uses: int(record.count))
 
+func textOf*(live: LiveBook; number: int): Address = live.texts[number] + 1
+  ## Where the text of a name begins, for the record of whoever has it.
+
 proc storeTexts(computer: Computer; live: var LiveBook) =
   ## Put the new texts into memory. In front of each is a space, as the original has it.
   var data = ""
@@ -60,7 +63,7 @@ proc writeBook*(computer: Computer; live: var LiveBook) =
 
 func find*(live: LiveBook; text: string; holder: NameHolder; owner = 0): Address =
   ## Where the text of a name begins, for the record of whoever has it.
-  live.texts[live.book.numberOf(text, holder, owner).get] + 1
+  live.textOf(live.book.numberOf(text, holder, owner).get)
 
 proc writeNames*(memory: GuestMemory; live: LiveBook; id: ClubId; team: Club) =
   ## Let the record of a team have its names.

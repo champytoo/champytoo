@@ -58,6 +58,13 @@ func readTie(memory: GuestMemory; cup: CompetitionId; line: int): Tie =
 func readTies*(memory: GuestMemory; cup: CompetitionId): seq[Tie] =
   for line in 0 ..< memory.countTeams(cup) div 2: result.add memory.readTie(cup, line)
 
+func readDraw*(memory: GuestMemory; cup: CompetitionId): seq[Tie] =
+  ## A line for each team that is in the draw.
+  for line in 0 ..< memory.countTeams(cup): result.add memory.readTie(cup, line)
+
+func countEntered*(memory: GuestMemory; cup: CompetitionId): int =
+  int(memory.read(cup.placeOf.address + enteredAt, uint8))
+
 func readContenders*(memory: GuestMemory; cup: CompetitionId): seq[Contender] =
   ## Each is where the tie was that it comes from.
   for line in 0 ..< memory.countTeams(cup): result.add memory.readTie(cup, line).keepDrawn

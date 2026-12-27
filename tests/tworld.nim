@@ -3,7 +3,7 @@
 import std/[options, sequtils]
 import sim/[lists, rounds]
 import suites
-import world/[bookkeeping, worlds]
+import world/[bookkeeping, differences, worlds]
 
 const
   (tuesday, wednesday) = (Date(year: 1998, month: 3, day: 10), Date(year: 1998, month: 3, day: 11))
@@ -77,6 +77,24 @@ suite "the past of a club":
     for number, cup in page.toBook.cups:
       check (cup.season, cup.ending) == (book.cups[number].season, book.cups[number].ending)
     check page.toBook.cups[4].round.stage == quarterFinal
+
+suite "the difference of two worlds":
+  func worldWithTwo(): World =
+    result = World()
+    for wage in [500.0, 700.0]: result.game.players.add Player(wage: wage, secondName: "Adams")
+    result.names.note SharedName(text: "Adams")
+
+  test "is none if they are the same":
+    check findDifference(worldWithTwo(), worldWithTwo()) == ""
+  test "says where it is":
+    let (one, other) = (worldWithTwo(), worldWithTwo())
+    other.game.players[PlayerId(1)].wage = 700.5
+    check findDifference(one, other) == ".game.players[1].wage: 700.0 is not 700.5"
+    one.game.players[PlayerId(0)].club = some(leeds)
+    check findDifference(one, other) == ".game.players[0].club: true is not false"
+    one.names.note SharedName(text: "Wright")
+    other.game = one.game
+    check findDifference(one, other) == ".names.names.len: 2 is not 1"
 
 suite "the books of a world":
   test "are where they were after the market, whatever happens there":
