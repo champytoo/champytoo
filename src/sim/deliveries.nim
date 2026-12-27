@@ -123,9 +123,9 @@ proc meet(contest: var Contest; ball: var Ball; challenger: Option[int]): Duel =
   if not ball.delivery.isAlone:
     let limit = if ball.restart == looseBall: 2 * result.strength
                 else: result.strength + ball.impetus
-    result.strength = contest.random.draw(limit)
+    result.strength = contest.random.upTo(limit)
     result.reach = 2 * opponent.strength
-  result.reach = contest.random.draw(result.reach)
+  result.reach = contest.random.upTo(result.reach)
   result.resistance = distance(ball.start, ball.target) * result.reach div 100
 
 proc stopAttack(contest: var Contest; ball: var Ball; duel: Duel): Restart =

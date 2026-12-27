@@ -54,7 +54,7 @@ type
     substitutions*: int
     replacedCount*: int ## how many went off for a substitute
     sentOffCount*: int
-    shownCaptain*: int ## his shirt, for the page of the match
+    shownCaptain*: int ## his shirt at the last rating
     zonesTried*, zonesWon*, zonesDefended*: ZoneCounts
     fans*: int
     appearances*: array[1 .. shirtCount, Appearance]

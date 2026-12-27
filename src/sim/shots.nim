@@ -61,14 +61,14 @@ func findPower(contest: var Contest; shot: Shot): int =
              elif shot.restart == looseBall: shooting * (contest.random.below(3) + 2)
              elif shot.attempt == runThrough: shooting * (contest.random.below(2) + 3)
              else: shooting
-  contest.random.draw(most)
+  contest.random.upTo(most)
 
 func findKeeping(contest: var Contest; shot: Shot; keeper: int): int =
   ## How good the goalkeeper is against it, less so if the ball comes back to him at once.
   let side = shot.side.other
   if not contest.team(side).hasGoalkeeper: return 0
   let share = if shot.restart == looseBall: contest.random.below(2) + 2 else: 1
-  contest.random.draw(contest.skills[side][keeper][keepGoal] div share)
+  contest.random.upTo(contest.skills[side][keeper][keepGoal] div share)
 
 proc takeAim(contest: var Contest; shot: Shot): Aim =
   ## Let somebody throw himself in front of the ball, and shoot.
@@ -81,7 +81,7 @@ proc takeAim(contest: var Contest; shot: Shot): Aim =
   result = Aim(keeper: contest.findGoalkeeper(shot.side.other), blocker: blocker.shirt)
   result.power = contest.findPower(shot)
   result.keeping = contest.findKeeping(shot, result.keeper)
-  result.blocking = contest.random.draw(blocker.strength div
+  result.blocking = contest.random.upTo(blocker.strength div
                                         (if shot.attempt == runThrough: 10 else: 3))
   contest.report(Event(kind: shotTaken, side: shot.side, shirt: shot.shirt, other: result.keeper,
                        attempt: shot.attempt, zone: shot.zone, restart: shot.restart))

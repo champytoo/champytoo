@@ -90,10 +90,9 @@ func findIdea(contest: var Contest; ball: Ball; player: Player): Idea =
   if opening > best: (result, best) = (toOpenUp, opening)
   let surprise = random.below(player.attributes[flair] + 3)
   if surprise > best: (result, best) = (toSurprise, surprise)
-  let area = contest.game.competitions[contest.match.competition.get].area
-  let strictness = if area < european: 0
-                   elif contest.clubOf(homeSide).isNational: 5
-                   else: 3
+  let strictness = case contest.game.competitions[contest.match.competition.get].kind
+    of league, domesticCup: 0
+    of european, international: (if contest.clubOf(homeSide).isNational: 5 else: 3)
   if random.below(max(4, 22 - 3 * contest.match.minute div 10) + strictness) > best:
     result = toPlayOn
 
@@ -116,40 +115,40 @@ func shoot(ball: var Ball; strength: var int; skill: int) =
 
 func tryFreeKick(contest: var Contest; ball: var Ball; skills: TaskSkills; strength: var int) =
   ## Shoot at the goal with a free kick from near it?
-  let attempt = contest.random.draw(skills[surprise])
-  if contest.random.draw(strength) < 3 * attempt or contest.isGoalEmpty(ball):
+  let attempt = contest.random.upTo(skills[surprise])
+  if contest.random.upTo(strength) < 3 * attempt or contest.isGoalEmpty(ball):
     ball.shoot(strength, skills[surprise])
 
 func tryCross(contest: var Contest; ball: var Ball; skills: TaskSkills; strength: int) =
   ## Does a set piece make a chance?
-  let attempt = contest.random.draw(skills[openUp])
-  let placing = contest.random.draw(skills[awaitSetPiece])
-  if contest.random.draw(strength) div 2 < attempt + placing: ball.chance = goodChance
+  let attempt = contest.random.upTo(skills[openUp])
+  let placing = contest.random.upTo(skills[awaitSetPiece])
+  if contest.random.upTo(strength) div 2 < attempt + placing: ball.chance = goodChance
 
 func trySurprise(contest: var Contest; ball: var Ball; skills: TaskSkills;
                  strength: var int): bool =
   ## Shoot from far? Returns whether he does.
-  let usual = contest.random.draw(strength)
-  result = 2 * usual < contest.random.draw(skills[surprise]) or contest.isGoalEmpty(ball)
+  let usual = contest.random.upTo(strength)
+  result = 2 * usual < contest.random.upTo(skills[surprise]) or contest.isGoalEmpty(ball)
   if result: ball.shoot(strength, skills[surprise])
 
 func tryDribble(contest: var Contest; ball: var Ball; skills: TaskSkills;
                 strength: var int): bool =
   ## Go past the opponent, easier the nearer the goal is? Returns whether he does.
-  let usual = contest.random.draw(strength)
-  result = 3 * (6 - ball.zone.row) * usual < contest.random.draw(skills[dribblePast])
+  let usual = contest.random.upTo(strength)
+  result = 3 * (6 - ball.zone.row) * usual < contest.random.upTo(skills[dribblePast])
   if not result: return
   ball.delivery = dribble
   strength = skills[dribblePast]
   ball.target = contest.dribbleTo(ball.zone)
   if ball.target in inFrontOfGoal:
-    let finish = contest.random.draw(skills[surprise])
-    if contest.random.draw(strength) < finish: ball.chance = goodChance
+    let finish = contest.random.upTo(skills[surprise])
+    if contest.random.upTo(strength) < finish: ball.chance = goodChance
 
 func tryKeyPass(contest: var Contest; ball: var Ball; skills: TaskSkills; strength: var int) =
   ## Open up the defense? It is harder than any other pass.
-  let attempt = contest.random.draw(skills[openUp])
-  if contest.random.draw(strength) < 2 * attempt: ball.chance = goodChance
+  let attempt = contest.random.upTo(skills[openUp])
+  if contest.random.upTo(strength) < 2 * attempt: ball.chance = goodChance
   else: strength = strength div 2
 
 func decide*(contest: var Contest; ball: var Ball; strength: var int) =

@@ -48,8 +48,7 @@ func isCareful(contest: Contest; tackle: Tackle; situation: Situation): bool =
   ## Has the opponent a reason to hold back? He has with a yellow card, if he is about to miss a
   ## match of such a competition, or if a foul would cost too much.
   let side = tackle.side.other
-  let area = contest.game.competitions[contest.match.competition.get].area
-  let kind = BanKind(max(0, ord(area) - 1))
+  let kind = contest.game.competitions[contest.match.competition.get].banKind
   let wearer = if foulsForOther in contest.mistakes:
                  contest.team(side).appearances[tackle.opponent].wearer
                else: contest.clubOf(side).shirts[tackle.opponent].wearer
@@ -67,7 +66,7 @@ func findFoul(contest: var Contest; tackle: Tackle; situation: Situation): Foul 
   let ease = if tackle.task == dribblePast: 3 else: 1
   let isCareful = contest.isCareful(tackle, situation)
   proc isDrawn(random: var Random; least, step, limit: int): bool =
-    random.draw(least - step * dirtiness) div ease <= limit
+    random.upTo(least - step * dirtiness) div ease <= limit
   template random: untyped = contest.random
   let isHarmless = not situation.isPenalty and not situation.isLastMan
   let badLimit = if isCareful: 0 else: 1
@@ -86,7 +85,7 @@ func isUnlucky(contest: var Contest; tackle: Tackle; limit: int): bool =
   ## Does the man with the ball hurt himself? Some do more often than others.
   let player {.cursor.} = contest.wearerOf(tackle.side, tackle.shirt)
   player.daysInjured == 0 and
-    contest.random.draw(1000 - 40 * player.attributes[injuryProneness]) <= limit
+    contest.random.upTo(1000 - 40 * player.attributes[injuryProneness]) <= limit
 
 proc hurt(contest: var Contest; side: MatchSide; shirt: int; isHead: bool) =
   ## Somebody is injured. He may go on, but it costs him strength.
@@ -101,8 +100,8 @@ proc hurt(contest: var Contest; side: MatchSide; shirt: int; isHead: bool) =
                 else: carriedAway
   contest.report(Event(kind: playerInjured, side: side, shirt: shirt, gravity: gravity))
   case gravity
-  of runsItOff: player.condition -= contest.random.draw(500 * days)
-  of struggles: player.condition -= contest.random.draw(750 * days)
+  of runsItOff: player.condition -= contest.random.upTo(500 * days)
+  of struggles: player.condition -= contest.random.upTo(750 * days)
   of goesOff, carriedAway:
     contest.team(side).appearances[shirt].status = injured
     contest.team(side).appearances[shirt].minuteOff = contest.match.minuteToNote

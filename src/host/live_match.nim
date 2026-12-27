@@ -10,6 +10,8 @@ const
   matchSize = 0x887
   appearancesAt = 0xA42B5B'u32.listed ## of the home side; the away side's follow
   appearanceSize = 0x33
+  firstNameAt = 0x2
+  familyNameAt = 0x6
   # What the original keeps elsewhere for each shirt: how well its wearer can play now.
   levelsAt = 0x10E970'u32.listed
   levelSize = 0xF5
@@ -75,6 +77,12 @@ proc writeMatch*(memory: GuestMemory; match: Match) =
   for side, team in changed.teams.mpairs:
     for number, appearance in team.appearances.mpairs:
       memory.openAppearance(side, number, isWriting = true).exchange(appearance)
+
+proc writeNames*(memory: GuestMemory; side: MatchSide; shirt: int; first, family: int32) =
+  ## Note the numbers of the names of whoever wears a shirt. A number has 16 bits here.
+  let start = appearancesAt + uint32(appearanceSize * indexOf(side, shirt))
+  memory.write(start + firstNameAt, int32(cast[int16](first and 0xFFFF)))
+  memory.write(start + familyNameAt, int32(cast[int16](family and 0xFFFF)))
 
 proc writeClock*(memory: GuestMemory; match: Match) =
   memory.write(minuteAt, int16(match.minute))

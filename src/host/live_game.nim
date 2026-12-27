@@ -146,6 +146,11 @@ func readProfile*(memory: GuestMemory; id: PlayerId): Profile =
 func readHabits*(memory: GuestMemory; id: PlayerId): Habits =
   memory.open(playerTable, int(id), isWriting = false).exchange(result)
 
+func nameAddresses*(memory: GuestMemory; id: PlayerId): tuple[first, family: Address] =
+  ## Where the texts of a player's names are.
+  let (start, _) = id.placeOf
+  (memory.read(start, Address), memory.read(start + 4, Address))
+
 func refreshGround*(memory: GuestMemory; id: ClubId; club: var Club) =
   ## Read where a club plays, which `refresh` leaves out like all names.
   club.town = memory.text(clubTable, int(id), 20)

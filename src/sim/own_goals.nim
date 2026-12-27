@@ -72,7 +72,7 @@ proc slip*(contest: var Contest; slip: Slip): Restart =
   let side = slip.side.other
   let keeper = contest.findGoalkeeper(side)
   let number = contest.random.below(spread)
-  let keeping = contest.random.draw(contest.skills[side][keeper][keepGoal])
+  let keeping = contest.random.upTo(contest.skills[side][keeper][keepGoal])
   contest.report(Event(kind: ownGoalNear, side: side, shirt: slip.defender, other: keeper,
                        attempt: slip.attempt, zone: slip.zone, restart: slip.restart))
   let height = Height(contest.random.below(3))

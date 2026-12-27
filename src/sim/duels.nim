@@ -81,8 +81,8 @@ func findPresence(contest: var Contest; call: Call; shirt, bonus: int): int =
   let (staying, running) = (presence(spot.place, call.zone), presence(spot.run, call.zone))
   if staying == running: return wrapShort(running * player.condition div fullCondition + bonus)
   let sense = player.attributes[positioning] + player.attributes[offTheBall]
-  let isRight = contest.random.draw(80) < sense and
-    contest.random.draw(12500) < player.condition
+  let isRight = contest.random.upTo(80) < sense and
+    contest.random.upTo(12500) < player.condition
   let nearest = if isRight: max(staying, running) else: min(staying, running)
   result = wrapShort(nearest * player.condition div fullCondition + bonus)
   if call.task in headerDuels: result = wrapShort(player.attributes[heading] * result div 10)
@@ -97,7 +97,7 @@ proc findNearest(contest: var Contest; call: Call; search: Search): Option[int] 
       if search.isForTaker:
         contest.skills[call.side][shirt][if search.task == takeCorner: awaitSetPiece
                                          else: takeFreeKick]
-      else: contest.random.draw(contest.findPresence(call, shirt, bonus))
+      else: contest.random.upTo(contest.findPresence(call, shirt, bonus))
     if value > most: (result, most) = (some(shirt), value)
 
 proc tire(contest: var Contest; side: MatchSide; shirt: int; task: Task) =
@@ -105,7 +105,8 @@ proc tire(contest: var Contest; side: MatchSide; shirt: int; task: Task) =
   let spot = contest.clubOf(side).shirts[shirt]
   template player: untyped = contest.wearerOf(side, shirt)
   let endurance = min(player.attributes[stamina], contest.limitOf(player, experienceLimit))
-  let games = player.nationalSeason.games + player.leagueSeason.games + player.cupSeason.games
+  let games = player.domesticSeason.games + player.europeanSeason.games +
+              player.nationalSeason.games
   let cost = (task.tiringOf + mostSkill - endurance + runLength(spot.place, spot.run) div 5 +
               min(games, 40) div 4) * contest.team(side).effort div 100
   player.condition = (5000 * cost + player.condition * (2000 - cost)) div 2000

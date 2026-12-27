@@ -314,6 +314,7 @@ func exchange*(record: Record; human: var Human) =
 func exchange*(record: Record; competition: var Competition) =
   ## All fields of a competition but its names.
   const noPart = CompetitionId(0)
+  record.choice 0x1C, competition.kind
   record.number 0x40, uint8, competition.substitutes
   record.number 0x41, int8, competition.mostSubstitutions
   record.number 0x42, uint8, competition.foreigners
@@ -410,7 +411,7 @@ func exchange(record: Record; i: int; team: var MatchTeam) =
   record.number 0x6A1 + i, int8, team.substitutions
   record.number 0x6A3 + i, int8, team.replacedCount
   record.number 0x6A5 + i, int8, team.sentOffCount
-  record.number 0x749 + i, uint8, team.shownCaptain
+  record.number 0x69F + i, uint8, team.shownCaptain
   for zone in low(Zone) .. high(Zone):
     let start = 0x74F + 150 * i + 2 * zone
     record.number start, int16, team.zonesTried[zone]
@@ -442,6 +443,6 @@ func exchange*(record: Record; match: var Match) =
   match.isShown = showing == shownAnyway
   for side, team in match.teams.mpairs: record.exchange ord(side), team
   record.exchangeIncidents match.incidents
-  record.number 0x748, uint8, match.bestShirt
+  record.number 0x748, int8, match.bestShirt
   record.link 0x74D, match.bestTeam
   record.number 0x883, int32, match.attendance

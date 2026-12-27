@@ -42,13 +42,13 @@ proc challenge(contest: var Contest; ball: var Ball): Duel =
   contest.match.pressure = max(1, contest.match.pressure div 2)
   result = Duel(man: man.shirt, strength: man.strength, resistance: -1)
   contest.decide(ball, result.strength)
-  result.strength = contest.random.draw(result.strength + ball.impetus)
+  result.strength = contest.random.upTo(result.strength + ball.impetus)
   if ball.restart notin openPlay: return
   let opponent = contest.findDuelist(Call(
     side: ball.side.other, zone: ball.opponentZone, start: ball.start.seenByOpponent,
     task: taskOf(ball.delivery, giversOpponent), excluded: ball.marker, restart: ball.restart))
   result.opponent = opponent.shirt
-  result.resistance = contest.random.draw(2 * opponent.strength)
+  result.resistance = contest.random.upTo(2 * opponent.strength)
 
 proc judgeMistake(ball: var Ball; duel: var Duel) =
   ## A defender who puts up no fight in front of his goal makes a chance for the others.

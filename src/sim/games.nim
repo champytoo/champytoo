@@ -20,12 +20,13 @@ type
     ## A person who plays.
     manager*: ManagerId
     isOnHoliday*: bool ## the computer leads the team meanwhile
-  CompetitionArea* = enum
-    ## Where the teams of a competition are from.
-    anyArea, domestic, european, international
+  CompetitionKind* = enum
+    ## What its matches count for. The friendly ones are of the kind that they are most like.
+    league, domesticCup, european, international
   Competition* = object
     code*, shortName*, name*: string
     colors*: Colors ## of its pages
+    kind*: CompetitionKind
     substitutes*: int ## how many sit on the bench
     mostSubstitutions*: int
     foreigners*: int ## how many a team may have; 16 is any number
