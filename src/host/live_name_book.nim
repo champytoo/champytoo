@@ -15,6 +15,7 @@ func readBook*(memory: GuestMemory): LiveBook =
   let table = memory.view(nameRecords, count, NameRecord)
   let positions = memory.view(namePositions, count, uint32)
   for number in 0 ..< count:
+    if positions[number] >= uint32(count): raise newException(IndexDefect, "a name has no place")
     let record = table[positions[number]]
     result.texts.add record.text
     result.book.note SharedName(text: memory.readText(record.text + 1).decode,
@@ -47,6 +48,7 @@ proc writeBook*(memory: GuestMemory; live: var LiveBook) =
   if names.len == live.texts.len: # then it stays in the order that it has
     memory.writeUses(names)
     return
+  if names.len > mostNames: raise newException(ValueError, "there are too many names")
   memory.storeTexts(live)
   let inCapitals = names.mapIt(it.text.toCapitals)
   let numbers = toSeq(0 .. names.high).sorted(proc (one, other: int): int =

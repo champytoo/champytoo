@@ -3,12 +3,11 @@
 import std/options
 import ../io/texts
 import ../ui/start_menu
-import computer, disk, guest_memory, layout
+import computer, disk, guest_memory, layout, slot_names
 
 const
   slotNamesFile = "gamess16.idx"
   slotNamesAt = 0x8BC770'u32.listed
-  slotNameSize = 0x50
   managersFile = "hiscores.bin"
   managersAt = 0x1CF4E8'u32.listed
   managersSize = 0x1338

@@ -89,6 +89,16 @@ func findSheet(memory: GuestMemory; date: Date): Option[Address] =
   let sheet = memory.read(date.sheetPlace, int16)
   if sheet < 0: none(Address) else: some(fixturesAt + uint32(sheet) * sheetSize)
 
+func hasRoomForFixtures*(memory: GuestMemory): bool =
+  ## Are there no more days and matches than there is room for? A damaged saved game can have more.
+  if memory.read(usedSheetsAt, int16) notin 0'i16 .. int16(mostSheets): return false
+  for place in 0 ..< sheetsSize div 2:
+    let sheet = memory.read(sheetsAt + uint32(2 * place), int16)
+    if sheet >= mostSheets: return false
+    if sheet >= 0 and memory.read(fixturesAt + uint32(sheet) * sheetSize + countAt, int16) notin
+        0'i16 .. int16(mostFixtures): return false
+  true
+
 func countFixtures*(memory: GuestMemory; date: Date): int =
   ## How many matches a day has.
   let sheet = memory.findSheet(date)

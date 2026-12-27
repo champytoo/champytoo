@@ -2,21 +2,20 @@
 ## it.
 
 import std/options
+import ../sim/squads
 import ../world/[landmarks, worlds]
 import guest_memory, live_world, sentences, stored_games
 
 func forgetGuests(world: World) =
   ## A player who was made up for a match is gone when the game is saved, but the number that he had
-  ## is still with the reports of his matches. It is nobody's now.
-  func isGone(player: Option[PlayerId]): bool =
-    player.isSome and int(player.get) >= world.game.players.len
-  for report in world.reports.mitems:
-    for names in report.names.mitems:
-      for name in names.mitems:
-        if name.player.isGone: name.player = none(PlayerId)
-  for club in world.game.clubs.items.mitems:
-    for shirt in club.shirts.mitems:
-      if shirt.wearer.isGone: shirt.wearer = none(PlayerId)
+  ## can still be in the squad that he was in or behind it. In the reports of his matches it leads
+  ## to nobody already, as they compare the names.
+  template forget(player: var Option[PlayerId]) =
+    if player.isSome and int(player.get) >= world.game.players.len: player = none(PlayerId)
+  for id in world.game.clubs.ids:
+    discard world.game.sendGuestsAway(id, world.game.players.len)
+    for member in world.game.clubs[id].squad.mitems: member.forget
+    for shirt in world.game.clubs[id].shirts.mitems: shirt.wearer.forget
 
 proc importGame*(read: FileReader; commentary: string; random: Random;
                  mixesUpClubs = false): World =

@@ -3,7 +3,7 @@
 ## As long as the original is there, it does this.
 
 import std/options
-import ../sim/games
+import ../sim/[calendar, games]
 import ../ui/start_menu
 export start_menu
 
@@ -11,6 +11,16 @@ type
   GameShelf* = ref object of RootObj
   SavedGameError* = object of CatchableError
     ## A saved game cannot be opened. The text is for the player.
+  OriginalProgram* = enum
+    ## The two programs of the original, by how the names of the files end that they save: for
+    ## computers with 16 megabytes of memory and for those with 8.
+    sixteenMegabytes = "s16", eightMegabytes = "s8"
+  OriginalGame* = object
+    ## A game that one of them has saved.
+    program*: OriginalProgram
+    slot*: int
+    name*: string ## as the player called it
+    date*: Option[Date] ## the day in the game, if it can be told
   LoadingStep* = enum
     ## What is done for a new game, in this order, as the player is told.
     loadCompetitions = "Loading Competition Data", loadTeams = "Loading Team Data"
@@ -64,6 +74,16 @@ method load*(shelf: GameShelf; slot: SlotNumber; step: LoadingStep) {.base, gcsa
 
 method restore*(shelf: GameShelf; slot: SlotNumber) {.base, gcsafe.} =
   ## Load a saved game. Raises a `SavedGameError` if that is not possible.
+  fail()
+
+method listOriginalGames*(shelf: GameShelf; folder: string): seq[OriginalGame] {.base, gcsafe.} =
+  ## The games that the original has saved in a folder.
+  fail()
+
+method importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: SlotNumber)
+                  {.base, gcsafe.} =
+  ## Keep one of them in a slot, from where it can be restored. The folder stays as it is. Raises a
+  ## `SavedGameError` if that is not possible.
   fail()
 
 method delete*(shelf: GameShelf; slot: SlotNumber) {.base, gcsafe.} =

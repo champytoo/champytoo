@@ -3,7 +3,7 @@
 
 import std/[deques, options, os, sequtils, strutils]
 import app/[desk, exchange, photos, window_display]
-import host/[computer, guest_memory, live_world, messages]
+import host/[computer, guest_memory, hosted_world, messages]
 import io/game_files
 import offices/[doors, own_backstage, own_desk]
 import sim/[clubs, lists, random, teams]

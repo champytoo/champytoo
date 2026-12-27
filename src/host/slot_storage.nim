@@ -14,7 +14,7 @@ proc restoreSlot*(computer: Computer; slot: int) =
     computer.disk.readWritten(file.nameIn(slot)))
 
 proc isSlotUsed*(computer: Computer; slot: int): bool =
-  computer.disk.findPath("gndata".nameIn(slot)).isSome
+  computer.disk.findPath(factsFile.nameIn(slot)).isSome
 
 proc deleteSlot*(computer: Computer; slot: int) =
   ## The same files.

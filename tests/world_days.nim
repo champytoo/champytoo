@@ -4,7 +4,7 @@
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[monotimes, options, tables, times]
-import host/[computer, guest_memory, layout, live_random, live_world, page_display,
+import host/[computer, guest_memory, hosted_world, layout, live_random, page_display,
              processor, sentences]
 import pairs, states
 import ui/[display, letters, page]

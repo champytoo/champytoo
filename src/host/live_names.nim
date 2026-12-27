@@ -15,6 +15,7 @@ const
   nameRecords* = 0x8F06D8'u32.listed ## the table
   namePositions* = 0x8C18D8'u32.listed ## and for each name's number, its position there
   nameCount* = 0xA06068'u32.listed
+  mostNames* = 45000 ## that there is room for
   (firstNameKind, familyNameKind) = (3'u8, 4'u8)
 
 func toKind(number: uint8): NameKind =

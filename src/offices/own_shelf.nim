@@ -1,5 +1,6 @@
 ## The saved games of the port, and new ones, without the original.
 
+import ../host/[original_folder, sentences]
 import ../io/official_files
 import ../mode/game_shelf
 import ../world/[creation, game_store, worlds]
@@ -45,5 +46,13 @@ method load(shelf: OwnShelf; slot: SlotNumber; step: LoadingStep) =
   shelf.world.load(shelf.wanted, step)
 
 method restore(shelf: OwnShelf; slot: SlotNumber) = shelf.world[] = shelf.store.restore(slot)[]
+
+method listOriginalGames(shelf: OwnShelf; folder: string): seq[OriginalGame] =
+  listOriginalGames(folder)
+
+method importGame(shelf: OwnShelf; folder: string; game: OriginalGame; into: SlotNumber) =
+  let commentary = openOfficial(shelf.folder)(commentaryFile)
+  shelf.store.put(into, game.name,
+                  readOriginalGame(folder, game, commentary, shelf.world.random))
 
 method delete(shelf: OwnShelf; slot: SlotNumber) = shelf.store.delete(slot)

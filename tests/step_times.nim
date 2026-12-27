@@ -4,7 +4,7 @@
 ## cannot do yet are left out, so the numbers are not those of a real season after some days.
 
 import std/[monotimes, options, os, strformat, strutils, times]
-import host/[live_world, page_display]
+import host/[hosted_world, page_display]
 import mode/football_year
 import offices/[own_people, own_year_office]
 import states, ui/[display, page]

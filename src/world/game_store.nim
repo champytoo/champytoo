@@ -64,6 +64,11 @@ proc save*(store: GameStore; world: World) =
   world.lastSave = world.game.today
   world.save(store.nameOf(slot), store.pathOf(slot))
 
+proc put*(store: GameStore; slot: SlotNumber; name: string; world: World) =
+  ## Keep a game that comes from elsewhere.
+  world.save(name, store.pathOf(slot))
+  store.names[slot] = name
+
 proc restore*(store: GameStore; slot: SlotNumber): World = restore(store.pathOf(slot))
   ## The game in a slot. Raises a `SavedGameError` if it is damaged.
 
