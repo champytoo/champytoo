@@ -4,7 +4,9 @@ import ../sim/[best_seasons, club_history, fixtures, teams]
 import ../ui/record_news
 import bookkeeping, news, worlds
 
-const seasonsWithoutNews = 2 ## at first almost everything is a record
+const
+  seasonsWithoutNews = 2 ## at first almost everything is a record
+  mostPastSeasons = shownSeasons - 1
 
 func nameOf*(world: World; number: int): string = world.names.names[number].text
   ## The name with this number in the book of names.
@@ -57,3 +59,13 @@ func noteBest*(world: World; id: ClubId; news: News) =
     let names = best.holderOf(kind)
     let holder = if names.isSome: world.readHolder(names.get) else: ""
     news.add game.tellRecord(id, best, kind, holder)
+
+func closeSeason*(world: World; id: ClubId) =
+  ## Put this season before the others of a club, and begin a new one.
+  template annals: untyped = world.clubAnnals[id]
+  annals.past.insert world.readSeason(id).toPage
+  if annals.past.len > mostPastSeasons: annals.past.setLen(mostPastSeasons)
+  annals.season = emptyPage()
+  template club: untyped = world.game.clubs[id]
+  club.newest = LeaguePlace(season: noYear)
+  (club.dearestPurchase, club.dearestSale) = (FeeRecord(), FeeRecord())

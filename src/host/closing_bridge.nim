@@ -8,7 +8,6 @@ import best_managers, club_records_bridge, computer, guest_memory, layout, live_
 
 type HostedBooks = ref object of BookOffice
   computer: Computer
-  display: Display
 
 const
   begunAt = 0x48699'u32
@@ -24,7 +23,6 @@ const
   loadSeasonsAt = 0x3BF80'u32 ## of a club
   saveSeasonsAt = 0x3BFFC'u32
   saveHallOfFameAt = 0x366AC'u32
-  programTitle = "Championship Manager 97-98"
 
 method count(office: HostedBooks; chapter: Chapter): int =
   case chapter
@@ -67,8 +65,6 @@ method countSeason(office: HostedBooks) = office.computer.memory.countSeason
 
 proc begin(office: HostedBooks) =
   let memory = office.computer.memory
-  office.display.showBusy(Message(heading: programTitle, text: "Updating (pre-season)",
-                                    isLine: true))
   memory.write(stepsPerChapter.address, stepsPerChapter.value)
   memory.write(stepsShownAt, 0'i32)
   office.closeBooks
@@ -86,5 +82,5 @@ proc closeSeasons*(computer: Computer; display: Display) =
   proc continueFrom(chapter: Chapter; place: Address) =
     takeOver(place, proc () =
       let number = int(computer.processor[edi] and 0xFFFF)
-      office.closeBooks(Bookmark(chapter: chapter, number: number)))
+      office.goOnClosing(Bookmark(chapter: chapter, number: number)))
   for chapter, place in chaptersAt: continueFrom(chapter, place)

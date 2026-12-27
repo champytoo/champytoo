@@ -62,6 +62,11 @@ proc saveHall*(store: GameStore) =
   if store.isPast(): return
   replaceFile(store.folder / hallFile, seal(toStored(store.bestManagers), signature, version))
 
+proc enter*(store: GameStore; people: seq[BestManager]) =
+  ## Give people the places among the best managers that they have earned.
+  store.bestManagers = store.bestManagers.rankBest(people)
+  store.saveHall
+
 proc save*(store: GameStore; world: World) =
   ## Save the game in its slot.
   let slot = store.slot.get

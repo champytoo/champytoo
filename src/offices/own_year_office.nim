@@ -9,15 +9,16 @@ import ../mode/[competition_office, competitions_today, day_results, fixture_off
 import ../sim/[calendar, days_ahead, teams]
 import ../ui/[day_notes, display, months, notices]
 import ../world/[bookkeeping, new_season]
-import doors, own_associations, own_awards, own_backstage, own_club_days, own_competition_office,
-    own_jobs, own_match_day, own_matches, own_people, own_player_days, own_prizes,
-    own_season_end, own_transfer_office
+import doors, own_associations, own_awards, own_backstage, own_books, own_club_days,
+    own_competition_office, own_jobs, own_match_day, own_matches, own_people, own_player_days,
+    own_prizes, own_season_end, own_transfer_office
 
 type
   UnfinishedStep* = object of CatchableError
     ## Nothing does this without the original yet. The text is what is missing, in a few words.
   OwnYearOffice* = ref object of YearOffice
     people: OwnPeople
+    doors: Doors
     competitions: CompetitionOffice
     fixtures: FixtureOffice
     matches: OwnMatches
@@ -33,7 +34,8 @@ proc newYearOffice*(people: OwnPeople; doors: Doors; day: OwnMatchDay): OwnYearO
   let (world, display) = (people.world, people.display)
   let competitions = world.newCompetitionOffice(display, doors)
   doors.connectPrizes(display, competitions)
-  OwnYearOffice(people: people, competitions: competitions, fixtures: competitions.fixtures,
+  OwnYearOffice(people: people, doors: doors, competitions: competitions,
+                fixtures: competitions.fixtures,
                 matches: world.newMatches(display, day, competitions))
 
 proc newYearOffice*(people: OwnPeople; doors = newDoors()): OwnYearOffice =
@@ -89,13 +91,14 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of awardsOfYearAreGiven: people.giveAnnualAwards
   of awardsOfYearAreShown: people.showAnnualAwards
   of seasonEnds: people.endSeason
+  of booksAreClosed: office.world.closeBooks(people.display, office.doors)
   of newSeasonBegins: people.letSeasonBegin
   of competitionsGoOn: office.competitions.playToday(people.display)
   of belgiansFinish: office.competitions.finishBelgium(people.display)
   of dutchFinish: office.competitions.finishNetherlands(people.display)
   of spaniardsFinish: office.competitions.finishSpain(people.display)
   of newYearIsSaved, dayIsPlanned, menuOpens, menuCloses, seasonIsSaved, longGameIsSaved,
-      gameIsOver, booksAreClosed, dayEnds:
+      gameIsOver, dayEnds:
     miss(step)
 
 proc playStep*(office: OwnYearOffice) =

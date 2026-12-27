@@ -12,6 +12,7 @@ import ../mode/[club_info, football_year, front_office, main_menu, new_game, sav
 import ../ui/[display, notices]
 import ../world/game_store
 from ../host/sentences import commentaryFile
+from ../sim/manager_tables import BestManager
 from ../world/worlds import World
 import doors, own_associations, own_autosave, own_backstage, own_club_archive,
        own_competition_archive, own_desk, own_fixture_office, own_front_office, own_match_day,
@@ -108,6 +109,10 @@ proc newMatchDay(world: World; display: Display; doors: Doors; gameFolder: strin
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
   world.newMatchDay(display, world.newBackstage(display, doors), doors, lines)
 
+proc connectHall(doors: Doors; store: GameStore) =
+  ## Let the best managers of all games be kept with the saved ones.
+  doors.enterHallOfFame = proc (people: seq[BestManager]) = store.enter(people)
+
 proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
                  autosave: Autosave): OwnGame =
   ## Put everything together. The original's files come from one folder, and saved games are in the
@@ -121,6 +126,7 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
   doors.connect(people)
   doors.connect(people, lastSearch)
   doors.callUp = proc (player: PlayerId) = people.letPersonCallUp(player)
+  doors.connectHall(store)
   let year = people.newYearOffice(doors, world.newMatchDay(display, doors, gameFolder))
   let game = OwnGame(display: display, doors: doors, desk: desk, year: year, world: world,
                      folder: gameFolder, store: store, autosave: autosave, lastSearch: lastSearch)

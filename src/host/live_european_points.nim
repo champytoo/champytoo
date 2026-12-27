@@ -1,7 +1,7 @@
 ## What clubs and countries have done in Europe, in the memory of the original.
 
 import std/algorithm
-import ../sim/[european_places, european_points, games, teams]
+import ../sim/[european_places, european_points, games]
 import guest_memory, live_game
 
 const
@@ -57,12 +57,8 @@ proc addRating(memory: GuestMemory; country: ClubId; rating: int) =
 
 proc closeEuropeanSeason*(memory: GuestMemory; game: Game) =
   ## Rate the countries of Europe by the season that is over, and begin a new one.
-  for country in game.clubs.ids:
-    if not game.isNational(country) or game.clubs[country].continent != some(europe): continue
-    var latest: seq[EuropeanSeason]
-    for club in game.clubs.ids:
-      if not game.isNational(club) and game.clubs[club].nation == some(country):
-        latest.add memory.readSeasons(club)[0]
-    memory.addRating(country, latest.rateCountry)
+  var latest: List[ClubId, EuropeanSeason]
+  for club in game.clubs.ids: latest.add memory.readSeasons(club)[0]
+  for (country, rating) in game.rateCountries(latest): memory.addRating(country, rating)
   for club in game.clubs.ids:
     memory.writeSeasons(club, memory.readSeasons(club).followedBy(EuropeanSeason()))

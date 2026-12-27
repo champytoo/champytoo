@@ -98,10 +98,10 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    created from the official databases, read from the original's memory, and compared field by field. The offices that
    read and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus, the
    fixtures, transfers, the search for players, the pages of teams, players and managers, competitions with their
-   draws, tables and history, and every step of a day and a season but the last, which closes the books
-   (`own_year_office.nim`; a step that is not there yet raises `UnfinishedStep`). Days of matches are compared when
-   nobody plays; those of a person's team run, but are not compared yet. `tests/offices.nim` runs one of them beside
-   the hosted one. `Doors` lead from one to another; whoever starts the program fills them in.
+   draws, tables and history, and every step of a day and a season (`own_year_office.nim`; a step that is not there
+   yet raises `UnfinishedStep`). Days of matches are compared when nobody plays; those of a person's team run, but are
+   not compared yet. `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another;
+   whoever starts the program fills them in.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
    readable, in slots that `game_store.nim` keeps. Used by `--port` and the tests. The autosave (`own_autosave.nim`)
    is a copy of the World from between two steps of a day, with all input since, which the next start repeats.
@@ -113,10 +113,10 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
      `live_world.nim`), so they stay when the host goes, and should move to `src/original_saves/`.
    - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,
      `work/cm9798-v281` or `CM9798_V281`, and leaves it out otherwise.
-5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished: it ends when the
-   books of the first season would be closed, and says so (`own_game.nim`). When it is complete,
-   `championship_manager` runs on these. `--original` runs the hosted game as before, until a whole season by both has
-   been compared and the user has played the new one.
+5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished: whole seasons are
+   neither compared nor played by a person yet (`own_game.nim`). When it is complete, `championship_manager` runs on
+   these. `--original` runs the hosted game as before, until a whole season by both has been compared and the user has
+   played the new one.
 
 After that the app has no emulator. The host moves to `tests/`, where the original stays the measure for every rule.
 

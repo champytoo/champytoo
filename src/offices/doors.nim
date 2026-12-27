@@ -2,7 +2,7 @@
 ## fills this in, so that no office has to know the others.
 
 import std/options
-import ../sim/[lists, matches]
+import ../sim/[lists, manager_tables, matches]
 
 type
   ShowPage* = proc () {.gcsafe.}
@@ -27,6 +27,8 @@ type
       ## Give a team the money for having come so far, and tell the person who leads it.
     payForPlace*: proc (team: ClubId; amount: float; competition: CompetitionId; place: int)
         {.gcsafe.} ## The same for its place in a table, from 1.
+    enterHallOfFame*: proc (people: seq[BestManager]) {.gcsafe.}
+      ## Give people the places among the best managers of all games that they have earned.
     openSearch*: proc (team: ClubId; isShortlist: bool) {.gcsafe.}
       ## Look for players for a team, or at those whom it wants.
     decideAboutOwn*: proc (player: PlayerId) {.gcsafe.}
@@ -64,6 +66,7 @@ proc newDoors*(refuse: proc (what: string) {.gcsafe.} = fail): Doors =
       close("the money for coming so far in a competition"),
     payForPlace: proc (team: ClubId; amount: float; competition: CompetitionId; place: int) =
       close("the money for a place in a table"),
+    enterHallOfFame: proc (people: seq[BestManager]) = close("the hall of fame"),
     openSearch: proc (team: ClubId; isShortlist: bool) = close("the search for players"),
     decideAboutOwn: proc (player: PlayerId) = close("what to do with an own player"),
     decideAboutOther: proc (player: PlayerId; team: ClubId) = close("an offer for a player"),

@@ -5,6 +5,7 @@
 ## on with the next one, so that nobody has the same season twice.
 
 import ../sim/lists
+import ../ui/[display, notices]
 
 type
   Chapter* = enum
@@ -14,6 +15,7 @@ type
     chapter*: Chapter
     number*: int ## of a player or a club
   BookOffice* = ref object of RootObj
+    display*: Display
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "nobody is there to do this")
 
@@ -57,8 +59,8 @@ proc close(office: BookOffice; chapter: Chapter; number: int) =
     office.closeEurope
     office.countSeason
 
-proc closeBooks*(office: BookOffice; start = Bookmark()) =
-  ## Do all of it, or what is left from somewhere on.
+proc goOnClosing*(office: BookOffice; start: Bookmark) =
+  ## Do what is left from somewhere on.
   var first = start.number
   for chapter in start.chapter .. high(Chapter):
     let count = office.count(chapter)
@@ -68,3 +70,8 @@ proc closeBooks*(office: BookOffice; start = Bookmark()) =
       if chapter != ofAll: office.showProgress(number, count)
     first = 0
   office.showProgress(0, 0)
+
+proc closeBooks*(office: BookOffice) =
+  ## Do all of it.
+  office.display.showBusy(Message(heading: gameName, text: "Updating (pre-season)", isLine: true))
+  office.goOnClosing(Bookmark())
