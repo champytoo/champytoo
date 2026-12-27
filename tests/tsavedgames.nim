@@ -2,7 +2,7 @@
 ## is no whole saved game is refused in plain words.
 
 import std/[options, os, strutils]
-import host/live_world
+import host/hosted_world
 import io/[packing, stored_values]
 import sim/lists
 import suites

@@ -3,7 +3,7 @@
 import std/options
 import ../io/texts
 import ../mode/[arranging, fixture_office, news]
-import ../sim/[fixtures, games]
+import ../sim/[fixtures, games, grounds]
 import ../ui/display
 import ../ui/match_news
 import computer, date_arguments, guest_memory, host_grounds, layout, live_fixtures, live_game,
@@ -13,6 +13,7 @@ const
   arrangeAt* = 0x411B8'u32
   tellDrawAt* = 0x433DC'u32
   clearCalendarAt* = 0x3FF2C'u32
+  chooseHostGroundsAt* = 0x40410'u32
   firstYear = 1900
   namedGround = 0x18BB78'u32.listed ## a text, empty if there is none
   findByName = 0x1B970'u32
@@ -58,6 +59,14 @@ func readDrawn(memory: GuestMemory; registers: Registers): DrawnTeams =
     if number < 0: none(ClubId) else: some(ClubId(number))
   [homeSide: [registers.readShort(edx).toTeam, registers.readShort(ebx).toTeam],
    awaySide: [registers.readShort(ecx).toTeam, memory.readArgument(registers, 1).toTeam]]
+
+proc chooseHostGrounds(computer: Computer) =
+  ## Choose where a great competition of countries is played.
+  computer.standInFor(chooseHostGroundsAt,
+                      proc (computer: Computer; registers: Registers): int32 =
+    let memory = computer.memory
+    let id = CompetitionId(registers[eax] and 0xFF)
+    memory.writeHostGrounds(memory.readGame.chooseHostGrounds(id)))
 
 proc arrangeMatches*(computer: Computer; display: Display) =
   ## Take over from now on.

@@ -16,8 +16,6 @@ const
   unknownOfTeams = 0x27'u32 ## where in their records; -1 at first
   dearestTransferAt = 0xA433A8'u32
   dearestTransferSize = 0x19
-  commentaryAt = 0x1516F8'u32
-  commentaryCount = 0xA3AF28'u32
   unknownClub = "Minor Team"
   knownTeams: seq[KnownTeam] = @[(0xA3AF40'u32, unknownClub, clubs),
     (0xA3AF38'u32, "Retired", clubs), (0xA3AF42'u32, "Non League", clubs),
@@ -74,7 +72,7 @@ proc loadTeams*(computer: Computer; mixesUpClubs: bool) =
     template team: untyped = game.clubs[ClubId(i)]
     if team.continent.isNone: team.nation = nationsByName.findTeam(entries[place].country)
     team.reserves = game.findReserves(team, clubsByName)
-  computer.writeBook(live)
+  memory.writeBook(live)
   memory.writeTeams(live, game.clubs)
   memory.writeKnownTeams(live.book, mixesUpClubs)
   memory.writeRandom(random)
@@ -114,7 +112,7 @@ proc loadPlayers*(computer: Computer) =
   for entry in entries.mitems:
     live.book.shareNames(entry.player, nationsByName.findNation(entry.country))
   for _ in 1 .. 2: discard random.below(6) # the original draws these for nothing
-  computer.writeBook(live)
+  memory.writeBook(live)
   for newcomer in newcomers:
     let id = PlayerId(game.players.len)
     game.players.add entries[newcomer.place].takeIn(newcomer, random)
@@ -140,7 +138,7 @@ proc loadManagers*(computer: Computer; mixesUpDates: bool) =
     let id = ManagerId(game.managers.len)
     game.managers.add entry.takeIn(boss, game)
     game.employ(id, entry, mixesUpDates)
-  computer.writeBook(live)
+  memory.writeBook(live)
   for id, manager in game.managers:
     memory.writeManager(id, manager)
     memory.writeNames(live, id, manager)
@@ -162,16 +160,5 @@ proc loadExtraNames*(computer: Computer) =
     if nation.isNone: continue
     if entry.firstName != "": discard live.book.share(entry.firstName, firstNames, nation.get)
     if entry.familyName != "": discard live.book.share(entry.familyName, familyNames, nation.get)
-  computer.writeBook(live)
+  memory.writeBook(live)
   memory.writeRandom(random)
-
-proc loadCommentary*(computer: Computer) =
-  ## The sentences for the matches, which the original keeps among the names.
-  let memory = computer.memory
-  let sentences = computer.readOfficial("eng_mtch.txt").readCommentary
-  var live = memory.readBook
-  for sentence in sentences: discard live.book.share(sentence, places, 0)
-  computer.writeBook(live)
-  for number, sentence in sentences:
-    memory.write(commentaryAt.listed + Address(4 * number), live.find(sentence, places))
-  memory.write(commentaryCount.listed, int16(sentences.len))

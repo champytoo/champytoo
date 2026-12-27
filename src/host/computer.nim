@@ -11,8 +11,6 @@ type
     ## Raised where the port waits for a routine, when the player has gone back to an earlier page.
   Step* = proc (computer: Computer) {.gcsafe.}
     ## What to do when the program gets to a place.
-  PageCounts* = array[4, uint8]
-    ## How many pages of each kind are open, one on top of the other.
   Restart* = object
     ## Where the computer goes on after a snapshot from the middle of the port's own work.
     registers*: Registers
@@ -30,7 +28,7 @@ type
     clock*: Clock
     input*: Input
     card*: GraphicsCard
-    heapTop*, dosMemoryTop*: Address
+    dosMemoryTop*: Address
     ending*: Option[Ending]
     unanswered*: CountTable[string] ## requests that nothing here answers
     onRequest*: Step
@@ -52,7 +50,7 @@ type
 proc newComputer*(disk: Disk; clock: Clock): Computer =
   ## A computer without a program.
   result = Computer(processor: newProcessor(), memory: newGuestMemory(), disk: disk, clock: clock,
-                    input: newInput(), heapTop: heapStart, dosMemoryTop: dosMemoryStart)
+                    input: newInput(), dosMemoryTop: dosMemoryStart)
   result.card.init
 
 proc log*(computer: Computer; words: varargs[string, `$`]) =
@@ -94,13 +92,6 @@ proc finishAnswer*(computer: Computer) =
   let action = computer.onAnswered
   computer.onAnswered = nil
   action()
-
-proc allocate*(computer: Computer; size: uint32): Option[Address] =
-  ## The address of `size` new bytes, or none when the memory is full.
-  let address = computer.heapTop
-  if size > memorySize - address: return none(Address)
-  computer.heapTop = (address + size + pageSize - 1) div pageSize * pageSize
-  some address
 
 proc describePlace*(computer: Computer): string =
   ## The listing address the program is at, for messages.

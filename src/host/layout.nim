@@ -5,6 +5,8 @@
 
 type
   Address* = uint32
+  PageCounts* = array[4, uint8]
+    ## How many pages of each kind are open, one on top of the other.
   Segment* = object
     ## One of the segments the program runs with, as DOS/4GW sets them up.
     selector*: uint16

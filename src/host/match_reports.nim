@@ -4,7 +4,7 @@ import std/options
 import ../io/texts
 import ../sim/[games, matches]
 import ../ui/round_names
-import computer, guest_memory, live_game, live_match, live_names
+import guest_memory, live_game, live_match, live_names
 
 func readName(memory: GuestMemory; number: int32): string =
   ## A name by its number, of which only the lower half counts.
@@ -32,12 +32,12 @@ func nameOccasion(memory: GuestMemory; match: Match): string =
   game.competitions[id] = memory.readCompetition(id)
   game.nameRound(id, match.round, shortForm)
 
-proc readReport*(computer: Computer): MatchReport =
+func readReport*(memory: GuestMemory): MatchReport =
   ## The match that is remembered now.
-  result.match = computer.memory.readMatch
+  result.match = memory.readMatch
   for side, team in result.match.teams:
     for shirt, appearance in team.appearances:
       if appearance.wearer.isSome:
         result.names[side][shirt] =
-          computer.memory.readReportedName(side, shirt, appearance.wearer)
-  result.occasion = computer.memory.nameOccasion(result.match)
+          memory.readReportedName(side, shirt, appearance.wearer)
+  result.occasion = memory.nameOccasion(result.match)

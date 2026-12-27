@@ -1,13 +1,26 @@
-## The book of names without the sentences for the matches, which the original keeps in it too.
+## The sentences for the matches, which the original keeps in its book of names, and that book
+## without them.
 
 import std/[options, sets]
+import ../io/official_texts
 import ../world/worlds
 import guest_memory, layout, live_name_book
 
 const
+  commentaryFile* = "eng_mtch.txt" ## which the game comes with
   sentencesAt = 0x1516F8'u32.listed ## the addresses of their texts
   sentenceCountAt = 0xA3AF28'u32.listed
   nobody = ClubId(0)
+
+proc loadCommentary*(memory: GuestMemory; commentary: string) =
+  ## Put the sentences of a file into the book.
+  let sentences = commentary.readCommentary
+  var live = memory.readBook
+  for sentence in sentences: discard live.book.share(sentence, places, 0)
+  memory.writeBook(live)
+  for number, sentence in sentences:
+    memory.write(sentencesAt + Address(4 * number), live.find(sentence, places))
+  memory.write(sentenceCountAt, int16(sentences.len))
 
 func listSentences(memory: GuestMemory): HashSet[Address] =
   for number in 0 ..< int(memory.read(sentenceCountAt, int16)):

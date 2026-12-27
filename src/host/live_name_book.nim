@@ -4,7 +4,7 @@
 import std/[algorithm, options, sequtils]
 import ../io/texts
 import ../sim/[games, name_book]
-import computer, guest_memory, layout, live_game, live_names
+import guest_memory, layout, live_game, live_names
 
 type LiveBook* = object
   book*: NameBook
@@ -24,7 +24,7 @@ func readBook*(memory: GuestMemory): LiveBook =
 func textOf*(live: LiveBook; number: int): Address = live.texts[number] + 1
   ## Where the text of a name begins, for the record of whoever has it.
 
-proc storeTexts(computer: Computer; live: var LiveBook) =
+proc storeTexts(memory: GuestMemory; live: var LiveBook) =
   ## Put the new texts into memory. In front of each is a space, as the original has it.
   var data = ""
   var starts: seq[int]
@@ -32,8 +32,8 @@ proc storeTexts(computer: Computer; live: var LiveBook) =
     starts.add data.len
     data.add " " & live.book.names[number].text.encode & "\0"
   if starts.len == 0: return
-  let start = computer.allocate(uint32(data.len)).get
-  computer.memory.writeBytes(start, data)
+  let start = memory.allocate(uint32(data.len)).get
+  memory.writeBytes(start, data)
   for offset in starts: live.texts.add start + Address(offset)
 
 proc writeUses(memory: GuestMemory; names: seq[SharedName]) =
@@ -41,25 +41,25 @@ proc writeUses(memory: GuestMemory; names: seq[SharedName]) =
   let positions = memory.view(namePositions, names.len, uint32)
   for number, name in names: table[positions[number]].count = uint16(name.uses)
 
-proc writeBook*(computer: Computer; live: var LiveBook) =
+proc writeBook*(memory: GuestMemory; live: var LiveBook) =
   ## Keep all that is new in the book.
   let names = live.book.names
   if names.len == live.texts.len: # then it stays in the order that it has
-    computer.memory.writeUses(names)
+    memory.writeUses(names)
     return
-  computer.storeTexts(live)
+  memory.storeTexts(live)
   let inCapitals = names.mapIt(it.text.toCapitals)
   let numbers = toSeq(0 .. names.high).sorted(proc (one, other: int): int =
     cmp((inCapitals[one], one), (inCapitals[other], other)))
-  let table = computer.memory.view(nameRecords, names.len, NameRecord)
-  let positions = computer.memory.view(namePositions, names.len, uint32)
+  let table = memory.view(nameRecords, names.len, NameRecord)
+  let positions = memory.view(namePositions, names.len, uint32)
   for position, number in numbers:
     let name = names[number]
     table[position] = NameRecord(text: live.texts[number], kind: uint8(ord(name.holder)),
                                  link: int16(name.owner), number: uint32(number),
                                  count: uint16(name.uses))
     positions[number] = uint32(position)
-  computer.memory.write(nameCount, uint32(names.len))
+  memory.write(nameCount, uint32(names.len))
 
 func find*(live: LiveBook; text: string; holder: NameHolder; owner = 0): Address =
   ## Where the text of a name begins, for the record of whoever has it.

@@ -52,7 +52,7 @@ proc firstDifference*(one, other: Player; scratch: seq[Part] = @[]; wholeStack =
   ## The first listing address at which the memory differs, other than in `scratch`; "" if there is
   ## none.
   for player in [one, other]: player.clearMeaningless(scratch, wholeStack)
-  let size = int(one.computer.heapTop)
+  let size = int(one.computer.memory.heapTop)
   let first = one.computer.memory.view(0, size, uint8)
   let second = other.computer.memory.view(0, size, uint8)
   if not equalMem(first, second, size):

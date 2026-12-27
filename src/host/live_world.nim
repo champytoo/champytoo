@@ -1,16 +1,16 @@
-## All of a game, read out of the original's memory and files, to compare it with one of the port's.
+## All of a game, read out of the original's memory and the files with the past.
 
 import std/[algorithm, options]
-import ../mode/competition_info
 import ../sim/squads
 import ../world/worlds
-import computer, guest_memory, host_grounds, layout, live_awards, live_deals, live_desk, live_draws,
-    live_fixtures, live_game, live_histories, live_random, live_records, live_tables,
-    manager_careers, original_competition_archive, sentences
+import guest_memory, host_grounds, layout, live_awards, live_career_notes, live_deals, live_desk,
+    live_draws, live_fixtures, live_game, live_histories, live_random, live_records, live_tables,
+    live_winners, sentences, stored_games
 from live_jobs import JobAnswer, listPeople
 
 const
-  (pointMoneyAt, winnerMoneyAt) = (0x28'u32, 0x38'u32) ## in a competition
+  photoAt = 0x10'u32 ## in a competition: the name of a file
+  (pointMoneyAt, winnerMoneyAt) = (0x28'u32, 0x38'u32)
   pointsAt = 0x81'u32 ## in a club: what it won in Europe this year, and then in those before
   longestPhoto = 12 ## letters in the name of a file
   nobody = ClubId(0) ## The first club is no real one, and stands where nothing was written yet.
@@ -28,13 +28,11 @@ func readCalendar(memory: GuestMemory): Calendar =
 func cut(photo: string): string = photo[0 ..< min(photo.len, longestPhoto)]
   ## The name alone: after a long one the original's record has no room for the end of the text.
 
-proc readCampaign(computer: Computer; id: CompetitionId; competition: Competition): Campaign =
-  let memory = computer.memory
-  let archive = computer.newCompetitionArchive
+func readCampaign(memory: GuestMemory; id: CompetitionId; competition: Competition): Campaign =
   let start = id.placeOf.address
   result = Campaign(entrants: memory.readEntrants(id), draw: memory.readDraw(id),
                     entered: memory.countEntered(id), seeds: memory.readSeeds(id),
-                    finals: archive.readFinals(id), photo: archive.photoOf(id).file.cut,
+                    finals: memory.readFinals(id), photo: memory.readText(start + photoAt).cut,
                     pointMoney: memory.read(start + pointMoneyAt, float64),
                     winnerMoney: memory.read(start + winnerMoneyAt, float64))
   result.waiting = result.draw.len
@@ -75,15 +73,17 @@ func listHostGrounds(memory: GuestMemory): seq[ClubId] =
   for ground in memory.readHostGrounds:
     if ground != nobody: result.add ground
 
-proc readPast(computer: Computer; world: World) =
-  let memory = computer.memory
-  let pastSeasons = computer.readPastSeasons(count = max(0, world.game.seasonsBegun - 1))
+proc readPast(memory: GuestMemory; histories: Histories; world: World) =
+  let pastSeasons = histories.readPastSeasons(clubs = world.game.clubs.len,
+                                              count = max(0, world.game.seasonsBegun - 1))
   for id in world.game.clubs.ids:
     world.clubAnnals.add memory.readClubAnnals(id, pastSeasons[int(id)])
-  let careers = computer.readCareers
+  let careers = histories.readCareers(players = world.game.players.len)
   for id in world.game.players.ids:
     world.playerAnnals.add memory.readPlayerAnnals(id, careers[int(id)])
-  for id in world.game.managers.ids: world.managerNotes.add computer.readCareer(id)
+  for id in world.game.managers.ids:
+    world.managerNotes.add memory.readNotes(histories[managerHistories].item(managerHistories,
+                                                                             int(id)))
 
 func readGuests(memory: GuestMemory; world: World): seq[Guest] =
   ## The players who are made up for a team now, in the order of their numbers.
@@ -93,18 +93,17 @@ func readGuests(memory: GuestMemory; world: World): seq[Guest] =
         result.add Guest(id: id, player: memory.readPlayer(id))
   result = result.sortedByIt(int(it.id))
 
-proc readWorld*(computer: Computer): World =
-  ## The game as it is now.
-  let memory = computer.memory
+proc readWorld*(memory: GuestMemory; histories: Histories): World =
+  ## The game as it is now. A match that goes on is no part of it.
   result = World(game: memory.readGame, random: memory.readRandom, calendar: memory.readCalendar,
-                 reports: computer.readReports, deals: memory.readDeals,
+                 reports: memory.readReports(histories), deals: memory.readDeals,
                  transfers: memory.readTransfers, hostGrounds: memory.listHostGrounds,
                  lastSave: memory.readLastSave, filledTeams: memory.listClubsWithMadeUp,
                  lateEntrants: int(memory.read(lateEntrantsAt, uint8)))
   result.guests = memory.readGuests(result)
   for id, competition in result.game.competitions:
-    result.campaigns.add computer.readCampaign(id, competition)
-  computer.readPast(result)
+    result.campaigns.add memory.readCampaign(id, competition)
+  memory.readPast(histories, result)
   result.trophies = memory.readTrophies(result.game)
   result.desks = memory.readDesks(result.game)
   memory.readNamesAlone(result)

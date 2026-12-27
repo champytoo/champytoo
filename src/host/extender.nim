@@ -37,14 +37,14 @@ proc readVersion(computer: Computer) =
 proc readFreeMemory(computer: Computer) =
   ## How much memory is left, in bytes and in pages; the rest is unknown.
   let answer = computer.cpu[edi]
-  let free = memorySize - computer.heapTop
+  let free = memorySize - computer.memory.heapTop
   for i in 0'u32 .. 11:
     computer.memory.write(answer + 4 * i, if i == 0: free elif i <= 6: free div pageSize
                                           else: unknown)
 
 proc allocateHigh(computer: Computer) =
   ## Memory above the first megabyte.
-  let address = computer.allocate((computer.cpu[bx] shl 16) or computer.cpu[cx])
+  let address = computer.memory.allocate((computer.cpu[bx] shl 16) or computer.cpu[cx])
   if address.isNone:
     computer.cpu.setFlag(carry, true)
     return

@@ -5,7 +5,7 @@ import std/options
 import ../io/[club_record_layouts, records]
 import ../sim/[after_match, club_records, contests, eligibility, reactions, season_books,
     season_counts, teams]
-import computer, guest_memory, layout, live_game, match_names
+import guest_memory, layout, live_game
 
 const
   pastSeasonsAt* = 0xA433C8'u32.listed
@@ -49,21 +49,10 @@ proc writeBest*(memory: GuestMemory; club: ClubId; best: SeasonBook) =
   var fields = best
   memory.openBook(club, isWriting = true, allSeasonsAt).exchange(fields)
 
-proc writeHolder(computer: Computer; club: ClubId; offset: int; holder: Holder) =
-  ## Note the names of somebody who has just set a record.
-  if holder.isNone: return
-  let start = club.placeOf.address + uint32(thisSeasonAt + offset)
-  let names = computer.findNameNumbers(holder.get)
-  computer.memory.write(start, names.first)
-  computer.memory.write(start + 4, names.family)
-
-proc writeBook*(computer: Computer; club: ClubId; book: ClubRecords) =
-  ## Store the records of a club after a match.
+proc writeBook*(memory: GuestMemory; club: ClubId; book: ClubRecords) =
+  ## Store the records of a club after a match, but not the names of those who have just set one.
   var fields = book
-  computer.memory.openBook(club, isWriting = true).exchange(fields)
-  for feat, best in book.seasons: computer.writeHolder(club, featHolders[feat], best.holder)
-  computer.writeHolder(club, bestAverageHolder, book.bestAverage.holder)
-  computer.writeHolder(club, goalsInMatchHolder, book.goalsInMatch.holder)
+  memory.openBook(club, isWriting = true).exchange(fields)
 
 func readCrowds*(memory: GuestMemory; club: ClubId): Crowds =
   memory.openBook(club, isWriting = false).exchange(result)

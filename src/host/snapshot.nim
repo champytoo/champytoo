@@ -36,12 +36,12 @@ const
 func usedMemory(computer: Computer; program: Program): seq[tuple[address: Address, size: int]] =
   ## The stretches of memory that are in use.
   @[(0'u32, int(lowSize)), (program.base, int(program.top - program.base)),
-    (heapStart, int(computer.heapTop - heapStart))]
+    (heapStart, int(computer.memory.heapTop - heapStart))]
 
 proc describe(computer: Computer; program: Program): Header =
   ## All but the files that the program has written.
   result = Header(version: snapshotVersion, clock: $computer.clock, input: computer.input,
-                  heapTop: computer.heapTop, dosMemoryTop: computer.dosMemoryTop,
+                  heapTop: computer.memory.heapTop, dosMemoryTop: computer.dosMemoryTop,
                   searchResult: computer.searchResult, cardSize: sizeof(CardContents),
                   memoryParts: computer.usedMemory(program))
   for register in savedRegisters: result.registers.add computer.processor[register]
@@ -138,6 +138,6 @@ proc restoreSnapshot*(computer: Computer; path: string) =
   computer.reopenFiles(header.openFiles)
   computer.input = header.input
   computer.clock.continueFrom(header.clock)
-  computer.heapTop = header.heapTop
+  computer.memory.heapTop = header.heapTop
   computer.dosMemoryTop = header.dosMemoryTop
   computer.searchResult = header.searchResult

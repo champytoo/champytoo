@@ -6,7 +6,8 @@ import ../sim/games
 import ../ui/page
 import ../io/texts
 import computer, creation_bridge, first_competitions_bridge, first_day_bridge, fixes, guest_memory,
-    history_files, layout, live_game, pitch_tables, saving_bridge, slot_index, slot_storage
+    history_files, layout, live_game, pitch_tables, saving_bridge, sentences, slot_index,
+    slot_storage
 
 type
   OriginalShelf = ref object of GameShelf
@@ -28,6 +29,9 @@ const
 
 proc newShelf*(computer: Computer; keptBugs: set[Bug]): GameShelf =
   OriginalShelf(computer: computer, keptBugs: keptBugs)
+
+proc readCommentary(computer: Computer) =
+  computer.memory.loadCommentary(computer.readOfficial(commentaryFile))
 
 method beginStart(shelf: OriginalShelf) =
   let memory = shelf.computer.memory
@@ -89,7 +93,7 @@ method load(shelf: OriginalShelf; slot: SlotNumber; step: LoadingStep) =
     computer.createCareers(slot, losesSingleNames = lostCareers in shelf.keptBugs,
                            keepsWrongYears = wrongCareerYears in shelf.keptBugs)
   of loadManagerHistories: computer.createEmpty(managerHistories, slot)
-  of loadCommentary: computer.loadCommentary
+  of loadCommentary: computer.readCommentary
   of beginGame: computer.beginGame(forgetsPrime = forgottenPrime in shelf.keptBugs)
 
 method restore(shelf: OriginalShelf; slot: SlotNumber) =
@@ -97,7 +101,7 @@ method restore(shelf: OriginalShelf; slot: SlotNumber) =
   computer.restoreSlot(slot)
   computer.findKnownTeams(mixesUpClubs = mixedUpClubs in shelf.keptBugs)
   if forgottenRecordTransfer in shelf.keptBugs: computer.forgetDearestTransfer
-  computer.loadCommentary
+  computer.readCommentary
 
 method delete(shelf: OriginalShelf; slot: SlotNumber) =
   shelf.computer.deleteSlot(slot)

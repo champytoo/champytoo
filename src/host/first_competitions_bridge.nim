@@ -39,7 +39,7 @@ proc loadCompetitions*(computer: Computer) =
   for _ in 1 .. 2: # the original names them once more when it has the teams
     for number, official in officials:
       for text in official.texts: discard live.book.share(text, competitions, number)
-  computer.writeBook(live)
+  computer.memory.writeBook(live)
   var marks: seq[string]
   for number, official in officials:
     memory.writeOfficial(live, number, official)

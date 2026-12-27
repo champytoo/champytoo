@@ -2,7 +2,7 @@
 ## original.
 
 import std/options
-import host/[computer, disk, fixes, guest_memory, layout, live_game, live_world,
+import host/[computer, disk, fixes, guest_memory, hosted_world, layout, live_game,
     original_shelf, processor]
 import mode/game_shelf
 import sim/games except Player

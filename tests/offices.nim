@@ -4,7 +4,7 @@
 ## computer is nothing but a display: all else that its office does is in its world.
 
 import std/options
-import host/[computer, guest_memory, live_world, processor]
+import host/[computer, guest_memory, hosted_world, processor]
 import pairs, states
 import world/differences
 import world/worlds except Player

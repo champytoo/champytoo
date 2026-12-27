@@ -4,8 +4,8 @@ import std/options
 import ../mode/awards as awards_mode
 import ../sim/[awards, career_notes, careers, games, honors, teams]
 import ../ui/[award_news, display]
-import careers_bridge, computer, fixes, live_awards, live_game, live_records,
-    live_tables, manager_careers, page_display, processor, stand_ins
+import careers_bridge, computer, fixes, live_awards, live_game, live_honors,
+    live_records, live_tables, manager_careers, page_display, processor, stand_ins
 
 const
   annualAwardsAt* = 0x26558'u32

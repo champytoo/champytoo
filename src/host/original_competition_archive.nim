@@ -1,35 +1,23 @@
 ## What the pages about a competition show, in the original's memory, and what they lead to.
 
-import std/[algorithm, options]
+import std/algorithm
 import ../mode/[competition_info, fixture_office]
 import ../sim/[club_tables, competition_past, cup_draws, european_places, games]
 import ../ui/page
 import best_players_bridge, club_tables_bridge, computer, original_place_office, guest_memory,
-    layout, live_draws, live_game, live_tables, original_fixture_office, processor, tables_bridge
+    layout, live_draws, live_game, live_tables, live_winners, original_fixture_office,
+    processor, tables_bridge
 
 type OriginalCompetitionArchive = ref object of CompetitionArchive
   computer: Computer
 
 const
   photoAt = 0x10'u32 ## the name of a file; empty if any photo will do
-  finalsAt = 0x5D4'u32
-  mostFinals = 20
-  finalSize = 8
-  (hostAt, winnerAt, runnerUpAt, isSharedAt) = (1'u32, 3'u32, 5'u32, 7'u32)
-  firstYear = 1900
   openCompetitions = 0xA4495E'u32.listed ## how many of their pages are open
   anyClub = -1
 
 proc newCompetitionArchive*(computer: Computer): CompetitionArchive =
   OriginalCompetitionArchive(computer: computer, fixtures: computer.newFixtureOffice)
-
-func readFinal(memory: GuestMemory; start: Address): PastFinal =
-  func readTeam(offset: uint32): Option[ClubId] =
-    let number = memory.read(start + offset, int16)
-    if number >= 0: some(ClubId(number)) else: none(ClubId)
-  PastFinal(year: firstYear + int(memory.read(start, uint8)), host: readTeam(hostAt),
-            winner: readTeam(winnerAt), runnerUp: readTeam(runnerUpAt),
-            isShared: memory.read(start + isSharedAt, uint8) != 0)
 
 method readGame(archive: OriginalCompetitionArchive): Game = archive.computer.memory.readGame
 
@@ -50,12 +38,7 @@ method readSeeds(archive: OriginalCompetitionArchive; id: CompetitionId): seq[Se
   if result.len > 1 and result[0].team == result[1].team: result.setLen(0)
 
 method readFinals(archive: OriginalCompetitionArchive; id: CompetitionId): seq[PastFinal] =
-  ## A year of 0 ends the list.
-  let memory = archive.computer.memory
-  for i in 0 ..< mostFinals:
-    let start = id.placeOf.address + finalsAt + uint32(i * finalSize)
-    if memory.read(start, uint8) == 0: return
-    result.add memory.readFinal(start)
+  archive.computer.memory.readFinals(id)
 
 method readCountries(archive: OriginalCompetitionArchive): seq[EuropeanCountry] =
   let memory = archive.computer.memory

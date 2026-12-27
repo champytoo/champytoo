@@ -2,7 +2,6 @@
 
 import ../sim/games
 import controls, guest_memory, layout, live_game
-from computer import PageCounts
 
 const
   hasMadeUpAt = 0xA0572C'u32.listed ## one byte for each club

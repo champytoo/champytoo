@@ -5,7 +5,6 @@
 import std/options
 import ../ui/[controls, page]
 import guest_memory, layout
-from computer import PageCounts
 export controls
 
 const

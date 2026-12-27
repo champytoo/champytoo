@@ -1,7 +1,7 @@
 ## What the menus lead to, from the port's world against the original's memory.
 
 import std/[options, os, sequtils]
-import host/[computer, guest_memory, layout, live_game, live_jobs, live_records, live_world,
+import host/[computer, guest_memory, hosted_world, layout, live_game, live_jobs, live_records,
              new_players_bridge, original_front_office, page_display, slot_index]
 import io/official_files
 import mode/[front_office, manager_menu]

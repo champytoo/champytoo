@@ -1,9 +1,10 @@
 ## What a match does to the clubs and the players in the original's memory, by the port's rules.
 
 import std/options
+import ../io/club_record_layouts
 import ../sim/[after_match, club_records, contests, crowds, importance, left_out, tables,
                team_spirit]
-import computer, live_game, live_records, live_tables, match_stage
+import computer, guest_memory, live_game, live_records, live_tables, match_names, match_stage
 
 proc weighMatch*(computer: Computer; contest: var Contest) =
   ## Work out how important the match is for both sides.
@@ -27,6 +28,19 @@ proc fillGround*(computer: Computer; contest: var Contest) =
     crowds.noteCrowd(contest)
     computer.memory.writeCrowds(home, crowds)
 
+proc writeHolder(computer: Computer; club: ClubId; offset: int; holder: Holder) =
+  ## Note the names of somebody who has just set a record.
+  if holder.isNone: return
+  let start = club.placeOf.address + uint32(thisSeasonAt + offset)
+  let names = computer.findNameNumbers(holder.get)
+  computer.memory.write(start, names.first)
+  computer.memory.write(start + 4, names.family)
+
+proc writeHolders(computer: Computer; club: ClubId; book: ClubRecords) =
+  for feat, best in book.seasons: computer.writeHolder(club, featHolders[feat], best.holder)
+  computer.writeHolder(club, bestAverageHolder, book.bestAverage.holder)
+  computer.writeHolder(club, goalsInMatchHolder, book.goalsInMatch.holder)
+
 proc settle*(computer: Computer; stage: MatchStage; contest: var Contest) =
   ## Let the match count for those who took part.
   let memory = computer.memory
@@ -41,7 +55,8 @@ proc settle*(computer: Computer; stage: MatchStage; contest: var Contest) =
   for side, book in books:
     let club = contest.team(side).club.get
     memory.writeClub(club, contest.clubOf(side))
-    computer.writeBook(club, book)
+    memory.writeBook(club, book)
+    computer.writeHolders(club, book)
 
 proc sitOut*(computer: Computer; stage: MatchStage; contest: var Contest) =
   ## Let it pass for everybody else.

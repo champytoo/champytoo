@@ -1,5 +1,6 @@
 ## The block of memory the original runs in. An address is an offset into it.
 
+import std/options
 import ../io/bytes
 import layout
 
@@ -7,6 +8,7 @@ type
   GuestMemoryBlock = object
     allocation: pointer
     start: ptr UncheckedArray[byte]
+    heapTop*: Address ## where the part begins that nobody has asked for yet
   GuestMemory* = ref GuestMemoryBlock
 
 const alignment = 0x4000'u ## the largest page of the computers this runs on
@@ -16,7 +18,7 @@ proc `=destroy`(memory: GuestMemoryBlock) =
 
 proc newGuestMemory*(): GuestMemory =
   ## Empty memory.
-  result = GuestMemory()
+  result = GuestMemory(heapTop: heapStart)
   result.allocation = allocShared0(memorySize.uint + alignment)
   let address = cast[uint](result.allocation)
   result.start = cast[ptr UncheckedArray[byte]]((address + alignment - 1) and not (alignment - 1))
@@ -55,3 +57,10 @@ func readText*(memory: GuestMemory; address: Address): string =
   while (let character = memory.read(next, uint8); character != 0):
     result.add char(character)
     inc next
+
+func allocate*(memory: GuestMemory; size: uint32): Option[Address] =
+  ## The address of `size` new bytes, or none when the memory is full.
+  let address = memory.heapTop
+  if size > memorySize - address: return none(Address)
+  memory.heapTop = (address + size + pageSize - 1) div pageSize * pageSize
+  some address

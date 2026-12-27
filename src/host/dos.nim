@@ -120,7 +120,7 @@ proc readFreeSpace(computer: Computer) =
   computer.cpu[dx] = 0xFFFF
 
 proc allocateParagraphs(computer: Computer) =
-  let address = computer.allocate(computer.cpu[ebx] * 16)
+  let address = computer.memory.allocate(computer.cpu[ebx] * 16)
   if address.isSome: computer.cpu[eax] = address.get else: computer.fail(outOfMemory)
 
 proc checkKey(computer: Computer) =

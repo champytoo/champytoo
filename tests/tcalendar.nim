@@ -2,8 +2,8 @@
 ## schedules of leagues, friendly matches, and what is on a day.
 
 import std/[options, os, random, sequtils]
-import host/[computer, fixtures_bridge, friendlies_bridge, guest_memory, host_grounds, layout,
-    live_game, processor, schedules_bridge, table_places]
+import host/[arranging_bridge, computer, fixtures_bridge, friendlies_bridge, guest_memory,
+    layout, live_game, processor, schedules_bridge, table_places]
 import sim/[games, home_grounds, teams]
 import fixture_pairs, pairs, states, suites
 
@@ -182,7 +182,7 @@ proc askForFirstLegs(computer: Computer): seq[Note] =
 proc chooseGrounds(computer: Computer): seq[Note] =
   ## For the World Cup in France, and for all competitions in other countries some years later.
   let game = computer.memory.readGame
-  computer.call(chooseAt, {eax: int(game.famous[worldCup])})
+  computer.call(chooseHostGroundsAt, {eax: int(game.famous[worldCup])})
   result.add Note(what: "France", result: computer.memory.readBytes(groundsAt, 20))
   computer.memory.write(yearAt, 101'u8)
   for name in hosts:
@@ -191,7 +191,7 @@ proc chooseGrounds(computer: Computer): seq[Note] =
       for cup in [worldCup, europeanChampionship]:
         let place = hostAt + uint32(int(game.famous[cup]) * competitionSize)
         computer.memory.write(place, int16(id))
-        computer.call(chooseAt, {eax: int(game.famous[cup])})
+        computer.call(chooseHostGroundsAt, {eax: int(game.famous[cup])})
         result.add Note(what: name & " " & $cup, result: computer.memory.readBytes(groundsAt, 20))
 
 suite "the calendar":

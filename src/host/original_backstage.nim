@@ -51,7 +51,8 @@ method readCareer(backstage: OriginalBackstage; player: PlayerId): Career =
 
 method readMatch(backstage: OriginalBackstage): Match = backstage.computer.memory.readMatch
 
-method readReport(backstage: OriginalBackstage): MatchReport = backstage.computer.readReport
+method readReport(backstage: OriginalBackstage): MatchReport =
+  backstage.computer.memory.readReport
 
 proc changeContest(backstage: OriginalBackstage; change: proc (contest: var Contest) {.gcsafe.}) =
   ## Let a rule change the match that is played.
