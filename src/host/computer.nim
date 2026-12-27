@@ -24,6 +24,7 @@ type
     unanswered*: CountTable[string] ## requests that nothing here answers
     onRequest*: proc (computer: Computer) {.gcsafe.}
       ## Called when the program asks for input: the moment to give it some.
+    onTime*: proc (computer: Computer) {.gcsafe.} ## called when the program reads the time
     onAnswered: proc () {.gcsafe.} ## see `whenAnswered`
     onEvent*: proc (text: string) {.gcsafe.} ## called with each notable event, for a log
 

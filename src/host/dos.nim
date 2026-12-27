@@ -105,6 +105,7 @@ proc readDate(computer: Computer) =
 
 proc readTime(computer: Computer) =
   computer.look
+  if computer.onTime != nil: computer.onTime(computer)
   let date = computer.clock.date
   computer.cpu[ch] = uint32(date.hour)
   computer.cpu[cl] = uint32(date.minute)

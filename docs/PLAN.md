@@ -24,8 +24,12 @@ Done in Nim:
 1. The host (`src/host/`): the original starts, opens New Game and draws the same pictures as before, and a
    snapshot goes on as it would have without. That takes 0.2 s, against 1.2 s with Fennel around it.
 
-**Next in Nim:** the window, with the original's own pixels, mouse and keyboard, so that it can be
-played. Then the shortcuts through its slow loops with the fix for lost names, autosave, the controller,
+2. The window (`src/app/`), with SDL 3: the original's own pixels, always 4:3, mouse and keyboard, F11 or
+   Alt+Enter for the whole screen, F12 for a picture. The original rests when it only waits. It keeps its
+   saves in a folder of its own, apart from the Fennel version's.
+
+**Next in Nim:** the shortcuts through the original's slow loops with the fix for lost names, without which a
+new game takes minutes, and autosave: closing the window loses what was not saved. Then the controller,
 the painted picture, the `io/` layouts with the snapshots of the recorded season, and the port's own pages
 and rules in the order they were made: team choice, squad, tactics, transfers, search, choice of teams.
 After that comes what "Next" at the end of the status says.

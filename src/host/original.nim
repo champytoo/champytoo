@@ -183,6 +183,11 @@ proc resume*(original: Original): Option[Ending] =
     while original.phase == running: original.phaseChanged.wait(original.turn)
     if original.phase == over: result = original.computer.ending
 
+proc finalEnding*(original: Original): Option[Ending] =
+  ## Why the original has ended, if it has.
+  withLock original.turn:
+    if original.phase == over: result = original.computer.ending
+
 proc close*(original: Original) =
   ## Give up a paused original, and the memory it runs in.
   original.abandoned = true
