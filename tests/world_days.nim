@@ -4,10 +4,10 @@
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[monotimes, options, tables, times]
-import host/[computer, guest_memory, layout, hosted_world, live_random, page_display,
-             player_bridge, processor, sentences, squad_bridge, stand_ins]
-import pairs, states
-import ui/[display, letters, page]
+import host/[computer, guest_memory, hosted_world, layout, player_bridge, processor, sentences,
+             squad_bridge, stand_ins]
+import lucky_display, pairs, states
+import ui/display
 import offices/doors
 import world/differences
 import world/worlds except Player
@@ -21,54 +21,10 @@ type
     world*: World
     display*: Display ## where the world shows its pages
     timeInWorld*: Duration ## without the pages
-  LuckyDisplay = ref object of Display
-    ## Some pages choose a photo by chance, with the random numbers of the game.
-    screen: Computer
-    world: World
-    shown: Display
 
 const
   mostPages = 2000
   mostSteps = 400 ## of a walk
-
-method show(display: LuckyDisplay; page: Page) =
-  display.screen.memory.writeRandom(display.world.random)
-  display.shown.show(page)
-  display.world.random = display.screen.memory.readRandom
-
-method change(display: LuckyDisplay; page: Page) = display.shown.change(page)
-
-method forget(display: LuckyDisplay; number: int) = display.shown.forget(number)
-
-method letPlayersOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letPlayersOpen(canOpen)
-
-method letClubsOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letClubsOpen(canOpen)
-
-method wasRightButton(display: LuckyDisplay): bool = display.shown.wasRightButton
-
-method wasLeftHalf(display: LuckyDisplay): bool = display.shown.wasLeftHalf
-
-method isPressed(display: LuckyDisplay): bool = display.shown.isPressed
-
-method waitForRelease(display: LuckyDisplay) = display.shown.waitForRelease
-
-method askForKey(display: LuckyDisplay; typed: string): TypedKey = display.shown.askForKey(typed)
-
-method addNote(display: LuckyDisplay; page: Page; area: Area) = display.shown.addNote(page, area)
-
-method pressedKey(display: LuckyDisplay): Option[char] = display.shown.pressedKey
-
-method finish(display: LuckyDisplay) = display.shown.finish
-
-method ask(display: LuckyDisplay; ignored: Option[int]): int =
-  ## Something may have been left to chance since the page was shown.
-  display.screen.memory.writeRandom(display.world.random)
-  display.shown.ask(ignored)
-
-method address(display: LuckyDisplay; message: Message; answers: Answers): Letter =
-  display.shown.address(message, answers)
-
-method isTold(display: LuckyDisplay; message: Message): bool = display.shown.isTold(message)
 
 proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil;
                    created: World = nil): WorldDays =
@@ -80,10 +36,7 @@ proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil;
     for player in [pages.original, pages.port]: prepare(player.computer.memory)
   let screen = pages.port.computer
   let world = if created == nil: screen.readWorld else: created
-  let shown = screen.newHostDisplay
-  WorldDays(pages: pages, world: world,
-            display: LuckyDisplay(screen: screen, world: world,
-                                  shown: shown, lettering: shown.lettering))
+  WorldDays(pages: pages, world: world, display: screen.newLuckyDisplay(world))
 
 proc openBy*(days: WorldDays; doors: Doors) =
   ## Let a click on a name in the world open its page through these doors.

@@ -24,6 +24,10 @@ method change(display: LuckyDisplay; page: Page) = display.shown.change(page)
 
 method forget(display: LuckyDisplay; number: int) = display.shown.forget(number)
 
+method letPlayersOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letPlayersOpen(canOpen)
+
+method letClubsOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letClubsOpen(canOpen)
+
 method wasRightButton(display: LuckyDisplay): bool = display.shown.wasRightButton
 
 method wasLeftHalf(display: LuckyDisplay): bool = display.shown.wasLeftHalf
@@ -40,7 +44,10 @@ method pressedKey(display: LuckyDisplay): Option[char] = display.shown.pressedKe
 
 method finish(display: LuckyDisplay) = display.shown.finish
 
-method ask(display: LuckyDisplay; ignored: Option[int]): int = display.shown.ask(ignored)
+method ask(display: LuckyDisplay; ignored: Option[int]): int =
+  ## Something may have been left to chance since the page was shown.
+  display.screen.memory.writeRandom(display.world.random)
+  display.shown.ask(ignored)
 
 method address(display: LuckyDisplay; message: Message; answers: Answers): Letter =
   display.shown.address(message, answers)

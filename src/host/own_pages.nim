@@ -96,7 +96,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   market.showDeals(display, keptBugs)
   computer.showAwards(display)
   computer.showClubInfo(display, keptBugs)
-  computer.giveAwards(keptBugs)
+  computer.giveAwards(display, keptBugs)
   computer.shareEuropeanPlaces(display)
   computer.chooseTeams
   computer.holdMatches(display, keptBugs)

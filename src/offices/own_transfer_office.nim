@@ -87,8 +87,8 @@ proc letClubsShop*(people: OwnPeople) =
 proc connect*(doors: Doors; people: OwnPeople) =
   ## Let the doors lead to what persons can do about players.
   let (office, display) = (people.newTransferOffice, people.display)
-  let doors {.cursor.} = doors # they have what is behind them, and not the other way round
+  let house {.cursor.} = doors # which owns what follows, not the other way around
   doors.decideAboutOwn = proc (player: PlayerId) =
-    doors.whileDealing: display.decideAboutPlayer(office, player)
+    house.whileDealing: display.decideAboutPlayer(office, player)
   doors.decideAboutOther = proc (player: PlayerId; team: ClubId) =
-    doors.whileDealing: display.decideAboutOther(office, player, team)
+    house.whileDealing: display.decideAboutOther(office, player, team)

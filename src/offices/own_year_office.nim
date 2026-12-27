@@ -9,8 +9,8 @@ import ../mode/[competition_office, competitions_today, day_results, fixture_off
 import ../sim/[calendar, days_ahead, teams]
 import ../ui/[day_notes, display, months, notices]
 import ../world/[bookkeeping, new_season]
-import doors, own_associations, own_club_days, own_competition_office, own_jobs, own_people,
-    own_player_days, own_transfer_office
+import doors, own_associations, own_awards, own_club_days, own_competition_office, own_jobs,
+    own_people, own_player_days, own_transfer_office
 
 type
   UnfinishedStep* = object of CatchableError
@@ -70,6 +70,10 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of clubsLookForPlayers: people.letClubsShop
   of squadsAreChecked: office.hasSquads = people.haveAllNamedSquads
   of talksGoOn: people.letTalksGoOn
+  of awardsOfMonthAreGiven: people.giveMonthlyAwards
+  of awardsOfMonthAreShown: people.showMonthlyAwards
+  of awardsOfYearAreGiven: people.giveAnnualAwards
+  of awardsOfYearAreShown: people.showAnnualAwards
   of matchesArePlayed, tablesAreOrdered:
     if office.world.calendar.fixturesOn(office.world.game.today.get).len > 0: miss(step)
   of newSeasonBegins: people.letSeasonBegin
@@ -78,7 +82,6 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of dutchFinish: office.competitions.finishNetherlands(people.display)
   of spaniardsFinish: office.competitions.finishSpain(people.display)
   of newYearIsSaved, dayIsPlanned, menuOpens, menuCloses, seasonIsSaved, longGameIsSaved,
-      awardsOfMonthAreGiven, awardsOfMonthAreShown, awardsOfYearAreGiven, awardsOfYearAreShown,
       gameIsOver, seasonEnds, booksAreClosed, dayEnds:
     miss(step)
 

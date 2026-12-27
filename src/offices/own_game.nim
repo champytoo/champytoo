@@ -11,9 +11,9 @@ import ../mode/[club_info, football_year, front_office, main_menu, new_game, sav
 import ../ui/[display, notices]
 import ../world/game_store
 from ../world/worlds import World
-import doors, own_autosave, own_backstage, own_club_archive, own_competition_archive, own_desk,
-       own_fixture_office, own_front_office, own_people, own_scouting, own_shelf,
-       own_transfer_office, own_year_office
+import doors, own_associations, own_autosave, own_backstage, own_club_archive,
+       own_competition_archive, own_desk, own_fixture_office, own_front_office, own_people,
+       own_scouting, own_shelf, own_transfer_office, own_year_office
 export own_autosave.Autosave, own_autosave.newAutosave
 
 type
@@ -113,6 +113,7 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
   let lastSearch = LastSearch()
   doors.connect(people)
   doors.connect(people, lastSearch)
+  doors.callUp = proc (player: PlayerId) = people.letPersonCallUp(player)
   let game = OwnGame(display: display, doors: doors, desk: desk, year: people.newYearOffice(doors),
                      world: world, folder: gameFolder, store: store, autosave: autosave,
                      lastSearch: lastSearch)

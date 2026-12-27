@@ -99,10 +99,10 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    read and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus, the
    fixtures, transfers, the search for players, the pages of teams, players and managers, competitions with their
    draws, tables and history, and the steps of a day without matches: players, clubs, boards, jobs, deals, national
-   squads and what begins a season (`own_year_office.nim`; a step that is not there yet raises `UnfinishedStep`). The
-   match itself is there (`own_stage.nim`), but not yet the day around it, nor prizes, awards and the end of a season.
-   `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another; whoever starts the
-   program fills them in.
+   squads, awards and what begins a season (`own_year_office.nim`; a step that is not there yet raises
+   `UnfinishedStep`). The match itself is there (`own_stage.nim`), but not yet the day around it, nor prizes and the
+   end of a season. `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another;
+   whoever starts the program fills them in.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
    readable, in slots that `game_store.nim` keeps. Used by `--port` and the tests. The autosave (`own_autosave.nim`)
    is a copy of the World from between two steps of a day, with all input since, which the next start repeats.

@@ -22,6 +22,8 @@ type
     directorsOfCountry ## the papers write that countries have directors, as if they were clubs
     wrongApproach ## who agrees that a player leaves to manage another team has refused it
     wrongExchangeClub ## the players whom a club would exchange are said to be the other one's
+    foulPlayAward ## the fair play award goes to the club with the most cards
+    rareEuropeanMatches ## a few matches in Europe count as much as many for the best player there
   OwnPeople* = ref object of People
     world*: World
     display*: Display

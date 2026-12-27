@@ -10,22 +10,15 @@ import std/[math, options, os, sequtils, strformat, strutils, times]
 import host/[hosted_world, page_display]
 import mode/football_year
 import offices/[own_people, own_year_office]
-import states, ui/[display, page]
+import quiet_display, states
 from player import close, computer
 
 type
-  QuietDisplay = ref object of Display ## Nobody looks at it.
   Times = object
     count: int
     all, longest: float ## in seconds
 
 const usualDays = 28
-
-method show(display: QuietDisplay; page: Page) = discard
-
-method addNote(display: QuietDisplay; page: Page; area: Area) = discard
-
-method isTold(display: QuietDisplay; message: Message): bool = false
 
 proc add(times: var Times; time: float) =
   inc times.count
@@ -61,7 +54,7 @@ proc main() =
   let days = if paramCount() > 1: parseInt(paramStr(2)) else: usualDays
   let player = restoreFrom(path)
   let world = player.computer.readWorld
-  let display = QuietDisplay(lettering: player.computer.newHostDisplay.lettering)
+  let display = newQuietDisplay(player.computer.newHostDisplay.lettering)
   newPeople(world, display).newYearOffice.playDays(days).print(days)
   player.close
 
