@@ -57,6 +57,8 @@ The code should be easy to follow for somebody who knows football and a little p
 - `object` for data. `ref object` only for the few things with an identity, such as the computer and its memory.
 - `let` before `var`, `Option` instead of a special number for "none", `case` over an enum without `else`,
   so that the compiler finds what is missing when a value is added.
+- Do not copy the whole game: a routine within a routine that uses it takes a copy along each time. Make the inner
+  one a template or give it what it needs; `tools/copies.py`, a part of the checks, names those that copy.
 - Exceptions for what should not happen, `Option` or `bool` for what may.
 - Templates only where a routine cannot do it, no macros. No pointers or `cast` outside of `src/host/`,
   `src/io/` and `src/app/`.
@@ -74,6 +76,7 @@ tools/bin/nim c -r src/championship_manager.nim      # play; --verbose prints wh
                                                      # --no-resume starts afresh
 tools/bin/nim c -r tests/toriginal.nim               # one test
 sh tools/check.sh                                    # every check, one to two minutes
+python3 tools/copies.py                              # after a check: what copies the whole game, and what to do
 tools/bin/nim c -r tests/season.nim                  # record a season without a player, about 15 minutes
 
 # The original:

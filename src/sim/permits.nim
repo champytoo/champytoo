@@ -38,8 +38,8 @@ func isAwayWithCountry*(game: Game; id: PlayerId; under21: Option[ClubId];
   let player = game.players[id]
   let team = under21.get(player.nation.get)
   if some(id) notin game.clubs[team].squad[0 ..< game.clubs[team].squadSize]: return false
-  func playsSoon(team: ClubId; isFriendly: Option[bool]): bool =
-    let search = FixtureSearch(club: some(team), isFriendly: isFriendly)
+  template playsSoon(team: ClubId; friendly: Option[bool]): bool =
+    let search = FixtureSearch(club: some(team), isFriendly: friendly)
     search.findNext(game.today.get, forward, some(daysAway), game, fixturesOn).fixture.isSome
   let isNeeded = not game.clubs[team].isUnder21 and playsSoon(player.club.get, some(false)) and
     game.banIn(id, game.clubs[player.club.get].division) == notBanned

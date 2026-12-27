@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Find routines of the port that copy the whole game, with all its clubs and players.
+
+    python3 tools/copies.py [PROGRAM]     # one that was compiled before; all_tests if none is named
+
+Nim does so without a word where a routine within a routine uses the game: it takes a copy along each
+time that the outer one runs. It shows in the C code that the compiler makes, and nowhere else.
+"""
+import json, re, sys
+from collections import defaultdict
+from pathlib import Path
+
+CACHE = Path(__file__).resolve().parent.parent / 'work/nimcache'
+BIG = {'Game', 'Market', 'World'}
+ALLOWED = {
+    # They read a game to keep it.
+    'src/host/call_up_bridge.nim: readGame', 'src/host/live_office.nim: readGame',
+    'src/host/live_scouting.nim: readGame',
+    # Once for a page that a click has opened.
+    'src/mode/own_player.nim: decideAboutPlayer',
+    # Only for a player who is made up for a while, and must not stay on the market.
+    'src/host/player_questions.nim: estimateValue',
+}
+ADVICE = """
+Such a copy takes long. If a routine within the one named here uses the game, make it a template, or a
+routine of its own that the game is given to. If it is `let game = ...`, write `template game: untyped`.
+If the copy is needed, and is not made again and again, add the routine to ALLOWED in tools/copies.py.
+"""
+
+COPIER = re.compile(r'\b(eq(?:copy|dup)_\w+)\(')
+DEFINITION = re.compile(r'^(?:static )?N_\w+.*?\b(\w+)\)\((.*)\) \{')
+OBJECT = re.compile(r'tyObject_([A-Za-z]+?)__')
+
+
+def readable(name):
+    """`isAway_u0__OOZsrcZsimZlong95name` is `src/sim/long_name.nim: isAway`."""
+    routine, _, module = name.partition('__OOZ')
+    path = module.replace('Z', '/').replace('95', '_')
+    return f"{path}.nim: {re.sub(r'_u[0-9]*$', '', routine)}"
+
+
+def read_calls(program):
+    """Who calls which routines that copy, and what those copy."""
+    build = json.loads((CACHE / program / f'{program}.json').read_text())
+    calls, copied = defaultdict(set), {}
+    for item in build['link']:   # not all in the folder: old files stay there
+        routine = None
+        for line in Path(item).with_suffix('').read_text(errors='replace').splitlines():
+            if found := DEFINITION.match(line):
+                routine = found[1]
+                if routine.startswith(('eqcopy_', 'eqdup_')):
+                    kind = OBJECT.search(found[2])
+                    copied[routine] = kind[1] if kind else ''
+            elif routine:
+                calls[routine].update(COPIER.findall(line))
+    return calls, copied
+
+
+def main():
+    program = sys.argv[1] if len(sys.argv) > 1 else 'all_tests'
+    calls, copied = read_calls(program)
+    big = {copier for copier, kind in copied.items() if kind in BIG}
+    if not big:
+        sys.exit(f'{program} has nothing that copies a game: does this script still know the C code?')
+    while more := {copier for copier in copied if calls[copier] & big} - big:
+        big |= more   # what has a game in it
+    found = {readable(routine) for routine, used in calls.items()
+             if used & big and routine not in copied}
+    found = {routine for routine in found if routine.startswith('src/')}
+    for routine in sorted(ALLOWED - found) if program == 'all_tests' else []:
+        print(f'{routine} copies no game any more: take it out of ALLOWED in tools/copies.py')
+    for routine in sorted(found - ALLOWED):
+        print(f'{routine} copies the whole game')
+    if found - ALLOWED: print(ADVICE)
+    sys.exit(found != ALLOWED if program == 'all_tests' else bool(found - ALLOWED))
+
+
+main()
