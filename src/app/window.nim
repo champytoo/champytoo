@@ -3,8 +3,8 @@
 ## It shows what the painter paints, or each pixel as the original had it.
 
 import std/[math, options]
-import ../ui/[draw_commands, game_fonts, mouse, pictures]
-import input_devices, painter, pixel_canvas, player_action, sdl, textures
+import ../ui/[areas, draw_commands, game_fonts, mouse, pictures]
+import glow, input_devices, painter, pixel_canvas, player_action, sdl, textures
 
 type
   GameWindow* = object
@@ -16,6 +16,7 @@ type
     pixels: ptr Texture ## what is on its screen
     showsPixels: bool ## and not what is painted
     pointer: Option[MouseState] ## none while the game computes
+    selected: Option[Area] ## what glows
     hasNews: bool ## since the window was last drawn
 
 const
@@ -87,6 +88,12 @@ proc showPointer*(window: var GameWindow; mouse: MouseState; busy: bool) =
   window.pointer = pointer
   window.hasNews = true
 
+proc select*(window: var GameWindow; area: Option[Area]) =
+  ## Let a part of the picture glow, or nothing.
+  if area == window.selected: return
+  window.selected = area
+  window.hasNews = true
+
 proc draw(window: GameWindow) =
   ## Draw what the window shows, behind the scenes.
   ensure setRenderDrawColor(window.renderer, 0, 0, 0, uint8.high)
@@ -99,6 +106,7 @@ proc draw(window: GameWindow) =
     ensure setTextureScaleMode(screen, smooth)
     ensure renderTexture(window.renderer, screen, nil, nil)
     ensure setTextureScaleMode(screen, pixelArt)
+  if window.selected.isSome: window.renderer.paintGlow(window.selected.get)
   if window.pointer.isSome:
     let (x, y) = window.devices.exactPlace(window.pointer.get)
     window.painter.drawPointer(x, y)

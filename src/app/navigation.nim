@@ -9,6 +9,11 @@ const sidewaysCost = 3 ## a control straight ahead beats a nearer one off to the
 func covers(control: Control; x, y: int): bool =
   x in control.x ..< control.x + control.width and y in control.y ..< control.y + control.height
 
+func findAt*(controls: seq[Control]; x, y: int): Option[Control] =
+  ## The control that a click at a place would count for.
+  for control in controls:
+    if control.covers(x, y): return some(control)
+
 func gap(place, start, size: int): int =
   ## How far a place is from a stretch along one axis; 0 inside it.
   max(0, max(start - place, place - (start + size - 1)))

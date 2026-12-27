@@ -1,9 +1,10 @@
 ## Championship Manager 97/98: the window, and the original running beside it.
 ##
-##     championship_manager [--verbose] [--no-resume] [--keep-bug=NAME]
+##     championship_manager [--verbose] [--no-resume] [--no-glow] [--keep-bug=NAME]
 ##
 ## `--verbose` prints what the original asks DOS. `--no-resume` starts at the front menu, not where
-## the window was closed. The names of bugs are in `host/fixes.nim`.
+## the window was closed. `--no-glow` shows no light around what a controller has selected. The
+## names of bugs are in `host/fixes.nim`.
 
 import std/[options, os]
 import app/[folders, playing, session, settings, window]
@@ -23,7 +24,7 @@ proc main() =
   let window = new GameWindow
   window[].open(title, disk.game.readGameFonts)
   let session = startSession(disk, settings.session)
-  let ending = window.play(session, settings.isVerbose)
+  let ending = window.play(session, settings.isVerbose, settings.hasGlow)
   window[].close
   case ending.reason
   of failed: raise newException(CatchableError, ending.message)

@@ -110,6 +110,19 @@ func release*(controller: var Controller; screen: Screen;
   of padX: screen.setButton(rightButton, isDown = false)
   of padB, padStart: @[]
 
+func isPlayedWith*(before: bool; actions: seq[PlayerAction]): bool =
+  ## Does the player use the controller, after they have done this? A stick that only trembles does
+  ## not count.
+  result = before
+  for action in actions:
+    case action.kind
+    of gamepadPressed: result = true
+    of stickMoved:
+      if hypot(action.stick.x, action.stick.y) > deadZone: result = true
+    of mouseAction, gamepadRemoved: result = false
+    of keyAction, gamepadReleased, fullscreenAction, switchPictureAction, savePictureAction,
+       leaveAction: discard
+
 func moveStick*(controller: var Controller; position: StickPosition) =
   controller.stick = position
 

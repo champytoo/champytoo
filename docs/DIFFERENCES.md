@@ -10,6 +10,8 @@ why it changed, and the setting that restores it if there is one.
   the left and right mouse buttons; hold A while moving to drag. B and Start press the screen's Done, or
   leave a page without buttons, such as the logos.
   While typing, up and down change the letter, right adds one, left deletes one, A accepts and B cancels.
+- **What the controller has selected glows.** The pointer is small, and hard to find when it jumps. The
+  glow is gone as soon as the mouse is moved. `--no-glow` leaves it out.
 
 ## Keys
 

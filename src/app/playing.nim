@@ -1,14 +1,16 @@
 ## The window and the game beside it, until one of them ends.
 
 import std/[monotimes, options, os, sequtils, times]
-import ../ui/mouse
-import controller, folders, game_session, player_action, window
+import ../ui/[areas, mouse]
+import controller, folders, game_session, navigation, player_action, window
 
 type Playing = object
   window: ref GameWindow
   session: GameSession
   controller: Controller
   mouse: MouseState
+  hasGlow: bool ## around what the controller has selected
+  usesController: bool
 
 const
   busyAfter = initDuration(milliseconds = 250) ## without waiting, the pointer says "busy"
@@ -37,21 +39,33 @@ proc act(playing: var Playing; actions: seq[PlayerAction]) =
         saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
     of leaveAction: playing.session.leave
 
+func selected(playing: Playing; isBusy: bool): Option[Area] =
+  ## What is to glow, if anything: only who plays with the controller needs it.
+  let screen = playing.screen
+  if not (playing.hasGlow and playing.usesController) or isBusy or screen.typing.isTyping: return
+  let control = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
+  if control.isSome:
+    result = some(area(control.get.x, control.get.y, control.get.width, control.get.height))
+
 proc showNews(playing: Playing) =
   ## Show what the game has drawn since the last time.
   playing.window[].paint(playing.session.takeDrawings)
-  playing.window[].showPointer(playing.mouse, busy = playing.session.silence > busyAfter)
+  let isBusy = playing.session.silence > busyAfter
+  playing.window[].select(playing.selected(isBusy))
+  playing.window[].showPointer(playing.mouse, isBusy)
   playing.window[].refresh
 
-proc play*(window: ref GameWindow; session: GameSession; isVerbose = false): Ending =
+proc play*(window: ref GameWindow; session: GameSession; isVerbose = false;
+           hasGlow = true): Ending =
   ## Go on until the game ends, and return why. When the player leaves it gets some time to keep
   ## what was played, unless they close the window again.
-  var playing = Playing(window: window, session: session, mouse: restingMouse())
+  var playing = Playing(window: window, session: session, mouse: restingMouse(), hasGlow: hasGlow)
   var leaveBy: Option[MonoTime]
   var lastTime = getMonoTime()
   while true:
     let now = getMonoTime()
     let actions = window[].nextActions
+    playing.usesController = playing.usesController.isPlayedWith(actions)
     playing.act(actions)
     playing.act(playing.controller.update(playing.screen,
                                           (now - lastTime).inMicroseconds.float / 1_000_000))

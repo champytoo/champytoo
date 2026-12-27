@@ -6,6 +6,7 @@ import folders, session
 
 type Settings* = object
   isVerbose*: bool
+  hasGlow* = true ## around what the controller has selected
   session*: SessionOptions
 
 proc readSettings*(arguments: seq[string]): Settings =
@@ -14,6 +15,7 @@ proc readSettings*(arguments: seq[string]): Settings =
   result.session.autosavePath = saveFolder() / "autosave"
   for argument in arguments:
     if argument == "--verbose": result.isVerbose = true
+    elif argument == "--no-glow": result.hasGlow = false
     elif argument == "--no-resume": result.session.resume = false
     elif argument.startsWith("--keep-bug="):
       result.session.original.keptBugs.incl parseEnum[Bug](argument.split('=')[1])

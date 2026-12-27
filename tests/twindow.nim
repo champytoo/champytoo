@@ -1,6 +1,6 @@
 ## The window without a screen: where clicks land on the picture, what keys mean, what is drawn.
 
-import std/[os, sequtils, strutils]
+import std/[options, os, sequtils, strutils]
 import app/[player_action, sdl, window]
 import host/[drawing, graphics_card, input]
 import io/game_files
@@ -146,5 +146,19 @@ suite "the window":
     check places.allIt(window[].colorAt(it) in [colors[red], colors[blue]])
     window[].showPointer(MouseState(x: 320, y: 240), busy = false)
     check places.allIt(window[].colorAt(it) == colors[blue])
+
+  test "what is selected glows, but stays as it is":
+    window[].switchPicture
+    window[].paint(@[DrawCommand(kind: fillCommand, color: red, box: area(0, 0, 640, 480)),
+                     DrawCommand(kind: showCommand, canvas: shownScreen)])
+    window[].showPointer(MouseState(), busy = true)
+    window[].select(some(area(200, 100, 100, 20))) # 300 to 450 and 150 to 180 in the window
+    let edge = window[].colorAt((298, 165))
+    check edge.green > 150 and edge.blue > 60
+    check window[].colorAt((288, 165)).red < colors[red].red # its shadow
+    for place in [(303, 165), (375, 153), (375, 177), (447, 165), (270, 165), (375, 120)]:
+      check window[].colorAt(place) == colors[red]
+    window[].select(none(Area))
+    check window[].colorAt((298, 165)) == colors[red]
 
   window[].close

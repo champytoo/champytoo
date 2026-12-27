@@ -1,8 +1,9 @@
 ## Play the original with nothing but a game controller.
 
 import std/options
-import app/[controller, player_action]
+import app/[controller, keyboard, navigation, player_action]
 import host/[computer, input, text_field]
+import ui/controls
 import player, states, suites
 
 type Gamepad = ref object
@@ -127,3 +128,18 @@ suite "a game controller":
     check controller.update(screen, 0.1).len == 2 # one letter less, one more
     discard controller.release(screen, padUp)
     check controller.update(screen, 1.0).len == 0
+
+  test "is known from the mouse, but not by a stick that trembles":
+    let (button, mouse) = (PlayerAction(kind: gamepadPressed, button: padUp), toMouse(MouseState()))
+    func stick(x: float): PlayerAction = PlayerAction(kind: stickMoved, stick: (x, 0.0))
+    check false.isPlayedWith(@[button]) and false.isPlayedWith(@[stick(-0.5)])
+    check not false.isPlayedWith(@[stick(0.1)])
+    check true.isPlayedWith(@[]) and true.isPlayedWith(@[toKey(enterKey)])
+    check not true.isPlayedWith(@[mouse]) and not true.isPlayedWith(@[mouse, stick(0.1)])
+
+  test "selects what a click would count for":
+    let controls = @[Control(number: 1, x: 10, y: 10, width: 5, height: 5),
+                     Control(number: 2, x: 0, y: 0, width: 50, height: 50)]
+    check controls.findAt(12, 12) == some(controls[0])
+    check controls.findAt(15, 12) == some(controls[1])
+    check controls.findAt(50, 12).isNone
