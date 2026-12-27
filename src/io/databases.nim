@@ -17,14 +17,14 @@ const
   skippedSize = 4 ## after the count; the game skips it too
   columnEndSize = 4 ## after a name: whether it is a text, its size, and two bytes more
   digitValues = 128
-  notSet = '\xFF' ## the last digit, after zeros
+  notSet = 0xFF ## the last digit, after zeros
 
-func toNumber(digits: string): Option[int] =
+func readNumber(data: string; start, size: int): Option[int] =
   ## A number in base 128, highest digit first; none if it is not set.
-  if digits.strip(trailing = false, chars = {'\0'}) == $notSet: return none(int)
   var number = 0
-  for digit in digits: number = digitValues * number + ord(digit)
-  some(number)
+  for at in start ..< start + size - 1: number = digitValues * number + ord(data[at])
+  let last = ord(data[start + size - 1])
+  if number == 0 and last == notSet: none(int) else: some(digitValues * number + last)
 
 func readDatabase*(data: string): Database =
   ## The database in the contents of a file.
@@ -37,19 +37,23 @@ func readDatabase*(data: string): Database =
     result.columns[name] = Column(start: result.recordSize, size: size)
     result.recordSize += size
     at += 1 + length + columnEndSize
-  result.len = data[at ..< at + countSize].toNumber.get
+  result.len = data.readNumber(at, countSize).get
   result.start = at + countSize + skippedSize
 
-func readField(database: Database; row: int; name: string): string =
+func find(database: Database; row: int; field: string): Column =
+  ## Where a field of a record is in the file.
   if row notin 0 ..< database.len: raise newException(IndexDefect, "no record " & $row)
-  let column = database.columns[name]
-  let start = database.start + row * database.recordSize + column.start
-  database.data[start ..< start + column.size]
+  result = database.columns[field]
+  result.start += database.start + row * database.recordSize
 
 func text*(database: Database; row: int; field: string): string =
   ## A text field of one record. It is filled up to a fixed width.
-  database.readField(row, field).split('\0')[0].strip(leading = false).decode
+  let place = database.find(row, field)
+  var last = place.start
+  while last < place.start + place.size and database.data[last] != '\0': inc last
+  database.data[place.start ..< last].strip(leading = false).decode
 
 func number*(database: Database; row: int; field: string): Option[int] =
   ## A number field of one record, or none if it is not set.
-  database.readField(row, field).toNumber
+  let place = database.find(row, field)
+  database.data.readNumber(place.start, place.size)

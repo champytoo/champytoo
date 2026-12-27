@@ -34,7 +34,7 @@ const
   # use, the contract that somebody was just offered, which is copied to where it belongs, and the
   # season that the page about a club writes of, which only that page and its texts read. The
   # controls come first; they were compared on each page.
-  pageScratch: seq[Part] = @[(0xA0606C'u32, 0xCE4), (0xA3AF7C'u32, 0x26), (0xA06D50'u32, 0x194),
+  pageScratch*: seq[Part] = @[(0xA0606C'u32, 0xCE4), (0xA3AF7C'u32, 0x26), (0xA06D50'u32, 0x194),
     (0x8BCEA0'u32, 10000), (0x8BF998'u32, 0x1F40), (0xA4497B'u32, 1), (0xA4497D'u32, 1),
     (0xF6CCE'u32, 26), (textPlace.toListed, 0x100), (messagePlace.toListed, 0x600),
     (0x97F4B0'u32, 0x1E0), (0x19E7A8'u32, 0x182B8), (0xA44F90'u32, 200 * 40), (0x8BF5B0'u32, 1000),

@@ -237,6 +237,10 @@ proc countNewManager*(memory: GuestMemory) =
 proc writePlayedLeagues*(memory: GuestMemory; leagues: set[Country]) =
   for country, places in countries: memory.write(places.isPlayed.listed, uint8(country in leagues))
 
+func readPlayedLeagues*(memory: GuestMemory): set[Country] =
+  for country, places in countries:
+    if memory.read(places.isPlayed.listed, uint8) != 0: result.incl country
+
 proc removeHuman*(memory: GuestMemory; id: HumanId) =
   ## Put all that is known of the last person in the place of this one, and forget the last.
   let last = memory.count(humanTable) - 1

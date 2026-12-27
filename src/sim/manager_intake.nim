@@ -1,0 +1,93 @@
+## Which managers of the database come into a new game, and how their clubs judge them.
+
+import std/[options, sequtils]
+import entries, games, name_book, random, swap_sorting, teams
+
+const
+  mostManagers = 380
+  thisYear = 1997
+  usualConfidence = 5000
+  matchesToProve: array[bool, int] = [40, 5] ## of a new manager, for a club and for a country
+
+type
+  Boss* = object
+    ## Somebody who comes into the game, and where he works.
+    place*: int ## in the database
+    nation*: ClubId
+    favoriteClub*, club*, nationalTeam*: Option[ClubId]
+    reputation: int
+
+func findClub(index: NameIndex; name: string; unknownClub: ClubId): Option[ClubId] =
+  let club = index.findTeam(name)
+  if club != some(unknownClub): club else: none(ClubId)
+
+func listBosses(entries: seq[ManagerEntry]; nations, clubs: NameIndex;
+                unknownClub: ClubId): seq[Boss] =
+  for place, entry in entries:
+    result.add Boss(place: place, nation: nations.findNation(entry.country),
+                    favoriteClub: some(clubs.findTeam(entry.favoriteClub).get(unknownClub)),
+                    club: clubs.findClub(entry.club, unknownClub),
+                    nationalTeam: nations.findTeam(entry.nationalTeam),
+                    reputation: entry.manager.reputation)
+
+func isPlayed(game: Game; team: Option[ClubId]): bool = team.isSome and game.isPlayed(team.get)
+
+func isWanted(game: Game; boss: Boss; round: range[1 .. 4]; random: var Random): bool =
+  ## Each round takes some of those that the ones before have left.
+  case round
+  of 1:
+    game.isPlayed(boss.nationalTeam) or
+      boss.club.isSome and game.isPlayed(game.clubs[boss.club.get].nation)
+  of 2: game.isPlayed(boss.nation) or game.isPlayed(boss.favoriteClub)
+  of 3: boss.reputation > 100 + random.below(50)
+  of 4: not random.isOneIn(2)
+
+func chooseManagers*(entries: seq[ManagerEntry]; game: Game; nations, clubs: NameIndex;
+                     unknownClub: ClubId; random: var Random): seq[Boss] =
+  ## Those that come into the game, in the order of the database.
+  let bosses = entries.listBosses(nations, clubs, unknownClub)
+  let ranking = rankBySwapping(bosses.mapIt(Natural(it.reputation)))
+  var isTaken = newSeq[bool](bosses.len)
+  var count = 0
+  for round in 1 .. 4:
+    for place in ranking:
+      if count == mostManagers: break
+      if game.isWanted(bosses[place], round, random) and not isTaken[place]:
+        isTaken[place] = true
+        inc count
+  for boss in bosses:
+    if isTaken[boss.place]: result.add boss
+
+func shareNames*(book: var NameBook; manager: var Manager; nation: ClubId) =
+  manager.firstName = book.share(manager.firstName, firstNames, int(nation))
+  manager.secondName = book.share(manager.secondName, familyNames, int(nation))
+
+func takeIn*(entry: ManagerEntry; boss: Boss; game: Game): Manager =
+  ## The manager as he comes into the game.
+  result = entry.manager
+  result.nation = some(boss.nation)
+  result.favoriteClub = boss.favoriteClub
+  result.club = boss.club
+  if boss.club.isSome and game.clubs[boss.club.get].isUnder21: result.club = none(ClubId)
+  result.nationalTeam = boss.nationalTeam
+
+func hire*(team: var Club; id: ManagerId; entry: ManagerEntry; mixesUpDates = false) =
+  ## Let a team have its manager. One who came this year has some matches before he is judged. The
+  ## original looked for a club at the day when the manager took over a country, and the other way
+  ## round.
+  let isCountry = team.isNational
+  let joined = if isCountry != mixesUpDates: entry.joinedNationalTeam else: entry.joinedClub
+  let isNew = joined.isSome and joined.get.year == thisYear
+  team.manager = some(id)
+  team.matchesToProve = if isNew: matchesToProve[isCountry] else: 0
+  team.confidence = if entry.confidence in 1 .. mostConfidence: entry.confidence
+                    else: usualConfidence
+
+func findSelf*(manager: Manager; players: List[PlayerId, Player]): Option[PlayerId] =
+  ## The player that a manager is too, if there is one of his name and country, and no other.
+  for id, player in players:
+    if player.nation == manager.nation and
+        toCapitals(player.firstName) == toCapitals(manager.firstName) and
+        toCapitals(player.secondName) == toCapitals(manager.secondName):
+      if result.isSome: return none(PlayerId)
+      result = some(id)

@@ -20,9 +20,11 @@ type Bug* = enum
   rareEuropeanMatches = "rare-european-matches"
   foulPlayAward = "foul-play-award"
   forgottenJuly = "forgotten-july"
+  mixedUpStartDates = "mixed-up-start-dates"
+  lostCareers = "lost-careers"
 
 const
-  pageBugs* = {keptCancelledOffers .. forgottenJuly} ## of what the port does itself
+  pageBugs* = {keptCancelledOffers .. lostCareers} ## of what the port does itself
 
   nameCount = 0xA06068'u32.listed
   widenNameNumber = 0x1BA6B'u32

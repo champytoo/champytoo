@@ -1,0 +1,158 @@
+## Compare games that were created in different ways: the port puts names at other places, and
+## leaves out what nobody reads.
+
+import std/[strutils, tables]
+import host/[computer, guest_memory, layout, live_name_book, live_names]
+import sim/games except Player
+import sim/name_book
+import comparison, pairs
+from player import Player, computer
+
+type
+  Records = object
+    ## Where the original has all of a kind.
+    start: Address
+    size: int
+    count: Address
+    names: int ## how many addresses of names each one begins with
+  Unused = tuple[offset, size: int] ## in a record
+  View = object
+    ## What a computer has in its memory. What means the same has the same bytes.
+    data: string
+    names: seq[SharedName]
+
+const
+  (memoryStart, memoryEnd) = (0x10000'u32, 0xFF0000'u32) ## of all but the heap
+  stackEnd = 0xF6F1C'u32
+  clubRecords = Records(start: 0x585260, size: 0x5BA, count: 0xA3AF6A, names: 7)
+  playerRecords = Records(start: 0x1F3DE0, size: 0x168, count: 0xA3AF32, names: 2)
+  managerRecords = Records(start: 0x1EFDB0, size: 0x27, count: 0xA3AF30, names: 2)
+  competitionRecords = Records(start: 0x172D08, size: 0x7D4, count: 0xA3AF2C, names: 4)
+  sentenceRecords = Records(start: 0x1516F8, size: 4, count: 0xA3AF28, names: 1)
+  (squadAt, squadSizeAt) = (0xDA, 0x120)
+  dearestNames = [0xA433AB'u32, 0xA433AF] ## as numbers
+
+  # What the original leaves at 0 until the game begins, where the port already says that there is
+  # nobody: the shirts of a team and its shortlist, and the last teams of a manager.
+  laterInClub: seq[Unused] = @[(0x125, 64), (0x179, 80)]
+  laterInManager: seq[Unused] = @[(0x10, 4)]
+  # What nobody reads: when a manager came to a club, whose past was found, and where a player is on
+  # loan who is not.
+  neverInClub: seq[Unused] = @[(0x29, 1)]
+  neverInPlayer: seq[Unused] = @[(0x28, 1), (0xBF, 2)]
+  # The records of all histories that were read or written last.
+  histories: seq[Part] = @[(0xA42B1C'u32, 0x887), (0xA433C8'u32, 0x13DD), (0x19DB78'u32, 0x2D0),
+                           (0x9FAD40'u32, 0xA9EC)]
+  # The page, which has its own comparison, with what the graphics card was told last, and where and
+  # in which letters something was drawn last, such as how far the loading was.
+  page: seq[Part] = @[(0xA47684'u32, 0x4C), (0xA47702'u32, 640 * 480), (0xADFE58'u32, 14),
+                      (0xF41E0'u32, 6)]
+  # When the last page was opened. Where nobody plays, the port looks at the time once more.
+  pageOpened: seq[Part] = @[(0xA06060'u32, 4)]
+  # How the original reads a file: the fields of a database, and what its C library knows of files
+  # and of the memory that it shares out.
+  reading: seq[Part] = @[(0x8EFF08'u32, 2000), (0xA06064'u32, 4), (0xA3AF88'u32, 2),
+                         (0xA4497F'u32, 1), (0xF6C66'u32, 6 * 26), (0xF7CF5'u32, 1),
+                         (0xF6EDC'u32, 0x10)]
+
+func placeOf(address: Address): int = int(address - memoryStart)
+
+func clear(view: var View; start, size: int) =
+  for i in start ..< start + size: view.data[i] = '\0'
+
+func write(view: var View; place: int; number: int32) =
+  copyMem(addr view.data[place], addr number, sizeof(number))
+
+func read(view: View; place: int; T: typedesc): T =
+  copyMem(addr result, addr view.data[place], sizeof(T))
+
+iterator items(view: View; records: Records): int =
+  ## Where each record is.
+  for number in 0 ..< int(view.read(records.count.placeOf, int16)):
+    yield records.start.placeOf + number * records.size
+
+func forget(view: var View; records: Records; unused: seq[Unused]) =
+  for place in view.items(records):
+    for (offset, size) in unused: view.clear(place + offset, size)
+
+func forgetWithoutMonth(view: var View) =
+  ## The day of a date means nothing without a month.
+  for place in view.items(playerRecords):
+    for date in [0x4C, 0x4F]:
+      if view.data[place + date + 1] == '\0': view.clear(place + date, 3)
+
+func forgetEndOfSquads(view: var View) =
+  for place in view.items(clubRecords):
+    let size = ord(view.data[place + squadSizeAt])
+    view.clear(place + squadAt + 2 * size, 2 * (mostSquadPlayers - size))
+
+proc numberNames(view: var View; memory: GuestMemory; isSorted: var bool) =
+  ## Put the number of a name in the place of each address of its text.
+  let count = int(memory.read(nameCount, uint32))
+  let table = memory.view(nameRecords, count, NameRecord)
+  var numbers: Table[Address, int]
+  var last = ""
+  isSorted = true
+  for position in 0 ..< count:
+    numbers[table[position].text + 1] = int(table[position].number)
+    let name = view.names[table[position].number].text.toCapitals
+    isSorted = isSorted and last <= name
+    last = name
+  for records in [clubRecords, playerRecords, managerRecords, competitionRecords, sentenceRecords]:
+    for place in view.items(records):
+      for i in 0 ..< records.names:
+        let address = view.read(place + 4 * i, Address)
+        if address != 0: view.write(place + 4 * i, int32(numbers[address]))
+  for place in dearestNames:
+    # Which one of equal names it is does not matter.
+    let number = view.read(place.placeOf, int32)
+    let text = view.names[number].text
+    for i, name in view.names:
+      if name.text == text: view.write(place.placeOf, int32(i))
+  view.clear(nameRecords.toListed.placeOf, count * sizeof(NameRecord))
+  view.clear(namePositions.toListed.placeOf, count * sizeof(uint32))
+
+proc look(player: Player; hasBegun: bool; isSorted: var bool): View =
+  let memory = player.computer.memory
+  result = View(data: memory.readBytes(memoryStart.listed, int(memoryEnd - memoryStart)),
+                names: memory.readBook.book.names)
+  for (address, size) in pageScratch & capitalsScratch & histories & reading & page & pageOpened:
+    if address in memoryStart ..< memoryEnd: result.clear(address.placeOf, size)
+  let stack = memory.read(stackEnd.listed, Address).toListed
+  if stack in memoryStart ..< memoryEnd:
+    result.clear(stack.placeOf, int(player.original.program.stack.toListed - stack))
+  result.numberNames(memory, isSorted)
+  result.forget(clubRecords, neverInClub)
+  result.forget(playerRecords, neverInPlayer)
+  result.forgetWithoutMonth
+  result.forgetEndOfSquads
+  if not hasBegun:
+    result.forget(clubRecords, laterInClub)
+    result.forget(managerRecords, laterInManager)
+
+func describe(view: View; place: int): string =
+  ## Which byte of the memory it is.
+  for (name, records) in {"club": clubRecords, "player": playerRecords, "manager": managerRecords}:
+    for start in view.items(records):
+      if place - start in 0 ..< records.size:
+        return name & " " & $((place - records.start.placeOf) div records.size) & " +" &
+          (place - start).toHex(3)
+  toHex(Address(place) + memoryStart)
+
+func findDifference(one, other: View): string =
+  ## What is not the same in both, or "".
+  if one.names.len != other.names.len: return "another number of names"
+  for number, name in one.names:
+    if name != other.names[number]: return $name & " is " & $other.names[number]
+  for place, value in one.data:
+    if value != other.data[place]:
+      return one.describe(place) & " is " & ord(other.data[place]).toHex(2) & ", not " &
+        ord(value).toHex(2)
+
+proc findDifference*(pair: Pair; hasBegun = true): string =
+  ## What is not the same for the original and the port, or "". Before the game has begun some of it
+  ## means nothing yet.
+  var isSorted = false
+  let one = pair.original.look(hasBegun, isSorted)
+  let other = pair.port.look(hasBegun, isSorted)
+  if isSorted: findDifference(one, other) else: "the names are in disorder"

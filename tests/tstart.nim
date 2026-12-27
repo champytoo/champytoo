@@ -5,7 +5,7 @@ import app/keyboard
 import host/[computer, disk, input, processor, start_bridge]
 import sim/games except Player
 import ui/start_menu
-import comparison, forgotten, pairs, player, states, suites
+import creations, forgotten, pairs, player, states, suites
 
 const
   (newGame, restoreGame, deleteGame, changeFolder, bestManagers) = (0, 4, 5, 6, 7)
@@ -15,14 +15,9 @@ const
   tooManyLeagues = [0, 1, 2, 3]
   neighbours = [[0, 5, 1], [1, 3, 4], [4, 2, 6], [6, 8, 7]] ## in the title of a game
 
-  # What loads and creates a game, which takes many seconds.
-  heavyWork = [0x36804'u32, 0x36A20, 0x36DF8, 0x36F90, 0x370F8, 0x37238, 0x38294, 0x39B80, 0x3B0E4,
-               0x3BC1C, 0x3BD60, 0x3BEEC, 0x3C078, 0x3C10C, 0x3C770, 0x3C9AC, 0x46014]
-  takesSlot = 0x36804'u32 .. 0x3C770'u32
+  # What loads a saved game. There is none in these tests.
+  loading = [0x36804'u32, 0x36A20, 0x36DF8, 0x36F90, 0x370F8, 0x37238, 0x38294, 0x39B80, 0x3B0E4]
   loadsDatabase = [0x37238'u32, 0x38294, 0x39B80, 0x3B0E4] ## as new, or from the slot
-
-  # When the last page was opened. Where nobody plays, the port looks at the time once more.
-  pageOpened: Part = (0xA06060'u32, 4)
 
 proc both(pair: Pair): array[2, Player] = [pair.original, pair.port]
 
@@ -50,12 +45,10 @@ proc escape(pair: Pair; where: string) =
 proc noteWork(player: Player): ref seq[string] =
   ## Note what is loaded and how, instead of doing it.
   let work = new seq[string]
-  for routine in heavyWork:
+  for routine in loading:
     proc addNote(routine: uint32) =
       player.computer.onReaching(routine, proc (computer: Computer) =
-        var note = routine.toHex
-        if routine in takesSlot and routine != 0x3BC1C:
-          note.add " " & $computer.processor[eax]
+        var note = routine.toHex & " " & $computer.processor[eax]
         if routine in loadsDatabase: note.add " " & $computer.processor[edx]
         work[].add note
         computer.returnFromRoutine)
@@ -85,7 +78,8 @@ suite "the start of the program":
     pair.enter("Porter", "more teams")
     require pair.press(doneControl, "ready").isSome
     pair.checkAnswers(isSaved = false)
-    pair.compareEverything
+    check pair.findDifference == ""
+    pair.close
 
 suite "bugs of the first menu":
   test "are fixed":
@@ -145,15 +139,14 @@ suite "the first menu":
     require pair.press(restoreGame, "restoring").isSome
     pair.checkAnswers(isSaved = true)
     check found[] == expected[]
-    check expected[].len == 10
-    pair.compareEverything
+    check expected[].len == loading.len
+    check pair.findDifference == ""
+    pair.close
 
   test "creates a game without a player in the place of another":
     let pair = openStart(proc (player: Player) = player.fill([1]), automatic = 1)
-    let (expected, found) = (pair.original.noteWork, pair.port.noteWork)
     for number in [newGame, 2, 3, 7, doneControl]: pair.press(number, "a slot in use")
     require pair.press(yes, "creating").isSome
     pair.checkAnswers(isSaved = false)
-    check found[] == expected[]
-    check expected[].len > 10
-    pair.compareEverything(@[pageOpened])
+    check pair.findDifference == ""
+    pair.close

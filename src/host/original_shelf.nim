@@ -5,11 +5,13 @@ import ../mode/game_shelf
 import ../sim/games
 import ../ui/page
 import ../io/texts
-import computer, guest_memory, layout, live_game, processor
+import computer, creation_bridge, fixes, guest_memory, history_files, layout, live_game,
+    pitch_tables, processor
 
 type
   OriginalShelf = ref object of GameShelf
     computer: Computer
+    keptBugs: set[Bug]
   Loading = object
     ## A routine that loads something, and what it is given.
     routine: Address
@@ -37,34 +39,30 @@ const
   lastSaved = [0xA44974'u32.listed, 0xA44968'u32.listed, 0xA44967'u32.listed]
 
   readFolderName = 0xBF577'u32
-  readTables = 0x36190'u32
   readBestManagers = 0x365C4'u32
   readSlotNames = 0x36704'u32
   writeSlotNames = 0x367A0'u32
   isSlotUsed = 0x3C8FC'u32
   deleteSlot = 0x3C95C'u32
+  initializeGame = 0x46014'u32
 
 func loads(routine: Address; takesSlot = false; mode = none(int)): Loading =
   Loading(routine: routine, takesSlot: takesSlot, mode: mode)
 
 const
-  (fresh, again, stored) = (some(1), some(2), some(0))
-  creation: array[LoadingStep, seq[Loading]] = [
-    @[loads(0x37238, mode = fresh)], @[loads(0x38294, mode = fresh), loads(0x37238, mode = again)],
-    @[loads(0x39B80, mode = fresh)], @[loads(0x3B0E4, mode = fresh)], @[loads(0x3BC1C)],
-    @[loads(0x3BD60, takesSlot = true)], @[loads(0x3BEEC, takesSlot = true)],
-    @[loads(0x3C078, takesSlot = true), loads(0x3C10C, takesSlot = true)],
-    @[loads(0x3C770, takesSlot = true)], @[loads(0x3C9AC)], @[loads(0x46014)]]
+  createCompetitions = 0x37238'u32
+  (fresh, again, stored) = (1, 2, 0)
   restoration = [
     loads(0x36804, takesSlot = true), loads(0x36A20, takesSlot = true),
     loads(0x36DF8, takesSlot = true), loads(0x36F90, takesSlot = true),
     loads(0x370F8, takesSlot = true),
-    loads(0x37238, takesSlot = true, mode = stored),
-    loads(0x38294, takesSlot = true, mode = stored),
-    loads(0x39B80, takesSlot = true, mode = stored),
-    loads(0x3B0E4, takesSlot = true, mode = stored), loads(0x3C9AC)]
+    loads(0x37238, takesSlot = true, mode = some(stored)),
+    loads(0x38294, takesSlot = true, mode = some(stored)),
+    loads(0x39B80, takesSlot = true, mode = some(stored)),
+    loads(0x3B0E4, takesSlot = true, mode = some(stored))]
 
-proc newShelf*(computer: Computer): GameShelf = OriginalShelf(computer: computer)
+proc newShelf*(computer: Computer; keptBugs: set[Bug]): GameShelf =
+  OriginalShelf(computer: computer, keptBugs: keptBugs)
 
 method beginStart(shelf: OriginalShelf) =
   let memory = shelf.computer.memory
@@ -75,7 +73,8 @@ method beginStart(shelf: OriginalShelf) =
 method readShared(shelf: OriginalShelf) =
   let computer = shelf.computer
   computer.call(readFolderName, {eax: int(folderAt), edx: mostFolderLetters + 1})
-  for routine in [readTables, readBestManagers, readSlotNames]: computer.call(routine, noRegisters)
+  computer.memory.writePitch
+  for routine in [readBestManagers, readSlotNames]: computer.call(routine, noRegisters)
 
 method endStart(shelf: OriginalShelf) =
   let memory = shelf.computer.memory
@@ -119,10 +118,26 @@ proc run(shelf: OriginalShelf; loading: Loading; slot: SlotNumber) =
   shelf.computer.call(loading.routine, {eax: first, edx: loading.mode.get(0)})
 
 method load(shelf: OriginalShelf; slot: SlotNumber; step: LoadingStep) =
-  for loading in creation[step]: shelf.run(loading, slot)
+  let computer = shelf.computer
+  case step
+  of loadCompetitions: computer.call(createCompetitions, {eax: 0, edx: fresh})
+  of loadTeams:
+    computer.loadTeams
+    computer.call(createCompetitions, {eax: 0, edx: again}) # now that the teams have numbers
+  of loadPlayers: computer.loadPlayers
+  of loadManagers: computer.loadManagers(mixesUpDates = mixedUpStartDates in shelf.keptBugs)
+  of loadNames: computer.loadExtraNames
+  of loadFacts: computer.createEmpty(matchFacts, slot)
+  of loadClubHistories: computer.createEmpty(clubHistories, slot)
+  of loadPlayerHistories:
+    computer.createCareers(slot, losesSingleNames = lostCareers in shelf.keptBugs)
+  of loadManagerHistories: computer.createEmpty(managerHistories, slot)
+  of loadCommentary: computer.loadCommentary
+  of beginGame: computer.call(initializeGame, noRegisters)
 
 method restore(shelf: OriginalShelf; slot: SlotNumber) =
   for loading in restoration: shelf.run(loading, slot)
+  shelf.computer.loadCommentary
 
 method delete(shelf: OriginalShelf; slot: SlotNumber) =
   shelf.computer.call(deleteSlot, {eax: int(slot)})

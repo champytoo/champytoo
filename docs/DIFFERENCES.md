@@ -31,6 +31,10 @@ why it changed, and the setting that restores it if there is one.
   the page of his team does. The original wrote `-` there, as if nobody knew.
   `--keep-bug=nameless-mood` restores it.
 
+- **Juninho has a past.** The original did not find the careers of players with a single name, such as
+  his or Paulinho Santos's, although it has them. It takes a new game to see them.
+  `--keep-bug=lost-careers` restores it.
+
 - **The career has no empty last page.** In the original one came after each career that fills its pages,
   such as one of twelve seasons, with nothing but the total.
   `--keep-bug=empty-career-page` restores it.
@@ -73,6 +77,11 @@ why it changed, and the setting that restores it if there is one.
   `--keep-bug=joined-game-title` restores it.
 
 ## Managers
+
+- **A manager who came this summer gets time.** The original means to give one 40 matches before the
+  board judges him, but looked for the day when he took over a country's team. So a new game treated
+  all managers of clubs as if they had been there for long. `--keep-bug=mixed-up-start-dates`
+  restores it.
 
 - **Place 111 in a table is the `111th`.** The original wrote `111st`, `112nd` and `113rd`.
   `--keep-bug=wrong-place-endings` restores it.

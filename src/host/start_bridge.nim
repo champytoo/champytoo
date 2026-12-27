@@ -8,7 +8,8 @@ const startAt* = 0x44C94'u32
 
 proc showStart*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   ## Take over everything up to the first day of a game. `al` says that nobody plays.
-  let (office, shelf) = (computer.newFrontOffice(display), computer.newShelf)
+  let office = computer.newFrontOffice(display)
+  let shelf = computer.newShelf(keptBugs)
   computer.standInFor(startAt, proc (computer: Computer; registers: Registers): int32 =
     let rules = NewGameRules(isAutomatic: (registers[eax] and 0xFF) != 0,
                              warnsOfSpace: wrongSpaceMessage in keptBugs,
