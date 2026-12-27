@@ -12,6 +12,13 @@ import guest_memory, layout, live_competitions, live_fixtures, live_game, live_n
 type
   DamagedGameError* = object of CatchableError
     ## The files are not as the original writes them.
+  GameVersion* = enum
+    ## Of the original, as it names itself.
+    version281 = "2.81", version293 = "2.93"
+  SaveFormat* = object
+    ## Which program has saved a game. All four have files of their own form.
+    program*: OriginalProgram
+    version*: GameVersion
   HistoryFile* = enum
     matchFacts = "mchfax", clubHistories = "clhist", playerHistories = "plhist"
     managerHistories = "mghist"
@@ -43,7 +50,9 @@ func records(table: RecordTable; most: int; texts: openArray[int];
              most: most, texts: @texts, innerTexts: @innerTexts)
 
 const
-  factsSize = 471
+  latest* = SaveFormat(program: sixteenMegabytes, version: version293)
+    ## The form that is read here. See `older_games.nim` for the others.
+  factsSizes: array[GameVersion, int] = [462, 471]
   dayAt = 3 ## in the first file that is read of a game, and then the month and the year
   firstYear = 1900
   factsFile* = "gndata" ## which every saved game has
@@ -176,8 +185,10 @@ func listStoredFiles*(): seq[string] =
   ## The files without those with the past, which are changed while the game goes on.
   for file in namesFile & otherFiles: result.add file.name
 
-func isOfThisVersion*(facts: string): bool = facts.len == factsSize
-  ## Has version 2.93 saved the file with the facts? Those before it did not know as many.
+func findVersion*(facts: string): Option[GameVersion] =
+  ## Which version has saved the file with the facts? Each knows a different number of them.
+  for version, size in factsSizes:
+    if facts.len == size: return some(version)
 
 func readDate*(facts: string): Option[Date] =
   ## The day that is saved in the file with the facts, if it looks like one.

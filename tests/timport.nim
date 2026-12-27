@@ -4,6 +4,7 @@
 import std/[options, os, strutils, times]
 import host/[computer, disk, hosted_world, imported_games, live_facts, original_folder, sentences,
              slot_index, slot_storage, stored_games]
+import io/official_files
 import mode/game_shelf
 import offices/own_shelf
 import suites
@@ -79,7 +80,7 @@ proc listContents(folder: string): seq[(string, BiggestInt, Time)] =
 
 proc readGame(folder: string): World =
   readOriginalGame(folder, OriginalGame(program: sixteenMegabytes, slot: slot),
-                   readFile(gameFolder / commentaryFile), Random(state: 7))
+                   openOfficial(gameFolder), Random(state: 7))
 
 proc refusal(folder: string): string =
   ## What the player hears about the game in a folder.
@@ -166,8 +167,9 @@ suite "the folder of the original":
   test "can be of another version":
     if not isRecorded: skip()
     else:
-      let said = folder.refusalOf(factsFile, proc (contents: var string) = contents.setLen(462))
-      check said == "This game was not saved by version 2.93, and others cannot be imported yet."
+      let said = folder.refusalOf(factsFile, proc (contents: var string) = contents.setLen(470))
+      check said == "This game was not saved by version 2.81 or 2.93, " &
+        "and others cannot be imported."
   test "can have impossible numbers in its files":
     if not isRecorded: skip()
     else:

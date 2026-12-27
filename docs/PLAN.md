@@ -106,19 +106,14 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
    readable, in slots that `game_store.nim` keeps. Used by `--port` and the tests. The autosave (`own_autosave.nim`)
    is a copy of the World from between two steps of a day, with all input since, which the next start repeats.
-4. **Import** of saved games of the original, as a `World`, without the emulator. Its slots are nine files each, and
-   the histories. `src/host/slot_storage.nim`, `history_files.nim` and `live_world.nim` know the format; what they know
-   has to stay when the host goes. Compare with the same slot restored by the original.
-   The layouts and readers of the host work on a plain block of memory without a computer. `GameShelf` lists and
-   imports the games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link.
-   Done for `.s16` of v2.93; no page leads there yet. The older kinds and `.s8` are to be widened to that form first.
-   The readers should move to `src/original_saves/`.
-   - `.s16`, from CM2E16 (16 MB of memory). First v2.93, then see whether those of v2.81 from the CD are the same.
-   - `.s8`, from CM2E8 (8 MB): the same kind of files with fewer records and other sizes: a player has 140 bytes, not
-     168, a competition 7C4, not 7D4, a manager the same 27, a club 46D, not 5BA. Amounts are whole numbers of 32
-     bits, not fractions of 64. Its limits are lower (3,400 players and 1,150 clubs in one save), and some fields must
-     be missing: find out which, and what stands in for them.
-   - `cm9798-official/` has CM2E8 v2.93 too, so the original can make saves of both kinds for the tests.
+4. **Import** of saved games of the original, as a `World`, without the emulator: `GameShelf` lists and imports the
+   games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
+   four kinds, v2.81 and v2.93, `.s16` and `.s8`: `src/host/older_games.nim` first turns the files into those of a
+   `.s16` of v2.93, and says what the older ones lack. The page that leads there is being made.
+   - The readers work on a plain block of memory without a computer (`slot_storage.nim`, `history_files.nim`,
+     `live_world.nim`), so they stay when the host goes, and should move to `src/original_saves/`.
+   - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,
+     `work/cm9798-v281` or `CM9798_V281`, and leaves it out otherwise.
 5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished: it ends on 23 July,
    before the first matches, and says so (`own_game.nim`). When it is complete,
    `championship_manager` runs on these. `--original` runs the hosted game as before, until a whole season by both has

@@ -3,7 +3,7 @@
 import std/[deques, exitprocs, options, os, sequtils, strutils, tempfiles, times]
 from std/posix import Pid, kill
 import app/keyboard
-import host/[clock, computer, controls, disk, graphics_card, input, original]
+import host/[clock, computer, controls, disk, graphics_card, input, original, stored_games]
 import display_twins
 
 type
@@ -58,13 +58,15 @@ proc actOnRequest(player: Player) =
     let original = player.original
     original.computer.whenAnswered(proc () = original.pause)
 
-proc newPlayer*(options = OriginalOptions(); writtenFolder = newFolder()): Player =
+proc newPlayer*(options = OriginalOptions(); writtenFolder = newFolder();
+                folder = gameFolder): Player =
   ## Somebody who starts the game, always at the same time. With a `writtenFolder` of somebody else
   ## they have the same saves.
-  let disk = newDisk(gameFolder, writtenFolder)
+  let disk = newDisk(folder, writtenFolder)
   let clock = newRepeatableClock(fromUnix(startTime))
   var options = options
-  if comparesDisplays and options.watch == nil: options.watch = watchWithTwin()
+  if comparesDisplays and options.watch == nil and options.format == latest:
+    options.watch = watchWithTwin()
   result = Player(original: newOriginal(disk, clock, options))
   let player {.cursor.} = result # or the two would keep each other in memory
   result.original.computer.onRequest = proc (computer: Computer) = player.actOnRequest

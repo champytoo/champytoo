@@ -4,8 +4,9 @@
 ## runs at a time: the caller waits until the original calls `pause` or ends.
 
 import std/[locks, options, strutils]
+import ../mode/game_shelf
 import bios, clock, computer, disk, dos, executable, extender, fixes, guest_memory, layout,
-    mouse, own_pages, processor, shortcuts, stack_checks
+    mouse, own_pages, processor, shortcuts, stack_checks, stored_games
 from unicorn import Engine
 
 type
@@ -26,12 +27,14 @@ type
     takesShortcuts* = true ## through the slowest loops, which gives the same results
     showsOwnPages* = true ## the port's instead of the original's
     watch*: Watch ## what is on them
+    format* = latest
+      ## of the program to run, and of its saved games. All others run as they are, only to compare
+      ## their games: nothing of the port fits them.
   Abandoned = object of CatchableError
     ## Raised on the original's thread to end it.
 
 const
-  programName = "cm2e16.exe"
-  programVersion = "2.93"
+  programNames: array[OriginalProgram, string] = ["cm2e16.exe", "cm2e8.exe"]
   interruptsOn = 0x202
   descriptorSize = 8'u32
   readableCode = 0x9B'u32
@@ -42,7 +45,9 @@ const
 
   # Where the program waits for the mouse handler to change the button, without asking DOS for
   # anything: a loop at the end of dragging, and the routine that every other such loop calls.
-  buttonWaits = [0x17E81'u32, 0x1367C]
+  buttonWaits: array[GameVersion, array[OriginalProgram, array[2, uint32]]] = [
+    [[0x17DCD'u32, 0x135FC], [0x17DCD'u32, 0x135FC]],
+    [[0x17E81'u32, 0x1367C], [0x17E91'u32, 0x1368C]]]
 
 func writeDescriptor(memory: GuestMemory; segment: Segment; limit, access: uint32) =
   ## Describe a segment in the processor's own packed form.
@@ -111,35 +116,39 @@ proc answerPortWrite(engine: Engine; port: uint32; size: cint; value: uint32;
                      data: pointer) {.cdecl.} =
   guard(computer, data): computer.writePort(port, size, value)
 
-proc addHooks(computer: Computer) =
+proc addHooks(computer: Computer; format: SaveFormat) =
   ## Connect the processor to the services.
   let data = cast[pointer](computer)
   computer.processor.onInterrupt(data, serveInterrupt)
   computer.processor.onPortRead(data, answerPortRead)
   computer.processor.onPortWrite(data, answerPortWrite)
   computer.processor.endRunsAt(routineReturned)
-  for place in buttonWaits: computer.onReaching(place, waitForButton)
+  for place in buttonWaits[format.version][format.program]:
+    computer.onReaching(place, waitForButton)
 
 proc newOriginal*(disk: Disk; clock: Clock; options = OriginalOptions()): Original =
   ## The original, ready to start, with the program that is on the disk.
+  let isLatest = options.format == latest
+  let (programName, version) = (programNames[options.format.program], $options.format.version)
   let path = disk.findPath(programName)
   if path.isNone: raise newException(IOError, "there is no " & programName.toUpperAscii)
   let program = readFile(path.get)
-  if programVersion notin program:
+  if version notin program:
     raise newException(IOError, programName.toUpperAscii &
-        " is another version; install the official patch, v" & programVersion)
+        " is another version; install the official patch, v" & version)
   let computer = newComputer(disk, clock)
   result = Original(computer: computer, program: computer.memory.load(program))
-  computer.memory.removeStackChecks(result.program)
+  if isLatest: computer.memory.removeStackChecks(result.program)
   computer.mapMemory(result.program)
   computer.prepareSegments
   computer.prepareProgram(result.program, options.arguments)
   computer.processor[eip] = result.program.entry
-  computer.addHooks
-  computer.fixBugs(kept = options.keptBugs)
-  if options.takesShortcuts: computer.takeShortcuts
-  computer.watch = options.watch
-  if options.showsOwnPages: computer.standInForAll(options.keptBugs)
+  computer.addHooks(options.format)
+  computer.watch = options.watch # before the port's pages, which it sees
+  if isLatest:
+    computer.fixBugs(kept = options.keptBugs)
+    if options.takesShortcuts: computer.takeShortcuts
+    if options.showsOwnPages: computer.standInForAll(options.keptBugs)
   initLock(result.turn)
   initCond(result.phaseChanged)
 

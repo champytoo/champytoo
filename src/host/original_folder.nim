@@ -2,11 +2,11 @@
 ## and any file can be damaged or something else altogether.
 
 import std/[options, os, strutils]
-import ../io/[game_files, texts]
+import ../io/[databases, game_files, official_databases, official_files, texts]
 import ../mode/game_shelf
 import ../sim/random
 import ../world/[soundness, worlds]
-import imported_games, slot_names, stored_games
+import imported_games, missing_facts, older_games, sentences, slot_names, stored_games
 
 const
   mostBytes = 64 * 1024 * 1024 ## The largest file of the original has a quarter of that.
@@ -44,19 +44,22 @@ proc listOriginalGames*(folder: string): seq[OriginalGame] =
       except SavedGameError: discard # so it is not known
       result.add game
 
-proc readOriginalGame*(folder: string; game: OriginalGame; commentary: string;
+proc readOriginalGame*(folder: string; game: OriginalGame; official: ReadOfficial;
                        random: Random): World =
-  ## One of these games, which goes on with these random numbers. See `imported_games.nim` for the
-  ## commentary. Raises a `SavedGameError` if it is no good.
-  if game.program == eightMegabytes:
-    fail "Games of the program for 8 megabytes of memory cannot be imported yet."
+  ## One of these games, which goes on with these random numbers. `official` gives the files that
+  ## the port comes with. Raises a `SavedGameError` if the game is no good.
   let files = openGameFiles(folder)
-  if not files.readWhole(factsFile.nameIn(game.slot, game.program)).isOfThisVersion:
-    fail "This game was not saved by version 2.93, and others cannot be imported yet."
+  let version = files.readWhole(factsFile.nameIn(game.slot, game.program)).findVersion
+  if version.isNone:
+    fail "This game was not saved by version 2.81 or 2.93, and others cannot be imported."
+  let format = SaveFormat(program: game.program, version: version.get)
   try:
     result = importGame(proc (file: string): string =
-                          files.readWhole(file.nameIn(game.slot, game.program)),
-                        commentary, random)
+                          files.readWhole(file.nameIn(game.slot, game.program))
+                            .toLatest(file, format),
+                        official(commentaryFile), random)
+    if format.version == version281:
+      result.game.addMissingFacts(official("tmdata.db1").readDatabase.readTeams)
   except SavedGameError: raise
   except CatchableError, Defect: fail damaged # Some number in it is one that cannot be.
   if result.findFault != "": fail damaged
