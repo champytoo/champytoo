@@ -6,6 +6,8 @@ switch("mm", "atomicArc") # the original runs on a thread of its own and shares 
 
 # Fast, but with every check of ranges, indexes and overflow left in: a mistake must not go unseen.
 switch("define", "release")
+switch("passC", "-flto=thin") # one module's small routines within another: half the time
+switch("passL", "-flto=thin")
 
 # The compiler keeps the style: names as they were declared, nothing unused.
 switch("styleCheck", "error")

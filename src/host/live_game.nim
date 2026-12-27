@@ -70,15 +70,36 @@ func text(memory: GuestMemory; table: Table; number: int; offset: Address): stri
   let start = table.start.listed + Address(number * table.size)
   memory.readText(memory.read(start + offset, Address)).decode
 
+func count(memory: GuestMemory; table: Table): int =
+  ## How many records a table has.
+  if table == humanTable: int(memory.read(table.count.listed, uint8))
+  else: int(memory.read(table.count.listed, int16))
+
+func refresh*(memory: GuestMemory; id: PlayerId; player: var Player) =
+  ## Read all of a player but his names, which take longest. The same for the others below.
+  memory.open(playerTable, int(id), isWriting = false).exchange(player)
+  player.isMadeUp = int(id) >= memory.count(playerTable)
+
+func refresh*(memory: GuestMemory; id: ClubId; club: var Club) =
+  memory.open(clubTable, int(id), isWriting = false).exchange(club)
+
+func refresh*(memory: GuestMemory; id: ManagerId; manager: var Manager) =
+  memory.open(managerTable, int(id), isWriting = false).exchange(manager)
+
+func refresh*(memory: GuestMemory; id: HumanId; human: var Human) =
+  memory.open(humanTable, int(id), isWriting = false).exchange(human)
+
+func refresh*(memory: GuestMemory; id: CompetitionId; competition: var Competition) =
+  memory.open(competitionTable, int(id), isWriting = false).exchange(competition)
+
 func readPlayer*(memory: GuestMemory; id: PlayerId): Player =
   ## One player, also one of those who are made up for a while and not in the list.
-  memory.open(playerTable, int(id), isWriting = false).exchange(result)
-  result.isMadeUp = int(id) >= memory.read(playerTable.count.listed, int16)
+  memory.refresh(id, result)
   result.firstName = memory.text(playerTable, int(id), 0)
   result.secondName = memory.text(playerTable, int(id), 4)
 
 func readClub*(memory: GuestMemory; id: ClubId): Club =
-  memory.open(clubTable, int(id), isWriting = false).exchange(result)
+  memory.refresh(id, result)
   result.shortName = memory.text(clubTable, int(id), 0)
   result.longName = memory.text(clubTable, int(id), 4)
   result.englishShortName = memory.text(clubTable, int(id), 8)
@@ -86,15 +107,15 @@ func readClub*(memory: GuestMemory; id: ClubId): Club =
   result.nationality = memory.text(clubTable, int(id), 16)
 
 func readManager(memory: GuestMemory; id: ManagerId): Manager =
-  memory.open(managerTable, int(id), isWriting = false).exchange(result)
+  memory.refresh(id, result)
   result.firstName = memory.text(managerTable, int(id), 0)
   result.secondName = memory.text(managerTable, int(id), 4)
 
 func readHuman(memory: GuestMemory; id: HumanId): Human =
-  memory.open(humanTable, int(id), isWriting = false).exchange(result)
+  memory.refresh(id, result)
 
 func readCompetition(memory: GuestMemory; id: CompetitionId): Competition =
-  memory.open(competitionTable, int(id), isWriting = false).exchange(result)
+  memory.refresh(id, result)
   result.code = memory.text(competitionTable, int(id), 0)
   result.shortName = memory.text(competitionTable, int(id), 8)
   result.name = memory.text(competitionTable, int(id), 12)
@@ -141,9 +162,9 @@ func readDate(memory: GuestMemory; places: array[3, Address]): Option[Date] =
             year: firstYear + memory.readByte(places[2])))
 
 func readList[Id, T](memory: GuestMemory; table: Table;
-                     readItem: proc (memory: GuestMemory; id: Id): T {.nimcall, noSideEffect.};
-                     Count: typedesc): List[Id, T] =
-  let count = int(memory.read(table.count.listed, Count))
+                     readItem: proc (memory: GuestMemory; id: Id): T {.nimcall, noSideEffect.}):
+                     List[Id, T] =
+  let count = memory.count(table)
   result.items = newSeqOfCap[T](count)
   for number in 0 ..< count: result.add readItem(memory, Id(number))
 
@@ -159,13 +180,28 @@ func readFriendlies(memory: GuestMemory; leagues: array[Country, League]): seq[C
   for country, league in leagues:
     if league.isPlayed: result.add CompetitionId(memory.readByte(homeFriendliesAt[country]))
 
+func readFacts*(memory: GuestMemory; game: var Game) =
+  ## All that is not in one of the lists.
+  game.standIns = memory.readClubIds(standInsAt)
+  game.waysOut = memory.readClubIds(waysOutAt)
+  game.leagues = memory.readLeagues
+  for nation, place in specialNationsAt: game.specialNations[nation] = memory.readClubId(place)
+  game.friendlies = memory.readFriendlies(game.leagues)
+  game.offeredClub = memory.readClubId(offeredClubAt)
+  game.today = memory.readDate(todayAt)
+  game.weekday = Weekday(max(0, memory.readByte(weekdayAt) - 1))
+  game.lastTurn = memory.readDate(lastTurnAt)
+  game.season = firstYear + memory.readByte(seasonAt)
+  game.seasonsBegun = memory.readByte(seasonsBegunAt)
+  game.isBeingSetUp = memory.readByte(settingUpAt) != 0
+
 func readGame*(memory: GuestMemory): Game =
   ## The whole game, as far as it is known. Changing it does not change the original.
-  result.clubs = readList(memory, clubTable, readClub, int16)
-  result.players = readList(memory, playerTable, readPlayer, int16)
-  result.managers = readList(memory, managerTable, readManager, int16)
-  result.humans = readList(memory, humanTable, readHuman, uint8)
-  result.competitions = readList(memory, competitionTable, readCompetition, int16)
+  result.clubs = readList(memory, clubTable, readClub)
+  result.players = readList(memory, playerTable, readPlayer)
+  result.managers = readList(memory, managerTable, readManager)
+  result.humans = readList(memory, humanTable, readHuman)
+  result.competitions = readList(memory, competitionTable, readCompetition)
   for i in 0 ..< result.clubs.len:
     result.clubsByName.add ClubId(memory.read(clubsByNameAt.listed + Address(2 * i), int16))
   result.standIns = memory.readClubIds(standInsAt)
@@ -196,3 +232,4 @@ func readTransfers*(memory: GuestMemory): seq[Transfer] =
     var transfer: Transfer
     memory.open(transferTable, number, isWriting = false).exchange(transfer)
     result.add transfer
+  memory.readFacts(result)

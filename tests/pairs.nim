@@ -59,13 +59,18 @@ proc comparePages*(pair: Pair; where: string) =
   for number in 0 ..< controlCount:
     expect(pair.hasSameControl(number), where, ": another control ", number)
 
-proc newPair*(snapshot: string; prepare: proc (memory: GuestMemory) = nil): Pair =
-  ## The original and the port in the state of a snapshot, which `prepare` may change. The port
-  ## keeps the bugs of its pages.
-  result.original = restoreFrom(snapshot, OriginalOptions(takesShortcuts: true,
-                                                          showsOwnPages: false))
-  result.port = restoreFrom(snapshot, OriginalOptions(takesShortcuts: true, showsOwnPages: true,
-                                                      keptBugs: pageBugs))
+const
+  originalOnly* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
+  portToCompare = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: pageBugs)
+
+proc newPairFrom*(path: string): Pair =
+  ## The original and the port in the same snapshot, such as one of a recorded season.
+  Pair(original: restoreFrom(path, originalOnly), port: restoreFrom(path, portToCompare))
+
+proc newPair*(state: State; prepare: proc (memory: GuestMemory) = nil): Pair =
+  ## The original and the port in the same state, which `prepare` may change. The port keeps the
+  ## bugs of its pages.
+  result = Pair(original: restore(state, originalOnly), port: restore(state, portToCompare))
   if prepare != nil:
     for player in [result.original, result.port]: prepare(player.computer.memory)
 

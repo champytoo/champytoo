@@ -129,6 +129,7 @@ func toArgument(value: int): uint32 =
 proc call*(computer: Computer; listing: Address; registers: openArray[(Register, int)];
            stackArguments: varargs[int]): int32 {.discardable.} =
   ## Call one of the program's routines, from its own thread, and return what it leaves in `eax`.
+  ## Raises if something fails meanwhile.
   let before = computer.processor.readRegisters
   let stack = computer.processor[esp] - 4 * uint32(1 + stackArguments.len)
   computer.memory.write(stack, routineReturned)
@@ -137,5 +138,7 @@ proc call*(computer: Computer; listing: Address; registers: openArray[(Register,
   computer.processor[esp] = stack
   for (register, value) in registers: computer.processor[register] = value.toArgument
   computer.processor.run(listing.listed, routineReturned)
+  if computer.ending.isSome and computer.ending.get.reason == failed:
+    raise newException(CatchableError, computer.ending.get.message)
   result = cast[int32](computer.processor[eax])
   computer.processor.writeRegisters(before)

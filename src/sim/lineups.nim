@@ -70,23 +70,28 @@ func fillPlaces(lineup: var Lineup) =
       if next <= lineup.shirtsInUse: lineup.club.swapPlaces(number, next)
       inc next
 
+func canKeepGoal(lineup: Lineup; number: int; players: List[PlayerId, Player]): bool =
+  players[lineup.club.shirts[number].wearer.get].positions[goalkeeper] > 0
+
 func putGoalkeeperInGoal(lineup: var Lineup; players: List[PlayerId, Player]) =
   ## If somebody else is in goal, exchange him with the first who can keep it.
-  func canKeepGoal(lineup: Lineup; number: int): bool =
-    players[lineup.club.shirts[number].wearer.get].positions[goalkeeper] > 0
   let inGoal = lineup.findAt(goalPlace)
-  if inGoal.isNone or lineup.canKeepGoal(inGoal.get): return
+  if inGoal.isNone or lineup.canKeepGoal(inGoal.get, players): return
   for number in 1 .. lineup.shirtsInUse:
-    if lineup.plays(number) and lineup.canKeepGoal(number):
+    if lineup.plays(number) and lineup.canKeepGoal(number, players):
       lineup.club.swapPlaces(inGoal.get, number)
       return
 
-func useFormation*(lineup: var Lineup; index: int; players: List[PlayerId, Player]) =
-  ## Let the team play in a formation. During a match those who play get its places.
-  for number, shirt in lineup.club.shirts.mpairs:
+func takeFormation*(club: var Club; index: int) =
+  ## Give each shirt its place in a formation.
+  for number, shirt in club.shirts.mpairs:
     shirt.place = allFormations[index].places[number]
     shirt.run = allFormations[index].runs[number]
-  lineup.club.currentFormation = index
+  club.currentFormation = index
+
+func useFormation*(lineup: var Lineup; index: int; players: List[PlayerId, Player]) =
+  ## Let the team play in a formation. During a match those who play get its places.
+  lineup.club.takeFormation(index)
   if lineup.appearances.isSome:
     lineup.fillPlaces
     lineup.putGoalkeeperInGoal(players)

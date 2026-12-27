@@ -1,0 +1,53 @@
+## The game for rules that are asked thousands of times a day, when reading all of it would take far
+## too long: of its lists, only what was asked for is there, and up to date.
+##
+## The rules do not know of it, they get an ordinary `Game`. So a bridge has to refresh all that its
+## rule looks at, before each time that the original asks for the rule.
+
+import std/[options, sets]
+import ../sim/games
+import guest_memory, live_game
+
+type PartialGame* = ref object
+  memory: GuestMemory
+  game*: Game ## without any names
+
+proc newPartialGame*(memory: GuestMemory): PartialGame = PartialGame(memory: memory)
+  ## A game of which nothing was read yet.
+
+proc refreshFacts*(partial: PartialGame) =
+  ## All that is not in a list, such as the date.
+  partial.memory.readFacts(partial.game)
+
+proc refresh[Id, T](partial: PartialGame; list: var List[Id, T]; id: Id) =
+  if list.len <= int(id): list.items.setLen(int(id) + 1)
+  partial.memory.refresh(id, list[id])
+
+proc refresh*(partial: PartialGame; id: ClubId) = partial.refresh(partial.game.clubs, id)
+
+proc refresh*(partial: PartialGame; id: PlayerId) = partial.refresh(partial.game.players, id)
+
+proc refresh*(partial: PartialGame; id: CompetitionId) =
+  partial.refresh(partial.game.competitions, id)
+
+proc refreshLeader(partial: PartialGame; club: ClubId) =
+  ## The manager of a club, and the person who plays as him.
+  let id = partial.game.clubs[club].manager
+  if id.isNone: return
+  partial.refresh(partial.game.managers, id.get)
+  let human = partial.game.managers[id.get].human
+  if human.isSome: partial.refresh(partial.game.humans, human.get)
+
+proc refreshTeam*(partial: PartialGame; club: ClubId) =
+  ## A club with its manager, its players, and the countries that all of these are from.
+  partial.refresh(club)
+  partial.refreshLeader(club)
+  var nations: HashSet[ClubId]
+  proc refreshNation(id: Option[ClubId]) =
+    if id.isSome and not nations.containsOrIncl(id.get): partial.refresh(id.get)
+  let squad = partial.game.clubs[club].squad # a copy, as the list of clubs may move when it grows
+  refreshNation(partial.game.clubs[club].nation)
+  for member in squad:
+    if member.isSome:
+      partial.refresh(member.get)
+      refreshNation(partial.game.players[member.get].nation)
