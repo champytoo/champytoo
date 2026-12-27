@@ -2,7 +2,7 @@
 
 import std/options
 import ../mode/[call_up, national_squads]
-import ../sim/fixtures
+import ../sim/[fixtures, national_squads as squads, season_start]
 import ../ui/national_squads as squad_words
 import ../world/bookkeeping
 import own_people
@@ -47,3 +47,12 @@ proc haveAllNamedSquads*(people: OwnPeople): bool =
 proc letPersonCallUp*(people: OwnPeople; player: PlayerId) =
   ## Show the page on which the person who leads the country of a player calls him up.
   people.newAssociations.showCallUp(player)
+
+proc nameFirstSquads*(people: OwnPeople) =
+  ## Let countries that need no person for it call up a squad before the season. Nobody is told.
+  const daysToFirstMatch = 10 ## as they see it
+  let associations = people.newAssociations
+  for id in people.world.game.clubs.ids:
+    if people.world.game.callsUpAtOnce(id):
+      associations.callUp(Matches(team: id, country: id, count: 1, days: daysToFirstMatch),
+                          squad = "")

@@ -11,8 +11,9 @@ import ../mode/[club_info, football_year, front_office, main_menu, new_game, sav
 import ../ui/[display, notices]
 import ../world/game_store
 from ../world/worlds import World
-import doors, own_backstage, own_club_archive, own_desk, own_fixture_office, own_front_office,
-       own_people, own_shelf, own_transfer_office, own_year_office
+import doors, own_backstage, own_club_archive, own_competition_archive, own_desk,
+       own_fixture_office, own_front_office, own_people, own_shelf, own_transfer_office,
+       own_year_office
 
 type
   OwnGame = ref object
@@ -79,8 +80,9 @@ proc playOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: 
   let store = newGameStore(saveFolder)
   let people = world.newPeople(display)
   doors.connect(people)
-  let game = OwnGame(display: display, doors: doors, desk: desk,
-                     front: world.newFrontOffice(store, display, doors),
+  let front = world.newFrontOffice(store, display, doors)
+  doors.connectCompetitions(world, display, front)
+  let game = OwnGame(display: display, doors: doors, desk: desk, front: front,
                      year: people.newYearOffice(doors))
   try:
     var isSaved = false

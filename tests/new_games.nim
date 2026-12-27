@@ -18,7 +18,7 @@ const
   slot* = 1
   stepCountAt = 0xA06EE8'u32.listed ## The original divides by it to show how far loading is.
   stepsForNew = 0x7B'i32
-  allMistakes = {low(CreationMistake) .. high(CreationMistake)}
+  allMistakes* = {low(CreationMistake) .. high(CreationMistake)}
   loadings: array[LoadingStep, seq[Loading]] = [
     @[(0x37238'u32, 0, 1)], @[(0x38294'u32, 0, 1), (0x37238'u32, 0, 2)], @[(0x39B80'u32, 0, 1)],
     @[(0x3B0E4'u32, 0, 1)], @[(0x3BC1C'u32, 0, 0)], @[(0x3BD60'u32, slot, 0)],

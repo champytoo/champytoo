@@ -1,6 +1,6 @@
 ## What is written down when a player moves: his career, those of managers and the transfers.
 
-import ../sim/[fee_records, market, moves, teams]
+import ../sim/[fee_records, market, moves, teams, wage_limits]
 import worlds
 
 type TellMove* = proc (market: var Market; news: MoveNews; random: var Random) {.
@@ -19,6 +19,18 @@ func leagueDays*(world: World): LeagueDays =
   ## What a day is to a division, for the same rules.
   result = proc (date: Date; division: CompetitionId): LeagueUse =
     world.calendar.useOf(date, division)
+
+func findStanding*(world: World; club: ClubId): Option[TablePlace] =
+  ## Where a club is in the table of its division, and where its board expects it.
+  let division = world.game.clubs[club].division
+  if division.isNone: return
+  let campaign {.cursor.} = world.campaigns[division.get]
+  let found = campaign.findPlace(club)
+  if found.isNone: return
+  let table {.cursor.} = campaign.tables[found.get.group]
+  let annals {.cursor.} = world.clubAnnals[club]
+  some(TablePlace(matches: table.matches, played: table.lines[found.get.place].played,
+                  place: found.get.place, expected: annals.expectedPlaces[int(division.get)]))
 
 template withMarket*(world: World; market, action: untyped) =
   ## Let rules change the `market`. They have the whole game for as long as that takes, so it is not

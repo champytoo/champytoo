@@ -98,9 +98,10 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 2. **World** (`src/world/`): the one place that owns the state, with the generator of random numbers. It can be
    created from the official databases, read from the original's memory, and compared field by field. The offices that
    read and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus, the
-   fixtures, transfers, the pages of teams, players and managers, and the first steps of each day: players, clubs,
-   boards, jobs, deals and national squads (`own_year_office.nim`; a step that is not there yet raises
-   `UnfinishedStep`). The match itself is there (`own_stage.nim`), but not yet the day around it. `tests/offices.nim`
+   fixtures, transfers, the pages of teams, players and managers, competitions with their draws, tables and history,
+   and the steps of a day without matches: players, clubs, boards, jobs, deals, national squads and what begins a
+   season (`own_year_office.nim`; a step that is not there yet raises `UnfinishedStep`). The match itself is there
+   (`own_stage.nim`), but not yet the day around it, nor prizes, awards and the end of a season. `tests/offices.nim`
    runs one of them beside the hosted one. `Doors` lead from one to another; whoever starts the program fills them in.
    A stop in the middle of a day is not in it yet.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
@@ -119,8 +120,8 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
      bits, not fractions of 64. Its limits are lower (3,400 players and 1,150 clubs in one save), and some fields must
      be missing: find out which, and what stands in for them.
    - `cm9798-official/` has CM2E8 v2.93 too, so the original can make saves of both kinds for the tests.
-5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished: it ends on the first
-   morning, at the first step that is missing, and says so (`own_game.nim`). When it is complete,
+5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished: it ends on 23 July,
+   before the first matches, and says so (`own_game.nim`). When it is complete,
    `championship_manager` runs on these. `--original` runs the hosted game as before, until a whole season by both has
    been compared and the user has played the new one.
 

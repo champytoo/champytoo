@@ -66,14 +66,17 @@ method address(display: LuckyDisplay; message: Message; answers: Answers): Lette
 
 method isTold(display: LuckyDisplay; message: Message): bool = display.shown.isTold(message)
 
-proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil): WorldDays =
-  ## Both in the state of a snapshot, which `prepare` may change.
+proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil;
+                   created: World = nil): WorldDays =
+  ## Both in the state of a snapshot, which `prepare` may change. The world is read from there too,
+  ## if there is none that was `created` in the same state.
   let pages = Pair(original: restoreFrom(path, portToCompare),
                    port: restoreFrom(path, portToCompare))
   if prepare != nil:
     for player in [pages.original, pages.port]: prepare(player.computer.memory)
   let screen = pages.port.computer
-  let (world, shown) = (screen.readWorld, screen.newHostDisplay)
+  let world = if created == nil: screen.readWorld else: created
+  let shown = screen.newHostDisplay
   WorldDays(pages: pages, world: world,
             display: LuckyDisplay(screen: screen, world: world,
                                   shown: shown, lettering: shown.lettering))
@@ -81,6 +84,9 @@ proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil): Wor
 proc close*(days: WorldDays) = days.pages.close
 
 proc hosted*(days: WorldDays): Computer = days.pages.original.computer
+
+proc screen*(days: WorldDays): Computer = days.pages.port.computer
+  ## Where the world shows its pages.
 
 proc vary*(days: WorldDays; change: proc (memory: GuestMemory)) =
   ## Change the same in both.

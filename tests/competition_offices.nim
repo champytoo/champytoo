@@ -1,7 +1,7 @@
 ## The hosted competitions beside those of a world, day after day, with results made up by chance.
 
 import std/options
-import host/[computer, guest_memory, live_fixtures, live_game, live_random, live_world,
+import host/[computer, guest_memory, hosted_world, live_fixtures, live_game, live_random,
              original_competition_office, page_display, processor]
 import mode/[competition_office, competitions_today, fixture_office, league_days]
 import offices/[doors, own_competition_office]
@@ -29,19 +29,19 @@ const
   losersAt = [0x5CB'u32, 0x5CD] ## in a competition
   mostGoals = 4
 
-proc openDoors(offices: Offices; hosted: CompetitionOffice): Doors =
-  ## What the world has nobody for yet is left to the other computer.
+proc newPrizeDoors*(world: World; screen: Computer): Doors =
+  ## What the world has nobody for yet is left to the computer that shows its pages.
   result = newDoors()
-  let (world, elsewhere) = (offices.world, offices.screen.newCompetitionOffice)
+  let elsewhere = screen.newCompetitionOffice
   template payFor(team: ClubId; action: untyped) =
     ## The luck in it is that of the photo with the news.
-    let before = offices.screen.memory.readClub(team).accounts[prizeMoney]
-    offices.screen.memory.writeRandom(world.random)
+    let before = screen.memory.readClub(team).accounts[prizeMoney]
+    screen.memory.writeRandom(world.random)
     elsewhere.begin
     action
-    world.random = offices.screen.memory.readRandom
+    world.random = screen.memory.readRandom
     world.game.clubs[team].accounts[prizeMoney] +=
-      offices.screen.memory.readClub(team).accounts[prizeMoney] - before
+      screen.memory.readClub(team).accounts[prizeMoney] - before
   result.payPrize = proc (team: ClubId; competition: CompetitionId; round: int) =
     payFor(team): elsewhere.fixtures.payPrize(team, competition, round)
   result.payForPlace = proc (team: ClubId; amount: float; competition: CompetitionId;
@@ -53,8 +53,9 @@ proc newContest*(path: string; seed = 1; prepare: proc (memory: GuestMemory) = n
   let offices = newOffices(path, prepare)
   let (hosted, second) = (offices.hosted.newCompetitionOffice,
                           newLuckyDisplay(offices.screen, offices.world))
+  let doors = offices.world.newPrizeDoors(offices.screen)
   Contest(offices: offices, hosted: hosted, first: offices.hosted.newHostDisplay, second: second,
-          own: offices.world.newCompetitionOffice(second, offices.openDoors(hosted)),
+          own: offices.world.newCompetitionOffice(second, doors),
           results: Random(state: uint32(seed)))
 
 proc doBoth*(contest: Contest; where: string; hosted, own: proc () {.gcsafe.}) =

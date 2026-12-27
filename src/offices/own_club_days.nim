@@ -4,7 +4,7 @@ import std/[options, sequtils, sets]
 import ../mode/[club_days, squad_plans]
 import ../sim/[eligibility, profiles]
 import ../ui/[deadline_news, display]
-import ../world/record_books
+import ../world/[bookkeeping, record_books]
 import own_people
 
 const firstWithTable = CompetitionId(0)
@@ -21,15 +21,7 @@ method game(days: OwnClubDays): var Game = days.world.game
 method random(days: OwnClubDays): var Random = days.world.random
 
 method findPlace(days: OwnClubDays; club: ClubId): Option[TablePlace] =
-  let division = days.world.game.clubs[club].division
-  if division.isNone: return
-  let campaign {.cursor.} = days.world.campaigns[division.get]
-  let found = campaign.findPlace(club)
-  if found.isNone: return
-  let table {.cursor.} = campaign.tables[found.get.group]
-  let annals {.cursor.} = days.world.clubAnnals[club]
-  some(TablePlace(matches: table.matches, played: table.lines[found.get.place].played,
-                  place: found.get.place, expected: annals.expectedPlaces[int(division.get)]))
+  days.world.findStanding(club)
 
 func countMatches(world: World; club: ClubId): int =
   ## How many matches each team of a club's division plays. For a club that is in no table the

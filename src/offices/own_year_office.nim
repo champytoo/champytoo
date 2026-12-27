@@ -4,17 +4,19 @@
 ## between two steps, and the days do not pile up as calls within calls.
 
 import std/[options, strutils]
-import ../mode/[day_results, fixture_office, football_year]
+import ../mode/[competition_office, competitions_today, day_results, fixture_office, football_year,
+                league_ends]
 import ../sim/[calendar, days_ahead, teams]
-import ../ui/[day_notes, display]
-import ../world/bookkeeping
-import doors, own_associations, own_club_days, own_fixture_office, own_jobs, own_people,
+import ../ui/[day_notes, display, months, notices]
+import ../world/[bookkeeping, new_season]
+import doors, own_associations, own_club_days, own_competition_office, own_jobs, own_people,
     own_player_days, own_transfer_office
 
 type
   UnfinishedStep* = object of CatchableError ## Nothing does this without the original yet.
   OwnYearOffice* = ref object of YearOffice
     people: OwnPeople
+    competitions: CompetitionOffice
     fixtures: FixtureOffice
     next: Option[DayStep] ## the one that has begun, if there is a game
     hasSquads: bool ## Do all persons have the squads that they need, as far as was checked?
@@ -24,8 +26,8 @@ const menuKey = 'M'
 template world(office: OwnYearOffice): World = office.people.world
 
 proc newYearOffice*(people: OwnPeople; doors = newDoors()): OwnYearOffice =
-  OwnYearOffice(people: people,
-                fixtures: people.world.newFixtureOffice(people.display, doors))
+  let competitions = people.world.newCompetitionOffice(people.display, doors)
+  OwnYearOffice(people: people, competitions: competitions, fixtures: competitions.fixtures)
 
 func nextStep*(office: OwnYearOffice): Option[DayStep] = office.next
 
@@ -40,6 +42,13 @@ func describe(step: DayStep): string =
 proc miss(step: DayStep) {.noreturn.} =
   raise newException(UnfinishedStep, "The port cannot let the day go on without the original " &
                      "yet. What is missing is this: " & step.describe)
+
+proc letSeasonBegin(people: OwnPeople) =
+  let world = people.world
+  people.display.showBusy(Message(heading: gameName, isLine: true,
+                                  text: "Season " & world.game.today.get.year.describeSeason))
+  world.prepareSeason
+  people.nameFirstSquads
 
 proc perform*(office: OwnYearOffice; step: DayStep) =
   ## Do a step from its beginning to its end. On a day without matches those about them do nothing.
@@ -57,10 +66,14 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of talksGoOn: people.letTalksGoOn
   of matchesArePlayed, tablesAreOrdered:
     if office.world.calendar.fixturesOn(office.world.game.today.get).len > 0: miss(step)
-  of newSeasonBegins, competitionsGoOn, newYearIsSaved, dayIsPlanned, menuOpens, menuCloses,
-      seasonIsSaved, longGameIsSaved, awardsOfMonthAreGiven, awardsOfMonthAreShown, belgiansFinish,
-      dutchFinish, spaniardsFinish, awardsOfYearAreGiven, awardsOfYearAreShown, gameIsOver,
-      seasonEnds, booksAreClosed, dayEnds:
+  of newSeasonBegins: people.letSeasonBegin
+  of competitionsGoOn: office.competitions.playToday(people.display)
+  of belgiansFinish: office.competitions.finishBelgium(people.display)
+  of dutchFinish: office.competitions.finishNetherlands(people.display)
+  of spaniardsFinish: office.competitions.finishSpain(people.display)
+  of newYearIsSaved, dayIsPlanned, menuOpens, menuCloses, seasonIsSaved, longGameIsSaved,
+      awardsOfMonthAreGiven, awardsOfMonthAreShown, awardsOfYearAreGiven, awardsOfYearAreShown,
+      gameIsOver, seasonEnds, booksAreClosed, dayEnds:
     miss(step)
 
 proc playStep*(office: OwnYearOffice) =

@@ -59,11 +59,13 @@ func exchange*(record: Record; round: var CompetitionRound) =
   record.exchangeGround 6, round
 
 func exchangeHost(record: Record; competition: var Competition) =
-  ## The original may have the place of a country in the world here. That is no country, but it is
-  ## left alone.
+  ## After a match between countries was moved, the original may have the place of one of them in
+  ## the world here. That is no country, but it is left alone.
   const hostAt = 0x674
+  let mayBeContinent = competition.kind == international
   func toCountry(number: int): Option[ClubId] =
-    if number >= 0 and number.toContinent.isNone: some(ClubId(number)) else: none(ClubId)
+    let isContinent = mayBeContinent and number.toContinent.isSome
+    if number >= 0 and not isContinent: some(ClubId(number)) else: none(ClubId)
   var before: int
   record.reading.number hostAt, int16, before
   if not record.isWriting: competition.host = before.toCountry

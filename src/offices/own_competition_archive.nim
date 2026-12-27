@@ -5,7 +5,7 @@ import ../mode/[club_tables as club_pages, competition_info, competition_office,
 import ../sim/[club_tables, european_places]
 import ../ui/[display, page]
 import ../world/worlds
-import doors, own_place_office
+import doors, own_competition_office, own_place_office
 
 type OwnCompetitionArchive = ref object of CompetitionArchive
   world: World
@@ -61,3 +61,12 @@ method showClubs(archive: OwnCompetitionArchive; id: CompetitionId; kind: ClubTa
     if club in archive.campaign(id).entrants:
       competitors.add Competitor(club: club, crowds: world.clubAnnals[club].season.records.crowds)
   archive.front.showClubTable(id, kind, world.game.rankClubs(kind, competitors))
+
+proc connectCompetitions*(doors: Doors; world: World; display: Display; front: FrontOffice) =
+  ## Let the doors lead to the pages of competitions and to their tables.
+  let office = world.newCompetitionOffice(display, doors)
+  let archive = world.newCompetitionArchive(display, doors, office, front)
+  doors.openCompetition = proc (competition: CompetitionId) =
+    archive.showCompetition(display, competition)
+  doors.openTable = proc (competition: CompetitionId; team: Option[ClubId]) =
+    office.showTables(display, competition, team)
