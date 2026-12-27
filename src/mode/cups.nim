@@ -1,13 +1,13 @@
-## A domestic cup from the first draw to the final, by its plan.
+## A cup from the first draw to the final, by its plan.
 ##
 ## The cup itself only draws: who wins a match goes on by the rules for all matches. On the day
 ## after a round, those who are left are drawn again, with a place kept for who wins a replay.
 
-import std/options
+import std/[options, sequtils]
 import ../sim/[british_cups, cup_draws, cup_plans]
-import ../ui/display
+import ../ui/[display, match_news]
 import arranging, competition_office, cup_entrants, endings, fixture_office, groups,
-    league_season
+    league_season, news
 
 proc planRounds*(office: CompetitionOffice; cup: CompetitionId; plans: seq[PlannedRound]) =
   ## Give each round its day.
@@ -41,7 +41,7 @@ proc beginCup(office: CompetitionOffice; plan: CupPlan) =
   office.replaceEntrants(cup, entrants)
   if plan.drawRule == withSeeds:
     let firstDivision = office.orderClubs(plan.country, plan.divisions[0])
-    office.storeSeeds(cup, entrants[0 ..< firstDivision.len])
+    office.storeSeeds(cup, entrants[0 ..< firstDivision.len].mapIt(Seed(team: it, group: 1)))
   office.planRounds(cup, plan.rounds)
   office.keepDaysFree(plan)
   if plan.groups.isSome: office.prepareGroups(cup, plan.groups.get)
@@ -79,11 +79,20 @@ proc drawByRule(office: CompetitionOffice; plan: CupPlan; round: int): seq[Tie] 
   const (seededRound, lastRoundForLower) = (2, 5)
   let contenders = office.readContenders(office.game.famous[plan.cup])
   var random = office.readRandom
+  if plan.knockoutOrder.len > 0 and round == plan.firstKnockout:
+    result = contenders.pairInOrder(random)
+    office.storeRandom(random)
+    return
   case plan.drawRule
   of byChance, lowerAtHome: result = contenders.drawTies(random)
   of withSeeds:
-    let seeds = office.readSeeds(office.game.famous[plan.cup])
+    let seeds = office.readSeeds(office.game.famous[plan.cup]).mapIt(it.team)
     result = contenders.drawWithSeeds(seeds, if round == seededRound: seeds.len else: 0, random)
+  of seededLate:
+    const fewestTeams = 16
+    if round >= plan.seededFrom and contenders.len >= fewestTeams:
+      result = contenders.drawSeedsApart(office.readSeeds(office.game.famous[plan.cup]), random)
+    else: result = contenders.drawFreely(random)
   of regional:
     let entrants = office.readEntrants(office.game.famous[plan.cup])
     result = contenders.drawRegional(entrants[0 ..< entrants.len div 2], random)
@@ -96,14 +105,25 @@ proc drawByRule(office: CompetitionOffice; plan: CupPlan; round: int): seq[Tie] 
     for tie in result.mitems:
       tie.letLowerPlayAtHome(office.findRank(plan, tie.home), office.findRank(plan, tie.away))
 
+proc tellAboutDraw(office: CompetitionOffice; display: Display; cup: CompetitionId; tie: Tie) =
+  ## Tell the people whose teams were drawn before it is certain who plays.
+  let teams = [homeSide: [tie.home.team, tie.home.other], awaySide: [tie.away.team, tie.away.other]]
+  for side in teams:
+    for team in side:
+      if team.isSome: office.fixtures.refresh([team.get])
+  display.tell(office.fixtures, cup, office.fixtures.game.tellAboutDraw(cup, teams))
+
 proc draw(office: CompetitionOffice; display: Display; plan: CupPlan; round: int) =
   ## Draw who meets whom, and tell everybody.
   let cup = office.game.famous[plan.cup]
+  if plan.areGroupsAt(round):
+    office.drawGroups(display, cup, plan.groups.get)
+    return
   let ties = office.drawByRule(plan, round)
   if plan.drawRule != asPlanned: office.storeTies(cup, ties)
   for tie in ties:
     if plan.isQuiet: office.arrangeTie(display, cup, round, tie)
-    else: office.announce(cup, tie)
+    else: office.tellAboutDraw(display, cup, tie)
 
 proc goOn(office: CompetitionOffice; display: Display; plan: CupPlan; round: int) =
   ## Begin the next stage with those who are left, or end the cup.
@@ -111,9 +131,10 @@ proc goOn(office: CompetitionOffice; display: Display; plan: CupPlan; round: int
   if round >= plan.lastRound:
     office.endDraws(cup)
     return
-  let isAfterGroups = plan.groups.isSome and round == 0
-  let next = if isAfterGroups: plan.firstKnockout else: plan.roundAfter(round)
-  if isAfterGroups: office.beginKnockout(cup, next, office.listThrough(cup))
+  if plan.lateRound == some(round): office.expect(cup, office.readEntrants(cup))
+  let next = plan.roundAfter(round)
+  if plan.areGroupsAt(round):
+    office.beginKnockout(cup, next, office.listThrough(cup, plan.knockoutOrder))
   else: office.beginRound(cup, next)
   office.enterTeams(plan, next)
   office.draw(display, plan, next)
@@ -125,22 +146,25 @@ proc arrangeTies(office: CompetitionOffice; display: Display; cup: CompetitionId
     office.arrangeTie(display, cup, office.game.competitions[cup].currentRound, tie)
     office.noteArranged(cup, i)
 
-proc playCup*(office: CompetitionOffice; display: Display; plan: CupPlan) =
-  ## What a cup does every day.
+proc playOn*(office: CompetitionOffice; display: Display; plan: CupPlan) =
+  ## What a cup does every day once it is known who takes part.
   let cup = office.game.famous[plan.cup]
   let today = office.game.today.get
-  if today.isOn(seasonStart): office.beginCup(plan)
   let round = office.game.competitions[cup].currentRound
   if plan.groups.isSome and office.game.competitions[cup].rounds[round].isInGroups:
-    office.judgeGroups(display, cup, forgetsLast = plan.cup == dutchCup)
+    office.judgeGroups(display, cup, plan.groups.get, forgetsLast = plan.cup == dutchCup)
   if today.isOn(plan.start.get(seasonStart)):
     office.enterTeams(plan, 0)
-    if plan.groups.isSome: office.drawGroups(display, cup, plan.groups.get)
-    else: office.draw(display, plan, round)
-  elif (if plan.isQuiet: office.findEnding(cup) == justEnded
+    office.draw(display, plan, round)
+  elif (if plan.isQuiet: office.findEnding(cup, ord(plan.lateRound == some(round))) == justEnded
         else: office.game.competitions[cup].isDrawDay(round, today)):
     office.goOn(display, plan, round)
   if not plan.isQuiet: office.arrangeTies(display, cup)
+
+proc playCup*(office: CompetitionOffice; display: Display; plan: CupPlan) =
+  ## What a domestic cup does every day.
+  if office.game.today.get.isOn(seasonStart): office.beginCup(plan)
+  office.playOn(display, plan)
 
 proc playLeagueCup*(office: CompetitionOffice; display: Display) =
   ## The same for the English League Cup, whose plan depends on how many clubs play in Europe.

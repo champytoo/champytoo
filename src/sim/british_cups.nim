@@ -83,7 +83,7 @@ const
   windscreenShieldPlan* = CupPlan(
     cup: windscreenShield, country: england, teams: 48, isQuiet: true, drawRule: regional,
     divisions: @[englishSecond, englishThird, englishFirst],
-    groups: some(GroupPlan(size: 3, matches: 2, through: 2, isRegional: true)), firstKnockout: 3,
+    groups: some(GroupPlan(size: 3, matches: 2, through: 2, draw: byHalves)), firstKnockout: 3,
     entries: @[Entry(round: 0, teams: 0 .. 47)],
     singleRounds: never, lastRound: 11,
     rounds: plannedGroups([on(24, 9), on(15, 10), on(5, 11)], limit = 3) & @[

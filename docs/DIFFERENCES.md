@@ -157,6 +157,13 @@ why it changed, and the setting that restores it if there is one.
   the season began, and the page about a country put its biggest win, its biggest defeat and the most
   goals in a match a year too early then. `--keep-bug=forgotten-july` restores it.
 
+## Competitions
+
+- **Anderlecht do not play in Europe in 1998.** They are banned, and the game says so. Yet if they had
+  just won the Cup Winners' Cup or the UEFA Cup, the original let them defend it, and left out another
+  club instead. If they had won the Champions League, it looked for that other club forever, and the
+  game stood still. `--keep-bug=banned-holder-plays` restores the first of these.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the

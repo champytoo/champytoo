@@ -1,7 +1,8 @@
 ## Share the places in the UEFA Cup among the countries when a season begins.
 
-import ../sim/[european_places, games, random, teams]
+import ../sim/[european_places, european_records, games, random, teams]
 import ../ui/display
+export european_places, european_records
 
 type PlaceOffice* = ref object of RootObj
   ## Where the places are kept. As long as the original is there, it keeps them.
@@ -21,6 +22,15 @@ method takeCountries*(office: PlaceOffice): seq[EuropeanCountry] {.base, gcsafe.
   fail()
 
 method storePlaces*(office: PlaceOffice; country: EuropeanCountry) {.base, gcsafe.} = fail()
+
+method readPlaces*(office: PlaceOffice; country: ClubId): EuropeanCountry {.base, gcsafe.} =
+  ## The places of a country in this season, and its rank. One that may send nobody has a rank below
+  ## all others.
+  fail()
+
+method readRecord*(office: PlaceOffice; team: ClubId): EuropeanRecord {.base, gcsafe.} =
+  ## How a team has done against those of other countries.
+  fail()
 
 func fairPlayNews(game: Game; country: ClubId): Message =
   Message(team: country, title: "Fair Play Award",

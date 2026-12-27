@@ -79,24 +79,19 @@ proc storeTies*(memory: GuestMemory; cup: CompetitionId; ties: seq[Tie]) =
 proc noteArranged*(memory: GuestMemory; cup: CompetitionId; tie: int) =
   memory.write(cup.cell(homeOthers, tie), arranged)
 
-proc storeSeeds*(memory: GuestMemory; cup: CompetitionId; seeds: seq[ClubId]) =
-  ## Name those who do not meet each other. All are in the first group of seeds.
+proc storeSeeds*(memory: GuestMemory; cup: CompetitionId; seeds: seq[Seed]) =
+  ## Name those who do not meet each other.
   let start = cup.placeOf.address
-  for i, team in seeds:
-    memory.write(start + seedsAt + uint32(2 * i), int16(team))
-    memory.write(start + seedGroupsAt + uint32(i), 1'u8)
+  for i, seed in seeds:
+    memory.write(start + seedsAt + uint32(2 * i), int16(seed.team))
+    memory.write(start + seedGroupsAt + uint32(i), uint8(seed.group))
   memory.write(start + seedCountAt, uint8(seeds.len))
 
-func readSeeds*(memory: GuestMemory; cup: CompetitionId): seq[ClubId] =
+func readSeeds*(memory: GuestMemory; cup: CompetitionId): seq[Seed] =
   let start = cup.placeOf.address
   for i in 0 ..< int(memory.read(start + seedCountAt, int8)):
-    result.add ClubId(memory.read(start + seedsAt + uint32(2 * i), int16))
-
-func readSeedGroups*(memory: GuestMemory; cup: CompetitionId): seq[Seed] =
-  ## The same with the group of each.
-  let start = cup.placeOf.address + seedGroupsAt
-  for i, team in memory.readSeeds(cup):
-    result.add Seed(team: team, group: int(memory.read(start + uint32(i), int8)))
+    result.add Seed(team: ClubId(memory.read(start + seedsAt + uint32(2 * i), int16)),
+                    group: int(memory.read(start + seedGroupsAt + uint32(i), int8)))
 
 func readLastFinal*(memory: GuestMemory; competition: CompetitionId): (ClubId, ClubId) =
   ## The newest line of the history: who was first and second.

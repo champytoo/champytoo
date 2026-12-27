@@ -2,7 +2,7 @@
 
 import std/[algorithm, options, sequtils]
 import ../sim/[competition_ranks, cup_draws, cup_plans, swap_sorting]
-import competition_office, league_season
+import chosen_entrants, competition_office, league_season
 
 proc orderClubs*(office: CompetitionOffice; country: Country;
                  name: FamousCompetition): seq[ClubId] =
@@ -59,7 +59,7 @@ proc orderEntrants*(office: CompetitionOffice; plan: CupPlan; teams: seq[ClubId]
     game.findTier(one) < game.findTier(other))
   of regional: result.sortBySwapping(proc (one, other: ClubId): bool =
     game.clubs[one].y > game.clubs[other].y)
-  of byChance, lowerAtHome, asPlanned: discard
+  of byChance, lowerAtHome, asPlanned, seededLate: discard
 
 proc fillUp*(office: CompetitionOffice; plan: CupPlan; cup: CompetitionId; entered: int) =
   ## Let clubs from below the divisions take part too.
@@ -67,4 +67,4 @@ proc fillUp*(office: CompetitionOffice; plan: CupPlan; cup: CompetitionId; enter
   let nation = office.game.leagues[plan.country].nations[0]
   let below = office.game.competitions[office.game.famous[plan.divisions[^1]]].divisionBelow
   for _ in entered ..< plan.teams:
-    office.addEntrant(cup, office.findPromoted(nation, below, cup, extraLuck))
+    office.addEntrant(cup, office.chooseFromBelow(nation, below, cup, extraLuck))

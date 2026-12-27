@@ -27,6 +27,15 @@ proc callFamous(memory: GuestMemory) =
                        (frenchFirstAt, englishThirdAt)]:
     memory.write(other.listed, memory.read(own.listed, int8))
 
+proc unsettle(memory: GuestMemory) =
+  ## Let every third player be as unhappy where he is as one can be.
+  const leastSettled = -100
+  for id, player in memory.readGame.players:
+    if int(id) mod 3 > 0: continue
+    var changed = player
+    changed.settled = leastSettled
+    memory.writePlayer(id, changed)
+
 proc compareDay[T: State | string](snapshot: T; where: string;
                                    prepare: proc (memory: GuestMemory); makesPlans = false) =
   ## Let the day pass for all clubs in both. Whatever there is to read is read. The port names only
@@ -46,6 +55,7 @@ suite "the days of clubs":
       compareDay(seasonFolder / file, "Sunday in " & file, proc (memory: GuestMemory) =
         memory.setDate(day, month, sunday)
         if month == 2: memory.callFamous
+        if file == "1997-08": memory.unsettle
         if month == 8 and day == 30: memory.write(seasonsBegunAt, 1'u8))
 
   test "end the months, and begin the plans for the next season":

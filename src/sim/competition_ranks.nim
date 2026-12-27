@@ -6,6 +6,14 @@ import games, teams
 type CompetitionsOfCountries = array[Country, set[FamousCompetition]]
 
 const
+  topDivisions*: array[Country, FamousCompetition] = [
+    england: englishPremier, scotland: scottishPremier, germany: germanFirst,
+    france: frenchFirst, italy: italianFirst, spain: spanishFirst, netherlands: dutchFirst,
+    belgium: belgianFirst, portugal: portugueseFirst]
+  nationalCups*: array[Country, FamousCompetition] = [
+    england: faCup, scotland: scottishCup, germany: germanCup, france: frenchCup,
+    italy: italianCup, spain: spanishCup, netherlands: dutchCup, belgium: belgianCup,
+    portugal: portugueseCup]
   superCups: CompetitionsOfCountries = [
     england: {charityShield}, scotland: {}, germany: {}, france: {}, italy: {italianSuperCup},
     spain: {spanishSuperCup}, netherlands: {dutchSuperCup}, belgium: {belgianSuperCup},

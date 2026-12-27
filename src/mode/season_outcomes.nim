@@ -4,7 +4,7 @@
 import std/options
 import ../sim/[competition_ranks, random, season_outcomes, teams]
 import ../ui/[display, names, page, table_news]
-import competition_office
+import chosen_entrants, competition_office
 
 const
   settledAbove = {champion, goesUp}
@@ -114,7 +114,7 @@ proc dismiss(office: CompetitionOffice; display: Display; club: ClubId) =
 proc replace(office: CompetitionOffice; club: ClubId; division: CompetitionId) =
   ## Let another club come into the lowest division in the place of one that went down.
   let below = office.game.competitions[division].divisionBelow
-  let other = office.findPromoted(office.game.clubs[club].nation.get, below, division)
+  let other = office.chooseFromBelow(office.game.clubs[club].nation.get, below, division)
   office.refresh(other)
   office.game.clubs[other].welcome(division, office.game.priceLevel)
   office.store(other)

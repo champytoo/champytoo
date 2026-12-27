@@ -1,7 +1,7 @@
 ## The draw of a cup: who is in it, in which order, and who meets whom.
 
 import std/[options, sequtils]
-import draws, games, random, swap_sorting
+import competition_past, draws, games, random, swap_sorting
 
 type
   Contender* = object
@@ -70,6 +70,30 @@ func drawWithSeeds*(contenders: seq[Contender]; seeds: seq[ClubId]; seededTies: 
     let other = teams.drawOne(drawn, random, if isSeeded: others else: teams)
     result.add Tie(home: contenders[teams.find(one)], away: contenders[teams.find(other)])
     if random.below(2) == 0: swap(result[^1].home, result[^1].away)
+
+func drawApart(contenders: seq[Contender]; seeds: seq[Seed]; seededTies: int;
+               random: var Random): seq[Tie] =
+  ## Draw everybody. In the first ties one of the two is a seed as long as there are some left, and
+  ## the other is none. Chance puts the first one at home or away before it draws the other.
+  let teams = contenders.mapIt(it.team.get)
+  var drawn: seq[ClubId]
+  for i in 0 ..< teams.len div 2:
+    template pot(level: int): seq[ClubId] =
+      if i < seededTies: teams.findPot(drawn, seeds, level) else: teams
+    let one = teams.drawOne(drawn, random, pot(1))
+    let isAway = random.below(2) == 1
+    let other = teams.drawOne(drawn, random, pot(0))
+    result.add Tie(home: contenders[teams.find(one)], away: contenders[teams.find(other)])
+    if isAway: swap(result[^1].home, result[^1].away)
+
+func drawSeedsApart*(contenders: seq[Contender]; seeds: seq[Seed]; random: var Random): seq[Tie] =
+  ## Draw everybody, but keep the seeds apart in eight ties.
+  const seededTies = 8
+  contenders.drawApart(seeds, seededTies, random)
+
+func drawFreely*(contenders: seq[Contender]; random: var Random): seq[Tie] =
+  ## The same without any seeds.
+  contenders.drawApart(@[], 0, random)
 
 func drawRegional*(contenders: seq[Contender]; half: seq[ClubId]; random: var Random): seq[Tie] =
   ## Draw everybody, and those of one half of the country against each other first.

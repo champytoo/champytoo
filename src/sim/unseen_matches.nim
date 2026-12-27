@@ -44,7 +44,8 @@ func isChosen(week: var UnseenWeek; player: Player): bool =
   if player.daysInjured != 0: return false
   let level = player.physicalCondition * player.usualLevel div 100
   let clubLevel = week.game.clubs[week.club].standing(30, 170)
-  level > clubLevel - week.random.below(player.settled div 4 + 25) or week.random.isOneIn(4)
+  let allowance = week.random.upTo(player.settled div 4 + 25) # none for the least settled
+  level > clubLevel - allowance or week.random.isOneIn(4)
 
 func countHits(random: var Random; attempts, against: int): int =
   ## How often something works that does so once in so many times.

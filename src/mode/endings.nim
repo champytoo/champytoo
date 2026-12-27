@@ -13,11 +13,11 @@ proc arePlayed(office: CompetitionOffice; id: CompetitionId): bool =
     if not office.readTable(id, group).isOver: return false
   true
 
-proc findEnding*(office: CompetitionOffice; id: CompetitionId): Ending =
+proc findEnding*(office: CompetitionOffice; id: CompetitionId; delay = 0): Ending =
   ## A competition has just ended on the first working day after the last match that is arranged. In
-  ## those between countries, work goes on at weekends.
+  ## those between countries, work goes on at weekends. It can wait some days longer.
   let competition = office.game.competitions[id]
-  let today = office.game.today.get
+  let today = office.game.today.get.daysLater(-delay)
   if competition.lastMatch.isNone or today <= competition.lastMatch.get: return stillGoing
   let isInGroups = competition.groups != 0 and competition.currentRound < competition.rounds.len and
     competition.rounds[competition.currentRound].isInGroups

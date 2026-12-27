@@ -27,14 +27,48 @@ func listGroupMatches*(plan: GroupPlan): seq[GroupMatch] =
   ## The matches in each group. Of three teams, one always waits.
   if plan.size == 3:
     for round in 0 ..< plan.size:
-      result.add GroupMatch(round: round, lines: [round, (round + 1) mod plan.size])
+      result.add GroupMatch(round: plan.firstRound + round,
+                            lines: [round, (round + 1) mod plan.size])
     return
   for i, lines in listMatches(plan.size, plan.matches div (plan.size - 1)):
-    result.add GroupMatch(round: i div (plan.size div 2), lines: lines)
+    result.add GroupMatch(round: plan.firstRound + i div (plan.size div 2), lines: lines)
 
-func judgeGroup*(table: LeagueTable): seq[Verdict] =
-  ## Who is certain to go on, and who to be out.
-  for line in 0 ..< table.goUp:
-    if not table.canBeCaught(line, table.goUp ..< table.lines.len):
+func judgeGroup*(table: LeagueTable; plan: GroupPlan): seq[Verdict] =
+  ## Who is certain to go on, and who to be out, whatever happens in other groups.
+  const second = 1
+  let (safe, lost) = case plan.seconds
+    of likeFirst: (table.goUp, table.goUp)
+    of bestGoOn, worstGoOut, bestGoesOn: (second, second + 1)
+  for line in 0 ..< safe:
+    if not table.canBeCaught(line, safe ..< table.lines.len):
       result.add Verdict(kind: winsPromotion, line: line)
-  result.add table.judgeBottom(cannotGoUp, table.goUp)
+  result.add table.judgeBottom(cannotGoUp, lost)
+
+func countPlaces*(plan: GroupPlan; groups: int; isForFirst: bool): int =
+  ## Who should have been among so many is no surprise if they go on. In the qualifiers for the
+  ## World Cup less is expected of those who win their groups than of the others.
+  const (places, placesOfFirst) = (14, 12)
+  case plan.seconds
+  of likeFirst: groups * plan.through
+  of bestGoOn: groups + plan.secondsCounted
+  of worstGoOut: 2 * groups - plan.secondsCounted
+  of bestGoesOn: (if isForFirst: placesOfFirst else: places)
+
+func findExtremes*(teams: openArray[Standing]; plan: GroupPlan; countsDifference: bool): seq[int] =
+  ## The best teams of several groups, or the worst, as places in the list. Of equal ones it is the
+  ## first.
+  func isMoreSo(one, other: Standing): bool =
+    if plan.seconds == worstGoOut: other.isBetter(one, countsDifference)
+    else: one.isBetter(other, countsDifference)
+  while result.len < plan.secondsCounted:
+    var found = -1
+    for i, team in teams:
+      if i notin result and (found < 0 or team.isMoreSo(teams[found])): found = i
+    result.add found
+
+func levelAt*(plan: GroupPlan; group, line, groups, seeds: int): int =
+  ## Whom the draw looks for: seeds of this level, or those who are none if it is 0.
+  case plan.draw
+  of anywhere, byHalves: 0
+  of seedsApart: ord(line * groups + group < seeds)
+  of byStrength: line + 1

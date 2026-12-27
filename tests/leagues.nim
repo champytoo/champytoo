@@ -1,6 +1,6 @@
 ## Leagues and cups of the original beside those of the port, for tests of tables and seasons.
 
-import host/[arranging_bridge, computer, cups_bridge, leagues_bridge, page_display,
+import host/[arranging_bridge, computer, cups_bridge, fixes, leagues_bridge, page_display,
     processor, stand_ins]
 import pairs, player, states
 
@@ -15,7 +15,7 @@ proc silencePrinting(computer: Computer) =
   ## The original prints notes for its makers, where nobody can see them.
   computer.standInFor(printAt, proc (computer: Computer; registers: Registers): int32 = 0)
 
-proc newLeaguePair*(snapshot: string): Pair =
+proc newLeaguePair*(snapshot: string; keptBugs = pageBugs): Pair =
   ## Only the competitions and the arranging of matches are the port's. So nothing else can differ.
   result = Pair(original: restoreFrom(snapshot, originalOnly),
                 port: restoreFrom(snapshot, originalOnly), ignoresAnswers: true)
@@ -23,7 +23,7 @@ proc newLeaguePair*(snapshot: string): Pair =
   let display = result.port.computer.newHostDisplay
   result.port.computer.arrangeMatches(display)
   result.port.computer.playLeagues(display)
-  result.port.computer.playCups(display)
+  result.port.computer.playCups(display, keptBugs)
 
 proc compareLeagues*(pair: Pair) =
   ## Compare all memory.

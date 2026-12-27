@@ -29,6 +29,7 @@ type Bug* = enum
   commentTraces = "comment-traces"
   lateSigningsCupTied = "late-signings-cup-tied"
   strangersSkills = "strangers-skills"
+  bannedHolderPlays = "banned-holder-plays"
   mixedUpStartDates = "mixed-up-start-dates"
   lostCareers = "lost-careers"
   forgottenRecordTransfer = "forgotten-record-transfer"

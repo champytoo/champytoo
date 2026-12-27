@@ -6,7 +6,8 @@ import ../mode/[competition_office, fixture_office]
 import ../sim/[cup_draws, random]
 import ../ui/page
 import computer, fraction_calls, guest_memory, layout, live_draws, live_fixtures, live_game,
-    live_random, live_tables, manager_careers, original_fixture_office, partial_game, processor
+    live_random, live_tables, manager_careers, original_fixture_office, original_place_office,
+    partial_game, processor
 
 type OriginalCompetitionOffice = ref object of CompetitionOffice
   computer: Computer
@@ -18,17 +19,14 @@ const
   placeMoney = 2 ## the kind of money
   currentPhotoAt = 0x97F400'u32.listed
   findByName = 0x1B970'u32
-  clubNames = 1 ## the kind of names to look for
+  (clubNames, countryNames) = (1, 2) ## the kinds of names to look for
   releaseManagerAt = 0x52F30'u32
   releasePlayerAt = 0x88528'u32
   toNoClub = 0xA3AF48'u32.listed ## the club that a player without one is at
-  findPromotedAt = 0x324A0'u32
   usualWageLimit = 0x8C6B4'u32
   standingOf = 0x7ABDC'u32
   nobody = -1
   lateEntrantsAt = 0xA44972'u32.listed
-  announceGroupsAt = 0x6A704'u32
-  announceTieAt = 0x433DC'u32
   keepHistoryAt = 0x327A8'u32
   printTableAt = 0x6993C'u32
   firstYear = 1900
@@ -36,6 +34,7 @@ const
 proc newCompetitionOffice*(computer: Computer): CompetitionOffice =
   ## An office that knows nothing yet.
   OriginalCompetitionOffice(computer: computer, fixtures: computer.newFixtureOffice,
+                            places: computer.newPlaceOffice,
                             known: computer.memory.newPartialGame)
 
 func lowShort(answer: int32): int = int(cast[int16](answer and 0xFFFF))
@@ -138,9 +137,6 @@ method replaceEntrants(office: OriginalCompetitionOffice; cup: CompetitionId;
                        teams: seq[ClubId]) =
   office.computer.memory.writeEntrants(cup, teams)
 
-method announceGroups(office: OriginalCompetitionOffice; cup: CompetitionId) =
-  office.computer.call(announceGroupsAt, {eax: int(cup)})
-
 method endDraws(office: OriginalCompetitionOffice; cup: CompetitionId) =
   office.computer.memory.endDraws(cup)
 
@@ -156,10 +152,10 @@ method storeTies(office: OriginalCompetitionOffice; cup: CompetitionId; ties: se
 method noteArranged(office: OriginalCompetitionOffice; cup: CompetitionId; tie: int) =
   office.computer.memory.noteArranged(cup, tie)
 
-method storeSeeds(office: OriginalCompetitionOffice; cup: CompetitionId; seeds: seq[ClubId]) =
+method storeSeeds(office: OriginalCompetitionOffice; cup: CompetitionId; seeds: seq[Seed]) =
   office.computer.memory.storeSeeds(cup, seeds)
 
-method readSeeds(office: OriginalCompetitionOffice; cup: CompetitionId): seq[ClubId] =
+method readSeeds(office: OriginalCompetitionOffice; cup: CompetitionId): seq[Seed] =
   office.computer.memory.readSeeds(cup)
 
 method countLateEntrants(office: OriginalCompetitionOffice): int =
@@ -171,12 +167,6 @@ method storeLateEntrants(office: OriginalCompetitionOffice; count: int) =
 method readLastFinal(office: OriginalCompetitionOffice; competition: CompetitionId): LastFinal =
   let (winner, second) = office.computer.memory.readLastFinal(competition)
   LastFinal(winner: winner, second: second)
-
-method announce(office: OriginalCompetitionOffice; cup: CompetitionId; tie: Tie) =
-  func number(team: Option[ClubId]): int = (if team.isSome: int(team.get) else: nobody)
-  office.computer.call(announceTieAt, {eax: int(cup), edx: tie.home.team.number,
-                                       ebx: tie.home.other.number, ecx: tie.away.team.number},
-                       tie.away.other.number)
 
 method enterDraw(office: OriginalCompetitionOffice; competition: CompetitionId;
                  teams: seq[ClubId]) =
@@ -210,9 +200,15 @@ method payForPlace(office: OriginalCompetitionOffice; team: ClubId; amount: floa
 method choosePhoto(office: OriginalCompetitionOffice; photo: Photo) =
   office.computer.memory.writeBytes(currentPhotoAt, photo.file.encode & "\0")
 
-method findTeamNamed(office: OriginalCompetitionOffice; name: string): ClubId =
+proc findNamed(office: OriginalCompetitionOffice; name: string; kind: int): ClubId =
   office.computer.memory.writeBytes(textPlace, name.encode & "\0")
-  ClubId(office.computer.call(findByName, {eax: int(textPlace), edx: clubNames}).lowShort)
+  ClubId(office.computer.call(findByName, {eax: int(textPlace), edx: kind}).lowShort)
+
+method findTeamNamed(office: OriginalCompetitionOffice; name: string): ClubId =
+  office.findNamed(name, clubNames)
+
+method findCountryNamed(office: OriginalCompetitionOffice; name: string): ClubId =
+  office.findNamed(name, countryNames)
 
 method releaseManager(office: OriginalCompetitionOffice; team: ClubId) =
   let memory = office.computer.memory
@@ -223,12 +219,6 @@ method releaseManager(office: OriginalCompetitionOffice; team: ClubId) =
   if player.isSome:
     office.computer.call(releasePlayerAt, {eax: int(player.get),
                                            edx: int(memory.read(toNoClub, int16))})
-
-method findPromoted(office: OriginalCompetitionOffice; nation: ClubId;
-                    below, competition: CompetitionId; luck: int): ClubId =
-  let other = int(competition)
-  ClubId(office.computer.call(findPromotedAt, {eax: int(nation), edx: int(below), ebx: other,
-                                               ecx: other}, other, other, luck, 0).lowShort)
 
 method limitWage(office: OriginalCompetitionOffice; team: ClubId): float =
   office.computer.callForFraction(usualWageLimit, {eax: int(team), edx: nobody})

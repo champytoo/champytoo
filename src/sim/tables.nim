@@ -45,7 +45,7 @@ func findLine*(table: LeagueTable; club: ClubId): Option[Standing] =
   for line in table.lines:
     if line.club == club: return some(line)
 
-func isBetter(one, other: Standing; countsDifference: bool): bool =
+func isBetter*(one, other: Standing; countsDifference: bool): bool =
   ## Has a team done better? Some competitions compare the goals that were scored before those that
   ## were conceded, others the difference first.
   let (mine, theirs) = (one.total, other.total)

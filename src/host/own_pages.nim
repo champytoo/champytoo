@@ -101,7 +101,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.makeSchedules
   computer.showFixtures(display)
   computer.playLeagues(display)
-  computer.playCups(display)
+  computer.playCups(display, keptBugs)
   computer.showTablePages(display)
   computer.fillUpTeams
   let associations = computer.newAssociations(display, keptBugs)

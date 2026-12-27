@@ -8,6 +8,8 @@ const
   numbers = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
              "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
              "eighteen", "nineteen", "twenty"]
+  ordinals = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
+              "ninth", "tenth"]
   absences = [(2, "a couple of days"), (5, "a few days"), (9, "about a week"),
               (20, "a couple of weeks"), (25, "a few weeks"), (40, "about a month"),
               (55, "about six weeks"), (75, "a couple of months"), (105, "about three months"),
@@ -23,6 +25,10 @@ func spell*(number: int): string =
   else:
     const tens = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
     tens[number div 10 - 2] & (if number mod 10 == 0: "" else: "-" & numbers[number mod 10])
+
+func spellOrdinal*(number: int): string =
+  ## A place up to the tenth in words.
+  ordinals[number - 1]
 
 func ordinal*(number: int; isWrongFrom111 = false): string =
   ## Such as `1st` and `12th`. The original wrote `111st`.

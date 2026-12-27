@@ -2,11 +2,11 @@
 ##
 ## As long as the original is there, it keeps all this.
 
-import ../sim/[career_notes, cup_draws, games, random, tables]
+import ../sim/[competition_past, cup_draws, games, random, tables]
 import ../ui/page
-import fixture_office
+import european_places, fixture_office
 
-export career_notes.CareerEvent, games, tables
+export competition_past, games, tables
 
 type
   CompetitionOffice* = ref object of RootObj
@@ -112,10 +112,6 @@ method replaceEntrants*(office: CompetitionOffice; cup: CompetitionId; teams: se
   ## Put those who take part in another order.
   fail()
 
-method announceGroups*(office: CompetitionOffice; cup: CompetitionId) {.base, gcsafe.} =
-  ## Tell people who else is in their groups.
-  fail()
-
 method endDraws*(office: CompetitionOffice; cup: CompetitionId) {.base, gcsafe.} =
   ## After the final nobody is left to be drawn.
   fail()
@@ -136,12 +132,12 @@ method noteArranged*(office: CompetitionOffice; cup: CompetitionId; tie: int) {.
   ## Remember that the match of a tie, by its number from 0, is in the calendar.
   fail()
 
-method storeSeeds*(office: CompetitionOffice; cup: CompetitionId; seeds: seq[ClubId])
+method storeSeeds*(office: CompetitionOffice; cup: CompetitionId; seeds: seq[Seed])
     {.base, gcsafe.} =
   ## Name those who do not meet each other.
   fail()
 
-method readSeeds*(office: CompetitionOffice; cup: CompetitionId): seq[ClubId] {.base, gcsafe.} =
+method readSeeds*(office: CompetitionOffice; cup: CompetitionId): seq[Seed] {.base, gcsafe.} =
   fail()
 
 method countLateEntrants*(office: CompetitionOffice): int {.base, gcsafe.} =
@@ -153,10 +149,6 @@ method storeLateEntrants*(office: CompetitionOffice; count: int) {.base, gcsafe.
 method readLastFinal*(office: CompetitionOffice; competition: CompetitionId): LastFinal
     {.base, gcsafe.} =
   ## Who was first and second when a competition was last over.
-  fail()
-
-method announce*(office: CompetitionOffice; cup: CompetitionId; tie: Tie) {.base, gcsafe.} =
-  ## Tell people whom they have to play.
   fail()
 
 method isOpen*(office: CompetitionOffice; date: Date; division: CompetitionId): bool
@@ -190,14 +182,12 @@ method choosePhoto*(office: CompetitionOffice; photo: Photo) {.base, gcsafe.} =
 
 method findTeamNamed*(office: CompetitionOffice; name: string): ClubId {.base, gcsafe.} = fail()
 
-method releaseManager*(office: CompetitionOffice; team: ClubId) {.base, gcsafe.} =
-  ## Let the manager of a team go. One who plays himself leaves as a player too.
+method findCountryNamed*(office: CompetitionOffice; name: string): ClubId {.base, gcsafe.} =
+  ## Its national team.
   fail()
 
-method findPromoted*(office: CompetitionOffice; nation: ClubId; below, competition: CompetitionId;
-                     luck = 0): ClubId {.base, gcsafe.} =
-  ## Choose a club from below the divisions for a competition that it is not in yet. With more luck
-  ## it need not be one of the best.
+method releaseManager*(office: CompetitionOffice; team: ClubId) {.base, gcsafe.} =
+  ## Let the manager of a team go. One who plays himself leaves as a player too.
   fail()
 
 method limitWage*(office: CompetitionOffice; team: ClubId): float {.base, gcsafe.} =

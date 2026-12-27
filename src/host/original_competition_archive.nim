@@ -4,7 +4,7 @@ import std/[algorithm, options]
 import ../mode/[competition_info, fixture_office]
 import ../sim/[club_tables, competition_past, cup_draws, european_places, games]
 import ../ui/page
-import best_players_bridge, club_tables_bridge, computer, european_places_bridge, guest_memory,
+import best_players_bridge, club_tables_bridge, computer, original_place_office, guest_memory,
     layout, live_draws, live_game, live_tables, original_fixture_office, processor, tables_bridge
 
 type OriginalCompetitionArchive = ref object of CompetitionArchive
@@ -46,7 +46,7 @@ method readTies(archive: OriginalCompetitionArchive; id: CompetitionId): seq[Tie
 
 method readSeeds(archive: OriginalCompetitionArchive; id: CompetitionId): seq[Seed] =
   ## If the first two are the same team, the seeds are not known yet.
-  result = archive.computer.memory.readSeedGroups(id)
+  result = archive.computer.memory.readSeeds(id)
   if result.len > 1 and result[0].team == result[1].team: result.setLen(0)
 
 method readFinals(archive: OriginalCompetitionArchive; id: CompetitionId): seq[PastFinal] =
