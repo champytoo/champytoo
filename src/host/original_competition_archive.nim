@@ -12,7 +12,6 @@ type OriginalCompetitionArchive = ref object of CompetitionArchive
   computer: Computer
 
 const
-  photoAt = 0x10'u32 ## the name of a file; empty if any photo will do
   openCompetitions = 0xA4495E'u32.listed ## how many of their pages are open
   anyClub = -1
 
@@ -22,7 +21,7 @@ proc newCompetitionArchive*(computer: Computer): CompetitionArchive =
 method readGame(archive: OriginalCompetitionArchive): Game = archive.computer.memory.readGame
 
 method photoOf(archive: OriginalCompetitionArchive; id: CompetitionId): Photo =
-  Photo(file: archive.computer.memory.readText(id.placeOf.address + photoAt), isAlwaysShown: true)
+  Photo(file: archive.computer.memory.readRewards(id).photo, isAlwaysShown: true)
 
 method countOpen(archive: OriginalCompetitionArchive; isOneMore: bool) =
   let memory = archive.computer.memory

@@ -2,11 +2,12 @@
 ##
 ## As long as the original is there, it keeps all this.
 
-import ../sim/[career_notes, competition_past, cup_draws, games, random, tables]
+import ../sim/[career_notes, competition_past, cup_draws, games, random,
+    season_books, tables]
 import ../ui/page
 import european_places, fixture_office
 
-export career_notes.CareerEvent, competition_past, games, tables
+export career_notes.CareerEvent, competition_past, games, season_books, tables
 
 type
   CompetitionOffice* = ref object of RootObj
@@ -15,6 +16,10 @@ type
     letsBannedHolderPlay*: bool ## as the original did, see `dropBanned`
   LastFinal* = object
     winner*, second*: ClubId
+  Rewards* = object
+    ## What a competition has for those who do well.
+    photo*: string ## to show with the winner; empty if any will do
+    perPoint*, forWinner*: float
   Spot* = object
     ## A line in one of the tables of a competition, all counted from 0.
     competition*: CompetitionId
@@ -197,7 +202,7 @@ method payForPlace*(office: CompetitionOffice; team: ClubId; amount: float;
   fail()
 
 method choosePhoto*(office: CompetitionOffice; photo: Photo) {.base, gcsafe.} =
-  ## Take a photo for the pages from now on.
+  ## Take a photo for the pages from now on, if there is one of this name.
   fail()
 
 method findTeamNamed*(office: CompetitionOffice; name: string): ClubId {.base, gcsafe.} = fail()
@@ -214,7 +219,32 @@ method limitWage*(office: CompetitionOffice; team: ClubId): float {.base, gcsafe
   ## What a club may pay a player for a week.
   fail()
 
-method keepHistory*(office: CompetitionOffice; competition: CompetitionId; winner, second: ClubId)
+method keepHistory*(office: CompetitionOffice; competition: CompetitionId; winner, second: ClubId;
+                    hasFinal = false; isShared = false) {.base, gcsafe.} =
+  ## Write the winner of the season into the history of a competition, or both teams of a final that
+  ## nobody has won.
+  fail()
+
+method readRewards*(office: CompetitionOffice; competition: CompetitionId): Rewards
+    {.base, gcsafe.} = fail()
+
+method putFirst*(office: CompetitionOffice; cup: CompetitionId; winner, loser: ClubId; count: int)
     {.base, gcsafe.} =
-  ## Write the winner of the season into the history of a competition.
+  ## Let the winner have the better one of their two places among so many teams that wait to play.
+  fail()
+
+method noteLoser*(office: CompetitionOffice; cup: CompetitionId; team: ClubId) {.base, gcsafe.} =
+  ## Remember who has lost, for the match between the two that lose the semi-finals.
+  fail()
+
+method readSeason*(office: CompetitionOffice; team: ClubId): SeasonBook {.base, gcsafe.} =
+  ## The books of a team for this season.
+  fail()
+
+method storeSeason*(office: CompetitionOffice; team: ClubId; book: SeasonBook)
+    {.base, gcsafe.} = fail()
+
+method notePointsForCountry*(office: CompetitionOffice; team: ClubId; points: int)
+    {.base, gcsafe.} =
+  ## Count a match towards the places that its country gets in Europe.
   fail()

@@ -81,9 +81,10 @@ proc refreshLedClub*(partial: PartialGame; club: ClubId) =
   partial.refreshLeader(club)
 
 proc refreshTeam*(partial: PartialGame; club: ClubId) =
-  ## A club with its manager, its players, and the countries that all of these are from.
+  ## A club or a national team with its manager, its players, the countries that all of these are
+  ## from, and the clubs that they belong to.
   partial.refreshLedClub(club)
-  var nations: HashSet[ClubId]
+  var nations, owners: HashSet[ClubId]
   proc refreshNation(id: Option[ClubId]) =
     if id.isSome and not nations.containsOrIncl(id.get): partial.refresh(id.get)
   let squad = partial.game.clubs[club].squad # a copy, as the list of clubs may move when it grows
@@ -92,6 +93,9 @@ proc refreshTeam*(partial: PartialGame; club: ClubId) =
     if member.isSome:
       partial.refresh(member.get)
       refreshNation(partial.game.players[member.get].nation)
+      let owner = partial.game.players[member.get].club
+      if owner.isSome and owner.get != club and not owners.containsOrIncl(owner.get):
+        partial.refreshLedClub(owner.get)
 
 proc refreshDivisions*(partial: PartialGame; club: ClubId) =
   ## The division of a club, and all above it.

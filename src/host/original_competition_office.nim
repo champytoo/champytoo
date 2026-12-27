@@ -3,10 +3,11 @@
 import std/options
 import ../io/texts
 import ../mode/[competition_office, fixture_office]
-import ../sim/[cup_draws, grounds, market, random]
+import ../sim/[cup_draws, grounds, market, random, wage_limits]
 import ../ui/page
-import boards_bridge, computer, fraction_calls, guest_memory, host_grounds, layout, live_draws,
-    live_fixtures, live_game, live_moves, live_random, live_tables, manager_careers,
+import boards_bridge, computer, disk, fraction_calls, guest_memory, host_grounds, layout,
+    live_draws, live_european_points, live_fixtures, live_game, live_moves, live_random,
+    live_records, live_tables, live_winners, manager_careers,
     original_fixture_office, original_place_office, partial_game, processor
 
 type OriginalCompetitionOffice = ref object of CompetitionOffice
@@ -21,14 +22,10 @@ const
   currentPhotoAt = 0x97F400'u32.listed
   findByName = 0x1B970'u32
   (clubNames, countryNames) = (1, 2) ## the kinds of names to look for
-  usualWageLimit = 0x8C6B4'u32
   nobody = -1
   lateEntrantsAt = 0xA44972'u32.listed
-  losersAt = [0x5CB'u32, 0x5CD] ## in a competition
   internationalsAt = 0x11C'u32 ## in a player: eight bytes of matches, goals and the like
-  keepHistoryAt = 0x327A8'u32
   printTableAt = 0x6993C'u32
-  firstYear = 1900
 
 proc newCompetitionOffice*(computer: Computer): CompetitionOffice =
   ## An office that knows nothing yet.
@@ -167,11 +164,14 @@ method readHostGrounds(office: OriginalCompetitionOffice): seq[ClubId] =
 
 method readLosers(office: OriginalCompetitionOffice; cup: CompetitionId):
                   array[MatchSide, ClubId] =
-  for i, side in [homeSide, awaySide]:
-    result[side] = ClubId(office.computer.memory.read(cup.placeOf.address + losersAt[i], int16))
+  let losers = office.computer.memory.readLosers(cup)
+  [homeSide: losers[0], awaySide: losers[1]]
+
+method noteLoser(office: OriginalCompetitionOffice; cup: CompetitionId; team: ClubId) =
+  office.computer.memory.noteLoser(cup, team)
 
 method forgetLosers(office: OriginalCompetitionOffice; cup: CompetitionId) =
-  for place in losersAt: office.computer.memory.write(cup.placeOf.address + place, int16(nobody))
+  office.computer.memory.forgetLosers(cup)
 
 method forgetInternationals(office: OriginalCompetitionOffice) =
   let memory = office.computer.memory
@@ -218,7 +218,8 @@ method payForPlace(office: OriginalCompetitionOffice; team: ClubId; amount: floa
                        int(competition), 0, 0, place)
 
 method choosePhoto(office: OriginalCompetitionOffice; photo: Photo) =
-  office.computer.memory.writeBytes(currentPhotoAt, photo.file.encode & "\0")
+  if office.computer.disk.findPath(photo.file).isSome:
+    office.computer.memory.writeBytes(currentPhotoAt, photo.file.encode & "\0")
 
 proc findNamed(office: OriginalCompetitionOffice; name: string; kind: int): ClubId =
   office.computer.memory.writeBytes(textPlace, name.encode & "\0")
@@ -239,10 +240,30 @@ method releaseManager(office: OriginalCompetitionOffice; team: ClubId) =
   if player.isSome: office.live.release(player.get)
 
 method limitWage(office: OriginalCompetitionOffice; team: ClubId): float =
-  office.computer.callForFraction(usualWageLimit, {eax: int(team), edx: nobody})
+  office.refresh(team)
+  let game {.cursor.} = office.known.game
+  game.affordableWage(team, office.computer.memory.readStanding(game, team))
 
 method keepHistory(office: OriginalCompetitionOffice; competition: CompetitionId;
-                   winner, second: ClubId) =
-  office.computer.call(keepHistoryAt, {eax: int(competition),
-                                       edx: office.known.game.today.get.year - firstYear, ebx: 0,
-                                       ecx: int(winner)}, int(second), 0)
+                   winner, second: ClubId; hasFinal, isShared: bool) =
+  ## Where no final decides, the original writes the first team of its list down as the host.
+  let game {.cursor.} = office.known.game
+  let host = if hasFinal: game.competitions[competition].host else: some(ClubId(0))
+  office.computer.memory.addFinal(competition, PastFinal(
+    year: game.today.get.year, host: host, winner: some(winner),
+    runnerUp: some(second), isShared: isShared))
+
+method readRewards(office: OriginalCompetitionOffice; competition: CompetitionId): Rewards =
+  office.computer.memory.readRewards(competition)
+
+method putFirst(office: OriginalCompetitionOffice; cup: CompetitionId; winner, loser: ClubId;
+                count: int) = office.computer.memory.putFirst(cup, winner, loser, count)
+
+method readSeason(office: OriginalCompetitionOffice; team: ClubId): SeasonBook =
+  office.computer.memory.readSeason(team)
+
+method storeSeason(office: OriginalCompetitionOffice; team: ClubId; book: SeasonBook) =
+  office.computer.memory.writeSeason(team, book)
+
+method notePointsForCountry(office: OriginalCompetitionOffice; team: ClubId; points: int) =
+  office.computer.memory.notePoints(team, points)

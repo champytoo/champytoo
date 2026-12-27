@@ -20,6 +20,13 @@ proc writeSeasons(memory: GuestMemory; club: ClubId; seasons: History[EuropeanSe
     memory.write(start + pointsAt + uint32(year), int8(season.points))
     memory.write(start + matchesAt + uint32(year), int8(season.matches))
 
+proc notePoints*(memory: GuestMemory; club: ClubId; points: int) =
+  ## Count a match in Europe for this season.
+  var seasons = memory.readSeasons(club)
+  inc seasons[0].matches
+  seasons[0].points += points
+  memory.writeSeasons(club, seasons)
+
 proc addRating(memory: GuestMemory; country: ClubId; rating: int) =
   let start = country.placeOf.address + ratingsAt
   var ratings: History[int32]

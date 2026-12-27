@@ -55,7 +55,7 @@ suite "the books of a season":
     pair.begin(closeBooks, {eax: 0}, "the end of the books")
     pair.compareFiles
     pair.compareHall
-    pair.compareEverything(pair.listAwardNotes)
+    pair.compareEverything(awardScratch)
 
   test "rate a country by those of its clubs that played abroad":
     let atHome = EuropeanSeason()

@@ -23,6 +23,17 @@ func keepDrawn*(tie: Tie): Contender =
   ## Who plays on after a tie: the winner, who is at home then, or one of both.
   Contender(team: tie.home.team, other: tie.away.team)
 
+func settle*(tie: var Tie; winner, loser: ClubId) =
+  ## A match is over. If these two have met in the tie, or if one side of it still waited for them,
+  ## only the winner is left there.
+  func areThese(one, other: Option[ClubId]): bool =
+    (one, other) in [(some(winner), some(loser)), (some(loser), some(winner))]
+  if areThese(tie.home.team, tie.away.team):
+    tie.home.team = some(winner)
+    tie.away.team = none(ClubId)
+  if areThese(tie.home.team, tie.home.other): tie.home = Contender(team: some(winner))
+  if areThese(tie.away.team, tie.away.other): tie.away = Contender(team: some(winner))
+
 func placeLastSeason(game: Game; club: Club; division: CompetitionId): int =
   ## Where a club was in its division. Who came down is before all others, who came up behind them.
   const (cameDown, cameUp) = (-1, 100)

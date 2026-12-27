@@ -9,7 +9,7 @@ const
   closeBooks = 0x48690'u32
   endOfBooks = 0x488A8'u32
   careerCountAt = 0xA3AF32'u32.listed
-  fewCareers = 40'i16
+  fewCareers = 10'i16
 
 func countCareers*(player: Player): int16 =
   player.computer.memory.read(careerCountAt, int16)

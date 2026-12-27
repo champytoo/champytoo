@@ -1,18 +1,22 @@
-## The end of a season for the players, by the port's rules in the middle of the original's routine:
-## who gets better or worse, who retires, and the young player who comes for him.
+## The end of a season for the players, by the port's rules in the place of the first part of the
+## original's routine: who gets better or worse, who retires, and the young player who comes for
+## him.
 
 import std/options
-import ../sim/[contract_days, development, market, newcomers, shortlists]
+import ../sim/[contract_days, development, market, newcomers, season_review, shortlists]
 import ../ui/season_news
 import beginnings_bridge, completion_bridge, computer, guest_memory, layout, live_game, live_moves,
     live_people, naming, page_display, partial_game, processor, stand_ins
 
 const
+  begunAt = 0x46F44'u32
   firstPlayerAt = 0x47244'u32 ## in a loop over all ranks, before it looks for the player
-  developedAt = 0x47B84'u32 ## after the last one
-  shareOutAt = 0x47B9C'u32 ## before all abilities are shared out again
+  shareOutAt = 0x47B84'u32 ## before all abilities are shared out again
   playersDoneAt = 0x47E55'u32 ## where it goes on with the managers
   showProgressAt = 0x184E4'u32
+  stepsShown = (most: 0xA06EE8'u32.listed, count: 0xA06D50'u32.listed) ## of the bar on the page
+  steps = 55'i32
+  usualRatingAt = 0xA3AF78'u32.listed
   saveCareerAt = 0x3C6E8'u32
   (careerAt, careerSize) = (0x19DB78'u32.listed, 0x2D0) ## of the player whom it is about now
   rankAt = 0x484'u32 ## from `esp`
@@ -39,6 +43,9 @@ type
 template memory(ending: SeasonEnd): GuestMemory = ending.people.memory
 
 template game(ending: SeasonEnd): untyped = ending.people.market.game
+
+proc showWork(ending: SeasonEnd; work: string) =
+  ending.people.computer.showBusy(describeSeasonEnd(ending.game.season, work))
 
 func recordOf(id: PlayerId): Address =
   playerTable.start.listed + Address(int(id) * playerTable.size)
@@ -138,10 +145,44 @@ proc developAll(ending: SeasonEnd) =
     goOn()
   ending.people.storeRandom
 
+func levelPlace(group: TalentGroup; sharing: Sharing; number: int): Address =
+  levelsAt + groupSize * uint32(ord(group)) + uint32(4 * number + 2 * ord(sharing))
+
+proc noteLevels(ending: SeasonEnd) =
+  ## Write down what the players of each group can do, for `shareOutAll`.
+  let (computer, memory) = (ending.people.computer, ending.memory)
+  var counts: array[TalentGroup, int]
+  for id, player in ending.game.players:
+    let group = ending.game.talentGroup(player)
+    memory.write(levelPlace(group, abilities, counts[group]), int16(player.ability))
+    memory.write(levelPlace(group, consistencies, counts[group]),
+                 int16(player.attributes[consistency]))
+    inc counts[group]
+    computer.call(showProgressAt, {eax: int(id), edx: ending.game.players.len})
+  for group, count in counts:
+    memory.write(computer.processor[esp] + countsAt + 2 * uint32(ord(group)), int16(count))
+
+proc review(ending: SeasonEnd) =
+  ## See how the season was, before anybody changes.
+  let (people, memory) = (ending.people, ending.memory)
+  people.refresh
+  ending.showWork("Reset Shortlists")
+  memory.write(stepsShown.most, steps)
+  memory.write(stepsShown.count, 0'i32)
+  ending.game.forgetWishes
+  for id in ending.game.clubs.ids: people.store(id)
+  ending.showWork("Assessing Players")
+  ending.noteLevels
+  for player in ending.game.players.items.mitems: player.isMarked = false
+  for id in ending.game.players.ids: people.store(id)
+  memory.write(usualRatingAt, int16(ending.game.players.averageRating))
+  ending.showWork("Retiring/Updating Players")
+  memory.write(people.computer.processor[esp] + rankAt, 0'i16)
+
 proc takeLevels(memory: GuestMemory; group: TalentGroup; sharing: Sharing; count: int): seq[int] =
   ## What the players of a group could do before the end of the season. It is there only once.
   for number in 0 ..< count:
-    let start = levelsAt + groupSize * uint32(ord(group)) + uint32(4 * number + 2 * ord(sharing))
+    let start = levelPlace(group, sharing, number)
     result.add int(memory.read(start, int16))
     memory.write(start, isUsedUp)
 
@@ -152,8 +193,10 @@ func listLevels(game: Game; group: TalentGroup; sharing: Sharing): seq[Rated] =
                       of abilities: player.ability
                       of consistencies: player.attributes[consistency])
 
-proc shareOutAll(computer: Computer) =
-  let memory = computer.memory
+proc shareOutAll(ending: SeasonEnd) =
+  ending.people.refresh
+  ending.showWork("Sorting Players")
+  let (computer, memory) = (ending.people.computer, ending.memory)
   let stack = computer.processor[esp]
   var game = memory.readGame
   for player in game.players.items.mitems: player.isMarked = false
@@ -170,7 +213,6 @@ proc shareOutAll(computer: Computer) =
   for id, player in game.players.items.mpairs:
     player.updateUsualLevel
     memory.writePlayer(PlayerId(id), player)
-  computer.processor[eip] = playersDoneAt.listed
 
 proc endSeasons*(live: LiveMarket; forgetsPrime: bool) =
   ## Take over from now on.
@@ -178,5 +220,6 @@ proc endSeasons*(live: LiveMarket; forgetsPrime: bool) =
   let ending = SeasonEnd(people: computer.newLivePeople, live: live,
                          partial: computer.memory.newPartialGame,
                          forgetsPrime: forgetsPrime)
-  computer.standInForPart(firstPlayerAt, developedAt, proc (computer: Computer) = ending.developAll)
-  computer.onReaching(shareOutAt, shareOutAll)
+  computer.standInForPart(shareOutAt, playersDoneAt, proc (computer: Computer) = ending.shareOutAll)
+  computer.standInForPart(begunAt, firstPlayerAt, proc (computer: Computer) = ending.review)
+  computer.standInForPart(firstPlayerAt, shareOutAt, proc (computer: Computer) = ending.developAll)

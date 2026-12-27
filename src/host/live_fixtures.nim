@@ -44,6 +44,10 @@ const
   shownShift = 4
   reportBits = 0x3FFF'u16
 
+const calendarPlaces*: array[3, MemoryPlace] = [
+  (sheetsAt, sheetsSize), (fixturesAt, allSheetsSize), (usedSheetsAt, sizeof(int16))]
+  ## Where everything about new matches is.
+
 func signExtend(number, bits: int): int =
   ## A number in its lowest bits, of which the highest is the sign.
   let rest = number and ((1 shl bits) - 1)

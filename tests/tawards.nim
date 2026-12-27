@@ -86,7 +86,7 @@ proc lookAtSeasons(shown: Pair; where: string; countries: int) =
     for view in 0 ..< views: pair.press(view, where & ", view " & $view & " of " & $country)
     if countries > 1: pair.press(nextCountry, where & ", next country")
   require pair.press(doneControl, where & ", done").isSome
-  pair.compareEverything(pair.listAwardNotes)
+  pair.compareEverything(awardScratch)
 
 proc lookAtMonths(shown: Pair; where: string; countries: int) =
   var pair = shown
@@ -177,7 +177,7 @@ proc give(shown: Pair; routine: Address; where: string): int =
   while answer.isNone:
     inc result
     answer = pair.press(doneControl, where & ", message " & $result)
-  pair.compareEverything(pointerScratch & pair.listAwardNotes)
+  pair.compareEverything(pointerScratch & awardScratch)
 
 suite "the giving of awards":
   test "honors the original's players and managers of the year":

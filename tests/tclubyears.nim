@@ -1,7 +1,7 @@
 ## What a new season brings the clubs, against the original's way.
 
 import std/[options, os, random]
-import host/[computer, guest_memory, layout, live_game, processor]
+import host/[computer, guest_memory, layout, live_game, processor, stand_ins]
 import sim/games
 import eventful_days, new_starts, pairs, suites
 from player import computer, newFolder, press
@@ -9,7 +9,8 @@ from player import computer, newFolder, press
 const
   endSeason = 0x46F38'u32
   (begun, clubsBegin) = (0x46F44'u32, 0x47FE5'u32) ## all before it is about players and managers
-  (clubsDone, leave) = (0x484C9'u32, 0x484F5'u32)
+  planAllSquads = 0x48504'u32
+  isCloseSeasonAt = 0xA44971'u32.listed
   priceLevelAt = 0x8BC5C8'u32.listed
   (crowdCountAt, crowdSumAt) = (0x3D1'u32, 0x3D2'u32)
   costsAt = 0x21B'u32 ## of a club
@@ -18,16 +19,17 @@ const
   (fewPages, mostPages) = (5, 300)
 
 proc prepare(player: player.Player) =
-  ## Leave out what comes before and after.
+  ## Leave out what comes before, and the plans for the squads after it: `tseasonend` has them.
   player.computer.onReaching(begun, proc (computer: Computer) =
     computer.processor[eip] = clubsBegin.listed)
-  player.computer.onReaching(clubsDone, proc (computer: Computer) =
-    computer.processor[eip] = leave.listed)
+  player.computer.standInFor(planAllSquads, proc (computer: Computer; registers: Registers): int32 =
+    0)
 
 proc varyClubs(memory: GuestMemory; priceLevel: float) =
   ## Give clubs all sorts of names, money, grounds and crowds, and some of them people as managers.
   var random = initRand(7)
   memory.write(priceLevelAt, priceLevel)
+  memory.write(isCloseSeasonAt, 0'u8)
   let game = memory.readGame
   for _ in 1 .. 4: discard memory.letPeopleLead(game, random)
   for id, original in game.clubs:

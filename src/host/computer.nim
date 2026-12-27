@@ -126,6 +126,13 @@ proc onReaching*(computer: Computer; listing: Address; step: Step) =
   computer.steps[listing.listed] = step
   if isFirst: computer.processor.onCode(listing.listed, cast[pointer](computer), takeStep)
 
+proc addStep*(computer: Computer; listing: Address; step: Step) =
+  ## Do `step` at such an address before all that is done there already.
+  let earlier = computer.steps.getOrDefault(listing.listed)
+  computer.onReaching(listing, proc (computer: Computer) =
+    step(computer)
+    if earlier != nil: earlier(computer))
+
 proc pass*(computer: Computer; listing: Address) =
   ## Do the step of an address that the port gets to in its own way.
   if listing.listed in computer.steps: computer.steps[listing.listed](computer)

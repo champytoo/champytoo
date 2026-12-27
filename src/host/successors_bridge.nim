@@ -5,7 +5,7 @@ import careers_bridge, computer, fixes, guest_memory, layout, live_game, live_pe
     processor, stand_ins
 
 const
-  replaceManagerAt = 0x4BE1C'u32
+  replaceManagerAt* = 0x4BE1C'u32
   saveCareerAt = 0x3C880'u32 ## of a manager
   (careerAt, careerSize) = (0x9FAD40'u32.listed, 0xA9EC) ## of the one whom it is about now
   unknown23At = 0x23'u32 ## of a manager

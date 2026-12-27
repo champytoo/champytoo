@@ -2,7 +2,7 @@
 
 import std/[deques, options, sequtils, strutils]
 import app/[exchange, photos, window_display]
-import host/live_world
+import host/hosted_world
 import io/[game_files, official_files]
 import offices/own_game
 import sim/random

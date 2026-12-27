@@ -33,6 +33,7 @@ import
   job_market_bridge,
   manager_career_bridge,
   manager_careers,
+  manager_years_bridge,
   leagues_bridge,
   market_bridge,
   match_day_bridge,
@@ -45,6 +46,7 @@ import
   permits_bridge,
   player_bridge,
   report_bridge,
+  results_bridge,
   saving_bridge,
   schedules_bridge,
   search_bridge,
@@ -68,6 +70,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.runYears(display)
   computer.runCompetitions
   computer.runMatchDays(display)
+  computer.settleMatches(display)
   computer.closeSeasons(display)
   computer.answerAboutClubs
   computer.permitPlayers
@@ -103,6 +106,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   market.beginPlayers(forgetsPrime = forgottenPrime in keptBugs)
   market.endSeasons(forgetsPrime = forgottenPrime in keptBugs)
   computer.beginYears
+  computer.retireManagers
   computer.replaceManagers(keptBugs)
   computer.injurePlayers
   market.passDays(associations, forgetsPrime = forgottenPrime in keptBugs)

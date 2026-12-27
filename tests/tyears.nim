@@ -1,4 +1,4 @@
-## The course of the against the original's main routine.
+## The course of the days against the original's main routine.
 
 import std/[hashes, options, os, sequtils, strutils]
 import mode/football_year except Player
@@ -43,7 +43,7 @@ proc listCompetitions(computer: Computer): seq[Note] =
 proc notePages(player: Player): ref seq[Hash] =
   ## What the page looks like whenever a match is settled, but for the pointer of the mouse.
   let pages = new seq[Hash]
-  player.computer.onReaching(settleMatch, proc (computer: Computer) =
+  player.computer.addStep(settleMatch, proc (computer: Computer) =
     pages[].add hash(computer.memory.readBytes(pageAt, sizeof(Picture))))
   pages
 
@@ -91,18 +91,18 @@ suite "the course of the days":
     let pages = [pair.original.notePages, pair.port.notePages]
     pair.goThroughDays(clicks = 12)
     check pages[0][].len > 0 and pages[0][] == pages[1][]
-    pair.compareLeagues(scratch = timesOfDay & pair.listAwardNotes)
+    pair.compareLeagues(scratch = timesOfDay & awardScratch)
 
   test "stops after a quiet week, and saves a game that was not saved for long":
     let pair = newPair(seasonFolder / "1998-07", proc (memory: GuestMemory) =
       memory.leadArsenal
       for i, part in [10'u8, 6, 98]: memory.write(lastSavedAt[i], part))
     pair.goToDay(date(12, 7, 1998))
-    pair.compareLeagues(scratch = timesOfDay & pair.listAwardNotes)
+    pair.compareLeagues(scratch = timesOfDay & awardScratch)
 
   test "stops ten days before a match of a country":
     let pair = newPair(seasonFolder / "1997-09", proc (memory: GuestMemory) =
-      memory.write(todayAt[0], 29'u8)
+      memory.write(todayAt[0], 30'u8)
       memory.appoint(memory.readGame.findTeam("England").get, 0))
     pair.goToDay(date(2, 10, 1997))
-    pair.compareLeagues(scratch = timesOfDay & pair.listAwardNotes)
+    pair.compareLeagues(scratch = timesOfDay & awardScratch)

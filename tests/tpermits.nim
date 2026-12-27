@@ -3,7 +3,7 @@
 import std/[options, os, sequtils]
 import host/[computer, guest_memory, layout, live_fixtures, live_game, processor,
     record_tables]
-import sim/[fixtures, games, squads, teams]
+import sim/[competition_ranks, fixtures, games, squads, teams]
 import match_days, pairs, player, states, suites, walks
 
 const
@@ -47,9 +47,19 @@ proc askAboutCountries(computer: Computer; days: Slice[int]): seq[Note] =
         let answer = computer.call(isAway, {eax: int(id)}) and 0xFF
         result.add Note(what: $day & " " & $id, result: $answer)
 
+proc makeCupsOfPlayoffs(memory: GuestMemory) =
+  ## Let the playoffs count as cups, as those of some countries do.
+  let game = memory.readGame
+  for id, competition in game.competitions:
+    if not game.isPlayoff(id): continue
+    var changed = competition
+    changed.kind = domesticCup
+    memory.writeCompetition(id, changed)
+
 proc askAboutCups(computer: Computer): seq[Note] =
   ## Who may play in the cups and leagues?
   let memory = computer.memory
+  memory.makeCupsOfPlayoffs
   let game = memory.readGame
   let teams = memory.readFixtures(firstMatchDay).mapIt(it.teams[homeSide])
   for i, team in teams:

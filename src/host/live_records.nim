@@ -26,6 +26,10 @@ func readSeason*(memory: GuestMemory; club: ClubId): SeasonBook =
   ## All that a club has to show for this season so far.
   memory.openBook(club, isWriting = false).exchange(result)
 
+proc writeSeason*(memory: GuestMemory; club: ClubId; season: SeasonBook) =
+  var fields = season
+  memory.openBook(club, isWriting = true).exchange(fields)
+
 func readBest*(memory: GuestMemory; club: ClubId): SeasonBook =
   ## The same for all seasons.
   memory.openBook(club, isWriting = false, allSeasonsAt).exchange(result)

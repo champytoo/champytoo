@@ -51,6 +51,8 @@ const
     (0xA41EA0'u32, 0x1B), (0xA3BCB8'u32, 0x1B), (0xA447A8'u32, 0x153),
     (0x9FAD40'u32, 0xA9EC), (0x18B470'u32, 0x708), (0xF41E4'u32, 2),
     (0xA06028'u32, 0x34)] # registers that the main loop keeps for a jump back to it
+  awardScratch*: seq[Part] = @[(0xA3AFA4'u32, 0x685)]
+    ## Where the original's page of annual awards puts each season, which the port does not need.
   # What is left when the original saves by itself, and the port in its own way: whether a light
   # blinks, the free places of its C library, what the graphics card was told last, the part of the
   # picture in its window, and what is behind the arrow, which turns meanwhile. It also turns while
@@ -187,16 +189,15 @@ proc inComputer*(player: Player; work: proc (computer: Computer) {.nimcall, gcsa
   player.perform(proc () = work(player.computer))
   player.close
 
-func listAwardNotes*(pair: Pair): seq[Part] =
-  ## What the original's page of annual awards leaves that the port does not need: where it puts
-  ## each season, and the notes that it writes to its output.
+func listPrinted(pair: Pair): seq[Part] =
+  ## What the original prints for those who made it, such as the winner of a cup or a player without
+  ## a first name. It goes nowhere, and the port leaves it out.
   const
-    seasonPart = (0xA3AFA4'u32, 0x685)
     outputPart = (0xF6C66'u32, 26) # what its C library knows of the output
-    bufferAt = 0xF6C6E'u32.listed # where the notes are until they are written
+    bufferAt = 0xF6C6E'u32.listed # where the text is until it is written
     bufferSize = 0x1000
   let buffer = pair.original.computer.memory.read(bufferAt, Address)
-  @[seasonPart, outputPart, (buffer.toListed, bufferSize)]
+  @[outputPart, (buffer.toListed, bufferSize)]
 
 proc close*(pair: Pair) =
   for player in [pair.original, pair.port]: player.close
@@ -215,8 +216,7 @@ proc compareEverything*(pair: Pair; scratch: seq[Part] = @[]) =
     player.computer.memory.clearUnusedFlags
     player.computer.memory.clearMarks
   forgiveRounding(pair.original.computer.memory, pair.port.computer.memory)
-  let difference = firstDifference(pair.original, pair.port,
-                                   pageScratch & savingScratch & swappedLine & scratch,
-                                   wholeStack = true)
+  let meaningless = pageScratch & savingScratch & swappedLine & pair.listPrinted & scratch
+  let difference = firstDifference(pair.original, pair.port, meaningless, wholeStack = true)
   pair.close
   expect(difference == "", "the memory differs at ", difference)

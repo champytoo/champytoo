@@ -1,15 +1,16 @@
-## What a new season brings the clubs, in the middle of the original's routine for the end of the
-## last one.
+## What a new season brings the clubs, in the place of the last part of the original's routine for
+## the end of a season.
 
 import std/options
 import ../sim/[club_years, games, teams]
 import ../ui/[display, season_news]
-import computer, day_pause, guest_memory, layout, live_people, live_records, page_display,
-    processor, stand_ins
+import computer, day_pause, guest_memory, layout, live_people, live_records,
+    market_bridge, page_display, processor, stand_ins
 
 const
-  (firstClubAt, clubsDoneAt) = (0x47FFD'u32, 0x484C9'u32)
+  (firstClubAt, clubsDoneAt, overAt) = (0x47FE5'u32, 0x484C9'u32, 0x484F5'u32)
   showProgressAt = 0x184E4'u32
+  isCloseSeasonAt = 0xA44971'u32.listed
   shownAt = pausePlace + 0x804
     ## The page that is open, or 0: if the game is saved then, it goes on with what comes after it.
 
@@ -70,5 +71,10 @@ proc beginYears*(computer: Computer) =
       of aboutGift: people.build(id)
       of aboutGround: people.goOn(id)
       next = int(id) + 1
+    else: computer.showBusy(describeSeasonEnd(people.market.game.season, "Updating Teams"))
     for number in next ..< people.market.game.clubs.len: people.beginYear(ClubId(number))
     people.storeRandom)
+  computer.standInForPart(clubsDoneAt, overAt, proc (computer: Computer) =
+    computer.call(planAllSquadsAt, noRegisters)
+    computer.memory.write(isCloseSeasonAt, 1'u8)
+    computer.call(showProgressAt, {eax: 0, edx: 0}))

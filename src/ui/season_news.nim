@@ -1,7 +1,7 @@
-## What people are told at the end of a season.
+## What people are told at the end of a season, and what they see while they wait for the next one.
 
 import ../sim/[amounts, club_years, finances, games]
-import display, money, names
+import display, money, months, names, notices
 
 func describeRetirement*(player: Player; team: ClubId; today: Date): Message =
   ## The page about a player who stops playing.
@@ -27,3 +27,8 @@ func describeGrowth*(club: Club; id: ClubId; growth: Growth): Message =
                 describeMoney(roundDown(growth.cost)) &
                 ". This will result in a new ground capacity of " & $club.capacity &
                 " for the start of the new season.")
+
+func describeSeasonEnd*(season: int; work: string): Message =
+  ## The page for the time that a part of the work takes.
+  Message(heading: gameName, title: "End of season " & describeSeason(season), text: work,
+          isLine: true)

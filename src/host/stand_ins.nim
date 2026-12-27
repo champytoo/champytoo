@@ -30,6 +30,12 @@ proc whileRestartable(computer: Computer; action: proc () {.gcsafe.}) =
   action()
   if isOutermost: computer.restart = none(Restart)
 
+proc remember*(computer: Computer; places: openArray[MemoryPlace]) =
+  ## Keep what is there, as the work of the port that has begun changes it before it is done. A game
+  ## that is saved meanwhile has it as it was.
+  for (address, size) in places:
+    computer.restart.get.memory.add (address, computer.memory.readBytes(address, size))
+
 proc standInForPart*(computer: Computer; start, finish: Address;
                      action: proc (computer: Computer) {.gcsafe.}) =
   ## Do the work of a part of a routine from now on: when the program gets to the listing address

@@ -144,14 +144,14 @@ suite "the menus of competitions":
         pair.press(doneControl, "minor competitions, done")
       pair.press(doneControl, "topic, done")
     require pair.press(doneControl, "leaving").isSome
-    pair.compareEverything(menuScratch & pair.listAwardNotes)
+    pair.compareEverything(menuScratch & awardScratch)
 
   test "lead to awards that nobody has won yet":
     let pair = newMenuPair(mainMenu, waitForPlayer)
     pair.begin(competitionsAt, noRegisters, "competitions")
     pair.visitAwards
     require pair.press(doneControl, "leaving").isSome
-    pair.compareEverything(menuScratch & pair.listAwardNotes)
+    pair.compareEverything(menuScratch & awardScratch)
 
   test "are there for every country":
     let pair = newMenuPair(mainMenu)

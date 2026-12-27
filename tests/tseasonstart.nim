@@ -1,18 +1,14 @@
 ## The start of a season by the port's rules against the original's.
 
 import std/os
-import host/[computer, guest_memory, layout, live_game, season_start_bridge]
+import host/[guest_memory, live_game, season_start_bridge]
 import sim/games except Player
-import countries, pairs, states, suites, player
+import countries, pairs, states, suites
 
 const
   pointsAt = [0x1F'u32, 0x23]
-  # The career of the last player, which the original read only to forget it.
+  # The career of the last which the original read only to forget it.
   lastCareer = @[(0x19DB78'u32, 0x2D0)]
-  # What the C library remembers of what the original prints for its makers: first where the next
-  # line goes to.
-  printedAt = 0xF6C66'u32
-  (printedSize, longestLine) = (26, 14)
 
 proc givePoints(memory: GuestMemory) =
   ## Let each manager have points of both kinds.
@@ -30,7 +26,5 @@ suite "the start of a season":
         memory.write(0x1A44978'u32, uint8(seasons)))
       pair.ignoresAnswers = true
       pair.goTo(Date(year: 1998, month: 7, day: 16))
-      let lineAt = pair.port.computer.memory.read(printedAt.listed, Address)
-      let printed = @[(printedAt, printedSize), (lineAt.toListed, longestLine)]
       pair.begin(startSeasonAt, [], "the title")
-      pair.compareEverything(pointerScratch & lastCareer & printed)
+      pair.compareEverything(pointerScratch & lastCareer)

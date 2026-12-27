@@ -9,8 +9,6 @@ import guest_memory, host_grounds, layout, live_awards, live_career_notes, live_
 from live_jobs import JobAnswer, listPeople
 
 const
-  photoAt = 0x10'u32 ## in a competition: the name of a file
-  (pointMoneyAt, winnerMoneyAt) = (0x28'u32, 0x38'u32)
   pointsAt = 0x81'u32 ## in a club: what it won in Europe this year, and then in those before
   longestPhoto = 12 ## letters in the name of a file
   nobody = ClubId(0) ## The first club is no real one, and stands where nothing was written yet.
@@ -29,12 +27,11 @@ func cut(photo: string): string = photo[0 ..< min(photo.len, longestPhoto)]
   ## The name alone: after a long one the original's record has no room for the end of the text.
 
 func readCampaign(memory: GuestMemory; id: CompetitionId; competition: Competition): Campaign =
-  let start = id.placeOf.address
+  let rewards = memory.readRewards(id)
   result = Campaign(entrants: memory.readEntrants(id), draw: memory.readDraw(id),
                     entered: memory.countEntered(id), seeds: memory.readSeeds(id),
-                    finals: memory.readFinals(id), photo: memory.readText(start + photoAt).cut,
-                    pointMoney: memory.read(start + pointMoneyAt, float64),
-                    winnerMoney: memory.read(start + winnerMoneyAt, float64))
+                    finals: memory.readFinals(id), photo: rewards.photo.cut,
+                    pointMoney: rewards.perPoint, winnerMoney: rewards.forWinner)
   result.waiting = result.draw.len
   for final in result.finals.mitems:
     if final.host == some(nobody): final.host = none(ClubId)

@@ -11,8 +11,9 @@ import club_records_bridge, completion_bridge, computer, followed_game, guest_me
 const
   passDayAt* = 0x7B000'u32
   goShoppingAt* = 0x7BB28'u32
+  daysWorkAt = 0x7BB40'u32
   (deadlinesAt, deadlinesDoneAt) = (0x7BB45'u32, 0x7BE11'u32) ## a part of it, before the shopping
-  isToldAt = 0x32'u32 ## in a country, for this day
+  isToldAt = 0x32'u32 ## in a country, for this day; in a club, whether it has planned
   isStopped = 0xA44961'u32.listed ## whether the days go by only when the player says so
 
 type LiveClubDays = ref object of ClubDays
@@ -86,6 +87,12 @@ method tell(days: LiveClubDays; country: ClubId; news: DeadlineNews) =
 
 method stopGoingOn(days: LiveClubDays) = days.memory.write(isStopped, 1'u8)
 
+proc forgetWork(computer: Computer) =
+  ## Nobody has been told of anything today, and no club has planned.
+  let memory = computer.memory
+  for number in 0 ..< memory.count(clubTable):
+    memory.write(ClubId(number).placeOf.address + isToldAt, 0'i16)
+
 proc passClubDays*(live: LiveMarket; forgetsReopening: bool) =
   ## Take over from now on. `forgetsReopening` keeps a bug, see `findDeadlineNews`.
   let computer = live.computer
@@ -94,6 +101,8 @@ proc passClubDays*(live: LiveMarket; forgetsReopening: bool) =
     days.refresh
     days.passDay
     days.storeLuck)
+  computer.standInForPart(daysWorkAt, deadlinesAt, proc (computer: Computer) =
+    computer.forgetWork)
   computer.standInForPart(deadlinesAt, deadlinesDoneAt, proc (computer: Computer) =
     days.refresh
     days.tellDeadlines(forgetsReopening))

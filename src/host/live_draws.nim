@@ -13,6 +13,7 @@ const
   (seedCountAt, enteredAt, roundAt, teamCountAt, lastMatchAt) =
     (0x1CA'u32, 0x149'u32, 0x5CF'u32, 0x5D0'u32, 0x5D1'u32)
   (seedsAt, seedGroupsAt) = (0x14A'u32, 0x1CB'u32)
+  losersAt = [0x5CB'u32, 0x5CD] ## of the semi-finals
   (lastWinnerAt, lastSecondAt) = (0x5D7'u32, 0x5D9'u32)
   (nothing, arranged) = (-1'i16, -2'i16)
 
@@ -75,12 +76,29 @@ func readContenders*(memory: GuestMemory; cup: CompetitionId): seq[Contender] =
   ## Each is where the tie was that it comes from.
   for line in 0 ..< memory.countTeams(cup): result.add memory.readTie(cup, line).keepDrawn
 
+proc putFirst*(memory: GuestMemory; cup: CompetitionId; winner, loser: ClubId; count: int) =
+  ## Among the first teams of a draw, let the winner have the better one of the two places. If one
+  ## is not there, it counts as the very first.
+  var places: array[2, Address]
+  for i, team in [winner, loser]:
+    places[i] = cup.cell(homeTeams, 0)
+    for line in 0 ..< count:
+      let place = cup.cell(homeTeams, line)
+      if memory.read(place, int16) == int16(team): places[i] = place
+  let (winnersPlace, losersPlace) = (places[0], places[1])
+  if winnersPlace <= losersPlace: return
+  memory.write(losersPlace, int16(winner))
+  memory.write(winnersPlace, int16(loser))
+
 proc storeTies*(memory: GuestMemory; cup: CompetitionId; ties: seq[Tie]) =
+  ## Keep who meets whom. The mark of a match that is arranged stays where it is.
   for line, tie in ties:
     let teams: array[DrawColumn, Option[ClubId]] =
       [tie.home.team, tie.home.other, tie.away.team, tie.away.other]
     for column, team in teams:
-      memory.write(cup.cell(column, line), if team.isSome: int16(team.get) else: nothing)
+      let place = cup.cell(column, line)
+      if tie.isArranged and memory.read(place, int16) == arranged: continue
+      memory.write(place, if team.isSome: int16(team.get) else: nothing)
 
 proc noteArranged*(memory: GuestMemory; cup: CompetitionId; tie: int) =
   memory.write(cup.cell(homeOthers, tie), arranged)
@@ -104,6 +122,21 @@ func readLastFinal*(memory: GuestMemory; competition: CompetitionId): (ClubId, C
   let start = competition.placeOf.address
   (ClubId(memory.read(start + lastWinnerAt, int16)),
    ClubId(memory.read(start + lastSecondAt, int16)))
+
+proc noteLoser*(memory: GuestMemory; cup: CompetitionId; team: ClubId) =
+  ## Remember a team that has lost, if no two others are remembered already.
+  for offset in losersAt:
+    let place = cup.placeOf.address + offset
+    if memory.read(place, int16) == nothing:
+      memory.write(place, int16(team))
+      return
+
+func readLosers*(memory: GuestMemory; cup: CompetitionId): array[2, ClubId] =
+  for i, offset in losersAt:
+    result[i] = ClubId(memory.read(cup.placeOf.address + offset, int16))
+
+proc forgetLosers*(memory: GuestMemory; cup: CompetitionId) =
+  for offset in losersAt: memory.write(cup.placeOf.address + offset, nothing)
 
 proc beginKnockout*(memory: GuestMemory; cup: CompetitionId; round: int; teams: seq[ClubId]) =
   ## Put those who have come through their groups where teams wait to be drawn.

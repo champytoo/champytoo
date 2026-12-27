@@ -79,14 +79,13 @@ month and the random draws of each day, in `work/states/nim/season/`. A month ca
 
 ## What is left
 
-The game has 732 routines of its own, 578 KB. In 882 days without people and 17 random walks through its pages, only
-these of its rules, news and pages still ran as the original's code:
+Every rule, news and page that was seen running is the port's now: in 882 days without people and 17 random walks
+through the pages nothing else ran, before the last two groups (what follows a match, the end of a season) were done.
+Only the original's routines for drawing, input and files still run. Printouts are left out.
 
-1. **After a match**: its consequences (2401C, 253B4) with prizes and winners (33E6C, 327A8), and what they use in
-   31E48-35100.
-2. **The end of a season**: the rest of 46F38, and the most that a club pays in wages (8C1A8-8CD74).
-
-Its routines for drawing, input and files run too, until the port does without them. Printouts are left out.
+So what is left is to put these parts together without the original, as below, and to compare whole seasons. Tests
+have to begin with new games too, not only with snapshots: on 2026-12-27 every new game ended at once, and all tests
+passed.
 
 ## Without the original
 
@@ -95,34 +94,37 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 `TransferOffice`. So the port stands by itself when each of them has a second version that needs no original:
 
 1. **Display** (`src/app/window_display.nim`): done, and compared with every page and click of the tests. A game of the
-   port runs in it by `startPortSession`; what it asks about the game goes through a `Desk`. Nothing uses it yet.
+   port runs in it by `startPortSession`; what it asks about the game goes through a `Desk`.
 2. **World** (`src/world/`): the one place that owns the state, with the generator of random numbers. It can be
    created from the official databases, read from the original's memory, and compared field by field. The offices that
    read and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus, the
    fixtures, transfers, the pages of teams, players and managers, and the first steps of each day: players, clubs,
    boards, jobs, deals and national squads (`own_year_office.nim`; a step that is not there yet raises
-   `UnfinishedStep`). `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another;
-   whoever starts the program fills them in. A stop in the middle of a day is not in it yet.
+   `UnfinishedStep`). The match itself is there (`own_stage.nim`), but not yet the day around it. `tests/offices.nim`
+   runs one of them beside the hosted one. `Doors` lead from one to another; whoever starts the program fills them in.
+   A stop in the middle of a day is not in it yet.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
    readable, in slots that `game_store.nim` keeps. Only the tests use them yet. The autosave will be the same, made
    between the steps of a day.
 4. **Import** of saved games of the original, as a `World`, without the emulator. Its slots are nine files each, and
    the histories. `src/host/slot_storage.nim`, `history_files.nim` and `live_world.nim` know the format; what they know
    has to stay when the host goes. Compare with the same slot restored by the original.
-   The layouts and readers of the host can stay as they are, on a plain block of memory without a computer: tried with
-   three slots, 0.3 s each, and nothing was lost but the random state and the links of some names in match reports.
-   The `.s8` records are to be widened to those of `.s16` first, and then go the same way.
+   The layouts and readers of the host work on a plain block of memory without a computer. `GameShelf` lists and
+   imports the games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link.
+   Done for `.s16` of v2.93; no page leads there yet. The older kinds and `.s8` are to be widened to that form first.
+   The readers should move to `src/original_saves/`.
    - `.s16`, from CM2E16 (16 MB of memory). First v2.93, then see whether those of v2.81 from the CD are the same.
    - `.s8`, from CM2E8 (8 MB): the same kind of files with fewer records and other sizes: a player has 140 bytes, not
      168, a competition 7C4, not 7D4, a manager the same 27, a club 46D, not 5BA. Amounts are whole numbers of 32
      bits, not fractions of 64. Its limits are lower (3,400 players and 1,150 clubs in one save), and some fields must
      be missing: find out which, and what stands in for them.
    - `cm9798-official/` has CM2E8 v2.93 too, so the original can make saves of both kinds for the tests.
-5. **Start**: `championship_manager` runs on these. `--original` runs the hosted game as before, until a whole
-   season by both has been compared and the user has played the new one.
+5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished: it ends on the first
+   morning, at the first step that is missing, and says so (`own_game.nim`). When it is complete,
+   `championship_manager` runs on these. `--original` runs the hosted game as before, until a whole season by both has
+   been compared and the user has played the new one.
 
 After that the app has no emulator. The host moves to `tests/`, where the original stays the measure for every rule.
-Then the other systems.
 
 ## Libraries
 
@@ -168,8 +170,8 @@ Once the port runs without the original, in no fixed order. All from the port's 
 
 ## Other systems
 
-After the Mac. For Linux and the Steam Deck, build in Valve's `steamrt/sniper/sdk` container; `zig cc` gave a faulty
-program for Intel processors.
+Not before the implementation is complete (the user, 2026-12-27). For Linux and the Steam Deck, build in Valve's
+`steamrt/sniper/sdk` container; `zig cc` gave a faulty program for Intel processors.
 
 ## Open questions
 

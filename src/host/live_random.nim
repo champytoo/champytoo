@@ -6,6 +6,8 @@ import guest_memory, layout
 
 const stateAt* = 0xF6ED8'u32.listed
 
+const randomPlace*: MemoryPlace = (stateAt, sizeof(uint32))
+
 func readRandom*(memory: GuestMemory): Random =
   ## The generator as it is now. What is drawn from it counts only after `writeRandom`.
   Random(state: memory.read(stateAt, uint32))

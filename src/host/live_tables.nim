@@ -47,6 +47,10 @@ func findTable*(memory: GuestMemory; competition: CompetitionId; group: int): in
 func countGroups*(memory: GuestMemory; competition: CompetitionId): int =
   int(memory.read(competition.placeOf + groupsAt, int8))
 
+func placeOfTables*(memory: GuestMemory; competition: CompetitionId): MemoryPlace =
+  (tablesAt + uint32(memory.findTable(competition, 0) * tableSize),
+   memory.countGroups(competition) * tableSize)
+
 proc clearTables*(memory: GuestMemory; competition: CompetitionId) =
   ## Forget everything in the tables of a competition but their rules.
   for group in 0 ..< memory.countGroups(competition):

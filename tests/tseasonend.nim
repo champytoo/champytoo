@@ -34,7 +34,7 @@ suite "the end of a season":
     test "goes as in the original":
       let pair = newPair(findSeasonEnd().get, leadArsenal)
       pair.goThroughDays(clicks = 16)
-      pair.compareLeagues(scratch = timesOfDay & pair.listAwardNotes)
+      pair.compareLeagues(scratch = timesOfDay & awardScratch)
 
     test "ends for good after about thirty years":
       let pair = newPair(findSeasonEnd().get, proc (memory: GuestMemory) =

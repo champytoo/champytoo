@@ -31,7 +31,7 @@ const
     for division in [portugueseFirst, frenchFirst, scottishFirst]: prizes[division] = 2.5e5
     prizes
 
-func wrapSmall(number: int): int = floorMod(number + 128, 256) - 128
+func wrapSmall*(number: int): int = floorMod(number + 128, 256) - 128
   ## The original keeps some numbers in eight bits.
 
 func moneyFor*(game: Game; division: CompetitionId): float =
@@ -56,13 +56,14 @@ func rewardPlayers(game: var Game; id: ClubId; bonus: Bonus; standard: int) =
     if not player.isContractOver and bonus in player.bonuses:
       player.wage += player.findRaise(standard, game.priceLevel)
 
-func moveSquad(game: var Game; id: ClubId; change: int; random: var Random) =
-  ## Change the morale of all players of a club.
-  let motivation = game.motivationFor(id)
+func moveSquad*(game: var Game; id: ClubId; change: int; random: var Random) =
+  ## Change the morale of all players of a team. For those who belong to another club, as in a
+  ## national team, the manager there counts.
   for i in 0 ..< game.clubs[id].squadSize:
     let member = game.clubs[id].squad[i]
     if member.isSome:
       template player: untyped = game.players[member.get]
+      let motivation = if player.club.isSome: game.motivationFor(player.club.get) else: none(int)
       player.changeMorale(change, player.age(game.today.get), motivation, random)
 
 func praiseManager*(game: var Game; id: ClubId; points: int) =
