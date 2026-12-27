@@ -5,8 +5,8 @@ import ../mode/game_shelf
 import ../sim/games
 import ../ui/page
 import ../io/texts
-import computer, creation_bridge, fixes, guest_memory, history_files, layout, live_game,
-    pitch_tables, processor
+import computer, creation_bridge, first_day_bridge, fixes, guest_memory, history_files, layout,
+    live_game, pitch_tables, processor
 
 type
   OriginalShelf = ref object of GameShelf
@@ -44,7 +44,6 @@ const
   writeSlotNames = 0x367A0'u32
   isSlotUsed = 0x3C8FC'u32
   deleteSlot = 0x3C95C'u32
-  initializeGame = 0x46014'u32
 
 func loads(routine: Address; takesSlot = false; mode = none(int)): Loading =
   Loading(routine: routine, takesSlot: takesSlot, mode: mode)
@@ -133,7 +132,7 @@ method load(shelf: OriginalShelf; slot: SlotNumber; step: LoadingStep) =
     computer.createCareers(slot, losesSingleNames = lostCareers in shelf.keptBugs)
   of loadManagerHistories: computer.createEmpty(managerHistories, slot)
   of loadCommentary: computer.loadCommentary
-  of beginGame: computer.call(initializeGame, noRegisters)
+  of beginGame: computer.beginGame
 
 method restore(shelf: OriginalShelf; slot: SlotNumber) =
   for loading in restoration: shelf.run(loading, slot)

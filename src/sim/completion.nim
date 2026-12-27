@@ -1,7 +1,7 @@
 ## All that the database does not know of a player, made up when a game begins, or when he comes to
 ## replace somebody who has retired.
 
-import games, missing_attributes, missing_facts, missing_talent, profiles, random
+import games, missing_attributes, missing_facts, missing_talent, profiles, random, teams
 
 func complete*(game: Game; id: PlayerId; others: Others; random: var Random): Player =
   ## The player with everything known.

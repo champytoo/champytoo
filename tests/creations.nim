@@ -30,6 +30,8 @@ const
   competitionRecords = Records(start: 0x172D08, size: 0x7D4, count: 0xA3AF2C, names: 4)
   sentenceRecords = Records(start: 0x1516F8, size: 4, count: 0xA3AF28, names: 1)
   (squadAt, squadSizeAt) = (0xDA, 0x120)
+  (nationAt, playAt, wageLimitAt) = (0x1C, 0x40, 0x5F)
+  dearestAt = [0x434, 0x44D]
   dearestNames = [0xA433AB'u32, 0xA433AF] ## as numbers
 
   # What the original leaves at 0 until the game begins, where the port already says that there is
@@ -81,6 +83,24 @@ func forgetWithoutMonth(view: var View) =
     for date in [0x4C, 0x4F]:
       if view.data[place + date + 1] == '\0': view.clear(place + date, 3)
 
+func forgetNoTransfers(view: var View) =
+  ## Of the dearest purchase and sale of a club, nobody asks for the clubs before there is a date.
+  for place in view.items(clubRecords):
+    for record in dearestAt:
+      if view.data[place + record + 1] == '\0': view.clear(place + record + 0xB, 4)
+
+func forgetPlayOfNobody(view: var View) =
+  ## How clubs play that are no real ones, and so in no country: the original asks country -1.
+  for place in view.items(clubRecords):
+    if view.read(place + nationAt, int16) == -1: view.clear(place + playAt, 2)
+
+func roundWageLimits(view: var View) =
+  ## To pence, as the original's processor reckons with more digits than the port.
+  for place in view.items(clubRecords):
+    let limit = view.read(place + wageLimitAt, float64)
+    view.write(place + wageLimitAt, int32(limit * 100))
+    view.clear(place + wageLimitAt + 4, 4)
+
 func forgetEndOfSquads(view: var View) =
   for place in view.items(clubRecords):
     let size = ord(view.data[place + squadSizeAt])
@@ -126,6 +146,9 @@ proc look(player: Player; hasBegun: bool; isSorted: var bool): View =
   result.forget(playerRecords, neverInPlayer)
   result.forgetWithoutMonth
   result.forgetEndOfSquads
+  result.forgetNoTransfers
+  result.forgetPlayOfNobody
+  result.roundWageLimits
   if not hasBegun:
     result.forget(clubRecords, laterInClub)
     result.forget(managerRecords, laterInManager)

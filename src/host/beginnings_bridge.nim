@@ -1,17 +1,18 @@
 ## What a player is like when he comes into the game, in the place of the original's routine.
 
 import std/options
-import ../sim/[beginnings, games]
-import completion_bridge, computer, guest_memory, injuries_bridge, layout, live_game, live_random,
+import ../sim/[beginnings, games, impression, injuring, profiles, random]
+import completion_bridge, computer, guest_memory, injuries_bridge, live_game, live_random,
     partial_game, processor, stand_ins
 
 const
   beginAt* = 0x4AD28'u32
-  findLevelAt = 0x8A9A0'u32 ## how good he is taken to be by clubs that want to buy
   releaseAt = 0x88528'u32
-  playersAt = 0x1F3DE0'u32.listed
-  playerSize = 0x168
-  levelAt = 0x22'u32
+
+type Beginning* = object
+  ## What else happens when a player comes into the game.
+  exchange*: Option[Exchange] ## of what he can do, with somebody else
+  wayOut*: Option[ClubId] ## where he belongs if he has no club
 
 proc refreshFor(partial: PartialGame; memory: GuestMemory; id: PlayerId): Player =
   ## All that has to be known about a player who comes, with his names.
@@ -23,30 +24,33 @@ proc refreshFor(partial: PartialGame; memory: GuestMemory; id: PlayerId): Player
   for nation in [result.nation, partial.game.clubs[club].nation]:
     if nation.isSome: partial.refresh(nation.get)
 
-proc findLevel(computer: Computer; id: PlayerId) =
-  let level = computer.call(findLevelAt, {eax: int(id)})
-  computer.memory.write(playersAt + Address(int(id) * playerSize) + levelAt, int16(level))
-
-proc beginPlayer(computer: Computer; partial: PartialGame; id: PlayerId; isNewcomer: bool) =
-  let memory = computer.memory
-  template game: untyped = partial.game
-  var player = partial.refreshFor(memory, id)
-  var random = memory.readRandom
+proc begin*(memory: GuestMemory; game: Game; id: PlayerId; somebody: Player; others: Others;
+            isNewcomer: bool; random: var Random): Beginning =
+  ## Store what a player is like.
+  var player = somebody
   game.beginLevels(player, isNewcomer, random)
-  memory.writePlayer(id, player)
-  computer.findLevel(id)
+  player.level = game.seemingLevel(player)
   game.beginCondition(player, isNewcomer, random)
-  let exchange = game.beginHealth(id, player, memory.readOthers, random)
-  if exchange.isSome: memory.write(exchange.get)
-  memory.writeHabits(id, game.beginForm(player, random))
+  result.exchange = game.beginHealth(id, player, others, random)
+  if result.exchange.isSome: memory.write(result.exchange.get)
+  let habits = game.beginForm(player, random)
   memory.writePlayer(id, player)
-  memory.writeRandom(random)
-  let wayOut = game.findWayOut(player)
-  if wayOut.isSome: computer.call(releaseAt, {eax: int(id), edx: int(wayOut.get)})
+  memory.writeHabits(id, habits)
+  result.wayOut = game.findWayOut(player)
+
+proc leave*(computer: Computer; id: PlayerId; wayOut: ClubId) =
+  ## Let a player be without a club.
+  computer.call(releaseAt, {eax: int(id), edx: int(wayOut)})
 
 proc beginPlayers*(computer: Computer) =
   ## Take over from now on. `eax` is the player; `edx` says if he comes for somebody who retired.
   let partial = computer.memory.newPartialGame
+  let memory = computer.memory
   computer.standInFor(beginAt, proc (computer: Computer; registers: Registers): int32 =
-    computer.beginPlayer(partial, PlayerId(registers.readShort(eax)),
-                         isNewcomer = (registers[edx] and 0xFF) != 0))
+    let id = PlayerId(registers.readShort(eax))
+    let player = partial.refreshFor(memory, id)
+    var random = memory.readRandom
+    let beginning = memory.begin(partial.game, id, player, memory.readOthers,
+                                 isNewcomer = (registers[edx] and 0xFF) != 0, random)
+    memory.writeRandom(random)
+    if beginning.wayOut.isSome: computer.leave(id, beginning.wayOut.get))

@@ -93,7 +93,8 @@ proc compareNews(month: string; team: ClubId; seed: int; hasHuman = true): int =
 
 suite "the seasons of clubs":
   test "have all that the original keeps of them":
-    let computer = restoreFrom(seasonFolder / "1998-07", originalOnly).computer
+    let player = restoreFrom(seasonFolder / "1998-07", originalOnly)
+    let computer = player.computer
     var champions, runners = 0
     for id in 0 ..< computer.memory.countClubs:
       for start in [thisSeasonAt, allSeasonsAt]:
@@ -106,12 +107,14 @@ suite "the seasons of clubs":
         check written == expected
         champions += ord(book.league.season.isSome and book.league.position == 1)
         runners += book.cups.countIt(it.ending == runnersUp)
+    player.close
     check champions > 0 and runners > 0
 
   test "go down among the best by the original's rules":
     var pages = 0
-    let england = restoreFrom(seasonFolder / "1997-10", originalOnly).computer.memory.readGame
-      .specialNations[theEnglish].get
+    let player = restoreFrom(seasonFolder / "1997-10", originalOnly)
+    let england = player.computer.memory.readGame.specialNations[theEnglish].get
+    player.close
     for turn in 0 ..< situations:
       for i, (month, team) in [("1998-06", arsenal), ("1997-10", brentford), ("1998-06", england)]:
         pages += compareNews(month, team, seed = 3 * turn + i)

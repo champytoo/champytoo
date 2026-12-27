@@ -1,6 +1,6 @@
 ## Whom players like for no reason.
 
-import duties, games, teams
+import games, teams
 
 const
   moods = 20

@@ -52,6 +52,7 @@ suite "the tables of clubs":
     var pair = newPair(matchDay)
     pair.ignoresAnswers = true
     discard pair.readAll("match day", step = 6)
+    pair.close
 
   test "lead to the pages of clubs":
     var pair = newPair(seasonFolder / "1998-03")

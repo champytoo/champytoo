@@ -22,8 +22,8 @@ func sellerId(swap: Swap): ClubId = swap.game.players[swap.deal.player].club.get
 func findReplaced(swap: Swap; player: PlayerId): Option[PlayerId] =
   ## In whose place the club that sells wants a player, if it has thought of him already.
   let club = swap.game.clubs[swap.sellerId]
-  let place = club.findPlace(some(player))
-  if place.isSome: club.shortlistReplaced[place.get] else: none(PlayerId)
+  let place = club.findOnShortlist(player)
+  if place.isSome: club.shortlist[place.get].insteadOf else: none(PlayerId)
 
 proc isPossible(swap: Swap; player: PlayerId; replaces = none(PlayerId)): bool =
   ## Would everybody take part?
@@ -36,7 +36,7 @@ proc isWanted(swap: Swap; player: PlayerId; side: ExchangeSide): bool =
   ## Does he belong in the list?
   case side
   of sellerWants:
-    swap.game.clubs[swap.sellerId].findPlace(some(player)).isSome and
+    swap.game.clubs[swap.sellerId].findOnShortlist(player).isSome and
       swap.isPossible(player, swap.findReplaced(player))
   of playersAgree: swap.isPossible(player)
   of buyerOffers:

@@ -2,8 +2,8 @@
 
 import std/options
 import ../io/[layouts, records]
-import ../sim/[lists, tables]
-import guest_memory, layout
+import ../sim/[games, tables, wage_limits]
+import guest_memory, layout, live_records
 
 const
   tablesAt = 0x152698'u32.listed
@@ -11,6 +11,7 @@ const
   lineSize = 0x42
   linesAt = 8
   teamCountAt = 2
+  matchesAt = 3
   competitionsAt = 0x172D08'u32.listed
   competitionSize = 0x7D4
   (groupsAt, firstTableAt, pointsPerWinAt) = (0x4F'u32, 0x51'u32, 0x52'u32)
@@ -34,6 +35,13 @@ func readTable(memory: GuestMemory; number: int): LeagueTable =
     let place = start + uint32(linesAt + i * lineSize)
     openRecord(memory.place(place, lineSize), lineSize, isWriting = false).exchange(line)
 
+func countMatches*(memory: GuestMemory; division: Option[CompetitionId]): int =
+  ## How many matches each team of a division plays. For clubs without one the original looks at
+  ## what is before its first competition.
+  let start = competitionsAt + uint32(int(division.get(CompetitionId(-1))) * competitionSize)
+  let table = int(memory.read(start + firstTableAt, int8))
+  int(memory.read(tablesAt + uint32(table * tableSize + matchesAt), int8))
+
 func readTableOf*(memory: GuestMemory; competition: CompetitionId; club: ClubId):
                   Option[LeagueTable] =
   ## The table of a competition that a club is in. In groups there is more than one.
@@ -44,3 +52,14 @@ func readTableOf*(memory: GuestMemory; competition: CompetitionId; club: ClubId)
     if table.findLine(club).isSome:
       table.pointsPerWin = int(memory.read(start + pointsPerWinAt, int8))
       return some(table)
+
+func readStanding*(memory: GuestMemory; game: Game; club: ClubId): Option[TablePlace] =
+  ## Where a club is in its division, if it is in the table of one.
+  let division = game.clubs[club].division
+  if division.isNone: return
+  let table = memory.readTableOf(division.get, club)
+  if table.isNone: return
+  for place, line in table.get.lines:
+    if line.club == club:
+      return some(TablePlace(matches: table.get.matches, played: line.played, place: place,
+                             expected: memory.readExpectedPlace(club, division.get)))

@@ -59,8 +59,8 @@ proc openDeal(interest: Interest): int =
 proc putOnShortlist(interest: Interest) =
   ## Remember whom the team wants, if there is room.
   let club = interest.office.readGame.clubs[interest.team]
-  let free = club.findPlace(none(PlayerId))
-  if club.findPlace(some(interest.id)).isNone and free.isSome:
+  let free = club.findFreePlace
+  if club.findOnShortlist(interest.id).isNone and free.isSome:
     interest.office.addToShortlist(interest.team, interest.id, free.get)
 
 proc refuseMore(interest: Interest) =
@@ -145,7 +145,7 @@ proc endLoan(interest: Interest) =
     interest.office.endLoan(interest.id)
 
 proc addToShortlist(interest: Interest) =
-  let place = interest.game.clubs[interest.team].findPlace(none(PlayerId))
+  let place = interest.game.clubs[interest.team].findFreePlace
   if place.isNone:
     interest.tell("Shortlist Full",
                   "You already have the maximum of sixteen players on your shortlist.")

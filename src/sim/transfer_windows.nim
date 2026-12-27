@@ -26,7 +26,7 @@ func lastFriday(date: Date): Date =
   result = date
   while result.weekday != friday: result = result.dayBefore
 
-func findDeadline(game: Game; nation: ClubId; date: Date): Date =
+func findDeadline(game: Game; nation: ClubId; date, today: Date): Date =
   ## The last day of the season on which a player can come to a country. In Spain there are two: one
   ## in autumn, and another once half of January is over.
   let year = date.endYear
@@ -40,22 +40,26 @@ func findDeadline(game: Game; nation: ClubId; date: Date): Date =
       of germany: on(9, 2)
       of italy: on(31, 1)
       of spain:
-        if on(15, 1, game.today.get.endYear) < game.today.get: on(31, 1)
+        if on(15, 1, today.endYear) < today: on(31, 1)
         else: on(30, 9, date.year)
       of netherlands: on(15, 1)
       of france, belgium, portugal: on(monthDays(year, 2), 2)
   latest.lastFriday
 
-func isSeasonOver(game: Game; date: Date): bool =
+func isSeasonOver(date, today: Date): bool =
   ## Is it so late in the season that the deadline does not matter any more?
-  Date(day: 20, month: 5, year: date.endYear) < game.today.get
+  Date(day: 20, month: 5, year: date.endYear) < today
 
-func countBidInterval*(game: Game; nation: ClubId; date: Date): int =
+func countBidInterval*(game: Game; nation: ClubId; date, today: Date): int =
   ## How many days go by between two bids of a club in a country, at a date that is not far away. 1
-  ## on the last day before the deadline, and 0 after it.
-  let deadline = game.findDeadline(nation, date)
-  if not game.isSeasonOver(date):
+  ## on the last day before the deadline, and 0 after it. All as it is seen on another day, `today`.
+  let deadline = game.findDeadline(nation, date, today)
+  if not date.isSeasonOver(today):
     if deadline < date: return 0
     if deadline == date: return daily
     if date.daysUntil(deadline) < hurriedDays: return hurried
-  if game.today.get.year != firstYear and date.month in 6 .. 8: summer else: usual
+  if today.year != firstYear and date.month in 6 .. 8: summer else: usual
+
+func countBidInterval*(game: Game; nation: ClubId; date: Date): int =
+  ## The same as it is seen now.
+  game.countBidInterval(nation, date, game.today.get)

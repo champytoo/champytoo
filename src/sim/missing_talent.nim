@@ -19,10 +19,6 @@ const
     142, 149, 155, 161, 166, 171, 175] ## of somebody from a place of each level
   scatter = 30 ## how far from it he can be
 
-func isBritish*(game: Game; nation: ClubId): bool =
-  ## Is it a country of the British Isles?
-  nation in game.leagues[england].nations or nation in game.leagues[scotland].nations
-
 func clubCounts(game: Game; player: Player): bool =
   ## Does the club say more about a player than the country does?
   let club = player.club.get

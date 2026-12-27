@@ -2,7 +2,8 @@
 ## is, whom he plays well with, whether he is hurt, and how he played lately.
 
 import std/options
-import formations, games, habits, injuries, injuring, profiles, random, suitability, teams
+import formations, games, habits, injuries, injuring, profiles, random, skills,
+    suitability, teams
 
 type KnownPatient = tuple
   name: string
@@ -12,7 +13,6 @@ type KnownPatient = tuple
 
 const
   numbers = 256
-  leastTalent = 10
   fame = 1 .. 200 ## how well known a player can be
   mostStandard = 20 ## of a country's leagues
   usualFitness = 70
@@ -40,9 +40,6 @@ const
     ("Gary Mabbutt", brokenShin, (50, 20), 0, 0),
     ("Tim Flowers", slippedDisc, (40, 10), 0, 0),
     ("Bernard Lambourde", tornKneeLigaments, (60, 60), 0, 0)]
-
-func onBadDay*(level: int): int = max(level - 50, leastTalent)
-  ## What somebody shows then of what he can do.
 
 func beginLevels*(game: Game; player: var Player; isNewcomer: bool; random: var Random) =
   ## Draw the numbers that are his own, and find out what he mostly shows of his ability. If his

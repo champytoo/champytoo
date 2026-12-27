@@ -20,14 +20,6 @@ type Best = object
 func consider(best: var Best; number, rating: int) =
   if best.number.isNone or rating > best.rating: best = Best(number: some(number), rating: rating)
 
-func isFromElsewhere*(game: Game; team: ClubId; player: Player): bool =
-  ## Is he from another part of the world than his team? For the first team of a country the
-  ## original looks this up in the wrong place, and finds region 0.
-  template club: untyped = game.clubs[team]
-  let homeRegion = if game.isNational(team) and not club.isUnder21: 0
-                   else: game.clubs[club.nation.get].region
-  game.clubs[player.nation.get].region != homeRegion
-
 func rateCaptain(game: Game; team: ClubId; player: Player; luck: int): int =
   ## How good a captain he makes: experience, and being at home and settled there.
   let limit = player.highestSkill(player.age(game.today.get), experienceLimit)

@@ -2,7 +2,7 @@
 ## the pitch, how hard it tries, and how much the crowd frightens it.
 
 import std/options
-import contests, duties, pitch, skills, teams
+import contests, pitch, skills, teams
 
 const
   strengthOfOne = 20 ## what a man adds to his part of the pitch

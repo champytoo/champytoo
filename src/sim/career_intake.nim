@@ -1,7 +1,7 @@
 ## Whom the past careers belong to that a new game begins with.
 
 import std/[options, tables]
-import careers, entries, games, missing_talent, name_book, transfers
+import careers, entries, games, name_book, teams, transfers
 
 type
   Reader* = object
@@ -49,7 +49,7 @@ func findPlayer(reader: Reader; game: Game; entry: CareerEntry;
       template player: untyped = game.players[id]
       let club = player.club.get
       let country = game.clubs[club].nation
-      let isAbroad = club == reader.unknownClub or country.isNone or not game.isBritish(country.get)
+      let isAbroad = club == reader.unknownClub or not game.isBritish(country)
       let isSameDay = player.born.day == 0 or some(player.born) == entry.born
       let isSameTeam = club == lastClub or not isStrict and nation == player.nation
       if not reader.isKnown[int(id)] and isSameTeam and (isSameDay or not isStrict and isAbroad):

@@ -5,8 +5,8 @@ import clubs
 
 const mapScale = (975.0, 0.01) ## in this order, for the original's rounding
 
-func wrapByte(number: int): int = floorMod(number + 128, 256) - 128
-  ## The original keeps the way across the map in 8 bits.
+func wrapByte*(number: int): int = floorMod(number + 128, 256) - 128
+  ## The original keeps some numbers in 8 bits, and others come out if they do not fit.
 
 func findDistance*(one, other: Club): Option[int] =
   ## The distance between two clubs, if the map has both.

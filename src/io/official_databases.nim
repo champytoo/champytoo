@@ -24,6 +24,7 @@ const
     "MIDDLE EAST", "NORTH AFRICA", "NORTH AMERICA", "NORTHERN EUROPE", "OCEANIA", "RUSSIA",
     "SCANDINAVIA", "SOUTH AFRICA", "SOUTH AMERICA", "SOUTHERN EUROPE", "SPAIN"]
   unknown = -1
+  byteValues = 256
   positionFields: array[Position, string] = ["Goalkeeper", "Sweeper", "Defence", "Anchor",
     "Midfield", "Support", "Attack"]
   sideFields: array[Side, string] = ["Right Sided", "Left Sided", "Central"]
@@ -135,7 +136,9 @@ func readPlayer(player: var Player; database: Database; row: int) =
   player.ability = read("Ability")
   player.potential = read("Potential")
   player.reputation = read("Reputation")
-  for attribute, value in player.attributes.mpairs: value = read(attributeFields[attribute])
+  for attribute, value in player.attributes.mpairs:
+    value = read(attributeFields[attribute])
+    if value > int8.high: value -= byteValues # a few that are below 0 lost their sign
 
 func readPlayers*(database: Database): seq[PlayerEntry] =
   ## All of `PLAYERS.DB1`.

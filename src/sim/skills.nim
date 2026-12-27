@@ -22,6 +22,9 @@ const
   byBody = [1, 4, 8, 12, 16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 18, 16, 14, 13, 12, 11, 9, 6, 3, 2,
             1]
 
+func onBadDay*(level: int): int = max(level - 50, 10)
+  ## What somebody shows then of what he can do.
+
 func ageLimit*(attribute: Attribute): AgeLimit =
   ## What kind of limit an attribute has.
   case attribute

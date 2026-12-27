@@ -2,16 +2,13 @@
 ## he is to his team.
 
 import std/options
-import contests, habits, likings, season_counts, squads, team_spirit, teams
+import contests, eligibility, habits, likings, season_counts, settling, squads, team_spirit, teams
 
 type
-  Entry* = enum
-    ## Whether a player has taken part in a competition this season, and for whom.
-    notEntered, entered, enteredForOther, enteredForThird, cameTooLate
   Background* = object
     ## What the match changes of a player besides what is in his record as a `Player`.
     habits*: Habits
-    entry*: Entry ## for the competition of the match
+    eligibility*: Eligibility ## for the competition of the match
 
 const
   leadMorale = 3
@@ -45,20 +42,14 @@ func noteForm(contest: var Contest; performance: Performance; habits: var Habits
                     contest.appearanceOf(performance).rating - less)
 
 func attune(contest: var Contest; performance: Performance) =
-  ## A player gets used to a team, faster the better he plays: his tune goes down to its whim, and
-  ## stays there. Below 0 it starts again from the top.
+  ## A player gets used to a team.
   template player: untyped = contest.playerOf(performance)
-  const patience = 35
   let id = contest.team(performance.side).club.get
   let whim = contest.game.clubs[id].whim
-  let isNational = contest.game.isNational(id)
-  let before = if isNational: player.nationalTune else: player.clubTune
   let liking = contest.game.liking(performance.player, id)
-  let step = contest.random.below(11 - contest.appearanceOf(performance).rating) + 2
-  var tune = before - (liking + patience) div step
-  if whim in tune + 1 .. before: tune = whim
-  if tune < 0: tune += 256
-  if isNational: player.nationalTune = tune else: player.clubTune = tune
+  let rating = contest.appearanceOf(performance).rating
+  if contest.game.isNational(id): player.nationalTune.attune(whim, liking, rating, contest.random)
+  else: player.clubTune.attune(whim, liking, rating, contest.random)
 
 func judgeMatch(contest: Contest; performance: Performance): int =
   ## How much better the match went for a player than usual, from about -8 to 8. In important
@@ -123,9 +114,9 @@ func react*(contest: var Contest; performance: Performance; background: var Back
   contest.changeMorale(performance, clamp(judgement - doubt, -mostMoraleChange, mostMoraleChange))
   contest.changeReputation(performance, judgement)
   if not contest.game.isNational(id) and not contest.game.isBorrowed(id, player):
-    player.settled = min(100, player.settled + 5)
+    player.settle
   player.fitness = min(100, player.fitness + 2 + contest.random.below(2))
-  if background.entry == notEntered: background.entry = entered
+  if background.eligibility == isFree: background.eligibility = hasPlayed
 
 func rejoice*(contest: var Contest; performance: Performance) =
   ## Whoever wins likes it. With a draw nothing changes.

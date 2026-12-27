@@ -1,7 +1,7 @@
 ## How a deal goes on from day to day.
 
 import std/[options, sequtils]
-import deals, games, teams
+import deals, games, shortlists, teams
 
 const
   quietDays = {saturday, sunday} ## nobody does business then, unless it is urgent
@@ -39,7 +39,7 @@ func findListener*(game: Game; deal: Deal): Option[ClubId] =
   if player.club.isHuman: return player.club
   if player.isOnLoan and player.loanClub.isHuman: return player.loanClub
   for id, club in game.clubs:
-    if some(deal.player) in club.shortlist and game.isLedByHuman(id): return some(id)
+    if club.findOnShortlist(deal.player).isSome and game.isLedByHuman(id): return some(id)
 
 func weighWage*(old, offered: float): int =
   ## How much a player gains by another wage, in points like those for how good a club is.

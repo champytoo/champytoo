@@ -36,7 +36,8 @@ func contract*(player: Player): Contract =
            bonuses: player.bonuses, clauses: player.clauses, isOver: player.isContractOver)
 
 func findCompensation*(player: Player; today: Date): float =
-  ## What a club has to pay to end a contract now.
+  ## What a club has to pay to end a contract now. While a game is set up, not all have an end.
+  if player.contractEnds.isNone: return player.wage
   let weeks = ceil(today.daysUntil(player.contractEnds.get) / daysPerWeek)
   max(roundDown(weeks * player.wage * compensationShare), player.wage)
 

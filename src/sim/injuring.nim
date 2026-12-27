@@ -79,12 +79,6 @@ func neverRecover(game: Game; id: PlayerId; player: var Player; others: Others;
     player.ability = others.look(successor.get).ability
   player.endsCareer = random.below(100) <= 25
 
-func motivationFor*(game: Game; club: ClubId): Option[int] =
-  ## How well the manager of a club motivates, if he is not a person who plays.
-  let manager = game.clubs[club].manager
-  if manager.isSome and not game.isLedByHuman(club): some(game.managers[manager.get].motivation)
-  else: none(int)
-
 func injure*(game: Game; id: PlayerId; player: var Player; accident: Accident; others: Others;
              random: var Random): Option[Exchange] =
   ## Let something happen to a player. Now and then he never recovers from it, more likely if it

@@ -36,7 +36,7 @@ proc close(memory: GuestMemory; team: ClubId) =
 proc fillShortlist(memory: GuestMemory; count: int) =
   ## Put players that nobody approaches here on Arsenal's shortlist.
   var club = memory.readClub(arsenal)
-  for i in 0 ..< count: club.shortlist[i] = memory.readClub(ClubId(700)).squad[i]
+  for i in 0 ..< count: club.shortlist[i].player = memory.readClub(ClubId(700)).squad[i]
   memory.writeClub(arsenal, club)
 
 proc useLoans(memory: GuestMemory) =

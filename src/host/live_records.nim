@@ -3,14 +3,15 @@
 
 import std/options
 import ../io/[club_record_layouts, records]
-import ../sim/[after_match, club_records, contests, reactions, season_books, season_counts,
-               teams]
+import ../sim/[after_match, club_records, contests, eligibility, reactions, season_books,
+    season_counts, teams]
 import computer, guest_memory, layout, live_game, match_names
 
 const
   pastSeasonsAt* = 0xA433C8'u32.listed
   pastSeasonCount* = 14
-  entriesAt = 0x8D'u32 ## in a player's record, a byte for each competition
+  eligibilitiesAt = 0x8D'u32 ## in a player's record, a byte for each competition
+  expectedPlacesAt = 0xA6'u32 ## in a club's, the same
   (nationAt, clubAt, loanClubAt, isOnLoanAt) = (0x8'u32, 0xF'u32, 0xBF'u32, 0xC2'u32)
 
 func openBook(memory: GuestMemory; club: ClubId; isWriting: bool; start = thisSeasonAt): Record =
@@ -64,15 +65,24 @@ proc writeCrowds*(memory: GuestMemory; club: ClubId; crowds: Crowds) =
   var fields = crowds
   memory.openBook(club, isWriting = true).exchange(fields)
 
-func placeOfEntry(player: PlayerId; competition: CompetitionId): Address =
-  player.placeOf.address + entriesAt + uint32(competition)
+func placeOfEligibility(player: PlayerId; competition: CompetitionId): Address =
+  player.placeOf.address + eligibilitiesAt + uint32(competition)
 
-func placeOfEntry(player: PlayerId; contest: Contest): Address =
-  player.placeOfEntry(contest.match.competition.get)
+func placeOfEligibility(player: PlayerId; contest: Contest): Address =
+  player.placeOfEligibility(contest.match.competition.get)
+
+func readEligibility*(memory: GuestMemory; player: PlayerId;
+                      competition: CompetitionId): Eligibility =
+  ## Whether a player may play in a competition.
+  Eligibility(memory.read(player.placeOfEligibility(competition), uint8))
+
+func readExpectedPlace*(memory: GuestMemory; club: ClubId; competition: CompetitionId): int =
+  ## The place that the board of a club expects in a competition, from 1.
+  int(memory.read(club.placeOf.address + expectedPlacesAt + uint32(competition), int8))
 
 func isEntered*(memory: GuestMemory; player: PlayerId; competition: CompetitionId): bool =
   ## Has a player to do with a competition this season?
-  memory.read(player.placeOfEntry(competition), uint8) != 0
+  memory.read(player.placeOfEligibility(competition), uint8) != 0
 
 func readBackgrounds*(memory: GuestMemory; contest: Contest): Backgrounds =
   ## What is behind everybody who has played.
@@ -83,7 +93,7 @@ func readBackgrounds*(memory: GuestMemory; contest: Contest): Backgrounds =
       let player = performance.get.player
       result[side][shirt] = Background(
         habits: memory.readHabits(player),
-        entry: Entry(memory.read(player.placeOfEntry(contest), uint8)))
+        eligibility: Eligibility(memory.read(player.placeOfEligibility(contest), uint8)))
 
 proc writeBackgrounds*(memory: GuestMemory; contest: Contest; backgrounds: Backgrounds) =
   for side in MatchSide:
@@ -92,7 +102,8 @@ proc writeBackgrounds*(memory: GuestMemory; contest: Contest; backgrounds: Backg
       if performance.isNone: continue
       let player = performance.get.player
       memory.writeHabits(player, backgrounds[side][shirt].habits)
-      memory.write(player.placeOfEntry(contest), uint8(ord(backgrounds[side][shirt].entry)))
+      memory.write(player.placeOfEligibility(contest),
+                   uint8(ord(backgrounds[side][shirt].eligibility)))
 
 func listMembers*(memory: GuestMemory; contest: Contest; side: MatchSide): seq[PlayerId] =
   ## Everybody who can play for a team: for a club those who are not lent out, for a country all of

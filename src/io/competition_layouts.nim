@@ -88,10 +88,12 @@ func exchange*(record: Record; competition: var Competition) =
   record.number 0x1D, int8, competition.standard
   record.number 0x1E, int8, competition.importance
   record.amount 0x20, competition.prize
+  record.amount 0x30, competition.placePrize
   record.number 0x40, uint8, competition.substitutes
   record.number 0x41, int8, competition.mostSubstitutions
   record.number 0x42, uint8, competition.foreigners
   record.number 0x43, int8, competition.assimilated
+  record.number 0x44, int8, competition.leastSquad
   record.date 0x45, competition.starts
   record.date 0x48, competition.ends
   record.colors 0x4B, competition.colors

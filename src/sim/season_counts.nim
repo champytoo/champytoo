@@ -2,7 +2,7 @@
 ## that his club pays, and matches that he has to miss.
 
 import std/options
-import bans, contests, injuring, morale
+import bans, contests, morale, teams
 
 type Performance* = object
   ## Somebody's part in a match.
