@@ -7,6 +7,7 @@ import guest_memory, layout, live_name_book
 const
   sentencesAt = 0x1516F8'u32.listed ## the addresses of their texts
   sentenceCountAt = 0xA3AF28'u32.listed
+  nobody = ClubId(0)
 
 func listSentences(memory: GuestMemory): HashSet[Address] =
   for number in 0 ..< int(memory.read(sentenceCountAt, int16)):
@@ -16,12 +17,14 @@ func renumber(names: var HolderNames; numbers: seq[int]) =
   names = HolderNames(first: numbers[names.first], second: numbers[names.second])
 
 func renumber(transfer: var FeeRecord; numbers: seq[int]) =
-  ## Where there was no transfer yet, the original has the first name and club.
+  ## Where there was no transfer yet, the original has the first name and club. It also has that
+  ## club where nobody has noted who bought the player, as in the records of a club.
   if transfer.date.isNone:
     transfer = FeeRecord()
     return
   transfer.firstName = numbers[transfer.firstName]
   transfer.secondName = numbers[transfer.secondName]
+  if transfer.newClub == some(nobody): transfer.newClub = none(ClubId)
 
 func renumber(page: var SeasonPage; numbers: seq[int]) =
   for record in page.records.seasons.mitems: record.names.renumber(numbers)

@@ -47,9 +47,7 @@ proc save*(computer: Computer; display: Display; occasion: Occasion) =
   ## The same with what the player is asked and told, if the player wants it.
   if not display.isMeant(occasion): return
   if occasion != silently:
-    let name = computer.memory.readSlotName(computer.memory.readSlot)
-    display.showBusy(Message(heading: "Accessing Hard Disk", isLine: true,
-                             text: "Saving <" & name & "> data"))
+    display.showBusy(tellSaving(computer.memory.readSlotName(computer.memory.readSlot)))
   computer.saveSilently
 
 proc saveGames*(computer: Computer; display: Display) =

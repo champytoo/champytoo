@@ -103,8 +103,8 @@ suite "a saved game of the port":
       var damaged = saved
       damaged[place] = char(ord(damaged[place]) xor 1)
       check damaged.refusal == "This saved game is damaged."
-    check saved[0 ..< saved.len div 3].refusal == "This saved game is damaged."
-    check saved[0 ..< 39].refusal.startsWith "This saved game cannot be read"
+    for length in [saved.len div 3, 39]:
+      check saved[0 ..< length].refusal == "This saved game is damaged."
   test "is refused if it is none":
     for data in ["", "Championship", "\0".repeat(5000)]:
       check data.refusal == "This is not a saved game."

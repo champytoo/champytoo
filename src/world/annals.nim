@@ -6,6 +6,7 @@ export careers, club_records, eligibility, habits, season_books
 
 const
   pointYears* = 5 ## for which the points of a club in Europe count
+  shownSeasons* = 15 ## on pages about the past: this one and those before it
   noYear* = 1900 ## in which a record was set that there is not yet
 
 type
@@ -23,6 +24,9 @@ type
     biggestWin*, biggestDefeat*: ScoreRecord
     dearestPurchase*, dearestSale*: FeeRecord
   ClubAnnals* = object
+    ## What the club itself knows is only there: its place in the league and its dearest transfers
+    ## of this season, and how dear the dearest of all was. `record_books.nim` puts the two
+    ## together.
     season*: SeasonPage ## so far
     best*: SeasonPage ## of all seasons
     past*: seq[SeasonPage] ## the seasons before this one, the latest first
@@ -55,6 +59,14 @@ func toBook*(page: SeasonPage): SeasonBook =
                       biggestDefeat: page.biggestDefeat, dearestPurchase: page.dearestPurchase,
                       dearestSale: page.dearestSale)
   for run in page.cups: result.cups[int(run.competition)] = run.toFinish
+
+func leaveToClub*(annals: var ClubAnnals) =
+  ## Forget what the club itself knows.
+  template season: untyped = annals.season
+  (season.league.season, season.league.division, season.league.position) =
+    (none(int), CompetitionId(0), 0)
+  (season.dearestPurchase, season.dearestSale) = (FeeRecord(), FeeRecord())
+  annals.best.dearestPurchase.fee = 0
 
 func emptyPage*(): SeasonPage =
   ## A season without any records so far.

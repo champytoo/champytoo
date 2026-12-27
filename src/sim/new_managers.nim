@@ -1,7 +1,7 @@
 ## People who begin to play: which teams they can lead, and what kind of manager they are at first.
 
 import std/options
-import games, teams
+import games, team_kinds, teams
 
 const
   mostHumans* = 16
@@ -11,6 +11,12 @@ const
 func hasRoomForManager*(game: Game): bool =
   ## Can there be one manager more? The last place of the list is never used.
   game.managers.len + 1 < mostManagers
+
+func requestVacantTeam*(game: Game; number: int): TeamRequest =
+  ## The teams for the person with this number. The others are told that there is no room for them.
+  result.kind = vacantTeams
+  if game.managers.len < mostManagers and game.humans.len < mostHumans:
+    result.newManager = some(number)
 
 func mayLead*(game: Game; team: ClubId; firstName, secondName: string): bool =
   ## Can somebody with this name begin at a team? At a national team only its own manager can.

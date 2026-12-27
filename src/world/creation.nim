@@ -1,6 +1,7 @@
 ## A new game, made from the official files alone.
 
 import ../io/official_files
+import ../mode/game_shelf
 import first_days, new_competitions, new_people, worlds
 export official_files
 
@@ -35,18 +36,34 @@ proc layOutTrophies(world: World) =
     for country, league in world.game.leagues:
       if league.isPlayed: month[country].setLen(league.divisions.len)
 
+proc load*(world: World; wanted: NewWorld; step: LoadingStep) =
+  ## Do one step on the way to the first day of the game, after `setUp`.
+  let mistakes = wanted.mistakes
+  case step
+  of loadCompetitions: world.addCompetitions
+  of loadTeams:
+    world.addTeams(wanted.readOfficial, mixesUpClubs = mixedUpClubs in mistakes)
+    world.addPastFinals(mixesUpClubs = mixedUpClubs in mistakes)
+  of loadPlayers: world.addPlayers(wanted.readOfficial)
+  of loadManagers:
+    world.addManagers(wanted.readOfficial, mixesUpDates = mixedUpStartDates in mistakes)
+  of loadNames: world.addExtraNames(wanted.readOfficial)
+  of loadPlayerHistories:
+    world.addCareers(wanted.readOfficial, losesSingleNames = lostCareers in mistakes,
+                     keepsWrongYears = wrongCareerYears in mistakes)
+  of loadFacts, loadClubHistories, loadManagerHistories, loadCommentary:
+    discard # the original makes files for these; here they are empty, or not of this game
+  of beginGame:
+    world.layOutTrophies
+    world.beginGame(forgetsPrime = forgottenPrime in mistakes)
+
+proc endSetUp*(world: World) =
+  ## The game can be played now.
+  world.game.isBeingSetUp = false
+  world.lastSave = world.game.today
+
 proc create*(wanted: NewWorld): World =
   ## The world on the first day of the game.
-  let mistakes = wanted.mistakes
   result = wanted.setUp
-  result.addCompetitions
-  result.addTeams(wanted.readOfficial, mixesUpClubs = mixedUpClubs in mistakes)
-  result.addPastFinals(mixesUpClubs = mixedUpClubs in mistakes)
-  result.addPlayers(wanted.readOfficial)
-  result.addManagers(wanted.readOfficial, mixesUpDates = mixedUpStartDates in mistakes)
-  result.addExtraNames(wanted.readOfficial)
-  result.addCareers(wanted.readOfficial, losesSingleNames = lostCareers in mistakes,
-                    keepsWrongYears = wrongCareerYears in mistakes)
-  result.layOutTrophies
-  result.beginGame(forgetsPrime = forgottenPrime in mistakes)
-  result.game.isBeingSetUp = false
+  for step in LoadingStep: result.load(wanted, step)
+  result.endSetUp

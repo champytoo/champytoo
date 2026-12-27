@@ -3,7 +3,7 @@
 import std/options
 import ../mode/competition_info
 import ../world/worlds
-import computer, guest_memory, host_grounds, layout, live_awards, live_deals, live_draws,
+import computer, guest_memory, host_grounds, layout, live_awards, live_deals, live_desk, live_draws,
     live_fixtures, live_game, live_histories, live_random, live_records, live_tables,
     manager_careers, original_competition_archive, sentences
 from live_jobs import JobAnswer, listPeople
@@ -43,6 +43,7 @@ proc readCampaign(computer: Computer; id: CompetitionId; competition: Competitio
 func readClubAnnals(memory: GuestMemory; id: ClubId; past: seq[SeasonBook]): ClubAnnals =
   result = ClubAnnals(season: memory.readSeason(id).toPage, best: memory.readBest(id).toPage)
   for book in past: result.past.add book.toPage
+  result.leaveToClub
   for division, place in result.expectedPlaces.mpairs:
     place = memory.readExpectedPlace(id, CompetitionId(division))
   for year, points in result.europeanPoints.mpairs:
@@ -88,6 +89,7 @@ proc readWorld*(computer: Computer): World =
   result = World(game: memory.readGame, random: memory.readRandom, calendar: memory.readCalendar,
                  reports: computer.readReports, deals: memory.readDeals,
                  transfers: memory.readTransfers, hostGrounds: memory.listHostGrounds,
+                 lastSave: memory.readLastSave, filledTeams: memory.listClubsWithMadeUp,
                  lateEntrants: int(memory.read(lateEntrantsAt, uint8)))
   for id, competition in result.game.competitions:
     result.campaigns.add computer.readCampaign(id, competition)

@@ -30,7 +30,10 @@ proc restoreGame(display: Display; shelf: GameShelf; isAutomatic: bool): bool =
   display.showBusy(Message(heading: $restoreItem, isLine: true,
                            text: "Restoring <" & slots[slot.get].name & "> data"))
   shelf.beginLoading(isNew = false)
-  shelf.restore(slot.get)
+  try: shelf.restore(slot.get)
+  except SavedGameError as error:
+    display.tell(Message(heading: $restoreItem, title: slots[slot.get].name, text: error.msg))
+    return false
   true
 
 proc deleteGame(display: Display; shelf: GameShelf; isAutomatic: bool) =

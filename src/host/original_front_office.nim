@@ -2,10 +2,10 @@
 
 import std/options
 import ../mode/front_office
-import ../sim/[games, manager_tables, team_kinds]
+import ../sim/[games, manager_tables, team_kinds, transfers]
 import ../ui/display
 import awards_bridge, best_managers, computer, guest_memory, joining, layout, live_desk, live_game,
-    new_players_bridge, processor, saving_bridge, team_requests
+    new_players_bridge, processor, saving_bridge, search_bridge, team_requests
 
 type OriginalFrontOffice = ref object of FrontOffice
   computer: Computer
@@ -42,6 +42,12 @@ method open(office: OriginalFrontOffice; page: OfficePage) =
   of monthlyAwardsPage: computer.call(monthlyAwardsAt, noRegisters)
   of annualAwardsPage: computer.call(annualAwardsAt, noRegisters)
   of transfersPage: computer.call(transferMenu, noRegisters)
+
+method readTransfers(office: OriginalFrontOffice): seq[Transfer] =
+  office.computer.memory.readTransfers
+
+method openSearch(office: OriginalFrontOffice; team: ClubId; isShortlist: bool) =
+  office.computer.call(showSearchAt, {eax: int(team), edx: ord(isShortlist)})
 
 method openSquad(office: OriginalFrontOffice; team: ClubId) =
   office.computer.call(squadPage, {eax: int(team), edx: 0, ebx: 0})

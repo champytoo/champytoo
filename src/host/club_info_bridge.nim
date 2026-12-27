@@ -15,6 +15,8 @@ const
   loadSeasons = 0x3BF80'u32 ## of a club, from the file of a slot
   slotAt = 0xA44977'u32.listed
 
+proc newClubArchive*(computer: Computer): ClubArchive = OriginalArchive(computer: computer)
+
 method choosePhoto(archive: OriginalArchive; club: ClubId) =
   archive.computer.call(pickPhoto, {eax: int(club)})
 
@@ -40,5 +42,5 @@ method readHistory(archive: OriginalArchive; club: ClubId): ClubHistory =
 proc showClubInfo*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   ## Take these pages over from now on.
   computer.standInFor(clubInfoAt, proc (computer: Computer; registers: Registers): int32 =
-    display.showClubInfo(OriginalArchive(computer: computer), ClubId(registers.readShort(eax)),
+    display.showClubInfo(computer.newClubArchive, ClubId(registers.readShort(eax)),
                          forgetsJuly = forgottenJuly in keptBugs))

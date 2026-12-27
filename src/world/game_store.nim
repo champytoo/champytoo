@@ -1,0 +1,73 @@
+## The app's folder with the saved games, and what belongs to no single one of them.
+
+import std/[options, os]
+import ../io/[hall_of_fame_file, official_files, sealed_files, stored_values]
+import ../sim/manager_tables
+import ../ui/start_menu
+import saved_games, worlds
+
+type GameStore* = ref object
+  folder: string
+  names: array[SlotNumber, string] ## which the player gives the slots
+  slot*: Option[SlotNumber] ## where the game is that is played
+  bestManagers*: seq[BestManager] ## of all games, the best first
+
+const
+  hallFile = "hall-of-fame"
+  signature = "Championship Manager 97/98 hall of fame\n"
+  version = 1
+
+proc newGameStore*(folder: string): GameStore =
+  createDir(folder)
+  GameStore(folder: folder)
+
+func unusedName(slot: SlotNumber): string = "Unused Game #" & $slot
+
+func pathOf(store: GameStore; slot: SlotNumber): string =
+  store.folder / "game-" & $slot & ".save"
+
+proc isUsed*(store: GameStore; slot: SlotNumber): bool = fileExists(store.pathOf(slot))
+
+func nameOf*(store: GameStore; slot: SlotNumber): string = store.names[slot]
+
+proc name*(store: GameStore; slot: SlotNumber; name: string) = store.names[slot] = name
+  ## Let a slot be called so from the next save on.
+
+proc readName(store: GameStore; slot: SlotNumber): string =
+  ## One that cannot be read still has to be shown, so that it can be deleted.
+  if not store.isUsed(slot): return slot.unusedName
+  try: readFile(store.pathOf(slot)).readTitle.name
+  except SavedGameError: "Damaged Game #" & $slot
+
+proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
+  ## At first there are those who came with the game, and so again if the file is damaged.
+  let path = store.folder / hallFile
+  try:
+    if fileExists(path):
+      readStored(readFile(path).openSeal(signature, version), result)
+      return
+  except SealError, StoredError: discard
+  readOfficial("hiscores.bin").readBestManagers
+
+proc open*(store: GameStore; readOfficial: ReadOfficial) =
+  ## Read what is there.
+  for slot in SlotNumber.low .. SlotNumber.high: store.names[slot] = store.readName(slot)
+  store.bestManagers = store.readHall(readOfficial)
+
+proc saveHall*(store: GameStore) =
+  ## Keep the best managers for the next games.
+  replaceFile(store.folder / hallFile, seal(toStored(store.bestManagers), signature, version))
+
+proc save*(store: GameStore; world: World) =
+  ## Save the game in its slot.
+  let slot = store.slot.get
+  world.lastSave = world.game.today
+  world.save(store.nameOf(slot), store.pathOf(slot))
+
+proc restore*(store: GameStore; slot: SlotNumber): World = restore(store.pathOf(slot))
+  ## The game in a slot. Raises a `SavedGameError` if it is damaged.
+
+proc delete*(store: GameStore; slot: SlotNumber) =
+  ## Delete the game in a slot for good.
+  removeFile(store.pathOf(slot))
+  store.names[slot] = slot.unusedName

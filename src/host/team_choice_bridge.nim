@@ -23,9 +23,7 @@ func readRequest(memory: GuestMemory; registers: Registers; game: Game): TeamReq
     of clubsNumber: onlyClubs
     of nationalNumber: onlyNational
     else: anyTeam
-  if result.kind == vacantTeams:
-    if game.managers.len < mostManagers and game.humans.len < mostHumans:
-      result.newManager = some(int(number))
+  if result.kind == vacantTeams: result = game.requestVacantTeam(int(number))
   elif number != noTeam: result.excluded = some(ClubId(number))
 
 proc showTeamChoice*(computer: Computer; display: Display) =

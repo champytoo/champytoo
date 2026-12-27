@@ -29,4 +29,6 @@ type
     desks*: List[HumanId, Desk]
     names*: NameBook
     hostGrounds*: seq[ClubId] ## where the next great competition of countries is played
+    filledTeams*: seq[ClubId] ## those with players who were made up for a match or a look at them
+    lastSave*: Option[Date] ## for reminding the player of the next one
     lateEntrants*: int ## how many clubs enter the English League Cup late, as they play in Europe

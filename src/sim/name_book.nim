@@ -23,7 +23,9 @@ type
     ## Whom the names of one kind belong to, for finding somebody who is only known by a name.
     entries: seq[tuple[name: string, owner: int]] ## in capitals, and in the order of the alphabet
 
-const people = {firstNames, familyNames}
+const
+  people = {firstNames, familyNames}
+  nowhere = -1 ## the owner of a name that somebody without a country was the first to have
 
 func toCapitals*(text: string): string =
   ## A text in capitals, also those of its letters that have an accent.
@@ -58,6 +60,16 @@ func share*(book: var NameBook; text: string; holder: NameHolder; owner: int): s
     return name.text
   inc book.names[known].uses
   book.names[known].text
+
+func shareAny*(book: var NameBook; text: string; holder: NameHolder): string =
+  ## Give a name to a person who is from no country. It can be one that somebody from any country
+  ## has.
+  let wanted = text.toCapitals
+  for name in book.names.mitems:
+    if name.holder == holder and name.text.toCapitals == wanted:
+      inc name.uses
+      return name.text
+  book.share(text, holder, nowhere)
 
 func index*(book: NameBook; holder: NameHolder): NameIndex =
   for name in book.names:

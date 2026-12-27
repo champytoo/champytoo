@@ -31,6 +31,7 @@ const
   weekdayAt = 0xA44970'u32 ## 1 is Sunday
   todayAt = [0xA4496C'u32, 0xA4496E, 0xA4496F] ## day, month and year
   lastTurnAt = [0xA4496B'u32, 0xA44969, 0xA4496D]
+  lastSaveAt = [0xA44974'u32, 0xA44968, 0xA44967]
   seasonAt = 0xA44975'u32
   firstSeasonAt = 0xA44976'u32
   seasonsBegunAt = 0xA44978'u32
@@ -101,6 +102,9 @@ func readDate(memory: GuestMemory; places: array[3, Address]): Option[Date] =
   if day == 0: return none(Date)
   some(Date(day: day, month: memory.readByte(places[1]),
             year: firstYear + memory.readByte(places[2])))
+
+func readLastSave*(memory: GuestMemory): Option[Date] = memory.readDate(lastSaveAt)
+  ## When the game was saved last, or begun.
 
 func readLeagues(memory: GuestMemory): array[Country, League] =
   for country, league in result.mpairs:

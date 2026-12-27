@@ -1,8 +1,9 @@
 ## Let the player look at the lists of transfers, and at the menu that leads to them.
 
 import std/options
-import ../sim/[games, transfers]
-import ../ui/[bars, display, months, page, transfers]
+import ../sim/[games, team_kinds, teams, transfers]
+import ../ui/[bars, display, months, notices, page, transfers]
+import front_office
 
 const
   monthButtons = @["<< Month", "Month >>"]
@@ -10,7 +11,7 @@ const
   directionButtonWidth = 101
   directionNames: array[Direction, string] = ["Players In", "Players Out"]
 
-proc chooseTransferPage*(display: Display; game: Game): Option[TransferPage] =
+proc chooseTransferPage(display: Display; game: Game): Option[TransferPage] =
   ## Show the menu, and return what the player wants to see next; none if he leaves.
   display.show(transferMenuPage(display.lettering, game))
   let number = display.ask
@@ -63,3 +64,25 @@ proc showTeamTransfers*(display: Display; game: Game; transfers: seq[Transfer]; 
       clubs: if direction == playersIn: onlyOldClub else: onlyNewClub))
     if button.isNone: return
     direction = other
+
+proc searchForTeam(office: FrontOffice; page: TransferPage) =
+  ## Show the search for players, or the shortlist, of a team that a person leads.
+  if not office.readGame.hasLeader:
+    office.display.tell(needsManager)
+    return
+  var kind = humanTeams
+  let team = office.chooseTeam(kind)
+  if team.isSome: office.openSearch(team.get, isShortlist = page == shortlist)
+
+proc showTransferMenu*(office: FrontOffice) =
+  ## Show the menu, and what the player chooses from it, until they leave.
+  let display = office.display
+  while true:
+    let page = display.chooseTransferPage(office.readGame)
+    if page.isNone: return
+    case page.get
+    of playerSearch, shortlist: office.searchForTeam(page.get)
+    of latestTransfers: display.showLatestTransfers(office.readGame, office.readTransfers)
+    of britishTransfers .. releasedPlayers:
+      display.showMonths(office.readGame, office.readTransfers, MonthlyList(page.get),
+                         office.keepsWrongYear)

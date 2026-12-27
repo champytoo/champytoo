@@ -3,12 +3,13 @@
 ## As long as the original is there, it does this.
 
 import std/options
-import ../sim/[games, manager_tables, team_kinds]
+import ../sim/[games, manager_tables, team_kinds, transfers]
 import ../ui/display
 
 type
   FrontOffice* = ref object of RootObj
     display*: Display
+    keepsWrongYear*: bool ## in the lists of transfers, once the player has gone back beyond January
     writesWrongPlaces*: bool ## `111st` and the like, as the original does
   OfficePage* = enum
     ## The pages that belong to no team or competition.
@@ -38,6 +39,14 @@ method chooseTeam*(office: FrontOffice; kind: var TeamKind): Option[ClubId] {.ba
 
 method open*(office: FrontOffice; page: OfficePage) {.base, gcsafe.} =
   ## Show a page until the player leaves it. The same goes for those below.
+  fail()
+
+method readTransfers*(office: FrontOffice): seq[Transfer] {.base, gcsafe.} =
+  ## The transfers of the last twelve months, as they came.
+  fail()
+
+method openSearch*(office: FrontOffice; team: ClubId; isShortlist: bool) {.base, gcsafe.} =
+  ## Show the search for players for a team, or whom it wants already.
   fail()
 
 method openSquad*(office: FrontOffice; team: ClubId) {.base, gcsafe.} =

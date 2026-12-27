@@ -1,0 +1,15 @@
+## The awards of each season, as the pages about them want them.
+
+import worlds
+
+func listSeasonAwards*(world: World): seq[AnnualAwards] =
+  ## Those of this season and of the ones before, the latest first; a season without awards has an
+  ## empty place for each of them.
+  var nothing: AnnualAwards
+  for country, league in world.game.leagues:
+    if league.isPlayed: nothing.countries[country].divisions.setLen(league.divisions.len)
+  for yearsAgo in 0 ..< shownSeasons:
+    var awards = nothing
+    for given in world.trophies.seasons:
+      if given.season == some(world.game.season - yearsAgo): awards = given
+    result.add awards

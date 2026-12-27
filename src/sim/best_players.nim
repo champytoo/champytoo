@@ -23,6 +23,19 @@ func countDiscipline*(record: PlayingRecord): int =
   ## The points for the cards of a player.
   record.yellowCards * yellowPoints + record.redCards * redPoints
 
+func listOutsideLeagues*(game: Game; kind: CompetitionKind): seq[PlayerSeason] =
+  ## What everybody has done for his club in Europe or for his country. Nobody counts the points of
+  ## players for these matches. What they do in the cups of a country nobody writes down at all.
+  func total(record: PlayingRecord): PlayingRecord =
+    result = record
+    result.discipline = record.countDiscipline
+  case kind
+  of european:
+    for id, player in game.players: result.add (id, player.europeanSeason.total)
+  of international:
+    for id, player in game.players: result.add (id, player.nationalSeason.total)
+  of league, domesticCup: discard
+
 func value(record: PlayingRecord; table: PlayerTable; tooFew: int): int =
   ## What a player gets into the table with; 0 for nothing. An average is in hundredths.
   case table

@@ -33,3 +33,9 @@ func hasInRound*(campaign: Campaign; club: ClubId; competition: Competition): bo
               else: campaign.waiting div 2
   for tie in campaign.draw[0 ..< count]:
     if some(club) in [tie.home.team, tie.home.other, tie.away.team, tie.away.other]: return true
+
+func findPlace*(campaign: Campaign; team: ClubId): Option[tuple[group, place: int]] =
+  ## Where a team is in the tables, both from 0.
+  for group, table in campaign.tables:
+    for place, line in table.lines:
+      if line.club == team: return some((group, place))

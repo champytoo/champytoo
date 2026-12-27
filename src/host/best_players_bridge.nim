@@ -26,17 +26,8 @@ proc readLeagueSeasons(computer: Computer; league: CompetitionId): seq[PlayerSea
 
 proc readSeasons(computer: Computer; competition: CompetitionId): seq[PlayerSeason] =
   let game = computer.memory.readGame
-  func total(record: PlayingRecord): PlayingRecord =
-    ## Nobody counts the points of players for these matches.
-    result = record
-    result.discipline = record.countDiscipline
-  case game.competitions[competition].kind
-  of league: result = computer.readLeagueSeasons(competition)
-  of domesticCup: discard # nobody writes down what they do there
-  of european:
-    for id, player in game.players: result.add (id, player.europeanSeason.total)
-  of international:
-    for id, player in game.players: result.add (id, player.nationalSeason.total)
+  let kind = game.competitions[competition].kind
+  if kind == league: computer.readLeagueSeasons(competition) else: game.listOutsideLeagues(kind)
 
 proc countTooFew(memory: GuestMemory; competition: CompetitionId): int =
   let lines = memory.readTable(competition).lines

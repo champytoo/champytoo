@@ -1,0 +1,74 @@
+## How a manager comes to a team and leaves it, and what is written down about that.
+
+import std/sequtils
+import ../sim/[boards, market, moves, teams]
+import bookkeeping, news, record_books, worlds
+
+func dismiss*(world: World; team: ClubId) = world.game.dismiss(team)
+  ## Take the job from the manager of a team.
+
+func expectPlace(world: World; team: ClubId) =
+  ## Let the board of a club say what place it expects of a new manager.
+  let division = world.game.clubs[team].division
+  if division.isNone: return
+  let place = world.campaigns[division.get].findPlace(team)
+  if place.isNone: return
+  let table = world.campaigns[division.get].tables[place.get.group]
+  template expected: untyped = world.clubAnnals[team].expectedPlaces[int(division.get)]
+  expected = table.expectPlace(team, expected)
+
+func forgetAnswers(world: World; team: ClubId) =
+  ## The job is taken: it does not matter any more who wanted it.
+  for desk in world.desks.items.mitems:
+    desk.applications.keepItIf(it != team)
+    desk.refusals.keepItIf(it != team)
+
+func engage*(world: World; team: ClubId; id: ManagerId) =
+  ## Give a manager the job at a team that has none.
+  world.game.engage(team, id)
+  if not world.game.isNational(team): world.expectPlace(team)
+  world.forgetAnswers(team)
+
+func noteStart(world: World; team: ClubId) =
+  ## A manager has begun at a team.
+  let division = if world.game.isNational(team): none(CompetitionId)
+                 else: world.game.clubs[team].division
+  world.noteInCareer(world.game, team, CareerNote(event: tookOver, competition: division))
+
+func addPerson(world: World; manager: Manager): ManagerId =
+  ## Put a new person among the managers and among those who play.
+  result = ManagerId(world.game.managers.len)
+  var person = manager
+  person.firstName = world.names.shareAny(manager.firstName, firstNames)
+  person.secondName = world.names.shareAny(manager.secondName, familyNames)
+  world.game.managers.add person
+  world.game.humans.add Human(manager: result)
+  world.managerNotes.add @[]
+  world.desks.add Desk()
+
+proc releasePlayer(world: World; id: PlayerId; news: News) =
+  ## Let him look for another club.
+  let books = world.openBooks(marksExchanges = false, news.tellMoves)
+  world.withMarket(market): market.release(id, market.game.freeTransfer.get, books)
+
+proc join*(world: World; team: ClubId; manager: Manager; news: News) =
+  ## Let a new person lead a team. Who leads it now has to go, also as a player.
+  if not world.game.isBeingSetUp: world.noteBest(team, news)
+  let id = world.addPerson(manager)
+  let before = world.game.clubs[team].manager
+  if before.isSome:
+    let player = world.game.managers[before.get].player
+    if player.isSome: world.releasePlayer(player.get, news)
+    world.dismiss(team)
+  world.engage(team, id)
+  world.noteStart(team)
+
+func resign*(world: World; team: ClubId) =
+  ## The manager of a team has given up the job.
+  world.noteInCareer(world.game, team, CareerNote(event: resigned))
+  world.dismiss(team)
+
+func removePerson*(world: World; free: HumanId) =
+  ## Forget who has stopped playing. The last person gets the number, as in `retirement.nim`.
+  world.desks[free] = world.desks[HumanId(world.desks.len - 1)]
+  world.desks.items.setLen(world.desks.len - 1)

@@ -9,6 +9,8 @@ export start_menu
 
 type
   GameShelf* = ref object of RootObj
+  SavedGameError* = object of CatchableError
+    ## A saved game cannot be opened. The text is for the player.
   LoadingStep* = enum
     ## What is done for a new game, in this order, as the player is told.
     loadCompetitions = "Loading Competition Data", loadTeams = "Loading Team Data"
@@ -61,7 +63,7 @@ method load*(shelf: GameShelf; slot: SlotNumber; step: LoadingStep) {.base, gcsa
   fail()
 
 method restore*(shelf: GameShelf; slot: SlotNumber) {.base, gcsafe.} =
-  ## Load a saved game.
+  ## Load a saved game. Raises a `SavedGameError` if that is not possible.
   fail()
 
 method delete*(shelf: GameShelf; slot: SlotNumber) {.base, gcsafe.} =
