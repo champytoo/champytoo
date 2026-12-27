@@ -3,16 +3,14 @@
 import std/options
 import ../mode/competition_info
 import ../world/worlds
-import computer, guest_memory, layout, live_awards, live_deals, live_draws, live_fixtures,
-    live_game, live_histories, live_random, live_records, live_tables,
+import computer, guest_memory, host_grounds, layout, live_awards, live_deals, live_draws,
+    live_fixtures, live_game, live_histories, live_random, live_records, live_tables,
     manager_careers, original_competition_archive, sentences
 from live_jobs import JobAnswer, listPeople
 
 const
   (pointMoneyAt, winnerMoneyAt) = (0x28'u32, 0x38'u32) ## in a competition
   pointsAt = 0x81'u32 ## in a club: what it won in Europe this year, and then in those before
-  hostGroundsAt = 0x97F690'u32.listed
-  mostHostGrounds = 10
   longestPhoto = 12 ## letters in the name of a file
   nobody = ClubId(0) ## The first club is no real one, and stands where nothing was written yet.
   lateEntrantsAt = 0xA44972'u32.listed
@@ -33,7 +31,7 @@ proc readCampaign(computer: Computer; id: CompetitionId; competition: Competitio
   let archive = computer.newCompetitionArchive
   let start = id.placeOf.address
   result = Campaign(entrants: memory.readEntrants(id), draw: memory.readDraw(id),
-                    entered: memory.countEntered(id), seeds: memory.readSeedGroups(id),
+                    entered: memory.countEntered(id), seeds: memory.readSeeds(id),
                     finals: archive.readFinals(id), photo: archive.photoOf(id).file.cut,
                     pointMoney: memory.read(start + pointMoneyAt, float64),
                     winnerMoney: memory.read(start + winnerMoneyAt, float64))
@@ -70,10 +68,9 @@ func readTrophies(memory: GuestMemory; game: Game): Trophies =
   for awards in memory.readAnnualAwards(game):
     if awards.season.isSome: result.seasons.add awards
 
-func readHostGrounds(memory: GuestMemory): seq[ClubId] =
-  for number in 0 ..< mostHostGrounds:
-    let ground = memory.read(hostGroundsAt + uint32(2 * number), int16)
-    if ClubId(ground) != nobody: result.add ClubId(ground)
+func listHostGrounds(memory: GuestMemory): seq[ClubId] =
+  for ground in memory.readHostGrounds:
+    if ground != nobody: result.add ground
 
 proc readPast(computer: Computer; world: World) =
   let memory = computer.memory
@@ -90,7 +87,7 @@ proc readWorld*(computer: Computer): World =
   let memory = computer.memory
   result = World(game: memory.readGame, random: memory.readRandom, calendar: memory.readCalendar,
                  reports: computer.readReports, deals: memory.readDeals,
-                 transfers: memory.readTransfers, hostGrounds: memory.readHostGrounds,
+                 transfers: memory.readTransfers, hostGrounds: memory.listHostGrounds,
                  lateEntrants: int(memory.read(lateEntrantsAt, uint8)))
   for id, competition in result.game.competitions:
     result.campaigns.add computer.readCampaign(id, competition)

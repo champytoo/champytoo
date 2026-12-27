@@ -94,10 +94,7 @@ Each part goes over whole, with its pages and its rules, in the order that suits
 
 1. **The program's own course**: the loop of days (10010).
 2. **Matches**: the day around them (53290) and another match to play meanwhile (53520), who is kept away (67A68-67D98).
-3. **Competitions between countries**: World Cup and European Championship (94294-98140), internationals (98D34), the
-   European cups (99BEC-9EE6C), and the news of their draws (433DC, 6A704). Leagues and cups within a country are done.
-4. **People**: the hall of fame's file (5041C, 507B8), 515B4, 52FB8, 48690.
-5. **Clubs** are done but for the form after a result (7A020).
+3. **Clubs** are done but for the form after a result (7A020).
 
 ## Without the original
 
@@ -122,6 +119,8 @@ Then come the other systems.
   besides naming another output file is not known.
 - 105 jump tables are unresolved in the decompilation; the relocations should supply them.
 - Unicorn is GPLv2, which matters if a hosted build is ever distributed. Game files never are.
+- In friendlies between countries the last opponent looked at decides who is at home, and each is asked as if it were
+  the other way round: kept as in the original.
 - Mistakes of the original that change the balance of the game, kept until the user decides: how good a player seems
   leaves out stamina, and passing, tackling and creativity of midfielders (`src/sim/impression.nim`); the rise
   of wages after a success takes `standard xor 3` for the third power, so that it is always the least one.
