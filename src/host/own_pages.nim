@@ -16,6 +16,8 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showDeals(display, keptBugs)
   computer.chooseTeams
   computer.completePlayers
+  computer.beginPlayers
+  computer.injurePlayers
   computer.noteSeasons
   computer.listNewNames
   computer.findFixtures

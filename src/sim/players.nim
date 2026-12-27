@@ -92,6 +92,9 @@ type
     injury*: Injury ## the last one, which counts as long as `daysInjured` is not 0
     daysInjured*: int ## so many more
     isInjuryKnown*: bool ## the doctors have found out what it is
+    isHurtInMatch*: bool ## and not in training
+    weakSpot*: Injury ## the one that he gets more often than others
+    endsCareer*: bool ## he is too badly hurt to play another season
     bans*: array[BanKind, Ban]
     morale*: int
     attributes*: array[Attribute, int] ## from 1 to 20
@@ -103,6 +106,9 @@ type
     matchShirt*: int ## the number that he has in the match, or 0
     isMadeUp*: bool ## for a team that has too few, and not in the list of all players
     aging*: int ## a number of his own, which says how early he ages
+    schedule*: int ## another one, for the days on which something is decided about him
+    clubTune*, nationalTune*: int
+      ## Of 256. The nearer it is to the whim of a team, the better he plays with it.
 
 func `+`*(one, other: PlayingRecord): PlayingRecord =
   ## What a player did in the matches of both kinds.

@@ -23,3 +23,9 @@ func swing*(random: var Random; limit: Positive): int =
   ## A number between `-limit` and `limit`, both left out, that is mostly near 0.
   let up = random.below(limit)
   up - random.below(limit)
+
+func upTo*(random: var Random; limit: int): int =
+  ## A number from 0 to just before a limit, which can be below 0. For 0 nothing is drawn.
+  if limit == 0: 0
+  elif limit < 0: -random.below(-limit)
+  else: random.below(limit)

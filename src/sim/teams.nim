@@ -47,6 +47,11 @@ func standing*(club: Club; lowest = 1; highest = 200): int =
   max(lowest, min(highest,
     club.squadQuality div 2 + 5 * (club.reputation + club.extraReputation)))
 
+func isNationPlayed*(game: Game; nation: ClubId): bool =
+  ## Is it a country whose leagues are played? Unlike `isPlayed`, this asks nothing of its team.
+  for league in game.leagues:
+    if league.isPlayed and nation in league.nations: return true
+
 func findUnder21*(game: Game; id: ClubId): Option[ClubId] =
   ## A country's team of players under 21.
   if not game.isNational(id): return none(ClubId)

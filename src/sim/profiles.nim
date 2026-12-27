@@ -1,9 +1,12 @@
 ## What players are compared by when one of them is made up after another.
 
+import std/options
 import calendar, lists, players, positions
 
 type
   Profile* = object
+    nation*: Option[ClubId]
+    ability*, potential*: int
     born*: Date
     region*: int ## of the world that his country is in
     positions*: array[Position, Fit]

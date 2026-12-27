@@ -35,7 +35,7 @@ proc refreshBasics*(partial: PartialGame; id: PlayerId) =
 proc refresh*(partial: PartialGame; id: CompetitionId) =
   partial.refresh(partial.game.competitions, id)
 
-proc refreshLeader(partial: PartialGame; club: ClubId) =
+proc refreshLeader*(partial: PartialGame; club: ClubId) =
   ## The manager of a club, and the person who plays as him.
   let id = partial.game.clubs[club].manager
   if id.isNone: return

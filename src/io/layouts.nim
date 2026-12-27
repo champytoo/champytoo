@@ -3,7 +3,8 @@
 ## Most names come from the databases, whose files name their own fields.
 
 import std/options
-import ../sim/[careers, clubs, games, matches, players, profiles, search_criteria, transfers]
+import ../sim/[careers, clubs, games, habits, matches, players, profiles, search_criteria,
+    transfers]
 import records
 
 func exchangePositions(record: Record; player: var (Player | Profile)) =
@@ -60,8 +61,11 @@ func exchangeHealth(record: Record; player: var Player) =
   ## What keeps him from playing, or from playing well.
   record.number 0xC5, int8, player.fitness
   record.number 0xC6, int16, player.condition
+  record.flag 0xC8, player.isHurtInMatch
   record.choice 0xC9, player.injury
+  record.choice 0xCA, player.weakSpot
   record.number 0xCB, int16, player.daysInjured
+  record.flag 0xCD, player.endsCareer
   record.flag 0xCE, player.isInjuryKnown
   for kind, ban in player.bans.mpairs:
     let start = 0xCF + 9 * ord(kind)
@@ -121,6 +125,8 @@ func exchange*(record: Record; player: var Player) =
   record.number 0x1C, int16, player.potential
   record.number 0x1E, int16, player.reputation
   record.number 0x20, int16, player.usualLevel
+  record.number 0x24, int16, player.clubTune
+  record.number 0x26, int16, player.nationalTune
   record.flag 0x28, player.isMarked
   record.amount 0x44, player.wage
   record.date 0x4C, player.joined
@@ -152,12 +158,25 @@ func exchange*(record: Record; player: var Player) =
   record.flag 0x162, player.isUnavailable
   record.number 0x163, int8, player.matchShirt
   record.number 0x166, uint8, player.aging
+  record.number 0x167, uint8, player.schedule
 
 func exchange*(record: Record; profile: var Profile) =
   ## What a player is compared by, but for the region.
+  record.link 0x8, profile.nation
+  record.number 0x1A, int16, profile.ability
+  record.number 0x1C, int16, profile.potential
   record.date 0x14, profile.born
   record.exchangePositions profile
   record.exchangeAttributes profile
+
+func exchange*(record: Record; habits: var Habits) =
+  ## His last matches, each kind of number in every other byte.
+  for i in 0 ..< ratingCount:
+    record.number 0x124 + 2 * i, int8, habits.ratings[forClub][i]
+    record.number 0x125 + 2 * i, int8, habits.ratings[forCountry][i]
+  for i, place in habits.places.mpairs:
+    record.number 0x13A + 2 * i, int8, place.line
+    record.choice 0x13B + 2 * i, place.column
 
 func exchange*(record: Record; season: var CareerSeason) =
   ## A season of a career. The year is counted from 1900.

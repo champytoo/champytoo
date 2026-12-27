@@ -45,6 +45,8 @@ type
     unattached*: seq[ClubId] ## those of them where players are who have no club
     waysOut*: seq[ClubId] ## those of them that released players go to
     nonLeague*: Option[ClubId] ## the one of them that stands for all clubs without a division
+    freeTransfer*, schoolboy*, retired*: Option[ClubId]
+      ## And those for the grown-up and the young without a club, and for who plays no more.
     leagues*: array[Country, League]
     specialNations*: array[SpecialNation, Option[ClubId]]
     friendlies*: seq[CompetitionId] ## the competitions that are only friendly matches

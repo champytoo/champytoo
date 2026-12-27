@@ -41,6 +41,7 @@ const
   trueGoalkeeper = 2
   (lineWorth, sideWorth, mostForSide) = (60, 40, 80) ## points for a skill of 1
   goalWorth = 120
+  leastFit = 160 ## points, of 200
   never = -1000
   scale = 200
   greatMatch = 15 ## importance; below it there is room for the young
@@ -149,6 +150,11 @@ func judge(player: Player; occasion: Occasion; appearance: Option[Appearance]): 
             health: (if isTested: player.countTiredness - player.daysInjured.injuryCost else: 0),
             running: player.attributes[stamina] + player.attributes[positioning] +
               player.attributes[offTheBall] - usualRunning)
+
+func fitsPlace*(player: Player; place: Place): bool =
+  ## Is the place, or one much like it, his own?
+  let forLine = player.rateLine(lineOf(place))
+  forLine + player.rateColumn(place, forLine) >= leastFit
 
 func toRating(judgement: Judgement; points: int; isGoal: bool; minute: int): Rating =
   ## What the points for a place are worth from this player.

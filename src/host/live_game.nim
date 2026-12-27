@@ -2,7 +2,7 @@
 ## written back.
 
 import ../io/[layouts, records, texts]
-import ../sim/[games, new_names, profiles, transfers]
+import ../sim/[games, habits, new_names, profiles, transfers]
 import guest_memory, layout
 
 type
@@ -26,7 +26,8 @@ const
   transferTable = Table(start: 0xF9850, size: 0x15, count: 0xA3AF26)
   clubsByNameAt = 0x1E8EC0'u32
   waysOutAt = [0xA3AF48'u32, 0xA3AF5C]
-  nonLeagueAt = 0xA3AF42'u32
+  (retiredAt, nonLeagueAt, freeTransferAt, schoolboyAt) =
+    (0xA3AF38'u32, 0xA3AF42'u32, 0xA3AF48'u32, 0xA3AF5C'u32)
   standInsAt = [0xA3AF38'u32, 0xA3AF40, 0xA3AF42, 0xA3AF48, 0xA3AF5C]
   unattachedAt = [0xA3AF40'u32, 0xA3AF42]
   offeredClubAt = 0xA3AF76'u32
@@ -130,6 +131,9 @@ func readProfile*(memory: GuestMemory; id: PlayerId): Profile =
     result.region = memory.read(clubTable.start.listed + Address(int(nation) * clubTable.size) +
                                 regionAt, int16)
 
+func readHabits*(memory: GuestMemory; id: PlayerId): Habits =
+  memory.open(playerTable, int(id), isWriting = false).exchange(result)
+
 func readClub*(memory: GuestMemory; id: ClubId): Club =
   memory.refresh(id, result)
   result.shortName = memory.text(clubTable, int(id), 0)
@@ -155,6 +159,10 @@ func readCompetition(memory: GuestMemory; id: CompetitionId): Competition =
 proc writePlayer*(memory: GuestMemory; id: PlayerId; player: Player) =
   ## Store a player who was changed. The names of a record cannot be, here and below.
   var fields = player
+  memory.open(playerTable, int(id), isWriting = true).exchange(fields)
+
+proc writeHabits*(memory: GuestMemory; id: PlayerId; habits: Habits) =
+  var fields = habits
   memory.open(playerTable, int(id), isWriting = true).exchange(fields)
 
 proc writeClub*(memory: GuestMemory; id: ClubId; club: Club) =
@@ -229,6 +237,9 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.unattached = memory.readClubIds(unattachedAt)
   game.waysOut = memory.readClubIds(waysOutAt)
   game.nonLeague = memory.readClubId(nonLeagueAt)
+  game.freeTransfer = memory.readClubId(freeTransferAt)
+  game.schoolboy = memory.readClubId(schoolboyAt)
+  game.retired = memory.readClubId(retiredAt)
   game.leagues = memory.readLeagues
   for nation, place in specialNationsAt: game.specialNations[nation] = memory.readClubId(place)
   game.friendlies = memory.readFriendlies(game.leagues)
