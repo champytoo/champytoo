@@ -83,6 +83,7 @@ type
     bonuses*: set[Bonus]
     clauses*: set[ReleaseClause]
     transferStatus*: TransferStatus
+    suitors*: int ## how many clubs have him on their shortlist
     hasWorkPermit*: bool
     loanClub*: Option[ClubId] ## where he plays on loan, if `isOnLoan`
     isOnLoan*: bool

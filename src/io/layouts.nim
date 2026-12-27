@@ -53,6 +53,7 @@ func exchangeContract(record: Record; player: var Player) =
   for clause in ReleaseClause: record.member 0x57 + ord(clause), clause, player.clauses
   record.flag 0x5C, player.isContractOver
   record.choice 0x8A, player.transferStatus
+  record.number 0x8B, int8, player.suitors
   record.flag 0x8C, player.hasWorkPermit
   record.link 0xBF, player.loanClub
   record.flag 0xC2, player.isOnLoan

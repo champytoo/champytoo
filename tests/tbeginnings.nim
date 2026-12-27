@@ -1,10 +1,9 @@
 ## How players come into the game and get hurt by the port's rules, against the original's.
 
-import std/[os, random, unittest]
+import std/[os, random]
 import host/[computer, guest_memory, layout, live_game, processor]
 import sim/[games, injuries]
-import pairs, states
-from player import computer
+import forgotten, pairs, states, suites
 
 const
   begin = 0x4AD28'u32
@@ -12,10 +11,6 @@ const
   playersAt = 0x1F3DE0'u32.listed
   playerSize = 0x168
   randomAt = 0xF6ED8'u32.listed
-  # The original forgets to set how much better a player gets between 27 and 30, and takes what
-  # was left there. Let that be nothing, in both.
-  levelBegun = 0x8A9A9'u32
-  forgottenAt = 0x1C'u32
   chance = -1
   patientTimes = 30 ## for what happens to one of them now and then
   injuryTimes = 6
@@ -23,9 +18,7 @@ const
 
 proc newBeginningPair(path: string): Pair =
   result = newPair(path)
-  for player in [result.original, result.port]:
-    player.computer.onReaching(levelBegun, proc (computer: Computer) =
-      computer.memory.write(computer.processor[esp] + forgottenAt, 0'u8))
+  result.setForgotten
 
 proc noteEffect(computer: Computer; id: PlayerId; what: string): Note =
   let start = playersAt + uint32(int(id) * playerSize)

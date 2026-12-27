@@ -1,0 +1,31 @@
+## Bytes that the original uses without having set them. There is then whatever was left on the
+## stack, which the port cannot know. So that both can be compared, let there be what mostly is.
+
+import host/[computer, guest_memory, layout, processor]
+import pairs
+from player import computer
+
+const
+  levelBegun = 0x8A9A9'u32 ## where it works out how good a player is for a buyer
+  # How much better somebody gets between 27 and 30, from `esp`.
+  growthAt = 0x1C'u32
+  complete = 0x49138'u32 ## where it makes up what is not known of a player
+  settingUpAt = 0xA44965'u32.listed
+  frameSize = 0x110 + 6 * 4 ## with the registers that it saves
+  places = [0x76, 0x92, 0xD8, 0xE4]
+  usualAtStart = [0'i8, 60, 0, 0] ## when a game is created
+  usualLater = [-81'i8, -81, 0, 0]
+
+proc setLevelGrowth(computer: Computer) =
+  computer.memory.write(computer.processor[esp] + growthAt, 0'u8)
+
+proc setCompletion(computer: Computer) =
+  let memory = computer.memory
+  let usual = if memory.read(settingUpAt, uint8) != 0: usualAtStart else: usualLater
+  for i, place in places:
+    memory.write(computer.processor[esp] - uint32(frameSize - place), usual[i])
+
+proc setForgotten*(pair: Pair) =
+  ## From now on.
+  for player in [pair.original, pair.port]: player.computer.onReaching(levelBegun, setLevelGrowth)
+  pair.original.computer.onReaching(complete, setCompletion) # the port does this itself

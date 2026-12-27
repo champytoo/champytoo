@@ -41,6 +41,9 @@ const
     ("Tim Flowers", slippedDisc, (40, 10), 0, 0),
     ("Bernard Lambourde", tornKneeLigaments, (60, 60), 0, 0)]
 
+func onBadDay*(level: int): int = max(level - 50, leastTalent)
+  ## What somebody shows then of what he can do.
+
 func beginLevels*(game: Game; player: var Player; isNewcomer: bool; random: var Random) =
   ## Draw the numbers that are his own, and find out what he mostly shows of his ability. If his
   ## reputation is not known, it is worked out from that and from the leagues that he plays in. One
@@ -50,7 +53,7 @@ func beginLevels*(game: Game; player: var Player; isNewcomer: bool; random: var 
   let steadiness = player.attributes[consistency]
   let best = if isNewcomer: player.potential else: player.ability
   let onGoodDays = if isNewcomer: best * steadiness div 2 else: best * steadiness
-  let onBadDays = max(best - 50, leastTalent) * (20 - steadiness)
+  let onBadDays = best.onBadDay * (20 - steadiness)
   player.usualLevel = (onGoodDays + onBadDays) div 20
   if player.reputation in fame: return
   let hasClub = player.club.get notin game.standIns
