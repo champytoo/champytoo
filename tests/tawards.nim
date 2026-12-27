@@ -104,6 +104,9 @@ proc lookAtMonths(shown: Pair; where: string; countries: int) =
 const leagueChoices = [@[england], @[scotland, england], @[italy, spain],
                        @[germany, france, netherlands], @[belgium, portugal, scotland]]
 
+const inOrder = [portugal, belgium, netherlands, spain, france, germany, england, italy, scotland]
+  ## The first of them that has winners is shown when no person leads a club there.
+
 suite "the page of awards":
   test "is the original's before anybody has won":
     newPair(severalManagers).lookAtSeasons("a new game", 1)
@@ -113,6 +116,13 @@ suite "the page of awards":
       newPair(severalManagers, proc (memory: GuestMemory) =
         memory.letPlay(leagueChoices[choice])
         memory.fillSeasons).lookAtSeasons("leagues " & $choice, leagueChoices[choice].len)
+
+  test "begins with the country that the original does when nobody plays":
+    for i in 1 .. inOrder.high:
+      let leagues = @[inOrder[i], inOrder[i - 1]]
+      newPair(unattended, proc (memory: GuestMemory) =
+        memory.letPlay(leagues)
+        memory.fillSeasons).lookAtSeasons($leagues, leagues.len)
 
   test "is the original's after a real season":
     if not fileExists(seasonFolder / "1998-08"): skip()

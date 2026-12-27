@@ -106,6 +106,8 @@ proc play(day: OwnMatchDay; fixture: Fixture) =
     hasReport = day.holdMatch(contest)
     for side in MatchSide: contest.clubOf(side).matchPhase = noMatch
     day.bringBackStandings(contest)
+  # After a match that could not be held, the original keeps the guests until the main menu opens.
+  for team in fixture.teams: world.sendGuestsAway(team)
   world.noteResult(fixture, hasReport)
 
 proc hold*(day: OwnMatchDay; fixture: Fixture): Match =

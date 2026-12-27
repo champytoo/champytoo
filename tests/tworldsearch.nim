@@ -28,6 +28,7 @@ type Looking = object
 
 proc newLooking(path: string; prepare: proc (memory: GuestMemory) = waitForPlayer): Looking =
   let days = newWorldDays(path, prepare)
+  days.hosted.askOnce
   let (doors, people) = (newDoors(), newPeople(days.world, days.display))
   doors.connect(people, LastSearch(), keepsWrongAges = true)
   let backstage = days.world.newBackstage(days.display, doors)

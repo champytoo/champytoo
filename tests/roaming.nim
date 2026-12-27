@@ -4,7 +4,10 @@
 
 import std/[algorithm, deques, os, random, sequtils, strutils, times]
 import app/exchange
+import offices/own_autosave
+import sim/football_year
 import ui/[bars, controls, letters, main_menu, squad, start_menu]
+import world/differences
 import own_games, suites
 from player import newFolder
 from sim/random as luck import nil
@@ -15,23 +18,25 @@ type
     chance: Rand
     folder: string
     clicks: int ## still to come, and then only those that lead back to the main menu
-    sinceMenu: int ## clicks since the main menu was open
+    sinceMenu: int ## clicks since the main menu was open, or since a match has gone on
     missing: seq[int] ## shirts that need another wearer before the next match
     watched: int ## how often since then somebody has only looked at a match
     needsClub: bool ## Nobody plays, so somebody has to choose a club to get back there.
     untilClosed: int ## clicks before the window is closed
     trail: seq[string] ## what was done
+    page: seq[string] ## the last one that said anything
+    kept: World ## what the next start has to go on with, if that begins in the main menu
     world*: World ## as it is now
 
 const
   slot = 1
   mostVisited = 15 ## clicks on one way through the pages, before it leads back
-  mostBack = 400 ## clicks that the way back can take: there can be much news, and matches
+  mostBack = 400 ## clicks that the way back can take: there can be much news
   mostTeams = 7 ## of those on the page to choose from; behind them there may be countries
   mostPersons = 2
   mostWatchedAtOnce = 30 ## looks at a match on average, before a click stops it
-  mostPlayed = 60 ## clicks until the window is closed
   mostWatched = 30_000 ## times that somebody looks at matches on one way, about 2000 for each
+  mostPlayed = 60 ## clicks until the window is closed
   mostBegun = 10 ## the same for a new game, whose first day has much to do
   shownTrail = 60
   teamSize = 16
@@ -40,7 +45,31 @@ const
 
 func numbers(controls: seq[Control]): seq[int] = controls.mapIt(it.number).sorted
 
+func hasShirts(controls: seq[Control]): bool =
+  ## Is it the page of a team that a person leads? Another page has the first number too.
+  allIt([shirtTarget, shirtTarget + teamSize - 1], it in controls.numbers)
+
 func isMainMenu(controls: seq[Control]): bool = controls.numbers == menuItems
+
+proc compare(kept, found: World) =
+  let difference = findDifference(kept[], found[])
+  doAssert difference == "", "the autosave has another world: " & difference
+
+proc checkAutosave(roamer: Roamer; autosave: Autosave) =
+  ## The file has to have the world of the last quiet moment.
+  if autosave.world == nil: return
+  roamer.kept = World()
+  let step = autosave.restore(roamer.kept, newGameStore(roamer.folder))
+  autosave.world.compare(roamer.kept)
+  if step != menuOpens: roamer.kept = nil # the day goes on before anybody can look
+
+proc checkStart(roamer: Roamer) =
+  ## The game has to go on with that world. Only the four weeks until the player is asked about
+  ## saving begin anew.
+  if roamer.kept == nil: return
+  roamer.kept.lastSave = roamer.world.lastSave
+  roamer.kept.compare(roamer.world)
+  roamer.kept = nil
 
 proc choose(roamer: Roamer; controls: seq[Control]): int =
   ## What to click next. After many clicks mostly what leads back to the main menu.
@@ -57,11 +86,11 @@ proc choose(roamer: Roamer; controls: seq[Control]): int =
 
 proc noteMissing(roamer: Roamer; page: seq[string]) =
   ## Remember what a page finds wrong with the team for a match, such as "You have selected him at
-  ## No. 5." or that there are too few.
+  ## No. 5." or that there are too few in the squad. That there is no captain is no matter.
   if "selected" notin page: return
   let place = page.find("No.")
-  roamer.missing = if place >= 0: @[page[place + 2].strip(chars = {'.'}).parseInt]
-                   else: toSeq(1 .. teamSize)
+  if place >= 0: roamer.missing = @[page[place + 2].strip(chars = {'.'}).parseInt]
+  elif "squad" in page: roamer.missing = toSeq(1 .. teamSize)
 
 proc nameTeam(roamer: Roamer; clicker: Clicker; controls: seq[int]) =
   ## Drag the shirts that need a wearer onto players, whoever they are.
@@ -76,19 +105,22 @@ proc act(roamer: Roamer; clicker: Clicker; world: World) =
   ## Look at the page, and do something.
   let (page, isTyping) = (clicker.texts[^1], clicker.exchange.readTyping.isTyping)
   let controls = clicker.exchange.readControls
+  if page.len > 0: roamer.page = page # not every click changes something
+  roamer.checkStart
   if "No Participants" in page: roamer.needsClub = true
   roamer.noteMissing(page)
   if roamer.untilClosed == 0 or roamer.clicks <= 0 and controls.isMainMenu:
     roamer.trail.add "closes"
     clicker.leave
     return
+  if clicker.goesOn: roamer.sinceMenu = min(roamer.sinceMenu, mostVisited) # not lost at all
   if clicker.goesOn and roamer.chance.rand(mostWatchedAtOnce) > 0:
     inc roamer.watched
     doAssert roamer.watched < mostWatched, "a match does not end"
     return
   dec roamer.untilClosed
   dec roamer.clicks
-  if roamer.missing.len > 0 and shirtTarget in controls.numbers:
+  if roamer.missing.len > 0 and controls.hasShirts:
     roamer.nameTeam(clicker, controls.numbers)
   elif isTyping:
     let word = roamer.chance.sample(someWords)
@@ -119,13 +151,15 @@ proc play(roamer: Roamer; leagues: openArray[int]) =
   let isSaved = fileExists(roamer.folder.saveOf(slot))
   let hasAutosave = fileExists(roamer.folder / "autosave")
   let isNew = not isSaved and not hasAutosave
-  # Without another choice there is no question.
-  let choice = if isSaved and hasAutosave: @[roamer.chance.sample([autosaveTarget, slot])]
-               else: @[]
+  # If the save is the only one there is no question.
+  let choice = if not hasAutosave: @[]
+               elif isSaved: @[roamer.chance.sample([autosaveTarget, slot])]
+               else: @[autosaveTarget]
   roamer.untilClosed = roamer.chance.rand(1 .. (if isNew: mostBegun else: mostPlayed))
+  if autosaveTarget notin choice: roamer.kept = nil
   let pause = roamer.chance.sample([DurationZero, never]) # or the way back would always be short
-  let played = roamer.folder.playWith(
-    newAutosave(roamer.folder / "autosave", pause = pause),
+  let autosave = newAutosave(roamer.folder / "autosave", pause = pause)
+  let played = roamer.folder.playWith(autosave,
     luck.Random(state: uint32(roamer.seed)),
     proc (clicker: Clicker; world: World) =
       roamer.world = world
@@ -133,6 +167,7 @@ proc play(roamer: Roamer; leagues: openArray[int]) =
       else: clicker.numbers = toDeque(@[startTargets[restoreItem]] & choice)
       clicker.decide = proc (clicker: Clicker) = roamer.act(clicker, world))
   if not played.wasClosed: roamer.trail.add "quits"
+  roamer.checkAutosave(autosave)
 
 proc roam*(seed, clicks: int; leagues: openArray[int]; saved: World = nil): Roamer =
   ## Play a new game with these leagues, or go on with a saved one. If anything goes wrong, it says
@@ -145,4 +180,5 @@ proc roam*(seed, clicks: int; leagues: openArray[int]; saved: World = nil): Roam
     let trail = result.trail[max(0, result.trail.len - shownTrail) .. ^1]
     checkpoint("seed $# (ROAM=$# does it again), leagues $#, $# clicks before the end, after: $#" %
       [$seed, $seed, $(@leagues), $result.clicks, trail.join(" ")])
+    checkpoint("on the page: " & result.page.deduplicate(isSorted = true).join(" "))
     raise

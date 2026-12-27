@@ -7,13 +7,13 @@ import host/[careers_bridge, computer, fixture_list, fraction_calls, guest_memor
     table_places]
 import io/texts
 import sim/[deals, finances, fixtures, games, shortlists, squad_changes]
-import eventful_days, pairs, player, states, suites, walks
+import eventful_days, pairs, player, states, suites
 
 const
   (findCompetitions, isInRoundAt) = (0x33B48'u32, 0x321F0'u32)
   (listBidsAt, listSuitorsAt) = (0x86B14'u32, 0x7FEFC'u32)
   (fundsAt, chooseGroundAt) = (0x7B678'u32, 0x79834'u32)
-  (countSeasonAt, givePrizeAt) = (0x65C80'u32, 0x33E6C'u32)
+  countSeasonAt = 0x65C80'u32
   (findShirtAt, takeShirtAt, leaveSquadAt) = (0x72834'u32, 0x72814'u32, 0x7AE80'u32)
   currentPhotoAt = 0x97F400'u32.listed
   photoStaysAt = 0xA44981'u32.listed
@@ -21,7 +21,6 @@ const
   (groupsAt, currentRoundAt) = (0x4F'u32, 0x5CF'u32) ## in a competition
   everyCompetition = -1
   mostWanted = 700 ## players
-  prizeKinds = 5 ## for a round, a point or a place, and for a title that is shared or not
   sentHomeAt = 0x121 ## of a nation: how many are to be called up in the place of others
 
 proc lookAt(months: openArray[string]; look: proc (computer: Computer) {.nimcall, gcsafe.}) =
@@ -215,24 +214,3 @@ suite "small changes":
             var club = computer.memory.readClub(team)
             club.withdraw(player, takesShirt)
             computer.memory.writeClub(team, club))
-
-suite "prizes":
-  test "are paid and announced as in the original":
-    var pair = newPair(mainMenu)
-    pair.ignoresAnswers = true
-    let memory = pair.port.computer.memory
-    let competitions = memory.readGame.competitions
-    var pages = 0
-    for id, competition in competitions:
-      let number = int(id)
-      let round = number mod max(1, competition.rounds.len)
-      for kind in 0 ..< prizeKinds:
-        let team = if (number + kind) mod 3 == 0: chelsea else: arsenal
-        let amount = float(number * 12_345 + kind * 1_000)
-        let rest = @[kind, number, round, number mod 5, 1 + number mod 25]
-        let where = "prize " & $kind & " in " & $number
-        if pair.begin(givePrizeAt, {eax: int(team)}, @(amount.halves) & rest, where).isNone:
-          inc pages
-          pair.press(doneControl, where)
-    check pages > competitions.len
-    pair.compareEverything(pointerScratch)

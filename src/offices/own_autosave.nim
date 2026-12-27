@@ -26,7 +26,7 @@ type
     pause, interval: Duration
     copiedAt, writtenAt: MonoTime
     kept: Kept
-    world: World ## as it was then; none before there is a game
+    world*: World ## as it was then; none before there is a game
 
 const
   signature = "Championship Manager 97/98 game in progress\n"

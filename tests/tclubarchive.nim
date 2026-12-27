@@ -1,4 +1,6 @@
-## What clubs have done, from the port's world against the original's memory.
+## What clubs have done, from the port's world against the original's memory. The port's
+## pages show both: only what they are told is compared. `tclubinfo` and `tclubrecords` compare the
+## pages and rules with the original's.
 
 import std/[options, os]
 import host/[club_info_bridge, computer, disk, guest_memory, layout, page_display]

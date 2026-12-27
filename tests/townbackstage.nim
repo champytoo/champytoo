@@ -2,7 +2,7 @@
 ## they change is the same as in the original's memory.
 
 import std/[options, os]
-import both_backstages, states, suites
+import both_backstages, pairs, states, suites
 import mode/[backstage, player, squad, tactics]
 import sim/[availability, games, matches, squads, teams]
 import ui/[bars, display]
@@ -64,7 +64,7 @@ proc compareSquad(both: Both; team: ClubId): string =
 proc findDifference(month: string): string =
   ## Compare some of everything on the first day of a month, if it was recorded.
   if not fileExists(seasonFolder / month): return
-  let both = newBoth(restoreFrom(seasonFolder / month))
+  let both = newBoth(restoreFrom(seasonFolder / month, originalOnly))
   defer: both.close
   result = both.compareTeams(step = 53)
   if result == "": result = both.comparePlayers(step = 307)
@@ -101,7 +101,7 @@ proc findDifferentTacticsPage(both: Both; team: ClubId): string =
 
 proc findDifferentPage(state: State): string =
   ## Leaf through the pages of some teams and players.
-  let both = newBoth(restore(state))
+  let both = newBoth(restore(state, originalOnly))
   defer: both.close
   for number in countup(1, 300, 92):
     let team = ClubId(number)
@@ -115,7 +115,7 @@ proc findDifferentPage(state: State): string =
 
 proc findDifferentMatch(): string =
   ## Look at a match in progress, and change both teams.
-  let both = newBoth(restore(inMatch), inMatch = true)
+  let both = newBoth(restore(inMatch, originalOnly), inMatch = true)
   defer: both.close
   both.compare("match", backstage.readMatch)
   for side in MatchSide:

@@ -42,7 +42,7 @@ proc goOn(act: Act; player: Player; days: int) =
     act(where, proc (player: Player) = player.press(next))
   raise newException(ValueError, "the days do not go by")
 
-suite "a new game":
+suite "the first days of a new game":
   test "begins and goes on in every country":
     for chosen in leagues:
       checkpoint("leagues " & $chosen)

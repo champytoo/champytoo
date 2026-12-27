@@ -25,6 +25,7 @@ proc openPage[T: State | string](snapshot: T; team = arsenal; isShortlist = fals
   ## The page of a team in both.
   result = newPair(snapshot, prepare)
   result.ignoresAnswers = true
+  result.original.computer.askOnce
   result.begin(team, isShortlist)
 
 proc finish(pair: Pair) =
@@ -70,7 +71,7 @@ suite "the search for players":
   test "is the original's later in the season":
     if not fileExists(laterMonth): skip()
     else:
-      for question in [orderQuestion, placeQuestion]:
+      for question in [orderQuestion, placeQuestion, availabilityQuestion]:
         openPage(laterMonth).check(proc (pair: Pair) = pair.tryAnswers(question .. question))
 
   test "asks about removing after another page too":

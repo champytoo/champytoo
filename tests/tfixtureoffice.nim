@@ -1,10 +1,12 @@
 ## The calendar in the port's world against the one in the original's memory: the same matches, the
-## same luck and the same pages.
+## same luck and the same pages. The port arranges the matches in both: only where they are kept is
+## compared. `tarranging`, `tcalendar`, `tdayfixtures` and `tteamfixtures` compare the rules and
+## pages with the original's.
 
 import std/[options, os, random, sequtils, sets]
 import host/[computer, guest_memory, live_game, live_random, original_fixture_office, page_display]
 import mode/[arranging, day_fixtures, day_results, fixture_office, team_fixtures]
-import offices/[doors, own_fixture_office]
+import offices/[doors, own_competition_office, own_fixture_office, own_prizes]
 import sim/[competition_ranks, grounds, teams]
 import ui/display
 import offices as office_pairs
@@ -34,11 +36,8 @@ proc newPick(offices: Offices): Pick =
     elsewhere.showReport(world.reports.find(report) + 1)
   doors.openTable = proc (competition: CompetitionId; team: Option[ClubId]) =
     elsewhere.showTable(competition)
-  doors.payPrize = proc (team: ClubId; competition: CompetitionId; round: int) =
-    elsewhere.lookAgain
-    elsewhere.payPrize(team, competition, round)
-    world.game.clubs[team].accounts[prizeMoney] += float(world.game.competitions[competition].prize)
   let display = screen.newHostDisplay
+  doors.connectPrizes(display, world.newCompetitionOffice(display, doors))
   (offices.hosted.newFixtureOffice, world.newFixtureOffice(display, doors),
    offices.hosted.newHostDisplay, display)
 

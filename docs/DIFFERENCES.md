@@ -237,3 +237,13 @@ why it changed, and the setting that restores it if there is one.
   the start, and goes the same way as before unless the team is changed at other times. A game that was
   closed at the naming of the teams or at the report goes on there. The original could not be closed
   there without losing all since the last save. This will go once the port has saves of its own.
+
+## With `--port`
+
+These come with the port that runs without the original, and have no setting.
+
+- **No bar shows how far the end of a season is.** The original had to work so long for it that it
+  showed one. It takes about half a second now.
+
+- **A report never leads to a namesake.** When a player leaves the game somebody else gets his number.
+  If that one happens to have the same name too, the original opened his page from the old reports.

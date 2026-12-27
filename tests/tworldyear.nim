@@ -14,6 +14,10 @@ const
   firstMatches = Date(year: 1997, month: 8, day: 9)
   day = Date(year: 1998, month: 2, day: 28)
 
+func registers(date: Date): seq[(Register, int)] =
+  ## Where the original expects a date.
+  @[(eax, date.day), (edx, date.month), (ebx, date.year - firstYear)]
+
 proc compareDays(path: string; daysOfMonth: seq[int]; prepare: proc (memory: GuestMemory) = nil) =
   ## Compare what both offices know of some days, and how they go on to the next one.
   let days = newWorldDays(path, prepare)
@@ -35,7 +39,7 @@ proc compareDays(path: string; daysOfMonth: seq[int]; prepare: proc (memory: Gue
     days.compareStep("the next matches on " & $today, tellNextMatches,
                      proc () = own.perform(nextMatchesAreTold))
     days.compareStep("the results of " & $today, showResults,
-                     proc () = own.perform(matchesAreMoved))
+                     proc () = own.perform(matchesAreMoved), today.registers)
     days.compareStep("after " & $today, proc () = hosted.turnPage(today),
                      proc () = own.turnPage(today))
   days.close
@@ -48,11 +52,10 @@ proc compareQuietDays(path: string; daysOfMonth: seq[int]) =
     days.goTo(day)
     let today = days.world.game.today.get
     check days.world.calendar.fixturesOn(today).len == 0
-    let date = @[(eax, today.day), (edx, today.month), (ebx, today.year - firstYear)]
-    for (step, listing, registers) in [(matchesAreMoved, 0x44414'u32, date),
+    for (step, listing, registers) in [(matchesAreMoved, showResults, today.registers),
                                        (matchesArePlayed, 0x53290'u32, @[]),
                                        (tablesAreOrdered, 0x6A028'u32, @[]),
-                                       (moreMatchesAreMoved, 0x44414'u32, date)]:
+                                       (moreMatchesAreMoved, showResults, today.registers)]:
       let step = step
       days.compareStep($step & " on " & $today, listing, proc () = own.perform(step), registers)
   days.close

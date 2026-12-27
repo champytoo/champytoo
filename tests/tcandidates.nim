@@ -114,7 +114,7 @@ proc askAboutPast(computer: Computer): seq[tuple[expected, found: bool]] =
         result.add (hasLeft != 0, computer.readCareer(id).hasLeftLately(team, reputation, season))
 
 proc askAboutPast(state: string): seq[tuple[expected, found: bool]] =
-  let player = restoreFrom(state)
+  let player = restoreFrom(state, originalOnly)
   let answers = new typeof(result)
   player.perform(proc () = answers[] = player.computer.askAboutPast)
   player.close

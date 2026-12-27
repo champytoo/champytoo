@@ -1,5 +1,6 @@
 ## Matches on a world without the original: the pages say the same as those of a match in the
-## original's memory, and all that the match changes is the same.
+## original's memory, and all that the match changes is the same. The port plays both, to compare
+## what it plays them on; `tcourse` and `twatchedmatch` compare such matches with the original's.
 
 import std/[deques, options, os, sequtils, sets, sugar, times]
 import both_backstages, match_days, states, suites

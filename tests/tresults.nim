@@ -278,5 +278,5 @@ suite "prizes":
         if pair.begin(payAt, {eax: int(team)}, arguments, where).isNone:
           inc pages
           pair.press(doneControl, where)
-    check pages > 0
+    check pages > int(pair.port.computer.memory.readGame.competitions.len)
     pair.compareEverything(pointerScratch)

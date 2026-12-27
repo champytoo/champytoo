@@ -1,13 +1,17 @@
-## A step of a day, done by the hosted game and by a world in the same state.
+## A step of a day, done by the original alone and by a world in the same state.
+##
+## Only to make up names, the original here follows the port: it takes them from a book that has the
+## sentences about matches too, which a world does not need, and then begins its luck anew by the
+## time of day. `tfilling` and `tsuccessors` compare that with the original.
 ##
 ## Both show their pages in a computer of their own, so that those can be compared too. The second
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[algorithm, monotimes, options, sequtils, tables, times]
-import host/[computer, guest_memory, hosted_world, layout, live_draws, live_game,
-             original_competition_office, player_bridge, processor, sentences, squad_bridge,
-             stand_ins]
-import lucky_display, pairs, states
+import host/[computer, guest_memory, hosted_world, layout, live_desk, live_draws, live_game,
+             new_names_bridge, new_players_bridge, original_competition_office, player_bridge,
+             processor, sentences, squad_bridge, stand_ins]
+import forgotten, lucky_display, pairs, states
 import mode/competition_office except Player
 import offices/doors
 import ui/[display, page]
@@ -15,7 +19,7 @@ import world/differences
 import world/worlds except Player
 from cup_days import setToday
 from eventful_days import setDay
-from match_days import clearUnknowns
+from match_days import clearUnknowns, leaveAloneAt
 from player import Player, close, computer, doneControl, has, perform, press
 from walks import walkOn
 
@@ -31,15 +35,27 @@ const
   restartRandomAt = 0x1E358'u32
   (notesAt, keptNotesAt, notesSize) = (0x162'u32, 0x164'u32, 2) ## of a player: is he available?
   mostSteps = 400 ## of a walk
+  mostRounds = 50 ## that the original has places for
+  roundsAt = 0x676'u32 ## of a competition
+
+proc forgetEnds(memory: GuestMemory) =
+  ## The original does not say in a new game that a competition has no rounds yet. The port does.
+  for id, competition in memory.readGame.competitions:
+    if competition.rounds.len == 0: memory.write(id.placeOf.address + roundsAt, 0'u8)
 
 proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil;
                    created: World = nil): WorldDays =
   ## Both in the state of a snapshot, which `prepare` may change. The world is read from there too,
   ## if there is none that was `created` in the same state.
-  let pages = Pair(original: restoreFrom(path, portToCompare),
-                   port: restoreFrom(path, portToCompare))
-  if prepare != nil:
-    for player in [pages.original, pages.port]: prepare(player.computer.memory)
+  let pages = newPair(path, prepare)
+  pages.setForgotten
+  for player in [pages.original, pages.port]: # Every page is to wait, also when nobody plays.
+    player.computer.memory.write(leaveAloneAt, 1'u8)
+  let hosted = pages.original.computer
+  if created != nil: hosted.memory.forgetEnds
+  hosted.listNewNames
+  hosted.fillUpTeams
+  hosted.onReaching(restartRandomAt, proc (computer: Computer) = computer.returnFromRoutine)
   let screen = pages.port.computer
   let world = if created == nil: screen.readWorld else: created
   WorldDays(pages: pages, world: world, display: screen.newLuckyDisplay(world))
@@ -53,6 +69,9 @@ proc openBy*(days: WorldDays; doors: Doors) =
     doors.openPlayer(PlayerId(registers.readShort(eax))))
 
 proc close*(days: WorldDays) = days.pages.close
+
+proc save*(days: WorldDays; path: string) = days.pages.original.save(path)
+  ## Keep the hosted game.
 
 proc hosted*(days: WorldDays): Computer = days.pages.original.computer
 
@@ -83,10 +102,18 @@ proc goTo*(days: WorldDays; day: int) =
   days.world.game.weekday = days.world.game.today.get.weekday
 
 proc prepareMatches*(days: WorldDays) =
-  ## Let the original know what the port takes for what it does not know. Luck is not to begin anew
-  ## by the time of day whenever it makes up a player.
+  ## Let the original know what the port takes for what it does not know.
   days.pages.clearUnknowns
-  days.hosted.onReaching(restartRandomAt, proc (computer: Computer) = computer.returnFromRoutine)
+
+proc clearSpareRecord*(memory: GuestMemory) =
+  ## The original takes the skills of a new manager from the record behind the last player. What is
+  ## left there from earlier is not in a world.
+  let (place, size) = PlayerId(memory.countPlayers).placeOf
+  zeroMem(memory.place(place, size), size)
+
+proc sendGuestsAway*(days: WorldDays) =
+  ## The original keeps those of a match that could not be held until the main menu opens.
+  for club in days.hosted.memory.listClubsWithMadeUp: days.hosted.sendGuestsAway(club)
 
 proc prepareNotes*(days: WorldDays) =
   ## Let the original find what it noted about players before their last match as it is now.
@@ -128,9 +155,26 @@ proc shareNumbers(world: World) =
     numbers.add first.mgetOrPut((name.holder, name.text.toCapitals), number)
   world.renumberNames(numbers)
 
+func isNamesake(world: World; name: ReportedName): bool =
+  ## Is there somebody else by now with the number and the name of a player in a report, who has
+  ## left? The original takes him for the same one.
+  if name.player.isNone: return false
+  let player {.cursor.} = world.game.players[name.player.get]
+  (player.firstName, player.secondName) == (name.firstName, name.secondName)
+
+template shareSpelling(hosted, own: untyped) =
+  ## Both are a name, if they are the same but for capitals.
+  if (hosted.firstName, hosted.secondName) != (own.firstName, own.secondName) and
+      hosted.firstName.toCapitals == own.firstName.toCapitals and
+      hosted.secondName.toCapitals == own.secondName.toCapitals:
+    (hosted.firstName, hosted.secondName) = (own.firstName, own.secondName)
+
 proc shareSpellings(hosted, own: World) =
-  ## The original writes a name into a report as whoever had it first, with or without capitals, and
-  ## then does not know its owner again.
+  ## The original writes a name into a report, or into the notes about a manager, as whoever had it
+  ## first, with or without capitals. In a report it then does not know its owner again.
+  for id, notes in hosted.managerNotes.items.mpairs:
+    for number in 0 ..< min(notes.len, own.managerNotes.items[id].len):
+      shareSpelling(notes[number].deal, own.managerNotes.items[id][number].deal)
   for number in 0 ..< min(hosted.reports.len, own.reports.len):
     for side, names in hosted.reports[number].names.mpairs:
       for shirt, name in names.mpairs:
@@ -139,6 +183,16 @@ proc shareSpellings(hosted, own: World) =
             name.firstName.toCapitals == other.firstName.toCapitals and
             name.secondName.toCapitals == other.secondName.toCapitals:
           name = other
+        elif other.player.isNone and own.isNamesake(name):
+          name.player = none(PlayerId)
+
+proc forgetYearless(hosted, own: World) =
+  ## For the original a career ends where a season has no year, as with three players in its files.
+  ## So the next season takes the place of that one, which a world keeps.
+  const noYear = 1900
+  for id, annals in own.playerAnnals.items.mpairs:
+    if annals.career.len > hosted.playerAnnals.items[id].career.len:
+      annals.career.keepItIf(it.year != noYear)
 
 proc sortGuests(world: World) =
   ## The original does not know which team was filled up first.
@@ -152,18 +206,32 @@ proc noteFirstLosers(days: WorldDays; hosted: World) =
     if days.hosted.memory.readLosers(id)[0] == ClubId(0):
       hosted.campaigns[id].losers = days.world.campaigns[id].losers
 
+proc endRounds(days: WorldDays; hosted: World) =
+  ## In a new game nothing says where the rounds of a competition end in the original's memory, and
+  ## all places for more look like rounds.
+  for id, competition in hosted.game.competitions.items.mpairs:
+    template rounds: untyped = competition.rounds
+    let count = days.world.game.competitions[CompetitionId(id)].rounds.len
+    if rounds.len == mostRounds and count < mostRounds and
+        rounds[count .. ^1].deduplicate(isSorted = true).len == 1:
+      rounds.setLen(count)
+
 proc findDifference*(days: WorldDays): string =
   ## What is not the same in the two games now. The first is that of the hosted game.
   let hosted = days.hosted.readWorld
+  hosted.plan = days.world.plan # The original has most of it where no snapshot tells.
   forgetOldContracts(hosted.deals, days.world.deals)
   shareSpellings(hosted, days.world)
+  forgetYearless(hosted, days.world)
   days.noteFirstLosers(hosted)
+  days.endRounds(hosted)
   for world in [hosted, days.world]:
     world.shareNumbers
     world.sortGuests
   findDifference(hosted, days.world)
 
-proc compareWorlds(days: WorldDays; where: string) =
+proc compareWorlds*(days: WorldDays; where: string) =
+  ## Fail if the games are not the same.
   let difference = days.findDifference
   if difference != "": raise newException(Mismatch, where & difference)
 
@@ -179,11 +247,11 @@ proc comparePage*(days: WorldDays; where: string; listing: Address; own: proc ()
     raise newException(Mismatch, where & ": somebody is still there")
   days.compareWorlds(where)
 
-proc compareStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.};
-                  seed = none(int)): int {.discardable.} =
-  ## Let both do a step, compare each page and then the games. News is read, and questions are
-  ## answered in turn with yes and no, or if there is a seed, by chance. Returns how many pages
-  ## there were, if they were not left to chance.
+proc doStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.};
+             seed = none(int)): int {.discardable.} =
+  ## Let both do a step, and compare each page. News is read, and questions are answered in turn
+  ## with yes and no, or if there is a seed, by chance. Returns how many pages there were, if they
+  ## were not left to chance.
   let first = days.pages.original
   var answer = days.pages.act(where, proc (player: Player) =
     if player == first:
@@ -200,6 +268,11 @@ proc compareStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.
     answer = days.pages.press((if first.has(doneControl): doneControl else: result mod 2),
                               where & ", page " & $result)
   if answer.isNone: raise newException(Mismatch, where & ": too many pages")
+
+proc compareStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.};
+                  seed = none(int)): int {.discardable.} =
+  ## Let both do a step, and compare the games too.
+  result = days.doStep(where, hosted, own, seed)
   days.compareWorlds(where)
 
 proc compareStep*(days: WorldDays; where: string; listing: Address; own: proc () {.gcsafe.};

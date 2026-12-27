@@ -20,7 +20,7 @@ proc findDifference(leagues: set[Country]): string =
   pair.port.begin(pageBugs)
   result = pair.port.findDifferentWorld(leagues, random)
 
-suite "a new game":
+suite "the creation of a game":
   for leagues in leaguesOfGames:
     test "is loaded as by the original with " & $leagues:
       check findDifference(leagues) == ""

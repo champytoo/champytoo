@@ -99,14 +99,19 @@ method prepare(office: OriginalYearOffice; opening: Opening) =
 method openGame(office: OriginalYearOffice; opening: Opening) =
   office.computer.beginRoutine(startGameAt, {eax: ord(opening.isAutomatic)}, startedAt)
 
-method begin(office: OriginalYearOffice; step: DayStep) =
+func findRoutine*(step: DayStep; today: Date): tuple[start: Address,
+                                                     registers: seq[(Register, int)]] =
+  ## The routine that does a step, and what it is told.
   let routine = routines[step]
   let registers =
     if step in {matchesAreMoved, moreMatchesAreMoved}:
-      let today = office.computer.memory.readToday.get
       @[(eax, today.day), (edx, today.month), (ebx, today.year - firstYear)]
     else: @[(eax, routine.argument)]
-  office.computer.beginRoutine(routine.start, registers, routine.returnsTo)
+  (routine.start, registers)
+
+method begin(office: OriginalYearOffice; step: DayStep) =
+  let (start, registers) = step.findRoutine(office.computer.memory.readToday.get)
+  office.computer.beginRoutine(start, registers, routines[step].returnsTo)
 
 func isSet(memory: GuestMemory; place: Address): bool = memory.read(place, uint8) != 0
 

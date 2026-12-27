@@ -1,10 +1,11 @@
 ## A whole game of the port alone, with no original behind it, as far as there is one.
 
 import std/[sequtils, strutils]
-import ui/[bars, competition_menus, letters, main_menu as front_menu, squad, start_menu]
-import own_games, states, suites
+import sim/games except Player
+import ui/[bars, call_up, competition_menus, letters, main_menu as front_menu, squad, start_menu]
+import countries, own_games, states, suites
 from ui/player import PlayerAction
-from player import newFolder
+from player import computer, newFolder
 
 const
   (englishLeague, slot, astonVilla, first) = (0, 1, 1, 0) ## places in lists
@@ -13,6 +14,7 @@ const
               doneTarget]
   names = [usualName, "Ada", "Lovelace"]
   firstNews = 9 ## more pages about what the competitions have planned
+  pagesToMenu = 5 ## from the news that somebody is out of a squad
   dayNews = 4 ## pages until the menu opens again
 
 func findPages(clicker: Clicker; text: string): seq[int] =
@@ -55,6 +57,20 @@ suite "a game of the port alone":
     check game.findPages("Competition Info").len > 0
     check game.findPages("Wednesday 16th July 1997").len > 0
     check game.findPages("Sunday 20th July 1997").len == 1
+
+  test "lets the person who leads a country decide who is in its squad":
+    let folder = newFolder()
+    let player = restore(mainMenu)
+    player.computer.memory.leadCountry
+    let world = player.readWorld
+    folder.putGame(world, slot)
+    discard folder.play([], @[
+      startTargets[restoreItem], ord(squadsItem), first, nameTarget, ord(PlayerAction.callUp),
+      ord(withdrawFromSquad), yesTarget] & doneTarget.repeat(pagesToMenu) &
+      @[ord(optionsItem), ord(saveItem), yesTarget])
+    let after = newGameStore(folder).restore(slot).game
+    let england = world.game.findCountry
+    check after.clubs[england].squadSize == world.game.clubs[england].squadSize - 1
 
   test "ends at the first menu":
     let start = newFolder().play([], startTargets[restoreItem], doneTarget, doneTarget)

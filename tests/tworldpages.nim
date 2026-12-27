@@ -2,11 +2,11 @@
 ## game: the same pages, and the same game afterwards.
 
 import std/[options, sequtils]
-import host/[manager_career_bridge, original_backstage, processor]
+import host/[guest_memory, manager_career_bridge, original_backstage, processor]
 import mode/backstage
 import offices/[doors, own_backstage, own_people, person_doors, team_pages]
 import sim/[games, squads]
-import states, suites, world_days
+import countries, states, suites, world_days
 from ui/player import PlayerAction
 
 const
@@ -21,8 +21,8 @@ type Meeting = object
   hosted: Backstage
   own: OwnBackstage
 
-proc newMeeting(): Meeting =
-  let days = newWorldDays(severalManagers.makePath)
+proc newMeeting(prepare: proc (memory: GuestMemory) = nil): Meeting =
+  let days = newWorldDays(severalManagers.makePath, prepare)
   let doors = newDoors()
   doors.connect(newPeople(days.world, days.display))
   Meeting(days: days, doors: doors, hosted: days.hosted.newBackstage,
@@ -54,6 +54,11 @@ proc bid(meeting: Meeting; player: PlayerId; seed: int) =
                              discard world.random.below(unusedRange)
                              meeting.own.open(buy, player), some(seed))
 
+proc callUp(meeting: Meeting; player: PlayerId; seed: int) =
+  ## Let the person who leads the country of a player decide about him.
+  meeting.days.compareStep("a call, " & $seed, proc () = meeting.hosted.open(callUp, player),
+                           proc () = meeting.own.open(callUp, player), some(seed))
+
 proc manage(meeting: Meeting; player: PlayerId; seed: int) =
   ## Let somebody decide about a player of theirs.
   meeting.days.compareStep("an own player, " & $seed,
@@ -76,6 +81,14 @@ suite "the pages of a world about managers and deals":
     let world = meeting.days.world
     for seed in 1 .. 30: meeting.apply(teams[seed mod teams.len], seed) # some ask twice
     check world.desks.items.anyIt(it.applications.len == teams.len) # in the order of the teams
+    meeting.days.close
+
+  test "let somebody call up players for a country":
+    let meeting = newMeeting(leadCountry)
+    let world = meeting.days.world
+    let members = world.game.listGoodOnes
+    for seed in 1 .. 12: meeting.callUp(members[seed], seed)
+    check world.game.clubs[world.game.findCountry].squadSize > 2
     meeting.days.close
 
   test "let somebody make an offer for a player":

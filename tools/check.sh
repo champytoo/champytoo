@@ -26,6 +26,9 @@ wait
   touch "$results/copies.failed"
 awk 'length > 100 { print FILENAME ":" FNR ": longer than 100"; bad = 1 } END { exit bad }' \
     $(find src tests -name '*.nim') > "$results/lines.txt" || touch "$results/lines.failed"
+sed -n 's/^suite "\(.*\)":$/\1/p' tests/t*.nim | sort | uniq -d | sed 's/$/: the name of two suites/' \
+    > "$results/suites.txt"
+[ ! -s "$results/suites.txt" ] || touch "$results/suites.failed"
 for failed in "$results"/*.failed; do
   [ -e "$failed" ] || { echo "ok: $(ls "$results" | sed 's/\.txt//' | tr '\n' ' ')"; exit 0; }
   echo "FAILED: $(basename "$failed" .failed)"

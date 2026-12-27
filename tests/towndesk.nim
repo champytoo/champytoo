@@ -10,7 +10,7 @@ import sim/[clubs, lists, random, teams]
 import ui/[bars, display, game_fonts, letters, squad]
 import world/fixture_facts
 import world/worlds except Player
-import clickers, host_desk, states, suites
+import clickers, host_desk, pairs, states, suites
 from offices/own_people import newPeople
 from player import Player, close, computer, gameFolder, perform
 
@@ -24,7 +24,7 @@ const fewPlayers = 15
 
 proc findDifferentLetter(state: State): string =
   ## Let every team and every competition send a message.
-  let player = restore(state)
+  let player = restore(state, originalOnly)
   defer: player.close
   let world = player.computer.readWorld
   let desk = world.newDesk(newDoors())
@@ -41,7 +41,7 @@ proc findDifferentLetter(state: State): string =
 
 proc isUnattended(state: State; isInMenu = false): bool =
   ## Whether the game goes on by itself, which has to be the same in both.
-  let player = restore(state)
+  let player = restore(state, originalOnly)
   defer: player.close
   let own = player.computer.readWorld.newDesk(newDoors())
   own.isInMenu = isInMenu

@@ -1,4 +1,6 @@
 ## The pages about a competition from the port's world against those from the original's memory.
+## The port's pages show both: only what they are told is compared. `tcompetitioninfo` compares the
+## pages with the original's.
 
 import std/os
 import host/[computer, guest_memory, layout, original_competition_archive,

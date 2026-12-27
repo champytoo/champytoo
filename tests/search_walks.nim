@@ -1,6 +1,6 @@
 ## Clicking through the search for players and the shortlist, on two pages that are compared.
 
-import host/[computer, controls, guest_memory, layout]
+import host/[computer, controls, guest_memory, layout, processor]
 import sim/search_criteria
 import ui/search
 import pairs, player
@@ -27,6 +27,15 @@ const
   bidSize = 0x341
   bidderAt = 7
   bidderCountAt = 0x340
+  # The original asks once more about each player whom his club keeps, and does not mind what it
+  # hears then.
+  asksAgainAt = 0x90E06'u32
+  isLeftOutAt = 0x911CF'u32
+
+proc askOnce*(computer: Computer) =
+  ## Let the original draw no numbers in vain when it looks for players who are available.
+  computer.onReaching(asksAgainAt, proc (computer: Computer) =
+    computer.processor[eip] = isLeftOutAt.listed)
 
 proc waitForPlayer*(memory: GuestMemory) = memory.write(nobodyLeavesAt, 1'u8)
 

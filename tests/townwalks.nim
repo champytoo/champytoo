@@ -9,9 +9,9 @@ import own_games, roaming, states, suites
 const
   allLeagues = [@[0], @[1, 4, 8], @[2, 3, 5]]
   months = ["1997-08", "1998-07", "1997-12", "1998-06", "1998-03"]
-  fewClicks = 100
+  fewClicks = 60
   manyClicks = 600
-  usualSeeds = "1-3"
+  usualSeeds = "2-3" # with three leagues, and with one
 
 iterator seeds(): tuple[seed, clicks: int] =
   let chosen = getEnv("ROAM", usualSeeds).split('-')

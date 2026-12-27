@@ -1,10 +1,10 @@
 ## The hosted competitions beside those of a world, day after day, with results made up by chance.
 
 import std/[options, sequtils]
-import host/[computer, guest_memory, hosted_world, live_fixtures, live_game, live_random,
-             original_competition_office, page_display, processor]
+import host/[computer, guest_memory, hosted_world, live_fixtures, live_game,
+             original_competition_office, page_display]
 import mode/[competition_office, competitions_today, fixture_office, league_days]
-import offices/[doors, own_competition_office]
+import offices/[doors, own_competition_office, own_prizes]
 import sim/[cup_draws, playoffs, random]
 import sim/games except Player
 import ui/[display, page]
@@ -30,24 +30,10 @@ const
   mostGoals = 4
   capsStep = 40
 
-proc newPrizeDoors*(world: World; screen: Computer): Doors =
-  ## What the world has nobody for yet is left to the computer that shows its pages.
+proc newPhotoDoors*(screen: Computer): Doors =
+  ## Photos are shown by the computer that shows the pages of the world. The rest stays closed.
   result = newDoors()
   let elsewhere = screen.newCompetitionOffice
-  template payFor(team: ClubId; action: untyped) =
-    ## The luck in it is that of the photo with the news.
-    let before = screen.memory.readClub(team).accounts[prizeMoney]
-    screen.memory.writeRandom(world.random)
-    elsewhere.begin
-    action
-    world.random = screen.memory.readRandom
-    world.game.clubs[team].accounts[prizeMoney] +=
-      screen.memory.readClub(team).accounts[prizeMoney] - before
-  result.payPrize = proc (team: ClubId; competition: CompetitionId; round: int) =
-    payFor(team): elsewhere.fixtures.payPrize(team, competition, round)
-  result.payForPlace = proc (team: ClubId; amount: float; competition: CompetitionId;
-                             place: int) =
-    payFor(team): elsewhere.payForPlace(team, amount, competition, place)
   result.showPhoto = proc (files: seq[string]) = elsewhere.choosePhoto(Photo(file: files[0]))
 
 proc addCaps*(memory: GuestMemory) =
@@ -58,14 +44,15 @@ proc addCaps*(memory: GuestMemory) =
     memory.writePlayer(PlayerId(number), player)
 
 proc newContest*(path: string; seed = 1; prepare: proc (memory: GuestMemory) = nil): Contest =
-  let offices = newOffices(path, prepare, hosted = originalOnly)
+  let offices = newOffices(path, prepare)
   offices.hosted.silencePrinting
   let (hosted, second) = (offices.hosted.newCompetitionOffice,
                           newLuckyDisplay(offices.screen, offices.world))
-  let doors = offices.world.newPrizeDoors(offices.screen)
+  let doors = offices.screen.newPhotoDoors
+  let own = offices.world.newCompetitionOffice(second, doors)
+  doors.connectPrizes(second, own)
   Contest(offices: offices, hosted: hosted, first: offices.hosted.newHostDisplay, second: second,
-          own: offices.world.newCompetitionOffice(second, doors),
-          results: Random(state: uint32(seed)))
+          own: own, results: Random(state: uint32(seed)))
 
 proc doBoth*(contest: Contest; where: string; hosted, own: proc () {.gcsafe.}) =
   ## Let each office do something, and read all pages.

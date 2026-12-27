@@ -2,14 +2,15 @@
 ## tables, news and luck.
 
 import std/[options, os]
-import new_games, pairs, states, suites, world_days
-import host/[computer, fixes, hosted_world, layout, live_random, season_start_bridge]
-import io/official_files
-import mode/[football_year, game_shelf]
+import created_days, states, suites, world_days
+import host/[computer, guest_memory, hosted_world, layout, live_game, season_start_bridge]
+import mode/football_year
 import offices/[own_backstage, own_match_day, own_people, own_year_office]
-import sim/contests
-import world/[creation, guests, soundness, worlds]
-from player import close, computer, gameFolder, newFolder
+import sim/contests except Player
+import sim/squads
+import world/[guests, soundness]
+import world/worlds except Player
+from player import computer
 
 const
   (playMatchesAt, orderTablesAt) = (0x53290'u32, 0x6A028'u32)
@@ -47,18 +48,30 @@ proc compareDays(path: string; daysOfMonth: seq[int]; hasDraws = false) =
   check matches > 0
   days.close
 
-proc createDays(leagues: set[Country]): WorldDays =
-  ## A new game, created in the hosted game and beside it by a world alone.
-  let pair = newStartingPair()
-  let luck = pair.port.computer.memory.readRandom
-  check pair.findDifferenceInLoading(leagues, last = loadCommentary) == ""
-  pair.port.begin(pageBugs)
-  let path = newFolder() / "begun"
-  pair.port.save(path)
-  pair.close
-  newWorldDays(path, created = create(NewWorld(
-    leagues: leagues, random: luck, readOfficial: openOfficial(gameFolder),
-    mistakes: allMistakes)))
+proc compareUnheldMatch() =
+  ## Let everybody be injured in both teams of a match, so that it cannot be held.
+  const (day, injury) = (28, 30)
+  let days = newWorldDays(seasonFolder / "1998-02")
+  days.goTo(day)
+  let fixture = days.world.calendar.fixturesOn(days.world.game.today.get)[0]
+  days.vary(proc (memory: GuestMemory) =
+    let game = memory.readGame
+    for team in fixture.teams:
+      for member in game.clubs[team].squadPlayers:
+        var player = game.players[member]
+        player.daysInjured = injury
+        memory.writePlayer(member, player))
+  days.prepareMatches
+  days.prepareNotes
+  let own = days.newOffice
+  days.compareStep("the matches with one that is not held", proc () =
+    discard days.hosted.call(playMatchesAt, noRegisters)
+    days.sendGuestsAway,
+    proc () = own.perform(matchesArePlayed))
+  for played in days.world.calendar.fixturesOn(fixture.date):
+    if played.teams == fixture.teams: check played.report.isNone
+  check days.world.filledTeams.len == 0
+  days.close
 
 proc compareNewGame(leagues: set[Country]; count: int) =
   ## Let the first days of a new game go by, but only with what is about matches.
@@ -115,6 +128,9 @@ suite "the matches of a world":
 
   test "are those of the hosted game when the world has created its own game":
     compareNewGame({scotland, germany, france}, 16)
+
+  test "are those of the hosted game when a team has too few players":
+    compareUnheldMatch()
 
   test "each have their own report":
     check restoreFrom(seasonFolder / "1998-02").computer.readWorld.findWrongReport == ""
