@@ -1,7 +1,8 @@
 # Settings of the Nim compiler for everything in this repository.
 
 switch("path", thisDir() & "/src")
-switch("path", thisDir() & "/work/packages/sdl3/src") # which `tools/setup.sh` fetches
+for package in ["sdl3", "zippy"]: # which `tools/setup.sh` fetches
+  switch("path", thisDir() & "/work/packages/" & package & "/src")
 switch("dynlibOverride", "SDL3") # it is linked, see `src/app/sdl.nim`
 switch("threads", "on")
 switch("mm", "atomicArc") # the original runs on a thread of its own and shares its state

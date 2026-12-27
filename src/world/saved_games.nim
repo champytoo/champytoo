@@ -17,7 +17,8 @@ type SaveTitle* = object
 
 const
   signature = "Championship Manager 97/98 saved game\n"
-  version = 1
+  version = 2
+  versionWithSteps = 1 ## in which the world was packed another way
   complaints: array[SealProblem, string] = ["This is not a saved game.",
     "This game was saved by a later version of the program.", "This saved game is damaged."]
   cannotWrite = "The game could not be saved. Perhaps the disk is full, or nobody may write to " &
@@ -56,7 +57,9 @@ func readSavedGame*(data: string): World =
   explain:
     var contents = Cursor(data: data.openSeal(signature, version))
     discard contents.takeBytes(contents.takeCount)
-    readStored(unpack(contents.takeBytes(contents.left)), result[])
+    let packed = contents.takeBytes(contents.left)
+    let isOld = data.versionOf(signature) == versionWithSteps
+    readStored(if isOld: unpackSteps(packed) else: unpack(packed), result[])
 
 proc save*(world: World; name, path: string) =
   ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was

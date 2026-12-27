@@ -106,8 +106,11 @@ slowly to keep the player in the game. It is measured in processor time over rec
 ## Libraries
 
 **Small code of our own, unless the task has nothing to do with football and somebody else does it clearly better.**
-Every library is one more thing to install that can break. `PLAN.md` says which ones come next. Each is fixed to one
-exact version, so that nothing changes by itself.
+Every library is one more thing to install that can break. `tools/setup.sh` fetches one exact version of each, so that
+nothing changes by itself. These are used:
+
+- **SDL**, through `nim-lang/sdl3`: see above.
+- **zippy** (`guzba/zippy`) packs saved games: a fifth smaller than with our own code, in half the time.
 
 ## Order of work
 

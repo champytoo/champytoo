@@ -1,49 +1,21 @@
-## Data made shorter: what came before in the same way is only said to be there.
-##
-## Packed data are steps. Each has some new bytes, and then says how many follow that are the same
-## as those so far back.
+## Data made shorter, with the zippy library.
 
+import zippy
 import counts
 
-const
-  leastSame = 6 ## bytes that are worth a step
-  places = 1 shl 16 ## that are remembered of what came before
-  farthest = 1 shl 20
-
-func mark(data: string; at: int): int =
-  ## A number for the next four bytes. Others may have the same one.
-  const (factor, shift) = (0x9E3779B1'u32, 16)
-  var bytes: uint32
-  for i in 0 .. 3: bytes = bytes shl 8 or uint32(ord(data[at + i]))
-  int(bytes * factor shr shift)
-
-func countSame(data: string; one, other: int): int =
-  ## How many bytes are the same from two places on.
-  while other + result < data.len and data[one + result] == data[other + result]: inc result
-
 func pack*(data: string): string =
-  var latest = newSeq[int](places) ## where each mark was seen last, plus 1
-  result.putCount data.len
-  var (at, firstNew) = (0, 0)
-  while at + leastSame <= data.len:
-    let mark = data.mark(at)
-    let before = latest[mark] - 1
-    latest[mark] = at + 1
-    let same = if before >= 0 and at - before <= farthest: data.countSame(before, at) else: 0
-    if same < leastSame:
-      inc at
-      continue
-    result.putCount at - firstNew
-    result.add data[firstNew ..< at]
-    result.putCount same
-    result.putCount at - before
-    at += same
-    firstNew = at
-  result.putCount data.len - firstNew
-  result.add data[firstNew .. ^1]
+  {.cast(noSideEffect).}: # it draws a random number, but only for another format than this
+    compress(data, BestSpeed, dfZlib)
 
 func unpack*(data: string): string =
   ## The data as they were. Raises a `StoredError` if they were not packed so.
+  try:
+    {.cast(noSideEffect).}: uncompress(data, dfZlib)
+  except ZippyError as error: raise newException(StoredError, error.msg)
+
+func unpackSteps*(data: string): string =
+  ## Data from before the library was used, as they were. They are steps: each has some new bytes,
+  ## and then says how many follow that are the same as those so far back.
   var cursor = Cursor(data: data)
   let size = cursor.takeCount
   while true:

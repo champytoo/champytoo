@@ -36,3 +36,4 @@ fetch_package() { # NAME REPOSITORY COMMIT
   echo "$package is in place"
 }
 fetch_package sdl3 https://github.com/nim-lang/sdl3 32112b94786a0130e9726a099696eaeaa35bc11e
+fetch_package zippy https://github.com/guzba/zippy d04ef53d76132bbd46e4a4a9058440831f0b4824

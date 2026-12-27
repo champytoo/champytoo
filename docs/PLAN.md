@@ -122,13 +122,6 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 
 After that the app has no emulator. The host moves to `tests/`, where the original stays the measure for every rule.
 
-## Libraries
-
-`tools/setup.sh` fetches one exact version of each, as it does with the compiler. `nim-lang/sdl3` is in use. Next:
-
-- `guzba/zippy` in place of `src/io/packing.nim` and the checksum of saved games. A new game with three leagues takes
-  1.5 MB and 19 ms with its fast setting, against 1.9 MB and 53 ms.
-
 ## Stricter checks (agreed with the user, 2026-12-27)
 
 Once the branches under way are merged, in one pass that changes no behavior:
