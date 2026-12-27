@@ -7,6 +7,9 @@ import new_games, pairs, suites
 
 suite "the first day of a new game":
   test "is the original's":
-    let pair = newStartingPair()
-    check pair.findDifferenceInLoading({england, germany}, last = beginGame) == ""
-    pair.close
+    # In the second game somebody without a club becomes as good as an injured player was.
+    for leagues in [{england, germany}, {england, germany, italy}]:
+      checkpoint $leagues
+      let pair = newStartingPair()
+      check pair.findDifferenceInLoading(leagues, last = beginGame) == ""
+      pair.close

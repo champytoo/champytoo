@@ -81,9 +81,9 @@ proc beginPlayers(computer: Computer; market: var Market; forgetsPrime: bool;
     if beginning.wayOut.isSome: market.release(id, beginning.wayOut.get, books)
     profiles[int(id)] = memory.readProfile(id)
     if beginning.exchange.isSome:
-      let other = beginning.exchange.get.player
+      let (other, ability) = (beginning.exchange.get.player, beginning.exchange.get.ability)
       profiles[int(other)] = memory.readProfile(other)
-      memory.refresh(other, players[other])
+      players[other].ability = ability # the memory does not know yet if he was released
 
 proc beginClubs(memory: GuestMemory; market: var Market; random: var Random) =
   ## Let the managers come, the clubs train, and their players sign contracts.
