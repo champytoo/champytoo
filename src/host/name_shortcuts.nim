@@ -6,19 +6,9 @@
 ## scratch space for those copies.
 
 import std/options
-import capitals, computer, guest_memory, layout, processor
-
-type NameRecord {.packed.} = object
-  text: Address
-  kind: uint8
-  link: int16 ## the club or person it belongs to
-  number: uint32
-  count: uint16
+import capitals, computer, guest_memory, layout, live_names, processor
 
 const
-  records = 0x8F06D8'u32.listed ## the table, sorted by text
-  positions = 0x8C18D8'u32.listed ## and for each name's number, its position there
-  nameCount = 0xA06068'u32.listed
   linkedKinds = {3'u8, 4} ## a name of these kinds belongs to one record
 
   # The copies in capitals go to one of these places after the other.
@@ -33,14 +23,14 @@ const
   capitalsRoutine = 0x1C0A8'u32
 
 func recordAt(memory: GuestMemory; position: int): NameRecord =
-  memory.view(records, position + 1, NameRecord)[position]
+  memory.view(nameRecords, position + 1, NameRecord)[position]
 
 proc makeRoom(computer: Computer) =
   ## Move every record from the new one's place on along by one, and note their new positions.
   let last = int(computer.processor[edx])
   let first = int(computer.processor[ecx])
-  let table = computer.memory.view(records, last + 1, NameRecord)
-  let numbered = computer.memory.view(positions, last + 1, uint32)
+  let table = computer.memory.view(nameRecords, last + 1, NameRecord)
+  let numbered = computer.memory.view(namePositions, last + 1, uint32)
   for position in countdown(last, first):
     table[position] = table[position - 1]
     numbered[table[position].number] = uint32(position)

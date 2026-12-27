@@ -3,7 +3,7 @@
 ## A pair is two players in the same state: the first sees the original's pages. After each step the
 ## pages, the targets and the state of the random numbers have to be equal, in the end all memory.
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 import host/[computer, fixes, graphics_card, guest_memory, layout, original, processor]
 import comparison, player, states
 
@@ -12,6 +12,10 @@ type
     original*, port*: Player
     ignoresAnswers*: bool ## the routine returns nothing, and leaves any number where answers are
   Mismatch* = object of CatchableError
+  Note* = object
+    ## What a routine left.
+    what*: string ## it was asked for
+    result*: string ## some memory
   Answer* = Option[int32] ## of a routine; none while its page waits for the player
 
 const
@@ -63,14 +67,11 @@ const
   originalOnly* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
   portToCompare = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: pageBugs)
 
-proc newPairFrom*(path: string): Pair =
-  ## The original and the port in the same snapshot, such as one of a recorded season.
-  Pair(original: restoreFrom(path, originalOnly), port: restoreFrom(path, portToCompare))
-
-proc newPair*(state: State; prepare: proc (memory: GuestMemory) = nil): Pair =
-  ## The original and the port in the same state, which `prepare` may change. The port keeps the
-  ## bugs of its pages.
-  result = Pair(original: restore(state, originalOnly), port: restore(state, portToCompare))
+proc newPair*(snapshot: string; prepare: proc (memory: GuestMemory) = nil): Pair =
+  ## The original and the port in the state of a snapshot, such as one of a recorded season, which
+  ## `prepare` may change. The port keeps the bugs of its pages.
+  result = Pair(original: restoreFrom(snapshot, originalOnly),
+                port: restoreFrom(snapshot, portToCompare))
   if prepare != nil:
     for player in [result.original, result.port]: prepare(player.computer.memory)
 
@@ -114,6 +115,26 @@ proc act*(pair: Pair; where: string; action: proc (player: Player)): Answer {.di
 proc press*(pair: Pair; number: int; where: string): Answer {.discardable.} =
   ## Click a control in both, and compare.
   pair.act(where, proc (player: Player) = player.press(number))
+
+func findDifference(one, other: string): string =
+  ## The first byte that differs, or "".
+  for i in 0 ..< max(one.len, other.len):
+    if i >= one.len or i >= other.len or one[i] != other[i]: return i.toHex(4)
+
+proc compareNotes(expected, found: seq[Note]) =
+  expect(expected.len == found.len, found.len, " results, not ", expected.len)
+  for (one, other) in zip(expected, found):
+    let difference = findDifference(one.result, other.result)
+    expect(difference == "", one.what, ": byte ", difference, " differs")
+
+proc doBoth*(pair: Pair; work: proc (computer: Computer): seq[Note] {.nimcall, gcsafe.}) =
+  ## Call routines that show nothing in both, and compare what they left each time.
+  var notes: array[2, ref seq[Note]]
+  for i, player in [pair.original, pair.port]:
+    let (list, computer) = (new seq[Note], player.computer)
+    notes[i] = list
+    player.perform(proc () = list[] = work(computer))
+  compareNotes(notes[0][], notes[1][])
 
 proc close*(pair: Pair) =
   ## Give back the memory of both, which is much.

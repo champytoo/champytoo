@@ -2,7 +2,7 @@
 ## written back.
 
 import ../io/[layouts, records, texts]
-import ../sim/[games, transfers]
+import ../sim/[games, new_names, transfers]
 import guest_memory, layout
 
 type
@@ -139,6 +139,13 @@ proc markPlayers*(memory: GuestMemory; marked: seq[PlayerId]) =
       player.isMarked = isMarked
       memory.open(playerTable, number, isWriting = true).exchange(player)
 
+func readHomes*(memory: GuestMemory): seq[Home] =
+  ## What part of the world each club and country belongs to.
+  for number in 0 ..< memory.count(clubTable):
+    let start = clubTable.start.listed + Address(number * clubTable.size)
+    result.add Home(continent: memory.read(start + 0x1C, int16),
+                    region: memory.read(start + 0x1E, int16))
+
 func readByte(memory: GuestMemory; listing: Address): int =
   int(memory.read(listing.listed, uint8))
 
@@ -204,18 +211,7 @@ func readGame*(memory: GuestMemory): Game =
   result.competitions = readList(memory, competitionTable, readCompetition)
   for i in 0 ..< result.clubs.len:
     result.clubsByName.add ClubId(memory.read(clubsByNameAt.listed + Address(2 * i), int16))
-  result.standIns = memory.readClubIds(standInsAt)
-  result.waysOut = memory.readClubIds(waysOutAt)
-  result.leagues = memory.readLeagues
-  for nation, place in specialNationsAt: result.specialNations[nation] = memory.readClubId(place)
-  result.friendlies = memory.readFriendlies(result.leagues)
-  result.offeredClub = memory.readClubId(offeredClubAt)
-  result.today = memory.readDate(todayAt)
-  result.weekday = Weekday(max(0, memory.readByte(weekdayAt) - 1))
-  result.lastTurn = memory.readDate(lastTurnAt)
-  result.season = firstYear + memory.readByte(seasonAt)
-  result.seasonsBegun = memory.readByte(seasonsBegunAt)
-  result.isBeingSetUp = memory.readByte(settingUpAt) != 0
+  memory.readFacts(result)
 
 func addMadeUpPlayers*(memory: GuestMemory; game: var Game; team: ClubId) =
   ## Put those who are made up for a team behind all others in the list, if they wear its shirts.
@@ -232,4 +228,3 @@ func readTransfers*(memory: GuestMemory): seq[Transfer] =
     var transfer: Transfer
     memory.open(transferTable, number, isWriting = false).exchange(transfer)
     result.add transfer
-  memory.readFacts(result)

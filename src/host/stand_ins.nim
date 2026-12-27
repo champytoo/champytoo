@@ -12,6 +12,10 @@ func `[]`*(registers: Registers; register: Register): uint32 =
     if other == register: return registers[i]
   raise newException(KeyError, $register & " is not kept")
 
+func readShort*(registers: Registers; register: Register): int =
+  ## The number that a routine takes from the lower half of a register. It can be negative.
+  int(cast[int16](registers[register] and 0xFFFF))
+
 proc standInFor*(computer: Computer; listing: Address; standIn: StandIn; stackArguments = 0) =
   ## Do the work of the routine at a listing address from now on.
   ##

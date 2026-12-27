@@ -1,16 +1,10 @@
 ## The computer's choice of a team, and what it stands on, against the original's.
 
-import std/[options, os, random, sequtils, strutils, unittest]
+import std/[options, os, random, strutils, unittest]
 import host/[computer, guest_memory, layout, live_game, live_match, original, processor]
 import host/selection_bridge
 import sim/[foreigners, games, matches, selection, suitability, teams]
 import match_maker, pairs, player, states
-
-type
-  Choice = object
-    order: string
-    result: string ## the club and the random numbers to come
-  Choices = seq[Choice]
 
 const
   rateAt = 0x742B8'u32
@@ -74,24 +68,24 @@ proc compareForeigners(computer: Computer) =
           raise newException(Mismatch, "player " & $id & " in team " & $team)
       break
 
-proc choose(computer: Computer; choices: var Choices; club: ClubId; side: MatchSide;
+proc choose(computer: Computer; notes: var seq[Note]; club: ClubId; side: MatchSide;
             isDuringMatch: bool; wish: int) =
   let start = clubsAt + uint32(int(club) * clubSize)
   computer.call(chooseTeamAt, {eax: int(club), edx: ord(side), ebx: ord(isDuringMatch), ecx: wish})
-  choices.add Choice(
-    order: "club $1, $2, during $3, wish $4".format(club, side, isDuringMatch, wish),
+  notes.add Note(
+    what: "club $1, $2, during $3, wish $4".format(club, side, isDuringMatch, wish),
     result: computer.memory.readBytes(start, clubSize) & computer.memory.readBytes(randomAt, 4))
 
-proc chooseFor(computer: Computer; choices: var Choices; game: Game; club: ClubId;
+proc chooseFor(computer: Computer; notes: var seq[Note]; game: Game; club: ClubId;
                phase: MatchPhase) =
   ## The teams of a club for everything that it may want.
   let side = MatchSide(int(club) div 2 mod 2)
   computer.memory.setTeam(side, club, phase)
   for round in 1 .. (if game.isLedByHuman(club): humanRounds else: wishCount):
-    computer.choose(choices, club, side, isDuringMatch = false, round mod wishCount)
+    computer.choose(notes, club, side, isDuringMatch = false, round mod wishCount)
     computer.call(randomNumber, {eax: 1})
 
-proc chooseAll(computer: Computer): Choices =
+proc chooseAll(computer: Computer): seq[Note] =
   ## The teams of all clubs, as if each was about to play in the match of the state, or in none.
   ## First as they are, and then with all their players there.
   var random = initRand(1)
@@ -103,7 +97,7 @@ proc chooseAll(computer: Computer): Choices =
       if int(id) mod 5 == 0: computer.memory.makeUpMatch(random)
       for phase in [noMatch, beforeMatch]: computer.chooseFor(result, game, id, phase)
 
-proc changeInMatch(computer: Computer): Choices =
+proc changeInMatch(computer: Computer): seq[Note] =
   ## What both teams of the match that is on would change, in many made-up situations.
   var random = initRand(1)
   let match = computer.memory.readMatch
@@ -118,21 +112,9 @@ proc inComputer(player: player.Player; work: proc (computer: Computer) {.nimcall
   player.perform(proc () = work(player.computer))
   player.original.close
 
-proc compareChoices(pair: Pair; work: proc (computer: Computer): Choices {.nimcall, gcsafe.}) =
-  ## Let the original and the port do the same, and compare each choice, and then all memory.
-  var results: array[2, ref Choices]
-  for i, player in [pair.original, pair.port]:
-    let choices = new Choices
-    results[i] = choices
-    let computer = player.computer
-    player.perform(proc () = choices[] = work(computer))
-  check results[0][].len == results[1][].len
-  for (expected, found) in zip(results[0][], results[1][]):
-    for offset, value in expected.result:
-      if found.result[offset] != value:
-        raise newException(Mismatch, "$1: byte $2 is $3, not $4".format(
-          expected.order, offset.toHex(3), ord(found.result[offset]), ord(value)))
-  echo "    ", results[0][].len, " choices"
+proc compareChoices(pair: Pair; work: proc (computer: Computer): seq[Note] {.nimcall, gcsafe.}) =
+  ## Let the original and the port choose the same teams, and compare each, and then all memory.
+  pair.doBoth(work)
   pair.compareEverything
 
 suite "the computer's choice of a team":
@@ -146,7 +128,7 @@ suite "the computer's choice of a team":
     newPair(matchDay).compareChoices(chooseAll)
 
   test "is the original's later in a season":
-    if fileExists(someMonth): newPairFrom(someMonth).compareChoices(chooseAll)
+    if fileExists(someMonth): newPair(someMonth).compareChoices(chooseAll)
     else: skip()
 
   test "is the original's for changes during a match":

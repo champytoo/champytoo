@@ -30,19 +30,19 @@ const
 
 type Choice = object
   ## What the current pass takes.
-  kind: uint8
-  isWanted: seq[bool] ## for each country, whether its names are
+  kind, pass: uint8
+  country, countries: int ## that of the player, and how many there are
 
-func fits(memory: GuestMemory; pass: uint8; country, owner: int): bool =
-  ## Does this pass want the names of `owner`, for a player of `country`?
+func fits(memory: GuestMemory; choice: Choice; owner: int): bool =
+  ## Does this pass want the names of `owner`?
   func isAlike(offset: uint32): bool =
     memory.read(clubs + uint32(owner) * clubSize + offset, int16) ==
-      memory.read(clubs + uint32(country) * clubSize + offset, int16)
-  if pass < 3: owner == country
-  elif owner == country: false
-  elif pass == 3: isAlike(groupAt)
+      memory.read(clubs + uint32(choice.country) * clubSize + offset, int16)
+  if choice.pass < 3: owner == choice.country
+  elif owner == choice.country: false
+  elif choice.pass == 3: isAlike(groupAt)
   elif isAlike(groupAt): false
-  else: isAlike(regionAt) == (pass == 4)
+  else: isAlike(regionAt) == (choice.pass == 4)
 
 func stopsAt(memory: GuestMemory; choice: Choice; stack: Address; place, count: int): bool =
   ## Does the original have to look at the name at `place`? It does if the name fits, or if it is
@@ -53,16 +53,15 @@ func stopsAt(memory: GuestMemory; choice: Choice; stack: Address; place, count: 
   let owner = memory.read(name + ownerAt, int16)
   let isTaken = memory.read(stack + uint32(place), uint8) != 0
   memory.read(name + kindAt, uint8) == choice.kind and not isTaken and owner != -1 and
-    (owner notin 0 ..< choice.isWanted.len or choice.isWanted[owner])
+    (owner notin 0 ..< choice.countries or memory.fits(choice, owner))
 
 proc skipOthers(computer: Computer) =
   ## Make the current name the next one that fits, or end the pass.
   let stack = computer.processor[esp]
-  let pass = computer.memory.read(stack + passAt, uint8)
-  let country = computer.memory.read(stack + countryAt, int16)
-  var choice = Choice(kind: 2 + computer.memory.read(stack + wantedKindAt, uint8))
-  for owner in 0 ..< computer.memory.read(ownerCount, int16).int:
-    choice.isWanted.add computer.memory.fits(pass, country, owner)
+  let choice = Choice(kind: 2 + computer.memory.read(stack + wantedKindAt, uint8),
+                      pass: computer.memory.read(stack + passAt, uint8),
+                      country: computer.memory.read(stack + countryAt, int16),
+                      countries: computer.memory.read(ownerCount, int16))
   let count = int(computer.memory.read(nameCount, uint32))
   var looked = int(computer.memory.read(stack + lookedAt, uint32))
   var place = int(computer.processor[esi])

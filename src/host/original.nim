@@ -136,7 +136,7 @@ proc newOriginal*(disk: Disk; clock: Clock; options = OriginalOptions()): Origin
   computer.addHooks
   computer.fixBugs(kept = options.keptBugs)
   if options.takesShortcuts: computer.takeShortcuts
-  if options.showsOwnPages: computer.showOwnPages(options.keptBugs)
+  if options.showsOwnPages: computer.standInForAll(options.keptBugs)
   initLock(result.turn)
   initCond(result.phaseChanged)
 
