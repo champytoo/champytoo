@@ -1,14 +1,19 @@
 ## Somebody at the window who clicks targets by their numbers, wherever they are on the page, and
 ## remembers what every page said.
 
-import std/[deques, options, sequtils, times]
+import std/[deques, options, random, sequtils, times]
 import app/[exchange, keyboard, player_input]
 import ui/[controls, draw_commands, mouse]
 
 type Clicker* = ref object of InputSource
   exchange*: Exchange
   numbers*: Deque[int] ## still to be clicked
+  wanders*: int ## so many clicks at random come after those
+  chance: Rand
+  leaves*: bool ## when all is clicked: then the window is closed
   words*: Deque[string] ## to be typed when a page asks for a text, or "" for the one that is there
+  clicked*: seq[int]
+  typed*: seq[string]
   inputs: Deque[PlayerInput]
   texts*: seq[seq[string]] ## of each page on which something was clicked
   now: Duration
@@ -16,9 +21,11 @@ type Clicker* = ref object of InputSource
 
 const
   moment = initDuration(milliseconds = 10)
+  someWords = ["", "7", "Ada"]
   mostGlances = 20 ## before the next click, on a page that does not stop to wait for it
 
-func newClicker*(exchange: Exchange): Clicker = Clicker(exchange: exchange)
+func newClicker*(exchange: Exchange; seed = 1): Clicker =
+  Clicker(exchange: exchange, chance: initRand(seed))
 
 proc noteTexts*(clicker: Clicker) =
   ## Remember what was written since the last time.
@@ -26,6 +33,7 @@ proc noteTexts*(clicker: Clicker) =
   clicker.texts.add commands.filterIt(it.kind == textCommand).mapIt(it.text)
 
 proc click(clicker: Clicker; number: int) =
+  clicker.clicked.add number
   let found = clicker.exchange.readControls.filterIt(it.number == number)
   doAssert found.len > 0, "nothing with the number " & $number & " on " & $clicker.texts[^1]
   let (x, y) = found[0].middle
@@ -37,6 +45,26 @@ proc write(clicker: Clicker; word: string) =
   for letter in word: clicker.inputs.addLast PlayerInput(kind: keyInput, code: uint16(letter))
   clicker.inputs.addLast PlayerInput(kind: keyInput, code: uint16(enterKey))
 
+proc enter(clicker: Clicker; word: string) =
+  ## Type an answer to a question.
+  clicker.typed.add word
+  clicker.write(word)
+
+proc act(clicker: Clicker) =
+  ## Do the next thing.
+  let isTyping = clicker.exchange.readTyping.isTyping
+  let controls = clicker.exchange.readControls
+  if isTyping and clicker.words.len > 0: clicker.enter(clicker.words.popFirst)
+  elif clicker.numbers.len > 0 and controls.len > 0: clicker.click(clicker.numbers.popFirst)
+  elif clicker.wanders > 0 and (isTyping or controls.len > 0):
+    dec clicker.wanders
+    if isTyping: clicker.enter(clicker.chance.sample(someWords))
+    else: clicker.click(clicker.chance.sample(controls).number)
+  elif controls.len == 0 and not isTyping: clicker.write("") # a photo, which any key ends
+  elif clicker.leaves and clicker.numbers.len == 0:
+    clicker.inputs.addLast PlayerInput(kind: leaveInput)
+  else: doAssert false, "the game waits with nothing left to click: " & $clicker.texts[^1]
+
 method time(clicker: Clicker): Duration = clicker.now
 
 method next(clicker: Clicker; patience: Option[Duration]): Option[PlayerInput] =
@@ -46,11 +74,5 @@ method next(clicker: Clicker; patience: Option[Duration]): Option[PlayerInput] =
     if patience.isSome and clicker.glances <= mostGlances: return none(PlayerInput)
     clicker.glances = 0
     clicker.noteTexts
-    if clicker.exchange.readTyping.isTyping and clicker.words.len > 0:
-      clicker.write(clicker.words.popFirst)
-    elif clicker.exchange.readControls.len == 0: clicker.write("") # a photo, which any key ends
-    else:
-      doAssert clicker.numbers.len > 0, "the game waits with nothing left to click: " &
-        $clicker.texts[^1]
-      clicker.click(clicker.numbers.popFirst)
+    clicker.act
   some(clicker.inputs.popFirst)

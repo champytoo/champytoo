@@ -47,7 +47,7 @@ proc fail(what: string) = raise newException(MissingPart, what)
 proc newDoors*(refuse: proc (what: string) {.gcsafe.} = fail): Doors =
   ## Doors that lead nowhere yet. `refuse` learns what is missing behind one that somebody tries.
   proc close(what: string) =
-    refuse("The port cannot show this without the original yet: " & what)
+    refuse("This is not finished yet: " & what & ".")
   Doors(
     untilBack: proc (action: proc () {.gcsafe.}) = action(),
     showPhoto: proc (files: seq[string]) = discard,
@@ -69,6 +69,10 @@ proc newDoors*(refuse: proc (what: string) {.gcsafe.} = fail): Doors =
     decideAboutOther: proc (player: PlayerId; team: ClubId) = close("an offer for a player"),
     callUp: proc (player: PlayerId) = close("the call for a country"),
     leave: proc () = close("the end of the program"))
+
+proc close*(doors: Doors) = doors[] = Doors()[]
+  ## The game is over: let go of all that is behind the doors. Much of it knows the doors in turn,
+  ## so nobody would free it.
 
 template whileDealing*(doors: Doors; action: untyped) =
   ## Show a page about a deal. Meanwhile the pages of players offer no other one.

@@ -6,7 +6,7 @@ import ../ui/display
 import computer, fixes, guest_memory, layout, original_backstage, processor, stand_ins
 
 const
-  showPlayerAt = 0x5EC60'u32
+  showPlayerAt* = 0x5EC60'u32
   openPlayers = 0xA44963'u32.listed ## how many of these pages are open
 
 proc countPage(memory: GuestMemory; step: int) =

@@ -7,7 +7,7 @@ import computer, guest_memory, layout, live_game, new_players_bridge, original_b
     processor, stand_ins
 
 const
-  showSquadAt = 0x76154'u32
+  showSquadAt* = 0x76154'u32
   openSquads = 0xA44964'u32.listed ## how many of these pages are open
 
 proc countPage(memory: GuestMemory; step: int) =

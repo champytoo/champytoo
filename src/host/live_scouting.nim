@@ -11,8 +11,6 @@ type LiveScouting = ref object of Scouting
   live: LiveMarket
 
 const
-  (bestScout, whimCount) = (20, 256)
-
   # The original keeps the last search as long as the program runs. The port's own form of it is in
   # the same place, so that a snapshot has it too. It begins with a number that tells it apart.
   lastSearch = 0x97F5A0'u32.listed
@@ -45,19 +43,13 @@ method advise(scouting: LiveScouting; scout: int; player: PlayerId): Option[Advi
 method findStanding(scouting: LiveScouting; player: PlayerId): Standing =
   let hindrance = scouting.live.ask:
     market.findHindrance(Approach(player: player, buyer: scouting.team))
-  case hindrance
-  of windowClosed: outOfReach
-  of hasOwnBid: hasBid
-  of nothingHinders, alreadyLoaned, sameDivision, tooManyLoans, unusedHindrance, isInExchange,
-      replacesSame, isExchangedForSame, hasOthersBid, isInOthersExchange: ordinary
+  hindrance.toStanding
 
 method countFunds(scouting: LiveScouting): float = scouting.live.ask: market[scouting.team].funds
 
 method hireScout(scouting: LiveScouting; scout: int) =
-  ## He is as good as chance will have it.
   var club = scouting.live.ask: market.club(scouting.team)
-  club.scouts[scout] = scouting.live.ask:
-    Scout(skill: 1 + random.below(bestScout), whim: random.below(whimCount))
+  club.scouts[scout] = scouting.live.ask: findScout(random)
   scouting.live.store(scouting.team, club)
 
 method takeOffShortlist(scouting: LiveScouting; player: PlayerId) =

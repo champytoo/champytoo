@@ -1,7 +1,7 @@
 ## What the scouts of a club say of players.
 
 import std/options
-import market, search, skills, teams
+import market, random, search, skills, teams
 
 type Report = object
   ## What a scout thinks he has seen.
@@ -52,3 +52,9 @@ func askScout*(market: Market; club: ClubId; scout: int; id: PlayerId): Option[A
   elif rating >= 8 * standing div 15 + 70: some(highlyRecommended)
   elif rating >= 2 * standing div 3 + 40: some(recommended)
   else: none(Advice)
+
+func findScout*(random: var Random): Scout =
+  ## Another one. He is as good as chance will have it.
+  const (bestScout, whimCount) = (20, 256)
+  let skill = 1 + random.below(bestScout)
+  Scout(skill: skill, whim: random.below(whimCount))

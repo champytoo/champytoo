@@ -94,7 +94,8 @@ type
     priceLevel*: float ## how much dearer everything is than when the game began
     famous*: array[FamousCompetition, CompetitionId]
     usualRating*: int ## of a player in a match, in hundredths
-    offeredClub*: Option[ClubId] ## whose manager the player is about to become
+    offeredClub*: Option[ClubId]
+      ## whose manager the player is about to become, or for whom they look for others
     daysPlayed*: int ## since the game began
     today*: Option[Date] ## none before the game has begun
     weekday*: Weekday

@@ -40,8 +40,8 @@ and the screens show it, so a match gives the same result watched or skipped.
 - The original's side is recorded once and reused, so everyday tests run only the port's side.
 - The original plays one season unattended for that recording, which also supplies the mid-season, cup
   and season-end states. The port's season is compared when a feature is finished, not on every run.
-- Every random draw is counted with its caller, and listed when needed. Looks and rules share one stream in the original: 14D48
-  picks a random background when some screens open, and 13714 draws while something is dragged.
+- Every random draw is counted with its caller, and listed when needed. Looks and rules share one stream in the
+  original: 14D48 picks a random background when some screens open, and 13714 draws while something is dragged.
   Comparisons copy that; the finished port gives looks their own stream.
 - Replaced sorting keeps the original's order for equals, or league tables change.
 - Screens are compared by the texts, places and colours they draw, not by pixels.
@@ -68,11 +68,10 @@ Done, each part compared with the original:
   and the records, history and tables of a club.
 - **Rules**: lineups, formations, the computer's choice of a team, the names of new players, made-up players for teams
   that have too few, the search for a team's next match; what the database leaves out of a player, how players
-  develop, retire, train, get hurt and heal; the course of a match from kick-off to penalties with ratings, crowds
-  and what it leaves in the records; who gets which award; national squads; managers' careers, jobs and boards; the start
-  of a season; the calendar with days, grounds, draws
-  and the schedules of leagues; the days of the computer's clubs on the transfer market; the money of clubs.
-  `tests/tdays.nim` compares whole days of the game.
+  develop, retire, train, get hurt and heal; the course of a match from kick-off to penalties with ratings, crowds and
+  what it leaves in the records; who gets which award; national squads; managers' careers, jobs and boards; the start
+  of a season; the calendar with days, grounds, draws and the schedules of leagues; the days of the computer's clubs
+  on the transfer market; the money of clubs. `tests/tdays.nim` compares whole days of the game.
 
 `tests/season.nim` records a season that the original plays by itself, without a human manager: a snapshot for each
 month and the random draws of each day, in `work/states/nim/season/`. A month can be played again and compared.
@@ -98,15 +97,15 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 2. **World** (`src/world/`): the one place that owns the state, with the generator of random numbers. It can be
    created from the official databases, read from the original's memory, and compared field by field. The offices that
    read and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus, the
-   fixtures, transfers, the pages of teams, players and managers, competitions with their draws, tables and history,
-   and the steps of a day without matches: players, clubs, boards, jobs, deals, national squads and what begins a
-   season (`own_year_office.nim`; a step that is not there yet raises `UnfinishedStep`). The match itself is there
-   (`own_stage.nim`), but not yet the day around it, nor prizes, awards and the end of a season. `tests/offices.nim`
-   runs one of them beside the hosted one. `Doors` lead from one to another; whoever starts the program fills them in.
-   A stop in the middle of a day is not in it yet.
+   fixtures, transfers, the search for players, the pages of teams, players and managers, competitions with their
+   draws, tables and history, and the steps of a day without matches: players, clubs, boards, jobs, deals, national
+   squads and what begins a season (`own_year_office.nim`; a step that is not there yet raises `UnfinishedStep`). The
+   match itself is there (`own_stage.nim`), but not yet the day around it, nor prizes, awards and the end of a season.
+   `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another; whoever starts the
+   program fills them in.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
-   readable, in slots that `game_store.nim` keeps. Only the tests use them yet. The autosave will be the same, made
-   between the steps of a day.
+   readable, in slots that `game_store.nim` keeps. Used by `--port` and the tests. The autosave (`own_autosave.nim`)
+   is a copy of the World from between two steps of a day, with all input since, which the next start repeats.
 4. **Import** of saved games of the original, as a `World`, without the emulator. Its slots are nine files each, and
    the histories. `src/host/slot_storage.nim`, `history_files.nim` and `live_world.nim` know the format; what they know
    has to stay when the host goes. Compare with the same slot restored by the original.

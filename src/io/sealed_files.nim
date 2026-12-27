@@ -12,7 +12,7 @@ type
 
 const unfinished = ".new" ## behind the name of a file that is still being written
 
-func checksum(data: string): uint64 =
+func checksum*(data: string): uint64 =
   ## A number that is another one if anything in the data is (FNV-1a).
   const (start, factor) = (0xCBF29CE484222325'u64, 0x100000001B3'u64)
   result = start

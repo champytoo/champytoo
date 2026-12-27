@@ -10,6 +10,11 @@ type
     ## A photo that fills the page, with the colors that go with it.
     picture*: PixelPicture
     palette*: Palette
+  PhotoChoice* = object
+    ## Which photo is behind the pages, and what decides about the next one.
+    current: string
+    areFixed: bool
+    chance: Random
   Photos* = ref object
     files: GameFiles
     chance*: Random ## takes one of several; nothing but the looks depends on it
@@ -36,6 +41,14 @@ func blankPhoto(): PhotoPicture =
 
 proc newPhotos*(files: GameFiles; chance: Random): Photos =
   Photos(files: files, chance: chance, shown: blankPhoto())
+
+func choice*(photos: Photos): PhotoChoice =
+  PhotoChoice(current: photos.current, areFixed: photos.areFixed, chance: photos.chance)
+
+func use*(photos: Photos; choice: PhotoChoice) =
+  ## Go on as it was at another time.
+  (photos.current, photos.areFixed, photos.chance) =
+    (choice.current, choice.areFixed, choice.chance)
 
 func isTournamentTime(today: Date): bool =
   ## Is it the summer of a World Cup or a European Championship?

@@ -13,7 +13,8 @@ import doors, own_associations, own_club_days, own_competition_office, own_jobs,
     own_player_days, own_transfer_office
 
 type
-  UnfinishedStep* = object of CatchableError ## Nothing does this without the original yet.
+  UnfinishedStep* = object of CatchableError
+    ## Nothing does this without the original yet. The text is what is missing, in a few words.
   OwnYearOffice* = ref object of YearOffice
     people: OwnPeople
     competitions: CompetitionOffice
@@ -33,6 +34,12 @@ func nextStep*(office: OwnYearOffice): Option[DayStep] = office.next
 
 method begin(office: OwnYearOffice; step: DayStep) = office.next = some(step)
 
+proc resume*(office: OwnYearOffice; step: DayStep) =
+  ## Go on in a game that was left before this step.
+  let people = office.people
+  people.onNewMarket: discard
+  office.next = some(step)
+
 func describe(step: DayStep): string =
   ## Its name in words, such as `matches are played`.
   for letter in $step:
@@ -40,8 +47,7 @@ func describe(step: DayStep): string =
     result.add letter.toLowerAscii
 
 proc miss(step: DayStep) {.noreturn.} =
-  raise newException(UnfinishedStep, "The port cannot let the day go on without the original " &
-                     "yet. What is missing is this: " & step.describe)
+  raise newException(UnfinishedStep, step.describe)
 
 proc letSeasonBegin(people: OwnPeople) =
   let world = people.world

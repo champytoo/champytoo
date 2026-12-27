@@ -15,6 +15,7 @@ switch("hint", "all:off")
 switch("warningAsError", "UnusedImport")
 switch("warningAsError", "UnreachableCode")
 switch("warningAsError", "ProveInit")
+switch("warningAsError", "CycleCreated") # nobody would free what refers to itself
 switch("warningAsError", "Uninit")
 
 # Everything that is built goes to work/, which is not in the repository.

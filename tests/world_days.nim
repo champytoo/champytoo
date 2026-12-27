@@ -4,10 +4,11 @@
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[monotimes, options, tables, times]
-import host/[computer, guest_memory, hosted_world, layout, live_random, page_display,
-             processor, sentences]
+import host/[computer, guest_memory, layout, hosted_world, live_random, page_display,
+             player_bridge, processor, sentences, squad_bridge, stand_ins]
 import pairs, states
 import ui/[display, letters, page]
+import offices/doors
 import world/differences
 import world/worlds except Player
 from eventful_days import setDay
@@ -59,7 +60,10 @@ method pressedKey(display: LuckyDisplay): Option[char] = display.shown.pressedKe
 
 method finish(display: LuckyDisplay) = display.shown.finish
 
-method ask(display: LuckyDisplay; ignored: Option[int]): int = display.shown.ask(ignored)
+method ask(display: LuckyDisplay; ignored: Option[int]): int =
+  ## Something may have been left to chance since the page was shown.
+  display.screen.memory.writeRandom(display.world.random)
+  display.shown.ask(ignored)
 
 method address(display: LuckyDisplay; message: Message; answers: Answers): Letter =
   display.shown.address(message, answers)
@@ -80,6 +84,14 @@ proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil;
   WorldDays(pages: pages, world: world,
             display: LuckyDisplay(screen: screen, world: world,
                                   shown: shown, lettering: shown.lettering))
+
+proc openBy*(days: WorldDays; doors: Doors) =
+  ## Let a click on a name in the world open its page through these doors.
+  let screen = days.pages.port.computer
+  screen.standInFor(showSquadAt, proc (computer: Computer; registers: Registers): int32 =
+    doors.openSquad(ClubId(registers.readShort(eax))))
+  screen.standInFor(showPlayerAt, proc (computer: Computer; registers: Registers): int32 =
+    doors.openPlayer(PlayerId(registers.readShort(eax))))
 
 proc close*(days: WorldDays) = days.pages.close
 
@@ -132,6 +144,22 @@ proc findDifference*(days: WorldDays): string =
   for world in [hosted, days.world]: world.shareNumbers
   findDifference(hosted, days.world)
 
+proc compareWorlds(days: WorldDays; where: string) =
+  let difference = days.findDifference
+  if difference != "": raise newException(Mismatch, where & difference)
+
+proc comparePage*(days: WorldDays; where: string; listing: Address; own: proc () {.gcsafe.};
+                  registers: seq[(Register, int)]; walk: proc (pages: Pair)) =
+  ## Let both open a page, go through it, leave it, and compare the games.
+  let (first, computer) = (days.pages.original, days.hosted)
+  discard days.pages.act(where, proc (player: Player) =
+    if player == first: player.begin(proc () = discard computer.call(listing, registers))
+    else: player.begin(own))
+  walk(days.pages)
+  if days.pages.press(doneControl, where & ", leaving").isNone:
+    raise newException(Mismatch, where & ": somebody is still there")
+  days.compareWorlds(where)
+
 proc compareStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.};
                   seed = none(int)): int {.discardable.} =
   ## Let both do a step, compare each page and then the games. News is read, and questions are
@@ -153,8 +181,7 @@ proc compareStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.
     answer = days.pages.press((if first.has(doneControl): doneControl else: result mod 2),
                               where & ", page " & $result)
   if answer.isNone: raise newException(Mismatch, where & ": too many pages")
-  let difference = days.findDifference
-  if difference != "": raise newException(Mismatch, where & difference)
+  days.compareWorlds(where)
 
 proc compareStep*(days: WorldDays; where: string; listing: Address; own: proc () {.gcsafe.};
                   registers: seq[(Register, int)] = @[]; seed = none(int)): int {.discardable.} =

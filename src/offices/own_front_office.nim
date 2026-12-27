@@ -11,9 +11,13 @@ type OwnFrontOffice = ref object of FrontOffice
   world: World
   store: GameStore
   doors: Doors
+  beforeMenu: proc () {.gcsafe.}
 
-proc newFrontOffice*(world: World; store: GameStore; display: Display; doors: Doors): FrontOffice =
-  OwnFrontOffice(world: world, store: store, display: display, doors: doors)
+proc newFrontOffice*(world: World; store: GameStore; display: Display; doors: Doors;
+                     beforeMenu: proc () {.gcsafe.} = nil): FrontOffice =
+  ## `beforeMenu` is done each time that the main menu opens, also after a page.
+  OwnFrontOffice(world: world, store: store, display: display, doors: doors,
+                 beforeMenu: beforeMenu)
 
 method readGame(office: OwnFrontOffice): Game = office.world.game
 
@@ -23,6 +27,7 @@ method untilRecalled(office: OwnFrontOffice; action: proc () {.gcsafe.}) =
 method clearDesk(office: OwnFrontOffice) =
   office.world.sendGuestsAway
   office.world.game.offeredClub = none(ClubId)
+  if office.beforeMenu != nil: office.beforeMenu()
 
 method noteTurn(office: OwnFrontOffice) = office.world.game.lastTurn = office.world.game.today
 

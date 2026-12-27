@@ -28,7 +28,8 @@ proc playPort(window: ref GameWindow; gameFolder: string; settings: Settings): E
   let folder = saveFolder() / "port"
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let session = startPortSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
-    display.playOwnGame(gameFolder, folder, luck))
+    display.newOwnGame(gameFolder, folder, luck,
+                       newAutosave(folder / "autosave", settings.session.resume)).play)
   window.play(session, settings.isVerbose, settings.hasGlow)
 
 proc main() =

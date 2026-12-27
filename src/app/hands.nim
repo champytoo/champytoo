@@ -26,6 +26,10 @@ proc time*(hands: Hands): Duration = hands.source.time
 func hasMoved*(hands: Hands): bool = hands.moves.len > 0
   ## Is there a step of the mouse to come?
 
+func isAtRest*(hands: Hands): bool =
+  ## Has everything been done that was asked for, and is no button down?
+  hands.moves.len == 0 and hands.keys.len == 0 and hands.held == {} and hands.mouse.buttons == {}
+
 func isIdle*(hands: Hands): bool = hands.moves.len == 0 and hands.keys.len == 0
   ## Is there nothing at all to come?
 

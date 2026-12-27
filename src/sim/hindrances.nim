@@ -1,6 +1,6 @@
 ## What can keep a club from beginning talks about a player, before anybody is asked for an opinion.
 
-import market
+import market, search
 
 type
   Hindrance* = enum
@@ -23,6 +23,14 @@ type
     buyer*: ClubId
     replaces*: Option[PlayerId] ## whose place he is to take
     isLoan*: bool
+
+func toStanding*(hindrance: Hindrance): Standing =
+  ## How it looks in a list of players.
+  case hindrance
+  of windowClosed: outOfReach
+  of hasOwnBid: hasBid
+  of nothingHinders, alreadyLoaned, sameDivision, tooManyLoans, unusedHindrance, isInExchange,
+      replacesSame, isExchangedForSame, hasOthersBid, isInOthersExchange: ordinary
 
 func findLoanHindrance(market: Market; approach: Approach): Hindrance =
   ## What the rules say against a loan. In England and Scotland nobody but a goalkeeper is lent to a
