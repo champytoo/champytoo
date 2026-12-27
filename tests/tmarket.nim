@@ -196,6 +196,12 @@ proc checkPlans(snapshot: string) =
   pair.compareEverything
 
 suite "the transfer market":
+  test "rounds after each step, as a PC does":
+    # A Mac can add a product in one step with the multiplication, which gives another last digit.
+    # That has made prices differ by 1000 pounds.
+    const portugal = 2.1
+    check 15.interpolate(worthOfLevel, 1, portugal) == 27.380952380952387
+    check 17.interpolate(worthOfLevel, 1, portugal) == 30.71428571428571
   for month in months:
     let path = stateFolder / "season" / month
     test "plans the squads of clubs as in the original in " & month:

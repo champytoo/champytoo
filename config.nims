@@ -8,6 +8,7 @@ switch("mm", "atomicArc") # the original runs on a thread of its own and shares 
 switch("define", "release")
 switch("passC", "-flto=thin") # one module's small routines within another: half the time
 switch("passL", "-flto=thin")
+switch("passC", "-ffp-contract=off") # else a Mac rounds sums of products differently from a PC
 
 # The compiler keeps the style: names as they were declared, nothing unused.
 switch("styleCheck", "error")

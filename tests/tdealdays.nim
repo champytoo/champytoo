@@ -146,6 +146,17 @@ proc letLastDayCome(memory: GuestMemory) =
       country.bidInterval = 1
       memory.writeClub(id, country)
 
+proc openLastDay(place: ClubId; seed: int): proc (memory: GuestMemory) =
+  ## The same deals as in other tests, on the last day for the clubs in the country of only one.
+  result = proc (memory: GuestMemory) =
+    openMarket(seed, 25)(memory)
+    let last = memory.readClub(place).nation
+    for club in [arsenal, barcelona]:
+      let id = memory.readClub(club).nation.get
+      var country = memory.readClub(id)
+      country.bidInterval = if last == some(id): 1 else: 2
+      memory.writeClub(id, country)
+
 proc passMonth(month: string) =
   ## Begin with the deals of the computer's clubs in a recorded season, where no person plays.
   const nobodyLeaves = 0xA44965'u32.listed
@@ -165,6 +176,12 @@ suite "deals":
         for player in [pair.original, pair.port]:
           player.computer.memory.write(weekdayAt, uint8((seed + day) mod 7 + 1))
         pair.walk(passDayOfDealsAt, [], 100 * seed + day, most = mostClicks)
+      pair.compareEverything(notCompared)
+
+  test "have to end when the last day has come for one of the clubs":
+    for turn, club in [arsenal, barcelona]:
+      let pair = openMenu(openLastDay(club, turn))
+      pair.walk(passDayOfDealsAt, [], turn, most = mostClicks)
       pair.compareEverything(notCompared)
 
   test "depend on what the boards think of the price":

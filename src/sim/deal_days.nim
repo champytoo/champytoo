@@ -15,10 +15,10 @@ func isLastTransferDay(game: Game; club: ClubId): bool =
   nation.isSome and game.clubs[nation.get].isLastTransferDay
 
 func hasToEndToday*(game: Game; deal: Deal): bool =
-  ## Is it the last day for it? For a player without a club, the clubs that want him count.
+  ## Is it the last day for it, in the country of his club or of one that wants him?
   let seller = game.players[deal.player].club.get
-  if seller in game.waysOut: deal.bids.anyIt(game.isLastTransferDay(it.club))
-  else: game.isLastTransferDay(seller)
+  seller notin game.waysOut and game.isLastTransferDay(seller) or
+    deal.bids.anyIt(game.isLastTransferDay(it.club))
 
 func isResting*(game: Game; deal: Deal): bool = game.weekday in quietDays and not deal.isUrgent
   ## Does nothing happen today?

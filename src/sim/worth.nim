@@ -10,7 +10,7 @@ type WorthOf* = enum
 
 const
   # What a player is worth abroad in thousands, for each ten of his level.
-  worthOfLevel = [1.0, 40, 75, 150, 250, 600, 900, 1100, 1300, 1500, 1800, 2000, 2500, 3000, 4000,
+  worthOfLevel* = [1.0, 40, 75, 150, 250, 600, 900, 1100, 1300, 1500, 1800, 2000, 2500, 3000, 4000,
                   5000, 6000, 7000, 8000, 9000, 10000]
   # The most that an old one is worth, from 29 years on.
   worthOfAge = [7500.0, 5000, 2500, 2000, 1250, 750, 500, 250, 125, 100, 75, 50]
