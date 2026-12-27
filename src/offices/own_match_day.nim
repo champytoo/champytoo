@@ -55,12 +55,14 @@ proc note(day: OwnMatchDay; game: Game; id: PlayerId) =
 proc noteStandings(day: OwnMatchDay; contest: Contest) =
   ## Remember what the naming of the teams changes, and what is of no interest after the match.
   ## Some belong to two teams that play today, and are looked at again only if they have a shirt
-  ## now. That may be from an earlier match, and its wearer may have left since then.
+  ## now. That may be from an earlier match, and its wearer may have left since then. Shirts that
+  ## this match has no use for do not count.
   for side in MatchSide:
     for id in contest.clubOf(side).squadPlayers:
       if id notin day.before: day.note(contest.game, id)
-    for shirt in contest.clubOf(side).shirts:
-      if shirt.wearer.isSome: day.note(contest.game, shirt.wearer.get)
+    for shirt in 1 .. contest.lastShirt:
+      let wearer = contest.clubOf(side).shirts[shirt].wearer
+      if wearer.isSome: day.note(contest.game, wearer.get)
 
 proc bringBackStandings(day: OwnMatchDay; contest: var Contest) =
   ## Those who have a shirt are again what they were. Guests were nothing.

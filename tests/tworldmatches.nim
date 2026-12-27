@@ -24,10 +24,21 @@ proc varyTrials(memory: GuestMemory) =
     varied.matchesToProve = trials[int(id) mod trials.len]
     memory.writeClub(id, varied)
 
-proc compareDays(path: string; daysOfMonth: seq[int]; hasDraws = false) =
+proc leaveShirts(memory: GuestMemory) =
+  ## Let each team have its last shirts from an earlier match with many substitutes. In most
+  ## competitions nobody can wear them.
+  const first = shirtCount - 2
+  let game = memory.readGame
+  for id, club in game.clubs:
+    var varied = club
+    for shirt in first .. shirtCount: varied.shirts[shirt].wearer = club.squad[shirt - first]
+    memory.writeClub(id, varied)
+
+proc compareDays(path: string; daysOfMonth: seq[int]; hasDraws = false;
+                 prepare: proc (memory: GuestMemory) = varyTrials) =
   ## Play the matches of some days of a month and order the tables, or let the competitions go on
   ## in the morning too.
-  let days = newWorldDays(path, varyTrials)
+  let days = newWorldDays(path, prepare)
   let own = days.newMatchOffice
   var matches = 0
   for day in daysOfMonth:
@@ -117,6 +128,10 @@ suite "the matches of a world":
   test "are those of the original when teams are paid for the next round":
     let path = seasonsFolder({england, scotland, germany}) / "1997-12"
     if fileExists(path): compareDays(path, @[9, 10], hasDraws = true)
+
+  test "are those of the original when some play for a club and their country on one day":
+    let path = seasonsFolder({england, scotland, germany}) / "1997-12"
+    if fileExists(path): compareDays(path, @[13], prepare = leaveShirts)
 
   test "are those of the original up to the final of a tournament":
     let path = seasonsFolder({france, italy, spain}) / "1998-07"

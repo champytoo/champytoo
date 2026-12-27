@@ -14,7 +14,8 @@ const
   luckAt = 0x14'u32
   complete = 0x49138'u32 ## where it makes up what is not known of a player
   # Where it finds that a team has too few players, and where it works out how good both teams are
-  # for the result that it makes up then. It leaves that out, and takes what is on the stack.
+  # for the result that it makes up then. It leaves that out, although it has the lines for it, and
+  # takes what is on the stack.
   tooFewFound = [0x53C27'u32, 0x53C61]
   comparisonBegins = 0x53F04'u32
   settingUpAt = 0xA44965'u32.listed
