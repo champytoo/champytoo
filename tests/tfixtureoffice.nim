@@ -210,6 +210,12 @@ suite "the fixture office of a world":
       check offices.findDifference(offices.world.random) == ""
       check offices.findOtherPlace(pick) == ""
       offices.close
+  test "keeps matches of young countries friendly when they move to a ground":
+    # In a new game they have no rounds at first.
+    var matches = Competition()
+    matches.moveToCountry(1)
+    check matches.rounds == @[CompetitionRound(stage: friendlyMatch),
+                              CompetitionRound(stage: friendlyMatch, groundRule: inHostCountry)]
   test "tells people of their matches, and pays them":
     let offices = newOffices(severalManagers.makePath)
     let pick = offices.newPick

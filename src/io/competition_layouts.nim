@@ -24,7 +24,8 @@ func toRound(code: int): (RoundStage, Leg) =
   else: raise newException(ValueError, "there is no kind of round with the number " & $code)
 
 func exchangeStage*(record: Record; offset: int; round: var CompetitionRound) =
-  ## Only what a round is called.
+  ## Only what a round is called. That of a friendly match is written like one without a name, as
+  ## its own number would end the list of the rounds.
   var code: int
   if record.isWriting:
     for number in 0 .. 56:

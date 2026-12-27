@@ -26,7 +26,8 @@ func movesFromHome*(game: Game; proposal: Proposal): bool =
 func moveToCountry*(competition: var Competition; round: int) =
   ## Let a round be played on any ground in the country of the host from now on. Matches of young
   ## teams are not planned: in a new game they have no round until the first one is arranged.
-  if round > competition.rounds.high: competition.rounds.setLen(round + 1)
+  while round > competition.rounds.high:
+    competition.rounds.add CompetitionRound(stage: friendlyMatch)
   competition.rounds[round].groundRule = inHostCountry
 
 func moveRound*(game: var Game; id: CompetitionId; round: int; home: ClubId) =
