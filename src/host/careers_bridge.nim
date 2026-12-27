@@ -18,6 +18,8 @@ func open(memory: GuestMemory; number: int; isWriting: bool): Record =
   let start = careerAt + uint32(number * seasonSize)
   openRecord(memory.place(start, seasonSize), seasonSize, isWriting)
 
+func readSeasonYear(memory: GuestMemory): int = firstYear + int(memory.read(seasonAt, uint8))
+
 func readCareer(memory: GuestMemory): Career =
   ## The career in memory. A season without a year ends it.
   for number in 0 ..< mostSeasons:
@@ -43,8 +45,15 @@ proc noteSeason*(computer: Computer; id: PlayerId; arrival = none(Arrival)) =
   memory.refresh(team.get, club)
   if team.get in game.standIns or club.continent == some(defunct): return
   var career = memory.readCareer
-  career.noteSeason(player, firstYear + int(memory.read(seasonAt, uint8)), arrival)
+  career.noteSeason(player, memory.readSeasonYear, arrival)
   memory.writeCareer(career)
+
+proc countSeason*(memory: GuestMemory; id: PlayerId; team: ClubId) =
+  ## Let the season of a player be that for one club, by the career that is in memory.
+  var player: Player
+  memory.refresh(id, player)
+  player.season = memory.readCareer.sumSeason(memory.readSeasonYear, [team])
+  memory.writePlayer(id, player)
 
 proc openCareer*(computer: Computer; player: PlayerId) =
   ## Get the career of a player into memory, with this season so far.

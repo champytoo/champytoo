@@ -1,8 +1,9 @@
 ## The matches of the season, and the competitions that a team is in, as the original finds them.
 
 import std/options
-import ../sim/[calendar, fixtures, lists]
-import computer, fixtures_bridge, guest_memory, layout, partial_game, processor
+import ../sim/[entered_competitions, fixtures, games]
+import computer, fixtures_bridge, guest_memory, live_draws, live_fixtures, live_tables,
+    partial_game, table_places
 
 type
   Search = object
@@ -11,15 +12,7 @@ type
     isFriendly: Option[bool] ## none for any match
     answersDays: bool ## how many days away it is, if that is not too far
 
-const
-  findCompetitions = 0x33B48'u32
-  soon = 2 ## days
-  competitionsPlace = textPlace + 0x10
-
-func signExtend(number, bits: int): int =
-  ## A number in its lowest bits, of which the highest is the sign.
-  let rest = number and ((1 shl bits) - 1)
-  if rest >= 1 shl (bits - 1): rest - (1 shl bits) else: rest
+const soon = 2 ## days
 
 proc search(computer: Computer; date: Date; search: FixtureSearch; direction = forward;
             limit = none(int)): FixtureFound =
@@ -76,9 +69,22 @@ proc hasPersonsMatch*(computer: Computer; date: Date): bool =
   ## Does a team play on a day that a person leads?
   computer.search(date, FixtureSearch(withHuman: some(true)), limit = some(0)).fixture.isSome
 
+proc findLinks(memory: GuestMemory; game: Game; team: ClubId): List[CompetitionId, Links] =
+  ## What a team has to do with each competition.
+  result.items.setLen(game.competitions.len)
+  for (direction, link) in {forward: hasMatchAhead, backward: hadMatch}:
+    for match in FixtureSearch(club: some(team)).listAll(game.today.get, direction, game,
+        proc (date: Date; club: Option[ClubId]): seq[Fixture] = memory.readFixtures(date, club)):
+      for id in game.partsWith(match.competition): result[id].incl link
+  for id, links in result.items.mpairs:
+    let competition = CompetitionId(id)
+    if memory.findTablePlace(team, competition).isSome: links.incl hasTable
+    if memory.isInRound(team, competition): links.incl isInRound
+    if team in memory.readEntrants(competition): links.incl isEntered
+
 proc listCompetitions*(computer: Computer; team: ClubId; withTable: bool): seq[CompetitionId] =
   ## Those that a team is in, the most important one first; all, or only those with a table.
-  let count = computer.call(findCompetitions, {eax: int(team), edx: int(competitionsPlace),
-                                               ebx: ord(withTable)})
-  for i in 0 ..< signExtend(int(count), 8):
-    result.add CompetitionId(computer.memory.read(competitionsPlace + uint32(i), uint8))
+  let partial = computer.memory.newPartialGame
+  partial.refreshFacts
+  partial.refreshCompetitions
+  partial.game.listEntered(computer.memory.findLinks(partial.game, team), withTable)

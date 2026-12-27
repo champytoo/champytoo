@@ -16,6 +16,17 @@ func findFreePlace*(club: Club): Option[range[0 .. shortlistSize - 1]] =
 func isOnShortlist*(game: Game; id: PlayerId; club: ClubId): bool =
   game.clubs[club].findOnShortlist(id).isSome
 
+func listSuitors*(game: Game; player: PlayerId): seq[ClubId] =
+  ## The clubs that want a player most: those for whom he is the first of their list, then those
+  ## for whom he is the second, and so on, until there are enough.
+  const (enough, most, places) = (3, 5, 5)
+  for number in 0 ..< places:
+    if result.len >= enough: return
+    for id, club in game.clubs:
+      if result.len < most and club.shortlist[number].player == some(player) and
+          not club.isNational:
+        result.add id
+
 func clearShortlist*(game: var Game; id: ClubId) =
   ## Forget all of them. A player who is there twice was counted as wanted only once.
   for place in game.clubs[id].shortlist.mitems:

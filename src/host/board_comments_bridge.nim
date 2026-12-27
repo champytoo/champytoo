@@ -2,9 +2,9 @@
 
 import std/options
 import ../io/texts
-import ../sim/[games, teams]
+import ../sim/[finances, games, teams]
 import ../ui/[board_comments, display]
-import boards_bridge, computer, fraction_calls, guest_memory, layout, partial_game,
+import boards_bridge, computer, guest_memory, layout, partial_game,
     processor, stand_ins
 
 const
@@ -14,7 +14,6 @@ const
   giftAt* = 0x525E0'u32
   newSeatsAt* = 0x526A8'u32
   retirementAt* = 0x529A0'u32
-  budgetOf = 0x7B678'u32
 
 proc comment(boards: Boards; display: Display; message: Option[Message]) =
   ## Only people read what a board says.
@@ -46,7 +45,7 @@ proc commentForBoards*(computer: Computer; display: Display; boards: Boards) =
   takeOver(giftAt, stackArguments = 2, describe = proc (team: ClubId;
       registers: Registers): Option[Message] =
     some(tellGift(team, computer.readStack(registers, 0, float64),
-                  computer.callForFraction(budgetOf, {eax: int(team)}))))
+                  boards.game.clubs[team].countFunds)))
   takeOver(newSeatsAt, stackArguments = 4, describe = proc (team: ClubId;
       registers: Registers): Option[Message] =
     some(tellNewSeats(team, cost = computer.readStack(registers, 0, float64),

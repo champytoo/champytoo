@@ -165,6 +165,9 @@ suite "the page of a team":
   test "leads to a job as the original's does":
     newSquadPair(mainMenu.makePath).apply("a job")
 
+  test "has no job for anybody if nobody plays":
+    newSquadPair(unattended.makePath).apply("no job")
+
   test "is the original's for teams from everywhere":
     checkTeams(mainMenu.makePath, 211)
 

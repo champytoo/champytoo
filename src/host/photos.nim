@@ -1,12 +1,16 @@
 ## Opening a page of the original on a photo.
 
-import ../ui/page
-import computer, guest_memory, layout, processor
+import std/options
+import ../io/texts
+import ../sim/lists
+import ../ui/[ground_photos, page]
+import computer, disk, guest_memory, layout, live_game, processor
 
 const
   openOn = 0x14D48'u32 ## with the name of a file; with none, it chooses a photo by chance
   currentPhoto = 0x97F400'u32.listed
   randomNumber = 0x1E3C8'u32
+  photoStaysAt = 0xA44981'u32.listed ## whether all pages have the photo of the match behind them
 
 type KeptPhoto* = distinct string ## the photo that was behind a page
 
@@ -30,3 +34,16 @@ proc openPage*(computer: Computer; photo: Photo) =
   elif photo.file != "": computer.memory.writeBytes(place, photo.file & "\0")
   else: place = currentPhoto
   computer.call(openOn, {eax: int(place)})
+
+proc keepBehindPages*(memory: GuestMemory; isKept: bool) =
+  ## Let the photo that is there now stay, whatever pages choose for a club.
+  memory.write(photoStaysAt, uint8(ord(isKept)))
+
+proc chooseGround*(computer: Computer; club: ClubId) =
+  ## Put the ground of a club behind the pages from now on, if there is a photo of it.
+  let memory = computer.memory
+  if memory.read(photoStaysAt, uint8) != 0: return
+  for name in memory.readClub(club).groundPhotos:
+    if computer.disk.findPath(name.encode).isSome:
+      memory.bringBack(KeptPhoto(name.encode))
+      return

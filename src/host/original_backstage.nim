@@ -3,16 +3,17 @@
 import std/options
 import ../mode/backstage
 import ../sim/[availability, careers, chosen_teams, contests, squads, team_kinds]
+import ../ui/notices
 from ../ui/player import PlayerAction
 import careers_bridge, computer, fixture_list, guest_memory, layout, live_game, live_market,
-    live_match, live_random, match_reports, match_stage, player_questions, processor
+    live_match, live_random, match_reports, match_stage, page_display, photos,
+    player_questions, processor
 
 type OriginalBackstage = ref object of Backstage
   computer: Computer
   live: LiveMarket ## for what players think and are worth
 
 const
-  pickPhoto = 0x79834'u32
   competitionPage = 0x2FC94'u32
   rulesPage = 0x43A68'u32
   tablePage = 0x68750'u32
@@ -24,7 +25,6 @@ const
   playAnotherMatch = 0x53520'u32
   chooseManager = 0x4DD34'u32
   jobPage = 0x51C2C'u32
-  noManagerPage = 0x15EB0'u32
   dealing = 0xA4495D'u32.listed ## whether a page of a deal is open
   chooseTeam = 0x753A0'u32
   onlyClubs = 0
@@ -95,7 +95,7 @@ method choosePhoto(backstage: OriginalBackstage; team: ClubId) =
   ## During a match there is one already.
   let computer = backstage.computer
   if computer.memory.readClub(team).matchPhase == noMatch:
-    computer.call(pickPhoto, {eax: int(team)})
+    computer.chooseGround(team)
 
 method readMember(backstage: OriginalBackstage; game: Game; team: ClubId; player: PlayerId;
                   topic: SquadTopic): SquadMember =
@@ -103,7 +103,7 @@ method readMember(backstage: OriginalBackstage; game: Game; team: ClubId; player
 
 method readNews(backstage: OriginalBackstage; team: ClubId; player: PlayerId;
                 nextMatch: Option[Fixture]): PlayerNews =
-  backstage.computer.readNews(team, player, nextMatch)
+  backstage.live.readNews(team, player, nextMatch)
 
 method readTransferNews(backstage: OriginalBackstage; player: PlayerId): TransferNews =
   backstage.live.readTransferNews(player)
@@ -130,7 +130,7 @@ method canOpenCompetition(backstage: OriginalBackstage): bool =
 proc applyForJob(computer: Computer; team: ClubId) =
   ## Let one of the people who play ask the team for the job of its manager.
   if computer.memory.readGame.humans.len == 0:
-    computer.call(noManagerPage, noRegisters)
+    computer.showMessage(needsManager)
     return
   let manager = cast[int16](computer.call(chooseManager, noRegisters) and 0xFFFF)
   if manager >= 0: computer.call(jobPage, {eax: int(manager), edx: int(team)})

@@ -107,6 +107,9 @@ suite "the pages of transfers":
     open(matchDay, waitForPlayer).checkMenu
     open(matchDay, waitForPlayer).checkMenuSizes
 
+  test "need a person for some of the menu":
+    open(unattended, waitForPlayer).checkMenu
+
   for prepare in [waitForPlayer, varyTransfers]:
     test "have the original's lists" & (if prepare == varyTransfers: ", varied" else: ""):
       open(matchDay, prepare).checkMonths

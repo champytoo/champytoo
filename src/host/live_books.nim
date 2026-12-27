@@ -5,14 +5,11 @@ import std/options
 import ../io/[layouts, records]
 import ../sim/[career_notes, market, moves, random]
 import ../ui/move_news
-import careers_bridge, computer, guest_memory, layout, live_game, live_random, manager_careers,
-    match_names, page_display, processor
+import careers_bridge, computer, guest_memory, layout, live_draws, live_game, live_random,
+    manager_careers, match_names, page_display, processor
 
 const
   saveCareerAt = 0x3C6E8'u32
-  countSeasonAt = 0x65C80'u32 ## for a club
-  findEntrantAt = 0x321F0'u32
-  everyCompetition = -1
   eligibilitiesAt = 0x8D'u32 ## in a player's record
   contractAt = 0xA3BCB8'u32.listed ## that a player signs
   contractSize = 0x1B
@@ -35,7 +32,7 @@ proc noteTeam(computer: Computer; market: var Market; id: PlayerId; team: ClubId
   let memory = computer.memory
   memory.writePlayer(id, market.game.players[id])
   computer.noteSeason(id, arrival)
-  computer.call(countSeasonAt, {eax: int(id), edx: int(team), ebx: everyCompetition})
+  memory.countSeason(id, team)
   memory.refresh(id, market.game.players[id])
 
 proc readNames(computer: Computer; id: PlayerId): PlayerNames =
@@ -47,7 +44,7 @@ proc findCups(computer: Computer; market: Market; club: ClubId): EuropeanCups =
     let cup = CompetitionId(number)
     if number < market.game.competitions.len and
         market.game.competitions[cup].kind == european and
-        (computer.call(findEntrantAt, {eax: number, edx: int(club)}) and 0xFF) != 0:
+        computer.memory.isInRound(club, cup):
       result.incl number
 
 proc tellManager(computer: Computer; transfer: Transfer; names: PlayerNames; club, other: ClubId;

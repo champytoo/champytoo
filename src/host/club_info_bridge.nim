@@ -4,21 +4,20 @@ import ../mode/club_info
 import ../sim/[club_history, games]
 import ../ui/display
 import club_records_bridge, computer, fixes, guest_memory, layout, live_game, live_records,
-    live_tables, processor, stand_ins
+    live_tables, photos, processor, stand_ins
 
 type OriginalArchive = ref object of ClubArchive
   computer: Computer
 
 const
   clubInfoAt* = 0x79174'u32
-  pickPhoto = 0x79834'u32
   loadSeasons = 0x3BF80'u32 ## of a club, from the file of a slot
   slotAt = 0xA44977'u32.listed
 
 proc newClubArchive*(computer: Computer): ClubArchive = OriginalArchive(computer: computer)
 
 method choosePhoto(archive: OriginalArchive; club: ClubId) =
-  archive.computer.call(pickPhoto, {eax: int(club)})
+  archive.computer.chooseGround(club)
 
 method noteBest(archive: OriginalArchive; club: ClubId) = archive.computer.noteBest(club)
 

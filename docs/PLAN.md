@@ -79,14 +79,14 @@ month and the random draws of each day, in `work/states/nim/season/`. A month ca
 
 ## What is left
 
-The game has 732 routines of its own, 578 KB; this is what still runs as the original's code, by what it does.
-Each part goes over whole, with its pages and its rules, in the order that suits the work.
+The game has 732 routines of its own, 578 KB. In 882 days without people and 17 random walks through its pages, only
+these of its rules, news and pages still ran as the original's code:
 
-1. **After a match**: its consequences (2401C, 253B4) and what they use in 31E48-35100.
+1. **After a match**: its consequences (2401C, 253B4) with prizes and winners (33E6C, 327A8), and what they use in
+   31E48-35100.
 2. **The end of a season**: the rest of 46F38, and the most that a club pays in wages (8C1A8-8CD74).
-3. **Small questions** that the port still asks the original, such as who is good enough for a country (93144).
 
-Its routines for drawing and input run too, until the port shows its pages itself.
+Its routines for drawing, input and files run too, until the port does without them. Printouts are left out.
 
 ## Without the original
 

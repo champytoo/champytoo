@@ -18,8 +18,6 @@ type HostedDay = ref object of MatchDay
 const
   holdMatchAt = 0x537B4'u32
   rateAt = 0x1E6B0'u32
-  pickPhoto = 0x79834'u32
-  photoStaysAt = 0xA44981'u32.listed ## whether all pages have the photo of the match behind them
   photoNameSize = 80
   # What the original notes about whoever wears a shirt before a match, and brings back afterwards.
   notesAt = 0x162'u32
@@ -57,8 +55,8 @@ method letIn(day: HostedDay; contest: var Contest) =
   computer.fillGround(contest)
   day.handOver(contest)
   computer.memory.moveNotes(contest, notesAt, keptNotesAt)
-  if contest.isShown: computer.call(pickPhoto, {eax: int(contest.match.venue)})
-  computer.memory.write(photoStaysAt, 1'u8)
+  if contest.isShown: computer.chooseGround(contest.match.venue)
+  computer.memory.keepBehindPages(true)
   for team in contest.match.teams: computer.fillUpTeam(team.club.get, isForMatch = true)
   day.takeBack(contest)
 
@@ -107,7 +105,7 @@ proc finish(day: HostedDay; contest: var Contest; fixture: Fixture; hasReport: b
   if hasReport: played.report = some(memory.countReport)
   memory.storeResult(played)
   memory.moveNotes(contest, keptNotesAt, notesAt)
-  memory.write(photoStaysAt, 0'u8)
+  memory.keepBehindPages(false)
   let photo = day.before[^photoNameSize .. ^1]
   memory.bringBack(KeptPhoto(photo.strip(leading = false, chars = {'\0'})))
   memory.bringBackPlaces(day.before)

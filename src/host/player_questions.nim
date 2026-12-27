@@ -1,39 +1,25 @@
-## What the original still has to say about a player for the page of a team.
-##
-## The rules behind the answers belong to the simulation, and get to `sim/` when that does.
+## What the page of a team has to know about a player, from the original's memory.
 
-import std/options
-import ../io/texts
-import ../sim/[availability, bans, complaints, games, market, matches, random, squads, worth]
+import std/[options, sequtils, strutils]
+import ../sim/[availability, bans, complaints, games, market, matches, random,
+    shortlists, squads, worth]
 import ../ui/report_texts
-import careers_bridge, computer, guest_memory, layout, live_game, live_market, live_permits,
-    live_random, processor
+import careers_bridge, computer, live_game, live_market, live_permits,
+    live_random
 
-const
-  listBids = 0x86B14'u32
-  listSuitors = 0x7FEFC'u32
-  countSeason = 0x65C80'u32 ## adds up what he did for one club
-  everyCompetition = -1
-
-func lowByte*(answer: int32): int8 = cast[int8](answer and 0xFF)
-  ## What a routine has returned that returns one byte.
-
-proc askForText(computer: Computer; routine: Address; player: PlayerId): string =
-  ## What a routine says about a player.
-  let text = cast[Address](computer.call(routine, {eax: int(player), edx: 0, ebx: 0}))
-  computer.memory.readText(text).decode
-
-proc readNews*(computer: Computer; team: ClubId; player: PlayerId;
+proc readNews*(live: LiveMarket; team: ClubId; player: PlayerId;
                nextMatch: Option[Fixture]): PlayerNews =
   ## What is going on around a player of a team.
-  let permits = computer.memory.newPermits
+  let permits = live.computer.memory.newPermits
   result.isAwayWithCountry = permits.isAwayWithCountry(player)
   if nextMatch.isSome:
     let competition = nextMatch.get.competition
     result.cupBar = permits.findCupBar(player, team, competition)
     result.isSuspended = permits.findBan(player, some(competition)) == bannedNow
-  result.hasBid = computer.askForText(listBids, player) != ""
-  result.isWanted = computer.askForText(listSuitors, player) != ""
+  live.lookAgain
+  live.open
+  result.hasBid = live.market.deals.listBidders(player).len > 0
+  result.isWanted = live.market.game.listSuitors(player).len > 0
 
 proc askForComplaint(live: LiveMarket; player: PlayerId): Option[Complaint] =
   ## What he complains about. The question can make him unhappier. Those who are made up never do.
@@ -62,12 +48,15 @@ proc estimateValue(live: LiveMarket; player: PlayerId): float =
     result = market.estimateWorth(player, asked, none(ClubId), random)
   memory.writeRandom(random)
 
+func nameAll(game: Game; clubs: seq[ClubId]): string =
+  clubs.mapIt(game.clubs[it].englishShortName).join("/")
+
 proc readTransferNews*(live: LiveMarket; player: PlayerId): TransferNews =
   ## Who wants a player, and whether he wants to stay.
-  let computer = live.computer
   result.value = live.estimateValue(player)
-  result.bidders = computer.askForText(listBids, player)
-  result.suitors = computer.askForText(listSuitors, player)
+  let game {.cursor.} = live.market.game
+  result.bidders = game.nameAll(live.market.deals.listBidders(player))
+  result.suitors = game.nameAll(game.listSuitors(player))
   let complaint = live.askForComplaint(player)
   if complaint.isSome:
     result.complaint = live.market.player(player).summarizeComplaint(complaint.get)
@@ -78,7 +67,7 @@ proc readMember*(live: LiveMarket; game: Game; team: ClubId; id: PlayerId;
   ## plays now. So it is counted for this team, and then for the other one again.
   let (computer, memory) = (live.computer, live.computer.memory)
   proc count(club: Option[ClubId]) =
-    computer.call(countSeason, {eax: int(id), edx: int(club.get), ebx: everyCompetition})
+    memory.countSeason(id, club.get)
   let now = memory.readPlayer(id)
   let isLentOut = game.isLentOut(team, now)
   if isLentOut:

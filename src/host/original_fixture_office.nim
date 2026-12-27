@@ -4,7 +4,7 @@ import std/[options, sets]
 import ../io/[competition_layouts, records]
 import ../mode/fixture_office
 import ../sim/[random, teams]
-import computer, guest_memory, layout, live_fixtures, live_game, live_random,
+import computer, guest_memory, layout, live_draws, live_fixtures, live_game, live_random,
     partial_game, processor, table_places
 
 type
@@ -25,7 +25,6 @@ const
   giveMoney = 0x33E6C'u32
   cupPrize = 0 ## the kind of prize
   drawPage = 0x30418'u32
-  findInRound = 0x321F0'u32
   tablePage = 0x68750'u32
   loadReport = 0x3BDF4'u32
   matchPage = 0x20868'u32
@@ -142,7 +141,7 @@ method findPlace(office: OriginalFixtureOffice; team: ClubId; competition: Compe
   office.computer.memory.findTablePlace(team, competition)
 
 method isInRound(office: OriginalFixtureOffice; team: ClubId; competition: CompetitionId): bool =
-  (office.computer.call(findInRound, {eax: int(competition), edx: int(team)}) and 0xFF) != 0
+  office.computer.memory.isInRound(team, competition)
 
 method showTable(office: OriginalFixtureOffice; competition: CompetitionId) =
   office.computer.call(tablePage, {eax: int(competition), edx: -1})

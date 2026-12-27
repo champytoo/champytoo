@@ -1,6 +1,6 @@
 ## How a competition stands: who takes part, the tables or the draw, and who has won it before.
 
-import ../sim/[competition_past, cup_draws, games, tables]
+import ../sim/[competition_past, cup_draws, entered_competitions, games, tables]
 export competition_past, cup_draws, tables
 
 type
@@ -24,15 +24,8 @@ func contenders*(campaign: Campaign): seq[Contender] =
   for tie in campaign.draw[0 ..< campaign.waiting]: result.add tie.keepDrawn
 
 func hasInRound*(campaign: Campaign; club: ClubId; competition: Competition): bool =
-  ## Is a club in the current round of a cup? In a group each team has a line of its own.
-  const inGroups = {noStage, championsLeagueStage, groupStage, openingMatch, firstPhase}
-  let number = competition.currentRound
-  let stage = if number in 0 .. competition.rounds.high: competition.rounds[number].stage
-              else: friendlyMatch
-  let count = if stage in inGroups and competition.groups > 0: campaign.waiting
-              else: campaign.waiting div 2
-  for tie in campaign.draw[0 ..< count]:
-    if some(club) in [tie.home.team, tie.home.other, tie.away.team, tie.away.other]: return true
+  ## Is a club in the current round of a cup?
+  campaign.draw[0 ..< campaign.waiting].hasInRound(competition, club)
 
 func findPlace*(campaign: Campaign; team: ClubId): Option[tuple[group, place: int]] =
   ## Where a team is in the tables, both from 0.

@@ -62,6 +62,21 @@ func findNext*(search: FixtureSearch; start: Date; direction: Direction; mostDay
     result.date = if direction == forward: result.date.dayAfter else: result.date.dayBefore
     inc result.days
 
+func listAll*(search: FixtureSearch; start: Date; direction: Direction; game: Game;
+              fixturesOn: FixturesOn): seq[Fixture] =
+  ## All such matches from a day on until the end of the season, or back to its beginning.
+  var date = start
+  while true:
+    for fixture in fixturesOn(date, search.club):
+      if fixture.fits(search, game): result.add fixture
+    if date.isEndOfSeason(direction): return
+    date = if direction == forward: date.dayAfter else: date.dayBefore
+
+func partsWith*(game: Game; competition: CompetitionId): seq[CompetitionId] =
+  ## The competitions that a match of one counts for: this one, and those that it is a part of.
+  for id, other in game.competitions:
+    if id == competition or competition.isPartOf(other): result.add id
+
 func findOn*(search: FixtureSearch; date: Date; game: Game; fixturesOn: FixturesOn):
              Option[Fixture] =
   ## The first such match of a day.

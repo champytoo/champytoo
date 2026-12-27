@@ -1,7 +1,7 @@
 ## The draws of cups in the original's memory. Leagues have one too, for the order of their teams.
 
 import std/options
-import ../sim/[competition_past, cup_draws, lists]
+import ../sim/[competition_past, cup_draws, entered_competitions, games]
 import guest_memory, layout, live_game
 
 type DrawColumn = enum
@@ -61,6 +61,12 @@ func readTies*(memory: GuestMemory; cup: CompetitionId): seq[Tie] =
 func readDraw*(memory: GuestMemory; cup: CompetitionId): seq[Tie] =
   ## A line for each team that is in the draw.
   for line in 0 ..< memory.countTeams(cup): result.add memory.readTie(cup, line)
+
+func isInRound*(memory: GuestMemory; team: ClubId; cup: CompetitionId): bool =
+  ## Is a team in the current round of a cup?
+  var competition: Competition
+  memory.refresh(cup, competition)
+  memory.readDraw(cup).hasInRound(competition, team)
 
 func countEntered*(memory: GuestMemory; cup: CompetitionId): int =
   int(memory.read(cup.placeOf.address + enteredAt, uint8))

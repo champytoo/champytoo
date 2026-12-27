@@ -66,6 +66,12 @@ func cash*(bid: Bid): float =
   ## The part of a bid that is money.
   max(0, bid.value - bid.exchangeWorth)
 
+func listBidders*(deals: openArray[Deal]; player: PlayerId): seq[ClubId] =
+  ## The clubs that have made an offer for a player.
+  for deal in deals:
+    if deal.player == player:
+      for bid in deal.bids: result.add bid.club
+
 func highestBid*(deal: Deal): float =
   for bid in deal.bids: result = max(result, bid.value)
 
