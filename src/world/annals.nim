@@ -1,0 +1,55 @@
+## What is written down of the past of clubs and players.
+
+import std/options
+import ../sim/[careers, club_records, clubs, eligibility, habits, lists, rounds, season_books]
+export careers, eligibility, habits, season_books
+
+const pointYears* = 5 ## for which the points of a club in Europe count
+
+type
+  CupRun* = object
+    ## How far a club came in a cup.
+    competition*: CompetitionId
+    season*: Option[int]
+    ending*: CupEnding
+    round*: CompetitionRound ## that it went out in, or is in now, if `ending` is `lastRound`
+  SeasonPage* = object
+    ## The same as a `SeasonBook`, but only with the cups that the club was in. There are many.
+    league*: LeagueFinish
+    cups*: seq[CupRun]
+    records*: ClubRecords
+    biggestWin*, biggestDefeat*: ScoreRecord
+    dearestPurchase*, dearestSale*: FeeRecord
+  ClubAnnals* = object
+    season*: SeasonPage ## so far
+    best*: SeasonPage ## of all seasons
+    past*: seq[SeasonPage] ## the seasons before this one, the latest first
+    expectedPlaces*: array[mostCompetitions, int] ## what the board wants, in each division
+    europeanPoints*: array[1 .. pointYears, int] ## a fifth of those of so many years ago
+  PlayerAnnals* = object
+    habits*: Habits
+    eligibilities*: Eligibilities
+    career*: Career
+
+func toPage*(book: SeasonBook): SeasonPage =
+  result = SeasonPage(league: book.league, records: book.records, biggestWin: book.biggestWin,
+                      biggestDefeat: book.biggestDefeat, dearestPurchase: book.dearestPurchase,
+                      dearestSale: book.dearestSale)
+  for number, cup in book.cups:
+    if cup.season.isNone and cup.ending == noEnding: continue
+    var run = CupRun(competition: CompetitionId(number), season: cup.season, ending: cup.ending)
+    if cup.ending == lastRound: run.round = cup.round
+    result.cups.add run
+
+func toFinish(run: CupRun): CupFinish =
+  case run.ending
+  of lastRound: CupFinish(season: run.season, ending: lastRound, round: run.round)
+  of noEnding: CupFinish(season: run.season, ending: noEnding)
+  of runnersUp: CupFinish(season: run.season, ending: runnersUp)
+  of winners: CupFinish(season: run.season, ending: winners)
+
+func toBook*(page: SeasonPage): SeasonBook =
+  result = SeasonBook(league: page.league, records: page.records, biggestWin: page.biggestWin,
+                      biggestDefeat: page.biggestDefeat, dearestPurchase: page.dearestPurchase,
+                      dearestSale: page.dearestSale)
+  for run in page.cups: result.cups[int(run.competition)] = run.toFinish
