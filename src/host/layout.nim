@@ -21,6 +21,8 @@ const
   tickCounter* = 0x46C'u32      ## the BIOS clock
   routineReturned* = 0x500'u32  ## a called routine returns here
   mouseReturned* = 0x510'u32    ## the program's mouse handler returns here
+  textPlace* = 0x700'u32        ## a text for the program to draw
+  messagePlace* = 0x900'u32     ## the title and the words of a message
   descriptorTable* = 0x800'u32
   dosMemoryStart* = 0x20000'u32
   videoWindow* = 0xA0000'u32    ## one bank of the picture

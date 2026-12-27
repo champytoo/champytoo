@@ -1,0 +1,94 @@
+## The fields of the original's records. One description of a record serves for reading it and for
+## writing it.
+##
+## Each routine moves one field between a record and a value, in the direction the record was opened
+## for. When writing, a field that already means the value is left alone: so bytes with an unusual
+## way to say the same stay as they were, as do those that no field names.
+
+import std/options
+import ../sim/calendar
+import bytes
+
+type Record* = object
+  ## One record in memory.
+  start: ptr UncheckedArray[byte]
+  size: int
+  isWriting: bool
+
+const
+  noLink = -1
+  noShortLink = 255
+  firstYear = 1900
+
+func openRecord*(start: pointer; size: int; isWriting: bool): Record =
+  ## The record of `size` bytes at `start`, for reading or for writing.
+  Record(start: cast[ptr UncheckedArray[byte]](start), size: size, isWriting: isWriting)
+
+func place(record: Record; offset, size: int): pointer =
+  if offset < 0 or offset + size > record.size:
+    raise newException(IndexDefect, "no field at " & $offset & " of a record of " & $record.size)
+  addr record.start[offset]
+
+func load(record: Record; offset: int; T: typedesc[Number]): T =
+  copyMem(addr result, record.place(offset, sizeof(T)), sizeof(T))
+
+func store(record: Record; offset: int; value: Number) =
+  copyMem(record.place(offset, sizeof(value)), addr value, sizeof(value))
+
+template move(record: Record; value, stored, storing: untyped) =
+  ## Read the value, or write it unless it is there already.
+  if not record.isWriting: value = stored
+  elif stored != value: storing
+
+func number*(record: Record; offset: int; T: typedesc[SomeInteger]; value: var int) =
+  ## A whole number that is stored as a `T`.
+  record.move(value, int(record.load(offset, T)), record.store(offset, T(value)))
+
+func amount*(record: Record; offset: int; value: var float) =
+  ## A number with a fraction, such as money.
+  record.move(value, record.load(offset, float64), record.store(offset, float64(value)))
+
+func flag*(record: Record; offset: int; value: var bool) =
+  record.move(value, record.load(offset, uint8) != 0, record.store(offset, uint8(value)))
+
+func choice*[T: enum](record: Record; offset: int; value: var T) =
+  ## One byte for one of several meanings, counted from 0.
+  record.move(value, T(record.load(offset, uint8)), record.store(offset, uint8(ord(value))))
+
+func toLink[Id](number, none: int): Option[Id] =
+  if number == none: options.none(Id) else: some(Id(number))
+
+func link*[Id](record: Record; offset: int; value: var Option[Id]) =
+  ## The number of another record, or none.
+  let number = if value.isSome: int16(value.get) else: noLink
+  record.move(value, toLink[Id](record.load(offset, int16), noLink), record.store(offset, number))
+
+func shortLink*[Id](record: Record; offset: int; value: var Option[Id]) =
+  ## The same in one byte.
+  let number = if value.isSome: uint8(value.get) else: noShortLink
+  record.move(value, toLink[Id](int(record.load(offset, uint8)), noShortLink),
+              record.store(offset, number))
+
+func pair*[T: range](record: Record; offset, shift: int; value: var T) =
+  ## A number from 0 to 3 in two bits of a byte, `shift` bits up.
+  let others = record.load(offset, uint8) and not (3'u8 shl shift)
+  record.move(value, T((record.load(offset, uint8) shr shift) and 3),
+              record.store(offset, others or (uint8(value) shl shift)))
+
+func loadDate(record: Record; offset: int): Date =
+  Date(day: int(record.load(offset, uint8)), month: int(record.load(offset + 1, uint8)),
+       year: firstYear + int(record.load(offset + 2, uint8)))
+
+func storeDate(record: Record; offset: int; date: Date) =
+  for i, part in [date.day, date.month, date.year - firstYear]:
+    record.store(offset + i, uint8(part))
+
+func date*(record: Record; offset: int; value: var Date) =
+  ## A date in three bytes.
+  record.move(value, record.loadDate(offset), record.storeDate(offset, value))
+
+func date*(record: Record; offset: int; value: var Option[Date]) =
+  ## The same, where it can be missing: then the day is 0.
+  let stored = record.loadDate(offset)
+  record.move(value, (if stored.day == 0: none(Date) else: some(stored)),
+              record.storeDate(offset, value.get(Date(year: firstYear))))

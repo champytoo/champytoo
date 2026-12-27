@@ -33,18 +33,19 @@ proc clearFreeBlocks(memory: GuestMemory) =
       free = memory.read(free + nextAt, Address)
     region = memory.read(region + nextAt, Address)
 
-proc clearMeaningless(player: Player; scratch: seq[Part]) =
-  ## Forget also what routines have left below the stack pointer.
+proc clearMeaningless(player: Player; scratch: seq[Part]; wholeStack: bool) =
+  ## Forget also what routines have left below the stack pointer, or all that is on the stack.
   let memory = player.computer.memory
   for (address, size) in scratch: memory.clear(address.listed, size)
   memory.clearFreeBlocks
   let bottom = memory.read(stackEnd, Address)
-  memory.clear(bottom, int(player.computer.processor[esp] - bottom))
+  let top = if wholeStack: player.original.program.stack else: player.computer.processor[esp]
+  memory.clear(bottom, int(top - bottom))
 
-proc firstDifference*(one, other: Player; scratch: seq[Part] = @[]): string =
+proc firstDifference*(one, other: Player; scratch: seq[Part] = @[]; wholeStack = false): string =
   ## The first listing address at which the memory differs, other than in `scratch`; "" if there is
   ## none.
-  for player in [one, other]: player.clearMeaningless(scratch)
+  for player in [one, other]: player.clearMeaningless(scratch, wholeStack)
   let size = int(one.computer.heapTop)
   let first = one.computer.memory.view(0, size, uint8)
   let second = other.computer.memory.view(0, size, uint8)

@@ -1,0 +1,209 @@
+## Where the original keeps what in its records. See `records.nim` for the kinds of fields.
+##
+## Most names come from the databases, whose files name their own fields.
+
+import std/options
+import ../sim/[clubs, games, matches, players]
+import records
+
+func exchangePositions(record: Record; player: var Player) =
+  ## How well he plays in each place and on each side, four to a byte.
+  record.pair 0x17, 0, player.positions[goalkeeper]
+  record.pair 0x17, 2, player.positions[sweeper]
+  record.pair 0x17, 4, player.positions[defender]
+  record.pair 0x17, 6, player.positions[anchor]
+  record.pair 0x18, 0, player.positions[midfielder]
+  record.pair 0x18, 2, player.positions[support]
+  record.pair 0x18, 4, player.positions[attacker]
+  record.pair 0x18, 6, player.sides[rightSide]
+  record.pair 0x19, 0, player.sides[leftSide]
+  record.pair 0x19, 2, player.sides[center]
+
+func exchangeAttributes(record: Record; player: var Player) =
+  ## In order, but for a byte that is something else.
+  const morale = 0xED
+  var offset = 0xEA
+  for attribute in Attribute:
+    if offset == morale: inc offset
+    record.number offset, uint8, player.attributes[attribute]
+    inc offset
+  record.number morale, int8, player.morale
+
+func exchangeRecords(record: Record; player: var Player) =
+  ## What he did this season.
+  record.number 0x102, int8, player.season.games
+  record.number 0x103, int8, player.season.goals
+  record.number 0x104, int8, player.season.assists
+  record.number 0x105, int16, player.season.ratingSum
+  record.number 0x107, int8, player.season.bestMan
+  record.number 0x10A, int8, player.discipline
+  record.number 0x10B, int8, player.leagueSeason.games
+  record.number 0x10C, int8, player.leagueSeason.goals
+  record.number 0x10D, int8, player.leagueSeason.assists
+  record.number 0x10E, int16, player.leagueSeason.ratingSum
+  record.number 0x114, int8, player.cupSeason.games
+  record.number 0x115, int8, player.cupSeason.goals
+  record.number 0x116, int8, player.cupSeason.assists
+  record.number 0x117, int16, player.cupSeason.ratingSum
+  record.number 0x11C, int8, player.nationalSeason.games
+  record.number 0x11D, int8, player.nationalSeason.goals
+  record.number 0x11E, int8, player.nationalSeason.assists
+  record.number 0x11F, int16, player.nationalSeason.ratingSum
+  record.number 0x121, int8, player.nationalSeason.bestMan
+
+func exchange*(record: Record; player: var Player) =
+  ## All fields of a player but his names.
+  record.link 0x8, player.nation
+  record.number 0xA, uint8, player.caps
+  record.number 0xC, uint8, player.goals
+  record.link 0xF, player.club
+  record.link 0x11, player.manager
+  record.number 0x13, int8, player.settled
+  record.date 0x14, player.born
+  record.exchangePositions player
+  record.number 0x1A, int16, player.ability
+  record.number 0x1C, int16, player.potential
+  record.number 0x1E, int16, player.reputation
+  record.number 0x20, int16, player.usualLevel
+  record.flag 0x28, player.isMarked
+  record.amount 0x44, player.wage
+  record.date 0x4C, player.joined
+  record.date 0x4F, player.contractEnds
+  record.flag 0x5C, player.isContractOver
+  record.choice 0x8A, player.transferStatus
+  record.flag 0x8C, player.hasWorkPermit
+  record.link 0xBF, player.loanClub
+  record.flag 0xC2, player.isOnLoan
+  record.number 0xC5, int8, player.fitness
+  record.number 0xC6, int16, player.condition
+  record.number 0xCB, int16, player.daysInjured
+  record.exchangeAttributes player
+  record.exchangeRecords player
+  record.number 0x138, int8, player.form
+  record.number 0x139, int8, player.nationalForm
+  record.flag 0x162, player.isUnavailable
+  record.number 0x163, int8, player.matchShirt
+  record.number 0x166, uint8, player.aging
+
+func exchangeCountry(record: Record; club: var Club) =
+  ## Where a team belongs: a club to a country, a country to a continent, whose numbers follow those
+  ## of the clubs.
+  const firstContinent = 1100
+  var number = if club.continent.isSome: firstContinent + ord(club.continent.get)
+               elif club.nation.isSome: int(club.nation.get)
+               else: -1
+  record.number 0x1C, int16, number
+  let continent = number - firstContinent
+  club.continent = none(Continent)
+  club.nation = none(ClubId)
+  if continent in 0 .. ord(high(Continent)): club.continent = some(Continent(continent))
+  elif number >= 0: club.nation = some(ClubId(number))
+
+func exchangeColors(record: Record; offset: int; colors: var Colors) =
+  record.number offset, int16, colors.text
+  record.number offset + 2, int16, colors.background
+
+func exchangeTeam(record: Record; club: var Club) =
+  ## Who plays, and how.
+  for i, player in club.squad.mpairs: record.link 0xDA + 2 * i, player
+  record.number 0x120, uint8, club.squadSize
+  record.number 0x122, uint8, club.squadQuality
+  for number, shirt in club.shirts.mpairs:
+    let start = 0x125 + 4 * (number - 1)
+    record.link start, shirt.wearer
+    record.number start + 2, uint8, shirt.place
+    record.number start + 3, uint8, shirt.run
+  record.number 0x165, uint8, club.currentFormation
+  record.number 0x166, uint8, club.currentStyle
+  record.number 0x167, uint8, club.captain
+  record.flag 0x168, club.isCaptainChosen
+  record.number 0x169, int16, club.corners
+  record.number 0x16B, int16, club.penalties
+  for i, shirt in club.nextPenalties.mpairs: record.number 0x16D + 2 * i, int16, shirt
+  record.number 0x175, int16, club.freeKicks
+  record.choice 0x177, club.matchPhase
+
+func exchange*(record: Record; club: var Club) =
+  ## All fields of a team but its names.
+  record.exchangeCountry club
+  record.number 0x1E, int16, club.region
+  record.number 0x20, int16, club.developed
+  record.number 0x22, uint8, club.x
+  record.number 0x23, uint8, club.y
+  record.flag 0x24, club.isInEuropeanUnion
+  record.link 0x25, club.manager
+  record.exchangeColors 0x34, club.homeColors
+  record.exchangeColors 0x38, club.awayColors
+  record.number 0x3C, uint8, club.reputation
+  record.number 0x3D, uint8, club.blend
+  record.number 0x3E, int8, club.extraReputation
+  record.number 0x3F, uint8, club.leagueStandard
+  record.number 0x40, uint8, club.formation
+  record.number 0x41, uint8, club.style
+  record.flag 0x44, club.isReserveTeam
+  record.number 0x45, int32, club.capacity
+  record.number 0x49, int32, club.seats
+  record.number 0x4D, int16, club.following
+  record.flag 0x4F, club.isUnder21
+  record.link 0x51, club.reserves
+  record.amount 0x57, club.cash
+  record.shortLink 0x67, club.division
+  record.shortLink 0x68, club.lastDivision
+  record.number 0x69, uint8, club.lastPosition
+  record.number 0x81, int32, club.europeanPoints
+  record.number 0xD8, int8, club.matchesPlayed
+  record.exchangeTeam club
+  for i, player in club.shortlist.mpairs: record.link 0x179 + 5 * i, player
+  for i, scout in club.scouts.mpairs:
+    record.number 0x1C9 + 2 * i, uint8, scout.skill
+    record.number 0x1CA + 2 * i, uint8, scout.whim
+  record.amount 0x596, club.transferRecord
+  record.number 0x5B9, uint8, club.whim
+
+func exchange*(record: Record; manager: var Manager) =
+  ## All fields of a manager but the names.
+  record.link 0x8, manager.nation
+  record.link 0xA, manager.favoriteClub
+  record.link 0xC, manager.club
+  record.link 0xE, manager.nationalTeam
+  record.link 0x14, manager.player
+  record.number 0x16, uint8, manager.yearsInGame
+  record.shortLink 0x17, manager.human
+  record.number 0x18, uint8, manager.reputation
+  record.number 0x1A, uint8, manager.motivation
+  record.number 0x1B, uint8, manager.judgement
+  record.number 0x1D, uint8, manager.formation
+  record.number 0x1E, uint8, manager.style
+
+func exchange*(record: Record; human: var Human) =
+  record.flag 0x11FA, human.isOnHoliday
+
+func exchange*(record: Record; competition: var Competition) =
+  ## All fields of a competition but its names.
+  record.number 0x40, uint8, competition.substitutes
+  record.number 0x41, int8, competition.mostSubstitutions
+  record.number 0x42, uint8, competition.foreigners
+
+func exchange*(record: Record; appearance: var Appearance) =
+  ## What the wearer of a shirt did in a match, but for how well he plays now.
+  record.choice 0x8, appearance.status
+  record.number 0x9, uint8, appearance.minuteOn
+  record.number 0xA, uint8, appearance.minuteOff
+  record.number 0xC, uint8, appearance.yellowCards
+  record.number 0xD, uint8, appearance.redCard
+  record.number 0x24, uint8, appearance.rating
+  record.number 0x30, uint8, appearance.goals
+
+func exchange*(record: Record; match: var Match) =
+  ## The match that is played, but for the clock and the appearances.
+  record.shortLink 0x0, match.competition
+  for side, team in match.teams.mpairs:
+    let i = ord(side)
+    record.link 0x2 + 2 * i, team.club
+    record.number 0x23 + i, int8, team.importance
+    record.exchangeColors 0x2F + 4 * i, team.colors
+    record.number 0x6A1 + i, int8, team.substitutions
+    record.number 0x6A3 + i, int8, team.replacedCount
+    record.number 0x6A5 + i, int8, team.sentOffCount
+  record.number 0x748, uint8, match.bestShirt
+  record.link 0x74D, match.bestTeam

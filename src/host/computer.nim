@@ -14,6 +14,12 @@ type
     message*: string
   Step* = proc (computer: Computer) {.gcsafe.}
     ## What to do when the program gets to a place.
+  PageCounts* = array[4, uint8]
+    ## How many pages of each kind are open, one on top of the other.
+  Restart* = object
+    ## Where the computer goes on after a snapshot from the middle of the port's own work.
+    registers*: Registers
+    pageCounts*: PageCounts
   Computer* = ref object
     processor*: Processor
     memory*: GuestMemory
@@ -30,6 +36,7 @@ type
       ## Called when the program asks for input: the moment to give it some.
     onTime*: Step ## called when the program reads the time
     steps: Table[Address, Step] ## see `onReaching`
+    restart*: Option[Restart] ## while the port does the work of a routine
     onAnswered: proc () {.gcsafe.} ## see `whenAnswered`
     onEvent*: proc (text: string) {.gcsafe.} ## called with each notable event, for a log
 
@@ -113,16 +120,22 @@ proc returnFromRoutine*(computer: Computer; stackArguments = 0) =
   computer.processor[eip] = computer.memory.read(stack, Address)
   computer.processor[esp] = stack + 4 * uint32(1 + stackArguments)
 
-proc call*(computer: Computer; listing: Address; registers: openArray[(Register, uint32)];
-           stackArguments: varargs[uint32]): int32 {.discardable.} =
+const noRegisters*: array[0, (Register, int)] = []
+
+func toArgument(value: int): uint32 =
+  ## A number as the program expects it, whether it is an address or can be negative.
+  uint32(value and 0xFFFFFFFF)
+
+proc call*(computer: Computer; listing: Address; registers: openArray[(Register, int)];
+           stackArguments: varargs[int]): int32 {.discardable.} =
   ## Call one of the program's routines, from its own thread, and return what it leaves in `eax`.
   let before = computer.processor.readRegisters
   let stack = computer.processor[esp] - 4 * uint32(1 + stackArguments.len)
   computer.memory.write(stack, routineReturned)
   for i, argument in stackArguments:
-    computer.memory.write(stack + 4 * uint32(i + 1), argument)
+    computer.memory.write(stack + 4 * uint32(i + 1), argument.toArgument)
   computer.processor[esp] = stack
-  for (register, value) in registers: computer.processor[register] = value
+  for (register, value) in registers: computer.processor[register] = value.toArgument
   computer.processor.run(listing.listed, routineReturned)
   result = cast[int32](computer.processor[eax])
   computer.processor.writeRegisters(before)

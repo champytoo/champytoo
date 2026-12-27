@@ -7,6 +7,7 @@ import host/[clock, computer, controls, disk, graphics_card, input, original]
 type
   Player* = ref object
     original*: Original
+    answer*: ref Option[int32] ## of the routine that a test has called, once it returns
     script: Deque[MouseState]
     requests: int ## for input, since the script last did something
 

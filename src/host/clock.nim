@@ -7,10 +7,10 @@ type Clock* = object
   passed: Duration ## since then, at the last look
   case followsPlayer: bool
   of true: began: MonoTime
-  of false: discard
+  of false: timePerLook: Duration ## the same each time, so that a run can be repeated
 
 const
-  timePerLook = initDuration(milliseconds = 5) ## so that a run without a player can be repeated
+  usualStep = initDuration(milliseconds = 5)
   ticksPerSecond = 18.2065
 
 proc newPlayersClock*(): Clock =
@@ -21,7 +21,11 @@ proc newPlayersClock*(): Clock =
 
 func newRepeatableClock*(start: Time): Clock =
   ## A clock that starts at `start` and moves by the same step at every look.
-  Clock(start: start, followsPlayer: false)
+  Clock(start: start, followsPlayer: false, timePerLook: usualStep)
+
+func setStep*(clock: var Clock; timePerLook: Duration) =
+  ## Let a repeatable clock run faster or slower.
+  clock.timePerLook = timePerLook
 
 func `$`*(clock: Clock): string =
   ## When the program started and how long ago that is, for `continueFrom`.
@@ -37,7 +41,7 @@ proc continueFrom*(clock: var Clock; description: string) =
 proc look*(clock: var Clock) =
   ## Move the clock on.
   clock.passed = if clock.followsPlayer: getMonoTime() - clock.began
-                 else: clock.passed + timePerLook
+                 else: clock.passed + clock.timePerLook
 
 proc date*(clock: Clock): DateTime =
   ## The date and time at the last look.

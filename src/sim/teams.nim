@@ -1,0 +1,42 @@
+## What kind of team a team is. National teams are teams too.
+
+import games
+
+func isReal*(game: Game; id: ClubId): bool =
+  ## Is it a team that exists? Others are kept for the history of players.
+  id notin game.standIns and game.clubs[id].continent != some(defunct)
+
+func isNational*(club: Club): bool =
+  ## Is it a national team, of any age?
+  club.isUnder21 or club.continent.isSome
+
+func isNational*(game: Game; id: ClubId): bool = game.clubs[id].isNational
+
+func findHuman*(game: Game; id: ClubId): Option[HumanId] =
+  ## The person who manages the team.
+  let manager = game.clubs[id].manager
+  if manager.isSome: game.managers[manager.get].human else: none(HumanId)
+
+func isLedByHuman*(game: Game; id: ClubId): bool =
+  ## Does a person manage the team who is not on holiday?
+  let human = game.findHuman(id)
+  human.isSome and not game.humans[human.get].isOnHoliday
+
+func isPlayed*(game: Game; id: ClubId): bool =
+  ## Is it in a division that is played match by match, or the national team of such a country?
+  let division = game.clubs[id].division
+  for league in game.leagues:
+    if league.isPlayed:
+      if id in league.nations or division.isSome and division.get in league.divisions: return true
+
+func findUnder21*(game: Game; id: ClubId): Option[ClubId] =
+  ## A country's team of players under 21.
+  if not game.isNational(id): return none(ClubId)
+  let name = game.clubs[id].englishLongName & " U21"
+  for other, club in game.clubs:
+    if club.englishLongName == name: return some(other)
+
+func findContinent*(game: Game; id: ClubId): Option[Continent] =
+  ## The continent of a club's country, or none for a team without a country.
+  let nation = game.clubs[id].nation
+  if nation.isSome: game.clubs[nation.get].continent else: none(Continent)

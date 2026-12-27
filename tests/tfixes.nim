@@ -10,17 +10,17 @@ proc nameAfterMany(player: Player): string =
   const addName = 0x1B704'u32
   const lookUpName = 0x1BA60'u32
   const nameCount = 0xA06068'u32
-  const familyName = 2'u32
-  const noOwner = 0xFFFFFFFF'u32
+  const familyName = 2
+  const noOwner = -1
   const freeMemory = 0x30000'u32
   let found = new string
   player.perform(proc () =
     let computer = player.computer
     while (let number = computer.memory.read(nameCount.listed, uint32); number <= 0x8000):
       computer.memory.writeBytes(freeMemory, "Zz" & $number & "\0")
-      computer.call(addName, {eax: freeMemory, edx: familyName, ebx: noOwner})
+      computer.call(addName, {eax: int(freeMemory), edx: familyName, ebx: noOwner})
     # A text in the table comes after a byte of its own, which the routine leaves out.
-    let text = cast[uint32](computer.call(lookUpName, {eax: 0x8000'u32}))
+    let text = cast[uint32](computer.call(lookUpName, {eax: 0x8000}))
     if text in heapStart ..< memorySize: found[] = computer.memory.readText(text))
   found[]
 

@@ -1,0 +1,115 @@
+## Let the original's own page and the port's go the same way, and compare them.
+##
+## A pair is two players in the same state: the first sees the original's pages. After each step the
+## pages, the targets and the state of the random numbers have to be equal, in the end all memory.
+
+import std/[options, strutils]
+import host/[computer, fixes, graphics_card, guest_memory, layout, original, processor]
+import comparison, player, states
+
+type
+  Pair* = object
+    original*, port*: Player
+  Mismatch* = object of CatchableError
+  Answer* = Option[int32] ## of a routine; none while its page waits for the player
+
+const
+  pageAt = 0xA47702'u32.listed
+  controlTable = 0xA0606C'u32.listed
+  controlCount = 150
+  controlSize = 22
+  widthAt = 4
+  randomAt = 0xF6ED8'u32.listed
+
+  # What differs because the port does not use it: the original's notes on its last box or grid, a
+  # text for the printer, the ring of texts being put together, what its C library remembers of the
+  # last file that it closed, the host's places for texts, and the choices of the search for players
+  # with its list of who was found. The controls come first; they were compared on each page.
+  pageScratch: seq[Part] = @[(0xA0606C'u32, 0xCE4), (0xA3AF7C'u32, 0x26), (0xA06D50'u32, 0x194),
+    (0x8BCEA0'u32, 10000), (0x8BF998'u32, 0x1F40), (0xA4497D'u32, 1), (0xF6CCE'u32, 26),
+    (textPlace.toListed, 0x100), (messagePlace.toListed, 0x600), (0x97F4B0'u32, 0x1E0),
+    (0x19E7A8'u32, 0x182B8)]
+
+proc expect(isRight: bool; words: varargs[string, `$`]) =
+  if not isRight: raise newException(Mismatch, words.join)
+
+func isSame*(pair: Pair; address: Address; size: int): bool =
+  ## Do the two agree on a stretch of memory?
+  equalMem(pair.original.computer.memory.place(address, size),
+           pair.port.computer.memory.place(address, size), size)
+
+func findPixel(pair: Pair): string =
+  ## The first place where the pages differ.
+  let one = pair.original.computer.memory.view(pageAt, sizeof(Picture), uint8)
+  let other = pair.port.computer.memory.view(pageAt, sizeof(Picture), uint8)
+  for i in 0 ..< sizeof(Picture):
+    if one[i] != other[i]: return $(i mod pictureWidth) & "," & $(i div pictureWidth)
+
+func hasSameControl(pair: Pair; number: int): bool =
+  ## Have both the same control with this number? One without a width cannot be clicked.
+  func isEmpty(player: Player): bool =
+    player.computer.memory.read(controlTable + uint32(number * controlSize + widthAt), int16) == 0
+  pair.isSame(controlTable + uint32(number * controlSize), controlSize) or
+    (pair.original.isEmpty and pair.port.isEmpty)
+
+proc comparePages*(pair: Pair; where: string) =
+  ## Raise unless both show the same page with the same controls.
+  expect(pair.isSame(pageAt, sizeof(Picture)), where, ": the page differs at ", pair.findPixel)
+  for number in 0 ..< controlCount:
+    expect(pair.hasSameControl(number), where, ": another control ", number)
+
+proc newPair*(state: State; prepare: proc (memory: GuestMemory) = nil): Pair =
+  ## The original and the port in the same state, which `prepare` may change. The port keeps the
+  ## bugs of its pages.
+  result.original = restore(state, OriginalOptions(takesShortcuts: true, showsOwnPages: false))
+  result.port = restore(state, OriginalOptions(takesShortcuts: true, showsOwnPages: true,
+                                               keptBugs: pageBugs))
+  if prepare != nil:
+    for player in [result.original, result.port]: prepare(player.computer.memory)
+
+proc compareAnswers(pair: Pair; answers: array[2, Answer]; where: string): Answer =
+  ## Raise unless both have answered the same, or both wait on the same page.
+  expect(answers[0].isSome == answers[1].isSome, where, ": only one has returned")
+  if answers[0].isSome:
+    expect((answers[0].get and 0xFFFF) == (answers[1].get and 0xFFFF), where, ": other answers")
+  else:
+    pair.comparePages(where)
+    expect(pair.isSame(randomAt, 4), where, ": other random draws")
+  answers[0]
+
+proc begin(player: Player; listing: Address; registers: seq[(Register, int)]) =
+  ## Call a routine up to where it waits or returns.
+  let answer = new Answer
+  player.answer = answer
+  player.perform(proc () = answer[] = some(player.computer.call(listing, registers)))
+
+proc begin*(pair: Pair; listing: Address; registers: openArray[(Register, int)];
+            where: string): Answer {.discardable.} =
+  ## Call the routine of a page in both, up to where it waits or returns, and compare.
+  var answers: array[2, Answer]
+  for i, player in [pair.original, pair.port]:
+    player.begin(listing, @registers)
+    answers[i] = player.answer[]
+  pair.compareAnswers(answers, where)
+
+proc act*(pair: Pair; where: string; action: proc (player: Player)): Answer {.discardable.} =
+  ## Do the same in both, and compare.
+  var answers: array[2, Answer]
+  for i, player in [pair.original, pair.port]:
+    action(player)
+    if player.answer != nil: answers[i] = player.answer[]
+  pair.compareAnswers(answers, where)
+
+proc press*(pair: Pair; number: int; where: string): Answer {.discardable.} =
+  ## Click a control in both, and compare.
+  pair.act(where, proc (player: Player) = player.press(number))
+
+proc close*(pair: Pair) =
+  ## Give back the memory of both, which is much.
+  for player in [pair.original, pair.port]: player.original.close
+
+proc compareEverything*(pair: Pair) =
+  ## Compare all memory. The two are of no use after it, and closed.
+  let difference = firstDifference(pair.original, pair.port, pageScratch, wholeStack = true)
+  pair.close
+  expect(difference == "", "the memory differs at ", difference)

@@ -1,0 +1,39 @@
+## How the names of people are written where there is little room.
+
+import std/[strutils, unicode]
+import ../sim/games
+
+type Named* = Player | Manager
+
+func fullName*(person: Named): string =
+  if person.firstName == "": person.secondName else: person.firstName & " " & person.secondName
+
+func initial(person: Named): string = $person.firstName.runeAt(0)
+
+func shortName*(person: Named): string =
+  ## The second name, and one letter of the first.
+  if person.firstName == "": person.secondName else: person.secondName & " " & person.initial
+
+func describeWearer*(club: Club; players: List[PlayerId, Player]; number, lineupSize: int): string =
+  ## The second name of whoever wears a shirt, or the whole one if somebody else among the first
+  ## `lineupSize` shirts has the same.
+  let name = players[club.shirts[number].wearer.get].secondName
+  var count = 0
+  for other in 1 .. lineupSize:
+    let wearer = club.shirts[other].wearer
+    if wearer.isSome and players[wearer.get].secondName == name: inc count
+  if count > 1: players[club.shirts[number].wearer.get].fullName else: name
+
+func joinNames*(names: seq[string]): string =
+  ## Several names as `A, B and C`.
+  if names.len < 2: names.join else: names[0 .. ^2].join(", ") & " and " & names[^1]
+
+func startsLike*(text, start: string): bool =
+  ## Does a text begin like this? Capitals do not matter.
+  text.toUpper.startsWith(start.toUpper)
+
+func waysToWrite*(person: Named): seq[string] =
+  ## The ways to write a name.
+  result = @[person.secondName, person.fullName, person.shortName,
+             person.secondName & "," & person.firstName]
+  if person.firstName != "": result.add person.initial & "." & person.secondName

@@ -37,9 +37,16 @@ Done in Nim:
 
 5. The controller (`src/app/controller.nim`), with the same buttons as in the Fennel version.
 
-**Next in Nim:** the painted picture (`port/app/painter.fnl`), then the `io/` layouts, a new recording of
-the season with snapshots for the tests, and the port's own pages and rules in the order they were made:
-team choice, squad, tactics, transfers, search, choice of teams.
+6. The game as named types (`src/sim/games.nim` and its neighbours), read from the original's memory by
+   `src/host/live_game.nim` with the fields of `src/io/layouts.nim`: 7 ms for all of it. On it stands the
+   first page of the port, the choice of a team. `src/ui/` says what a page shows, `src/mode/` runs it,
+   and a `*_bridge.nim` in `src/host/` puts it in the place of the original's routine. `tests/pairs.nim`
+   gives the original and the port the same clicks and compares pixels, controls, answers, random draws
+   and in the end all memory.
+
+**Next in Nim:** the other pages and rules of the Fennel version (squad, tactics, transfers, search, the
+computer's choice of a team), the painted picture (`port/app/painter.fnl`), the saved game and databases
+(`port/io/`), and a new recording of the season with snapshots for the tests.
 After that comes what "Next" at the end of the status says.
 
 ## What we have (measured 2026-12-26)

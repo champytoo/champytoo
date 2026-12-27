@@ -1,0 +1,67 @@
+## Clubs and national teams. A country is the same as its national team.
+
+import std/options
+import lists
+
+const
+  mostSquadPlayers* = 35
+  shirtCount* = 16
+  scoutCount* = 5
+  shortlistSize* = 16
+
+type
+  Continent* = enum
+    africa, asia, northAmerica, europe, oceania, southAmerica
+    defunct ## not a continent: the team no longer exists
+  Shirt* = object
+    ## One of the numbers in a team, from 1 to 16; the first eleven play.
+    wearer*: Option[PlayerId]
+    place*: int ## where on the pitch he is, see `formations.nim`
+    run*: int ## where he runs to from there
+  Scout* = object
+    skill*: int
+    whim*: int ## a number that makes his mistakes his own
+  Colors* = object
+    ## Of a team's shirts and pages, as places in the palette.
+    text*, background*: int
+  MatchPhase* = enum
+    ## How far today's match is.
+    noMatch, beforeMatch, duringMatch
+  Club* = object
+    shortName*, longName*: string
+    englishShortName*, englishLongName*: string
+    nationality*: string ## of its people, for a country
+    nation*: Option[ClubId] ## none for a country
+    continent*: Option[Continent] ## only for a country
+    region*, developed*: int
+    x*, y*: int ## on the map
+    isInEuropeanUnion*: bool
+    manager*: Option[ManagerId]
+    homeColors*, awayColors*: Colors
+    reputation*, blend*: int
+    extraReputation*: int ## added to it, and mostly 0
+    leagueStandard*: int
+    formation*, style*: int
+    isReserveTeam*, isUnder21*: bool
+    capacity*, seats*, following*: int
+    cash*: float
+    division*, lastDivision*: Option[CompetitionId]
+    lastPosition*: int
+    reserves*: Option[ClubId]
+    europeanPoints*: int ## a fifth of those of the five years before
+    matchesPlayed*: int ## this season
+    squad*: array[mostSquadPlayers, Option[PlayerId]] ## in the order last shown
+    squadSize*: int
+    squadQuality*: int ## worked out from its players
+    shirts*: array[1 .. shirtCount, Shirt]
+    currentFormation*: int ## the one last chosen, from 0
+    currentStyle*: int ## from 1
+    captain*: int ## the number on his shirt, as for the others who have a duty
+    isCaptainChosen*: bool
+    corners*, penalties*, freeKicks*: int
+    nextPenalties*: array[4, int] ## who takes one when the others have
+    matchPhase*: MatchPhase
+    shortlist*: array[shortlistSize, Option[PlayerId]] ## players that it may want
+    scouts*: array[scoutCount, Scout]
+    transferRecord*: float
+    whim*: int ## a number of its own, which some habits depend on

@@ -1,0 +1,8 @@
+## All that the port does itself while the original does the rest.
+
+import computer, page_display, team_choice_bridge
+
+proc showOwnPages*(computer: Computer) =
+  ## Show the port's pages instead of the original's from now on.
+  let display = computer.newHostDisplay
+  computer.showTeamChoice(display)

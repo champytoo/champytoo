@@ -5,7 +5,7 @@
 
 import std/[locks, options, strutils]
 import bios, clock, computer, disk, dos, executable, extender, fixes, guest_memory, layout,
-    mouse, processor, shortcuts, stack_checks
+    mouse, own_pages, processor, shortcuts, stack_checks
 from unicorn import Engine
 
 type
@@ -24,6 +24,7 @@ type
     arguments*: string ## the command line
     keptBugs*: set[Bug] ## those not to fix, for comparing
     takesShortcuts* = true ## through the slowest loops, which gives the same results
+    showsOwnPages* = true ## the port's instead of the original's
   Abandoned = object of CatchableError
     ## Raised on the original's thread to end it.
 
@@ -135,6 +136,7 @@ proc newOriginal*(disk: Disk; clock: Clock; options = OriginalOptions()): Origin
   computer.addHooks
   computer.fixBugs(kept = options.keptBugs)
   if options.takesShortcuts: computer.takeShortcuts
+  if options.showsOwnPages: computer.showOwnPages
   initLock(result.turn)
   initCond(result.phaseChanged)
 

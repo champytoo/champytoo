@@ -5,7 +5,8 @@
 ## original's memory: never commit one.
 
 import std/[json, jsonutils, options, tables]
-import clock, computer, disk, executable, graphics_card, guest_memory, input, layout, processor
+import clock, computer, controls, disk, executable, graphics_card, guest_memory, input, layout,
+    processor
 
 type
   OpenFile = object
@@ -16,6 +17,7 @@ type
   Header = object
     version: int
     registers: seq[uint32] ## in the order of `savedRegisters`
+    pageCounts: PageCounts
     clock: string
     input: Input
     heapTop, dosMemoryTop, searchResult: Address
@@ -27,7 +29,7 @@ type
   SnapshotError* = object of CatchableError
 
 const
-  currentVersion = 1 ## to be raised when older snapshots can no longer be restored
+  snapshotVersion* = 2 ## to be raised when older snapshots can no longer be restored
   savedRegisters = [eax, ebx, ecx, edx, esi, edi, ebp, esp, eip, eflags, ds, es, fs, gs, fpcw, fpsw,
                     fptag]
 
@@ -38,7 +40,7 @@ func usedMemory(computer: Computer; program: Program): seq[tuple[address: Addres
 
 proc describe(computer: Computer; program: Program): Header =
   ## All but the files that the program has written.
-  result = Header(version: currentVersion, clock: $computer.clock, input: computer.input,
+  result = Header(version: snapshotVersion, clock: $computer.clock, input: computer.input,
                   heapTop: computer.heapTop, dosMemoryTop: computer.dosMemoryTop,
                   searchResult: computer.searchResult, cardSize: sizeof(CardContents),
                   memoryParts: computer.usedMemory(program))
@@ -47,6 +49,12 @@ proc describe(computer: Computer; program: Program): Header =
     let mode = if file.mode == reading: reading else: changing # never empty it again
     result.openFiles.add OpenFile(handle: handle, name: file.name, mode: mode,
                                   position: file.position)
+  result.pageCounts = computer.memory.readPageCounts
+  if computer.restart.isSome: # the work of the port that begins again counts its page itself
+    result.pageCounts = computer.restart.get.pageCounts
+    for i, register in savedRegisters:
+      let place = generalRegisters.find(register)
+      if place >= 0: result.registers[i] = computer.restart.get.registers[place]
 
 proc saveSnapshot*(computer: Computer; program: Program; path: string;
                    isWanted: FileFilter = nil) =
@@ -67,11 +75,14 @@ proc saveSnapshot*(computer: Computer; program: Program; path: string;
   for contents in written: file.write(contents)
 
 proc readHeader(file: File): Header =
-  try: result = file.readLine.parseJson.jsonTo(Header)
+  try:
+    let header = file.readLine.parseJson
+    if header["version"].getInt != snapshotVersion or
+        header["cardSize"].getInt != sizeof(CardContents):
+      raise newException(SnapshotError, "the snapshot has another version")
+    result = header.jsonTo(Header)
   except EOFError, JsonParsingError, JsonKindError, KeyError, ValueError:
     raise newException(SnapshotError, "this is not a snapshot")
-  if result.version != currentVersion or result.cardSize != sizeof(CardContents):
-    raise newException(SnapshotError, "the snapshot has another version")
 
 proc readExactly(file: File; size: int): string =
   result = newString(size)
@@ -114,6 +125,7 @@ proc restoreSnapshot*(computer: Computer; path: string) =
   for (name, size) in header.writtenFiles:
     computer.disk.replaceWritten(name, file.readExactly(size))
   for i, register in savedRegisters: computer.processor[register] = header.registers[i]
+  computer.memory.writePageCounts(header.pageCounts)
   computer.reopenFiles(header.openFiles)
   computer.input = header.input
   computer.clock.continueFrom(header.clock)

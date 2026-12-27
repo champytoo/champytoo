@@ -1,0 +1,41 @@
+## Rows of buttons, such as those at the bottom of most pages.
+
+import std/options
+import page
+
+type BarButton* = object
+  number*: Option[int] ## of its target, if it can be pressed
+  texts*: seq[string]
+  size*: TextSize
+  color*: PaletteColor
+  background*: PaletteColor
+
+const
+  bottomBar* = area(10, 445, 621, 31)
+  bottomWeights = [1, 3, 1]
+  doneTarget* = 99
+
+func barButton*(number: Option[int]; texts: seq[string]; size: TextSize; color = white;
+                background = gray): BarButton =
+  BarButton(number: number, texts: texts, size: size, color: color, background: background)
+
+func addButton*(page: var Page; area: Area; button: BarButton) =
+  page.addButton(area, button.texts, button.number, style(button.size, button.color),
+                 box(button.background))
+
+func addBar*(page: var Page; area: Area; buttons: openArray[BarButton];
+             weights: openArray[int] = []) =
+  ## Buttons next to each other, as wide as their weights, or all the same.
+  let columns = if weights.len > 0: area.columns(weights) else: area.columns(buttons.len)
+  for i, column in columns: page.addButton(column, buttons[i])
+
+const doneButton* = barButton(some(doneTarget), @["Done"], large)
+
+func addDone*(page: var Page) =
+  ## The button to leave a page.
+  page.addBar(bottomBar, [doneButton])
+
+func addBottom*(page: var Page; previous, next: int) =
+  ## The same between two buttons to turn the pages, which have these numbers.
+  page.addBar(bottomBar, [barButton(some(previous), @["Previous", "Screen"], tiny), doneButton,
+                          barButton(some(next), @["Next", "Screen"], tiny)], bottomWeights)

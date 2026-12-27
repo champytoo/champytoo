@@ -1,0 +1,53 @@
+## A whole game in progress: everybody and everything in it.
+
+import std/options
+import calendar, clubs, lists, players
+export calendar, clubs, lists, options, players
+
+type
+  Manager* = object
+    firstName*, secondName*: string
+    nation*, favoriteClub*, club*, nationalTeam*: Option[ClubId]
+    player*: Option[PlayerId] ## himself, if he still plays
+    yearsInGame*: int
+    human*: Option[HumanId] ## the person who plays as this manager
+    reputation*, motivation*, judgement*: int
+    formation*, style*: int
+  Human* = object
+    ## A person who plays.
+    isOnHoliday*: bool ## the computer leads the team meanwhile
+  Competition* = object
+    code*, shortName*, name*: string
+    substitutes*: int ## how many sit on the bench
+    mostSubstitutions*: int
+    foreigners*: int ## how many a team may have; 16 is any number
+  Country* = enum
+    ## Those that can have leagues.
+    england, scotland, germany, france, italy, spain, netherlands, belgium, portugal
+  League* = object
+    ## The part of a game that belongs to a country.
+    isPlayed*: bool
+    nations*: seq[ClubId] ## its national teams
+    divisions*: seq[CompetitionId]
+  SpecialNation* = enum
+    ## Countries that some rules name.
+    theEnglish, theScots, thePortuguese, theJamaicans, theMozambicans, theAngolans, theBrazilians
+  Game* = object
+    clubs*: List[ClubId, Club]
+    players*: List[PlayerId, Player]
+    managers*: List[ManagerId, Manager]
+    humans*: List[HumanId, Human]
+    competitions*: List[CompetitionId, Competition]
+    clubsByName*: seq[ClubId] ## in the order of the alphabet
+    standIns*: seq[ClubId] ## clubs that are no real ones, such as `Free Transfer`
+    waysOut*: seq[ClubId] ## those of them that released players go to
+    leagues*: array[Country, League]
+    specialNations*: array[SpecialNation, Option[ClubId]]
+    friendlies*: seq[CompetitionId] ## the competitions that are only friendly matches
+    offeredClub*: Option[ClubId] ## whose manager the player is about to become
+    today*: Option[Date] ## none before the game has begun
+    weekday*: Weekday
+    lastTurn*: Option[Date] ## when the player last went on
+    season*: int ## the year it began in
+    seasonsBegun*: int
+    isBeingSetUp*: bool

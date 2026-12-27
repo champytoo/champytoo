@@ -27,7 +27,7 @@ proc makeNames(count: int): seq[Name] =
 
 proc callWith(computer: Computer; routine: Address; name: Name): int32 =
   computer.memory.writeBytes(freeMemory, name.text & "\0")
-  computer.call(routine, {eax: freeMemory, edx: name.kind, ebx: cast[uint32](name.link.int32)})
+  computer.call(routine, {eax: int(freeMemory), edx: int(name.kind), ebx: int(name.link)})
 
 proc useNames(player: Player; names: seq[Name]): seq[int32] =
   ## Add every name, look up each and some others, and return what the routines answered.
@@ -90,16 +90,17 @@ proc loadHistory(player: Player; people: int): string =
   folder.replaceWritten("plhist98.bin", count & original[2 .. ^1])
   let size = folder.readWritten("plhist1.s16").len
   folder.replaceWritten("plhist1.s16", '\0'.repeat(size))
-  player.perform(proc () = player.computer.call(loadHistory, {eax: 1'u32}))
+  player.perform(proc () = player.computer.call(loadHistory, {eax: 1}))
   folder.readWritten("plhist1.s16")
 
 proc countNames(player: Player; country, kind: uint32): uint32 =
   ## Let the original list the names of a kind for a country; returns how many.
   const listNames = 0x66AB4'u32
-  const countAt = 0x3F000'u32
+  const countAt = 0x3F000
   player.perform(proc () = player.computer.call(
-      listNames, {eax: 3'u32, edx: country, ebx: kind, ecx: freeMemory}, countAt))
-  player.computer.memory.read(countAt, uint32)
+      listNames, {eax: 3, edx: int(country), ebx: int(kind), ecx: int(freeMemory)},
+      countAt))
+  player.computer.memory.read(Address(countAt), uint32)
 
 suite "shortcuts":
   test "through the table of names":

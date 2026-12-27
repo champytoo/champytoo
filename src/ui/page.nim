@@ -1,0 +1,216 @@
+## Put a page together from boxes, buttons and texts.
+
+import std/[options, strutils, unicode]
+import ../sim/[calendar, clubs, lists]
+import areas, colors, lettering
+export areas, colors, lettering
+
+type
+  Picture* = enum
+    ## The game's own pictures that a page can show.
+    pitchPicture
+  StrokeKind* = enum
+    fillStroke, shadeStroke, lineStroke, textStroke, pictureStroke, keepStroke, putBackStroke
+  Stroke* = object
+    ## One thing to draw.
+    color*: PaletteColor
+    case kind*: StrokeKind
+    of fillStroke, shadeStroke:
+      area*: Area
+    of lineStroke:
+      x*, y*, toX*, toY*: int ## both ends are drawn
+    of textStroke:
+      textX*, textY*: int
+      text*: string
+      size*: TextSize
+    of pictureStroke:
+      picture*: Picture
+      pictureX*, pictureY*: int
+    of keepStroke, putBackStroke:
+      part*: Area
+      number*: int ## remember under it how a part looks, or show that again
+  BoxColor* = object
+    ## What a box is filled with.
+    isGlass*: bool ## the photo can be seen through it
+    color*: PaletteColor
+  Target* = object
+    ## An area that can be clicked.
+    number*: int ## tells them apart
+    area*: Area
+    box*: Option[BoxColor]
+    club*: Option[ClubId] ## whose page it opens
+    player*: Option[PlayerId]
+    isDraggable*: bool
+    isResting*: bool ## it counts only while something is dragged
+  Page* = object
+    lettering*: Lettering
+    strokes*: seq[Stroke] ## in the order to draw them
+    targets*: seq[Target]
+  Style* = object
+    ## How a text looks.
+    size*: TextSize
+    color*: PaletteColor
+    shadow*: Option[PaletteColor]
+
+const
+  glass* = BoxColor(isGlass: true)
+  glassEdges = darkBlue
+  titleArea* = area(0, 5, 640, 50)
+  titleColors* = Colors(text: yellow, background: darkGreen)
+  subtitleArea = area(0, 75, 640, 30)
+  dateArea = area(555, 0, 80, 18)
+  countMargin = 20
+  farShadow = 4 ## of the largest letters
+  arrowMargin = 6 ## above and below
+  arrowWidth = 6
+
+func newPage*(lettering: Lettering): Page = Page(lettering: lettering)
+
+func box*(color: PaletteColor): BoxColor = BoxColor(color: color)
+
+func style*(size: TextSize; color: PaletteColor): Style =
+  ## A text right on the photo.
+  Style(size: size, color: color, shadow: if color == black: none(int) else: some(black))
+
+func onShade*(style: Style): Style =
+  ## The same in an area of its own that is only dim.
+  result = style
+  if style.color != black: result.shadow = some(photoBlack)
+
+func onBox*(style: Style; color: PaletteColor): Style =
+  ## The same in a box of a color.
+  result = style
+  let steps = if style.size.shadow == farShadow: 1 else: 2
+  result.shadow = if black in [style.color, color]: none(int) else: some(color.darken(steps))
+
+func onBox*(style: Style; box: BoxColor): Style =
+  if box.isGlass: style else: style.onBox(box.color)
+
+func addLine*(page: var Page; x, y, toX, toY: int; color: PaletteColor) =
+  ## Draw a line, with both of its ends.
+  page.strokes.add Stroke(kind: lineStroke, x: x, y: y, toX: toX, toY: toY, color: color)
+
+func addPicture*(page: var Page; picture: Picture; x, y: int) =
+  page.strokes.add Stroke(kind: pictureStroke, picture: picture, pictureX: x, pictureY: y)
+
+func addShade*(page: var Page; area: Area) =
+  ## Dim a part of the photo, so that text can be read on it.
+  page.strokes.add Stroke(kind: shadeStroke, area: area)
+
+func keep*(page: var Page; area: Area; number: int) =
+  ## Remember under a number how an area looks now, for `putBack`.
+  page.strokes.add Stroke(kind: keepStroke, part: area, number: number)
+
+func putBack*(page: var Page; area: Area; number: int) =
+  ## Let the area with this number look as it was remembered, to write something else on it.
+  page.strokes.add Stroke(kind: putBackStroke, part: area, number: number)
+
+func addBox*(page: var Page; area: Area; box: BoxColor) =
+  ## A raised box: black around it, light from the top left, and a shadow two pixels wide.
+  let (left, top) = (area.x + 1, area.y + 1)
+  let (right, bottom) = (area.x + area.width - 1, area.y + area.height - 2)
+  let edges = if box.isGlass: glassEdges else: box.color
+  let (light, shadow) = (edges.lighten(2), edges.darken(2))
+  if box.isGlass: page.addShade(area(area.x, area.y, area.width + 1, area.height))
+  else: page.strokes.add Stroke(kind: fillStroke, area: area(left, top, right - left + 1,
+                                                       bottom - top + 1), color: box.color)
+  page.addLine(left, bottom, left, top, light)
+  page.addLine(left, top, right, top, light)
+  page.addLine(right, top, right, bottom, shadow)
+  page.addLine(right, bottom, left, bottom, shadow)
+  page.addLine(right - 1, top + 1, right - 1, bottom - 1, shadow)
+  page.addLine(right - 1, bottom - 1, left + 1, bottom - 1, shadow)
+  page.addLine(left, area.y, right, area.y, black)
+  page.addLine(right + 1, top, right + 1, bottom, black)
+  page.addLine(right, bottom + 1, left, bottom + 1, black)
+  page.addLine(area.x, bottom, area.x, top, black)
+
+func shorten(lettering: Lettering; text: string; size: TextSize; width: int): string =
+  ## The text, or if it is too wide as much of it as fits before a full stop.
+  result = text
+  while lettering.width(result, size) > width:
+    if result.endsWith("."): result.setLen(result.len - 1)
+    let (_, last) = result.lastRune(result.high)
+    result.setLen(result.len - last)
+    result.add '.'
+
+func addText(page: var Page; x, y: int; text: string; style: Style) =
+  ## Write a text, with its shadow.
+  if text == "": return
+  let distance = style.size.shadow
+  if style.shadow.isSome:
+    page.strokes.add Stroke(kind: textStroke, textX: x + distance, textY: y + distance, text: text,
+                        size: style.size, color: style.shadow.get)
+  page.strokes.add Stroke(kind: textStroke, textX: x, textY: y, text: text, size: style.size,
+                      color: style.color)
+
+func writeLeft*(page: var Page; area: Area; text: string; style: Style) =
+  ## Write at the left edge of an area.
+  page.addText(area.x + 2, style.size.rowStart(area.y, area.height, 0, 1),
+               page.lettering.shorten(text, style.size, area.width), style)
+
+func writeRow*(page: var Page; area: Area; text: string; row, count: int; style: Style) =
+  ## Write one of `count` rows, counted from 0, that are together in the middle of an area.
+  let fitting = page.lettering.shorten(text, style.size, area.width)
+  let x = area.x + (area.width - page.lettering.width(fitting, style.size)) div 2
+  page.addText(x, style.size.rowStart(area.y, area.height, row, count), fitting, style)
+
+func writeCentered*(page: var Page; area: Area; texts: openArray[string]; style: Style) =
+  ## Write one or more rows in the middle of an area.
+  for row, text in texts: page.writeRow(area, text, row, texts.len, style)
+
+func addTarget*(page: var Page; number: int; area: Area) =
+  ## Let an area be clicked.
+  page.targets.add Target(number: number, area: area)
+
+func addButton*(page: var Page; area: Area; texts: openArray[string]; number: Option[int];
+                style: Style; box: BoxColor) =
+  ## A box with one or two rows of text. Without a number it cannot be pressed.
+  page.addBox(area, box)
+  page.writeCentered(area, texts, style.onBox(box))
+  if number.isSome: page.targets.add Target(number: number.get, area: area, box: some(box))
+
+func addArrows*(page: var Page; area: Area; background: PaletteColor) =
+  ## Show that a click on either half of a button leads the other way.
+  let (top, bottom) = (area.y + arrowMargin, area.y + area.height - arrowMargin - 1)
+  let middle = area.y + area.height div 2
+  for i, color in [background.lighten(1), background.darken(2)]:
+    let left = area.x + 4 + i
+    let right = area.x + area.width - 5 - i
+    page.addLine(left + arrowWidth, top, left, middle, color)
+    page.addLine(left, middle, left + arrowWidth, bottom, color)
+    page.addLine(right - arrowWidth, top, right, middle, color)
+    page.addLine(right, middle, right - arrowWidth, bottom, color)
+
+func splitRows*(text: string): array[2, string] =
+  ## A text in two rows, at the space that is nearest to its middle.
+  let half = text.len div 2
+  for distance in 0 .. half:
+    for place in [half - distance, half + distance]:
+      if place < text.len and text[place] == ' ':
+        return [text[0 ..< place], text[place + 1 .. ^1]]
+  [text, ""]
+
+func addTitle*(page: var Page; text: string; colors = titleColors; area = titleArea) =
+  ## The broad band with the name of the page.
+  page.addBox(area, box(colors.background))
+  page.writeCentered(area, [text], style(title, colors.text).onBox(colors.background))
+
+func addSubtitle*(page: var Page; text: string) =
+  ## A second title below the band.
+  page.writeCentered(subtitleArea, [text], style(subtitle, white))
+
+func addNote(page: var Page; area: Area; text: string) =
+  ## A small box at the upper edge.
+  page.addBox(area, box(lightGray))
+  page.writeCentered(area, [text], style(tiny, black).onBox(lightGray))
+
+func addDate*(page: var Page; weekday: Weekday; date: Date) =
+  ## Today's date.
+  let year = align($(date.year mod 100), 2, '0')
+  page.addNote(dateArea, $weekday & " " & $date.day & "." & $date.month & "." & year)
+
+func addPageCount*(page: var Page; number, count: int) =
+  ## Which one of several pages this is.
+  let text = "Page " & $number & " of " & $count
+  page.addNote(area(5, 0, page.lettering.width(text, tiny) + countMargin, 18), text)

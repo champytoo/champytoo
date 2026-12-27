@@ -1,0 +1,166 @@
+## The game in progress, read out of the original's memory as `sim/` knows it, and changes to it
+## written back.
+
+import ../io/[layouts, records, texts]
+import ../sim/games
+import guest_memory, layout
+
+type
+  Table = object
+    ## Where the original keeps all records of a kind.
+    start: Address
+    size: int ## of a record
+    count: Address ## where the number of records is
+  CountryPlaces = object
+    ## Where the numbers are that belong to a country.
+    isPlayed: Address
+    nations, divisions: seq[Address]
+
+const
+  clubTable = Table(start: 0x585260, size: 0x5BA, count: 0xA3AF6A)
+  managerTable = Table(start: 0x1EFDB0, size: 0x27, count: 0xA3AF30)
+  humanTable = Table(start: 0x18BBC8, size: 0x11FB, count: 0xA4495A)
+  playerTable = Table(start: 0x1F3DE0, size: 0x168, count: 0xA3AF32)
+  competitionTable = Table(start: 0x172D08, size: 0x7D4, count: 0xA3AF2C)
+  clubsByNameAt = 0x1E8EC0'u32
+  waysOutAt = [0xA3AF48'u32, 0xA3AF5C]
+  standInsAt = [0xA3AF38'u32, 0xA3AF40, 0xA3AF42, 0xA3AF48, 0xA3AF5C]
+  offeredClubAt = 0xA3AF76'u32
+  weekdayAt = 0xA44970'u32 ## 1 is Sunday
+  todayAt = [0xA4496C'u32, 0xA4496E, 0xA4496F] ## day, month and year
+  lastTurnAt = [0xA4496B'u32, 0xA44969, 0xA4496D]
+  seasonAt = 0xA44975'u32
+  seasonsBegunAt = 0xA44978'u32
+  settingUpAt = 0xA44965'u32
+  firstYear = 1900
+  friendliesAt = [0xA44944'u32, 0xA4494D]
+  homeFriendliesAt: array[Country, Address] = [0xA44934'u32, 0xA44933, 0xA44936, 0xA4491B,
+    0xA4491F, 0xA44924, 0xA4491D, 0xA44906, 0xA44904]
+  specialNationsAt: array[SpecialNation, Address] = [0xA3AF70'u32, 0xA3AF74, 0xA3AF58, 0xA3AF44,
+    0xA3AF52, 0xA3AF54, 0xA3AF5A]
+  countries: array[Country, CountryPlaces] = [
+    CountryPlaces(isPlayed: 0xA448FB, nations: @[0xA3AF70'u32, 0xA3AF64, 0xA3AF6E, 0xA3AF66],
+                  divisions: @[0xA44943'u32, 0xA4492B, 0xA4492C, 0xA4492D]),
+    CountryPlaces(isPlayed: 0xA448FC, nations: @[0xA3AF74'u32],
+                  divisions: @[0xA4493C'u32, 0xA4493E, 0xA44942, 0xA44940]),
+    CountryPlaces(isPlayed: 0xA448FE, nations: @[0xA3AF6C'u32],
+                  divisions: @[0xA44931'u32, 0xA44932]),
+    CountryPlaces(isPlayed: 0xA448FF, nations: @[0xA3AF68'u32],
+                  divisions: @[0xA4492E'u32, 0xA4492F]),
+    CountryPlaces(isPlayed: 0xA448FD, nations: @[0xA3AF4E'u32],
+                  divisions: @[0xA44917'u32, 0xA44918]),
+    CountryPlaces(isPlayed: 0xA44900, nations: @[0xA3AF72'u32],
+                  divisions: @[0xA44920'u32, 0xA44922]),
+    CountryPlaces(isPlayed: 0xA44901, nations: @[0xA3AF62'u32],
+                  divisions: @[0xA44913'u32, 0xA44914]),
+    CountryPlaces(isPlayed: 0xA44902, nations: @[0xA3AF60'u32],
+                  divisions: @[0xA4490E'u32, 0xA4490F]),
+    CountryPlaces(isPlayed: 0xA44903, nations: @[0xA3AF58'u32],
+                  divisions: @[0xA4490A'u32, 0xA4490C])]
+
+func open(memory: GuestMemory; table: Table; number: int; isWriting: bool): Record =
+  ## A record of a table.
+  let start = table.start.listed + Address(number * table.size)
+  openRecord(memory.place(start, table.size), table.size, isWriting)
+
+func text(memory: GuestMemory; table: Table; number: int; offset: Address): string =
+  ## The text whose address is in a record.
+  let start = table.start.listed + Address(number * table.size)
+  memory.readText(memory.read(start + offset, Address)).decode
+
+func readPlayer*(memory: GuestMemory; id: PlayerId): Player =
+  ## One player, also one of those who are made up for a while and not in the list.
+  memory.open(playerTable, int(id), isWriting = false).exchange(result)
+  result.firstName = memory.text(playerTable, int(id), 0)
+  result.secondName = memory.text(playerTable, int(id), 4)
+
+func readClub*(memory: GuestMemory; id: ClubId): Club =
+  memory.open(clubTable, int(id), isWriting = false).exchange(result)
+  result.shortName = memory.text(clubTable, int(id), 0)
+  result.longName = memory.text(clubTable, int(id), 4)
+  result.englishShortName = memory.text(clubTable, int(id), 8)
+  result.englishLongName = memory.text(clubTable, int(id), 12)
+  result.nationality = memory.text(clubTable, int(id), 16)
+
+func readManager(memory: GuestMemory; id: ManagerId): Manager =
+  memory.open(managerTable, int(id), isWriting = false).exchange(result)
+  result.firstName = memory.text(managerTable, int(id), 0)
+  result.secondName = memory.text(managerTable, int(id), 4)
+
+func readHuman(memory: GuestMemory; id: HumanId): Human =
+  memory.open(humanTable, int(id), isWriting = false).exchange(result)
+
+func readCompetition(memory: GuestMemory; id: CompetitionId): Competition =
+  memory.open(competitionTable, int(id), isWriting = false).exchange(result)
+  result.code = memory.text(competitionTable, int(id), 0)
+  result.shortName = memory.text(competitionTable, int(id), 8)
+  result.name = memory.text(competitionTable, int(id), 12)
+
+proc writePlayer*(memory: GuestMemory; id: PlayerId; player: Player) =
+  ## Store a player who was changed. The names of a record cannot be, here and below.
+  var fields = player
+  memory.open(playerTable, int(id), isWriting = true).exchange(fields)
+
+proc writeClub*(memory: GuestMemory; id: ClubId; club: Club) =
+  var fields = club
+  memory.open(clubTable, int(id), isWriting = true).exchange(fields)
+
+func readByte(memory: GuestMemory; listing: Address): int =
+  int(memory.read(listing.listed, uint8))
+
+func readClubId(memory: GuestMemory; listing: Address): Option[ClubId] =
+  let number = memory.read(listing.listed, int16)
+  if number < 0: none(ClubId) else: some(ClubId(number))
+
+func readClubIds(memory: GuestMemory; places: openArray[Address]): seq[ClubId] =
+  ## The clubs whose numbers are at these places.
+  for place in places:
+    let club = memory.readClubId(place)
+    if club.isSome: result.add club.get
+
+func readDate(memory: GuestMemory; places: array[3, Address]): Option[Date] =
+  let day = memory.readByte(places[0])
+  if day == 0: return none(Date)
+  some(Date(day: day, month: memory.readByte(places[1]),
+            year: firstYear + memory.readByte(places[2])))
+
+func readList[Id, T](memory: GuestMemory; table: Table;
+                     readItem: proc (memory: GuestMemory; id: Id): T {.nimcall, noSideEffect.};
+                     Count: typedesc): List[Id, T] =
+  let count = int(memory.read(table.count.listed, Count))
+  result.items = newSeqOfCap[T](count)
+  for number in 0 ..< count: result.add readItem(memory, Id(number))
+
+func readLeagues(memory: GuestMemory): array[Country, League] =
+  for country, league in result.mpairs:
+    league.isPlayed = memory.readByte(countries[country].isPlayed) != 0
+    league.nations = memory.readClubIds(countries[country].nations)
+    for place in countries[country].divisions:
+      league.divisions.add CompetitionId(memory.readByte(place))
+
+func readFriendlies(memory: GuestMemory; leagues: array[Country, League]): seq[CompetitionId] =
+  for place in friendliesAt: result.add CompetitionId(memory.readByte(place))
+  for country, league in leagues:
+    if league.isPlayed: result.add CompetitionId(memory.readByte(homeFriendliesAt[country]))
+
+func readGame*(memory: GuestMemory): Game =
+  ## The whole game, as far as it is known. Changing it does not change the original.
+  result.clubs = readList(memory, clubTable, readClub, int16)
+  result.players = readList(memory, playerTable, readPlayer, int16)
+  result.managers = readList(memory, managerTable, readManager, int16)
+  result.humans = readList(memory, humanTable, readHuman, uint8)
+  result.competitions = readList(memory, competitionTable, readCompetition, int16)
+  for i in 0 ..< result.clubs.len:
+    result.clubsByName.add ClubId(memory.read(clubsByNameAt.listed + Address(2 * i), int16))
+  result.standIns = memory.readClubIds(standInsAt)
+  result.waysOut = memory.readClubIds(waysOutAt)
+  result.leagues = memory.readLeagues
+  for nation, place in specialNationsAt: result.specialNations[nation] = memory.readClubId(place)
+  result.friendlies = memory.readFriendlies(result.leagues)
+  result.offeredClub = memory.readClubId(offeredClubAt)
+  result.today = memory.readDate(todayAt)
+  result.weekday = Weekday(max(0, memory.readByte(weekdayAt) - 1))
+  result.lastTurn = memory.readDate(lastTurnAt)
+  result.season = firstYear + memory.readByte(seasonAt)
+  result.seasonsBegun = memory.readByte(seasonsBegunAt)
+  result.isBeingSetUp = memory.readByte(settingUpAt) != 0
