@@ -43,12 +43,20 @@ const demands = [
 
 func extraYears(player: Player): int = (if player.isGoalkeeper: keeperYears else: 0)
 
-func expectedGrowth(game: Game; player: Player; age: int): int =
-  ## How much better known he will be by the end of the season. The original forgot to say so of
-  ## those between 27 and 30, for whom it took any number that was still in its memory.
-  const (young, stillYoung, old, veryOld) = (15, 26, 31, 33)
+func growthAtAge(player: Player; age: int; forgetsPrime: bool): int =
+  ## How much better known he gets in a year. The original forgot to say so of those in their best
+  ## years, for whom it took any number that was still in its memory.
+  const (young, stillYoung, primeEnd, old, veryOld, perYear) = (15, 26, 29, 31, 33, 5)
   let years = age - player.extraYears
-  let growth = if years >= veryOld: -20 elif years >= old: -10 elif age <= stillYoung: young else: 0
+  if years >= veryOld: -20
+  elif years >= old: -10
+  elif age <= stillYoung: young
+  elif forgetsPrime: 0
+  else: min(young, perYear * (primeEnd - years))
+
+func expectedGrowth(game: Game; player: Player; age: int; forgetsPrime: bool): int =
+  ## How much better known he will be by the end of the season.
+  let growth = player.growthAtAge(age, forgetsPrime)
   let today = game.today.get
   if today.month == seasonEnd.month or
       today.month == seasonEnd.month + 1 and today.day < seasonEnd.day: return growth
@@ -99,10 +107,11 @@ func bonus(player: Player; age: int): int =
   for fit in player.sides: places += fit
   clamp((result + (10 * places - leastPlaces) div 6) div 2, -mostBonus, mostBonus)
 
-func seemingLevel*(game: Game; player: Player): int =
+func seemingLevel*(game: Game; player: Player; forgetsPrime = false): int =
   ## How good he seems, from 1 to 200. The younger he is, the more counts what he may become.
+  ## `forgetsPrime` leaves out the age of those in their best years, as the original does.
   let age = player.age(game.today.get)
-  let known = min(player.reputation + game.expectedGrowth(player, age), most)
+  let known = min(player.reputation + game.expectedGrowth(player, age, forgetsPrime), most)
   let promise = if age < grownUp: 5 * (grownUp - age) else: 0
   let best = (known * (100 - promise) + player.potential * promise) div 100
   let steadiness = game.steadiness(player, age)

@@ -1,8 +1,6 @@
 ## Save, quit, start again and restore: the game has to be the one that was saved.
 ##
-## The restored game is saved again, and that has to give the same files. It takes two rounds: the
-## original saves the first two of a club's seven names in the wrong order, so that each restoring
-## swaps them. Nothing reads those two.
+## The restored game is saved again, and that has to give the same files.
 
 import std/[strutils, tables]
 import host/[computer, disk, layout]
@@ -50,7 +48,7 @@ func withoutUseCounts(names: string): string =
     at = record + 13
 
 func firstDifference(saved, again: string): int =
-  ## Where the contents of a file differ, or -1. The original saves addresses too, and those change.
+  ## Where the contents of a file differ, or -1. The records have addresses too, and those change.
   if saved.len != again.len: return min(saved.len, again.len)
   for at in 0 ..< saved.len:
     if saved[at] == again[at]: continue
@@ -61,9 +59,8 @@ func firstDifference(saved, again: string): int =
   -1
 
 func prepare(name, contents: string): string =
-  ## A saved file without what the original is known to change. It looks names up without regard to
-  ## capitals, so of two players whose names only differ in them, one gets the other's.
-  if name == namesFile: contents.withoutUseCounts else: contents.replace("de Souza", "De Souza")
+  ## A saved file without what is known to change.
+  if name == namesFile: contents.withoutUseCounts else: contents
 
 proc differences(saved, again: Files): seq[string] =
   for name, contents in saved:
@@ -74,8 +71,5 @@ suite "saving":
   test "a restored game is the one that was saved":
     var player = restore(mainMenu)
     let saved = player.save
-    var again: Files
-    for _ in 1 .. 2:
-      player = player.startAgain
-      again = player.save
-    check differences(saved, again) == newSeq[string]()
+    player = player.startAgain
+    check differences(saved, player.save) == newSeq[string]()

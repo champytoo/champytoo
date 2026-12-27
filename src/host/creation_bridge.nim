@@ -91,6 +91,14 @@ proc writeDearestTransfer(memory: GuestMemory; live: LiveBook; game: Game) =
   let place = memory.place(dearestTransferAt.listed, dearestTransferSize)
   openRecord(place, dearestTransferSize, isWriting = true).exchange(transfer)
 
+proc findKnownTeams*(computer: Computer) =
+  ## Note after a saved game is restored which teams are the ones that the rules know.
+  computer.memory.writeKnownTeams(computer.memory.readBook.book)
+
+proc forgetDearestTransfer*(computer: Computer) =
+  ## Go back to the one from before the game.
+  computer.memory.writeDearestTransfer(computer.memory.readBook, computer.memory.readGame)
+
 proc loadPlayers*(computer: Computer) =
   ## Those who matter for this game. The names of all others are kept too, for players who are made
   ## up later.

@@ -1,6 +1,6 @@
 ## How good players seem to the port, against the original's answers.
 
-import std/[random, strutils]
+import std/[options, random, strutils]
 import host/[computer, guest_memory, layout, live_game, processor]
 import sim/[games, impression]
 import forgotten, pairs, states, suites
@@ -12,13 +12,17 @@ const
   days = [(20, 7), (15, 7), (16, 7), (3, 2), (30, 6), (1, 12)] ## with their months
 
 proc varyPlayers(memory: GuestMemory) =
-  ## Every place, and anything that a player can be good at.
+  ## Every place and age, and anything that a player can be good at.
   var random = initRand(5)
-  for id, original in memory.readGame.players:
+  let game = memory.readGame
+  for id, original in game.players:
     var player = original
     if random.rand(1) == 0:
       for fit in player.positions.mitems: fit = Fit(random.rand(2))
       for fit in player.sides.mitems: fit = Fit(random.rand(2))
+    if random.rand(1) == 0:
+      player.born = Date(day: random.rand(1 .. 28), month: random.rand(1 .. 12),
+                         year: game.today.get.year - random.rand(16 .. 40))
     for attribute in Attribute:
       if random.rand(3) == 0: player.attributes[attribute] = random.rand(1 .. 20)
     for season in [addr player.domesticSeason, addr player.europeanSeason]:
@@ -32,10 +36,19 @@ proc compareLevels(computer: Computer) =
     let game = computer.memory.readGame
     for id, player in game.players:
       let expected = int(computer.call(findLevelAt, {eax: int(id)}) and 0xFFFF)
-      let found = game.seemingLevel(player)
+      let found = game.seemingLevel(player, forgetsPrime = true)
       if found != expected:
         raise newException(Mismatch, "player $1 on day $2 of month $3: $4, not $5".format(
           id, day, month, found, expected))
+
+func rateAt(age: int; keeps = false; isGoalkeeper = false): int =
+  ## How good somebody seems who is only different by his age.
+  let game = Game(today: some(Date(day: 1, month: 6, year: 1998)), season: 1997, usualRating: 690)
+  var player = Player(reputation: 100, potential: 100,
+                      born: Date(day: 1, month: 1, year: 1998 - age))
+  for skill in player.attributes.mitems: skill = 15 # so that he is well within both limits
+  player.positions[if isGoalkeeper: goalkeeper else: midfielder] = 2
+  game.seemingLevel(player, forgetsPrime = keeps)
 
 proc compareLevels(pair: Pair) =
   pair.setForgotten
@@ -46,3 +59,13 @@ proc compareLevels(pair: Pair) =
 suite "how good players seem":
   test "is the same as in the original":
     compareLevels(newPair(matchDay, varyPlayers))
+
+  test "gets less in the best years, and not all at once":
+    for (isGoalkeeper, first, last) in [(false, 26, 31), (true, 28, 32)]:
+      for age in first ..< last:
+        check rateAt(age, isGoalkeeper = isGoalkeeper) >
+          rateAt(age + 1, isGoalkeeper = isGoalkeeper)
+    check rateAt(27) > rateAt(27, keeps = true)
+
+  test "forgets the best years if it is to":
+    check rateAt(27, keeps = true) == rateAt(29, keeps = true)

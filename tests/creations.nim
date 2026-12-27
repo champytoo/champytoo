@@ -2,7 +2,7 @@
 ## leaves out what nobody reads.
 
 import std/[strutils, tables]
-import host/[computer, guest_memory, layout, live_name_book, live_names]
+import host/[computer, disk, guest_memory, layout, live_game, live_name_book, live_names]
 import sim/games except Player
 import sim/name_book
 import comparison, pairs
@@ -20,6 +20,8 @@ type
     ## What a computer has in its memory. What means the same has the same bytes.
     data: string
     names: seq[SharedName]
+    order: seq[int] ## of the names in their table
+    isSorted: bool ## by the alphabet
 
 const
   (memoryStart, memoryEnd) = (0x10000'u32, 0xFF0000'u32) ## of all but the heap
@@ -48,7 +50,7 @@ const
   # The page, which has its own comparison, with what the graphics card was told last, and where and
   # in which letters something was drawn last, such as how far the loading was.
   page: seq[Part] = @[(0xA47684'u32, 0x4C), (0xA47702'u32, 640 * 480), (0xADFE58'u32, 14),
-                      (0xF41E0'u32, 6)]
+                      (0xF41E0'u32, 6), (0xA06EE8'u32, 4)]
   # When the last page was opened. Where nobody plays, the port looks at the time once more.
   pageOpened: seq[Part] = @[(0xA06060'u32, 4)]
   # How the original reads a file: the fields of a database, and what its C library knows of files
@@ -106,17 +108,23 @@ func forgetEndOfSquads(view: var View) =
     let size = ord(view.data[place + squadSizeAt])
     view.clear(place + squadAt + 2 * size, 2 * (mostSquadPlayers - size))
 
-proc numberNames(view: var View; memory: GuestMemory; isSorted: var bool) =
-  ## Put the number of a name in the place of each address of its text.
+proc numberNames(view: var View; memory: GuestMemory; isRestored: bool) =
+  ## Put the number of a name in the place of each address of its text. In a restored game that is
+  ## the first name with this text.
   let count = int(memory.read(nameCount, uint32))
   let table = memory.view(nameRecords, count, NameRecord)
   var numbers: Table[Address, int]
+  var firsts: Table[string, int]
   var last = ""
-  isSorted = true
+  view.isSorted = true
   for position in 0 ..< count:
-    numbers[table[position].text + 1] = int(table[position].number)
-    let name = view.names[table[position].number].text.toCapitals
-    isSorted = isSorted and last <= name
+    let number = int(table[position].number)
+    let text = view.names[number].text
+    numbers[table[position].text + 1] =
+      if isRestored: firsts.mgetOrPut(text, number) else: number
+    let name = text.toCapitals
+    view.isSorted = view.isSorted and last <= name
+    view.order.add number
     last = name
   for records in [clubRecords, playerRecords, managerRecords, competitionRecords, sentenceRecords]:
     for place in view.items(records):
@@ -132,7 +140,7 @@ proc numberNames(view: var View; memory: GuestMemory; isSorted: var bool) =
   view.clear(nameRecords.toListed.placeOf, count * sizeof(NameRecord))
   view.clear(namePositions.toListed.placeOf, count * sizeof(uint32))
 
-proc look(player: Player; hasBegun: bool; isSorted: var bool): View =
+proc look(player: Player; hasBegun, isRestored: bool): View =
   let memory = player.computer.memory
   result = View(data: memory.readBytes(memoryStart.listed, int(memoryEnd - memoryStart)),
                 names: memory.readBook.book.names)
@@ -141,7 +149,7 @@ proc look(player: Player; hasBegun: bool; isSorted: var bool): View =
   let stack = memory.read(stackEnd.listed, Address).toListed
   if stack in memoryStart ..< memoryEnd:
     result.clear(stack.placeOf, int(player.original.program.stack.toListed - stack))
-  result.numberNames(memory, isSorted)
+  result.numberNames(memory, isRestored)
   result.forget(clubRecords, neverInClub)
   result.forget(playerRecords, neverInPlayer)
   result.forgetWithoutMonth
@@ -172,10 +180,27 @@ func findDifference(one, other: View): string =
       return one.describe(place) & " is " & ord(other.data[place]).toHex(2) & ", not " &
         ord(value).toHex(2)
 
-proc findDifference*(pair: Pair; hasBegun = true): string =
+proc findDifference*(pair: Pair; hasBegun = true; isRestored = false): string =
   ## What is not the same for the original and the port, or "". Before the game has begun some of it
-  ## means nothing yet.
-  var isSorted = false
-  let one = pair.original.look(hasBegun, isSorted)
-  let other = pair.port.look(hasBegun, isSorted)
-  if isSorted: findDifference(one, other) else: "the names are in disorder"
+  ## means nothing yet. The port sorts new names better than the original, but those of a saved game
+  ## keep their order.
+  let one = pair.original.look(hasBegun, isRestored)
+  let other = pair.port.look(hasBegun, isRestored)
+  if (if isRestored: one.order == other.order else: other.isSorted): findDifference(one, other)
+  else: "the names are in disorder"
+
+proc putGame*(player, saved: Player; slot: int) =
+  ## Give somebody the files of the game in the first slot of another.
+  const ending = "1.s16"
+  for name in saved.computer.disk.writtenFiles:
+    if name.endsWith(ending):
+      player.computer.disk.replaceWritten(name[0 ..< ^ending.len] & $slot & ".s16",
+                                          saved.computer.disk.readWritten(name))
+
+proc exchangeClubNames*(memory: GuestMemory) =
+  ## The original restores the first two of a club's names in the wrong order. Nobody reads them.
+  for id in memory.readGame.clubs.ids:
+    let place = id.placeOf.address
+    let (first, second) = (memory.read(place, Address), memory.read(place + 4, Address))
+    memory.write(place, second)
+    memory.write(place + 4, first)

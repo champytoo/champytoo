@@ -33,7 +33,7 @@ func demandFirstContract(market: Market; id: PlayerId; club: ClubId;
     result.ends = player.contractEnds
     result.ends.get.year = max(result.ends.get.year, market.today.year + 1)
   else:
-    years = market.countYears(player, player.findLoyalty, whim = random.below(whims))
+    years = market.countYears(player, player.findOutlook, whim = random.below(whims))
     result.ends = some(market.drawEnd(player, years, random))
   result.bonuses = market.demandBonuses(player, club)
   result.clauses = market.demandClauses(player, club, years)

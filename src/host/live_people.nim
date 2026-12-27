@@ -25,8 +25,7 @@ proc refresh*(people: LivePeople) =
     return
   var game: Game
   people.followed.refresh(game)
-  let towns = newSeq[string](game.clubs.len) # nor does it matter who comes from the same one
-  people.market = openMarket(game, towns, nil)
+  people.market = openMarket(game, nil)
 
 proc refresh*(people: LivePeople; market: var Market) =
   ## The same in the middle of a rule, which goes on with its own random numbers.

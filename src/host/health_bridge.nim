@@ -29,6 +29,7 @@ type LiveDays = ref object
   people: LivePeople
   matches: Matches
   help: HealthHelp
+  forgetsPrime: bool ## when it is judged how good somebody is
 
 template memory(days: LiveDays): GuestMemory = days.people.memory
 
@@ -130,7 +131,7 @@ proc live(days: LiveDays; id: PlayerId; first = DayStep.low) =
   ## Let a player live his day, from a step on.
   for step in first .. DayStep.high:
     if days.market.player(id).isIdle(step): continue
-    let outcome = days.market.takeStep(id, step, days.help, days.random)
+    let outcome = days.market.takeStep(id, step, days.help, days.forgetsPrime, days.random)
     if outcome == Outcome(): continue
     days.storeAll(id, outcome)
     days.settle(DayPlace(player: id, step: step), outcome)
@@ -171,8 +172,9 @@ proc passDay(days: LiveDays) =
   days.swapAbilities
   days.people.storeRandom
 
-proc passDays*(computer: Computer) =
+proc passDays*(computer: Computer; forgetsPrime: bool) =
   ## Take over from now on.
-  let days = LiveDays(people: computer.newLivePeople, matches: Matches())
+  let days = LiveDays(people: computer.newLivePeople, matches: Matches(),
+                      forgetsPrime: forgetsPrime)
   computer.standInFor(passDaysAt, proc (computer: Computer; registers: Registers): int32 =
     days.passDay)

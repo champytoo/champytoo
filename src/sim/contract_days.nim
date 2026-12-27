@@ -1,7 +1,7 @@
 ## What a day brings to the contract of a player: his work permit, the end of the contract, and the
 ## new one that his club offers him.
 
-import amounts, complaints, foreigners, market, random, reports, wages, worth
+import complaints, foreigners, market, random, reports, wages, worth
 
 const
   regular = 65 ## how settled a foreigner has to be to stay in England or Scotland
@@ -62,12 +62,9 @@ func endContract*(market: var Market; id: PlayerId; random: var Random): Outcome
     result.report.get.clause = reason.clause
 
 func offerContract(market: Market; id: PlayerId; random: var Random): Contract =
-  ## What a club of the computer offers one of its players. A rich one gives him what he wants.
-  let club = market.player(id).club.get
-  let limit = roundDown(market.limitWage(id, club, random))
-  result = market.demandContract(id, club, market.player(id).findLoyalty)
-  let riches = float(34_000_000 - 100_000 * market[club].standing) * market.game.priceLevel
-  if market[club].funds <= riches: result.wage = min(result.wage, limit)
+  ## What a club of the computer offers one of its players.
+  let player = market.player(id)
+  market.offerContract(id, player.club.get, player.findOutlook, random)
 
 func sign(player: var Player; today: Date) =
   let offer = player.offer.get
@@ -118,7 +115,7 @@ func answerOffer*(market: var Market; id: PlayerId; random: var Random): Outcome
       player.schedule mod weekLength != market.game.daysPlayed mod weekLength: return
   let club = player.club.get
   if market.findComplaint(id, random).isSome or
-      not market.acceptsContract(id, club, player.offer.get, player.findLoyalty):
+      not market.acceptsContract(id, club, player.offer.get, player.findOutlook):
     return market.reject(id, random)
   player.sign(market.today)
   market.changeMorale(id, happier, random)

@@ -20,7 +20,7 @@ func isTaken(game: Game; team: ClubId; date: Date; daysApart: int; fixturesOn: F
   let fixtures = fixturesOn(date, some(team))
   if fixtures.len > 0: return daysApart <= 1 or fixtures[0].competition notin game.friendlies
   not game.isNational(team) and game.isPlayed(team) and
-    leagueDays(date, game.clubs[team].division.get) != unusedDay
+    leagueDays(date, game.clubs[team].division.get) != freeDay
 
 func isInternationalDay(game: Game; date: Date): bool =
   ## Do countries play friendly matches on this day?

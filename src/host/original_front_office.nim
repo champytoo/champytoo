@@ -5,7 +5,7 @@ import ../mode/front_office
 import ../sim/[games, manager_tables, team_kinds]
 import ../ui/display
 import awards_bridge, best_managers, computer, guest_memory, joining, layout, live_desk, live_game,
-    processor, team_requests
+    processor, saving_bridge, team_requests
 
 type OriginalFrontOffice = ref object of FrontOffice
   computer: Computer
@@ -18,7 +18,6 @@ const
   playerTablesPage = 0x5E120'u32
   securityOf = 0x52A64'u32
   demandsOf = 0x52B54'u32
-  saving = 0x45B48'u32
   farewell = 0x13238'u32 ## ends the program
   transferMenu = 0x12194'u32
 
@@ -88,7 +87,7 @@ method storeHoliday(office: OriginalFrontOffice; human: HumanId; isOnHoliday: bo
   memory.writeHuman(human, state)
 
 method save(office: OriginalFrontOffice; isSilent: bool) =
-  office.computer.call(saving, {eax: ord(not isSilent)})
+  office.computer.save(if isSilent: silently else: wanted)
 
 method quit(office: OriginalFrontOffice) =
   office.computer.memory.writeBytes(textPlace, "Ok\0")

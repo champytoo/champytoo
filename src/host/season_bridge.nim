@@ -74,8 +74,7 @@ proc forget(ending: SeasonEnd; id: PlayerId) =
   ## No club wants a player any more who has retired, and he is in no list of transfers.
   for club in ending.game.clubs.ids:
     if not ending.game.isOnShortlist(id, club): continue
-    if ending.people.market[club].isLedByHuman: ending.game.dropFromList(club, id)
-    else: ending.game.takeOffShortlist(club, id)
+    ending.game.dropFromShortlist(club, id)
     ending.people.store(club)
   ending.memory.forgetTransfers(id)
 

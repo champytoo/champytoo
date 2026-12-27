@@ -45,11 +45,11 @@ func reconsider(market: var Market; id: PlayerId) =
       not market[player.club.get].isLedByHuman:
     player.transferStatus = undecided
 
-func endDay(market: var Market; id: PlayerId; random: var Random) =
+func endDay(market: var Market; id: PlayerId; forgetsPrime: bool; random: var Random) =
   ## What nobody is told of.
   market.growUp(id)
   market.changeMood(id, random)
-  market.game.players[id].level = market.game.seemingLevel(market.player(id))
+  market.game.players[id].level = market.game.seemingLevel(market.player(id), forgetsPrime)
   market.followWorth(id, random)
   market.reconsider(id)
 
@@ -65,8 +65,8 @@ func isIdle*(player: Player; step: DayStep): bool =
      wishStep, loanStep, moodStep: false
 
 func takeStep*(market: var Market; id: PlayerId; step: DayStep; help: HealthHelp;
-               random: var Random): Outcome =
-  ## Do one step of a player's day.
+               forgetsPrime: bool; random: var Random): Outcome =
+  ## Do one step of a player's day. `forgetsPrime` keeps a mistake, see `seemingLevel`.
   case step
   of healthStep: result = market.passHealthDay(id, help, random)
   of conditionStep: market.game.players[id].recover(random)
@@ -87,4 +87,4 @@ func takeStep*(market: var Market; id: PlayerId; step: DayStep; help: HealthHelp
   of fameStep: market.forget(id)
   of wishStep: result = market.passWishDay(id, random)
   of loanStep: result = market.passLoanDay(id)
-  of moodStep: market.endDay(id, random)
+  of moodStep: market.endDay(id, forgetsPrime, random)

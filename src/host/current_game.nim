@@ -1,12 +1,11 @@
 ## What the app has to know about the game that is being played.
 
 import std/[options, strutils]
-import computer, guest_memory, layout, live_game
+import computer, guest_memory, layout, live_game, saving_bridge
 
 const
   humanManagers = 0xA4495A'u32.listed
   settingUpAt = 0xA44965'u32.listed
-  savingDone = 0x45CEC'u32 ## in the routine that saves: every file is written
 
 proc isPlaying*(computer: Computer): bool =
   ## Has a manager taken over a club, in a game that is ready? Before that there is little to lose,
@@ -33,4 +32,4 @@ func isPlayersSave*(fileName: string): bool =
 
 proc onSaved*(computer: Computer; action: Step) =
   ## Do `action` each time the player has saved the game.
-  computer.onReaching(savingDone, action)
+  computer.onReaching(savedAt, action)
