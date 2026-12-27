@@ -44,6 +44,10 @@ method change*(display: Display; page: Page) {.base, gcsafe.} =
   ## Draw some targets anew, and what is put back, on the page that is shown.
   raise newException(CatchableError, "this display shows nothing")
 
+method addNote*(display: Display; page: Page; area: Area) {.base, gcsafe.} =
+  ## Draw something in this area of the page that is shown, with nothing to click.
+  raise newException(CatchableError, "this display shows nothing")
+
 method forget*(display: Display; number: int) {.base, gcsafe.} =
   ## The area with this number needs to be remembered no longer.
   discard

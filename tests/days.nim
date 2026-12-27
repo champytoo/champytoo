@@ -10,7 +10,7 @@ const
   developPlayerAt = 0x8A9A0'u32
   leftoverSize = 0x80 ## more than all that this routine has on the stack
 
-proc clearLeftovers(computer: Computer) =
+proc clearLeftovers*(computer: Computer) =
   ## How good a player of 27 to 30 can become depends in the original on what is left on the stack,
   ## as it forgets to set a number for that age. Let it find the same in both.
   computer.onReaching(developPlayerAt, proc (computer: Computer) =

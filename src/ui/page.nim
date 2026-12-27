@@ -72,7 +72,7 @@ const
   titleColors* = Colors(text: yellow, background: darkGreen)
   colorsOfNobody = Colors(text: softYellow, background: red) ## who has none of their own
   subtitleArea = area(0, 75, 640, 30)
-  dateArea = area(555, 0, 80, 18)
+  dateArea* = area(555, 0, 80, 18)
   noteMargin = 20
   noteHeight = 18
   farShadow = 4 ## of the largest letters

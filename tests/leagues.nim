@@ -47,7 +47,7 @@ proc clearUnusedDays(memory: GuestMemory) =
       if memory.read(start, uint8) > 0: continue
       for offset in [monthAt, yearAt]: memory.write(start + offset, 0'u8)
 
-proc compareLeagues*(pair: Pair) =
+proc compareLeagues*(pair: Pair; scratch: seq[Part] = @[]) =
   ## Compare all memory, but for what means nothing.
   for player in [pair.original, pair.port]: player.computer.memory.clearUnusedDays
-  pair.compareEverything(tableScratch & planScratch & pair.listScratch)
+  pair.compareEverything(tableScratch & planScratch & pair.listScratch & scratch)

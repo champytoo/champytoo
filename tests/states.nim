@@ -114,18 +114,23 @@ proc makePath*(state: State): string =
     player.save(result)
     player.close
 
-proc findSeasonStart*(): Option[string] =
-  ## Where the snapshot of the day is on which the original makes the calendar of a new season, if
-  ## the month of it was recorded. It is made if it is missing, which takes a while.
-  const (month, startDay) = ("1998-07", 16)
-  let path = stateFolder / "season-start-" & $snapshotVersion
+proc findDay(name, month: string; day: int): Option[string] =
+  ## Where the snapshot of a day is, if its month was recorded. It is made if it is missing, which
+  ## takes a while.
+  let path = stateFolder / name & "-" & $snapshotVersion
   if fileExists(path): return some(path)
   if not fileExists(seasonFolder / month): return
   let player = restoreFrom(seasonFolder / month, OriginalOptions(takesShortcuts: true))
-  player.playDays(startDay - 1)
+  player.playDays(day - 1)
   player.save(path)
   player.close
   some(path)
+
+proc findSeasonStart*(): Option[string] = findDay("season-start", "1998-07", 16)
+  ## The day on which the original makes the calendar of a new season.
+
+proc findSeasonEnd*(): Option[string] = findDay("season-end", "1998-07", 15)
+  ## The day before that. The season ends then, as a world championship comes first.
 
 proc restore*(state: State; options = OriginalOptions()): Player =
   ## Somebody whose game is in that state.

@@ -47,6 +47,13 @@ func readAnnualAwards*(memory: GuestMemory; game: Game): seq[AnnualAwards] =
         memory.readAwards(start, country, game.leagues[country].divisions.len)
     result.add awards
 
+proc closeAwards*(memory: GuestMemory) =
+  ## Put this season's awards before those of the others, and begin with none.
+  let past = memory.readBytes(pastSeasonsAt, pastSeasons * annualAwardsSize)
+  let latest = memory.readBytes(thisSeasonAt, annualAwardsSize)
+  memory.writeBytes(pastSeasonsAt, latest & past)
+  memory.writeBytes(thisSeasonAt, newString(annualAwardsSize))
+
 proc writeWinner(computer: Computer; place: WinnerPlace; winner: PlayerId | ManagerId;
                  club: ClubId) =
   ## Keep who won an award this season.

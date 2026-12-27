@@ -34,7 +34,7 @@ proc showManagerTable*(office: FrontOffice; kind: ManagerTableKind) =
     elif number == previousTarget: dec shown
     elif number == nextTarget: inc shown
 
-func listPeople(game: Game): seq[BestManager] =
+func listPeople*(game: Game): seq[BestManager] =
   ## What the people who play have earned so far.
   for manager in game.managers.items:
     if manager.human.isSome:

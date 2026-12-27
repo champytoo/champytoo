@@ -8,8 +8,8 @@ import std/options
 import ../sim/[development, health_days, market, player_days, reports, squads, wishes]
 import ../ui/[display, report_texts]
 import computer, day_pause, fixture_list, guest_memory, health_help, layout,
-    live_game, live_moves, live_people, national_squads_bridge, page_display, player_questions,
-    processor, stand_ins
+    live_game, live_moves, live_people, live_permits, national_squads_bridge,
+    page_display, processor, stand_ins
 
 const
   passDaysAt* = 0x62984'u32
@@ -59,8 +59,9 @@ proc openHelp(days: LiveDays): HealthHelp =
     askOriginal(days.matches.countDays(computer, team, days.market.today))
   result.countDaysToSeason = proc (club: ClubId): Option[int] =
     askOriginal(computer.countDaysToSeason(club, days.market.today))
+  let permits = computer.memory.newPermits
   result.isAwayWithCountry = proc (player: PlayerId): bool =
-    askOriginal(computer.isAwayWithCountry(player))
+    askOriginal(permits.isAwayWithCountry(player))
   result.findDuty = proc (nation: ClubId): Option[Duty] =
     askOriginal(days.associations.findDuty(nation))
   result.withdraw = proc (market: var Market; id: PlayerId; takesShirt: bool) =

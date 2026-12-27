@@ -88,3 +88,16 @@ proc addTransfer*(memory: GuestMemory; transfer: Transfer; weekday: Weekday): bo
   record.exchange fields
   memory.write(transferTable.count.listed, int16(number + 1))
   true
+
+proc forgetTransfers*(memory: GuestMemory; month: int) =
+  ## Take those of a month off the list. The last ones come in their places.
+  const monthAt = 2
+  let count = memory.count(transferTable)
+  var forgotten = 0
+  for number in 0 ..< count:
+    let (place, size) = transferTable.placeOf(number)
+    if int(memory.read(place + monthAt, uint8)) != month: continue
+    inc forgotten
+    let last = transferTable.placeOf(count - forgotten).address
+    memory.writeBytes(place, memory.readBytes(last, size))
+  memory.write(transferTable.count.listed, int16(count - forgotten))

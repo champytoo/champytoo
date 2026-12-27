@@ -1,7 +1,7 @@
 ## Routines of the original that the port does itself.
 
 import std/options
-import computer, controls, layout, processor
+import computer, controls, guest_memory, layout, processor
 
 type StandIn* = proc (computer: Computer; registers: Registers): int32 {.gcsafe.}
   ## Does the work of a routine that got these registers, and returns its result.
@@ -49,3 +49,26 @@ proc standInFor*(computer: Computer; listing: Address; standIn: StandIn; stackAr
     computer.processor.writeRegisters(registers)
     computer.processor[eax] = cast[uint32](answer)
     computer.returnFromRoutine(stackArguments))
+
+proc takeOverAt*(computer: Computer; listing: Address; action: proc () {.gcsafe.}) =
+  ## Do `action` whenever the program gets to a listing address. It has to say where the program
+  ## goes on, with `beginRoutine`.
+  computer.onReaching(listing, proc (computer: Computer) = computer.whileRestartable(action))
+
+proc continueAt*(computer: Computer; listing: Address; register: Register; number: int) =
+  ## A part of a long work is done. A game that is saved from now on does not begin it again, but
+  ## goes on at a listing address, with a number in a register that says what is next.
+  computer.processor[register] = uint32(number)
+  computer.processor[eip] = listing.listed
+  computer.restart = some(Restart(registers: computer.processor.readRegisters,
+                                  pageCounts: computer.memory.readPageCounts))
+
+proc beginRoutine*(computer: Computer; listing: Address; registers: openArray[(Register, int)];
+                   returnsTo: Address) =
+  ## Let the program go on with a routine, and after it at a listing address. Nobody waits for it,
+  ## so the computer can be saved in the middle of it like in any other routine of the program.
+  let stack = computer.processor[esp] - 4
+  computer.memory.write(stack, returnsTo.listed)
+  computer.processor[esp] = stack
+  for (register, value) in registers: computer.processor[register] = uint32(value and 0xFFFFFFFF)
+  computer.processor[eip] = listing.listed

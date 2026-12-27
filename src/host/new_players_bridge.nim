@@ -1,16 +1,14 @@
 ## Teams with too few players, filled up in the place of the original's routine.
 
 import std/options
-import ../sim/[foreigners, games, matches, new_names, new_players, squad_filling, squads, teams]
-import computer, guest_memory, layout, live_game, live_match, live_names, new_names_bridge
-import partial_game, processor, stand_ins
+import ../sim/[bans, foreigners, games, matches, new_names, new_players, squad_filling, squads,
+    teams]
+import computer, guest_memory, layout, live_game, live_match, live_names, live_permits,
+    new_names_bridge, partial_game, processor, stand_ins
 
 const
   fillUpAt* = 0x65DB0'u32
   sendAwayAt* = 0x669CC'u32
-  isBannedAt = 0x67B28'u32
-  isSuspendedAt = 0x67A68'u32
-  suspended = 2 ## its answer, if he is
   isFilledAt = 0xA0572C'u32.listed ## a byte for each team
   playersAt = 0x1F3DE0'u32.listed
   playerSize = 0x168
@@ -66,15 +64,14 @@ proc canPlayToday(computer: Computer; partial: PartialGame; match: Match; club: 
   let player = game.players[id]
   partial.refresh(player.nation.get)
   let competition = match.competition.get
-  template answer(listing: Address; registers: openArray[(Register, int)]): int32 =
-    computer.call(listing, registers) and 0xFF
+  let permits = computer.memory.newPermits
   let isGuest = player.isOnLoan and player.loanClub == some(club) and not game.isNational(club)
   let owners = if match.teams[homeSide].club == some(club): awaySide else: homeSide
   player.daysInjured == 0 and
     (game.competitions[competition].foreigners >= anyForeigners or
      not game.isForeigner(player, club)) and
-    answer(isBannedAt, {eax: int(id), edx: int(club), ebx: int(competition)}) == 0 and
-    answer(isSuspendedAt, {eax: int(id), edx: int(competition)}) != suspended and
+    permits.findCupBar(id, club, competition).isNone and
+    permits.findBan(id, some(competition)) != bannedNow and
     not (isGuest and match.teams[owners].club == player.club)
 
 proc refreshFor(partial: PartialGame; memory: GuestMemory; id: ClubId; spareIds: seq[PlayerId]) =

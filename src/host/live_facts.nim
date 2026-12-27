@@ -141,6 +141,10 @@ func readDay*(memory: GuestMemory; game: var Game) =
   game.isBeingSetUp = memory.readByte(settingUpAt) != 0
   game.hasForeignerRule = memory.readByte(foreignerRuleAt) != 0
 
+proc countSeason*(memory: GuestMemory) =
+  ## Another season is over.
+  memory.write(seasonsBegunAt.listed, uint8(memory.readByte(seasonsBegunAt) + 1))
+
 func readFacts*(memory: GuestMemory; game: var Game) =
   ## All that is not in one of the lists.
   game.standIns = memory.readClubIds(standInsAt)

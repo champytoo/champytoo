@@ -4,17 +4,12 @@
 
 import std/options
 import ../io/texts
-import ../sim/[availability, complaints, games, market, matches, random, squads, worth]
+import ../sim/[availability, bans, complaints, games, market, matches, random, squads, worth]
 import ../ui/report_texts
-import careers_bridge, computer, guest_memory, layout, live_game, live_market, live_random,
-    processor
+import careers_bridge, computer, guest_memory, layout, live_game, live_market, live_permits,
+    live_random, processor
 
 const
-  onCountryDuty = 0x67D98'u32
-  checkCup = 0x67B28'u32
-  cupBars = [none(Notice), some(cupTied), some(justMoved)]
-  checkSuspension = 0x67A68'u32
-  isSuspendedNow = 2
   listBids = 0x86B14'u32
   listSuitors = 0x7FEFC'u32
   countSeason = 0x65C80'u32 ## adds up what he did for one club
@@ -28,25 +23,15 @@ proc askForText(computer: Computer; routine: Address; player: PlayerId): string 
   let text = cast[Address](computer.call(routine, {eax: int(player), edx: 0, ebx: 0}))
   computer.memory.readText(text).decode
 
-proc isAwayWithCountry*(computer: Computer; player: PlayerId): bool =
-  ## Is he with his national team now?
-  computer.call(onCountryDuty, {eax: int(player), edx: 0, ebx: 0}).lowByte != 0
-
-proc findCupBar*(computer: Computer; team: ClubId; player: PlayerId;
-                 competition: CompetitionId): Option[Notice] =
-  ## Why a player of a team is not allowed in a competition.
-  let bar = computer.call(checkCup, {eax: int(player), edx: int(team), ebx: int(competition)})
-  cupBars[bar.lowByte]
-
 proc readNews*(computer: Computer; team: ClubId; player: PlayerId;
                nextMatch: Option[Fixture]): PlayerNews =
   ## What is going on around a player of a team.
-  result.isAwayWithCountry = computer.isAwayWithCountry(player)
+  let permits = computer.memory.newPermits
+  result.isAwayWithCountry = permits.isAwayWithCountry(player)
   if nextMatch.isSome:
-    let competition = int(nextMatch.get.competition)
-    result.cupBar = computer.findCupBar(team, player, nextMatch.get.competition)
-    let suspension = computer.call(checkSuspension, {eax: int(player), edx: competition})
-    result.isSuspended = suspension.lowByte == isSuspendedNow
+    let competition = nextMatch.get.competition
+    result.cupBar = permits.findCupBar(player, team, competition)
+    result.isSuspended = permits.findBan(player, some(competition)) == bannedNow
   result.hasBid = computer.askForText(listBids, player) != ""
   result.isWanted = computer.askForText(listSuitors, player) != ""
 

@@ -9,15 +9,19 @@ import
   boards_bridge,
   call_up_bridge,
   careers_bridge,
+  closing_bridge,
   club_days_bridge,
   club_info_bridge,
+  club_questions_bridge,
   club_records_bridge,
   club_tables_bridge,
   club_years_bridge,
+  competition_days_bridge,
   competition_info_bridge,
   completion_bridge,
   computer,
   cups_bridge,
+  day_matches_bridge,
   deals_bridge,
   european_places_bridge,
   fixes,
@@ -38,6 +42,7 @@ import
   new_names_bridge,
   new_players_bridge,
   page_display,
+  permits_bridge,
   player_bridge,
   report_bridge,
   saving_bridge,
@@ -53,12 +58,19 @@ import
   tactics_bridge,
   team_choice_bridge,
   transfers_bridge,
-  typing_bridge
+  typing_bridge,
+  year_bridge
 
 proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   ## Show the port's pages instead of the original's from now on, but with the bugs to be kept, and
   ## follow the port's rules.
   let display = computer.newHostDisplay
+  computer.runYears(display)
+  computer.runCompetitions
+  computer.runMatchDays(display)
+  computer.closeSeasons(display)
+  computer.answerAboutClubs
+  computer.permitPlayers
   let market = computer.followMarket
   market.books.marksExchanges = exchangeByTribunal in keptBugs
   let associations = computer.newAssociations(display, keptBugs)

@@ -2,10 +2,10 @@
 
 import std/options
 import ../io/texts
-import ../sim/[best_seasons, club_records, games, teams]
+import ../sim/[best_seasons, club_records, games]
 import ../ui/record_news
-import computer, fixture_list, guest_memory, live_game, live_names, live_records, page_display,
-    processor, stand_ins
+import computer, fixture_list, guest_memory, led_teams, live_facts, live_game, live_names,
+    live_records, page_display, processor, stand_ins
 
 const
   noteBestAt* = 0x2DE5C'u32
@@ -23,13 +23,16 @@ func readHolder(memory: GuestMemory; names: HolderNames): string =
 proc noteBest*(computer: Computer; id: ClubId) =
   ## See what a club has done better in this season than ever, and tell the person who leads it.
   let memory = computer.memory
-  let game = memory.readGame
-  let facts = SeasonFacts(isOver: computer.countDaysToSeason(id, game.today.get).isNone,
-                          matchesPlayed: game.clubs[id].matchesPlayed)
+  var club: Club
+  memory.refresh(id, club)
+  let facts = SeasonFacts(isOver: computer.countDaysToSeason(id, memory.readToday.get).isNone,
+                          matchesPlayed: club.matchesPlayed)
   var best = memory.readBest(id)
   let news = best.note(memory.readSeason(id), facts)
   memory.writeBest(id, best)
-  if not game.isLedByHuman(id) or game.seasonsBegun <= seasonsWithoutNews: return
+  if news == {} or id notin memory.listLedTeams: return
+  let game = memory.readGame # which takes much longer than all the rest
+  if game.seasonsBegun <= seasonsWithoutNews: return
   for kind in news:
     let names = best.holderOf(kind)
     let holder = if names.isSome: memory.readHolder(names.get) else: ""

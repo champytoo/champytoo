@@ -3,18 +3,20 @@
 import std/[options, sets]
 from ../sim/availability import Notice
 import ../sim/[contests, habits, injuring]
-import computer, guest_memory, injuries_bridge, live_game, live_match, live_random,
-    partial_game, player_questions
+import computer, guest_memory, injuries_bridge, live_game, live_match, live_permits,
+    live_random, partial_game
 
 type MatchStage* = ref object of Stage
   ## The original around a match: its memory, and the rules that are still its own.
   computer*: Computer
   partial: PartialGame
+  permits: Permits
 
 proc attach*(stage: MatchStage; computer: Computer) =
   ## Play in this computer's memory.
   stage.computer = computer
   stage.partial = computer.memory.newPartialGame
+  stage.permits = computer.memory.newPermits
 
 iterator squadOf(contest: Contest; side: MatchSide): PlayerId =
   ## Everybody whom the match can change.
@@ -103,11 +105,11 @@ proc rememberIn*(contest: Contest; computer: Computer) =
     computer.restart.get.memory.add (address, computer.memory.readBytes(address, size))
 
 method isWithCountry*(stage: MatchStage; player: PlayerId): bool {.gcsafe.} =
-  stage.computer.isAwayWithCountry(player)
+  stage.permits.isAwayWithCountry(player)
 
 method findCupBar*(stage: MatchStage; contest: Contest; side: MatchSide;
                    player: PlayerId): Option[Notice] {.gcsafe.} =
-  stage.computer.findCupBar(contest.team(side).club.get, player, contest.match.competition.get)
+  stage.permits.findCupBar(player, contest.team(side).club.get, contest.match.competition.get)
 
 method notePlace*(stage: MatchStage; player: PlayerId; place: int) {.gcsafe.} =
   var habits = stage.computer.memory.readHabits(player)

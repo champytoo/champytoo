@@ -54,9 +54,10 @@ const
   # What is left when the original saves by itself, and the port in its own way: whether a light
   # blinks, the free places of its C library, what the graphics card was told last, the part of the
   # picture in its window, and what is behind the arrow, which turns meanwhile. It also turns while
-  # clubs think. The whole picture was compared on each page.
+  # clubs think. The whole picture was compared on each page. And into how many parts the bar on a
+  # page about saving is divided, which everybody sets before they use it.
   savingScratch: seq[Part] = @[(0xF41E0'u32, 2), (0xF6EE0'u32, 8), (0xA47684'u32, 0x4C),
-    (videoWindow.toListed, 0x10000), (0xADFEE5'u32, 0x81)]
+    (0xA06EE8'u32, 4), (videoWindow.toListed, 0x10000), (0xADFEE5'u32, 0x81)]
 
   # The pointer and what is below it. Some tests need this: the port is done before the mouse button
   # is let go, when the original draws it anew.

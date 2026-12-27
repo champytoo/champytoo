@@ -111,16 +111,21 @@ method show(display: HostDisplay; page: Page) =
   display.computer.memory.write(pressedButton, 0'u16)
   display.computer.add(page)
 
+proc show(computer: Computer; area: Area) =
+  ## Show what was drawn there. Texts, and what is put back, the original shows by itself.
+  computer.call(showPart, {eax: area.x, edx: area.y, ebx: area.width, ecx: area.height}, 1)
+
 method change(display: HostDisplay; page: Page) =
-  ## Texts, and what is put back, the original shows by itself. A box has an edge around it.
+  ## A box has an edge around it.
   let computer = display.computer
   computer.add(page)
-  proc showArea(area: Area) =
-    computer.call(showPart, {eax: area.x, edx: area.y, ebx: area.width,
-                             ecx: area.height}, 1)
-  for target in page.targets: showArea(target.area)
+  for target in page.targets: computer.show(target.area)
   for stroke in page.strokes:
-    if stroke.kind == fillStroke: showArea(stroke.area.inside(-1))
+    if stroke.kind == fillStroke: computer.show(stroke.area.inside(-1))
+
+method addNote(display: HostDisplay; page: Page; area: Area) =
+  display.computer.add(page)
+  display.computer.show(area)
 
 method forget(display: HostDisplay; number: int) =
   let memory = display.computer.memory
