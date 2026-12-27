@@ -75,6 +75,20 @@ func exchangeOffer(record: Record; player: var Player) =
     player.offer = some(offer)
   else: player.offer = none(Contract)
 
+func exchangeBasics*(record: Record; player: var Player) =
+  ## Where he is from and plays, how good he seems, and if he can play.
+  record.link 0x8, player.nation
+  record.link 0xF, player.club
+  record.date 0x14, player.born
+  record.exchangePositions player
+  record.number 0x1E, int16, player.reputation
+  record.number 0x20, int16, player.usualLevel
+  record.flag 0x28, player.isMarked
+  record.link 0xBF, player.loanClub
+  record.flag 0xC2, player.isOnLoan
+  record.number 0xCB, int16, player.daysInjured
+  record.number 0x166, uint8, player.aging
+
 func exchange*(record: Record; player: var Player) =
   ## All fields of a player but his names.
   record.link 0x8, player.nation
@@ -139,6 +153,7 @@ func exchangeTeam(record: Record; club: var Club) =
   for i, player in club.squad.mpairs: record.link 0xDA + 2 * i, player
   record.number 0x120, uint8, club.squadSize
   record.number 0x122, uint8, club.squadQuality
+  record.number 0x123, uint8, club.borrowed
   for number, shirt in club.shirts.mpairs:
     let start = 0x125 + 4 * (number - 1)
     record.link start, shirt.wearer

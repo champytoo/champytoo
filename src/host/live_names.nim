@@ -33,4 +33,11 @@ func readNames*(memory: GuestMemory): seq[KnownName] =
     let position = int(positions[number])
     if position >= count: raise newException(IndexDefect, "no name at " & $position)
     name.kind = table[position].kind.toKind
+    name.people = int(cast[int16](table[position].count))
     if table[position].link >= 0: name.nation = some(ClubId(table[position].link))
+
+func readNameText*(memory: GuestMemory; number: int): Address =
+  ## Where the text of a name begins, for the record of somebody who gets it. The letter before it
+  ## is only for the order of the names.
+  let position = memory.read(namePositions + Address(4 * number), uint32)
+  memory.read(nameRecords + position * uint32(sizeof(NameRecord)), Address) + 1

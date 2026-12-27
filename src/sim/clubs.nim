@@ -58,6 +58,7 @@ type
     squad*: array[mostSquadPlayers, Option[PlayerId]] ## in the order last shown
     squadSize*: int
     squadQuality*: int ## worked out from its players
+    borrowed*: int ## how many players it has on loan
     shirts*: array[1 .. shirtCount, Shirt]
     currentFormation*: int ## the one last chosen, from 0
     currentStyle*: int ## from 1
@@ -85,6 +86,6 @@ func isTransferWindowOpen*(country: Club): bool = country.bidInterval > 0
 
 func isLastTransferDay*(country: Club): bool = country.bidInterval == 1
 
-func standing*(club: Club): int =
-  ## How good a club is, from 1 to 200.
-  clamp(club.squadQuality div 2 + 5 * (club.reputation + club.extraReputation), 1, 200)
+func standing*(club: Club; lowest = 1; highest = 200): int =
+  ## How good and well known a club is, as a number to compare with players.
+  clamp(club.squadQuality div 2 + 5 * (club.reputation + club.extraReputation), lowest, highest)

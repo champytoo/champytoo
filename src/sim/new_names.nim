@@ -10,11 +10,12 @@ type
     ## One of the names in the table of all names of the game.
     kind*: NameKind
     nation*: Option[ClubId] ## where people are called so
+    people*: int ## how many are called so
   Home* = object
     ## What part of the world a country is in.
     region*: int
     continent*: int ## by its number
-  Kinship = enum
+  Kinship* = enum
     ## How much alike two countries are.
     same, sameRegion, sameContinent, foreign
 
@@ -22,7 +23,7 @@ const
   enoughNames = 50
   repeatOdds = 8 ## one family name in so many can be there twice
 
-func findKinship(homes: openArray[Home]; one, other: ClubId): Kinship =
+func findKinship*(homes: openArray[Home]; one, other: ClubId): Kinship =
   template home(id: ClubId): Home = homes[int(id)]
   if one == other: same
   elif one.home.region == other.home.region: sameRegion

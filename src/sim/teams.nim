@@ -36,6 +36,17 @@ func isPlayed*(game: Game; id: ClubId): bool =
     if league.isPlayed:
       if id in league.nations or division.isSome and division.get in league.divisions: return true
 
+func isBelowDivisions*(game: Game; id: ClubId): bool =
+  ## Is it a club below the divisions of a country that are played?
+  let division = game.clubs[id].division
+  for league in game.leagues:
+    if league.isPlayed and division == some(league.lowerDivision): return true
+
+func standing*(club: Club; lowest = 1; highest = 200): int =
+  ## How good and well known a team is, as a number to compare with players.
+  max(lowest, min(highest,
+    club.squadQuality div 2 + 5 * (club.reputation + club.extraReputation)))
+
 func findUnder21*(game: Game; id: ClubId): Option[ClubId] =
   ## A country's team of players under 21.
   if not game.isNational(id): return none(ClubId)

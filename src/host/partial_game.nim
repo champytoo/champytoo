@@ -27,6 +27,11 @@ proc refresh*(partial: PartialGame; id: ClubId) = partial.refresh(partial.game.c
 
 proc refresh*(partial: PartialGame; id: PlayerId) = partial.refresh(partial.game.players, id)
 
+proc refreshBasics*(partial: PartialGame; id: PlayerId) =
+  ## Only the most important of a player, for a look at all of them.
+  if partial.game.players.len <= int(id): partial.game.players.items.setLen(int(id) + 1)
+  partial.memory.refreshBasics(id, partial.game.players[id])
+
 proc refresh*(partial: PartialGame; id: CompetitionId) =
   partial.refresh(partial.game.competitions, id)
 

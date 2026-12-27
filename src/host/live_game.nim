@@ -15,6 +15,7 @@ type
     ## Where the numbers are that belong to a country.
     isPlayed: Address
     nations, divisions: seq[Address]
+    lowerDivision: Address
 
 const
   clubTable = Table(start: 0x585260, size: 0x5BA, count: 0xA3AF6A)
@@ -43,23 +44,32 @@ const
     0xA3AF52, 0xA3AF54, 0xA3AF5A]
   countries: array[Country, CountryPlaces] = [
     CountryPlaces(isPlayed: 0xA448FB, nations: @[0xA3AF70'u32, 0xA3AF64, 0xA3AF6E, 0xA3AF66],
-                  divisions: @[0xA44943'u32, 0xA4492B, 0xA4492C, 0xA4492D]),
+                  divisions: @[0xA44943'u32, 0xA4492B, 0xA4492C, 0xA4492D],
+                  lowerDivision: 0xA4493A),
     CountryPlaces(isPlayed: 0xA448FC, nations: @[0xA3AF74'u32],
-                  divisions: @[0xA4493C'u32, 0xA4493E, 0xA44942, 0xA44940]),
+                  divisions: @[0xA4493C'u32, 0xA4493E, 0xA44942, 0xA44940],
+                  lowerDivision: 0xA44938),
     CountryPlaces(isPlayed: 0xA448FE, nations: @[0xA3AF6C'u32],
-                  divisions: @[0xA44931'u32, 0xA44932]),
+                  divisions: @[0xA44931'u32, 0xA44932],
+                  lowerDivision: 0xA4493D),
     CountryPlaces(isPlayed: 0xA448FF, nations: @[0xA3AF68'u32],
-                  divisions: @[0xA4492E'u32, 0xA4492F]),
+                  divisions: @[0xA4492E'u32, 0xA4492F],
+                  lowerDivision: 0xA44928),
     CountryPlaces(isPlayed: 0xA448FD, nations: @[0xA3AF4E'u32],
-                  divisions: @[0xA44917'u32, 0xA44918]),
+                  divisions: @[0xA44917'u32, 0xA44918],
+                  lowerDivision: 0xA44919),
     CountryPlaces(isPlayed: 0xA44900, nations: @[0xA3AF72'u32],
-                  divisions: @[0xA44920'u32, 0xA44922]),
+                  divisions: @[0xA44920'u32, 0xA44922],
+                  lowerDivision: 0xA44927),
     CountryPlaces(isPlayed: 0xA44901, nations: @[0xA3AF62'u32],
-                  divisions: @[0xA44913'u32, 0xA44914]),
+                  divisions: @[0xA44913'u32, 0xA44914],
+                  lowerDivision: 0xA44929),
     CountryPlaces(isPlayed: 0xA44902, nations: @[0xA3AF60'u32],
-                  divisions: @[0xA4490E'u32, 0xA4490F]),
+                  divisions: @[0xA4490E'u32, 0xA4490F],
+                  lowerDivision: 0xA44908),
     CountryPlaces(isPlayed: 0xA44903, nations: @[0xA3AF58'u32],
-                  divisions: @[0xA4490A'u32, 0xA4490C])]
+                  divisions: @[0xA4490A'u32, 0xA4490C],
+                  lowerDivision: 0xA44907)]
 
 func open(memory: GuestMemory; table: Table; number: int; isWriting: bool): Record =
   ## A record of a table.
@@ -80,6 +90,14 @@ func refresh*(memory: GuestMemory; id: PlayerId; player: var Player) =
   ## Read all of a player but his names, which take longest. The same for the others below.
   memory.open(playerTable, int(id), isWriting = false).exchange(player)
   player.isMadeUp = int(id) >= memory.count(playerTable)
+
+func refreshBasics*(memory: GuestMemory; id: PlayerId; player: var Player) =
+  ## Only the most important of a player, for a look at all of them.
+  memory.open(playerTable, int(id), isWriting = false).exchangeBasics(player)
+  player.isMadeUp = int(id) >= memory.count(playerTable)
+
+func countPlayers*(memory: GuestMemory): int = memory.count(playerTable)
+  ## How many there are without those who are made up for a while.
 
 func refresh*(memory: GuestMemory; id: ClubId; club: var Club) =
   memory.open(clubTable, int(id), isWriting = false).exchange(club)
@@ -182,6 +200,7 @@ func readLeagues(memory: GuestMemory): array[Country, League] =
     league.nations = memory.readClubIds(countries[country].nations)
     for place in countries[country].divisions:
       league.divisions.add CompetitionId(memory.readByte(place))
+    league.lowerDivision = CompetitionId(memory.readByte(countries[country].lowerDivision))
 
 func readFriendlies(memory: GuestMemory; leagues: array[Country, League]): seq[CompetitionId] =
   for place in friendliesAt: result.add CompetitionId(memory.readByte(place))

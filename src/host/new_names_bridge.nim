@@ -17,6 +17,11 @@ proc restartRandom*(computer: Computer) =
 func readWhim(memory: GuestMemory; club: int): int =
   int(memory.read(whimAt + uint32(club * clubSize), uint8))
 
+func beginNames*(start: int; kind: NameKind; whim: int): Random =
+  ## The generator that decides where the list begins, which is the same each time.
+  const whimWorth = 256
+  Random(state: cast[uint32](int32(start + ord(kind) + whim * whimWorth)))
+
 proc listNewNames*(computer: Computer) =
   ## Take over the list from now on. The original wants the names from country `edx`, of the kind
   ## `ebx`, at the address `ecx`, and how many there are at the address on the stack. What `eax`,
@@ -26,8 +31,7 @@ proc listNewNames*(computer: Computer) =
     let memory = computer.memory
     let nation = registers.readShort(edx)
     let kind = int(registers[ebx] and 0xFF)
-    let start = registers.readShort(eax) + kind + memory.readWhim(nation) shl 8
-    var random = Random(state: uint32(start and 0xFFFFFFFF))
+    var random = beginNames(registers.readShort(eax), NameKind(kind), memory.readWhim(nation))
     let list = listNames(memory.readNames, memory.readHomes, ClubId(nation), NameKind(kind), random)
     for i, number in list: memory.write(registers[ecx] + uint32(4 * i), uint32(number))
     memory.write(memory.read(registers[esp] + 4, Address), uint32(list.len))

@@ -30,6 +30,7 @@ type
     isPlayed*: bool
     nations*: seq[ClubId] ## its national teams
     divisions*: seq[CompetitionId]
+    lowerDivision*: CompetitionId ## where its clubs are that play below these
   SpecialNation* = enum
     ## Countries that some rules name.
     theEnglish, theScots, thePortuguese, theJamaicans, theMozambicans, theAngolans, theBrazilians

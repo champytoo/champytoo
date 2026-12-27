@@ -89,6 +89,11 @@ func rateColumn(player: Player; place: Place; forLine: int): int =
   elif place == goalPlace: mostForSide
   else: player.rateSide(place)
 
+func rateSkill*(player: Player; place: Place): int =
+  ## Only his skill at a place, however good he is: up to 260, and below 0 if he cannot play there.
+  let forLine = player.rateLine(lineOf(place))
+  forLine + player.rateColumn(place, forLine)
+
 func mix(one, other, share, whole: int): int =
   ## Something between two numbers: `share` parts of `whole` of the first.
   (one * share + other * (whole - share)) div whole
@@ -161,9 +166,7 @@ func rate*(player: Player; occasion: Occasion; appearance: Option[Appearance]): 
   for line, rating in result.onBench.mpairs:
     rating = judgement.toRating(player.rateLine(line) * 5 div 3, line == 0, occasion.minute)
   for place, rating in result.inTeam.mpairs:
-    let forLine = player.rateLine(lineOf(place))
-    let points = forLine + player.rateColumn(place, forLine)
-    rating = judgement.toRating(points, place == goalPlace, occasion.minute)
+    rating = judgement.toRating(player.rateSkill(place), place == goalPlace, occasion.minute)
 
 func at*(ratings: Ratings; spot: Spot): int =
   ## How well he suits what he is wanted for.
