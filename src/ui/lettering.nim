@@ -30,6 +30,9 @@ func width*(lettering: Lettering; text: string; size: TextSize): int =
 func shadow*(size: TextSize): int = sizes[size].shadow
   ## How far below and to the right of a text its shadow is.
 
+func riseTo*(size: TextSize; y: int): int = y - sizes[size].rise
+  ## Where to write so that the capitals begin at `y`.
+
 func rowStart*(size: TextSize; y, height, row, count: int): int =
   ## Where to write one of `count` rows, counted from 0, that are centered together in a stretch.
   let rules = sizes[size]

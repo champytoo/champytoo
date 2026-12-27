@@ -16,6 +16,23 @@ type
     positioning, setPieces, shooting, stamina, strength, tackling, technique
   TransferStatus* = enum
     notForSale, forSale, wantsToGo, forLoan, released, expiring
+  Bonus* = enum
+    ## What a contract pays for besides the wage.
+    winBonus, goalBonus, promotionBonus, domesticTrophyBonus, europeanTrophyBonus
+  ReleaseClause* = enum
+    ## When a contract lets a player go.
+    bigClubRelease, relegationRelease, nonPromotionRelease, freeOnExpiry, managementRelease
+  Contract* = object
+    ## What binds a player to a club, or is to do so.
+    wage*: float ## for a week
+    joined*, ends*: Option[Date]
+    bonuses*: set[Bonus]
+    clauses*: set[ReleaseClause]
+    isOver*: bool ## he may go without a fee
+  LoanUse* = enum
+    ## How far the club that has a player on loan uses him.
+    unused, onBench, playing
+    recalled ## not at all any more: he returns tomorrow
   PlayingRecord* = object
     ## What a player did in the matches of one kind, this season.
     games*, goals*, assists*: int
@@ -37,11 +54,17 @@ type
     wage*: float ## for a week
     joined*: Option[Date]
     contractEnds*: Option[Date]
+    bonuses*: set[Bonus]
+    clauses*: set[ReleaseClause]
     isContractOver*: bool ## he may go without a fee
+    offer*: Option[Contract] ## a new one that his club has offered him
+    askingPrice*: float ## what his club wants for him; 0 lets it follow what he is worth
+    isPriceFixed*: bool ## the asking price was chosen lately, so it does not change yet
     transferStatus*: TransferStatus
     hasWorkPermit*: bool
     loanClub*: Option[ClubId] ## where he plays on loan, if `isOnLoan`
     isOnLoan*: bool
+    loanUse*: LoanUse
     fitness*: int ## of 100
     condition*: int ## of 10000
     daysInjured*: int

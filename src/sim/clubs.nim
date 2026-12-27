@@ -41,7 +41,10 @@ type
     reputation*, blend*: int
     extraReputation*: int ## added to it, and mostly 0
     leagueStandard*: int
+    confidence*: int ## of the board in its manager, up to 10000
+    pastConfidence*: int ## the same at the beginning of the season
     formation*, style*: int
+    isTransferWindowOpen*: bool ## of a country: may players change clubs there now?
     isReserveTeam*, isUnder21*: bool
     capacity*, seats*, following*: int
     cash*: float
@@ -65,6 +68,12 @@ type
     scouts*: array[scoutCount, Scout]
     transferRecord*: float
     whim*: int ## a number of its own, which some habits depend on
+
+const mostConfidence = 10000
+
+func changeConfidence*(club: var Club; change: int) =
+  ## Let the board trust its manager more, or less.
+  club.confidence = clamp(club.confidence + change, 1, mostConfidence)
 
 func standing*(club: Club): int =
   ## How good a club is, from 1 to 200.

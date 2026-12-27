@@ -2,7 +2,7 @@
 
 import std/strutils
 import ../sim/[games, transfers]
-import bars, menu, money, names, page
+import bars, menu, money, months, names, page
 
 type
   ShownClubs* = enum
@@ -25,8 +25,6 @@ const
   buttonsArea = area(0, 57, 0, 21)
   firstPlayerTarget = 10
 
-  monthNames = ["January", "February", "March", "April", "May", "June", "July", "August",
-                "September", "October", "November", "December"]
   pageNames: array[TransferPage, string] = [
     "Player Search", "View Shortlist", "Latest Transfers", "British Transfers",
     "Italian Transfers", "German Transfers", "French Transfers", "Spanish Transfers",
@@ -47,7 +45,7 @@ func twoDigits(number: int): string = align($number, 2, '0')
 
 func describe*(month: CalendarMonth): string =
   ## A month as a title, such as `March '98`.
-  monthNames[month.month - 1] & " '" & twoDigits(month.year mod 100)
+  describeMonth(month.month, month.year)
 
 func describeSeason*(year: int): string =
   ## A season by the year that it began in, such as `1997/8`.

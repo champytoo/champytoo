@@ -51,6 +51,30 @@ func exchangeRecords(record: Record; player: var Player) =
   record.number 0x11F, int16, player.nationalSeason.ratingSum
   record.number 0x121, int8, player.nationalSeason.bestMan
 
+func exchangeTerms(record: Record; start: int; bonuses: var set[Bonus];
+                   clauses: var set[ReleaseClause]) =
+  ## What a contract has besides the wage.
+  for bonus in Bonus: record.member start + ord(bonus), bonus, bonuses
+  for clause in ReleaseClause: record.member start + 5 + ord(clause), clause, clauses
+
+func exchange*(record: Record; contract: var Contract; start = 0) =
+  ## A contract that is somewhere in a record.
+  record.amount start, contract.wage
+  record.date start + 0x8, contract.joined
+  record.date start + 0xB, contract.ends
+  record.exchangeTerms start + 0xE, contract.bonuses, contract.clauses
+  record.flag start + 0x18, contract.isOver
+
+func exchangeOffer(record: Record; player: var Player) =
+  ## The new contract that he is offered. When there is none, the last one stays there.
+  var isOffered = player.offer.isSome
+  record.flag 0x79, isOffered
+  if isOffered:
+    var offer = player.offer.get(Contract())
+    record.exchange offer, 0x5F
+    player.offer = some(offer)
+  else: player.offer = none(Contract)
+
 func exchange*(record: Record; player: var Player) =
   ## All fields of a player but his names.
   record.link 0x8, player.nation
@@ -69,11 +93,16 @@ func exchange*(record: Record; player: var Player) =
   record.amount 0x44, player.wage
   record.date 0x4C, player.joined
   record.date 0x4F, player.contractEnds
+  record.exchangeTerms 0x52, player.bonuses, player.clauses
   record.flag 0x5C, player.isContractOver
+  record.exchangeOffer player
+  record.amount 0x7A, player.askingPrice
   record.choice 0x8A, player.transferStatus
   record.flag 0x8C, player.hasWorkPermit
   record.link 0xBF, player.loanClub
+  record.choice 0xC1, player.loanUse
   record.flag 0xC2, player.isOnLoan
+  record.flag 0xC4, player.isPriceFixed
   record.number 0xC5, int8, player.fitness
   record.number 0xC6, int16, player.condition
   record.number 0xCB, int16, player.daysInjured
@@ -132,6 +161,8 @@ func exchange*(record: Record; club: var Club) =
   record.number 0x23, uint8, club.y
   record.flag 0x24, club.isInEuropeanUnion
   record.link 0x25, club.manager
+  record.number 0x2C, int16, club.confidence
+  record.number 0x2E, int16, club.pastConfidence
   record.exchangeColors 0x34, club.homeColors
   record.exchangeColors 0x38, club.awayColors
   record.number 0x3C, uint8, club.reputation
@@ -140,6 +171,7 @@ func exchange*(record: Record; club: var Club) =
   record.number 0x3F, uint8, club.leagueStandard
   record.number 0x40, uint8, club.formation
   record.number 0x41, uint8, club.style
+  record.flag 0x43, club.isTransferWindowOpen
   record.flag 0x44, club.isReserveTeam
   record.number 0x45, int32, club.capacity
   record.number 0x49, int32, club.seats

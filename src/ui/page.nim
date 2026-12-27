@@ -149,6 +149,10 @@ func writeLeft*(page: var Page; area: Area; text: string; style: Style) =
   page.addText(area.x + 2, style.size.rowStart(area.y, area.height, 0, 1),
                page.lettering.shorten(text, style.size, area.width), style)
 
+func writeAt*(page: var Page; x, y: int; text: string; style: Style) =
+  ## Write from a place on, which is the upper left corner of the capitals.
+  page.addText(x, style.size.riseTo(y), text, style)
+
 func writeRow*(page: var Page; area: Area; text: string; row, count: int; style: Style) =
   ## Write one of `count` rows, counted from 0, that are together in the middle of an area.
   let fitting = page.lettering.shorten(text, style.size, area.width)
@@ -165,13 +169,14 @@ func addTarget*(page: var Page; number: int; area: Area; player = none(PlayerId)
   page.targets.add Target(number: number, area: area, player: player, club: club)
 
 func addButton*(page: var Page; area: Area; texts: openArray[string]; number: Option[int];
-                style: Style; box: BoxColor; club = none(ClubId)) =
+                style: Style; box: BoxColor; club = none(ClubId); player = none(PlayerId)) =
   ## A box with one or two rows of text. Without a number it cannot be pressed. It can open the page
-  ## of a club.
+  ## of a club or a player.
   page.addBox(area, box)
   page.writeCentered(area, texts, style.onBox(box))
   if number.isSome:
-    page.targets.add Target(number: number.get, area: area, box: some(box), club: club)
+    page.targets.add Target(number: number.get, area: area, box: some(box), club: club,
+                            player: player)
 
 func addArrows*(page: var Page; area: Area; background: PaletteColor) =
   ## Show that a click on either half of a button leads the other way.
