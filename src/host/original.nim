@@ -117,6 +117,7 @@ proc addHooks(computer: Computer) =
   computer.processor.onInterrupt(data, serveInterrupt)
   computer.processor.onPortRead(data, answerPortRead)
   computer.processor.onPortWrite(data, answerPortWrite)
+  computer.processor.endRunsAt(routineReturned)
   for place in buttonWaits: computer.onReaching(place, waitForButton)
 
 proc newOriginal*(disk: Disk; clock: Clock; options = OriginalOptions()): Original =
@@ -146,7 +147,7 @@ proc run(computer: Computer): Ending =
   ## Let the program run from where it is until something ends it.
   computer.ending = none(Ending)
   try:
-    computer.processor.run(computer.processor[eip], routineReturned)
+    computer.processor.run(computer.processor[eip])
     computer.ending.get(Ending(reason: returned))
   except ProcessorError:
     let message = getCurrentExceptionMsg() & " at " & computer.describePlace

@@ -53,7 +53,8 @@ proc watch(live: LiveMarket): Books =
     books.tell(market, news, random)
 
 proc followMarket*(computer: Computer): LiveMarket =
-  ## A market that nobody has looked at yet.
+  ## A market that nobody has looked at yet. Its books know it, so it never leaves memory: take one
+  ## for the whole game, not one for each page.
   result = LiveMarket(computer: computer, followed: computer.memory.followGame)
   result.books = result.watch
 

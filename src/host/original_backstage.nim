@@ -35,6 +35,7 @@ const
     0x76154'u32, 0x79174, 0x8FC54, 0x6CBDC, 0x3E224, 0x78940]
 
 proc newBackstage*(computer: Computer): Backstage =
+  ## For all pages of one kind; see `followMarket`.
   OriginalBackstage(computer: computer, live: computer.followMarket)
 
 method readGame(backstage: OriginalBackstage; team: ClubId): Game =

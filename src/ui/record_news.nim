@@ -31,7 +31,7 @@ func countPeople(crowd: int): string = insertSep($crowd, ',')
 func nameMatch(game: Game; occasion: Occasion; form: NameForm): seq[string] =
   ## Its competition with the round, and the opponent.
   @[game.nameRound(occasion.competition, occasion.round, form),
-    game.clubs[occasion.opponent].longName]
+    game.clubs[occasion.opponent].englishLongName]
 
 func wordsFor(game: Game; best: SeasonBook; kind: RecordKind): seq[string] =
   ## What fills the text about a record, but for its first and its last word.
@@ -57,7 +57,7 @@ func wordsFor(game: Game; best: SeasonBook; kind: RecordKind): seq[string] =
                          game.nameMatch(records.goalsInMatch.occasion, shortForm)
   of saleRecord: @[shortenMoney(best.dearestSale.fee),
                    if best.dearestSale.exchanges > 0: "part exchange " else: "",
-                   game.clubs[best.dearestSale.otherClub.get].longName]
+                   game.clubs[best.dearestSale.otherClub.get].englishLongName]
 
 func tellRecord*(game: Game; club: ClubId; best: SeasonBook; kind: RecordKind;
                  holder: string): Message =

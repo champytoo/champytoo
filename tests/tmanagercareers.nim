@@ -66,6 +66,11 @@ proc findForeignName(memory: GuestMemory): int =
   ## The number of the first name with a letter that English does not have.
   while memory.readText(memory.readNameText(result)).allIt(it < '\x80'): inc result
 
+proc findNamed(game: Game): ClubId =
+  ## A team whose short name is another than its long one.
+  for id, club in game.clubs:
+    if club.manager.isSome and club.englishShortName != club.englishLongName: return id
+
 proc compareAll() =
   let memory = restore(mainMenu).computer.memory
   let game = memory.readGame
@@ -78,6 +83,11 @@ proc compareAll() =
   read(manager, arsenal, game.findCups)
   let nation = game.findCountry
   read(game.clubs[nation].manager.get, nation, jobs)
+  let named = game.findNamed
+  let team = float(int(named))
+  read(game.clubs[named].manager.get, named,
+       @[(0, @[team, 0.0]), (1, @[team]), (2, @[team]), (11, @[1.0, 2, team, 0, 100, 0, 0]),
+         (12, @[1.0, 2, team, 5, 100, 0, 0]), (12, @[1.0, 2, team, 1, 100, 0, 0])])
 
 proc compareOthers() =
   ## Those about whom nothing is known, with a club and without.

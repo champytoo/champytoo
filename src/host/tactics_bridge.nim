@@ -16,5 +16,6 @@ func readRequest(registers: Registers): TacticsRequest =
 
 proc showTactics*(computer: Computer; display: Display) =
   ## Take over the page of tactics.
+  let backstage = computer.newBackstage
   computer.standInFor(showTacticsAt, proc (computer: Computer; registers: Registers): int32 =
-    display.showTactics(computer.newBackstage, registers.readRequest))
+    display.showTactics(backstage, registers.readRequest))

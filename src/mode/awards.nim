@@ -31,5 +31,6 @@ proc showMonthlyAwards*(display: Display; game: Game; awards: MonthlyAwards) =
   while true:
     let next = game.nextCountry(country.get)
     display.show(monthlyAwardsPage(display.lettering, game, awards, country.get, next))
-    if display.ask == doneTarget: return
-    country = next
+    let number = display.ask
+    if number == doneTarget: return
+    elif number == nextCountryTarget: country = next

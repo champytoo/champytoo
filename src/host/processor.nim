@@ -18,6 +18,8 @@ type
   ProcessorState = object
     engine: Engine
     codeRanges: seq[Slice[Address]]
+    isStopped: bool ## and not only cut short by the end of a run inside of this one
+    runs*: int ## that have begun so far
   Processor* = ref ProcessorState
   ProcessorError* = object of CatchableError
 
@@ -28,6 +30,8 @@ const
   allRights = 7
   dataRights = 3 ## read and write, but not run
   decidePages = 0x4400000C'u32 ## the control that lets a hook say what a page is
+
+  nowhere = 1'u32 ## where no program gets to
 
   # What a hook can watch. One for access to missing memory would make every write six times
   # slower; `run` reports such access anyway.
@@ -132,10 +136,29 @@ proc expectCode*(processor: Processor; ranges: varargs[Slice[Address]]) =
   check uc_ctl(processor.engine, decidePages, 1.cint)
   processor.addHook(pageHook, describePage, cast[pointer](processor))
 
-proc run*(processor: Processor; first, last: Address) =
-  ## Run from `first` until `last`, or until `stop`. Raises if the program breaks.
-  check uc_emu_start(processor.engine, first, last, 0, 0)
-
 proc stop*(processor: Processor) =
-  ## End the current `run` after this instruction.
+  ## End the current `run` before the next instruction.
+  processor.isStopped = true
   check uc_emu_stop(processor.engine)
+
+proc run*(processor: Processor; first: Address; last = nowhere) =
+  ## Run from `first` until `last`, or until `stop`. Raises if the program breaks. A hook may do
+  ## this too, inside of another run.
+  inc processor.runs
+  processor.isStopped = false
+  var place = first
+  while true:
+    check uc_emu_start(processor.engine, place, last, 0, 0)
+    if processor.isStopped: break
+    place = processor[eip]
+    if place == last: break # otherwise a run inside of this one has ended, and this one goes on
+  processor.isStopped = false
+
+proc stopHere(engine: Engine; address: uint64; size: uint32; data: pointer) {.cdecl.} =
+  cast[Processor](data).stop
+
+proc endRunsAt*(processor: Processor; address: Address) =
+  ## Let each run end there. With `last` instead, Unicorn throws away its translation of that place
+  ## every time and makes another. After about three million it has no room left for them, and what
+  ## it does then breaks the runs outside of the current one.
+  processor.onCode(address, cast[pointer](processor), stopHere)

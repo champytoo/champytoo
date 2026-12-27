@@ -36,7 +36,7 @@ func count(matches: int): string =
   matches.spell & (if matches > 1: " matches" else: " match")
 
 func describeInjury(game: Game; player: Player; report: Report): string =
-  let country = game.clubs[player.nation.get].longName
+  let country = game.clubs[player.nation.get].englishLongName
   let isSudden = player.injury.bodyPart != wholeBody and player.injury != shinSplints
   result = player.fullName & " will be out for " & player.daysInjured.describeAbsence & " with " &
            $player.injury
@@ -114,14 +114,15 @@ func describe(game: Game; report: Report): string =
     name & " has requested a transfer. " & player.describeComplaint(report.complaint) & "." &
       (if report.kind == asksToLeave: " >Place him on the transfer list ?"
        else: " He is out of contract, so you cannot prevent him being placed on the transfer list.")
-  of isToldToStay: name & " has been told to stay at " & club.shortName & "."
+  of isToldToStay: name & " has been told to stay at " & club.englishShortName & "."
   of isListed: name & " has now been transfer listed."
   of wantsToStay: name & " has requested to stay at the club. He no longer wants to leave."
   of isRecalled:
-    club.longName & " have requested that " & name & " returns from loan. He will return tomorrow."
+    club.englishLongName & " have requested that " & name &
+      " returns from loan. He will return tomorrow."
   of loanOver:
-    name & "'s loan period at " & game.clubs[player.loanClub.get].longName & " has now ended. He " &
-      "returns to " & club.longName & "."
+    name & "'s loan period at " & game.clubs[player.loanClub.get].englishLongName &
+      " has now ended. He returns to " & club.englishLongName & "."
 
 func entitle(game: Game; report: Report): string =
   let player = game.players[report.player]
@@ -139,7 +140,7 @@ func entitle(game: Game; report: Report): string =
   of isToldToStay: name & " Told To Stay"
   of isListed: name & " Transfer Listed"
   of wantsToStay: name & " Requests To Stay"
-  of isRecalled: game.clubs[player.club.get].shortName & " Recall " & name
+  of isRecalled: game.clubs[player.club.get].englishShortName & " Recall " & name
   of loanOver: name & " Loan Ends"
 
 func tellsOfLoan(game: Game; report: Report): bool =
@@ -153,4 +154,4 @@ func write*(game: Game; report: Report): Message =
   result = Message(team: report.team, title: game.entitle(report), text: game.describe(report))
   if game.tellsOfLoan(report):
     let loanClub = game.players[report.player].loanClub.get
-    result.text.add " He is currently on loan to " & game.clubs[loanClub].longName & "."
+    result.text.add " He is currently on loan to " & game.clubs[loanClub].englishLongName & "."

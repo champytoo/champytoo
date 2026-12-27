@@ -39,18 +39,18 @@ func describeFee(arrival: Arrival): string =
 
 func describeSale(game: Game; deal: Deal): string =
   case deal.arrival.kind
-  of onLoan: "Loaned out $1 to $2" % [deal.fullName, game.clubs[deal.club].shortName]
+  of onLoan: "Loaned out $1 to $2" % [deal.fullName, game.clubs[deal.club].englishShortName]
   of withoutFee: "Released $1 on a free transfer" % deal.fullName
   of unlisted, listed, onRequest, contractEnding, asPlayerManager:
-    "Sold $1 to $2 for $3" % [deal.fullName, game.clubs[deal.club].shortName,
+    "Sold $1 to $2 for $3" % [deal.fullName, game.clubs[deal.club].englishShortName,
                               deal.arrival.describeFee]
 
 func describeSigning(game: Game; deal: Deal): string =
   case deal.arrival.kind
-  of onLoan: "Loaned in $1 from $2" % [deal.fullName, game.clubs[deal.club].shortName]
+  of onLoan: "Loaned in $1 from $2" % [deal.fullName, game.clubs[deal.club].englishShortName]
   of withoutFee: "Signed $1 on a free transfer" % deal.fullName
   of unlisted, listed, onRequest, contractEnding, asPlayerManager:
-    "Signed $1 from $2 for $3" % [deal.fullName, game.clubs[deal.club].shortName,
+    "Signed $1 from $2 for $3" % [deal.fullName, game.clubs[deal.club].englishShortName,
                                   deal.arrival.describeFee]
 
 func describeRound(game: Game; note: CareerNote): string =
@@ -68,7 +68,7 @@ func describeRound(game: Game; note: CareerNote): string =
 
 func describe(game: Game; note: CareerNote; writesWrongPlaces: bool): string =
   ## What happened, in a sentence.
-  template team: string = game.clubs[note.team.get].englishShortName
+  template team: string = game.clubs[note.team.get].englishLongName
   template competition: string = game.competitions[note.competition.get].name
   case note.event
   of tookOver:
@@ -124,7 +124,7 @@ func addNotes(page: var Page; game: Game; career: CareerPage) =
                    box(darkBlue))
     page.writeLeft(columns[1], " " & game.describe(note, career.writesWrongPlaces),
                    style(small, silver))
-    let team = if note.team.isSome: game.clubs[note.team.get].englishShortName else: "No Club"
+    let team = if note.team.isSome: game.clubs[note.team.get].englishLongName else: "No Club"
     page.writeLeft(columns[2], " " & team, style(small, gold))
 
 func managerCareerPage*(lettering: Lettering; game: Game; career: CareerPage): Page =

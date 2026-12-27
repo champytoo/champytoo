@@ -38,6 +38,7 @@ type
     onTime*: Step ## called when the program reads the time
     typed*: Option[string] ## the text so far, while the player is asked to type one
     steps: Table[Address, Step] ## see `onReaching`
+    isDoneAt: Option[Address] ## where the step was done already when the program gets there next
     restart*: Option[Restart] ## while the port does the work of a routine
     canRecall: bool ## see `untilRecalled`
     isRecalled: bool ## and now it leaves all that it was doing there
@@ -116,8 +117,16 @@ template guard*(computer: untyped; data: pointer; action: untyped) =
 
 proc takeStep(engine: Engine; address: uint64; size: uint32; data: pointer) {.cdecl.} =
   guard(computer, data):
+    let place = Address(address)
+    if computer.isDoneAt == some(place):
+      computer.isDoneAt = none(Address)
+      return
     inc computer.turns
-    computer.steps[Address(address)](computer)
+    let runs = computer.processor.runs
+    computer.steps[place](computer)
+    # The end of a run in the step cuts this one short, which then goes on from the same place.
+    let isRepeated = computer.processor.runs > runs and computer.processor[eip] == place
+    computer.isDoneAt = if isRepeated: some(place) else: none(Address)
 
 proc onReaching*(computer: Computer; listing: Address; step: Step) =
   ## Do `step` each time the program gets to a listing address, before it goes on there. A step that
@@ -158,7 +167,7 @@ proc call*(computer: Computer; listing: Address; registers: openArray[(Register,
     computer.memory.write(stack + 4 * uint32(i + 1), argument.toArgument)
   computer.processor[esp] = stack
   for (register, value) in registers: computer.processor[register] = value.toArgument
-  computer.processor.run(listing.listed, routineReturned)
+  computer.processor.run(listing.listed)
   inc computer.turns
   if computer.ending.isSome: raise newException(CatchableError, computer.ending.get.message)
   if computer.isRecalled: raise newException(Recalled, "the player went back")

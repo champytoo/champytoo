@@ -1,6 +1,6 @@
 ## The awards of seasons and months, and who gets them, against the original's.
 
-import std/[options, os]
+import std/[options, os, sequtils]
 import host/[awards_bridge, computer, guest_memory, layout, live_game, live_tables]
 import sim/[awards, honors, squads]
 import sim/games except Player
@@ -22,6 +22,7 @@ const
   nameCount = 20000
   views = 8
   nextCountry = 8
+  firstManager = 10 ## of those that can be clicked
 
 proc letPlay(memory: GuestMemory; countries: seq[Country]) =
   ## Let these leagues be played, with English divisions where they have none.
@@ -92,6 +93,10 @@ proc lookAtMonths(shown: Pair; where: string; countries: int) =
   pair.ignoresAnswers = true
   pair.begin(monthlyAwardsAt, noRegisters, where)
   for country in 1 .. countries:
+    let managers = pair.original.controlNumbers.filterIt(it in firstManager ..< doneControl)
+    if managers.len > 0:
+      pair.press(managers[country mod managers.len], where & ", a manager")
+      pair.press(doneControl, where & ", back from the manager")
     if countries > 1: pair.press(nextCountry, where & ", next country")
   require pair.press(doneControl, where & ", done").isSome
   pair.compareEverything
