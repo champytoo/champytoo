@@ -3,7 +3,7 @@
 ## Most names come from the databases, whose files name their own fields.
 
 import std/options
-import ../sim/[clubs, games, matches, players]
+import ../sim/[clubs, games, matches, players, transfers]
 import records
 
 func exchangePositions(record: Record; player: var Player) =
@@ -183,6 +183,16 @@ func exchange*(record: Record; competition: var Competition) =
   record.number 0x40, uint8, competition.substitutes
   record.number 0x41, int8, competition.mostSubstitutions
   record.number 0x42, uint8, competition.foreigners
+
+func exchange*(record: Record; transfer: var Transfer) =
+  record.date 0x1, transfer.date
+  record.link 0x4, transfer.player
+  record.link 0x6, transfer.oldClub
+  record.link 0x8, transfer.newClub
+  record.choice 0xA, transfer.kind
+  record.amount 0xB, transfer.fee
+  record.flag 0x13, transfer.isByTribunal
+  record.flag 0x14, transfer.hasExchange
 
 func exchange*(record: Record; appearance: var Appearance) =
   ## What the wearer of a shirt did in a match, but for how well he plays now.

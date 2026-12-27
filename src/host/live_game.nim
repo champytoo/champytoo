@@ -2,7 +2,7 @@
 ## written back.
 
 import ../io/[layouts, records, texts]
-import ../sim/games
+import ../sim/[games, transfers]
 import guest_memory, layout
 
 type
@@ -22,6 +22,7 @@ const
   humanTable = Table(start: 0x18BBC8, size: 0x11FB, count: 0xA4495A)
   playerTable = Table(start: 0x1F3DE0, size: 0x168, count: 0xA3AF32)
   competitionTable = Table(start: 0x172D08, size: 0x7D4, count: 0xA3AF2C)
+  transferTable = Table(start: 0xF9850, size: 0x15, count: 0xA3AF26)
   clubsByNameAt = 0x1E8EC0'u32
   waysOutAt = [0xA3AF48'u32, 0xA3AF5C]
   standInsAt = [0xA3AF38'u32, 0xA3AF40, 0xA3AF42, 0xA3AF48, 0xA3AF5C]
@@ -188,3 +189,10 @@ func addMadeUpPlayers*(memory: GuestMemory; game: var Game; team: ClubId) =
     let id = shirt.wearer.get
     if game.players.len <= int(id): game.players.items.setLen(int(id) + 1)
     game.players[id] = memory.readPlayer(id)
+
+func readTransfers*(memory: GuestMemory): seq[Transfer] =
+  ## Every transfer of the last twelve months, as they came.
+  for number in 0 ..< int(memory.read(transferTable.count.listed, int16)):
+    var transfer: Transfer
+    memory.open(transferTable, number, isWriting = false).exchange(transfer)
+    result.add transfer

@@ -136,7 +136,7 @@ proc newOriginal*(disk: Disk; clock: Clock; options = OriginalOptions()): Origin
   computer.addHooks
   computer.fixBugs(kept = options.keptBugs)
   if options.takesShortcuts: computer.takeShortcuts
-  if options.showsOwnPages: computer.showOwnPages
+  if options.showsOwnPages: computer.showOwnPages(options.keptBugs)
   initLock(result.turn)
   initCond(result.phaseChanged)
 
@@ -186,9 +186,11 @@ proc start*(original: Original) =
 
 proc resume*(original: Original): Option[Ending] =
   ## Let the original run, and wait until it pauses, or until it ends: then return why.
-  if original.phase == notStarted: original.start
+  let isNew = original.phase == notStarted
+  if isNew: original.start
   withLock original.turn:
-    if original.phase == paused: original.change(running)
+    # A new one may have paused already, when this thread was slow to get here.
+    if original.phase == paused and not isNew: original.change(running)
     while original.phase == running: original.phaseChanged.wait(original.turn)
     if original.phase == over: result = original.computer.ending
 

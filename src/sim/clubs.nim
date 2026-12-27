@@ -65,3 +65,7 @@ type
     scouts*: array[scoutCount, Scout]
     transferRecord*: float
     whim*: int ## a number of its own, which some habits depend on
+
+func standing*(club: Club): int =
+  ## How good a club is, from 1 to 200.
+  clamp(club.squadQuality div 2 + 5 * (club.reputation + club.extraReputation), 1, 200)

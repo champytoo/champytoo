@@ -6,7 +6,7 @@
 ## way to say the same stay as they were, as do those that no field names.
 
 import std/options
-import ../sim/calendar
+import ../sim/[calendar, lists]
 import bytes
 
 type Record* = object
@@ -62,6 +62,10 @@ func link*[Id](record: Record; offset: int; value: var Option[Id]) =
   ## The number of another record, or none.
   let number = if value.isSome: int16(value.get) else: noLink
   record.move(value, toLink[Id](record.load(offset, int16), noLink), record.store(offset, number))
+
+func link*[Id: AnyId](record: Record; offset: int; value: var Id) =
+  ## The number of another record that is always there.
+  record.move(value, Id(record.load(offset, int16)), record.store(offset, int16(value)))
 
 func shortLink*[Id](record: Record; offset: int; value: var Option[Id]) =
   ## The same in one byte.
