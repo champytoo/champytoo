@@ -19,6 +19,9 @@ type Bug* = enum
   joinedGameTitle = "joined-game-title"
   silentReopening = "silent-reopening"
   wrongPlaceEndings = "wrong-place-endings"
+  wrongDayForUnder21 = "wrong-day-for-under-21"
+  wrongApproach = "wrong-approach"
+  directorsOfCountry = "directors-of-country"
   rareEuropeanMatches = "rare-european-matches"
   foulPlayAward = "foul-play-award"
   forgottenJuly = "forgotten-july"
@@ -29,8 +32,8 @@ type Bug* = enum
   mixedUpStartDates = "mixed-up-start-dates"
   lostCareers = "lost-careers"
   forgottenRecordTransfer = "forgotten-record-transfer"
+  mixedUpClubs = "mixed-up-clubs"
   forgottenPrime = "forgotten-prime"
-  wrongDayForUnder21 = "wrong-day-for-under-21"
 
 const
   pageBugs* = {keptCancelledOffers .. forgottenPrime} ## of what the port does itself

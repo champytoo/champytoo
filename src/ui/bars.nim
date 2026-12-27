@@ -41,6 +41,11 @@ func addFactfile*(page: var Page; number: int; player: PlayerId; area = factfile
   page.addButton(area, ["Factfile"], some(number), style(tiny, white), box(gray),
                  player = some(player))
 
+func addSquad*(page: var Page; number: int; club: ClubId) =
+  ## The button that leads to the players of a team and back.
+  page.addButton(factfileArea, ["Squad"], some(number), style(tiny, white), box(gray),
+                 club = some(club))
+
 func addTabs*(page: var Page; area: Area; tabs: openArray[Tab]; shown: int) =
   ## Buttons to choose what the page shows, with the present choice pressed.
   var buttons: seq[BarButton]

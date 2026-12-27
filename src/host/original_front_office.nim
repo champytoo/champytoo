@@ -16,8 +16,6 @@ const
   boardPage = 0x51E60'u32
   competitionPage = 0x2FC94'u32
   playerTablesPage = 0x5E120'u32
-  securityOf = 0x52A64'u32
-  demandsOf = 0x52B54'u32
   farewell = 0x13238'u32 ## ends the program
   transferMenu = 0x12194'u32
 
@@ -67,12 +65,6 @@ method addManager(office: OriginalFrontOffice; game: Game; team: ClubId; manager
 method releaseManager(office: OriginalFrontOffice; team: ClubId) =
   office.computer.leave(team)
 
-method readJob(office: OriginalFrontOffice; team: ClubId): Job =
-  ## Both numbers have 16 bits.
-  func toNumber(answer: int32): int = int(cast[int16](answer and 0xFFFF))
-  Job(security: office.computer.call(securityOf, {eax: int(team)}).toNumber,
-      demands: office.computer.call(demandsOf, {eax: int(team)}).toNumber)
-
 method readBestManagers(office: OriginalFrontOffice): seq[BestManager] =
   office.computer.memory.readBestManagers
 
@@ -87,7 +79,7 @@ method storeHoliday(office: OriginalFrontOffice; human: HumanId; isOnHoliday: bo
   memory.writeHuman(human, state)
 
 method save(office: OriginalFrontOffice; isSilent: bool) =
-  office.computer.save(if isSilent: silently else: wanted)
+  office.computer.save(office.display, if isSilent: silently else: wanted)
 
 method quit(office: OriginalFrontOffice) =
   office.computer.memory.writeBytes(textPlace, "Ok\0")

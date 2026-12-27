@@ -67,6 +67,9 @@ type
     x*, y*: int ## on the map
     isInEuropeanUnion*: bool
     manager*: Option[ManagerId]
+    lastManager*: Option[ManagerId] ## before this one, or before nobody
+    monthsInCharge*: int ## how long this one has been there, up to 120
+    daysVacant*: int ## how long nobody has been there, up to 3
     homeColors*, awayColors*: Colors
     reputation*, blend*: int
     extraReputation*: int ## added to it, and mostly 0
@@ -85,6 +88,7 @@ type
     confidence*: int ## of the board in its manager, up to 10000
     pastConfidence*: int ## the same at the beginning of the season
     matchesToProve*: int ## that a new manager has before the board judges him
+    trust*: int ## the confidence that he began with, which counts for less with each of those
     division*, lastDivision*: Option[CompetitionId]
     lastPosition*: int
     newest*: LeaguePlace ## where it is now, or was when its division played last

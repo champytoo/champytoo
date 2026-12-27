@@ -25,6 +25,10 @@ proc refresh[Id, T](partial: PartialGame; list: var List[Id, T]; id: Id) =
 
 proc refresh*(partial: PartialGame; id: ClubId) = partial.refresh(partial.game.clubs, id)
 
+proc refresh*(partial: PartialGame; id: ManagerId) = partial.refresh(partial.game.managers, id)
+
+proc refresh*(partial: PartialGame; id: HumanId) = partial.refresh(partial.game.humans, id)
+
 proc refresh*(partial: PartialGame; id: PlayerId) = partial.refresh(partial.game.players, id)
 
 proc refreshBasics*(partial: PartialGame; id: PlayerId) =
@@ -37,8 +41,20 @@ proc refresh*(partial: PartialGame; id: CompetitionId) =
 
 proc refreshWithNames*(partial: PartialGame; id: ClubId) =
   ## A team with all its names, which nothing else here has.
-  if partial.game.clubs.len <= int(id): partial.game.clubs.items.setLen(int(id) + 1)
+  partial.refresh(id)
   partial.game.clubs[id] = partial.memory.readClub(id)
+
+proc refreshWithNames*(partial: PartialGame; id: PlayerId) =
+  partial.refresh(id)
+  partial.game.players[id] = partial.memory.readPlayer(id)
+
+proc refreshWithNames*(partial: PartialGame; id: ManagerId) =
+  partial.refresh(id)
+  partial.game.managers[id] = partial.memory.readManager(id)
+
+proc refreshWithNames*(partial: PartialGame; id: CompetitionId) =
+  partial.refresh(id)
+  partial.game.competitions[id] = partial.memory.readCompetition(id)
 
 proc refreshCompetitions*(partial: PartialGame) =
   ## All competitions, with their names.
@@ -50,19 +66,6 @@ proc refreshGround*(partial: PartialGame; club: ClubId) =
   ## A club and where it plays.
   partial.refresh(club)
   partial.memory.refreshGround(club, partial.game.clubs[club])
-
-proc refreshWithNames*(partial: PartialGame; id: ClubId) =
-  ## A team with all its names, which nothing else here has.
-  partial.refresh(id)
-  partial.game.clubs[id] = partial.memory.readClub(id)
-
-proc refreshWithNames*(partial: PartialGame; id: PlayerId) =
-  partial.refresh(id)
-  partial.game.players[id] = partial.memory.readPlayer(id)
-
-proc refreshWithNames*(partial: PartialGame; id: CompetitionId) =
-  partial.refresh(id)
-  partial.game.competitions[id] = partial.memory.readCompetition(id)
 
 proc refreshLeader*(partial: PartialGame; club: ClubId) =
   ## The manager of a club, and the person who plays as him.

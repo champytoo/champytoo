@@ -1,15 +1,11 @@
 ## Which managers are the best, and whose job is in danger.
 
 import std/options
-import games, swap_sorting, teams
+import boards, games, swap_sorting, teams
 
 type
   ManagerTableKind* = enum
     byReputation, byPoints, byDanger
-  Job* = object
-    ## How well a manager sits at a team.
-    security*: int ## how content the board is, up to 5000
-    demands*: int ## how content it wants to be
   TableRow* = object
     manager*: Option[ManagerId]
     club*, nationalTeam*: Option[ClubId]
@@ -40,16 +36,16 @@ func isInNews(game: Game; id: ClubId): bool =
   let club = game.clubs[id]
   game.isPlayed(id) and not club.isReserveTeam and not club.isUnder21
 
-func listTeamsInNews*(game: Game): seq[ClubId] =
-  for id in game.clubs.ids:
-    if game.isInNews(id): result.add id
-
-func rankJobs*(game: Game; teams: seq[ClubId]; jobs: seq[Option[Job]]): seq[TableRow] =
-  ## The jobs of these teams that are free, and those that may soon be.
-  for i, job in jobs:
-    if job.isSome and job.get.security >= comfortable: continue
-    let value = if job.isSome: job.get.demands - job.get.security else: freeJob
-    result.add TableRow(manager: game.clubs[teams[i]].manager, club: some(teams[i]), value: value)
+func rankJobs*(game: Game): seq[TableRow] =
+  ## The jobs that are free, and those that may soon be.
+  for id, club in game.clubs:
+    if not game.isInNews(id): continue
+    var value = freeJob
+    if club.manager.isSome:
+      let job = game.judge(id)
+      if job.security >= comfortable: continue
+      value = job.demands - job.security
+    result.add TableRow(manager: club.manager, club: some(id), value: value)
   result.sortByValue
 
 func isHuman*(game: Game; row: TableRow; kind: ManagerTableKind): bool =

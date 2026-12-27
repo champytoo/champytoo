@@ -132,6 +132,11 @@ proc pass*(computer: Computer; listing: Address) =
   ## Do the step of an address that the port gets to in its own way.
   if listing.listed in computer.steps: computer.steps[listing.listed](computer)
 
+proc forgetSteps*(computer: Computer) =
+  ## Never do any of these steps again. They know the computer, which would never leave memory.
+  computer.steps.clear
+  computer.onAnswered = nil
+
 proc returnFromRoutine*(computer: Computer; stackArguments = 0) =
   ## Where a routine of the program begins: go on where it was called from, as if it was done.
   let stack = computer.processor[esp]

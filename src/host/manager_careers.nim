@@ -1,14 +1,98 @@
-## What the original writes down in the careers of managers.
+## The careers of managers, in the file of a saved game that the original keeps them in.
+##
+## Each manager has room for the same number of notes, the latest first. A note is about a team, and
+## what its numbers mean depends on its kind.
 
-import ../mode/competition_office
-import computer, fraction_calls
+import std/[options, strutils]
+import ../io/bytes
+import ../sim/[games, teams]
+import computer, disk, guest_memory, layout, live_game, processor, stand_ins
 
-export CareerEvent
+type JobChange* = enum
+  ## The kinds of notes about a job.
+  tookOver, resigned, dismissed
 
-const noteInCareerAt = 0x4EEC8'u32
+const
+  noteInCareerAt* = 0x4EEC8'u32
+  folderAt = 0x8BC578'u32.listed
+  endingAt = 0xA06EE4'u32.listed
+  noteCount = 500
+  noteSize = 0x57
+  careerSize = noteCount * noteSize
+  # Where things are in a note: when it was made, and then its numbers.
+  (kindAt, seasonAt, dayAt, monthAt, yearAt, numbersAt) = (2, 3, 4, 5, 6, 7)
+  numberSize = 8
+  numberCounts = [2, 1, 1, 2, 2, 1, 9, 1, 1, 7, 7, 7, 7, 1, 1, 1, 1] ## of each kind
+  firstYear = 1900
+  # A team does not forget for so many seasons, less the better known the manager is.
+  (longestGrudge, forgiven, forgivenFor) = (30, 2, 15)
 
-proc noteInCareer*(computer: Computer; team: ClubId; event: CareerEvent; facts: varargs[float]) =
-  ## Add something to the career of the manager of a team, if it has one, and numbers about it.
-  var arguments = @[int(team), ord(event)]
-  for fact in facts: arguments.add fact.halves
-  computer.call(noteInCareerAt, noRegisters, arguments)
+proc open(computer: Computer; id: ManagerId; mode: OpenMode): DiskFile =
+  ## The file with all careers, at the one of a manager.
+  let memory = computer.memory
+  let path = "$1\\mghist$2.$3" % [memory.readText(folderAt), $memory.readSlot,
+                                  memory.readText(endingAt)]
+  let file = computer.disk.open(path, mode)
+  if file.isNone: raise newException(IOError, "no careers of managers: " & path)
+  result = file.get
+  discard result.seek(int(id) * careerSize, fromStart)
+
+proc write(computer: Computer; id: ManagerId; team: ClubId; kind: int; numbers: seq[float]) =
+  ## Put a note before all others. The oldest is lost.
+  var game: Game
+  computer.memory.readFacts(game)
+  let today = game.today.get
+  let file = computer.open(id, changing)
+  var career = file.read(careerSize)
+  career = career[0 ..< noteSize] & career[0 ..< careerSize - noteSize]
+  career.write(0, int16(team))
+  for (place, number) in {kindAt: kind, seasonAt: game.seasonsBegun, dayAt: today.day,
+                          monthAt: today.month, yearAt: today.year - firstYear}:
+    career.write(place, uint8(number))
+  for i, number in numbers: career.write(numbersAt + i * numberSize, float64(number))
+  discard file.seek(int(id) * careerSize, fromStart)
+  file.write(career)
+  file.close
+
+proc note(computer: Computer; team: ClubId; change: JobChange; numbers: seq[float]) =
+  ## Note something about whoever manages a team now.
+  let manager = computer.memory.readClub(team).manager
+  if manager.isSome: computer.write(manager.get, team, ord(change), float(int(team)) & numbers)
+
+proc noteStart*(computer: Computer; team: ClubId) =
+  ## A manager has begun at a team.
+  let club = computer.memory.readClub(team)
+  let division = if club.isNational or club.division.isNone: -1 else: int(club.division.get)
+  computer.note(team, tookOver, @[float(division)])
+
+proc noteEnd*(computer: Computer; team: ClubId; change: range[resigned .. dismissed]) =
+  ## A manager is about to go.
+  computer.note(team, change, @[])
+
+proc hasLeftLately*(computer: Computer; id: ManagerId; reputation, seasonsBegun: int;
+                    team: ClubId): bool =
+  ## Did a manager lose or give up the job at a team, and did not enough time go by since then?
+  let file = computer.open(id, reading)
+  let career = file.read(careerSize)
+  file.close
+  let grudge = longestGrudge - reputation * forgiven div forgivenFor
+  for start in countup(0, careerSize - noteSize, noteSize):
+    if career.read(start + seasonAt, uint8) == 0: continue
+    if int(career.read(start + kindAt, uint8)) in {ord(resigned), ord(dismissed)} and
+        career.read(start + numbersAt, float64) == float(int(team)) and
+        seasonsBegun - int(career.read(start + seasonAt, int8)) < grudge: return true
+
+proc noteCareers*(computer: Computer) =
+  ## Take over writing notes from what is still the original's.
+  computer.standInFor(noteInCareerAt, proc (computer: Computer; registers: Registers): int32 =
+    ## The team, the kind and the numbers are on the stack.
+    let memory = computer.memory
+    let stack = registers[esp]
+    let team = ClubId(memory.read(stack + 4, int16))
+    let kind = int(memory.read(stack + 8, uint8))
+    let manager = memory.readClub(team).manager
+    if manager.isNone: return
+    var numbers: seq[float]
+    for i in 0 ..< numberCounts[kind]:
+      numbers.add memory.read(stack + uint32(12 + numberSize * i), float64)
+    computer.write(manager.get, team, kind, numbers))

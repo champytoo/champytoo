@@ -13,7 +13,11 @@ const
 
   stackEnd = 0xF6F1C'u32.listed ## the lowest address the stack may reach
   # The original's C library shares out memory from several regions, each with a list of free
-  # blocks. A free block needs its first bytes for that list.
+  # blocks. A free block needs its first bytes for that list. Where the library looks first for the
+  # next block, it notes for all regions and in each: that changes also when it takes one for a
+  # moment and gives it back, such as for opening a file.
+  firstLooksAt = (0xF6EE0'u32.listed, 8)
+  looksAt = (0xC'u32, 12)
   firstRegion = 0xF6EDC'u32.listed
   nextAt = 8'u32
   freeBlocksAt = 0x20'u32
@@ -24,6 +28,7 @@ proc clear(memory: GuestMemory; address: Address; size: int) =
 
 proc clearFreeBlocks(memory: GuestMemory) =
   ## Forget what was in memory that the program has given back.
+  memory.clear(firstLooksAt[0], firstLooksAt[1])
   var region = memory.read(firstRegion, Address)
   while region != 0:
     let head = region + freeBlocksAt
@@ -31,6 +36,7 @@ proc clearFreeBlocks(memory: GuestMemory) =
     while free != head:
       memory.clear(free + blockHeadSize, int(memory.read(free, uint32) - blockHeadSize))
       free = memory.read(free + nextAt, Address)
+    memory.clear(region + looksAt[0], looksAt[1])
     region = memory.read(region + nextAt, Address)
 
 proc clearMeaningless(player: Player; scratch: seq[Part]; wholeStack: bool) =

@@ -8,9 +8,6 @@ import sim/[call_ups, gatherings, teams]
 import countries, pairs, player, states, suites
 
 const
-  # The pointer and what is below it: the port is done before the mouse button is let go, when the
-  # original draws it anew.
-  pointer = @[(videoWindow.toListed, 0x10000), (0xADFE58'u32, 0x110)]
   textAt = messagePlace
   (leastAt, daysAt, countAt) = (messagePlace + 0x500, messagePlace + 0x501, messagePlace + 0x502)
   mostText = 400
@@ -109,7 +106,7 @@ suite "national squads":
   test "take players from the clubs that people lead, who are told":
     var pair = newPair(mainMenu)
     check pair.playDays(beforeQualifiers, 4, "Arsenal") > 0
-    pair.compareEverything(pointer)
+    pair.compareEverything(pointerScratch)
 
   test "are named by a person who leads a country":
     for (size, missing) in [(0, 0), (9, 0), (18, 0), (25, 0), (28, 0)]:
@@ -120,7 +117,7 @@ suite "national squads":
       pair.goTo(dayAfterNaming)
       pair.withdrawSome
       pair.visit(0, $size & ", later")
-      pair.compareEverything(pointer)
+      pair.compareEverything(pointerScratch)
 
   test "leave the young players to clubs that need them":
     proc countBusy(keptBugs: set[Bug]): int =

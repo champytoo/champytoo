@@ -67,10 +67,6 @@ method releaseManager*(office: FrontOffice; team: ClubId) {.base, gcsafe.} =
   ## The manager of a team has given up the job.
   fail()
 
-method readJob*(office: FrontOffice; team: ClubId): Job {.base, gcsafe.} =
-  ## How well the manager of a team sits there.
-  fail()
-
 method readBestManagers*(office: FrontOffice): seq[BestManager] {.base, gcsafe.} =
   ## The hall of fame of all games that are over.
   fail()

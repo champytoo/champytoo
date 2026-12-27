@@ -14,7 +14,7 @@ type
   Original* = ref object
     computer*: Computer
     program*: Program
-    thread: Thread[Original]
+    thread: Thread[pointer]
     phase: Phase
     turn: Lock ## held to look at the phase or change it
     phaseChanged: Cond
@@ -168,7 +168,8 @@ proc pause*(original: Original) =
     if task == nil: return
     task()
 
-proc runThread(original: Original) {.thread.} =
+proc runThread(data: pointer) {.thread.} =
+  let original = cast[Original](data)
   var ending: Ending
   try:
     if original.task != nil: original.pause # it comes before anything else
@@ -183,7 +184,8 @@ proc runThread(original: Original) {.thread.} =
 proc start*(original: Original) =
   ## Let the original run beside the caller, from its beginning.
   original.phase = running
-  createThread(original.thread, runThread, original)
+  GC_ref(original) # until `close`. The thread cannot do that: it is a part of the original
+  createThread(original.thread, runThread, cast[pointer](original))
 
 proc resume*(original: Original): Option[Ending] =
   ## Let the original run, and wait until it pauses, or until it ends: then return why.
@@ -209,6 +211,11 @@ proc finalEnding*(original: Original): Option[Ending] =
 
 proc close*(original: Original) =
   ## Give up a paused original, and the memory it runs in.
+  if original.abandoned: return
   original.abandoned = true
   if original.phase == paused: discard original.resume
-  if original.phase == over: joinThread(original.thread)
+  if original.phase == over:
+    joinThread(original.thread)
+    GC_unref(original)
+  original.task = nil
+  original.computer.forgetSteps

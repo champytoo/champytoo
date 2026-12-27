@@ -21,6 +21,7 @@ type
 
 const
   pageAt* = 0xA47702'u32.listed
+  pictureSize* = sizeof(Picture)
   controlTable = 0xA0606C'u32.listed
   controlCount = 150
   controlSize = 22
@@ -40,14 +41,15 @@ const
   # out, the season that the page about a club writes of, which only that page and its texts read,
   # all matches of a league's schedule, which the original writes down before it takes them one by
   # one and nobody else looks at, and the font of the last text, which is another one if that had no
-  # letters; each text sets it. The controls come first; they were compared on each page.
+  # letters; each text sets it, and the career of the manager that was read last from its file. The
+  # controls come first; they were compared on each page.
   pageScratch*: seq[Part] = @[(0xA0606C'u32, 0xCE4), (0xA3AF7C'u32, 0x26), (0xA06D50'u32, 0x194),
     (0x8BCEA0'u32, 10000), (0x8BF998'u32, 0x1F40), (0xA4497B'u32, 1), (0xA4497D'u32, 1),
     (0xF6CCE'u32, 26), (textPlace.toListed, 0x100), (messagePlace.toListed, 0x600),
     (pausePlace.toListed, 0x800), (0x97F4B0'u32, 0x1E0), (0x19E7A8'u32, 0x182B8),
     (0xA44F90'u32, 200 * 40), (0x8BF5B0'u32, 1000), (0x19DE48'u32, 400 * 6),
     (0xA41EA0'u32, 0x1B), (0xA3BCB8'u32, 0x1B), (0xA447A8'u32, 0x153),
-    (0x18B470'u32, 0x708), (0xF41E4'u32, 2),
+    (0x9FAD40'u32, 0xA9EC), (0x18B470'u32, 0x708), (0xF41E4'u32, 2),
     (0xA06028'u32, 0x34)] # registers that the main loop keeps for a jump back to it
   # What is left when the original saves by itself, and the port in its own way: whether a light
   # blinks, the free places of its C library, what the graphics card was told last, the part of the
@@ -55,6 +57,10 @@ const
   # clubs think. The whole picture was compared on each page.
   savingScratch: seq[Part] = @[(0xF41E0'u32, 2), (0xF6EE0'u32, 8), (0xA47684'u32, 0x4C),
     (videoWindow.toListed, 0x10000), (0xADFEE5'u32, 0x81)]
+
+  # The pointer and what is below it. Some tests need this: the port is done before the mouse button
+  # is let go, when the original draws it anew.
+  pointerScratch*: seq[Part] = @[(videoWindow.toListed, 0x10000), (0xADFE58'u32, 0x110)]
 
 proc expect(isRight: bool; words: varargs[string, `$`]) =
   if not isRight: raise newException(Mismatch, words.join)

@@ -5,17 +5,10 @@ import ../sim/[games, manager_tables]
 import ../ui/[bars, display, hall_of_fame, manager_tables, names]
 import front_office
 
-proc rankJobs(office: FrontOffice; game: Game): seq[TableRow] =
-  let teams = game.listTeamsInNews
-  var jobs: seq[Option[Job]]
-  for team in teams:
-    jobs.add(if game.clubs[team].manager.isSome: some(office.readJob(team)) else: none(Job))
-  game.rankJobs(teams, jobs)
-
-proc listRows(office: FrontOffice; game: Game; kind: ManagerTableKind): seq[TableRow] =
+func listRows(game: Game; kind: ManagerTableKind): seq[TableRow] =
   case kind
   of byReputation, byPoints: game.rankManagers(kind)
-  of byDanger: office.rankJobs(game)
+  of byDanger: game.rankJobs
 
 func findHuman(game: Game; rows: seq[TableRow]; kind: ManagerTableKind): int =
   ## The first row that is about one of the people who play, or the first of all.
@@ -25,7 +18,7 @@ func findHuman(game: Game; rows: seq[TableRow]; kind: ManagerTableKind): int =
 proc showManagerTable*(office: FrontOffice; kind: ManagerTableKind) =
   ## Show a table, from the page with one of the people who play, until the player leaves it.
   let game = office.readGame
-  let rows = office.listRows(game, kind)
+  let rows = game.listRows(kind)
   if rows.len == 0:
     office.display.tell(emptyTable(kind))
     return

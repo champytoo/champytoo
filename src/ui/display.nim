@@ -13,7 +13,8 @@ type
     colors*: Option[Colors] ## of a heading, if not those of the page before
     title*: string ## without one, the text below the name is a single line
     text*: string
-    player*: Option[PlayerId] ## whose page can be seen before a question is answered
+    player*: Option[PlayerId] ## whose page can be seen before the message is answered
+    squad*: Option[ClubId] ## or the players of this team
     isLine*: bool ## show the text as a single line in larger letters
     photo*: Photo
   TextRequest* = object

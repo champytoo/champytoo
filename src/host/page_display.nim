@@ -5,7 +5,8 @@
 
 import std/[options, strutils, times]
 import ../io/[fonts, texts]
-import ../ui/[display, letters, page]
+import ../sim/lists
+import ../ui/[bars, display, letters, page]
 import computer, controls, disk, game_fonts, guest_memory, layout, messages, photos, processor,
     text_field
 
@@ -28,6 +29,7 @@ const
   penX = 0xADFE62'u32.listed
   penY = 0xADFE64'u32.listed
   fontAt = 0xF41E4'u32.listed
+  isSilentAt = 0xA4495F'u32.listed ## no news of teams and competitions; only tests ever want that
   leastRoomAt = 0xADFE52'u32.listed ## no letter takes less; only one page changes it
   fillMode = 0xF41E2'u32.listed
   shading = 4'u16
@@ -204,9 +206,29 @@ proc open*(display: Display; photo: Photo; letter: Letter): int =
   of readIt, yesOrNo: display.ask
 
 proc open(display: HostDisplay; message: Message; answers: Answers): int {.discardable.} =
-  display.open(message.photo, display.computer.memory.address(message, answers))
+  ## Show a message. If a button leads from there to something else, it is shown again afterwards.
+  const elsewhere = 2
+  let letter = display.computer.memory.address(message, answers)
+  if message.player.isNone and message.squad.isNone: return display.open(message.photo, letter)
+  result = elsewhere
+  while result == elsewhere:
+    var page = display.lettering.messagePage(message.photo, letter)
+    if message.player.isSome: page.addFactfile(elsewhere, message.player.get)
+    else: page.addSquad(elsewhere, message.squad.get)
+    display.show(page)
+    result = display.ask
 
-method tell(display: HostDisplay; message: Message) = display.open(message, readIt)
+method askAbout(display: HostDisplay; message: Message; buttons: Page): int =
+  var page = display.lettering.messagePage(message.photo,
+                                           display.computer.memory.address(message, readIt))
+  page.strokes.add buttons.strokes
+  page.targets.add buttons.targets
+  display.show(page)
+  display.ask
+
+method tell(display: HostDisplay; message: Message) =
+  let isSilent = display.computer.memory.read(isSilentAt, uint8) != 0
+  if message.heading != "" or not isSilent: display.open(message, readIt)
 
 method showBusy(display: HostDisplay; message: Message) = display.open(message, pleaseWait)
 
@@ -232,3 +254,17 @@ proc readLettering*(disk: Disk): Lettering =
 proc newHostDisplay*(computer: Computer): Display =
   ## A display that the original draws.
   HostDisplay(computer: computer, lettering: computer.disk.readLettering)
+
+proc showMessage*(computer: Computer; message: Message) =
+  ## Show a message where no display is at hand.
+  computer.newHostDisplay.tell(message)
+
+proc showBusy*(computer: Computer; message: Message) =
+  ## Show what is being done, and go on at once.
+  computer.newHostDisplay.showBusy(message)
+
+proc askAbout*(computer: Computer; player: PlayerId; question: Message): bool =
+  ## Ask a question about a player, whose page can be seen before the answer. True for yes.
+  var whole = question
+  whole.player = some(player)
+  computer.newHostDisplay.confirm(whole)

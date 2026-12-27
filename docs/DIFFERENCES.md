@@ -102,6 +102,12 @@ why it changed, and the setting that restores it if there is one.
 - **`Shortlisting` names only some of the clubs.** While the clubs plan a season, the page showed each of
   them. Showing them now takes far longer than their planning, so every twentieth is shown.
 
+- **Sporting Lisbon has won its cups.** Among the past winners of a competition the original named Sporting
+  Lamego, a small club, in the place of Sporting Lisbon, Emden in the place of the
+  Stuttgart Kickers, and `Minor Team` for Wolfsburg, Marítimo and once Vitória Guimarães. Lamego was
+  also the great rival of Benfica and Porto. It takes a new game to see them; the rivals are right
+  after restoring too. `--keep-bug=mixed-up-clubs` restores it.
+
 ## Managers
 
 - **A manager who came this summer gets time.** The original means to give one 40 matches before the
@@ -111,6 +117,25 @@ why it changed, and the setting that restores it if there is one.
 
 - **Place 111 in a table is the `111th`.** The original wrote `111st`, `112nd` and `113rd`.
   `--keep-bug=wrong-place-endings` restores it.
+
+- **`Yes` keeps a player whom another club wants as its player-manager.** The question is `Refuse the
+  approach ?`, but the original took `Yes` for letting him go and `No` for refusing. If the player had a
+  clause that lets him leave to become a manager, and the club had insisted on keeping him, it asked the
+  same and gave no choice: he always went. `--keep-bug=wrong-approach` restores it.
+
+- **The manager of a country is appointed by its Football Association.** The original had that news, but
+  always showed the one for clubs: `The England directors have appointed`.
+  `--keep-bug=directors-of-country` restores it.
+
+## National squads
+
+- **A club keeps its young players if it has a match within two days of the one of the under 21 team.**
+  The original looked for the match of each club from where its search for the last club had ended, so
+  that later and later days counted, and players came whose clubs needed them.
+  `--keep-bug=wrong-day-for-under-21` restores it.
+
+- **A match against Trinidad and Tobago is one match.** The original took the name for those of two
+  opponents: `squad to play Trinidad and Tobago`, without the name of the competition.
 
 ## Awards and records
 
@@ -125,16 +150,6 @@ why it changed, and the setting that restores it if there is one.
 - **A record that a country sets in July has the right year.** A World Cup goes on into the July after
   the season began, and the page about a country put its biggest win, its biggest defeat and the most
   goals in a match a year too early then. `--keep-bug=forgotten-july` restores it.
-
-## National squads
-
-- **A club keeps its young players if it has a match within two days of the one of the under 21 team.**
-  The original looked for the match of each club from where its search for the last club had ended, so
-  that later and later days counted, and players came whose clubs needed them.
-  `--keep-bug=wrong-day-for-under-21` restores it.
-
-- **A match against Trinidad and Tobago is one match.** The original took the name for those of two
-  opponents: `squad to play Trinidad and Tobago`, without the name of the competition.
 
 ## Files
 
