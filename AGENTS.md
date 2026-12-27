@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Port of Championship Manager 97/98. Read `docs/PLAN.md` first: it has the approach, the milestones and
-the next step.
+the next step. `docs/DECISIONS.md` has the reasons: read it before you propose another language, library or
+approach, and change its entry when the user decides something else.
 
 The port is written in Nim: `src/` and `tests/`. An earlier version in Fennel, which did less, ends at the tag
 `fennel-version`.

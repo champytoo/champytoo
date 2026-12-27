@@ -1,0 +1,113 @@
+# Decisions
+
+Why the port is made the way it is. Each entry has the reason, what was given up for it, and what would be a
+reason to think again. Change an entry when the decision changes; the history of this file has the old ones.
+
+## The original stays the measure
+
+**Port the official v2.93, not a rewrite from memory.** The port should play like the game that people know. So the
+original decides what every rule does, and each part is compared with it: the result, everything it writes to memory,
+and the random numbers it draws, in order. It is the CD's version (v2.81) with the official patch of March 1998
+(`cm98_upd.zip`, MD5 43f68f8f...), because that is the last one that nobody else has changed.
+
+- Given up: speed of work. Matching random numbers one by one takes longer than writing a similar rule.
+- The gain: a mistake shows up as a difference, not as a feeling that something is off.
+
+**Run the original first, then replace it piece by piece.** A rewrite would have been unplayable until most of its 858
+routines were done. Instead the original ran in an emulator from the start, and the port took over one feature after
+another. The game could be played, and compared, at every step.
+
+- Given up: a temporary layer (`src/host/`) that translates between the original's memory and the port's data. It
+  costs time in every simulated day, and goes when nothing needs it any more.
+
+**Unicorn as the emulator, not DOSBox.** It is a library: the port can stop at any instruction, read and write memory,
+take snapshots and repeat a run exactly. DOSBox would have given a whole computer to look at from outside.
+
+**Bugs are fixed, with a way back.** The rules are matched first. A bug fix comes after that as a setting with a name,
+which is on for the player and off for comparisons. `DIFFERENCES.md` lists what a player can notice.
+
+## Language: Nim
+
+Decided 2026-12-27, after the port had begun in Fennel on LÖVE (the tag `fennel-version`). The aims were code that is
+short and that somebody who knows football can follow, several leagues at once with hardly any waiting on small
+devices, and one program for many systems.
+
+The same rule, choosing a team, was written in each language that was tried. All chose the same teams:
+
+| Language | One choice | |
+|---|---|---|
+| Rust | 17 µs | strict, but more code and more concepts between the reader and the rules |
+| Go | 28 µs | plain and widely known, but wordier, and it finds fewer forgotten cases |
+| Nim | 29 µs | the shortest of these, and strict; 17 µs without the checks that we keep on |
+| Fennel, written for speed | 45 µs | less pleasant to read; 1,650 µs on iOS, which allows no compiling at run time |
+| Fennel, as it was | 140-250 µs | |
+| The original in the emulator | 900-1,400 µs | |
+
+Nim won for rules that read almost like sentences, a compiler that points out a forgotten case, functions that provably
+change nothing (`func`), memory that looks after itself, and small programs without a runtime to install.
+
+- **The price: few people know it.** That may put off contributors, so the code is kept simple enough for somebody who
+  has used Python, and clever features such as macros are not used.
+- **The trap: hidden copies.** Data belongs to whoever holds it, which prevents many bugs, but a routine inside another
+  one takes a copy of the whole game along. `tools/copies.py` finds these.
+
+Others were considered, but not measured. C# has the largest community of those that would suit, but is heavier on small
+devices. F# is as short and strict, but brings .NET along. Odin is made for games and has no hidden copies, but memory
+is managed by hand, which suits graphics better than a game of lists and texts. Jai could not be had by everybody.
+
+Think again if Nim cannot be made to run on a system that matters. The rules know nothing of windows or files, so
+they could be moved to another language one by one.
+
+## Window, input and drawing: SDL 3
+
+It knows the buttons of nearly every controller, officially supports phones as well as computers, draws only when
+something has changed, and runs without a window for tests. raylib is simpler to begin with, but is built around drawing
+all the time and does not list iOS; the port needs little of what it makes simpler. LÖVE went with Fennel, as it is
+made for Lua.
+
+Only `src/app/` knows SDL, so it can be replaced.
+
+## How it looks
+
+**Always 4:3, with the game's own pixel fonts.** The pages were laid out by hand for 640x480, and the fonts are a large
+part of how the game feels. The window can have any size: lines and boxes are drawn sharp at its resolution, and the
+fonts keep their pixels.
+
+**The controller works on the original's pages**, instead of an interface of its own: the directions jump from button to
+button, and a stick moves the pointer. So there is one set of pages to make and to compare.
+
+## How the code is arranged
+
+**Rules, pages, running and window are apart** (`src/sim/`, `src/ui/`, `src/mode/`, `src/app/`). A rule gets what it
+needs, random numbers too, and returns what happened. So it can be tested alone, a match ends the same whether it is
+watched or not, and nobody has to understand drawing to change a rule.
+
+**One place owns the game** (`src/world/`). Everything reads and changes that directly, and no copies have to be kept in
+step. The port is moving to this now.
+
+**The port has a saved game of its own.** The original's format is a picture of its memory, with its limits. In the
+port's, values have names, so a save can still be opened after fields were added.
+
+**Saves of the original can be imported** (decided 2026-12-27), so that nobody has to leave a career behind: those of
+both its programs, for computers with 16 and with 8 MB. The port only reads these formats.
+
+**Checks for ranges and overflow stay on**, also in the finished game. In the test above that is 29 µs instead
+of 17, and it turns a silent wrong number into an error that says where it happened.
+
+## Speed
+
+**At least 90% of the changes of screen take less than 2 seconds, with several leagues.** Otherwise the days go by too
+slowly to keep the player in the game. It is measured in processor time over recorded seasons, not on a feeling.
+
+## Libraries
+
+**Small code of our own, unless the task has nothing to do with football and somebody else does it clearly better.**
+Every library is one more thing to install that can break. `PLAN.md` says which ones come next. Each is fixed to one
+exact version, so that nothing changes by itself.
+
+## Order of work
+
+**The Mac first, other systems when the game is complete.** Every change would otherwise have to be tried on all.
+A small Nim program with SDL 3 was tried on Windows, on Linux with both kinds of processor, and in the Steam Deck's
+runtime, to know that nothing stands in the way. Phones were not tried. iOS allows no emulator that writes code while
+it runs, which is one more reason for the port to stand alone.

@@ -3,17 +3,7 @@
 Goal: an implementation for modern computers with controller support, better performance, bug fixes and
 quality-of-life features. Keep this file short; the next step is under "Status".
 
-## Decisions of the user
-
-- The original is v2.93 as Sports Interactive released it, in `cm9798-official/`: the files of the CD (v2.81) with
-  the official patch of March 1998 over them (`cm98_upd.zip`, MD5 43f68f8f...).
-- Nim, for code that is short and easy to read, strict about mistakes, and fast enough for several leagues on a
-  small computer. The Mac comes first; the other systems wait until the game is complete. It was tried that a
-  small Nim program with SDL 3 runs on Windows, on Linux with both kinds of processor, and in the Steam Deck's
-  runtime. For Linux, build in Valve's `steamrt/sniper/sdk` container; `zig cc` gave a faulty program for Intel
-  processors. iOS allows no emulator that writes code while it runs, so it needs a port without the host.
-- Always 4:3, with the game's own pixel fonts. Bugs may be fixed; `docs/DIFFERENCES.md` lists what a player notices.
-- With several leagues at once, at least 90% of the changes of screen have to load in less than 2 seconds.
+Why it is made this way, with the languages and libraries that were tried, is in `docs/DECISIONS.md`.
 
 ## What we have (measured 2026-12-26)
 
@@ -111,11 +101,66 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    read and write it directly. A match in progress and a stop in the middle of a day are not in it yet.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
    readable. Nothing uses them yet. The autosave will be the same, made between the steps of a day.
-4. **Start**: `championship_manager` runs on these three. `--original` runs the hosted game as before, until a whole
+4. **Import** of saved games of the original, as a `World`, without the emulator. Its slots are nine files each, and
+   the histories. `src/host/slot_storage.nim`, `history_files.nim` and `live_world.nim` know the format; what they know
+   has to stay when the host goes. Compare with the same slot restored by the original.
+   - `.s16`, from CM2E16 (16 MB of memory). First v2.93, then see whether those of v2.81 from the CD are the same.
+   - `.s8`, from CM2E8 (8 MB): the same kind of files with fewer records and other sizes: a player has 140 bytes, not
+     168, a competition 7C4, not 7D4, a manager the same 27. A club is not yet known. Its limits are lower (3,400
+     players and 1,150 clubs in one save), and some fields must be missing: find out which, and what stands in for them.
+   - `cm9798-official/` has CM2E8 v2.93 too, so the original can make saves of both kinds for the tests.
+5. **Start**: `championship_manager` runs on these. `--original` runs the hosted game as before, until a whole
    season by both has been compared and the user has played the new one.
 
 After that the app has no emulator. The host moves to `tests/`, where the original stays the measure for every rule.
-Then come the other systems.
+Then the other systems.
+
+## Libraries
+
+`tools/setup.sh` fetches one exact version of each, with its checksum, as it does with the compiler. Once the branches
+under way are merged:
+
+- `nim-lang/sdl3`, Nim's official one, in place of `src/app/sdl.nim`. It finds Homebrew's SDL only when that is linked:
+  `--dynlibOverride:SDL3` and `--passL` with what `pkg-config` says.
+- `guzba/zippy` in place of `src/io/packing.nim` and the checksum of saved games. A new game with three leagues takes
+  1.5 MB and 19 ms with its fast setting, against 1.9 MB and 53 ms.
+
+## Stricter checks (agreed with the user, 2026-12-27)
+
+Once the branches under way are merged, in one pass that changes no behavior:
+
+- `strictDefs`, with `ProveInit` as an error (about 620 places); `Uninit` stays off, as Nim's own library fails it.
+- `strictCaseObjects` (about 160 places), and `HoleEnumConv` as an error (none today).
+- Unused code: `XDeclaredButNotUsed` as an error, and a script for exported routines that nobody uses.
+- The lengths of routines (40 lines) and modules (300), which nothing checks today.
+
+Once the emulator is gone:
+
+- `AnyEnumConv` as an error. First one helper each for the button that was clicked, the next choice of a list, and a
+  choice by chance between values that are named (not `Foul(4 + random.below(2))`), with the same random draws.
+- Checks on GitHub of all that needs no files of the original; a formatter; a guide for contributors with an example.
+
+## Wanted later (the user, 2026-12-27)
+
+Once the port runs without the original, in no fixed order. All from the port's own rules.
+
+- **Backups** of saved games.
+- **Colors for skills**, good to bad, as an option.
+- **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
+- **Other databases**: those of Championship Manager 2 and of 96/97, and people's own.
+- **The database editor** (`CM2ED.EXE`; `EDITHELP.TXT` explains it), as a part of the port. It should also check a
+  database for mistakes, which importing one needs too.
+- **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put
+  together; plurals and genders; pages with room for longer words; comments of a match from files, as `ENG_MTCH.TXT` is
+  already; and a `World` that keeps what happened, not how it was said, so that a save can change its language.
+- **A choice of fonts.** The game's own have the letters of Windows-1252: Western Europe with Iceland, but no Polish,
+  Czech, Turkish, Greek or Russian. They stay the default; a language they cannot write needs another one. `Lettering`
+  and the painter know characters of one byte today, and would have to know all of Unicode.
+
+## Other systems
+
+After the Mac. For Linux and the Steam Deck, build in Valve's `steamrt/sniper/sdk` container; `zig cc` gave a faulty
+program for Intel processors.
 
 ## Open questions
 
