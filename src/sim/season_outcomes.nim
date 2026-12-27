@@ -1,8 +1,8 @@
 ## What it means for a club to win a league, to be promoted or relegated, and to come through a
 ## group of a cup or not: for its players, its manager and its board.
 
-import std/[math, options]
-import amounts, competition_ranks, games, morale, random, teams
+import std/options
+import amounts, competition_ranks, distances, games, morale, random, teams
 
 type
   Success* = enum
@@ -30,9 +30,6 @@ const
     prizes[germanFirst] = 1e6
     for division in [portugueseFirst, frenchFirst, scottishFirst]: prizes[division] = 2.5e5
     prizes
-
-func wrapSmall*(number: int): int = floorMod(number + 128, 256) - 128
-  ## The original keeps some numbers in eight bits.
 
 func moneyFor*(game: Game; division: CompetitionId): float =
   ## What a club gets for having played in a division, or for coming up into it.
@@ -110,7 +107,7 @@ func succeed*(game: var Game; id: ClubId; division: CompetitionId; success: Succ
     if success == divisionTitle: game.praiseManager(id, divisionPoints * standard)
     else: result.prize = game.moneyFor(above.get)
     result.confidence = promotionConfidence * importance
-  club.matchesToProve = wrapSmall(club.matchesToProve + matchesForPromotion[success] * importance)
+  club.matchesToProve = wrapByte(club.matchesToProve + matchesForPromotion[success] * importance)
   club.changeConfidence(result.confidence)
 
 func makeDue(game: var Game; id: ClubId; clause: ReleaseClause) =
@@ -169,7 +166,7 @@ func comeThrough*(game: var Game; id: ClubId; competition: CompetitionId;
   let (standard, importance) = (game.competitions[competition].standard,
                                 game.competitions[competition].importance)
   if game.finalStageOf(competition).isSome: game.impress(id, competition)
-  club.matchesToProve = wrapSmall(club.matchesToProve + importance * weight div proofShare)
+  club.matchesToProve = wrapByte(club.matchesToProve + importance * weight div proofShare)
   game.praiseManager(id, standard * weight * points div 100)
   if expected > 0 and expected > places:
     result.confidence = importance * weight * confidence div 100

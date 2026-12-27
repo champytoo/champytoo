@@ -15,10 +15,19 @@ from player import computer
 const
   playTodayAt = 0x31EE0'u32
 
+proc varyTrials(memory: GuestMemory) =
+  ## Let managers have some matches left to prove themselves, or more than the original can count.
+  const trials = [-128, -5, 0, 1]
+  let game = memory.readGame
+  for id, club in game.clubs:
+    var varied = club
+    varied.matchesToProve = trials[int(id) mod trials.len]
+    memory.writeClub(id, varied)
+
 proc compareDays(path: string; daysOfMonth: seq[int]; hasDraws = false) =
   ## Play the matches of some days of a month and order the tables, or let the competitions go on
   ## in the morning too.
-  let days = newWorldDays(path)
+  let days = newWorldDays(path, varyTrials)
   days.prepareMatches
   let own = days.newMatchOffice
   var matches = 0
