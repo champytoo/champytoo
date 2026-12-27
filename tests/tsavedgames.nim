@@ -59,6 +59,8 @@ suite "values in a file":
   test "come back as they were":
     let kit = Kit(boots: [boot, Boot(size: high(int) div 4)], numbers: [7, -1, 300], feet: {right})
     check reread(kit, Kit()) == kit
+    for size in [high(int) div 2, high(int) div 2 - 1, -(high(int) div 2) - 1, 127 shl 55]:
+      check reread(Boot(size: size), Boot()).size == size
   test "are found by their names":
     let later = reread(boot, LaterBoot(studs: 6))
     check later == LaterBoot(price: 59.95, studs: 6, foot: LaterFoot.right, size: -43)

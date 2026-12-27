@@ -5,7 +5,7 @@
 
 import std/[options, times]
 import ../ui/[areas, bars, display, letters, mouse, page, typing]
-import clickables, desk, drawing_board, exchange, hands, journal, keyboard, photos, player_input
+import clickables, desk, drawing_board, exchange, hands, keyboard, photos, player_input
 export PageKind, PlayerLeft
 
 type
@@ -17,7 +17,6 @@ type
     exchange: Exchange
     board: DrawingBoard
     hands: Hands
-    journal*: Journal ## of all that comes from the source
     desk*: Desk
     clickables: Clickables
     openPages*: OpenPages ## with names that were clicked, on top of each other
@@ -26,10 +25,6 @@ type
     wasLeft: bool ## was the last click on the left half of its target?
     canGoBack: bool ## to the front menu, with the Escape key
     shownAt: Option[Duration] ## since when the page can be seen
-  DisplayState* = object
-    ## What lasts from one page to the next.
-    mouse: MouseState
-    photo: PhotoChoice
   WentBack = object of CatchableError
     ## Raised where the game waits, when the player goes back to the front menu.
 
@@ -42,25 +37,11 @@ proc newWindowDisplay*(exchange: Exchange; source: InputSource; photos: Photos;
                        lettering: Lettering; desk = Desk()): WindowDisplay =
   ## A display for the window at the other end of the exchange. The input comes from there too,
   ## unless there is another source.
-  let journal = newJournal(source)
-  WindowDisplay(exchange: exchange, board: newDrawingBoard(exchange, photos), journal: journal,
-                hands: newHands(journal), desk: desk, lettering: lettering)
+  WindowDisplay(exchange: exchange, board: newDrawingBoard(exchange, photos),
+                hands: newHands(source), desk: desk, lettering: lettering)
 
 func photos*(display: WindowDisplay): Photos = display.board.photos
   ## What is behind the pages, for whoever chooses it by other rules.
-
-func isQuiet*(display: WindowDisplay): bool =
-  ## Has the player got an answer to all that they did?
-  display.hands.isAtRest and not display.journal.isRepeating
-
-func state*(display: WindowDisplay): DisplayState =
-  DisplayState(mouse: display.hands.mouse, photo: display.photos.choice)
-
-func resume*(display: WindowDisplay; state: DisplayState; notes: seq[Note]) =
-  ## Go on from a quiet moment, and let everything happen that came after it.
-  display.hands.mouse = state.mouse
-  display.photos.use(state.photo)
-  display.journal.repeat(notes)
 
 proc whileOpen*(display: WindowDisplay; kind: PageKind; show: proc () {.gcsafe.}) =
   ## Show a page about a club, a player or a manager. When there are too many on top of each other,
@@ -78,14 +59,10 @@ proc untilBack*(display: WindowDisplay; action: proc () {.gcsafe.}) =
 
 # Drawing
 
-proc handOver(display: WindowDisplay) =
-  ## Let the page be seen, but not if the player saw it before: the last one is enough then.
-  if not display.journal.isRepeating: display.board.finish
-
 proc settle(display: WindowDisplay) =
   ## The game begins to wait: let the page be seen as it is now.
-  display.handOver
   if display.shownAt.isNone: display.shownAt = some(display.hands.time)
+  display.board.finish
   display.exchange.tellControls(display.clickables.listControls(display.openPages))
 
 proc add(display: WindowDisplay; page: Page) =
@@ -114,7 +91,7 @@ method change(display: WindowDisplay; page: Page) = display.add(page)
 method addNote(display: WindowDisplay; page: Page; area: Area) =
   ## The game goes on computing, so the note has to be seen before it waits again.
   display.board.add(page.strokes)
-  display.handOver
+  display.board.finish
 
 method forget(display: WindowDisplay; number: int) = display.board.forget(number)
 

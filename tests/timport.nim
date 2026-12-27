@@ -6,7 +6,7 @@ import host/[computer, disk, hosted_world, imported_games, live_facts, original_
              slot_index, slot_storage, stored_games]
 import io/official_files
 import mode/game_shelf
-import offices/own_shelf
+import offices/[own_autosave, own_shelf]
 import suites
 import world/[differences, game_store, soundness]
 import world/worlds except Player
@@ -96,7 +96,7 @@ proc refusalOf(folder, file: string; change: proc (contents: var string)): strin
 proc newShelf(folder: string): GameShelf =
   ## The saved games of the port in a folder.
   let world = World(random: Random(state: 7))
-  result = world.newShelf(newGameStore(folder), gameFolder)
+  result = world.newShelf(newGameStore(folder), gameFolder, newAutosave(""))
   result.readShared
 
 proc spoil(contents: var string; random: var Random) =

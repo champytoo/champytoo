@@ -7,6 +7,8 @@ import ui/[controls, draw_commands, mouse]
 
 type Clicker* = ref object of InputSource
   exchange*: Exchange
+  decide*: proc (clicker: Clicker) {.gcsafe.} ## does something when there is no list any more
+  goesOn*: bool ## The game does not stop to wait, so that nothing has to be done.
   numbers*: Deque[int] ## still to be clicked
   wanders*: int ## so many clicks at random come after those
   chance: Rand
@@ -32,23 +34,37 @@ proc noteTexts*(clicker: Clicker) =
   let commands = clicker.exchange.takeDrawings
   clicker.texts.add commands.filterIt(it.kind == textCommand).mapIt(it.text)
 
-proc click(clicker: Clicker; number: int) =
-  clicker.clicked.add number
+proc find(clicker: Clicker; number: int): Control =
   let found = clicker.exchange.readControls.filterIt(it.number == number)
   doAssert found.len > 0, "nothing with the number " & $number & " on " & $clicker.texts[^1]
-  let (x, y) = found[0].middle
-  for buttons in [{}, {leftButton}, {}]:
-    clicker.inputs.addLast PlayerInput(kind: mouseInput,
-                                       mouse: MouseState(x: x, y: y, buttons: buttons))
+  found[0]
+
+proc moveTo(clicker: Clicker; control: Control; buttons: set[MouseButton]) =
+  let (x, y) = control.middle
+  clicker.inputs.addLast PlayerInput(kind: mouseInput,
+                                     mouse: MouseState(x: x, y: y, buttons: buttons))
+
+proc click*(clicker: Clicker; number: int) =
+  clicker.clicked.add number
+  let control = clicker.find(number)
+  for buttons in [{}, {leftButton}, {}]: clicker.moveTo(control, buttons)
+
+proc drag*(clicker: Clicker; number, onto: int) =
+  let (picked, goal) = (clicker.find(number), clicker.find(onto))
+  for buttons in [{}, {leftButton}]: clicker.moveTo(picked, buttons)
+  for buttons in [{leftButton}, {}]: clicker.moveTo(goal, buttons)
 
 proc write(clicker: Clicker; word: string) =
   for letter in word: clicker.inputs.addLast PlayerInput(kind: keyInput, code: uint16(letter))
   clicker.inputs.addLast PlayerInput(kind: keyInput, code: uint16(enterKey))
 
-proc enter(clicker: Clicker; word: string) =
+proc enter*(clicker: Clicker; word: string) =
   ## Type an answer to a question.
   clicker.typed.add word
   clicker.write(word)
+
+proc leave*(clicker: Clicker) = clicker.inputs.addLast PlayerInput(kind: leaveInput)
+  ## Close the window.
 
 proc act(clicker: Clicker) =
   ## Do the next thing.
@@ -61,8 +77,8 @@ proc act(clicker: Clicker) =
     if isTyping: clicker.enter(clicker.chance.sample(someWords))
     else: clicker.click(clicker.chance.sample(controls).number)
   elif controls.len == 0 and not isTyping: clicker.write("") # a photo, which any key ends
-  elif clicker.leaves and clicker.numbers.len == 0:
-    clicker.inputs.addLast PlayerInput(kind: leaveInput)
+  elif clicker.numbers.len == 0 and clicker.decide != nil: clicker.decide(clicker)
+  elif clicker.leaves and clicker.numbers.len == 0: clicker.leave
   else: doAssert false, "the game waits with nothing left to click: " & $clicker.texts[^1]
 
 method time(clicker: Clicker): Duration = clicker.now
@@ -74,5 +90,7 @@ method next(clicker: Clicker; patience: Option[Duration]): Option[PlayerInput] =
     if patience.isSome and clicker.glances <= mostGlances: return none(PlayerInput)
     clicker.glances = 0
     clicker.noteTexts
+    clicker.goesOn = patience.isSome
     clicker.act
+    if clicker.inputs.len == 0: return none(PlayerInput)
   some(clicker.inputs.popFirst)

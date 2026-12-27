@@ -1,19 +1,25 @@
 ## The saved games of the port, and new ones, without the original.
 
+import std/options
 import ../host/original_folder
 import ../io/official_files
 import ../mode/game_shelf
+import ../sim/football_year
+import ../ui/wording
 import ../world/[creation, game_store, worlds]
+import own_autosave
 
-type OwnShelf = ref object of GameShelf
+type OwnShelf* = ref object of GameShelf
   world: World ## the game that is played; every office has the same
   store: GameStore
+  autosave: Autosave
+  nextStep*: Option[DayStep] ## of a game that goes on from the autosave
   wanted: NewWorld
   folder: string ## of the files that the game comes with
 
-proc newShelf*(world: World; store: GameStore; folder: string): GameShelf =
+proc newShelf*(world: World; store: GameStore; folder: string; autosave: Autosave): OwnShelf =
   ## The world is filled when a game is chosen. A new one goes on with its random numbers.
-  OwnShelf(world: world, store: store, folder: folder)
+  OwnShelf(world: world, store: store, folder: folder, autosave: autosave)
 
 method beginStart(shelf: OwnShelf) = shelf.world.game.isBeingSetUp = true
 
@@ -28,6 +34,13 @@ method changeFolder(shelf: OwnShelf; folder: string) = shelf.folder = folder
 method readSlots(shelf: OwnShelf): Slots =
   for number, slot in result.mpairs:
     slot = Slot(name: shelf.store.nameOf(number), isUsed: shelf.store.isUsed(number))
+
+method describeAutosave(shelf: OwnShelf): Option[string] =
+  let kept = shelf.autosave.find(shelf.store)
+  if kept.isSome: result = some("Autosave " & kept.get.today.shortDate)
+
+method restoreAutosave(shelf: OwnShelf) =
+  shelf.nextStep = some(shelf.autosave.restore(shelf.world, shelf.store))
 
 method choose(shelf: OwnShelf; slot: Option[SlotNumber]) = shelf.store.slot = slot
 

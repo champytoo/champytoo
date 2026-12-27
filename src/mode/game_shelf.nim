@@ -53,6 +53,13 @@ method changeFolder*(shelf: GameShelf; folder: string) {.base, gcsafe.} =
 method readSlots*(shelf: GameShelf): Slots {.base, gcsafe.} =
   fail()
 
+method describeAutosave*(shelf: GameShelf): Option[string] {.base, gcsafe.} = discard
+  ## What the player can go on with beside the saved games, if there is anything.
+
+method restoreAutosave*(shelf: GameShelf) {.base, gcsafe.} =
+  ## Go on with it. Raises a `SavedGameError` if that is not possible.
+  fail()
+
 method choose*(shelf: GameShelf; slot: Option[SlotNumber]) {.base, gcsafe.} =
   ## All that is saved from now on goes to this slot.
   fail()

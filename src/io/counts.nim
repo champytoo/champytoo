@@ -33,7 +33,7 @@ func takeCount*(cursor: var Cursor): int =
     if cursor.left == 0: raise newException(StoredError, "the data end too soon")
     let part = ord(cursor.data[cursor.at])
     inc cursor.at
-    if part mod base > high(int) div unit - 1:
+    if part mod base > (high(int) - result) div unit:
       raise newException(StoredError, "a number is too large")
     result += part mod base * unit
     if part < base: return

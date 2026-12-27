@@ -23,16 +23,19 @@ proc chooseStart(display: Display; folder: string; isAutomatic: bool): Option[St
 proc restoreGame(display: Display; shelf: GameShelf; isAutomatic: bool): bool =
   ## Go on with a saved game, if the player chooses one.
   let slots = shelf.readSlots
-  let slot = if isAutomatic: some(SlotNumber.low)
-             else: display.chooseSlot(slots, $restoreItem, onlyUsed = true)
+  let game = if isAutomatic: some(SavedGame(slot: some(SlotNumber.low)))
+             else: display.chooseGame(slots, $restoreItem, shelf.describeAutosave)
+  let slot = if game.isSome: game.get.slot else: none(SlotNumber)
   shelf.choose(slot)
-  if slot.isNone: return false
+  if game.isNone: return false
+  let name = if slot.isSome: slots[slot.get].name else: "Autosave"
   display.showBusy(Message(heading: $restoreItem, isLine: true,
-                           text: "Restoring <" & slots[slot.get].name & "> data"))
+                           text: "Restoring <" & name & "> data"))
   shelf.beginLoading(isNew = false)
-  try: shelf.restore(slot.get)
+  try:
+    if slot.isSome: shelf.restore(slot.get) else: shelf.restoreAutosave
   except SavedGameError as error:
-    display.tell(Message(heading: $restoreItem, title: slots[slot.get].name, text: error.msg))
+    display.tell(Message(heading: $restoreItem, title: name, text: error.msg))
     return false
   true
 

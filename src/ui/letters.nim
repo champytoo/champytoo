@@ -21,7 +21,7 @@ type
     answers*: Answers
 
 const
-  noTarget = 0
+  noTarget* = 0
   yesTarget* = 1
   (left, right, bottom) = (20, 620, 420)
   top = 120

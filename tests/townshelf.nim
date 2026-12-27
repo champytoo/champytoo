@@ -3,7 +3,7 @@
 import std/[options, os]
 import host/[best_managers, original_shelf]
 import mode/game_shelf
-import offices/own_shelf
+import offices/[own_autosave, own_shelf]
 import sim/manager_tables
 import suites
 import world/[creation, differences, game_store, worlds]
@@ -18,7 +18,7 @@ type Setting = object
 
 proc newSetting(folder = newFolder()): Setting =
   result = Setting(world: World(random: Random(state: 11)), store: newGameStore(folder))
-  result.shelf = result.world.newShelf(result.store, gameFolder)
+  result.shelf = result.world.newShelf(result.store, gameFolder, newAutosave(""))
   result.shelf.beginStart
   result.shelf.readShared
 

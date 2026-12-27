@@ -1,6 +1,6 @@
 ## Playing a whole game of the port alone, by a list of clicks.
 
-import std/[deques, options, os]
+import std/[deques, os]
 import app/[exchange, photos, window_display]
 import host/hosted_world
 import io/[game_files, official_files]
@@ -16,38 +16,44 @@ type Played* = object
   ## What was seen of a game, and what became of it.
   clicker*: Clicker
   world*: World
-  display*: DisplayState ## at the end
   wasClosed*: bool ## The program did not end by itself.
+
+proc newWindow*(exchange: exchange.Exchange; clicker: Clicker; luck: Random): WindowDisplay =
+  ## A window for somebody who clicks, which nobody can see.
+  let files = openGameFiles(gameFolder)
+  newWindowDisplay(exchange, clicker, newPhotos(files, luck), files.readGameFonts.measure)
+
+proc playWith*(folder: string; autosave: Autosave; luck: Random;
+               prepare: proc (clicker: Clicker; world: World)): Played =
+  ## Let somebody play who was prepared for it, until they close the window or the program ends.
+  let exchange = newExchange()
+  let clicker = newClicker(exchange)
+  let display = newWindow(exchange, clicker, luck)
+  let game = display.newOwnGame(gameFolder, folder, luck, autosave)
+  result = Played(clicker: clicker, world: game.world)
+  prepare(clicker, game.world)
+  try: game.play
+  except PlayerLeft: result.wasClosed = true
 
 proc playUntilClosed*(folder: string; autosave: Autosave; words: openArray[string];
                       clicks: openArray[int]; wanders = 0; leaves = true): Played =
   ## Type and click all this, and so many things at random, and then close the window.
-  let (files, exchange, luck) = (openGameFiles(gameFolder), newExchange(), Random(state: 1997))
-  let clicker = newClicker(exchange)
-  clicker.numbers = clicks.toDeque
-  clicker.words = words.toDeque
-  (clicker.wanders, clicker.leaves) = (wanders, leaves)
-  let display = newWindowDisplay(exchange, clicker, newPhotos(files, luck),
-                                 files.readGameFonts.measure)
-  let game = display.newOwnGame(gameFolder, folder, luck, autosave)
-  result = Played(clicker: clicker, world: game.world)
-  try: game.play
-  except PlayerLeft: result.wasClosed = true
-  result.display = display.state
-  doAssert clicker.numbers.len == 0, "the program ended too soon"
+  let (words, clicks) = (words.toDeque, clicks.toDeque)
+  result = folder.playWith(autosave, Random(state: 1997), proc (clicker: Clicker; world: World) =
+    (clicker.numbers, clicker.words) = (clicks, words)
+    (clicker.wanders, clicker.leaves) = (wanders, leaves))
+  doAssert result.clicker.numbers.len == 0, "the program ended too soon"
 
 proc play*(folder: string; words: openArray[string]; clicks: varargs[int]): Clicker =
   ## Type and click all this from the first menu on, until the program ends. Returns what was seen.
-  folder.playUntilClosed(newAutosave(folder / "autosave", resumes = false), words, clicks,
+  folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks,
                          leaves = false).clicker
 
 proc putGame*(folder: string; world: World; slot: SlotNumber) =
-  ## Let a game be the only saved one.
+  ## Let a game be the only saved one. It was saved last when it says so itself.
   let store = newGameStore(folder)
   store.open(openOfficial(gameFolder))
-  store.slot = some(slot)
-  store.name(slot, "From the original")
-  store.save(world)
+  store.put(slot, "From the original", world)
 
 func saveOf*(folder: string; slot: SlotNumber): string = folder / "game-" & $slot & ".save"
 

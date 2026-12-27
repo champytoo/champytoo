@@ -38,7 +38,7 @@ suite "a game of the port alone":
     check game.findPages("Leicester").len > 0 # the first of the season's matches
     check game.findPages("Wednesday 23rd July 1997").len == 1
     check game.findPages("Reset").len == 1 # the search for players
-    let restored = folder.play([], startTargets[restoreItem], ord(squadsItem), first,
+    let restored = folder.play([], startTargets[restoreItem], slot, ord(squadsItem), first,
                                doneTarget, doneTarget, ord(goOnItem), doneTarget,
                                ord(optionsItem), ord(saveItem), yesTarget)
     check restored.findPages("Apoel Nicosia").len == 1 # among the results of the day

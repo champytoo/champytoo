@@ -171,11 +171,13 @@ why it changed, and the setting that restores it if there is one.
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the
   app's save folder (`original/` inside it). The original wrote next to its own files.
 
-- **The game goes on where the window was closed.** The original lost everything since the last save.
-  Now the game in progress is also kept every five minutes and after each save, in `autosave`, apart
-  from the player's own saves. A page that was opened from the front menu is closed by that: the game
-  goes on at the menu. Quitting inside the game ends it as before, and the next start shows the
-  front menu. `--no-resume` starts at the front menu too; what was kept is then in `autosave.old`.
+- **There is an autosave.** The original lost everything since the last save. Now the game in progress is
+  also kept every five minutes, after each save and when the program ends, apart from the player's own
+  saves. "Restore Game" offers it beside them, with the day it is from. It goes on from the last main menu
+  or the last step of a day, so that a match that was not over is played again. It is not offered when
+  something else has been saved in its place since.
+  With the original beside the window, as long as that is there, the program still goes on by itself where
+  the window was closed; `--no-resume` starts at the front menu then.
 
 - **Restoring a save keeps everyone's name, however many there are.** The original loses the names past
   number 32767: a manager or player with one comes back without it. The official game has some 31,300

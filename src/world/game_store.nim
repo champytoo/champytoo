@@ -12,8 +12,6 @@ type GameStore* = ref object
   slot*: Option[SlotNumber] ## where the game is that is played
   bestManagers*: seq[BestManager] ## of all games, the best first
   hasSaved*: bool ## since somebody looked here
-  isPast*: proc (): bool {.gcsafe.}
-    ## Does everything only happen again? Then all of this is in the files already.
 
 const
   hallFile = "hall-of-fame"
@@ -22,7 +20,7 @@ const
 
 proc newGameStore*(folder: string): GameStore =
   createDir(folder)
-  GameStore(folder: folder, isPast: proc (): bool = false)
+  GameStore(folder: folder)
 
 func unusedName(slot: SlotNumber): string = "Unused Game #" & $slot
 
@@ -59,7 +57,6 @@ proc open*(store: GameStore; readOfficial: ReadOfficial) =
 
 proc saveHall*(store: GameStore) =
   ## Keep the best managers for the next games.
-  if store.isPast(): return
   replaceFile(store.folder / hallFile, seal(toStored(store.bestManagers), signature, version))
 
 proc enter*(store: GameStore; people: seq[BestManager]) =
@@ -71,14 +68,12 @@ proc save*(store: GameStore; world: World) =
   ## Save the game in its slot.
   let slot = store.slot.get
   world.lastSave = world.game.today
-  if store.isPast(): return
   world.save(store.nameOf(slot), store.pathOf(slot))
   store.hasSaved = true
 
-proc markOfSaved*(store: GameStore): Option[int] =
-  ## A number that is another one if anything else is saved in the slot; none if nothing is. It is
-  ## small enough to be stored.
-  let slot = store.slot.get
+proc markOfSaved*(store: GameStore; slot: SlotNumber): Option[int] =
+  ## A number that is another one if anything else is saved in the slot; none if nothing is. Half of
+  ## a whole number is the most that can be stored.
   if store.isUsed(slot): result = some(int(checksum(readFile(store.pathOf(slot))) shr 2))
 
 proc put*(store: GameStore; slot: SlotNumber; name: string; world: World) =

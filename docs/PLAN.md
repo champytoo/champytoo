@@ -104,7 +104,8 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    whoever starts the program fills them in.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
    readable, in slots that `game_store.nim` keeps. Used by `--port` and the tests. The autosave (`own_autosave.nim`)
-   is a copy of the World from between two steps of a day, with all input since, which the next start repeats.
+   is a copy of the World from between two steps of a day or from the main menu, and one more choice in "Restore
+   Game". The hosted game still goes on from its own autosave by itself; that goes with the host.
 4. **Import** of saved games of the original, as a `World`, without the emulator: `GameShelf` lists and imports the
    games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
    four kinds, v2.81 and v2.93, `.s16` and `.s8`: `src/host/older_games.nim` first turns the files into those of a

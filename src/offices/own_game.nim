@@ -5,7 +5,7 @@
 ## not go on.
 
 import std/options
-import ../app/[journal, window_display]
+import ../app/window_display
 import ../io/[comments_file, official_files]
 import ../mode/[club_info, football_year, front_office, main_menu, new_game, save_questions, start,
                 team_fixtures]
@@ -49,16 +49,10 @@ proc newConnectedDoors(world: World; display: WindowDisplay): Doors =
   doors.leave = proc () = raise newException(PlayerQuit, "the player quits")
   doors
 
-proc keepPlace(game: OwnGame; isMenuOpen: bool) =
+proc keepPlace(game: OwnGame) =
   ## This is a moment from which the game can go on another time.
   let step = game.year.nextStep
-  if step.isNone or not game.display.isQuiet or not game.autosave.isCopyDue: return
-  let store = game.store
-  game.autosave.copy(game.world, store, Whereabouts(
-    slot: store.slot.get, name: store.nameOf(store.slot.get), step: step.get,
-    isMenuOpen: isMenuOpen, hasSeenMenu: game.hasSeenMenu, display: game.display.state,
-    lastSearch: game.lastSearch.criteria, bestManagers: store.bestManagers))
-  game.display.journal.beginAnew
+  if step.isSome: game.autosave.copy(game.world, game.store, step.get)
 
 template whileInMenu(game: OwnGame; action: untyped) =
   ## Do something during which nobody misses a manager.
@@ -98,7 +92,7 @@ proc playSteps(game: OwnGame) =
   ## main menu. They only hear of it then, or it would look like the end of a game that has just
   ## begun.
   while true:
-    game.keepPlace(isMenuOpen = false)
+    if game.autosave.isCopyDue: game.keepPlace
     try: game.perform(game.year.nextStep.get)
     except UnfinishedStep as missing:
       if game.hasSeenMenu: game.tellMissing(missing.msg)
@@ -131,37 +125,26 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
   let game = OwnGame(display: display, doors: doors, desk: desk, year: year, world: world,
                      folder: gameFolder, store: store, autosave: autosave, lastSearch: lastSearch)
   game.front = world.newFrontOffice(store, display, doors,
-                                    beforeMenu = proc () = game.keepPlace(isMenuOpen = true))
+                                    beforeMenu = proc () = game.keepPlace)
   doors.connectCompetitions(world, display, game.front)
-  store.isPast = proc (): bool = display.journal.isRepeating
   game
 
 proc start(game: OwnGame) =
-  ## Go on where the window was closed, or begin with the first menu.
-  let kept = game.autosave.restore(game.world, game.store)
-  if kept.isSome:
-    let place = kept.get.place
-    game.year.resume(place.step)
-    game.hasSeenMenu = place.hasSeenMenu
-    game.lastSearch.criteria = place.lastSearch
-    game.display.resume(place.display, kept.get.notes)
-    if place.isMenuOpen and place.step != menuOpens: game.openMenu
-    return
+  ## Begin with the first menu.
+  let shelf = game.world.newShelf(game.store, game.folder, game.autosave)
   var isSaved = false
-  game.whileInMenu:
-    isSaved = game.front.showStart(game.world.newShelf(game.store, game.folder), NewGameRules())
+  game.whileInMenu: isSaved = game.front.showStart(shelf, NewGameRules())
+  if shelf.nextStep.isSome: game.year.resume(shelf.nextStep.get)
   # Somebody may have saved a game whose first season could not begin yet.
-  game.year.goOnAfterStart(isSaved and not game.world.calendar.isEmpty)
+  else: game.year.goOnAfterStart(isSaved and not game.world.calendar.isEmpty)
 
 proc play*(game: OwnGame) =
   ## Play until the player quits. `PlayerLeft` comes out of it when they close the window.
   try:
     game.start
     game.playSteps
-  except PlayerQuit: game.autosave.setAside # who quits inside the game is done with it
-  except PlayerLeft:
-    game.autosave.write(game.store, game.display.journal.notes)
-    raise
+  except PlayerQuit: discard
   finally:
     game.doors.close
     game.front = nil # which knows the game
+    game.autosave.write(game.store) # also if something went wrong

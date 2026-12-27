@@ -3,12 +3,11 @@
 ##     championship_manager [--verbose] [--no-resume] [--no-glow] [--keep-bug=NAME]
 ##
 ## `--verbose` prints what the original asks DOS. `--no-resume` starts at the front menu, not where
-## the window was closed. `--no-glow` shows no light around what a controller has selected. The
-## names of bugs are in `host/fixes.nim`.
+## the window was closed; the port alone always does. `--no-glow` shows no light around what a
+## controller has selected. The names of bugs are in `host/fixes.nim`.
 
 import std/[options, os, times]
-import app/[folders, playing, port_session, session, settings, window,
-            window_display]
+import app/[folders, playing, port_session, session, settings, window, window_display]
 import host/disk
 import io/game_files
 import offices/own_game
@@ -29,7 +28,7 @@ proc playPort(window: ref GameWindow; gameFolder: string; settings: Settings): E
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let session = startPortSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
     display.newOwnGame(gameFolder, folder, luck,
-                       newAutosave(folder / "autosave", settings.session.resume)).play)
+                       newAutosave(folder / "autosave")).play)
   window.play(session, settings.isVerbose, settings.hasGlow)
 
 proc main() =

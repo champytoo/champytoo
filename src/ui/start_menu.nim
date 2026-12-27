@@ -16,6 +16,7 @@ type
   Slots* = array[SlotNumber, Slot]
 
 const
+  autosaveTarget* = 0 ## beside the slots
   startTargets*: array[StartItem, int] = [0, 4, 5, 6, 7]
   version = "9798 v2.93 GBR"
   (versionLeft, versionTop) = (5, 0)
@@ -63,9 +64,12 @@ func describeGame*(leagues: set[Country]; hasSpace: bool): string =
     if country in leagues: names.add adjectives[country]
   joinNames(names) & (if hasSpace: " Game" else: "Game")
 
-func slotsPage*(lettering: Lettering; title: string; slots: Slots; onlyUsed: bool): Page =
-  ## The places for saved games. The target of each is its number.
+func slotsPage*(lettering: Lettering; title: string; slots: Slots; onlyUsed: bool;
+                autosave = none(string)): Page =
+  ## The places for saved games, after the autosave if it has something to say. The target of each
+  ## is its number.
   var menu = Menu(photo: anyPhoto, title: gameName, subtitle: title)
+  if autosave.isSome: menu.items.add MenuItem(text: autosave.get, number: autosaveTarget)
   for number, slot in slots:
     if slot.isUsed or not onlyUsed: menu.items.add MenuItem(text: slot.name, number: number)
   menuPage(lettering, Game(), menu,
