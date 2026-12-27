@@ -5,6 +5,7 @@ import
   awards_bridge,
   beginnings_bridge,
   best_players_bridge,
+  board_comments_bridge,
   boards_bridge,
   call_up_bridge,
   careers_bridge,
@@ -43,6 +44,7 @@ import
   schedules_bridge,
   search_bridge,
   season_bridge,
+  season_start_bridge,
   selection_bridge,
   squad_bridge,
   start_bridge,
@@ -105,7 +107,9 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   let associations = computer.newAssociations(display, keptBugs)
   computer.nameNationalSquads(associations)
   computer.showCallUps(display, associations)
+  computer.startSeasons(display)
   let boards = computer.newBoards
   computer.noteCareers
   computer.listenToBoards(display, boards)
+  computer.commentForBoards(display, boards)
   computer.fillJobs(display, boards, keptBugs)

@@ -7,12 +7,14 @@ import pairs, player
 
 const
   dateAt = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]
+  weekdayAt = 0xA44970'u32.listed
   firstYear = 1900
   ledCountry = "England"
 
 proc goTo*(memory: GuestMemory; date: Date) =
   for i, part in [date.day, date.month, date.year - firstYear]:
     memory.write(dateAt[i], uint8(part))
+  memory.write(weekdayAt, uint8(ord(date.weekday) + 1))
 
 proc goTo*(pair: Pair; date: Date) =
   for player in [pair.original, pair.port]: player.computer.memory.goTo(date)
