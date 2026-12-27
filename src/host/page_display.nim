@@ -7,7 +7,7 @@ import std/options
 import ../io/[fonts, texts]
 import ../ui/display
 import ../ui/page
-import computer, controls, disk, guest_memory, layout, processor
+import computer, controls, disk, guest_memory, layout, messages, processor
 
 type HostDisplay = ref object of Display
   computer: Computer
@@ -133,6 +133,14 @@ method wasRightButton(display: HostDisplay): bool =
 
 method wasLeftHalf(display: HostDisplay): bool =
   display.computer.memory.read(clickedHalf, uint8) == leftHalf
+
+method tell(display: HostDisplay; message: Message) =
+  display.computer.showMessage(message)
+
+method confirm(display: HostDisplay; message: Message): bool = display.computer.askYesOrNo(message)
+
+method letType(display: HostDisplay; title, prompt: string; mostLetters: int): string =
+  display.computer.letType(title, prompt, mostLetters)
 
 proc readLettering*(disk: Disk): Lettering =
   ## How wide the letters of the game's fonts are.

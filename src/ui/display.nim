@@ -1,9 +1,15 @@
 ## Where pages are shown, and what the player does there.
 
 import std/options
+import ../sim/lists
 import page
 
 type
+  Message* = object
+    ## Something to tell or to ask, below the name of a team and in its colors.
+    team*: ClubId
+    title*: string ## without one, the text is a single line in larger letters
+    text*: string
   Display* = ref object of RootObj
     lettering*: Lettering
   DragRanges* = object
@@ -43,3 +49,16 @@ method wasRightButton*(display: Display): bool {.base, gcsafe.} =
 method wasLeftHalf*(display: Display): bool {.base, gcsafe.} =
   ## Was it on the left half of its target?
   true
+
+method tell*(display: Display; message: Message) {.base, gcsafe.} =
+  ## Show a message until the player has read it.
+  raise newException(CatchableError, "this display shows nothing")
+
+method confirm*(display: Display; message: Message): bool {.base, gcsafe.} =
+  ## Ask a question that is answered with yes or no.
+  raise newException(CatchableError, "nobody is there to answer")
+
+method letType*(display: Display; title, prompt: string; mostLetters: int): string
+    {.base, gcsafe.} =
+  ## Let the player type a text of up to so many letters.
+  raise newException(CatchableError, "nobody is there to type")

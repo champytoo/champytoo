@@ -20,14 +20,12 @@ const
 let
   root = currentSourcePath.parentDir.parentDir
   gameFolder* = getEnv("CM9798", root / "cm9798-official")
-var folders: seq[string]
 
 proc newFolder*(): string =
   ## A new empty folder, until the test program ends.
-  if folders.len == 0:
-    addExitProc(proc () = (for folder in folders: removeDir(folder)))
-  result = createTempDir("championship-manager-", "")
-  folders.add result
+  let folder = createTempDir("championship-manager-", "")
+  addExitProc(proc () = removeDir(folder)) # which keeps the name: by then global variables are gone
+  folder
 
 proc actOnRequest(player: Player) =
   ## Do the next step of the script, or let the test go on once the original has nothing left to do.
