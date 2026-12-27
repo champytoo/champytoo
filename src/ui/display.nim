@@ -55,6 +55,10 @@ method askFor*(display: Display; patience: Option[Duration]): Option[int] {.base
   ## The same, but with an end to its patience: none if nothing is clicked for so long.
   raise newException(CatchableError, "nobody is there to answer")
 
+method look*(display: Display): Option[int] {.base, gcsafe.} =
+  ## The target that is clicked right now, or the hint that the pointer is on, if any.
+  raise newException(CatchableError, "nobody is there to answer")
+
 method askWhereDropped*(display: Display; ranges: DragRanges): Option[int] {.base, gcsafe.} =
   ## Wait until what is dragged is dropped, and return the number of the target below it, if any.
   raise newException(CatchableError, "nobody is there to answer")

@@ -1,9 +1,9 @@
 ## How the names of people are written where there is little room.
 
 import std/[strutils, unicode]
-import ../sim/[awards, games]
+import ../sim/[awards, games, matches]
 
-type Named* = Player | Manager | Winner
+type Named* = Player | Manager | ReportedName | Winner
 
 func fullName*(person: Named): string =
   if person.firstName == "": person.secondName else: person.firstName & " " & person.secondName
@@ -13,6 +13,10 @@ func initial(person: Named): string = $person.firstName.runeAt(0)
 func shortName*(person: Named): string =
   ## The second name, and one letter of the first.
   if person.firstName == "": person.secondName else: person.secondName & " " & person.initial
+
+func initialedName*(person: Named): string =
+  ## The second name behind one letter of the first.
+  if person.firstName == "": person.secondName else: person.initial & "." & person.secondName
 
 func describeWearer*(club: Club; players: List[PlayerId, Player];
                      number, shirtsInUse: int): string =
@@ -24,6 +28,16 @@ func describeWearer*(club: Club; players: List[PlayerId, Player];
     let wearer = club.shirts[other].wearer
     if wearer.isSome and players[wearer.get].secondName == name: inc count
   if count > 1: players[club.shirts[number].wearer.get].fullName else: name
+
+func nameWearer*(report: MatchReport; side: MatchSide; shirt: int): string =
+  ## The same as a report has it: with one letter of the first name if somebody else in the team has
+  ## the second name too.
+  let person = report.names[side][shirt]
+  var count = 0
+  for other, appearance in report.match.teams[side].appearances:
+    if appearance.wearer.isSome and report.names[side][other].secondName == person.secondName:
+      inc count
+  if count > 1: person.initialedName else: person.secondName
 
 func joinNames*(names: seq[string]): string =
   ## Several names as `A, B and C`.

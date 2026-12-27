@@ -22,6 +22,7 @@ const
   fixtureSize = 0xE
   matchesAt = 0x110810'u32.listed
   matchSize = 0x887
+  currentAt = 0xA42B1C'u32.listed
   randomAt = 0xF6ED8'u32.listed
   notPlayed = 3
   rulesAt = 0x173382'u32.listed ## for a draw, of each round of each competition
@@ -142,6 +143,10 @@ iterator matchesOf*(memory: GuestMemory; day: int): int =
   if start != 0:
     for i in 0 ..< int(memory.read(start + countAt, int16)):
       if (memory.read(start + uint32(i * fixtureSize + 13), uint8) and notPlayed) == 0: yield i
+
+proc showKept*(memory: GuestMemory; match: int) =
+  ## Put a match that was played today in the place of the one going on, for a page about it.
+  memory.writeBytes(currentAt, memory.readBytes(matchesAt + uint32(match * matchSize), matchSize))
 
 proc setRule(memory: GuestMemory; day, match: int; rule: AfterDraw) =
   ## Let a draw of this match, and of others of its round, be decided in this way.

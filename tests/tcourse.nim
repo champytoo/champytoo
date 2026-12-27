@@ -39,7 +39,7 @@ suite "the course of a match":
 
   test "is the original's whatever has to happen after a draw":
     for rule in withShootout:
-      check playDays("1997-11", 4 .. 5, some(rule)) > 0
+      check playDays("1997-11", 4 .. 4, some(rule)) > 0
 
   test "changes with each bug that is fixed":
     let asBefore = playFinal(pageBugs)

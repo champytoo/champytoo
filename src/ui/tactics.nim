@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/[games, lineups, matches]
-import bars, names, page, pitch
+import appearances, bars, names, page, pitch
 
 type
   Tactics* = object
@@ -45,7 +45,6 @@ const
   listMargin = 2
   listRows = 17 ## half of one is free above the list, and half below
   columnWeights: array[Column, int] = [3, 1, 15, 3, 3, 3, 3, 4, 3, 1]
-  secondCardShift = 2 ## so that a red card after two yellow ones hides neither
 
 func listRow(number: int): Row =
   ## Where all about a shirt is in the list.
@@ -63,13 +62,6 @@ func addShirt(page: var Page; tactics: Tactics; number: int; area: Area) =
   if tactics.isOurs and tactics.lineup.appearances.isSome and isWorn:
     page.targets.add Target(number: shirtTarget + number - 1, area: area, box: some(box),
                             isDraggable: true)
-
-func addCards(page: var Page; appearance: Appearance; area: Area) =
-  ## The cards that a player was shown.
-  if appearance.yellowCards > 0: page.addBox(area, box(softYellow))
-  if appearance.redCard > 0:
-    let shift = if appearance.yellowCards == 2: secondCardShift else: 0
-    page.addBox(area(area.x + shift, area.y + shift, area.width, area.height), box(brightRed))
 
 func addName(page: var Page; game: Game; tactics: Tactics; number: int; area: Area) =
   ## The name of a player, which leads to his page. The man of the match has a color of his own.
@@ -103,20 +95,10 @@ func addDuties(page: var Page; tactics: Tactics; number: int; row: Row) =
                               isDraggable: true, isResting: mark == "")
     page.writeCentered(area, [mark], style(tiny, gold))
 
-func describeStatus(appearance: Appearance): string =
-  ## When a player came or went, or nothing.
-  case appearance.status
-  of onBench, playing: ""
-  of cameOn: "on " & $appearance.minuteOn
-  of replaced: "sub " & $appearance.minuteOff
-  of carriedOff, injured: "inj " & $appearance.minuteOff
-  of sentOff: "off " & $appearance.minuteOff
-
 func addAppearance(page: var Page; appearance: Appearance; row: Row) =
   ## What a player did in the match so far.
   page.addCards(appearance, row[cardsColumn])
-  page.writeCentered(row[statusColumn], [appearance.describeStatus],
-                     style(tiny, if appearance.status == cameOn: gold else: paleGray))
+  page.addStatus(appearance, row[statusColumn])
   if appearance.rating > 0:
     page.writeCentered(row[ratingColumn], [$appearance.rating], style(small, lightCyan))
   if appearance.goals > 0:

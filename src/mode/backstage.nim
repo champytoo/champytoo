@@ -32,6 +32,19 @@ method readMatch*(backstage: Backstage): Match {.base, gcsafe.} =
   ## The match that is played, if there is one.
   fail()
 
+method readReport*(backstage: Backstage): MatchReport {.base, gcsafe.} =
+  ## The same with all that is said about it.
+  fail()
+
+method settleChange*(backstage: Backstage; side: MatchSide): Option[Player] {.base, gcsafe.} =
+  ## Work out what a change of a team means for the match. If the captain does not play any more
+  ## somebody else becomes it, and is returned.
+  fail()
+
+method ratePlayers*(backstage: Backstage) {.base, gcsafe.} =
+  ## Work out how good everybody in the match was so far.
+  fail()
+
 method storeMatch*(backstage: Backstage; match: Match) {.base, gcsafe.} =
   ## Keep what was changed in it.
   fail()

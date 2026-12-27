@@ -8,6 +8,15 @@ const
   currentPhoto = 0x97F400'u32.listed
   randomNumber = 0x1E3C8'u32
 
+type KeptPhoto* = distinct string ## the photo that was behind a page
+
+func keepPhoto*(memory: GuestMemory): KeptPhoto =
+  ## Remember which photo is behind the pages now, for `bringBack`.
+  KeptPhoto(memory.readText(currentPhoto))
+
+proc bringBack*(memory: GuestMemory; photo: KeptPhoto) =
+  memory.writeBytes(currentPhoto, string(photo) & "\0")
+
 proc openPage*(computer: Computer; photo: Photo) =
   ## Begin a new page.
   var place = textPlace

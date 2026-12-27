@@ -1,0 +1,23 @@
+## What a match needs to know once a manager has chosen a team, or changed it.
+
+import std/options
+import contests, duties, lists, team_spirit
+
+func lineupOf(contest: Contest; side: MatchSide): Lineup =
+  newLineup(contest.clubOf(side), contest.lastShirt - lineupSize, contest.team(side).appearances)
+
+func ensureCaptain*(contest: var Contest; side: MatchSide): Option[PlayerId] =
+  ## Make the best of those who play captain if whoever was it does not. Returns him if that was
+  ## necessary.
+  var lineup = contest.lineupOf(side)
+  let captain = lineup.club.captain
+  if captain in 1 .. lineup.shirtsInUse and lineup.plays(captain): return
+  contest.game.chooseCaptain(contest.team(side).club.get, lineup, contest.random)
+  contest.clubOf(side) = lineup.club
+  lineup.club.shirts[lineup.club.captain].wearer
+
+func judgeChange*(contest: var Contest; side: MatchSide) =
+  ## Work out how strong a team is now, and how hard both try.
+  contest.judgeTeam(side)
+  contest.judgeSkills(side)
+  contest.judgeEfforts

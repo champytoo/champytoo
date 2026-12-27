@@ -59,7 +59,7 @@ proc addControl*(memory: GuestMemory; target: Target) =
   for i, value in [target.area.x, target.area.y, target.area.width, target.area.height, color,
                    ord(not target.isResting), indexOf(target.club), indexOf(target.player),
                    indexOf(target.manager),
-                   ord(target.isDraggable), 0]:
+                   ord(target.isDraggable), ord(target.isHint)]:
     memory.write(start + uint32(2 * i), int16(value))
   if target.player.isSome: memory.write(opensPlayers, 1'i16)
   if target.manager.isSome: memory.write(opensManagers, 1'i16)

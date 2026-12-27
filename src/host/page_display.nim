@@ -106,13 +106,15 @@ method show(display: HostDisplay; page: Page) =
   display.computer.add(page)
 
 method change(display: HostDisplay; page: Page) =
-  ## Texts, and what is put back, the original shows by itself.
+  ## Texts, and what is put back, the original shows by itself. A box has an edge around it.
   let computer = display.computer
   computer.add(page)
   proc showArea(area: Area) =
     computer.call(showPart, {eax: area.x, edx: area.y, ebx: area.width,
                              ecx: area.height}, 1)
   for target in page.targets: showArea(target.area)
+  for stroke in page.strokes:
+    if stroke.kind == fillStroke: showArea(stroke.area.inside(-1))
 
 method forget(display: HostDisplay; number: int) =
   let memory = display.computer.memory
@@ -120,6 +122,10 @@ method forget(display: HostDisplay; number: int) =
   let picture = memory.read(place, Address)
   if picture != 0: display.computer.call(giveBackMemory, {eax: int(picture)})
   memory.writeBytes(place, '\0'.repeat(keptPartSize))
+
+method look(display: HostDisplay): Option[int] =
+  let number = display.computer.call(askControl, noRegisters) and 0xFFFF
+  if number == nothing: none(int) else: some(int(number))
 
 method ask(display: HostDisplay; ignored = none(int)): int =
   result = nothing
@@ -164,6 +170,8 @@ proc isTrue(computer: Computer; routine: Address): bool =
   (computer.call(routine, noRegisters) and 0xFFFF) != 0
 
 method waitForRelease(display: HostDisplay) =
+  ## The page has to be there meanwhile.
+  display.computer.call(finishPage, noRegisters)
   while display.computer.isTrue(isButtonDown): discard
 
 method tell(display: HostDisplay; message: Message) =

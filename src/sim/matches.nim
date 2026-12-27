@@ -84,6 +84,15 @@ type
     minute*: int
     period*: Period
     injuryTime*: int ## minutes
+  ReportedName* = object
+    ## The name of somebody who had a shirt in a match, which stays when he is long gone.
+    firstName*, secondName*: string
+    player*: Option[PlayerId] ## himself, if he is still in the game
+  MatchReport* = object
+    ## A match with all that is said about it, during it or years later.
+    match*: Match
+    names*: array[MatchSide, array[1 .. shirtCount, ReportedName]]
+    occasion*: string ## the competition and its round
   Fixture* = object
     ## A match of the season, played or not.
     date*: Date
@@ -109,6 +118,13 @@ func findSide*(match: Match; club: ClubId): Option[MatchSide] =
   ## The side of the match that a team is.
   for side, team in match.teams:
     if team.club == some(club): return some(side)
+
+func goalsInTie*(team: MatchTeam): int = team.goals + team.firstLegGoals
+  ## With those of the first leg, if there was one.
+
+func isLevel*(match: Match): bool =
+  ## Would the match have no winner now?
+  match.teams[homeSide].goalsInTie == match.teams[awaySide].goalsInTie
 
 func opponentOf*(fixture: Fixture; club: ClubId): ClubId =
   ## The other one of the two teams.

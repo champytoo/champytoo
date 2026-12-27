@@ -44,6 +44,7 @@ type
     manager*: Option[ManagerId]
     isDraggable*: bool
     isResting*: bool ## it counts only while something is dragged
+    isHint*: bool ## to point at it is enough
   Photo* = object
     ## What is behind a page. If nothing else is said, the photo of the page before stays.
     file*: string

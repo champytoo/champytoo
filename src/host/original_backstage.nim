@@ -2,9 +2,10 @@
 
 import std/options
 import ../mode/backstage
-import ../sim/[availability, careers, games, matches, squads, team_kinds]
+import ../sim/[availability, careers, chosen_teams, contests, squads, team_kinds]
 from ../ui/player import PlayerAction
 import careers_bridge, computer, fixture_list, guest_memory, layout, live_game, live_match,
+    match_reports, match_stage,
     player_questions, processor
 
 type OriginalBackstage = ref object of Backstage
@@ -18,6 +19,7 @@ const
   openCompetitions = 0xA4495E'u32.listed ## how many of their pages are open
   mostCompetitions = 2
   loadReport = 0x3BDF4'u32
+  rateMatch = 0x1E6B0'u32
   reportPage = 0x20868'u32
   chooseManager = 0x4DD34'u32
   jobPage = 0x51C2C'u32
@@ -45,6 +47,27 @@ method readCareer(backstage: OriginalBackstage; player: PlayerId): Career =
   backstage.computer.readCareer(player)
 
 method readMatch(backstage: OriginalBackstage): Match = backstage.computer.memory.readMatch
+
+method readReport(backstage: OriginalBackstage): MatchReport = backstage.computer.readReport
+
+proc changeContest(backstage: OriginalBackstage; change: proc (contest: var Contest) {.gcsafe.}) =
+  ## Let a rule change the match that is played.
+  let stage = MatchStage()
+  stage.attach(backstage.computer)
+  var contest = Contest(stage: stage)
+  stage.read(contest)
+  contest.change
+  stage.write(contest)
+
+method settleChange(backstage: OriginalBackstage; side: MatchSide): Option[Player] =
+  var captain: Option[PlayerId]
+  backstage.changeContest(proc (contest: var Contest) =
+    captain = contest.ensureCaptain(side)
+    contest.judgeChange(side))
+  if captain.isSome: result = some(backstage.computer.memory.readPlayer(captain.get))
+
+method ratePlayers(backstage: OriginalBackstage) =
+  backstage.computer.call(rateMatch, {eax: ord(false)})
 
 method storeMatch(backstage: OriginalBackstage; match: Match) =
   backstage.computer.memory.writeMatch(match)

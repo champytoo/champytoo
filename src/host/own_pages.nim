@@ -23,6 +23,7 @@ import
   new_players_bridge,
   page_display,
   player_bridge,
+  report_bridge,
   search_bridge,
   selection_bridge,
   squad_bridge,
@@ -42,6 +43,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showTeamChoice(display)
   computer.showSquads(display)
   computer.showTactics(display)
+  computer.showReports(display)
   computer.showPlayers(display, keptBugs)
   computer.showTransfers(display, keepsWrongYear = wrongTransferYear in keptBugs)
   computer.showClubTables(display, keptBugs)

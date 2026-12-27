@@ -125,13 +125,6 @@ func minutesPlayed*(match: Match; appearance: Appearance): int =
   ## How long somebody has played.
   (if appearance.isOnPitch: match.minute else: appearance.minuteOff) - appearance.minuteOn
 
-func goalsInTie*(team: MatchTeam): int = team.goals + team.firstLegGoals
-  ## With those of the first leg, if there was one.
-
-func isLevel*(match: Match): bool =
-  ## Would the match have no winner now?
-  match.teams[homeSide].goalsInTie == match.teams[awaySide].goalsInTie
-
 func isOver*(contest: Contest): bool =
   ## Has a goal in extra time ended the match?
   template teams: untyped = contest.match.teams

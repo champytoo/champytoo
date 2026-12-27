@@ -84,6 +84,12 @@ proc writeDayLevels*(memory: GuestMemory; side: MatchSide; team: MatchTeam) =
     var level = appearance.ownLevel
     memory.openLevels(side, number, isWriting = true).number(0x0, int16, level)
 
+func readNameNumbers*(memory: GuestMemory; side: MatchSide;
+                      shirt: int): tuple[first, family: int32] =
+  ## The numbers of the names of whoever wore a shirt.
+  let start = appearancesAt + uint32(appearanceSize * indexOf(side, shirt))
+  (memory.read(start + firstNameAt, int32), memory.read(start + familyNameAt, int32))
+
 proc writeNames*(memory: GuestMemory; side: MatchSide; shirt: int; first, family: int32) =
   ## Note the numbers of the names of whoever wears a shirt.
   let start = appearancesAt + uint32(appearanceSize * indexOf(side, shirt))

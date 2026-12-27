@@ -24,7 +24,7 @@ const
   leaguesControls = [0, 0, doneControl, 1]
   seasonFolder* = stateFolder / "season" ## with a snapshot of each month, if it was recorded
   boxes = [0, 3, 5, 14, 7, 12, 15, 22, 30, 29, 26, 19, 2, 28, 21, 13] ## of the players to pick
-  yesControl = 1
+  yesControl* = 1
   (managersControl, addControl) = (3, 3)
   matchStep* = initDuration(milliseconds = 50) ## the match waits by the clock, so let it run
 
