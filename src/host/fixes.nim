@@ -4,7 +4,7 @@ import computer, guest_memory, layout, processor
 
 type Bug* = enum
   ## By these names a player or a test can ask to keep one.
-  lostNames = "lost-names"
+  lostNames = "lost-names" ## in what the original still does, but not in restoring
   keptCancelledOffers = "kept-cancelled-offers"
   wrongExchangeClub = "wrong-exchange-club"
   cutBosmanNews = "cut-bosman-news"
@@ -28,9 +28,11 @@ type Bug* = enum
   strangersSkills = "strangers-skills"
   mixedUpStartDates = "mixed-up-start-dates"
   lostCareers = "lost-careers"
+  forgottenRecordTransfer = "forgotten-record-transfer"
+  forgottenPrime = "forgotten-prime"
 
 const
-  pageBugs* = {keptCancelledOffers .. lostCareers} ## of what the port does itself
+  pageBugs* = {keptCancelledOffers .. forgottenPrime} ## of what the port does itself
 
   nameCount = 0xA06068'u32.listed
   widenNameNumber = 0x1BA6B'u32

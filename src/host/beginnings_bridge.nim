@@ -25,11 +25,12 @@ proc refreshFor(partial: PartialGame; memory: GuestMemory; id: PlayerId): Player
     if nation.isSome: partial.refresh(nation.get)
 
 proc begin*(memory: GuestMemory; game: Game; id: PlayerId; somebody: Player; others: Others;
-            isNewcomer: bool; random: var Random): Beginning =
-  ## Store what a player is like.
+            isNewcomer, forgetsPrime: bool; random: var Random): Beginning =
+  ## Store what a player is like. `forgetsPrime` leaves out the age of those in their best years, as
+  ## the original does.
   var player = somebody
   game.beginLevels(player, isNewcomer, random)
-  player.level = game.seemingLevel(player)
+  player.level = game.seemingLevel(player, forgetsPrime)
   game.beginCondition(player, isNewcomer, random)
   result.exchange = game.beginHealth(id, player, others, random)
   if result.exchange.isSome: memory.write(result.exchange.get)
@@ -42,7 +43,7 @@ proc leave*(computer: Computer; id: PlayerId; wayOut: ClubId) =
   ## Let a player be without a club.
   computer.call(releaseAt, {eax: int(id), edx: int(wayOut)})
 
-proc beginPlayers*(computer: Computer) =
+proc beginPlayers*(computer: Computer; forgetsPrime: bool) =
   ## Take over from now on. `eax` is the player; `edx` says if he comes for somebody who retired.
   let partial = computer.memory.newPartialGame
   let memory = computer.memory
@@ -51,6 +52,6 @@ proc beginPlayers*(computer: Computer) =
     let player = partial.refreshFor(memory, id)
     var random = memory.readRandom
     let beginning = memory.begin(partial.game, id, player, memory.readOthers,
-                                 isNewcomer = (registers[edx] and 0xFF) != 0, random)
+                                 isNewcomer = (registers[edx] and 0xFF) != 0, forgetsPrime, random)
     memory.writeRandom(random)
     if beginning.wayOut.isSome: computer.leave(id, beginning.wayOut.get))

@@ -19,6 +19,7 @@ import
   friendlies_bridge,
   health_bridge,
   injuries_bridge,
+  levels_bridge,
   market_bridge,
   match_day_bridge,
   menus_bridge,

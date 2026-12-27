@@ -86,6 +86,11 @@ why it changed, and the setting that restores it if there is one.
 - **While `Remove` is on, a click on a name in the shortlist only asks about removing him.** If another
   page had been open in between, the original showed the player's own page first.
 
+- **Clubs know what a player of 27 to 30 is worth to them.** A club that looks for players adds something
+  for a young one and takes something off for an old one. For the years between (to 32 for goalkeepers)
+  the original forgot to set the number, and used whatever was left in memory. Now it falls evenly from
+  one to the other. `--keep-bug=forgotten-prime` leaves the age of these players out.
+
 ## New games
 
 - **`No` to losing the game in a slot just leads back to the leagues.** The original then said that the
@@ -135,7 +140,10 @@ why it changed, and the setting that restores it if there is one.
 - **Restoring a save keeps everyone's name, however many there are.** The original loses the names past
   number 32767: a manager or player with one comes back without it. The official game has some 31,300
   names, so it takes a bigger database to see this.
-  `--keep-bug=lost-names` restores it.
+
+- **The dearest transfer of the world is remembered in a saved game.** The original saved it, but after
+  restoring it was always Alan Shearer's again, so that the news called a transfer a world record that
+  was not. `--keep-bug=forgotten-record-transfer` restores it.
 
 ## Window
 
