@@ -18,6 +18,7 @@ const
   goOnControl* = 0
   firstShirtControl* = 64 ## a shirt number, only there when a team has to be picked
   leaguesControls = [0, 0, doneControl, 1]
+  seasonFolder* = stateFolder / "season" ## with a snapshot of each month, if it was recorded
   boxes = [0, 3, 5, 14, 7, 12, 15, 22, 30, 29, 26, 19, 2, 28, 21, 13] ## of the players to pick
   yesControl = 1
   matchStep = initDuration(milliseconds = 50) ## the match waits by the clock, so let it run
@@ -72,11 +73,14 @@ proc restoreFrom*(path: string; options = OriginalOptions()): Player =
   result = newPlayer(options)
   result.computer.restoreSnapshot(path)
 
+proc makePath*(state: State): string =
+  ## Where the snapshot of a state is, which is made if it is missing.
+  result = stateFolder / $state & "-" & $snapshotVersion
+  if not fileExists(result):
+    let player = state.make
+    player.save(result)
+    player.original.close
+
 proc restore*(state: State; options = OriginalOptions()): Player =
   ## Somebody whose game is in that state.
-  let path = stateFolder / $state & "-" & $snapshotVersion
-  if not fileExists(path):
-    let player = state.make
-    player.save(path)
-    player.original.close
-  restoreFrom(path, options)
+  restoreFrom(state.makePath, options)

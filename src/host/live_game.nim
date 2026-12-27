@@ -32,6 +32,7 @@ const
   seasonAt = 0xA44975'u32
   seasonsBegunAt = 0xA44978'u32
   settingUpAt = 0xA44965'u32
+  slotAt = 0xA44977'u32
   firstYear = 1900
   friendliesAt = [0xA44944'u32, 0xA4494D]
   homeFriendliesAt: array[Country, Address] = [0xA44934'u32, 0xA44933, 0xA44936, 0xA4491B,
@@ -71,6 +72,7 @@ func text(memory: GuestMemory; table: Table; number: int; offset: Address): stri
 func readPlayer*(memory: GuestMemory; id: PlayerId): Player =
   ## One player, also one of those who are made up for a while and not in the list.
   memory.open(playerTable, int(id), isWriting = false).exchange(result)
+  result.isMadeUp = int(id) >= memory.read(playerTable.count.listed, int16)
   result.firstName = memory.text(playerTable, int(id), 0)
   result.secondName = memory.text(playerTable, int(id), 4)
 
@@ -105,8 +107,21 @@ proc writeClub*(memory: GuestMemory; id: ClubId; club: Club) =
   var fields = club
   memory.open(clubTable, int(id), isWriting = true).exchange(fields)
 
+proc markPlayers*(memory: GuestMemory; marked: seq[PlayerId]) =
+  ## Mark these players, and nobody else in the list.
+  for number in 0 ..< int(memory.read(playerTable.count.listed, int16)):
+    var player: Player
+    memory.open(playerTable, number, isWriting = false).exchange(player)
+    let isMarked = PlayerId(number) in marked
+    if player.isMarked != isMarked:
+      player.isMarked = isMarked
+      memory.open(playerTable, number, isWriting = true).exchange(player)
+
 func readByte(memory: GuestMemory; listing: Address): int =
   int(memory.read(listing.listed, uint8))
+
+func readSlot*(memory: GuestMemory): int = memory.readByte(slotAt)
+  ## The number of the place where the game is saved.
 
 func readClubId(memory: GuestMemory; listing: Address): Option[ClubId] =
   let number = memory.read(listing.listed, int16)

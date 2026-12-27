@@ -54,6 +54,7 @@ type
     form*, nationalForm*: int
     isUnavailable*: bool ## for the team that is being chosen
     matchShirt*: int ## the number that he has in the match, or 0
+    isMadeUp*: bool ## for a team that has too few, and not in the list of all players
     aging*: int ## a number of his own, which says how early he ages
 
 func age*(player: Player; today: Date): int =

@@ -89,8 +89,7 @@ func addParts(page: var Page; game: Game; teams: seq[ClubId]; shown, count: int;
 func addList(page: var Page; game: Game; teams: seq[ClubId]; shown: int; kind: TeamKind) =
   ## The names on this page of the list, each with where the team is from.
   page.addShade(listArea)
-  let inner = area(listArea.x + listMargin, listArea.y + listMargin,
-                   listArea.width - 2 * listMargin, listArea.height - 2 * listMargin)
+  let inner = listArea.inside(listMargin)
   let across = inner.across.split([nameShare, 1, nameShare, 1, nameShare, 1])
   let down = inner.down.split(rows + 1)
   let first = (shown - 1) * teamsPerPage

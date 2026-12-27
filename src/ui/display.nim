@@ -14,8 +14,8 @@ type
     lettering*: Lettering
   DragRanges* = object
     ## Which targets change their part while something is dragged.
-    stopped*: Slice[int] ## these do not count
-    woken*: Slice[int] ## and these do
+    stopped*: Slice[int] = 1 .. 0 ## these do not count; none, unless some are named
+    woken*: Slice[int] = 1 .. 0 ## and these do
 
 method show*(display: Display; page: Page) {.base, gcsafe.} =
   ## Show a new page.

@@ -1,6 +1,7 @@
 ## Rows of buttons, such as those at the bottom of most pages.
 
 import std/options
+import ../sim/lists
 import page
 
 type BarButton* = object
@@ -9,6 +10,7 @@ type BarButton* = object
   size*: TextSize
   color*: PaletteColor
   background*: PaletteColor
+  club*: Option[ClubId] ## whose page it opens
 
 const
   bottomBar* = area(10, 445, 621, 31)
@@ -16,12 +18,13 @@ const
   doneTarget* = 99
 
 func barButton*(number: Option[int]; texts: seq[string]; size: TextSize; color = white;
-                background = gray): BarButton =
-  BarButton(number: number, texts: texts, size: size, color: color, background: background)
+                background = gray; club = none(ClubId)): BarButton =
+  BarButton(number: number, texts: texts, size: size, color: color, background: background,
+            club: club)
 
 func addButton*(page: var Page; area: Area; button: BarButton) =
   page.addButton(area, button.texts, button.number, style(button.size, button.color),
-                 box(button.background))
+                 box(button.background), button.club)
 
 func addBar*(page: var Page; area: Area; buttons: openArray[BarButton];
              weights: openArray[int] = []) =

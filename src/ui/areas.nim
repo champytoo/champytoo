@@ -16,6 +16,10 @@ func across*(area: Area): Stretch = Stretch(start: area.x, size: area.width)
 
 func down*(area: Area): Stretch = Stretch(start: area.y, size: area.height)
 
+func inside*(area: Area; margin: int): Area =
+  ## The area without a margin all around.
+  area(area.x + margin, area.y + margin, area.width - 2 * margin, area.height - 2 * margin)
+
 func split*(stretch: Stretch; weights: openArray[int]): seq[Stretch] =
   ## Parts as large as their weights. Pixels that are left over go to the first parts, one each, but
   ## none to a part without weight.

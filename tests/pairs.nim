@@ -10,6 +10,7 @@ import comparison, player, states
 type
   Pair* = object
     original*, port*: Player
+    ignoresAnswers*: bool ## the routine returns nothing, and leaves any number where answers are
   Mismatch* = object of CatchableError
   Answer* = Option[int32] ## of a routine; none while its page waits for the player
 
@@ -58,20 +59,25 @@ proc comparePages*(pair: Pair; where: string) =
   for number in 0 ..< controlCount:
     expect(pair.hasSameControl(number), where, ": another control ", number)
 
-proc newPair*(state: State; prepare: proc (memory: GuestMemory) = nil): Pair =
-  ## The original and the port in the same state, which `prepare` may change. The port keeps the
-  ## bugs of its pages.
-  result.original = restore(state, OriginalOptions(takesShortcuts: true, showsOwnPages: false))
-  result.port = restore(state, OriginalOptions(takesShortcuts: true, showsOwnPages: true,
-                                               keptBugs: pageBugs))
+proc newPair*(snapshot: string; prepare: proc (memory: GuestMemory) = nil): Pair =
+  ## The original and the port in the state of a snapshot, which `prepare` may change. The port
+  ## keeps the bugs of its pages.
+  result.original = restoreFrom(snapshot, OriginalOptions(takesShortcuts: true,
+                                                          showsOwnPages: false))
+  result.port = restoreFrom(snapshot, OriginalOptions(takesShortcuts: true, showsOwnPages: true,
+                                                      keptBugs: pageBugs))
   if prepare != nil:
     for player in [result.original, result.port]: prepare(player.computer.memory)
+
+proc newPair*(state: State; prepare: proc (memory: GuestMemory) = nil): Pair =
+  newPair(state.makePath, prepare)
 
 proc compareAnswers(pair: Pair; answers: array[2, Answer]; where: string): Answer =
   ## Raise unless both have answered the same, or both wait on the same page.
   expect(answers[0].isSome == answers[1].isSome, where, ": only one has returned")
   if answers[0].isSome:
-    expect((answers[0].get and 0xFFFF) == (answers[1].get and 0xFFFF), where, ": other answers")
+    expect(pair.ignoresAnswers or (answers[0].get and 0xFFFF) == (answers[1].get and 0xFFFF),
+           where, ": other answers")
   else:
     pair.comparePages(where)
     expect(pair.isSame(randomAt, 4), where, ": other random draws")

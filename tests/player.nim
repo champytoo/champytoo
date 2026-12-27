@@ -97,21 +97,42 @@ proc press*(player: Player; number: int; button = leftButton) =
   let (x, y) = player.readControl(number).middle
   player.click(x, y, button)
 
+proc hold*(player: Player; number: int) =
+  ## Press a control, and do not let go until all is quiet again.
+  let (x, y) = player.readControl(number).middle
+  for buttons in [{}, {leftButton}]:
+    player.script.addLast MouseState(x: x, y: y, buttons: buttons)
+  player.wait
+  player.script.addLast MouseState(x: x, y: y)
+  player.wait
+
 proc pressLast*(player: Player; number: int): Ending =
   ## Press a control that ends the program, and return why it says that it ended.
   let (x, y) = player.readControl(number).middle
   player.queueClick(x, y, leftButton)
   player.original.resume.get
 
-proc drag*(player: Player; number, target: int) =
-  ## Drag a control onto another, and wait until it has landed.
+proc dragTo*(player: Player; number, targetX, targetY: int; button = leftButton) =
+  ## Drag a control to a place, and wait until it has landed.
   let (x, y) = player.readControl(number).middle
-  let (targetX, targetY) = player.computer.memory.readControl(target).middle # it may only wake now
-  for (stepX, stepY, buttons) in [(x, y, {}), (x, y, {leftButton}),
-                                  (targetX, targetY, {leftButton}),
-                                  (targetX, targetY, {leftButton}), (targetX, targetY, {})]:
+  for (stepX, stepY, buttons) in [(x, y, {}), (x, y, {button}), (targetX, targetY, {button}),
+                                  (targetX, targetY, {button}), (targetX, targetY, {})]:
     player.script.addLast MouseState(x: stepX, y: stepY, buttons: buttons)
   player.wait
+
+proc drag*(player: Player; number, target: int; button = leftButton) =
+  ## Drag a control onto another.
+  let (x, y) = player.computer.memory.readControl(target).middle # it may only wake now
+  player.dragTo(number, x, y, button)
+
+proc isDraggable*(player: Player; number: int): bool =
+  ## Is there a control with this number that can be dragged?
+  player.has(number) and player.computer.memory.isDraggable(number)
+
+proc pressLeftHalf*(player: Player; number: int) =
+  ## Click on a control left of its middle, where that means something else.
+  let control = player.readControl(number)
+  player.click(control.x + control.width div 4, control.middle.y)
 
 proc moveMouse*(player: Player; mouse: MouseState) =
   ## Move the mouse when the original next runs.

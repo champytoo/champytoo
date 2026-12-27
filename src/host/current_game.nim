@@ -1,11 +1,10 @@
 ## What the app has to know about the game that is being played.
 
 import std/[options, strutils]
-import computer, guest_memory, layout
+import computer, guest_memory, layout, live_game
 
 const
   humanManagers = 0xA4495A'u32.listed
-  slot = 0xA44977'u32.listed
   savingDone = 0x45CEC'u32 ## in the routine that saves: every file is written
 
 proc isPlaying*(computer: Computer): bool =
@@ -23,7 +22,7 @@ func slotOf(fileName: string): Option[int] =
 proc belongsToGame*(computer: Computer; fileName: string): bool =
   ## Is this file part of the current game, and not of one in another slot?
   let number = slotOf(fileName)
-  number.isNone or number.get == int(computer.memory.read(slot, uint8))
+  number.isNone or number.get == computer.memory.readSlot
 
 func isPlayersSave*(fileName: string): bool =
   ## Is this the file that is only written when the player saves?

@@ -159,16 +159,19 @@ func writeCentered*(page: var Page; area: Area; texts: openArray[string]; style:
   ## Write one or more rows in the middle of an area.
   for row, text in texts: page.writeRow(area, text, row, texts.len, style)
 
-func addTarget*(page: var Page; number: int; area: Area) =
-  ## Let an area be clicked.
-  page.targets.add Target(number: number, area: area)
+func addTarget*(page: var Page; number: int; area: Area; player = none(PlayerId);
+                club = none(ClubId)) =
+  ## Let an area be clicked. It can lead to the page of a player or a club.
+  page.targets.add Target(number: number, area: area, player: player, club: club)
 
 func addButton*(page: var Page; area: Area; texts: openArray[string]; number: Option[int];
-                style: Style; box: BoxColor) =
-  ## A box with one or two rows of text. Without a number it cannot be pressed.
+                style: Style; box: BoxColor; club = none(ClubId)) =
+  ## A box with one or two rows of text. Without a number it cannot be pressed. It can open the page
+  ## of a club.
   page.addBox(area, box)
   page.writeCentered(area, texts, style.onBox(box))
-  if number.isSome: page.targets.add Target(number: number.get, area: area, box: some(box))
+  if number.isSome:
+    page.targets.add Target(number: number.get, area: area, box: some(box), club: club)
 
 func addArrows*(page: var Page; area: Area; background: PaletteColor) =
   ## Show that a click on either half of a button leads the other way.

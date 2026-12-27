@@ -1,0 +1,108 @@
+## The players of a team: how to compare them, and who wears which shirt.
+##
+## Players without a shirt do not take part in the next match.
+
+import games, lineups, positions, swap_sorting, teams
+
+type
+  SquadTopic* = enum
+    ## What a list of the players can tell of each.
+    playingPositions, physicalCondition, moraleLevel, playerForm, averageRatings, goalsScored,
+    goalAssists, manOfMatchAwards, disciplinaryPoints, contractEnd, weeklyWage, estimatedValue
+  SquadMember* = object
+    ## A player as one of a team.
+    id*: PlayerId
+    player*: Player ## his season is what he did for this team
+    value*: float ## in pounds; only known where a list is about it
+    measure*: float ## what the list tells of him: the greatest number comes first
+
+const
+  mostBest = 3
+  farOff = 3000 ## days: later than any contract ends
+  mostCondition = 10000
+  highestLevel = 5 ## of morale and form; the lowest is 0
+  moralePerLevel = 4
+  noDate = Date(year: 1900) ## when a contract ends that nobody has written down
+
+iterator squadPlayers*(club: Club): PlayerId =
+  ## Everybody in the squad, in the order last shown.
+  for i in 0 ..< club.squadSize: yield club.squad[i].get
+
+func isLentOut*(game: Game; team: ClubId; player: Player): bool =
+  ## Does a player of this club play for another one now?
+  not game.isNational(team) and player.isOnLoan and player.loanClub != some(team)
+
+func isBorrowed*(game: Game; team: ClubId; player: Player): bool =
+  ## Does the club have the player only for a while?
+  not game.isNational(team) and player.isOnLoan and player.loanClub == some(team)
+
+func formLevel(player: Player): int = clamp(player.form * 3 div 10 - 17, 0, highestLevel)
+
+func averageRating(record: PlayingRecord): int =
+  ## In hundredths, or 0 without a game.
+  if record.games == 0: 0 else: record.ratingSum * 100 div record.games
+
+func measureFor*(member: SquadMember; topic: SquadTopic; isNational: bool; today: Date): float =
+  ## The number by which a list about a topic compares a player. For a national team it counts what
+  ## he did for his country.
+  template player: untyped = member.player
+  template record: untyped = (if isNational: player.nationalSeason else: player.season)
+  case topic
+  of playingPositions: float(player.rankPositions)
+  of physicalCondition:
+    if player.daysInjured != 0: 0.0
+    else: float(player.condition * player.fitness div mostCondition)
+  of moraleLevel: float(player.morale div moralePerLevel)
+  of playerForm: float(player.formLevel)
+  of averageRatings: float(record.averageRating)
+  of goalsScored: float(record.goals)
+  of goalAssists: float(record.assists)
+  of manOfMatchAwards: float(record.bestMan)
+  of disciplinaryPoints: (if isNational: 0.0 else: float(player.discipline))
+  of contractEnd: float(max(0, farOff - today.daysUntil(player.contractEnds.get(noDate))))
+  of weeklyWage: (if player.isContractOver: 0.0 else: player.wage)
+  of estimatedValue: member.value
+
+func sortMembers*(members: var seq[SquadMember]) =
+  ## Put those with the greatest numbers first.
+  members.sortBySwapping(func (one, other: SquadMember): bool = one.measure > other.measure)
+
+func findBest*(members: seq[SquadMember]): seq[PlayerId] =
+  ## The players with the highest reputation, up to three.
+  for _ in 1 .. mostBest:
+    var next = none(int)
+    for i, member in members:
+      if not member.player.isMadeUp and member.id notin result:
+        if next.isNone or members[next.get].player.reputation < member.player.reputation:
+          next = some(i)
+    if next.isSome: result.add members[next.get].id
+
+func findShirt*(club: Club; player: PlayerId): Option[int] =
+  ## The number that a player wears.
+  for number, shirt in club.shirts:
+    if shirt.wearer == some(player): return some(int(number))
+
+func hasPlayer*(club: Club; player: PlayerId): bool =
+  for other in club.squadPlayers:
+    if other == player: return true
+
+func swapDuties(club: var Club; number, other: int) =
+  ## Let the captain and those who take set pieces stay the same persons when two change numbers.
+  func change(wearer: var int) =
+    if wearer == number: wearer = other
+    elif wearer == other: wearer = number
+  change(club.captain)
+  change(club.corners)
+  change(club.freeKicks)
+  change(club.penalties)
+
+func giveShirt*(club: var Club; number: int; player: PlayerId) =
+  ## Let the player wear a number. Whoever has it gets the one that the player had, if any.
+  let wearer = club.shirts[number].wearer
+  let before = club.findShirt(player)
+  if before.isSome:
+    club.shirts[before.get].wearer = none(PlayerId)
+    if wearer.isSome and club.hasPlayer(wearer.get):
+      club.shirts[before.get].wearer = wearer
+      if number <= lineupSize and before.get <= lineupSize: club.swapDuties(number, before.get)
+  club.shirts[number].wearer = some(player)

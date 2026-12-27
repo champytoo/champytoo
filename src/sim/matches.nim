@@ -1,7 +1,7 @@
 ## The match that is played or shown.
 
 import std/options
-import clubs, lists
+import calendar, clubs, lists
 
 type
   MatchSide* = enum
@@ -30,6 +30,13 @@ type
     bestShirt*: int ## the man of the match, and his team
     bestTeam*: Option[ClubId]
     minute*, half*: int
+  Fixture* = object
+    ## A match of the season, played or not.
+    date*: Date
+    competition*: CompetitionId
+    round*: int ## of the competition
+    teams*: array[MatchSide, ClubId]
+    report*: Option[int] ## the number of what is written about it
 
 func isOnPitch*(appearance: Appearance): bool = appearance.status in {playing, cameOn}
 
@@ -37,3 +44,7 @@ func findSide*(match: Match; club: ClubId): Option[MatchSide] =
   ## The side of the match that a team is.
   for side, team in match.teams:
     if team.club == some(club): return some(side)
+
+func opponentOf*(fixture: Fixture; club: ClubId): ClubId =
+  ## The other one of the two teams.
+  if fixture.teams[homeSide] == club: fixture.teams[awaySide] else: fixture.teams[homeSide]
