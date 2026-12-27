@@ -1,6 +1,7 @@
 ## Let the manager of a club decide what to do about a player of another one.
 
 import std/[options, sequtils]
+import ../sim/other_players
 import ../ui/[bars, bids, display, names, player_options]
 import approach_replies, bid_decision, bidding, transfer_office
 
@@ -110,10 +111,10 @@ proc approach(interest: Interest; isLoan: bool) =
   let reply = game.replyTo(team, interest.id, hindrance)
   if reply.isSome: interest.display.tell(reply.get)
   if hindrance notin {nothingHinders, hasOthersBid}: return
-  let view = office.askSeller(interest.id, team, isLoan)
-  let answer = game.replyTo(team, interest.id, view, isLoan)
-  if answer.isSome: interest.display.tell(answer.get)
-  if view notin {listens, wantsFortune}: return
+  let refusal = office.askSeller(interest.id, team, isLoan)
+  if refusal.isSome:
+    interest.display.tell(game.replyTo(team, interest.id, refusal.get, isLoan))
+    return
   if office.askBoards(interest.id, team) == buyerHasTooMany:
     interest.tell("Maximum Squad", "You have reached the maximum squad size of thirty-two " &
       "players. A player must leave the squad before any transfer can be completed.")

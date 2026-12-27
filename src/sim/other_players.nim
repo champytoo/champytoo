@@ -7,11 +7,6 @@ type
   OtherPlayerOption* = enum
     approachToBuy, approachForLoan, withdrawBid, adjustBid, endLoan, addToShortlist,
     removeFromShortlist, promote
-  SellerView* = enum
-    ## What a club says before it hears an offer.
-    listens, deadlinePassed, isPlayerManager
-    notForSaleToday, isRival, joinedLately, isKeyPlayer, squadTooSmall, notForLoan
-    wantsFortune ## it listens, but only a very large offer helps
 
 func listOtherOptions*(game: Game; team: ClubId; id: PlayerId; bid: Option[(DealStage, Bid)];
                        canPromote: bool): seq[OtherPlayerOption] =

@@ -44,18 +44,6 @@ func raisePrice(player: Player; deal: Deal; price: float): float =
   if price <= player.refusedOffer: result = roundDown(player.refusedOffer * sixth * fifth)
   result = max(result, deal.highestBid)
 
-func setPrice(market: var Market; place: BidPlace; random: var Random): bool =
-  ## Decide what to offer. Is he worth that to the club?
-  const (forTheTeam, forLater) = (3.0, 2.0) # halves of what he is worth
-  template deal: untyped = market.deals[place.deal]
-  template bid: untyped = deal.bids[place.bid]
-  let id = deal.player
-  template player: untyped = market.game.players[id]
-  bid.value = market.namePrice(id, bid.club, random)
-  if not player.isContractOver: bid.value = player.raisePrice(deal, bid.value)
-  let halves = if bid.eleven == 1: forTheTeam else: forLater
-  market.estimateWorth(id, freeOnContractEnd, some(bid.club), random) * halves * 0.5 >= bid.value
-
 func canExchange(market: var Market; place: BidPlace; wish: ShortlistPlace;
                  random: var Random): bool =
   ## Can a player whom the other club would like be a part of the price?
@@ -78,6 +66,20 @@ func offerExchanges(market: var Market; place: BidPlace; random: var Random) =
     if wish.player.isNone or not market.canExchange(place, wish, random): continue
     let worth = market.estimateWorth(wish.player.get, WorthOf.asked, some(bid.club), random)
     bid.exchanges.add Exchange(player: wish.player.get, replaces: wish.insteadOf, worth: worth)
+
+func raiseBid*(market: var Market; place: BidPlace; random: var Random): bool =
+  ## Let a computer's club offer so much that its bid can be accepted, and see what part of that it
+  ## can pay with players. False if he is not worth it to the club.
+  const (forTheTeam, forLater) = (3.0, 2.0) # halves of what he is worth
+  template deal: untyped = market.deals[place.deal]
+  template bid: untyped = deal.bids[place.bid]
+  template player: untyped = market.game.players[deal.player]
+  if bid.kind in {onLoan, withoutFee}: return true
+  if not player.isContractOver: bid.value = player.raisePrice(deal, bid.value)
+  let halves = if bid.eleven == 1: forTheTeam else: forLater
+  let worth = market.estimateWorth(deal.player, freeOnContractEnd, some(bid.club), random)
+  result = worth * halves * 0.5 >= bid.value
+  if result: market.offerExchanges(place, random)
 
 func judgeBid(market: var Market; place: BidPlace; moment: BidMoment;
               random: var Random): BidAnswer =
@@ -126,8 +128,8 @@ func placeBid(market: var Market; place: BidPlace; decide: DecideBid; random: va
   template deal: untyped = market.deals[place.deal]
   template bid: untyped = deal.bids[place.bid]
   if bid.kind notin {onLoan, withoutFee}:
-    if not market.setPrice(place, random): return false
-    market.offerExchanges(place, random)
+    bid.value = market.namePrice(deal.player, bid.club, random)
+    if not market.raiseBid(place, random): return false
   if market.concernsHuman(deal): market.decide(place, random)
   else: market.answerBid(place, newBid, random)
   bid.answer != some(refused)

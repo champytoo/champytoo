@@ -183,12 +183,12 @@ func readClub*(memory: GuestMemory; id: ClubId): Club =
   result.nationality = memory.text(clubTable, int(id), 16)
   memory.refreshGround(id, result)
 
-func readManager(memory: GuestMemory; id: ManagerId): Manager =
+func readManager*(memory: GuestMemory; id: ManagerId): Manager =
   memory.refresh(id, result)
   result.firstName = memory.text(managerTable, int(id), 0)
   result.secondName = memory.text(managerTable, int(id), 4)
 
-func readHuman(memory: GuestMemory; id: HumanId): Human =
+func readHuman*(memory: GuestMemory; id: HumanId): Human =
   memory.refresh(id, result)
 
 func readCompetition*(memory: GuestMemory; id: CompetitionId): Competition =
@@ -358,6 +358,11 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.isBeingSetUp = memory.readByte(settingUpAt) != 0
   game.hasForeignerRule = memory.readByte(foreignerRuleAt) != 0
 
+func readClubsByName*(memory: GuestMemory): seq[ClubId] =
+  ## All clubs in the order of their names.
+  for i in 0 ..< memory.count(clubTable):
+    result.add ClubId(memory.read(clubsByNameAt.listed + Address(2 * i), int16))
+
 func readGame*(memory: GuestMemory): Game =
   ## The whole game, as far as it is known. Changing it does not change the original.
   result.clubs = readList(memory, clubTable, readClub)
@@ -365,13 +370,8 @@ func readGame*(memory: GuestMemory): Game =
   result.managers = readList(memory, managerTable, readManager)
   result.humans = readList(memory, humanTable, readHuman)
   result.competitions = readList(memory, competitionTable, readCompetition)
-  for i in 0 ..< result.clubs.len:
-    result.clubsByName.add ClubId(memory.read(clubsByNameAt.listed + Address(2 * i), int16))
+  result.clubsByName = memory.readClubsByName
   memory.readFacts(result)
-
-func readTown*(memory: GuestMemory; id: ClubId): string =
-  ## The name of the town where a club is.
-  memory.text(clubTable, int(id), 0x14)
 
 func addMadeUpPlayer*(memory: GuestMemory; game: var Game; id: PlayerId) =
   ## Put a player behind all others in the list, unless he is in it anyway.

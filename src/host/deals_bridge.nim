@@ -3,7 +3,8 @@
 import ../mode/[bid_decision, deal_days, other_player, own_player, transfer_office]
 import ../ui/display
 import ../sim/[games, transfer_windows]
-import computer, fixes, guest_memory, layout, live_game, original_office, processor, stand_ins
+import computer, fixes, guest_memory, layout, live_game, live_market, live_office, processor,
+    stand_ins
 
 const
   decideAboutPlayerAt* = 0x7D4A4'u32
@@ -22,11 +23,12 @@ proc countBidIntervals(computer: Computer) =
     let date = Date(day: edx.part, month: ebx.part, year: 1900 + ecx.part)
     int32(game.countBidInterval(ClubId(registers.readShort(eax)), date)))
 
-proc showDeals*(computer: Computer; display: Display; keptBugs: set[Bug]) =
+proc showDeals*(live: LiveMarket; display: Display; keptBugs: set[Bug]) =
   ## Take over all of them.
+  let computer = live.computer
   template takeOver(listing: Address; action: untyped) =
     computer.standInFor(listing, proc (computer: Computer; registers {.inject.}: Registers): int32 =
-      let office {.inject.} = computer.newTransferOffice(keptBugs)
+      let office {.inject.} = live.newTransferOffice(keptBugs)
       action
       0)
   template whileDealing(action: untyped) =

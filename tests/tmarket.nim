@@ -92,11 +92,11 @@ proc readDemand(computer: Computer): Contract =
 proc compareContracts(asking: Asking) =
   ## What contract he wants, and whether he would sign for a little less.
   let (id, club) = (asking.player, asking.club)
-  for loyalty in Loyalty:
-    asking.computer.call(contractAt, {eax: int(id), edx: int(club), ebx: ord(loyalty) + 1, ecx: 0})
+  for outlook in Outlook:
+    asking.computer.call(contractAt, {eax: int(id), edx: int(club), ebx: ord(outlook) + 1, ecx: 0})
     let wanted = asking.computer.readDemand
     asking.compare("the contract", (wanted.wage, wanted.ends, wanted.bonuses, wanted.clauses),
-                   (let wish = market.demandContract(id, club, loyalty);
+                   (let wish = market.demandContract(id, club, outlook);
                     (wish.wage, wish.ends, wish.bonuses, wish.clauses)))
     var offer = wanted
     offer.wage = wanted.wage * float(int(id) mod mostPart) / wholePart
@@ -104,8 +104,8 @@ proc compareContracts(asking: Asking) =
     let wage = cast[array[2, int32]](offer.wage)
     asking.compare("the answer to an offer",
                    asking.ask(acceptanceAt, {eax: int(id), edx: int(club)}, int(wage[0]),
-                              int(wage[1]), offer.ends.get.year - firstYear, ord(loyalty) + 1),
-                   ord(market.acceptsContract(id, club, offer, loyalty)))
+                              int(wage[1]), offer.ends.get.year - firstYear, ord(outlook) + 1),
+                   ord(market.acceptsContract(id, club, offer, outlook)))
 
 proc compareMinds(asking: Asking) =
   ## Whether a club lets a player go, and whether he wants to.

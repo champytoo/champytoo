@@ -45,6 +45,9 @@ type
     canRecall: bool ## see `untilRecalled`
     isRecalled: bool ## and now it leaves all that it was doing there
     onAnswered: proc () {.gcsafe.} ## see `whenAnswered`
+    turns*: int
+      ## Goes up whenever the program has done something, so that what the port knew of the memory
+      ## may be old.
     onEvent*: proc (text: string) {.gcsafe.} ## called with each notable event, for a log
 
 proc newComputer*(disk: Disk; clock: Clock): Computer =
@@ -114,7 +117,9 @@ template guard*(computer: untyped; data: pointer; action: untyped) =
     computer.stop(failed, getCurrentExceptionMsg() & " at " & computer.describePlace)
 
 proc takeStep(engine: Engine; address: uint64; size: uint32; data: pointer) {.cdecl.} =
-  guard(computer, data): computer.steps[Address(address)](computer)
+  guard(computer, data):
+    inc computer.turns
+    computer.steps[Address(address)](computer)
 
 proc onReaching*(computer: Computer; listing: Address; step: Step) =
   ## Do `step` each time the program gets to a listing address, before it goes on there. A step that
@@ -122,6 +127,10 @@ proc onReaching*(computer: Computer; listing: Address; step: Step) =
   let isFirst = listing.listed notin computer.steps
   computer.steps[listing.listed] = step
   if isFirst: computer.processor.onCode(listing.listed, cast[pointer](computer), takeStep)
+
+proc pass*(computer: Computer; listing: Address) =
+  ## Do the step of an address that the port gets to in its own way.
+  if listing.listed in computer.steps: computer.steps[listing.listed](computer)
 
 proc returnFromRoutine*(computer: Computer; stackArguments = 0) =
   ## Where a routine of the program begins: go on where it was called from, as if it was done.
@@ -147,6 +156,7 @@ proc call*(computer: Computer; listing: Address; registers: openArray[(Register,
   computer.processor[esp] = stack
   for (register, value) in registers: computer.processor[register] = value.toArgument
   computer.processor.run(listing.listed, routineReturned)
+  inc computer.turns
   if computer.ending.isSome: raise newException(CatchableError, computer.ending.get.message)
   if computer.isRecalled: raise newException(Recalled, "the player went back")
   result = cast[int32](computer.processor[eax])

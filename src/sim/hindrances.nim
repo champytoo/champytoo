@@ -72,13 +72,14 @@ func lacksWorkPermit(market: Market; player: Player; buyer: ClubId): bool =
   player.caps == 0 and player.callUp == notCalledUp and
     market[nation.get].fairStanding >= player.reputation and player.schedule mod chances < refusals
 
-func askBoards*(market: Market; id: PlayerId; buyer: ClubId; price: float): BoardView =
-  ## What stands in the way of a transfer at a price, before there is a bid.
+func askBoards*(market: Market; id: PlayerId; buyer: ClubId; price: float;
+                exchanges = 0): BoardView =
+  ## What stands in the way of a transfer at a price and for so many other players.
   const (mostPlayers, longInjury) = (32, 15) # days
   template player: untyped = market.game.players[id]
   let (seller, club) = (market.club(player.club.get), market.club(buyer))
-  if wrapByte(seller.squadSize) + seller.borrowed - 1 > mostPlayers: sellerHasTooMany
-  elif wrapByte(club.squadSize) + club.borrowed + 1 > mostPlayers: buyerHasTooMany
+  if wrapByte(seller.squadSize) + seller.borrowed - 1 + exchanges > mostPlayers: sellerHasTooMany
+  elif wrapByte(club.squadSize) + club.borrowed + 1 - exchanges > mostPlayers: buyerHasTooMany
   elif price != 0 and market[buyer].funds < price: tooLittleMoney
   elif not market[buyer].isLedByHuman and player.daysInjured >= longInjury and
       not (club.isReserveTeam and seller.reserves == some(buyer)): isInjured

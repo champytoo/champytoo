@@ -66,10 +66,9 @@ proc listForLoan(office: Office) =
     office.change(forLoan)
 
 proc loseConfidence(office: Office; loss: int) =
-  ## Let the board trust its manager less, also in what it remembers.
+  ## Let the board trust its manager less.
   var club = office.rules.readGame.clubs[office.team]
-  club.changeConfidence(-loss)
-  club.pastConfidence = (club.pastConfidence + club.confidence) div 2
+  club.loseConfidence(loss)
   office.rules.storeClub(office.team, club)
 
 proc confirmRelease(office: Office): bool =

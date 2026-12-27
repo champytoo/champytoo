@@ -12,9 +12,9 @@ const
   tenth = 0.1
   settledAtHome = 75 ## who has played as much with his team asks for the terms of one who stays
 
-type Loyalty* = enum
+type Outlook* = enum
   ## What kind of contract a player asks for.
-  staying, arriving
+  forLong, forShort
 
 func seenReputation(player: Player): int = player.reputation and 0xFF
   ## The reputation that counts for his wage. The original keeps it in a byte: so somebody with one
@@ -72,14 +72,14 @@ func demandWage*(market: Market; id: PlayerId; club: ClubId): float =
   elif player.club == some(club): result = max(player.wage, result)
   result = min(max(result, market.leastFor(club)), priceLevel * mostWage)
 
-func countYears*(market: Market; player: Player; loyalty: Loyalty; whim: range[0 .. 3]): int =
+func countYears*(market: Market; player: Player; outlook: Outlook; whim: range[0 .. 3]): int =
   ## How long he wants a contract to last. The ambitious want a long one, and the old what they get.
   let age = market.age(player)
   let most =
     if age < 20 or age > 30 + (if player.isGoalkeeper: 2 else: 0):
-      if loyalty == staying: whim + 3 else: 1
-    elif age in 24 .. 27: (if loyalty == staying: whim + 5 else: 3)
-    else: (if loyalty == staying: whim + 4 else: 2)
+      if outlook == forLong: whim + 3 else: 1
+    elif age in 24 .. 27: (if outlook == forLong: whim + 5 else: 3)
+    else: (if outlook == forLong: whim + 4 else: 2)
   result = most div 2 + 1 + player.level div 130
   if age < 32 + (if player.positions[goalkeeper] > 0: 2 else: 0):
     let promise = 50 - 5 * (10 * player.level div player.potential)
@@ -111,13 +111,13 @@ func demandClauses*(market: Market; player: Player; club: ClubId;
       age + years > 32:
     result.incl managementRelease
 
-func findLoyalty*(player: Player): Loyalty =
-  if player.settled < settledAtHome: arriving else: staying
+func findOutlook*(player: Player): Outlook =
+  if player.settled < settledAtHome: forShort else: forLong
 
-func demandContract*(market: Market; id: PlayerId; club: ClubId; loyalty: Loyalty): Contract =
+func demandContract*(market: Market; id: PlayerId; club: ClubId; outlook: Outlook): Contract =
   ## The contract that a player wants from a club.
   template player: untyped = market.game.players[id]
-  let years = market.countYears(player, loyalty, whim = player.aging mod 4)
+  let years = market.countYears(player, outlook, whim = player.aging mod 4)
   Contract(wage: roundDown(market.demandWage(id, club)),
            ends: some(Date(day: player.aging mod 15 + 1, month: 6,
                            year: market.today.year + years)),
@@ -125,10 +125,10 @@ func demandContract*(market: Market; id: PlayerId; club: ClubId; loyalty: Loyalt
            clauses: market.demandClauses(player, club, years))
 
 func acceptsContract*(market: Market; id: PlayerId; club: ClubId; offer: Contract;
-                      loyalty: Loyalty): bool =
+                      outlook: Outlook): bool =
   ## Would a player sign what a club offers him?
   template player: untyped = market.game.players[id]
-  let wish = market.demandContract(id, club, loyalty)
+  let wish = market.demandContract(id, club, outlook)
   let modesty = player.aging mod 25 + (if player.transferStatus == released: 25 else: 0) +
                 (if player.hasWorkPermit: 0 else: 33)
   let impatience = player.aging mod 40 * abs(offer.ends.get.year - wish.ends.get.year)
@@ -139,7 +139,7 @@ func payOffer(market: Market; id: PlayerId; club: ClubId; random: var Random): f
   ## it is what he wants, as long as he is worth more than that costs.
   template player: untyped = market.game.players[id]
   result = player.wage
-  let wish = market.demandContract(id, club, player.findLoyalty)
+  let wish = market.demandContract(id, club, player.findOutlook)
   if player.wage >= wish.wage or freeOnExpiry notin player.clauses: return
   # The original takes the day of the week for the day of the month.
   let start = Date(day: ord(market.game.weekday) + 1, month: market.today.month,
@@ -154,3 +154,12 @@ func limitWage*(market: Market; id: PlayerId; club: ClubId; random: var Random):
   let offer = if player.club == some(club): market.payOffer(id, club, random) else: 0.0
   let limit = max(offer, market.club(club).wageLimit)
   max(min(limit, max(player.wage, priceLevel * mostWage)), priceLevel * leastWage)
+
+func offerContract*(market: Market; id: PlayerId; club: ClubId; outlook: Outlook;
+                    random: var Random): Contract =
+  ## What a computer's club offers a player. The rich ones give him what he wants.
+  const (richStanding, fundsPerStanding) = (340, 100_000.0)
+  let limit = roundDown(market.limitWage(id, club, random))
+  result = market.demandContract(id, club, outlook)
+  let enough = float(richStanding - market[club].standing) * fundsPerStanding
+  if market[club].funds <= enough * market.game.priceLevel: result.wage = min(result.wage, limit)

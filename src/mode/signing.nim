@@ -70,7 +70,7 @@ proc judge(day: DealDay; bid: Bid): Option[int] =
     return none(int)
   some(gain + day.office.findStanding(bid.club, withFunds = true) +
        day.game.liking(day.deal.player, bid.club) +
-       day.office.findRivalry(day.deal.player, bid.club))
+       day.office.findHomesickness(day.deal.player, bid.club))
 
 proc compare(day: DealDay; choice: var Choice; number: int) =
   ## Let the player think about one more bid. The first of equal ones stays the best.

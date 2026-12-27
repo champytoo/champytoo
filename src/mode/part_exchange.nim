@@ -28,7 +28,7 @@ func findReplaced(swap: Swap; player: PlayerId): Option[PlayerId] =
 proc isPossible(swap: Swap; player: PlayerId; replaces = none(PlayerId)): bool =
   ## Would everybody take part?
   let (office, seller) = (swap.office, swap.sellerId)
-  office.askSeller(player, seller, isLoan = false) == listens and
+  office.askSeller(player, seller, isLoan = false).isNone and
     office.wouldTalk(player, seller) and
     office.findHindrance(seller, player, isLoan = false, replaces) == nothingHinders
 

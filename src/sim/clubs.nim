@@ -117,6 +117,11 @@ func changeConfidence*(club: var Club; change: int) =
   ## Let the board trust its manager more, or less.
   club.confidence = clamp(club.confidence + change, 1, mostConfidence)
 
+func loseConfidence*(club: var Club; loss: int) =
+  ## The board trusts its manager less, also in what it remembers.
+  club.changeConfidence(-loss)
+  club.pastConfidence = (club.pastConfidence + club.confidence) div 2
+
 func isTransferWindowOpen*(country: Club): bool = country.bidInterval > 0
   ## May players change clubs there now?
 

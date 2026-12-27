@@ -1,10 +1,8 @@
 ## What goes on behind the pages on which people deal with players: the game that they read and
-## change, and the rules that are not in `sim/` yet.
-##
-## As long as the original is there, it does all this.
+## change, and the rules of the market, which look at all of it.
 
-import ../sim/[deals, games, other_players, random, teams]
-export deals, games, other_players, teams
+import ../sim/[deals, games, hindrances, random, selling, shortlists, teams]
+export deals, games, hindrances, selling, shortlists, teams
 
 type
   TransferOffice* = ref object of RootObj
@@ -84,8 +82,8 @@ method findHindrance*(office: TransferOffice; team: ClubId; player: PlayerId; is
   fail()
 
 method askSeller*(office: TransferOffice; player: PlayerId; buyer: ClubId;
-                  isLoan: bool): SellerView {.base, gcsafe.} =
-  ## What his club says to one that would like to have a player.
+                  isLoan: bool): Option[Refusal] {.base, gcsafe.} =
+  ## Why his club does not talk to one that would like to have a player, if so.
   fail()
 
 method wouldTalk*(office: TransferOffice; player: PlayerId; club: ClubId): bool {.base, gcsafe.} =
@@ -97,8 +95,9 @@ method wouldJoin*(office: TransferOffice; player: PlayerId; club: ClubId; isLoan
   ## The same for one who has to be won over, whom so many points speak for the club already.
   fail()
 
-method findRivalry*(office: TransferOffice; player: PlayerId; club: ClubId): int {.base, gcsafe.} =
-  ## How a player likes to go from his club to this one, as far as the two are rivals.
+method findHomesickness*(office: TransferOffice; player: PlayerId; club: ClubId): int
+    {.base, gcsafe.} =
+  ## How much a player minds, below 0, that a club is far from his own.
   fail()
 
 method hasEnough*(office: TransferOffice; player: PlayerId; club: ClubId;
@@ -140,8 +139,8 @@ method transfer*(office: TransferOffice; place: BidPlace; rejected: string) {.ba
   ## clubs he has rejected.
   fail()
 
-method transferExchange*(office: TransferOffice; place: BidPlace; number: int; club: ClubId;
-                         rejected: string) {.base, gcsafe.} =
+method transferExchange*(office: TransferOffice; place: BidPlace; number: int; club: ClubId)
+    {.base, gcsafe.} =
   ## The same for a player whom that club gives for him, to the club that he was with.
   fail()
 

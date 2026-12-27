@@ -21,6 +21,7 @@ proc followGame*(memory: GuestMemory): FollowedGame = FollowedGame(memory: memor
   ## Nothing was read yet.
 
 proc refresh[Id, T](followed: var Followed[Id, T]; memory: GuestMemory; table: RecordTable;
+                    readItem: proc (memory: GuestMemory; id: Id): T {.nimcall, noSideEffect.};
                     list: var List[Id, T]) =
   let count = memory.count(table)
   let isNew = list.len < count # it may have some more, who are made up for a while
@@ -31,20 +32,29 @@ proc refresh[Id, T](followed: var Followed[Id, T]; memory: GuestMemory; table: R
     let seen = addr followed.bytes[number * table.size]
     if not isNew and equalMem(place, seen, table.size): continue
     copyMem(seen, place, table.size)
-    memory.refresh(Id(number), list[Id(number)])
+    list[Id(number)] = readItem(memory, Id(number))
 
 proc refresh*(followed: FollowedGame; game: var Game) =
-  ## Bring a game up to date, which has to be the same one each time. It has no names.
+  ## Bring a game up to date, which has to be the same one each time.
   let memory = followed.memory
-  followed.clubs.refresh(memory, clubTable, game.clubs)
-  followed.players.refresh(memory, playerTable, game.players)
-  followed.managers.refresh(memory, managerTable, game.managers)
-  followed.humans.refresh(memory, humanTable, game.humans)
-  followed.competitions.refresh(memory, competitionTable, game.competitions)
+  followed.clubs.refresh(memory, clubTable, readClub, game.clubs)
+  followed.players.refresh(memory, playerTable, readPlayer, game.players)
+  followed.managers.refresh(memory, managerTable, readManager, game.managers)
+  followed.humans.refresh(memory, humanTable, readHuman, game.humans)
+  followed.competitions.refresh(memory, competitionTable, readCompetition, game.competitions)
+  # The name of a person can be another one at the same place.
+  for human in game.humans.items: game.managers[human.manager] = memory.readManager(human.manager)
+  if game.clubsByName.len == 0: game.clubsByName = memory.readClubsByName
   memory.readFacts(game)
 
+proc storeWishes*(followed: FollowedGame; game: var Game; id: PlayerId) =
+  ## Store what the clubs think of a player now, and he of them.
+  let seen = addr followed.players.bytes[int(id) * playerTable.size]
+  followed.memory.open(playerTable, int(id), isWriting = true).exchangeWishes(game.players[id])
+  openRecord(seen, playerTable.size, isWriting = true).exchangeWishes(game.players[id])
+
 proc storeWishes*(followed: FollowedGame; game: var Game) =
-  ## Store what the clubs and players think of each other now.
+  ## The same for everybody, and whom each club may want.
   for id, club in game.clubs.items.mpairs:
     let seen = addr followed.clubs.bytes[id * clubTable.size]
     followed.memory.open(clubTable, id, isWriting = true).exchangeShortlist(club)
@@ -72,3 +82,4 @@ proc storePlayer*(followed: FollowedGame; game: Game; id: PlayerId) =
 proc storeManager*(followed: FollowedGame; game: Game; id: ManagerId) =
   var manager = game.managers[id]
   followed.memory.open(managerTable, int(id), isWriting = true).exchange(manager)
+  for id in game.players.ids: followed.storeWishes(game, id)

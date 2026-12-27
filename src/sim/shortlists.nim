@@ -1,7 +1,7 @@
 ## The players whom a club may want, which each club keeps a short list of.
 
 import std/options
-import games
+import games, teams
 
 func findOnShortlist*(club: Club; id: PlayerId): Option[range[0 .. shortlistSize - 1]] =
   ## The place that a player has there.
@@ -34,8 +34,8 @@ func takeOffShortlist*(game: var Game; id: ClubId; player: PlayerId) =
   game.clubs[id].shortlist[number.get] = ShortlistPlace(importance: importance)
   game.players[player].suitors = max(0, game.players[player].suitors - 1)
 
-func dropFromList*(game: var Game; id: ClubId; player: PlayerId) =
-  ## A person's club has got a player, or does not want him any more: those behind him move up.
+func closeGap(game: var Game; id: ClubId; player: PlayerId) =
+  ## The same for a person's club, where those behind him move up.
   let number = game.clubs[id].findOnShortlist(player)
   if number.isNone: return
   template shortlist: untyped = game.clubs[id].shortlist
@@ -43,6 +43,10 @@ func dropFromList*(game: var Game; id: ClubId; player: PlayerId) =
   shortlist[^1].player = none(PlayerId)
   shortlist[^1].insteadOf = none(PlayerId)
   game.players[player].suitors = max(0, game.players[player].suitors - 1)
+
+func dropFromShortlist*(game: var Game; id: ClubId; player: PlayerId) =
+  ## A club has got a player, or does not want him any more.
+  if game.isLedByHuman(id): game.closeGap(id, player) else: game.takeOffShortlist(id, player)
 
 func putOnShortlist*(game: var Game; id: ClubId; number: int; place: ShortlistPlace) =
   ## Put a player at a place, from 0.

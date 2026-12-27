@@ -93,7 +93,7 @@ proc carryOut(day: DealDay; number: int; rejected: string) =
   if day.player.isOnLoan: day.office.endLoan(day.deal.player)
   day.office.transfer(day.place(number), rejected)
   for exchange in 0 ..< bid.exchanges.len:
-    day.office.transferExchange(day.place(number), exchange, seller, rejected)
+    day.office.transferExchange(day.place(number), exchange, seller)
   day.pay(bid, seller)
 
 proc planAnew(day: DealDay; club: ClubId) =

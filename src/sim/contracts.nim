@@ -53,7 +53,12 @@ func limitWage*(limit, demanded, funds: float; standing: int; priceLevel: float)
   let isRich = funds >= (richStanding - float(standing)) * fundsPerStanding * priceLevel
   min(if isRich: max(demanded, limit) else: limit, demanded * mostTimesDemand)
 
-func loseConfidence(excess, limit: float): int =
+func limitLoss*(standing: int; priceLevel: float): float =
+  ## How much a club of this standing can lose with a player before its board minds.
+  max(float(standing) * valuePerStanding - freeValue, leastLimit) * priceLevel
+
+func countLostConfidence*(excess, limit: float): int =
+  ## How much less a board trusts its manager who has lost so much more than the limit.
   let lost = int(excess * confidencePerLimit / limit)
   let kept = (lost + wrapAround div 2) mod wrapAround - wrapAround div 2
   max(kept, leastConfidenceLoss)
@@ -61,11 +66,11 @@ func loseConfidence(excess, limit: float): int =
 func judgeFreeTransfer*(player: Player; worth: float; standing: int;
                         priceLevel: float): FreeTransfer =
   ## What the board thinks of losing a player for nothing.
-  let limit = max(float(standing) * valuePerStanding - freeValue, leastLimit) * priceLevel
+  let limit = limitLoss(standing, priceLevel)
   let unsurprising = limit * surprisingShare
   func lose(opinion: BoardOpinion; allowed: float): FreeTransfer =
     FreeTransfer(opinion: opinion,
-                 lostConfidence: loseConfidence((worth - allowed) / priceLevel, limit))
+                 lostConfidence: countLostConfidence((worth - allowed) / priceLevel, limit))
   if not player.hasWorkPermit: FreeTransfer(opinion: agreed)
   elif worth > limit: lose(refused, limit)
   elif worth > unsurprising: lose(surprised, unsurprising)

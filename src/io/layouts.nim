@@ -234,7 +234,7 @@ func exchangeTeam(record: Record; club: var Club) =
   for i, player in club.squad.mpairs: record.link 0xDA + 2 * i, player
   record.number 0x120, uint8, club.squadSize
   record.number 0x122, uint8, club.squadQuality
-  record.number 0x123, uint8, club.borrowed
+  record.number 0x123, int8, club.borrowed
   record.number 0x124, uint8, club.borrowedThisSeason
   for number, shirt in club.shirts.mpairs:
     let start = 0x125 + 4 * (number - 1)

@@ -1,7 +1,7 @@
 ## What a manager hears who would like to have a player of another club.
 
 import std/options
-import ../sim/[games, other_players]
+import ../sim/[games, hindrances, selling]
 import ../ui/[display, names]
 
 func describeTooMany*(names: seq[string]): string =
@@ -39,26 +39,20 @@ func replyTo*(game: Game; team: ClubId; id: PlayerId; hindrance: Hindrance): Opt
   of nothingHinders, unusedHindrance, hasOwnBid, replacesSame, isExchangedForSame, hasOthersBid:
     none(Message)
 
-func replyTo*(game: Game; team: ClubId; id: PlayerId; view: SellerView;
-              isLoan: bool): Option[Message] =
-  ## What the club of the player says, or none if it waits for an offer.
+func replyTo*(game: Game; team: ClubId; id: PlayerId; refusal: Refusal;
+              isLoan: bool): Message =
+  ## What the club of the player says.
   let name = game.players[id].fullName
   let seller = game.players[id].club.get
   let club = game.clubs[seller].englishLongName
-  func reply(title, text: string): Option[Message] =
-    some(Message(team: team, title: title, text: text))
-  case view
-  of listens: none(Message)
-  of deadlinePassed: some(game.tellDeadline(team, seller))
+  func reply(title, text: string): Message = Message(team: team, title: title, text: text)
+  case refusal
   of isPlayerManager:
     reply("Player-Manager", name & " is currently player-manager at " & club &
           ". He is unavailable for transfer.")
-  of isRival:
+  of wantedByRivals:
     reply("Approach Rejected", club & " reject your approach. They are not prepared to " &
           (if isLoan: "loan" else: "sell") & " " & name & " to a rival club.")
-  of notForSaleToday, joinedLately, isKeyPlayer, squadTooSmall, notForLoan:
+  of isNotForSale, arrivedLately, lacksKeepers, lacksPlayers, isNotForLoan:
     reply("Approach Rejected", club & " reject your approach. " & name & " is not " &
           (if isLoan: "available for loan" else: "for sale at any price") & ".")
-  of wantsFortune:
-    reply("Unwilling To Sell", club & " are not willing to sell " & name &
-          ". However, they may re-consider if they receive a large enough offer.")

@@ -43,6 +43,8 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   ## Show the port's pages instead of the original's from now on, but with the bugs to be kept, and
   ## follow the port's rules.
   let display = computer.newHostDisplay
+  let market = computer.followMarket
+  market.books.marksExchanges = exchangeByTribunal in keptBugs
   computer.showStart(display, keptBugs)
   computer.showMenus(display, keptBugs)
   computer.showTyping(display)
@@ -58,6 +60,8 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showAwards(display)
   computer.showClubInfo(display, keptBugs)
   computer.giveAwards(keptBugs)
+  market.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
+  market.showDeals(display, keptBugs)
   computer.chooseTeams
   computer.holdMatches(display, keptBugs)
   computer.noteBestSeasons
@@ -77,4 +81,4 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.makeSchedules
   computer.showFixtures(display)
   computer.fillUpTeams
-  computer.runMarket(marksExchanges = exchangeByTribunal in keptBugs)
+  market.runMarket

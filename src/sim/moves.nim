@@ -72,7 +72,7 @@ func sign(market: var Market; move: Move; random: var Random) =
   player.contractEnds = contract.ends
   player.bonuses = contract.bonuses
   player.clauses = contract.clauses
-  player.dueClauses = {}
+  player.dueClauses = {} # those of the old contract
   player.daysOutOfContract = 0
   player.isContractOver = false
   player.offer = none(Contract)
@@ -107,10 +107,8 @@ func forget(market: var Market; id: PlayerId; club: ClubId; mayPlan: bool; relea
   let number = market.club(club).findOnShortlist(id)
   if number.isNone: return
   let isAddition = market.club(club).shortlist[number.get].insteadOf.isNone
-  if market[club].isLedByHuman:
-    market.game.dropFromList(club, id)
-    return
-  market.game.takeOffShortlist(club, id)
+  market.game.dropFromShortlist(club, id)
+  if market[club].isLedByHuman: return
   if mayPlan and (isAddition or market.today.month in summer or market[club].pull >= goodPull):
     market.planSquad(club, whomToBuy, release, random)
 

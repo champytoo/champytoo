@@ -23,7 +23,6 @@ type
     game*: Game
     deals*: seq[Deal] ## the talks about players that are going on
     businesses: List[ClubId, Business]
-    towns: seq[string] ## of all clubs
     fixturesOn: FixturesOn
     nowhere: Club ## stands for the country of a team that has none
 
@@ -50,11 +49,9 @@ func lookAgain*(market: var Market) =
   market.businesses.items.setLen(market.game.clubs.len)
   for id in market.game.clubs.ids: market.lookAgain(id)
 
-func openMarket*(game: sink Game; towns: sink seq[string]; fixturesOn: FixturesOn): Market =
-  ## Everybody in a game as they are now. The towns of all clubs have to be known too, and the
-  ## matches of each day.
+func openMarket*(game: sink Game; fixturesOn: FixturesOn): Market =
+  ## Everybody in a game as they are now. The matches of each day have to be known too.
   result.game = game
-  result.towns = towns
   result.fixturesOn = fixturesOn
   result.lookAgain
 
@@ -96,7 +93,7 @@ func areRivals*(market: Market; one, other: ClubId): bool =
   for rivals in market.game.greatRivals:
     if one in rivals and other in rivals: return true
   market[one].country == market[other].country and
-    market.towns[int(one)] == market.towns[int(other)]
+    market.club(one).town == market.club(other).town
 
 func homesickness*(market: Market; player: Player; club: ClubId): int =
   ## How much he minds, below 0, that a club is far from his own. Some do not mind at all.
