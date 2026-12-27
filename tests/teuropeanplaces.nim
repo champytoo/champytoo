@@ -1,8 +1,8 @@
 ## Who gets how many places in the UEFA Cup, against the original's rules.
 
 import std/[options, os]
-import host/[computer, european_places_bridge, guest_memory, layout, live_game,
-             original_place_office]
+import host/[computer, european_places_bridge, guest_memory, layout, live_european_points,
+             live_game]
 import sim/european_places
 import pairs, player, states, suites
 

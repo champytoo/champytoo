@@ -12,6 +12,9 @@ type
   Desk* = object
     ## What a person has said about jobs that are free.
     applications*, refusals*: seq[ClubId]
+  RankedCountry* = object
+    country*: ClubId
+    places*: int ## for its clubs in the UEFA Cup
   Trophies* = object
     ## Who has won the awards.
     seasons*: seq[AnnualAwards] ## this one first, and then those before it
@@ -44,6 +47,7 @@ type
     trophies*: Trophies
     desks*: List[HumanId, Desk]
     names*: NameBook
+    europeanRanking*: seq[RankedCountry] ## of this season, the best first
     hostGrounds*: seq[ClubId] ## where the next great competition of countries is played
     lastSave*: Option[Date] ## for reminding the player of the next one
     lateEntrants*: int ## how many clubs enter the English League Cup late, as they play in Europe

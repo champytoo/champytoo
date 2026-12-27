@@ -1,8 +1,9 @@
 ## What is written down of the past of clubs and players.
 
 import std/options
-import ../sim/[careers, club_records, clubs, eligibility, habits, lists, rounds, season_books]
-export careers, club_records, eligibility, habits, season_books
+import ../sim/[careers, club_records, clubs, eligibility, european_points, habits, lists, rounds,
+               season_books]
+export careers, club_records, eligibility, european_points, habits, season_books
 
 const
   pointYears* = 5 ## for which the points of a club in Europe count
@@ -32,6 +33,7 @@ type
     past*: seq[SeasonPage] ## the seasons before this one, the latest first
     expectedPlaces*: array[mostCompetitions, int] ## what the board wants, in each division
     europeanPoints*: array[1 .. pointYears, int] ## a fifth of those of so many years ago
+    europeanSeasons*: History[EuropeanSeason] ## what it has done against teams of other countries
   PlayerAnnals* = object
     habits*: Habits
     eligibilities*: Eligibilities

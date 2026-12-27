@@ -4,8 +4,8 @@ import std/[algorithm, options]
 import ../sim/squads
 import ../world/worlds
 import guest_memory, host_grounds, layout, live_awards, live_career_notes, live_deals, live_desk,
-    live_draws, live_fixtures, live_game, live_histories, live_random, live_records, live_tables,
-    live_winners, sentences, stored_games
+    live_draws, live_european_points, live_fixtures, live_game, live_histories, live_random,
+    live_records, live_tables, live_winners, sentences, stored_games
 from live_jobs import JobAnswer, listPeople
 
 const
@@ -29,10 +29,13 @@ func cut(photo: string): string = photo[0 ..< min(photo.len, longestPhoto)]
 func readCampaign(memory: GuestMemory; id: CompetitionId; competition: Competition): Campaign =
   let rewards = memory.readRewards(id)
   result = Campaign(entrants: memory.readEntrants(id), draw: memory.readDraw(id),
-                    entered: memory.countEntered(id), seeds: memory.readSeeds(id),
+                    entered: memory.countEntered(id), seeds: memory.readKnownSeeds(id),
                     finals: memory.readFinals(id), photo: rewards.photo.cut,
                     pointMoney: rewards.perPoint, winnerMoney: rewards.forWinner)
-  result.waiting = result.draw.len
+  for final in result.finals.mitems:
+    if final.host == some(nobody): final.host = none(ClubId) # it was won without a final
+  for team in memory.readLosers(id):
+    if int(team) > int(nobody): result.losers.add team
   for final in result.finals.mitems:
     if final.host == some(nobody): final.host = none(ClubId)
   for group in 0 ..< competition.groups: result.tables.add memory.readTable(id, group)
@@ -45,6 +48,7 @@ func readClubAnnals(memory: GuestMemory; id: ClubId; past: seq[SeasonBook]): Clu
     place = memory.readExpectedPlace(id, CompetitionId(division))
   for year, points in result.europeanPoints.mpairs:
     points = int(memory.read(id.placeOf.address + pointsAt + uint32(4 * year), int32))
+  result.europeanSeasons = memory.readSeasons(id)
 
 func readPlayerAnnals(memory: GuestMemory; id: PlayerId; career: Career): PlayerAnnals =
   result = PlayerAnnals(habits: memory.readHabits(id), career: career)
@@ -101,6 +105,8 @@ proc readWorld*(memory: GuestMemory; histories: Histories): World =
   for id, competition in result.game.competitions:
     result.campaigns.add memory.readCampaign(id, competition)
   memory.readPast(histories, result)
+  for country in memory.readRanking(result.game):
+    result.europeanRanking.add RankedCountry(country: country.country, places: country.places)
   result.trophies = memory.readTrophies(result.game)
   result.desks = memory.readDesks(result.game)
   memory.readNamesAlone(result)

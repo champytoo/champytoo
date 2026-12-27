@@ -40,6 +40,9 @@ func assess(game: Game; id: ClubId): Business =
            funds: club.countFunds, country: club.nation,
            region: (if club.nation.isSome: game.clubs[club.nation.get].region else: 0))
 
+func findPull*(game: Game; id: ClubId): int = game.assess(id).pull
+  ## What makes players want to go to a club, for those who have no market.
+
 func lookAgain*(market: var Market; id: ClubId) =
   ## A club has changed.
   market.businesses[id] = market.game.assess(id)

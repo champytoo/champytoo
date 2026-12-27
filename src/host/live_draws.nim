@@ -117,6 +117,11 @@ func readSeeds*(memory: GuestMemory; cup: CompetitionId): seq[Seed] =
     result.add Seed(team: ClubId(memory.read(start + seedsAt + uint32(2 * i), int16)),
                     group: int(memory.read(start + seedGroupsAt + uint32(i), int8)))
 
+func readKnownSeeds*(memory: GuestMemory; cup: CompetitionId): seq[Seed] =
+  ## None if the first two are the same team: then nobody has chosen them yet.
+  result = memory.readSeeds(cup)
+  if result.len > 1 and result[0].team == result[1].team: result.setLen(0)
+
 func readLastFinal*(memory: GuestMemory; competition: CompetitionId): (ClubId, ClubId) =
   ## The newest line of the history: who was first and second.
   let start = competition.placeOf.address

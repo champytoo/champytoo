@@ -25,6 +25,8 @@ type
       ## What is known of a match that is over.
     payPrize*: proc (team: ClubId; competition: CompetitionId; round: int) {.gcsafe.}
       ## Give a team the money for having come so far, and tell the person who leads it.
+    payForPlace*: proc (team: ClubId; amount: float; competition: CompetitionId; place: int)
+        {.gcsafe.} ## The same for its place in a table, from 1.
     openSearch*: proc (team: ClubId; isShortlist: bool) {.gcsafe.}
       ## Look for players for a team, or at those whom it wants.
     decideAboutOwn*: proc (player: PlayerId) {.gcsafe.}
@@ -60,6 +62,8 @@ proc newDoors*(refuse: proc (what: string) {.gcsafe.} = fail): Doors =
     openReport: proc (report: MatchReport) = close("the report of a match"),
     payPrize: proc (team: ClubId; competition: CompetitionId; round: int) =
       close("the money for coming so far in a competition"),
+    payForPlace: proc (team: ClubId; amount: float; competition: CompetitionId; place: int) =
+      close("the money for a place in a table"),
     openSearch: proc (team: ClubId; isShortlist: bool) = close("the search for players"),
     decideAboutOwn: proc (player: PlayerId) = close("what to do with an own player"),
     decideAboutOther: proc (player: PlayerId; team: ClubId) = close("an offer for a player"),

@@ -55,6 +55,14 @@ proc releasePlayer(world: World; id: PlayerId; news: News) =
   let books = world.openBooks(marksExchanges = false, news.tellMoves)
   world.withMarket(market): market.release(id, market.game.freeTransfer.get, books)
 
+proc letManagerGo*(world: World; team: ClubId; news: News) =
+  ## The manager of a team loses the job. One who also plays there leaves as a player too.
+  let manager = world.game.clubs[team].manager
+  if manager.isNone: return
+  let player = world.game.managers[manager.get].player
+  world.dismiss(team)
+  if player.isSome: world.releasePlayer(player.get, news)
+
 proc join*(world: World; team: ClubId; manager: Manager; news: News) =
   ## Let a new person lead a team. Who leads it now has to go, also as a player.
   if not world.game.isBeingSetUp: world.noteBest(team, news)

@@ -1,12 +1,11 @@
 ## What the pages about a competition show, in the original's memory, and what they lead to.
 
-import std/algorithm
 import ../mode/[competition_info, fixture_office]
 import ../sim/[club_tables, competition_past, cup_draws, european_places, games]
 import ../ui/page
-import best_players_bridge, club_tables_bridge, computer, original_place_office, guest_memory,
-    layout, live_draws, live_game, live_tables, live_winners, original_fixture_office,
-    processor, tables_bridge
+import best_players_bridge, club_tables_bridge, computer, guest_memory, layout, live_draws,
+    live_european_points, live_game, live_tables, live_winners, original_fixture_office, processor,
+    tables_bridge
 
 type OriginalCompetitionArchive = ref object of CompetitionArchive
   computer: Computer
@@ -32,18 +31,14 @@ method readTies(archive: OriginalCompetitionArchive; id: CompetitionId): seq[Tie
   archive.computer.memory.readTies(id)
 
 method readSeeds(archive: OriginalCompetitionArchive; id: CompetitionId): seq[Seed] =
-  ## If the first two are the same team, the seeds are not known yet.
-  result = archive.computer.memory.readSeeds(id)
-  if result.len > 1 and result[0].team == result[1].team: result.setLen(0)
+  archive.computer.memory.readKnownSeeds(id)
 
 method readFinals(archive: OriginalCompetitionArchive; id: CompetitionId): seq[PastFinal] =
   archive.computer.memory.readFinals(id)
 
 method readCountries(archive: OriginalCompetitionArchive): seq[EuropeanCountry] =
   let memory = archive.computer.memory
-  for country in memory.readCountries(memory.readGame):
-    if country.places > 0: result.add country
-  result.sort(proc (one, other: EuropeanCountry): int = cmp(one.rank, other.rank))
+  memory.readRanking(memory.readGame)
 
 method hasTables(archive: OriginalCompetitionArchive; id: CompetitionId): bool =
   ## As long as nobody was put in, all lines have the same team.

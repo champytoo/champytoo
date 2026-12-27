@@ -52,7 +52,7 @@ func contender(team: ClubId): Contender = Contender(team: some(team))
 
 suite "a cup of a world":
   test "has as many ties as there are pairs of teams in it":
-    let campaign = Campaign(waiting: 3, draw: @[
+    let campaign = Campaign(draw: @[
       Tie(home: contender(arsenal), away: contender(chelsea)),
       Tie(home: contender(leeds)), Tie()])
     check campaign.ties.len == 1
