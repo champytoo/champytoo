@@ -108,7 +108,8 @@ why it changed, and the setting that restores it if there is one.
   `--keep-bug=joined-game-title` restores it.
 
 - **`Shortlisting` names only some of the clubs.** While the clubs plan a season, the page showed each of
-  them. Showing them now takes far longer than their planning, so every twentieth is shown.
+  them. Showing them now takes far longer than their planning, so every twentieth is shown. A new game
+  that is made without the original needs a moment for all of it, and shows none.
 
 - **Sporting Lisbon has won its cups.** Among the past winners of a competition the original named Sporting
   Lamego, a small club, in the place of Sporting Lisbon, Emden in the place of the
@@ -168,8 +169,8 @@ why it changed, and the setting that restores it if there is one.
 
 ## Files
 
-- **The game's own folder is never changed.** Saves and everything else the original writes go to the
-  app's save folder (`original/` inside it). The original wrote next to its own files.
+- **The game's own folder is never changed.** Saves and everything else that is written go to the
+  app's save folder. The original wrote next to its own files.
 
 - **There is an autosave.** The original lost everything since the last save. Now the game in progress is
   also kept every five minutes, after each save and when the program ends, apart from the player's own
@@ -247,3 +248,8 @@ These come with the port that runs without the original, and have no setting.
 
 - **A report never leads to a namesake.** When a player leaves the game somebody else gets his number.
   If that one happens to have the same name too, the original opened his page from the old reports.
+- **A game that was closed during a match goes on at its kick-off**, with the original beside the
+  window. The match is played again from the start, and goes the same way as before unless the team is
+  changed at other times. A game that was closed at the naming of the teams or at the report goes on
+  there. The original could not be closed there without losing all since the last save. This goes when
+  the original does: the autosave under "Files" takes its place.

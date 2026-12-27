@@ -1,0 +1,90 @@
+## Bugs of the original in the port alone: they are gone, unless a player wants to keep them.
+
+import std/[deques, options, os, sequtils, strutils]
+import mode/game_shelf
+import offices/own_shelf
+import sim/[calendar, transfers]
+import ui/[bars, letters, main_menu, start_menu]
+import own_games, states, suites
+from player import gameFolder, newFolder
+
+const
+  slot = 1
+  english = 0 ## the place of the league in the list
+  nextMonth = 1
+  dearest = 99e6 ## pounds, more than anybody has paid
+
+func has(clicker: Clicker; text: string): bool =
+  ## Did a page say this? The words of a letter are drawn one by one, and twice.
+  clicker.texts.anyIt(text in it.deduplicate(isSorted = true).join(" "))
+
+proc look(world: World; clicks: openArray[int]; kept: set[Bug]): Clicker =
+  ## Click all this from the first menu on, with a saved game in the first slot.
+  let (folder, clicks) = (newFolder(), clicks.toDeque)
+  folder.putGame(world, slot)
+  let played = folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
+    proc (clicker: Clicker; world: World) = (clicker.numbers, clicker.leaves) = (clicks, true),
+    kept = kept)
+  doAssert played.wasClosed and played.clicker.numbers.len == 0, "the program ended too soon"
+  played.clicker
+
+proc onDay(world: World; today: Date): World =
+  result = world
+  result.game.today = some(today)
+  result.game.weekday = today.weekday
+
+proc newShelfWith(kept: set[Bug]; folder: string): tuple[world: World, shelf: GameShelf] =
+  let (world, store) = (World(random: Random(state: 5)), newGameStore(folder))
+  result = (world, world.newShelf(store, gameFolder, newAutosave(""), kept = kept))
+  result.shelf.readShared
+
+proc reopen(world: World; kept: set[Bug]): Game =
+  ## The game after it was saved and restored.
+  let folder = newFolder()
+  folder.putGame(world, slot)
+  let setting = newShelfWith(kept, folder)
+  setting.shelf.restore(slot)
+  setting.world.game
+
+proc countPasts(kept: set[Bug]): int =
+  ## How many players of a new game have done anything before it?
+  let (world, shelf) = newShelfWith(kept, newFolder())
+  shelf.keepLeagues({spain})
+  shelf.beginLoading(isNew = true)
+  for step in LoadingStep: shelf.load(slot, step)
+  world.playerAnnals.items.toSeq.countIt(it.career.len > 0)
+
+suite "the bugs of the original in the port alone":
+  test "about a new game stay only if somebody keeps them":
+    let world = restore(states.mainMenu).readWorld
+    const clicks = [startTargets[newGameItem], english, doneTarget, slot, noTarget]
+    let (usual, before) = (world.look(clicks, {}), world.look(clicks, pageBugs))
+    check usual.has("English Game") and not usual.has("EnglishGame")
+    check before.has("EnglishGame")
+    check before.has("Not Enough Space") and not usual.has("Not Enough Space")
+
+  test "in the lists of transfers do so too":
+    let world = restore(severalManagers).readWorld.onDay(Date(year: 1998, month: 3, day: 12))
+    let clicks = [startTargets[restoreItem], ord(transfersItem), ord(britishTransfers), nextMonth]
+    let (usual, before) = (world.look(clicks, {}), world.look(clicks, {wrongTransferYear}))
+    check usual.has("April '97")
+    check before.has("April '98")
+
+  test "in the news of a day do so too":
+    let world = restore(severalManagers).readWorld.onDay(Date(year: 1998, month: 5, day: 20))
+    let clicks = [startTargets[restoreItem], ord(goOnItem), doneTarget]
+    const news = "Transfers involving clubs in England are now permitted again."
+    check world.look(clicks, {}).has(news)
+    check not world.look(clicks, {silentReopening}).has(news)
+
+  test "in a saved game do so too":
+    ## The dearest transfer of all is forgotten, and Sporting Lisbon is taken for another club.
+    let world = restore(severalManagers).readWorld
+    world.game.dearestTransfer.fee = dearest
+    let (usual, before) = (world.reopen({}), world.reopen(pageBugs))
+    check usual.dearestTransfer.fee == dearest and before.dearestTransfer.fee < dearest
+    check before.greatRivals == world.game.greatRivals # it comes from the hosted game with its bugs
+    check usual.greatRivals != before.greatRivals
+
+  test "in a new game do so too":
+    check countPasts({}) > countPasts({lostCareers})

@@ -3,7 +3,7 @@
 import std/options
 import ../mode/[backstage, manager_career, manager_menu, match_report, player, squad, tactics,
     team_choice, transfers]
-import ../sim/[games, matches, team_kinds]
+import ../sim/[bugs, games, matches, team_kinds]
 import ../ui/[display, ground_photos, match_rules, notices]
 from ../ui/player import PlayerAction
 import ../world/guests
@@ -23,14 +23,15 @@ proc showTeam*(backstage: OwnBackstage; team: ClubId) =
   finally:
     if world.game.clubs[team].matchPhase == noMatch: world.sendGuestsAway(team)
 
-proc showPlayer*(backstage: OwnBackstage; player: PlayerId) =
-  backstage.display.showPlayer(backstage, player, hidesWorstMood = false, hasEmptyPage = false)
+proc showPlayer*(backstage: OwnBackstage; player: PlayerId; kept: set[Bug] = {}) =
+  backstage.display.showPlayer(backstage, player, hidesWorstMood = namelessMood in kept,
+                               hasEmptyPage = emptyCareerPage in kept)
 
-proc showManager*(backstage: OwnBackstage; manager: ManagerId) =
+proc showManager*(backstage: OwnBackstage; manager: ManagerId; kept: set[Bug] = {}) =
   ## Show what a manager has done.
   let world = backstage.world
   backstage.display.showManagerCareer(world.game, manager, world.managerNotes[manager],
-                                      writesWrongPlaces = false)
+                                      writesWrongPlaces = wrongPlaceEndings in kept)
 
 proc applyForJob(backstage: OwnBackstage; team: ClubId) =
   ## Let one of the people who play ask the team for the job of its manager.

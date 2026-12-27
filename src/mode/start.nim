@@ -1,7 +1,7 @@
 ## From the start of the program to a game that can be played.
 
 import std/[options, strutils, times]
-import ../ui/[bars, display, page]
+import ../ui/[bars, display, notices, page]
 import front_office, game_import, game_shelf, manager_tables, new_game, slots, typing
 
 const
@@ -43,7 +43,11 @@ proc askForFolder(display: Display; shelf: GameShelf) =
   let folder = display.askForText(TextRequest(title: $changeFolderItem,
     prompt: "Please enter full path name of directory", mostLetters: mostFolderLetters,
     text: shelf.readFolder))
-  if folder.get("") != "": shelf.changeFolder(folder.get.strip(leading = false, chars = {'\\'}))
+  if folder.get("") == "": return
+  let path = folder.get.strip(leading = false, chars = {'\\'})
+  if shelf.hasGameFiles(path): shelf.changeFolder(path)
+  else: display.tell(Message(heading: gameName, title: $changeFolderItem,
+                             text: "The files of the game are not in <" & path & ">."))
 
 proc showStart*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): bool =
   ## Show the logos and the first menu, until there is a game to play. True if it is one that was

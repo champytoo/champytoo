@@ -1,6 +1,6 @@
 ## A whole game of the port alone, with no original behind it, as far as there is one.
 
-import std/[sequtils, strutils]
+import std/[deques, os, sequtils, strutils]
 import sim/games except Player
 import ui/[bars, call_up, competition_menus, letters, main_menu as front_menu, squad, start_menu]
 import countries, own_games, states, suites
@@ -10,6 +10,7 @@ from player import computer, newFolder
 const
   (englishLeague, slot, astonVilla, first) = (0, 1, 1, 0) ## places in lists
   usualName = "" ## the one that is there already
+  lastLetterAway = "\b"
   creation = [startTargets[newGameItem], englishLeague, doneTarget, slot, astonVilla, yesTarget,
               doneTarget]
   names = [usualName, "Ada", "Lovelace"]
@@ -21,6 +22,20 @@ func findPages(clicker: Clicker; text: string): seq[int] =
   ## Which pages said this. The words of a letter are drawn one by one.
   for number, texts in clicker.texts:
     if text in texts.deduplicate(isSorted = true).join(" "): result.add number
+
+proc saveInVain(folder: string): Played =
+  ## Go on with the saved game, and try to save it when nobody may write to the folder. Go on again,
+  ## and leave when they may.
+  folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
+    proc (clicker: Clicker; world: World) =
+      clicker.numbers = [startTargets[restoreItem], ord(optionsItem)].toDeque
+      clicker.decide = proc (clicker: Clicker) =
+        folder.setFilePermissions({fpUserRead, fpUserExec})
+        clicker.numbers = [ord(saveItem), doneTarget, noTarget, doneTarget, ord(goOnItem)].toDeque
+        clicker.decide = proc (clicker: Clicker) =
+          folder.setFilePermissions({fpUserRead, fpUserWrite, fpUserExec})
+          clicker.leave
+        clicker.click(clicker.numbers.popFirst))
 
 suite "a game of the port alone":
   test "is created, looked at, saved and restored":
@@ -75,3 +90,17 @@ suite "a game of the port alone":
   test "ends at the first menu":
     let start = newFolder().play([], startTargets[restoreItem], doneTarget, doneTarget)
     check start.findPages("No saved games exist").len == 1
+
+  test "goes on when it cannot be saved, and says so":
+    let folder = newFolder()
+    folder.putGame(restore(mainMenu).readWorld, slot)
+    let before = readFile(folder.saveOf(slot))
+    let played = folder.saveInVain
+    check played.clicker.findPages("The game could not be saved.").len == 1
+    check played.wasClosed
+    check readFile(folder.saveOf(slot)) == before
+
+  test "is only created from a folder that has the files for it":
+    let start = newFolder().play([lastLetterAway], startTargets[changeFolderItem], doneTarget,
+                                 doneTarget)
+    check start.findPages("The files of the game are not in").len == 1

@@ -1,13 +1,14 @@
 ## What the player asks for on the command line.
 
 import std/[os, strutils]
-import ../host/fixes
+import ../sim/bugs
 import folders, session
 
 type Settings* = object
   isVerbose*: bool
   hasGlow* = true ## around what the controller has selected
   isPort*: bool ## the port plays alone, without the original: unfinished
+  keptBugs*: set[Bug] ## that are to be as in the original
   session*: SessionOptions
 
 proc readSettings*(arguments: seq[string]): Settings =
@@ -20,5 +21,6 @@ proc readSettings*(arguments: seq[string]): Settings =
     elif argument == "--port": result.isPort = true
     elif argument == "--no-resume": result.session.resume = false
     elif argument.startsWith("--keep-bug="):
-      result.session.original.keptBugs.incl parseEnum[Bug](argument.split('=')[1])
+      result.keptBugs.incl parseEnum[Bug](argument.split('=')[1])
     else: raise newException(ValueError, "unknown option: " & argument)
+  result.session.original.keptBugs = result.keptBugs

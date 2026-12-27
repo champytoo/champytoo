@@ -1,22 +1,18 @@
-## A game of the port alone, from the front menu until the player quits. It is unfinished.
-##
-## Nothing is left out in silence: what nobody has made for a world yet is told to the player. If a
-## day needs it, the main menu opens, where the game can be saved and looked at, but the day does
-## not go on.
+## A game of the port alone, from the first menu until the player quits.
 
 import std/options
 import ../app/window_display
 import ../io/[comments_file, official_files]
 import ../mode/[club_info, football_year, front_office, game_shelf, main_menu, new_game,
                 save_questions, start, team_fixtures]
-import ../ui/[display, notices]
+import ../ui/display
 import ../world/game_store
 from ../host/sentences import commentaryFile
 from ../sim/manager_tables import BestManager
 from ../world/worlds import World
-import doors, own_autosave, own_backstage, own_club_archive, own_competition_archive, own_desk,
-       own_fixture_office, own_front_office, own_match_day, own_people, own_scouting, own_shelf,
-       own_year_office, person_doors
+import doors, kept_bugs, own_autosave, own_backstage, own_club_archive, own_competition_archive,
+       own_desk, own_fixture_office, own_front_office, own_match_day, own_people, own_scouting,
+       own_shelf, own_year_office, person_doors
 export own_autosave.Autosave, own_autosave.newAutosave
 
 type
@@ -32,20 +28,21 @@ type
     store: GameStore
     autosave: Autosave
     lastSearch: LastSearch
-    hasSeenMenu: bool ## Has the player seen the main menu of this game?
+    kept: set[Bug] ## of the original, because the player wants them
   PlayerQuit = object of CatchableError ## The player ends the program inside the game.
 
-proc tellMissing(display: Display; what: string) =
-  display.tell(Message(heading: gameName, title: "Not Finished Yet", text: what))
+proc newBackstage(world: World; display: Display; doors: Doors; kept: set[Bug]): OwnBackstage =
+  result = world.newBackstage(display, doors)
+  result.mistakes = kept.inMatches
 
-proc newConnectedDoors(world: World; display: WindowDisplay): Doors =
-  ## All ways from one page to the next that there are by now.
-  let doors = newDoors(proc (what: string) = display.tellMissing(what))
-  doors.connect(display, world.newBackstage(display, doors))
+proc newConnectedDoors(world: World; display: WindowDisplay; kept: set[Bug]): Doors =
+  ## The ways from one page to the next.
+  let doors = newDoors()
+  doors.connect(display, world.newBackstage(display, doors, kept), kept)
   let archive = world.newClubArchive(display, doors)
   let fixtures = world.newFixtureOffice(display, doors)
   doors.openClubInfo = proc (club: ClubId) =
-    display.showClubInfo(archive, club, forgetsJuly = false)
+    display.showClubInfo(archive, club, forgetsJuly = forgottenJuly in kept)
   doors.openFixtures = proc (team: ClubId) = fixtures.showTeamFixtures(display, team)
   doors.leave = proc () = raise newException(PlayerQuit, "the player quits")
   doors
@@ -61,16 +58,13 @@ template whileInMenu(game: OwnGame; action: untyped) =
   try: action
   finally: game.desk.isInMenu = false
 
-proc openMenu(game: OwnGame) =
-  game.hasSeenMenu = true
-  game.whileInMenu: game.front.showMainMenu
-
 proc save(game: OwnGame; occasion: save_questions.Occasion) =
   if game.display.isSavingMeant(occasion): game.front.save(isSilent = false)
 
 proc perform(game: OwnGame; step: DayStep) =
   ## Do a step of the day, and find out which one comes next.
-  if step == menuOpens: game.openMenu
+  if step == menuOpens:
+    game.whileInMenu: game.front.showMainMenu
   elif step == newYearIsSaved: game.save(afterStatistics)
   elif step == seasonIsSaved: game.save(beforeStatistics)
   elif step == longGameIsSaved: game.save(fourWeeksLater)
@@ -82,62 +76,67 @@ proc perform(game: OwnGame; step: DayStep) =
     return
   game.year.goOn(step)
 
-proc tellMissing(game: OwnGame; step: string) =
-  ## Say why the days do not go by, and what the player can do all the same.
-  game.display.tellMissing("The game cannot go on from here yet. This version still lacks the " &
-    "part in which " & step & ". >But you can look at everything and save the game. Click Done " &
-    "to go back to the main menu.")
-
 proc playSteps(game: OwnGame) =
-  ## Let the days go by. A step that is missing is tried again whenever the player goes on from the
-  ## main menu. They only hear of it then, or it would look like the end of a game that has just
-  ## begun.
+  ## Let the days go by.
   while true:
     if game.autosave.isCopyDue: game.keepPlace
-    try: game.perform(game.year.nextStep.get)
-    except UnfinishedStep as missing:
-      if game.hasSeenMenu: game.tellMissing(missing.msg)
-      game.openMenu
+    game.perform(game.year.nextStep.get)
 
-proc newMatchDay(world: World; display: Display; doors: Doors; gameFolder: string): OwnMatchDay =
+proc newMatchDay(world: World; display: Display; doors: Doors; gameFolder: string;
+                 kept: set[Bug]): OwnMatchDay =
   ## With the comments from the original's files.
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
-  world.newMatchDay(display, world.newBackstage(display, doors), doors, lines)
+  result = world.newMatchDay(display, world.newBackstage(display, doors, kept), doors, lines,
+                             kept.inMatches, callsLateCupTied = lateSigningsCupTied in kept,
+                             leavesTraces = commentTraces in kept)
+  if watchedMatchesDiffer in kept: result.differWhenWatched
 
 proc connectHall(doors: Doors; store: GameStore) =
   ## Let the best managers of all games be kept with the saved ones.
   doors.enterHallOfFame = proc (people: seq[BestManager]) = store.enter(people)
 
 proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
-                 autosave: Autosave; places: seq[Place] = @[]): OwnGame =
+                 autosave: Autosave; places: seq[Place] = @[]; kept: set[Bug] = {}): OwnGame =
   ## Put everything together. The original's files come from one folder, and saved games are in the
-  ## other. Games of the original are looked for in the `places` first.
+  ## other. Games of the original are looked for in the `places` first, and its bugs can be `kept`.
   let (world, store) = (World(random: luck), newGameStore(saveFolder))
-  let doors = world.newConnectedDoors(display)
+  let doors = world.newConnectedDoors(display, kept)
   let desk = world.newDesk(doors)
-  let people = world.newPeople(display)
+  let people = world.newPeople(display, kept.inYear)
   display.desk = desk
   let lastSearch = LastSearch()
   doors.connect(people)
-  doors.connect(people, lastSearch)
+  doors.connect(people, lastSearch, keepsWrongAges = wrongSearchAges in kept)
   doors.connectHall(store)
-  let year = people.newYearOffice(doors, world.newMatchDay(display, doors, gameFolder))
+  let year = people.newYearOffice(doors, world.newMatchDay(display, doors, gameFolder, kept),
+                                  letsBannedHolderPlay = bannedHolderPlays in kept)
   let game = OwnGame(display: display, doors: doors, desk: desk, year: year, world: world,
                      folder: gameFolder, store: store, autosave: autosave, lastSearch: lastSearch,
-                     places: places)
+                     places: places, kept: kept)
   game.front = world.newFrontOffice(store, display, doors,
                                     beforeMenu = proc () = game.keepPlace)
+  game.front.keepsWrongYear = wrongTransferYear in kept
+  game.front.writesWrongPlaces = wrongPlaceEndings in kept
   doors.connectCompetitions(world, display, game.front)
   game
 
 proc start(game: OwnGame) =
   ## Begin with the first menu.
-  let shelf = game.world.newShelf(game.store, game.folder, game.autosave, game.places)
+  let shelf = game.world.newShelf(game.store, game.folder, game.autosave, game.places,
+                                  game.kept)
+  let rules = NewGameRules(warnsOfSpace: wrongSpaceMessage in game.kept,
+                           runsTitleTogether: joinedGameTitle in game.kept)
   var isSaved = false
-  game.whileInMenu: isSaved = game.front.showStart(shelf, NewGameRules())
+  game.whileInMenu: isSaved = game.front.showStart(shelf, rules)
   if shelf.nextStep.isSome: game.year.resume(shelf.nextStep.get)
   # Somebody may have saved a game whose first season could not begin yet.
   else: game.year.goOnAfterStart(isSaved and not game.world.calendar.isEmpty)
+
+proc keepForNextTime(game: OwnGame) =
+  try: game.autosave.write(game.store)
+  except IOError, OSError:
+    raise newException(IOError, "The game could not be kept for the next time, so all since the " &
+      "last save is lost.\n\n" & getCurrentExceptionMsg())
 
 proc play*(game: OwnGame) =
   ## Play until the player quits. `PlayerLeft` comes out of it when they close the window.
@@ -148,4 +147,4 @@ proc play*(game: OwnGame) =
   finally:
     game.doors.close
     game.front = nil # which knows the game
-    game.autosave.write(game.store) # also if something went wrong
+    game.keepForNextTime # also if something went wrong

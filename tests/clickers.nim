@@ -55,7 +55,10 @@ proc drag*(clicker: Clicker; number, onto: int) =
   for buttons in [{leftButton}, {}]: clicker.moveTo(goal, buttons)
 
 proc write(clicker: Clicker; word: string) =
-  for letter in word: clicker.inputs.addLast PlayerInput(kind: keyInput, code: uint16(letter))
+  ## A `\b` takes a letter away.
+  for letter in word:
+    let code = if letter == '\b': uint16(backspaceKey) else: uint16(letter)
+    clicker.inputs.addLast PlayerInput(kind: keyInput, code: code)
   clicker.inputs.addLast PlayerInput(kind: keyInput, code: uint16(enterKey))
 
 proc enter*(clicker: Clicker; word: string) =

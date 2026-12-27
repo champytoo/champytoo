@@ -2,7 +2,7 @@
 
 import std/options
 import ../app/[desk, photos, window_display]
-import ../sim/[games, matches, teams]
+import ../sim/[bugs, games, matches, teams]
 import ../ui/[display, letters, page, senders]
 from ../world/worlds import World
 import doors, own_backstage, team_pages
@@ -43,16 +43,17 @@ proc choose(photos: Photos; files: seq[string]) =
     photos.choose(Photo(file: file))
     if photos.current == file: return
 
-proc connect*(doors: Doors; display: WindowDisplay; backstage: OwnBackstage) =
-  ## Let the doors lead to the pages of teams and of people in the window.
+proc connect*(doors: Doors; display: WindowDisplay; backstage: OwnBackstage;
+              kept: set[Bug] = {}) =
+  ## Let the doors lead to the pages of teams and of people in the window, with the bugs to be kept.
   let photos = display.photos
   doors.untilBack = proc (action: proc () {.gcsafe.}) = display.untilBack(action)
   doors.openSquad = proc (team: ClubId) =
     display.whileOpen(clubPages, proc () = backstage.showTeam(team))
   doors.openPlayer = proc (player: PlayerId) =
-    display.whileOpen(playerPages, proc () = backstage.showPlayer(player))
+    display.whileOpen(playerPages, proc () = backstage.showPlayer(player, kept))
   doors.openManager = proc (manager: ManagerId) =
-    display.whileOpen(managerPages, proc () = backstage.showManager(manager))
+    display.whileOpen(managerPages, proc () = backstage.showManager(manager, kept))
   doors.openReport = proc (report: MatchReport) = backstage.showReport(report)
   doors.showPhoto = proc (files: seq[string]) = photos.choose(files)
   doors.showOnPhoto = proc (files: seq[string]; page: ShowPage) =

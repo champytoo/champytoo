@@ -1,13 +1,13 @@
 ## The saved games of the port, and new ones, without the original.
 
-import std/[options, os]
+import std/[options, os, sequtils]
 import ../host/original_folder
-import ../io/[folder_listing, official_files]
+import ../io/[folder_listing, game_files, official_files]
 import ../mode/game_shelf
 import ../sim/football_year
 import ../ui/wording
-import ../world/[creation, game_store, worlds]
-import own_autosave
+import ../world/[creation, game_store, landmarks, new_people, worlds]
+import kept_bugs, own_autosave
 
 type OwnShelf* = ref object of GameShelf
   world: World ## the game that is played; every office has the same
@@ -17,12 +17,17 @@ type OwnShelf* = ref object of GameShelf
   wanted: NewWorld
   folder: string ## of the files that the game comes with
   places: seq[Place]
+  kept: set[Bug]
+
+const neededFiles = ["tmdata.db1", "players.db1", "mgdata.db1", "exnmes.txt", "plhist98.bin"]
+  ## for a new game
 
 proc newShelf*(world: World; store: GameStore; folder: string; autosave: Autosave;
-               places: seq[Place] = @[]): OwnShelf =
+               places: seq[Place] = @[]; kept: set[Bug] = {}): OwnShelf =
   ## The world is filled when a game is chosen. A new one goes on with its random numbers. `places`
-  ## may have games of the original.
-  OwnShelf(world: world, store: store, folder: folder, autosave: autosave, places: places)
+  ## may have games of the original, whose bugs in creating and restoring a game can be `kept`.
+  OwnShelf(world: world, store: store, folder: folder, autosave: autosave, places: places,
+           wanted: NewWorld(mistakes: kept.inCreation), kept: kept)
 
 method beginStart(shelf: OwnShelf) = shelf.world.game.isBeingSetUp = true
 
@@ -32,7 +37,11 @@ method endStart(shelf: OwnShelf) = shelf.world.endSetUp
 
 method readFolder(shelf: OwnShelf): string = shelf.folder
 
-method changeFolder(shelf: OwnShelf; folder: string) = shelf.folder = folder
+method hasGameFiles(shelf: OwnShelf; folder: string): bool =
+  let files = openGameFiles(folder.expandTilde)
+  neededFiles.allIt(files.findPath(it).isSome)
+
+method changeFolder(shelf: OwnShelf; folder: string) = shelf.folder = folder.expandTilde
 
 method readSlots(shelf: OwnShelf): Slots =
   for number, slot in result.mpairs:
@@ -42,8 +51,13 @@ method describeAutosave(shelf: OwnShelf): Option[string] =
   let kept = shelf.autosave.find(shelf.store)
   if kept.isSome: result = some("Autosave " & kept.get.today.shortDate)
 
+proc findTeams(shelf: OwnShelf) =
+  ## Look again for the clubs that the rules know: another program may have mixed them up.
+  shelf.world.game.findTeams(shelf.world.names, mixesUpClubs = mixedUpClubs in shelf.kept)
+
 method restoreAutosave(shelf: OwnShelf) =
   shelf.nextStep = some(shelf.autosave.restore(shelf.world, shelf.store))
+  shelf.findTeams
 
 method choose(shelf: OwnShelf; slot: Option[SlotNumber]) = shelf.store.slot = slot
 
@@ -61,7 +75,10 @@ method load(shelf: OwnShelf; slot: SlotNumber; step: LoadingStep) =
   ## The slot is only used when the game is saved.
   shelf.world.load(shelf.wanted, step)
 
-method restore(shelf: OwnShelf; slot: SlotNumber) = shelf.world[] = shelf.store.restore(slot)[]
+method restore(shelf: OwnShelf; slot: SlotNumber) =
+  shelf.world[] = shelf.store.restore(slot)[]
+  shelf.findTeams
+  if forgottenRecordTransfer in shelf.kept: shelf.world.noteDearestTransfer
 
 method listPlaces(shelf: OwnShelf): seq[Place] =
   for place in shelf.places:

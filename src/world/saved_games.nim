@@ -20,6 +20,8 @@ const
   version = 1
   complaints: array[SealProblem, string] = ["This is not a saved game.",
     "This game was saved by a later version of the program.", "This saved game is damaged."]
+  cannotWrite = "The game could not be saved. Perhaps the disk is full, or nobody may write to " &
+    "the folder of the saved games."
 
 func titleOf(world: World; name: string): SaveTitle =
   result = SaveTitle(name: name, date: world.game.today)
@@ -57,8 +59,11 @@ func readSavedGame*(data: string): World =
     readStored(unpack(contents.takeBytes(contents.left)), result[])
 
 proc save*(world: World; name, path: string) =
-  ## Write a game to a file.
-  replaceFile(path, world.toSavedGame(name))
+  ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was
+  ## there before is still there.
+  let data = world.toSavedGame(name)
+  try: replaceFile(path, data)
+  except IOError, OSError: raise newException(SavedGameError, cannotWrite)
 
 proc restore*(path: string): World = readSavedGame(readFile(path))
   ## The game in a file.

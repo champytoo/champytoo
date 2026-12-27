@@ -1,45 +1,10 @@
 ## Bugs of the original that are fixed while it still runs.
 
+import ../sim/bugs
 import computer, guest_memory, layout, processor
-
-type Bug* = enum
-  ## By these names a player or a test can ask to keep one.
-  lostNames = "lost-names" ## in what the original still does, but not in restoring
-  keptCancelledOffers = "kept-cancelled-offers"
-  wrongExchangeClub = "wrong-exchange-club"
-  cutBosmanNews = "cut-bosman-news"
-  wrongSearchAges = "wrong-search-ages"
-  wrongTransferYear = "wrong-transfer-year"
-  exchangeByTribunal = "exchange-by-tribunal"
-  wrongFouler = "wrong-fouler"
-  hushedCrowd = "hushed-crowd"
-  namelessMood = "nameless-mood"
-  emptyCareerPage = "empty-career-page"
-  wrongSpaceMessage = "wrong-space-message"
-  joinedGameTitle = "joined-game-title"
-  silentReopening = "silent-reopening"
-  wrongPlaceEndings = "wrong-place-endings"
-  wrongDayForUnder21 = "wrong-day-for-under-21"
-  wrongApproach = "wrong-approach"
-  directorsOfCountry = "directors-of-country"
-  rareEuropeanMatches = "rare-european-matches"
-  foulPlayAward = "foul-play-award"
-  forgottenJuly = "forgotten-july"
-  watchedMatchesDiffer = "watched-matches-differ"
-  commentTraces = "comment-traces"
-  lateSigningsCupTied = "late-signings-cup-tied"
-  strangersSkills = "strangers-skills"
-  bannedHolderPlays = "banned-holder-plays"
-  mixedUpStartDates = "mixed-up-start-dates"
-  lostCareers = "lost-careers"
-  forgottenRecordTransfer = "forgotten-record-transfer"
-  mixedUpClubs = "mixed-up-clubs"
-  forgottenPrime = "forgotten-prime"
-  wrongCareerYears = "wrong-career-years"
+export bugs
 
 const
-  pageBugs* = {keptCancelledOffers .. wrongCareerYears} ## of what the port does itself
-
   nameCount = 0xA06068'u32.listed
   widenNameNumber = 0x1BA6B'u32
   widenSize = 3 ## bytes of the instruction there

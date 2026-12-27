@@ -23,8 +23,8 @@ proc addTeams*(world: World; readOfficial: ReadOfficial; mixesUpClubs: bool) =
     world.clubAnnals.add ClubAnnals(season: emptyPage(), best: emptyPage())
   game.findTeams(world.names, mixesUpClubs)
 
-proc noteDearestTransfer(world: World) =
-  ## The dearest one of the world so far.
+proc noteDearestTransfer*(world: World) =
+  ## The dearest one of the world before the game.
   let clubsByName = world.names.index(clubs)
   let nation = int(world.game.specialNations[theEnglish].get)
   world.game.dearestTransfer = FeeRecord(

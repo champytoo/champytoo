@@ -1,7 +1,7 @@
 ## The command line, and what the app does without one.
 
 import app/settings
-import host/fixes
+import sim/bugs
 import suites
 
 suite "the settings":
@@ -18,6 +18,7 @@ suite "the settings":
     let settings = readSettings(@["--no-resume", "--no-glow", "--keep-bug=" & $lostNames])
     check not settings.session.resume
     check not settings.hasGlow
+    check settings.keptBugs == {lostNames}
     check settings.session.original.keptBugs == {lostNames}
     check readSettings(@["--port"]).isPort
     expect ValueError: discard readSettings(@["--resume"])

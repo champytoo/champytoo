@@ -4,7 +4,7 @@
 ##
 ## `--verbose` prints what the original asks DOS. `--no-resume` starts at the front menu, not where
 ## the window was closed; the port alone always does. `--no-glow` shows no light around what a
-## controller has selected. The names of bugs are in `host/fixes.nim`.
+## controller has selected. The names of bugs are in `sim/bugs.nim`.
 
 import std/[options, os, times]
 import app/[folders, playing, port_session, session, settings, window, window_display]
@@ -31,7 +31,7 @@ proc playPort(window: ref GameWindow; gameFolder: string; settings: Settings): E
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let session = startPortSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
     display.newOwnGame(gameFolder, folder, luck,
-                       newAutosave(folder / "autosave"), places).play)
+                       newAutosave(folder / "autosave"), places, settings.keptBugs).play)
   window.play(session, settings.isVerbose, settings.hasGlow)
 
 proc main() =

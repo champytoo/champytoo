@@ -6,12 +6,12 @@ import host/hosted_world
 import io/[game_files, official_files]
 import mode/game_shelf
 import offices/own_game
-import sim/random
+import sim/[bugs, random]
 import ui/[game_fonts, start_menu]
 import world/[game_store, worlds]
 import clickers
 from player import close, computer, gameFolder
-export clickers, game_store, newAutosave, worlds
+export bugs, clickers, game_store, newAutosave, worlds
 
 type Played* = object
   ## What was seen of a game, and what became of it.
@@ -25,13 +25,14 @@ proc newWindow*(exchange: exchange.Exchange; clicker: Clicker; luck: Random): Wi
   newWindowDisplay(exchange, clicker, newPhotos(files, luck), files.readGameFonts.measure)
 
 proc playWith*(folder: string; autosave: Autosave; luck: Random;
-               prepare: proc (clicker: Clicker; world: World); places: seq[Place] = @[]): Played =
+               prepare: proc (clicker: Clicker; world: World); places: seq[Place] = @[];
+               kept: set[Bug] = {}): Played =
   ## Let somebody play who was prepared for it, until they close the window or the program ends.
   ## Games of the original are in the `places`.
   let exchange = newExchange()
   let clicker = newClicker(exchange)
   let display = newWindow(exchange, clicker, luck)
-  let game = display.newOwnGame(gameFolder, folder, luck, autosave, places)
+  let game = display.newOwnGame(gameFolder, folder, luck, autosave, places, kept)
   result = Played(clicker: clicker, world: game.world)
   prepare(clicker, game.world)
   try: game.play

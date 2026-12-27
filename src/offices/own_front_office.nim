@@ -2,6 +2,7 @@
 
 import ../mode/[awards as awards_pages, best_players as player_pages, front_office, team_choice,
                 transfers as transfer_pages]
+from ../mode/game_shelf import SavedGameError
 import ../sim/[boards, finances, manager_tables, new_managers, team_kinds, teams]
 import ../ui/[board_news, display, notices]
 import ../world/[game_store, guests, jobs, news, season_awards, season_records, worlds]
@@ -89,6 +90,8 @@ method storeHoliday(office: OwnFrontOffice; human: HumanId; isOnHoliday: bool) =
 
 method save(office: OwnFrontOffice; isSilent: bool) =
   if not isSilent: office.display.showBusy(tellSaving(office.store.nameOf(office.store.slot.get)))
-  office.store.save(office.world)
+  try: office.store.save(office.world)
+  except SavedGameError as error:
+    office.display.tell(Message(heading: gameName, title: "Save Game", text: error.msg))
 
 method quit(office: OwnFrontOffice) = office.doors.leave()

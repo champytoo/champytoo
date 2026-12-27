@@ -62,13 +62,18 @@ proc saveHall*(store: GameStore) =
 proc enter*(store: GameStore; people: seq[BestManager]) =
   ## Give people the places among the best managers that they have earned.
   store.bestManagers = store.bestManagers.rankBest(people)
-  store.saveHall
+  try: store.saveHall
+  except IOError, OSError: discard # the next one is written with all of them
 
 proc save*(store: GameStore; world: World) =
-  ## Save the game in its slot.
+  ## Save the game in its slot. Raises a `SavedGameError` if that is not possible.
   let slot = store.slot.get
+  let before = world.lastSave
   world.lastSave = world.game.today
-  world.save(store.nameOf(slot), store.pathOf(slot))
+  try: world.save(store.nameOf(slot), store.pathOf(slot))
+  except SavedGameError:
+    world.lastSave = before
+    raise
   store.hasSaved = true
 
 proc markOfSaved*(store: GameStore; slot: SlotNumber): Option[int] =

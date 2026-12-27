@@ -25,9 +25,10 @@ const notYet = -1
 
 proc newMatchDay*(world: World; display: Display; backstage: Backstage; doors: Doors;
                   lines: seq[CommentLine] = @[]; mistakes: set[OldMistake] = {};
-                  callsLateCupTied = false): OwnMatchDay =
+                  callsLateCupTied = false; leavesTraces = false): OwnMatchDay =
   ## The `lines` are what can be said about a match that somebody watches.
-  let show = MatchShow(display: display, backstage: backstage, lines: lines)
+  let show = MatchShow(display: display, backstage: backstage, lines: lines,
+                       leavesTraces: leavesTraces)
   OwnMatchDay(world: world, doors: doors, stage: world.newStage(show), mistakes: mistakes,
               display: display, backstage: backstage, callsLateCupTied: callsLateCupTied)
 

@@ -15,7 +15,8 @@ import doors, own_associations, own_awards, own_backstage, own_books, own_club_d
 
 type
   UnfinishedStep* = object of CatchableError
-    ## Nothing does this without the original yet. The text is what is missing, in a few words.
+    ## It belongs to whoever runs the days: the menu, saving, and what `goOn` does by itself. The
+    ## text is its name in words.
   OwnYearOffice* = ref object of YearOffice
     people: OwnPeople
     doors: Doors
@@ -29,10 +30,12 @@ const menuKey = 'M'
 
 template world(office: OwnYearOffice): World = office.people.world
 
-proc newYearOffice*(people: OwnPeople; doors: Doors; day: OwnMatchDay): OwnYearOffice =
+proc newYearOffice*(people: OwnPeople; doors: Doors; day: OwnMatchDay;
+                    letsBannedHolderPlay = false): OwnYearOffice =
   ## The matches are held as on the `day`.
   let (world, display) = (people.world, people.display)
   let competitions = world.newCompetitionOffice(display, doors)
+  competitions.letsBannedHolderPlay = letsBannedHolderPlay
   doors.connectPrizes(display, competitions)
   OwnYearOffice(people: people, doors: doors, competitions: competitions,
                 fixtures: competitions.fixtures,
@@ -81,7 +84,9 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of matchesAreMoved, moreMatchesAreMoved:
     office.fixtures.showResults(people.display)
   of countriesNameSquads: people.letCountriesNameSquads
-  of clubsLookForPlayers: people.letClubsShop
+  of clubsLookForPlayers:
+    people.tellDeadlines
+    people.letClubsShop
   of squadsAreChecked: office.hasSquads = people.haveAllNamedSquads
   of talksGoOn: people.letTalksGoOn
   of matchesArePlayed: office.matches.playDay

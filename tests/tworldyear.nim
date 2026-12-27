@@ -11,6 +11,7 @@ import offices/[own_people, own_year_office]
 const
   tellNextMatches = 0x43874'u32
   showResults = 0x44414'u32
+  goShopping = 0x7BB28'u32
   firstMatches = Date(year: 1997, month: 8, day: 9)
   day = Date(year: 1998, month: 2, day: 28)
 
@@ -60,6 +61,22 @@ proc compareQuietDays(path: string; daysOfMonth: seq[int]) =
       days.compareStep($step & " on " & $today, listing, proc () = own.perform(step), registers)
   days.close
 
+proc appointTwo(memory: GuestMemory) =
+  memory.appoint(chelsea, 0)
+  memory.appoint(brentford, 1)
+
+proc compareShopping(path: string; daysOfMonth: seq[int]) =
+  ## Compare the days on which managers hear of the deadlines, and what clubs do then.
+  const seed = 11
+  let days = newWorldDays(path, appointTwo)
+  let own = newPeople(days.world, days.display,
+                      {low(YearMistake) .. high(YearMistake)}).newYearOffice
+  for day in daysOfMonth:
+    days.goTo(day)
+    days.compareStep("the shopping of day " & $day, goShopping,
+                     proc () = own.perform(clubsLookForPlayers), seed = some(seed + day))
+  days.close
+
 proc announceNothing(memory: GuestMemory) =
   ## Let nobody know yet when the season begins.
   for match in memory.readFixtures(firstMatches):
@@ -81,12 +98,13 @@ suite "the days of a world":
     compareQuietDays(seasonFolder / "1998-02", @[5, 27])
 
   test "are those of the hosted game when somebody waits for a match":
-    compareDays(seasonFolder / "1997-11", @[1, 8, 9, 19], proc (memory: GuestMemory) =
-      memory.appoint(chelsea, 0)
-      memory.appoint(brentford, 1))
+    compareDays(seasonFolder / "1997-11", @[1, 8, 9, 19], appointTwo)
     compareDays(mainMenu.makePath, @[16], announceNothing)
 
-  test "stop at what nobody does yet without the original":
+  test "tell of the deadlines for transfers as the hosted game does":
+    compareShopping(seasonFolder / "1998-03", @[13, 27, 28])
+
+  test "leave to others what belongs to the pages of the game":
     let days = newWorldDays(seasonFolder / "1998-02")
     days.goTo(day.day)
     let office = newPeople(days.world, days.display).newYearOffice
