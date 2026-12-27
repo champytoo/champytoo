@@ -19,7 +19,7 @@ type
   Answer* = Option[int32] ## of a routine; none while its page waits for the player
 
 const
-  pageAt = 0xA47702'u32.listed
+  pageAt* = 0xA47702'u32.listed
   controlTable = 0xA0606C'u32.listed
   controlCount = 150
   controlSize = 22

@@ -36,6 +36,7 @@ const
   finishPage = 0x14EE0'u32 ## copies it to the screen
   isButtonDown = 0x1367C'u32
   hasKey = 0xBE2B2'u32
+  readKey = 0x139E8'u32
   nothing = 0xFFFF ## what the routine returns if nothing was clicked
   outside = 0xFFFE ## and if something was dropped where no control is
   showPart = 0x17970'u32 ## copies it from the hidden page to the screen
@@ -169,9 +170,24 @@ method wasLeftHalf(display: HostDisplay): bool =
 proc isTrue(computer: Computer; routine: Address): bool =
   (computer.call(routine, noRegisters) and 0xFFFF) != 0
 
+method finish(display: HostDisplay) = display.computer.call(finishPage, noRegisters)
+
+method isPressed(display: HostDisplay): bool = display.computer.isTrue(isButtonDown)
+
+method pressedKey(display: HostDisplay): Option[char] =
+  let key = display.computer.call(readKey, {eax: 0}) and 0xFF
+  if key == 0: none(char) else: some(char(key))
+
+method time(display: HostDisplay): Duration =
+  initDuration(milliseconds = display.computer.call(readTime, noRegisters))
+
+method letPass(display: HostDisplay; time: Duration) =
+  let start = display.time
+  while display.time - start < time: discard
+
 method waitForRelease(display: HostDisplay) =
   ## The page has to be there meanwhile.
-  display.computer.call(finishPage, noRegisters)
+  display.finish
   while display.computer.isTrue(isButtonDown): discard
 
 method tell(display: HostDisplay; message: Message) =

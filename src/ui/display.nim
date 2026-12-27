@@ -46,6 +46,10 @@ method forget*(display: Display; number: int) {.base, gcsafe.} =
   ## The area with this number needs to be remembered no longer.
   discard
 
+method finish*(display: Display) {.base, gcsafe.} =
+  ## Let the page be seen as it is, though it asks for nothing.
+  discard
+
 method ask*(display: Display; ignored = none(int)): int {.base, gcsafe.} =
   ## Wait until a target other than the ignored one is clicked, and return its number. For one that
   ## can be dragged it comes as soon as it is picked up.
@@ -82,6 +86,22 @@ method wasLeftHalf*(display: Display): bool {.base, gcsafe.} =
 method waitForRelease*(display: Display) {.base, gcsafe.} =
   ## Wait until no button is held any more.
   discard
+
+method isPressed*(display: Display): bool {.base, gcsafe.} =
+  ## Is a button pressed right now, wherever the pointer is?
+  false
+
+method pressedKey*(display: Display): Option[char] {.base, gcsafe.} =
+  ## The key that was pressed last, if there was one.
+  none(char)
+
+method time*(display: Display): Duration {.base, gcsafe.} =
+  ## The time that has passed since some moment.
+  raise newException(CatchableError, "there is no clock here")
+
+method letPass*(display: Display; time: Duration) {.base, gcsafe.} =
+  ## Go on after some time.
+  raise newException(CatchableError, "there is no clock here")
 
 method tell*(display: Display; message: Message) {.base, gcsafe.} =
   ## Show a message until the player has read it.

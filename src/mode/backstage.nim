@@ -4,7 +4,7 @@
 ## As long as the original is there, it does all this.
 
 import std/options
-import ../sim/[availability, careers, games, matches, squads]
+import ../sim/[availability, careers, games, matches, random, squads]
 from ../ui/player import PlayerAction
 
 type
@@ -43,6 +43,14 @@ method settleChange*(backstage: Backstage; side: MatchSide): Option[Player] {.ba
 
 method ratePlayers*(backstage: Backstage) {.base, gcsafe.} =
   ## Work out how good everybody in the match was so far.
+  fail()
+
+method playAnother*(backstage: Backstage; random: var Random) {.base, gcsafe.} =
+  ## Play a match of the same day that nobody watches, if there is one left.
+  fail()
+
+method openCurrentReport*(backstage: Backstage; title: string) {.base, gcsafe.} =
+  ## Show what is known of the match so far until the player leaves the page.
   fail()
 
 method storeMatch*(backstage: Backstage; match: Match) {.base, gcsafe.} =

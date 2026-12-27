@@ -10,10 +10,10 @@ const
     ## Times that a computer notes. The original looks at the clock in every match, the port only if
     ## somebody watches.
 
-  playMatchAt = 0x537B4'u32
+  playMatchAt* = 0x537B4'u32
   timeRead = 0x1E3C2'u32 ## the end of a routine that tells the time of day
   sameTime = 40000'u32
-  dayAt = 0xA4496C'u32.listed
+  dayAt* = 0xA4496C'u32.listed
   monthAt = 0xA4496E'u32.listed
   dayIndexAt = 0x1F3AA0'u32
   fixturesAt = 0x97F6A4'u32
@@ -25,6 +25,8 @@ const
   currentAt = 0xA42B1C'u32.listed
   randomAt = 0xF6ED8'u32.listed
   notPlayed = 3
+  watchedAt = 0xA
+  isWatched = 0x10'u8
   rulesAt = 0x173382'u32.listed ## for a draw, of each round of each competition
   roundSize = 7'u32
   competitionSize = 0x7D4'u32
@@ -116,9 +118,13 @@ proc noteTackleDistance(computer: Computer) =
   computer.processor[edi] = (computer.processor[edi] and 0xFFFF0000'u32) or uint32(found.get)
   computer.processor[eip] = tackleKnown.listed
 
+proc stopTime*(player: Player) =
+  ## New names restart the random numbers by the time of day: let it be always the same.
+  player.computer.onReaching(timeRead, proc (computer: Computer) =
+    computer.processor[eax] = sameTime)
+
 proc clearUnknowns*(pair: Pair) =
-  ## Where the original reads what it does not know, let it know what the port takes. New names
-  ## restart the random numbers by the time of day: let it be the same.
+  ## Where the original reads what it does not know, let it know what the port takes.
   let original = pair.original.computer
   original.onReaching(courseBegun, noteStart)
   original.onReaching(shotBegun, noteBlock)
@@ -128,8 +134,9 @@ proc clearUnknowns*(pair: Pair) =
   original.onReaching(distanceForPass, notePassDistance)
   original.onReaching(distanceForTackle, noteTackleDistance)
   for player in [pair.original, pair.port]:
-    player.computer.onReaching(timeRead, proc (computer: Computer) =
-      computer.processor[eax] = sameTime)
+    player.stopTime
+    for zone in Zone(9) .. Zone(16):
+      player.computer.memory.write(lostRowAt + uint32(2 * zone), int16(distance(Zone(23), zone)))
 
 func findDay*(memory: GuestMemory; day: int): Address =
   ## Where the matches of a day of this month are, or 0 if there are none.
@@ -148,7 +155,12 @@ proc showKept*(memory: GuestMemory; match: int) =
   ## Put a match that was played today in the place of the one going on, for a page about it.
   memory.writeBytes(currentAt, memory.readBytes(matchesAt + uint32(match * matchSize), matchSize))
 
-proc setRule(memory: GuestMemory; day, match: int; rule: AfterDraw) =
+proc setWatched*(memory: GuestMemory; day, match: int) =
+  ## Let a match be shown although nobody plays in it.
+  let place = memory.findDay(day) + uint32(match * fixtureSize) + watchedAt
+  memory.write(place, memory.read(place, uint8) or isWatched)
+
+proc setRule*(memory: GuestMemory; day, match: int; rule: AfterDraw) =
   ## Let a draw of this match, and of others of its round, be decided in this way.
   let fixture = memory.findDay(day) + uint32(match * fixtureSize)
   let competition = memory.read(fixture, uint8) and 0x7F

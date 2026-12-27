@@ -49,6 +49,17 @@ func listWearers*(contest: Contest): seq[PlayerId] =
       let wearer = team.appearances[shirt].wearer
       if wearer.isSome: result.add wearer.get
 
+proc readNames*(stage: MatchStage; contest: var Contest) =
+  ## Get to know what both teams and everybody in them are called. The rules do not need it.
+  let memory = stage.computer.memory
+  for side in MatchSide:
+    contest.clubOf(side).shortName = memory.readClub(contest.team(side).club.get).shortName
+    for shirt in 1 .. contest.lastShirt:
+      if contest.clubOf(side).shirts[shirt].wearer.isNone: continue
+      let player = memory.readPlayer(contest.clubOf(side).shirts[shirt].wearer.get)
+      contest.wearerOf(side, shirt).firstName = player.firstName
+      contest.wearerOf(side, shirt).secondName = player.secondName
+
 proc readPlayers*(stage: MatchStage; contest: var Contest; players: openArray[PlayerId]) =
   ## Get to know these players too, with the managers of their clubs.
   swap(stage.partial.game, contest.game)

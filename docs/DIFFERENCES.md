@@ -138,6 +138,17 @@ why it changed, and the setting that restores it if there is one.
   as at a European final, the original's count went below zero, and the visitors played better than
   at home. `--keep-bug=hushed-crowd` restores it.
 
+- **A match goes the same way whether somebody watches it or not.** In the original each comment that
+  is shown changes the luck of the match, and while it stays on the page another match of the day is
+  played: so the space bar, which hurries the comments, decided over goals. Players who went off kept
+  the rating of the moment when somebody looked. Now the comments have a luck of their own, the other
+  matches come afterwards, and everybody is rated anew each time. `--keep-bug=watched-matches-differ`
+  restores all that.
+
+- **A comment goes without a trace.** After a long one the original left a thin black line at the right
+  edge. `--keep-bug=comment-traces` restores it.
+
 - **A game that was closed during a match goes on at its kick-off.** The match is played again from
-  the start. The original could not be closed there without losing all since the last save. This will
-  go once the port shows matches itself.
+  the start, and goes the same way as before unless the team is changed at other times. The original
+  could not be closed there without losing all since the last save. This will go once the port has
+  saves of its own.

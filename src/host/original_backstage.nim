@@ -5,8 +5,7 @@ import ../mode/backstage
 import ../sim/[availability, careers, chosen_teams, contests, squads, team_kinds]
 from ../ui/player import PlayerAction
 import careers_bridge, computer, fixture_list, guest_memory, layout, live_game, live_match,
-    match_reports, match_stage,
-    player_questions, processor
+    live_random, match_reports, match_stage, player_questions, processor
 
 type OriginalBackstage = ref object of Backstage
   computer: Computer
@@ -21,6 +20,7 @@ const
   loadReport = 0x3BDF4'u32
   rateMatch = 0x1E6B0'u32
   reportPage = 0x20868'u32
+  playAnotherMatch = 0x53520'u32
   chooseManager = 0x4DD34'u32
   jobPage = 0x51C2C'u32
   noManagerPage = 0x15EB0'u32
@@ -68,6 +68,16 @@ method settleChange(backstage: OriginalBackstage; side: MatchSide): Option[Playe
 
 method ratePlayers(backstage: OriginalBackstage) =
   backstage.computer.call(rateMatch, {eax: ord(false)})
+
+method playAnother(backstage: OriginalBackstage; random: var Random) =
+  let computer = backstage.computer
+  computer.memory.writeRandom(random)
+  computer.call(playAnotherMatch, noRegisters)
+  random = computer.memory.readRandom
+
+method openCurrentReport(backstage: OriginalBackstage; title: string) =
+  backstage.computer.memory.writeBytes(messagePlace, title & "\0")
+  backstage.computer.call(reportPage, {eax: int(messagePlace)})
 
 method storeMatch(backstage: OriginalBackstage; match: Match) =
   backstage.computer.memory.writeMatch(match)

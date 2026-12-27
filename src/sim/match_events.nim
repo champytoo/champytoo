@@ -1,6 +1,6 @@
 ## What can happen in a match, for whoever shows it.
 
-import games, matches, match_tasks, pitch
+import matches, match_tasks, pitch
 
 type
   Restart* = enum
@@ -74,6 +74,6 @@ type
     of playerInjured: gravity*: Gravity
     of teamChanged:
       change*: TeamChange
-      coming*, leaving*: seq[PlayerId]
+      coming*, leaving*: seq[int] ## the numbers of the shirts
     of goalDisallowed, halfEnded, normalTimeEnded, extraHalfEnded, matchEnded, shootoutBegun,
        wonByAwayGoals, wonByPenalties, wonBySuddenDeath: discard

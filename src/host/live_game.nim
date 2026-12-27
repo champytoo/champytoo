@@ -346,7 +346,7 @@ func readGame*(memory: GuestMemory): Game =
 
 func addMadeUpPlayer*(memory: GuestMemory; game: var Game; id: PlayerId) =
   ## Put a player behind all others in the list, unless he is in it anyway.
-  if game.players.len > int(id) and not game.players[id].isMadeUp: return
+  if int(id) < memory.countPlayers: return
   if game.players.len <= int(id): game.players.items.setLen(int(id) + 1)
   game.players[id] = memory.readPlayer(id)
 

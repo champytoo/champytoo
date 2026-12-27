@@ -22,6 +22,8 @@ type Bug* = enum
   forgottenJuly = "forgotten-july"
   mixedUpStartDates = "mixed-up-start-dates"
   lostCareers = "lost-careers"
+  watchedMatchesDiffer = "watched-matches-differ"
+  commentTraces = "comment-traces"
 
 const
   pageBugs* = {keptCancelledOffers .. lostCareers} ## of what the port does itself

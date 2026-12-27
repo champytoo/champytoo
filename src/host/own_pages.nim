@@ -54,7 +54,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.giveAwards(keptBugs)
   computer.chooseTeams
   computer.prepareMatches
-  computer.playMatches(keptBugs)
+  computer.playMatches(display, keptBugs)
   computer.settleMatches
   computer.noteBestSeasons
   computer.completePlayers

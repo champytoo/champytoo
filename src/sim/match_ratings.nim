@@ -68,11 +68,11 @@ func rate(contest: var Contest; side: MatchSide; shirt: int) =
     (if player.judgesGoalkeeper: 500 else: 0)
   appearance.rating = clamp((appearance.ratingPoints + 500) div 1000, 1, 10)
 
-func isRatedNow(appearance: Appearance): bool =
-  ## Whoever went off is rated only once.
+func isRatedNow(contest: Contest; appearance: Appearance): bool =
   case appearance.status
   of onBench: false
-  of replaced, carriedOff, sentOff, injured: appearance.ratingPoints == 0
+  of replaced, carriedOff, sentOff, injured:
+    ratedOnce notin contest.mistakes or appearance.ratingPoints == 0
   of playing, cameOn: true
 
 func isBetter(appearance, best: Appearance): bool =
@@ -96,7 +96,7 @@ func rateTeam(contest: var Contest; side: MatchSide; isFinal: bool; best: var Op
     appearance.wearer = contest.clubOf(side).shirts[shirt].wearer
     if appearance.wearer.isNone: continue
     let player {.cursor.} = contest.wearerOf(side, shirt)
-    if appearance.isRatedNow:
+    if contest.isRatedNow(appearance):
       if isFinal: standing += contest.countForStanding(side, shirt)
       contest.rate(side, shirt)
     appearance.fitness = player.fitness

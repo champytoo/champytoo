@@ -129,13 +129,13 @@ func follow(contest: var Contest; side: MatchSide; chosen: Club; event: var Even
       contest.clubOf(side).shirts[number] = shirt.get
       if status == onBench and chosen.isAmongFirst(id):
         contest.bringOn(side, number)
-        event.coming.add id
+        event.coming.add number
     else:
       contest.clubOf(side).shirts[number] = old.shirts[number]
       contest.clubOf(side).shirts[number].wearer = some(id)
       if status >= injured:
         contest.takeOff(side, number)
-        event.leaving.add id
+        event.leaving.add number
 
 proc nameDuties(contest: var Contest; side: MatchSide) =
   ## Choose the captain and those who take set pieces from who is on the pitch now.
