@@ -1,6 +1,6 @@
 ## What becomes of bids from day to day, by the port's rules and the original's.
 
-import std/[options, os, random, strutils, unittest]
+import std/[options, os, random, sequtils, strutils, unittest]
 import host/[computer, deals_bridge, fixes, guest_memory, layout, live_deals, live_game, original]
 import sim/[deals, games, injuries, teams]
 import pairs, player, states, walks
@@ -25,11 +25,11 @@ type Market = object
   taken: seq[PlayerId] ## those who are in a deal already
 
 proc pickPlayer(market: var Market; club: ClubId): PlayerId =
-  ## Somebody of a club who is in no deal yet.
-  while true:
-    let team = market.memory.readClub(club)
-    result = team.squad[market.chance.rand(team.squadSize - 1)].get
-    if result notin market.taken: break
+  ## Somebody of a club who is in no deal yet, or of a larger one if there is nobody left.
+  let team = market.memory.readClub(club)
+  let free = team.squad[0 ..< team.squadSize].mapIt(it.get).filterIt(it notin market.taken)
+  if free.len == 0: return market.pickPlayer(arsenal)
+  result = market.chance.sample(free)
   market.taken.add result
 
 proc makeContract(market: var Market): Contract =
@@ -83,6 +83,36 @@ proc openMarket(seed, count: int): proc (memory: GuestMemory) =
     for number in 0 ..< count:
       let deal = market.makeDeal
       market.varyPerson(deal.player)
+      memory.writeDeal(number, deal)
+
+proc openContest(turn: int): proc (memory: GuestMemory) =
+  ## Let clubs that are as good as each other offer much to the same players, so that little things
+  ## decide.
+  result = proc (memory: GuestMemory) =
+    const (deals, room) = (20, 18)
+    let rivals = [brentford, ClubId(604), ClubId(612), ClubId(616)]
+    for club in rivals:
+      memory.shrink(club, room)
+      var team = memory.readClub(club)
+      team.squadQuality = 100
+      team.reputation = 12
+      team.cash = 5_000_000
+      memory.writeClub(club, team)
+    var market = Market(memory: memory, chance: initRand(turn + 1),
+                        today: memory.readGame.today.get)
+    for number in 0 ..< deals:
+      let id = memory.readClub(ClubId(ord(otherClub) + 1 + number div 10)).squad[number mod 10].get
+      var player = memory.readPlayer(id)
+      player.transferStatus = forSale
+      player.wage = 5000
+      memory.writePlayer(id, player)
+      var deal = Deal(player: id, stage: playerSigns)
+      for club in rivals:
+        var bid = openBid(club, listed, market.today)
+        bid.answer = some(accepted)
+        bid.contract = some(market.makeContract)
+        bid.contract.get.wage = player.wage * float(market.chance.rand(55 .. 80)) / 20
+        deal.bids.add bid
       memory.writeDeal(number, deal)
 
 proc findPlayer(memory: GuestMemory; club: ClubId; name: string): PlayerId =
@@ -140,13 +170,19 @@ proc passMonth(month: string) =
   pair.compareEverything(clocks)
 
 suite "deals":
-  for seed in 0 .. 5:
+  for seed in 0 .. 13:
     test "go on from day to day as in the original, " & $seed:
-      let pair = openMenu(openMarket(seed, 12))
+      let pair = openMenu(openMarket(seed, 25))
       for day in 1 .. daysPerTurn:
         for player in [pair.original, pair.port]:
           player.computer.memory.write(weekdayAt, uint8((seed + day) mod 7 + 1))
         pair.walk(passDayOfDealsAt, [], 100 * seed + day, most = mostClicks)
+      pair.compareEverything(clocks)
+
+  test "end with the club that the player likes most":
+    for turn in 0 .. 2:
+      let pair = openMenu(openContest(turn))
+      pair.walk(passDayOfDealsAt, [], turn, most = mostClicks)
       pair.compareEverything(clocks)
 
   test "let a manager look at a player before the last word":

@@ -99,6 +99,19 @@ suite "a bid for a player of another club":
       pair.walk(decideAboutOtherAt, {eax: int(squad[i].get), edx: int(barcelona)}, i)
     pair.compareEverything
 
+  test "has no more money in it than there is a limit for":
+    const (adjustControl, moreControl) = (3, 4)
+    let pair = openMenu(proc (memory: GuestMemory) =
+      memory.addBusiness
+      var deal = memory.readDeals[0]
+      deal.bids[0].value = 49_900_000
+      memory.writeDeal(0, deal))
+    let id = pair.original.computer.memory.readDeals[0].player
+    pair.begin(decideAboutOtherAt, {eax: int(id), edx: int(arsenal)}, "the page")
+    for i, control in [adjustControl, moreControl, moreControl, moreControl]:
+      pair.press(control, "click " & $i)
+    pair.close
+
   test "stays the same when a change of it is cancelled":
     check not cancelChange({}) # the original kept the change
     check cancelChange({keptCancelledOffers})

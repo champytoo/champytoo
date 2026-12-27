@@ -22,6 +22,9 @@ proc addBids(turn: int): proc (memory: GuestMemory) =
       if i mod 5 == 4: deal.bids.add openBid(brentford, listed, bid.date)
       deal.bids.add bid
       memory.writeDeal(deals + i, deal)
+      var player = memory.readPlayer(deal.player)
+      if i mod 2 == 0: player.refusedOffer = 20_000_000
+      memory.writePlayer(deal.player, player)
 
 suite "a bid for a player of one's own":
   for turn in 0 .. 2:

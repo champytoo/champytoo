@@ -9,7 +9,7 @@ type
     sunday = "Sun", monday = "Mon", tuesday = "Tue", wednesday = "Wed", thursday = "Thu",
     friday = "Fri", saturday = "Sat"
 
-func monthDays(year, month: int): int = getDaysInMonth(times.Month(month), year)
+func monthDays*(year, month: int): int = getDaysInMonth(times.Month(month), year)
 
 func dayNumber(date: Date): int =
   ## The days since the end of 1899. A date that does not exist is counted on from the month before.
@@ -34,6 +34,16 @@ func yearsUntil*(start, finish: Date): int =
   ## The whole years from one date to another, such as an age.
   let isBefore = (finish.month, finish.day) < (start.month, start.day)
   finish.year - start.year - (if isBefore: 1 else: 0)
+
+func weekday*(date: Date): Weekday = Weekday(date.dayNumber mod 7)
+  ## 1900 began on a Monday.
+
+func dayAfter*(date: Date): Date =
+  ## The date one day later.
+  if date.day < monthDays(date.year, date.month):
+    Date(year: date.year, month: date.month, day: date.day + 1)
+  elif date.month < 12: Date(year: date.year, month: date.month + 1, day: 1)
+  else: Date(year: date.year + 1, month: 1, day: 1)
 
 func dayBefore*(date: Date): Date =
   ## The date one day earlier.
