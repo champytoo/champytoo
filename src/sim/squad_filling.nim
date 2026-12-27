@@ -11,7 +11,7 @@ type
     spareIds*: seq[PlayerId] ## numbers that no player has, for new ones
     newPlayers*: seq[NewPlayer]
     attempts*: int ## to make up a player; it fails if nobody is a model for him
-  World* = object
+  Surroundings* = object
     ## What does not change meanwhile.
     names*: seq[KnownName]
     spell*: Spelling
@@ -71,37 +71,38 @@ func isBetter(player, other: Player; need: Need): bool =
   if need.isYoung: player.usualLevel < other.usualLevel
   else: player.usualLevel > other.usualLevel
 
-func findModel(game: Game; need: Need; nation: ClubId; world: World): Option[PlayerId] =
+func findModel(game: Game; need: Need; nation: ClubId; surroundings: Surroundings):
+    Option[PlayerId] =
   ## The best model for a new player, from as near to his country as there is one.
   var nearest: array[Kinship, Option[PlayerId]]
-  for number in 0 ..< world.playerCount:
+  for number in 0 ..< surroundings.playerCount:
     let id = PlayerId(number)
     template player: untyped = game.players[id]
     if player.isMarked or need.isYoung and player.daysInjured != 0: continue
     if player.rateSkill(need.place) < ownSkill: continue
-    let kinship = max(sameRegion, world.homes.findKinship(player.nation.get, nation))
+    let kinship = max(sameRegion, surroundings.homes.findKinship(player.nation.get, nation))
     let best = nearest[kinship]
     if best.isNone or player.isBetter(game.players[best.get], need): nearest[kinship] = some(id)
   for best in nearest:
     if best.isSome: return best
 
-func chooseNames(game: Game; world: World; id: ClubId): NameChoice =
+func chooseNames(game: Game; surroundings: Surroundings; id: ClubId): NameChoice =
   ## What new players of a team can be called.
   let home = if game.clubs[id].isUnder21: game.clubs[id].nation.get else: game.homeOf(id)
   template list(kind: NameKind): seq[int] =
     var random = beginNames(int(id), kind, game.clubs[home].whim)
-    listNames(world.names, world.homes, home, kind, random)
+    listNames(surroundings.names, surroundings.homes, home, kind, random)
   NameChoice(first: list(firstName), family: list(familyName))
 
-func addNewPlayer(game: var Game; filling: var Filling; need: Need; world: World) =
+func addNewPlayer(game: var Game; filling: var Filling; need: Need; surroundings: Surroundings) =
   ## Make up a player and add him to the team.
-  let model = game.findModel(need, game.homeOf(filling.club), world)
+  let model = game.findModel(need, game.homeOf(filling.club), surroundings)
   inc filling.attempts
   if model.isNone: return
   let id = filling.spareIds[filling.newPlayers.len]
-  if filling.choice.isNone: filling.choice = some(game.chooseNames(world, filling.club))
+  if filling.choice.isNone: filling.choice = some(game.chooseNames(surroundings, filling.club))
   let newPlayer = game.makeUp(id, model.get, filling.club, need.isYoung, filling.choice.get,
-                              world.names, world.spell)
+                              surroundings.names, surroundings.spell)
   filling.newPlayers.add newPlayer
   var player = game.players[model.get]
   newPlayer.change(player)
@@ -118,18 +119,18 @@ func findMember(game: Game; id: ClubId; need: Need; isTaken: openArray[bool]): O
     if player.rateSkill(need.place) >= need.skill: return some(i)
 
 func findOrMakeUp(game: var Game; filling: var Filling; need: Need; isTaken: var openArray[bool];
-                  world: World): bool =
+                  surroundings: Surroundings): bool =
   ## Give somebody the task, a new player if nobody in the squad can do it. Was there nobody?
   let member = game.findMember(filling.club, need, isTaken)
-  if member.isNone: game.addNewPlayer(filling, need, world)
+  if member.isNone: game.addNewPlayer(filling, need, surroundings)
   isTaken[member.get(game.clubs[filling.club].squadSize - 1)] = true
   member.isNone
 
-func fillSquad*(game: var Game; filling: var Filling; world: World) =
+func fillSquad*(game: var Game; filling: var Filling; surroundings: Surroundings) =
   ## Give a team enough players for a squad, unless it is in a division that is played.
   let id = filling.club
-  game.addBorrowed(id, world.playerCount)
-  game.markUnlike(id, world.playerCount)
+  game.addBorrowed(id, surroundings.playerCount)
+  game.markUnlike(id, surroundings.playerCount)
   if game.isPlayed(id): return
   let enough = if game.isNational(id): nationalSquadSize else: squadSize
   var isTaken: array[mostSquadPlayers, bool]
@@ -137,11 +138,11 @@ func fillSquad*(game: var Game; filling: var Filling; world: World) =
   while game.clubs[id].squadSize < enough:
     let need = Need(place: wantedPlaces[i mod wantedPlaces.len], skill: ownSkill,
                     isYoung: game.clubs[id].isUnder21)
-    discard game.findOrMakeUp(filling, need, isTaken, world)
+    discard game.findOrMakeUp(filling, need, isTaken, surroundings)
     inc i
 
 func fillTeam*(game: var Game; filling: var Filling; canPlay: proc (id: PlayerId): bool;
-               world: World) {.effectsOf: canPlay.} =
+               surroundings: Surroundings) {.effectsOf: canPlay.} =
   ## Give a club enough young players for today's match, if too many cannot play in it.
   let id = filling.club
   if game.isNational(id): return
@@ -155,5 +156,5 @@ func fillTeam*(game: var Game; filling: var Filling; canPlay: proc (id: PlayerId
       game.clubs[id].squadSize < mostInSquad:
     let place = wantedPlaces[i mod wantedPlaces.len]
     let need = Need(place: place, skill: someSkill, isYoung: true, isHealthy: true)
-    if game.findOrMakeUp(filling, need, isTaken, world): inc count[place != goalPlace]
+    if game.findOrMakeUp(filling, need, isTaken, surroundings): inc count[place != goalPlace]
     inc i

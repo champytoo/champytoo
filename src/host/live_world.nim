@@ -1,7 +1,8 @@
 ## All of a game, read out of the original's memory and files, to compare it with one of the port's.
 
-import std/options
+import std/[algorithm, options]
 import ../mode/competition_info
+import ../sim/squads
 import ../world/worlds
 import computer, guest_memory, host_grounds, layout, live_awards, live_deals, live_desk, live_draws,
     live_fixtures, live_game, live_histories, live_random, live_records, live_tables,
@@ -84,6 +85,14 @@ proc readPast(computer: Computer; world: World) =
     world.playerAnnals.add memory.readPlayerAnnals(id, careers[int(id)])
   for id in world.game.managers.ids: world.managerNotes.add computer.readCareer(id)
 
+func readGuests(memory: GuestMemory; world: World): seq[Guest] =
+  ## The players who are made up for a team now, in the order of their numbers.
+  for team in world.filledTeams:
+    for id in world.game.clubs[team].squadPlayers:
+      if int(id) >= world.game.players.len:
+        result.add Guest(id: id, player: memory.readPlayer(id))
+  result = result.sortedByIt(int(it.id))
+
 proc readWorld*(computer: Computer): World =
   ## The game as it is now.
   let memory = computer.memory
@@ -92,6 +101,7 @@ proc readWorld*(computer: Computer): World =
                  transfers: memory.readTransfers, hostGrounds: memory.listHostGrounds,
                  lastSave: memory.readLastSave, filledTeams: memory.listClubsWithMadeUp,
                  lateEntrants: int(memory.read(lateEntrantsAt, uint8)))
+  result.guests = memory.readGuests(result)
   for id, competition in result.game.competitions:
     result.campaigns.add computer.readCampaign(id, competition)
   computer.readPast(result)

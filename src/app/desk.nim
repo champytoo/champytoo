@@ -4,15 +4,14 @@
 
 import std/options
 import ../sim/[calendar, lists]
-import ../ui/[display, letters, page]
+import ../ui/[display, letters, senders]
 
 type Desk* = ref object of RootObj
 
 method address*(desk: Desk; message: Message; answers: Answers): Letter {.base, gcsafe.} =
   ## The message with the name and the colors of the team or competition behind it, and today's
   ## date.
-  Letter(heading: message.heading, title: message.title, text: message.text, isLine: message.isLine,
-         colors: message.colors.get(titleColors), answers: answers)
+  message.address(answers)
 
 method today*(desk: Desk): Option[Date] {.base, gcsafe.} = none(Date)
   ## None before the game has begun.

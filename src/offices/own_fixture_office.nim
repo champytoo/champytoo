@@ -76,7 +76,7 @@ method isInRound(office: OwnFixtureOffice; team: ClubId; competition: Competitio
   world.campaigns[competition].hasInRound(team, world.game.competitions[competition])
 
 method showTable(office: OwnFixtureOffice; competition: CompetitionId) =
-  office.doors.openTable(competition)
+  office.doors.openTable(competition, none(ClubId))
 
 method showReport(office: OwnFixtureOffice; report: int) =
   office.doors.openReport(office.world.reports[report - 1])

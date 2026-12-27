@@ -99,10 +99,10 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 2. **World** (`src/world/`): the one place that owns the state, with the generator of random numbers. It can be
    created from the official databases, read from the original's memory, and compared field by field. The offices that
    read and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus, the
-   fixtures, transfers, and the first steps of each day: players, clubs, boards, jobs, deals and national squads
-   (`own_year_office.nim`; a step that is not there yet raises `UnfinishedStep`). `tests/offices.nim` runs one of them
-   beside the hosted one. `Doors` lead from one to another; whoever starts the program fills them in. A match in
-   progress and a stop in the middle of a day are not in it yet.
+   fixtures, transfers, the pages of teams, players and managers, and the first steps of each day: players, clubs,
+   boards, jobs, deals and national squads (`own_year_office.nim`; a step that is not there yet raises
+   `UnfinishedStep`). `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another;
+   whoever starts the program fills them in. A stop in the middle of a day is not in it yet.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
    readable, in slots that `game_store.nim` keeps. Only the tests use them yet. The autosave will be the same, made
    between the steps of a day.

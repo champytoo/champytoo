@@ -12,7 +12,7 @@ type HostDesk* = ref object of Desk
 const
   countLedTeams = 0x7A258'u32
   settingUpAt = 0xA44965'u32.listed
-  isMenuOpenAt = 0xA44966'u32.listed
+  isMenuOpenAt* = 0xA44966'u32.listed
 
 method today(desk: HostDesk): Option[Date] =
   var game: Game

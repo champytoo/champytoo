@@ -3,7 +3,7 @@
 import std/[options, strutils]
 import ../io/texts
 import ../sim/games
-import ../ui/[display, letters, page]
+import ../ui/[display, letters, page, senders]
 import guest_memory, layout, live_game
 
 const
@@ -24,25 +24,13 @@ func date(memory: GuestMemory; letter: Letter): Letter =
   result = letter
   (result.weekday, result.today) = (game.weekday, game.today)
 
-func orUsual(colors: Colors): Colors =
-  ## A competition can lack its colors. They are 0 then.
-  Colors(text: if colors.text == 0: softYellow else: colors.text,
-         background: if colors.background == 0: red else: colors.background)
-
 func address*(memory: GuestMemory; message: Message; answers: Answers): Letter =
   ## A message of the port with the name and the colors of the team or competition behind it.
-  result = Letter(heading: message.heading, colors: message.colors.get(titleColors),
-                  title: message.title, text: message.text, isLine: message.isLine,
-                  answers: answers)
-  if message.heading == "":
-    if message.competition.isSome:
-      let competition = memory.readCompetition(message.competition.get)
-      (result.heading, result.colors) = (competition.name, competition.colors.orUsual)
-    else:
-      let club = memory.readClub(message.team)
-      (result.heading, result.colors) = (club.englishLongName, club.homeColors)
-    if message.title == "": result.isLine = true
-  result = memory.date(result)
+  let sender = if not message.hasSender: none(Sender)
+               elif message.competition.isSome:
+                 some(memory.readCompetition(message.competition.get).senderOf)
+               else: some(memory.readClub(message.team).senderOf)
+  memory.date(message.address(answers, sender))
 
 proc readLetter*(memory: GuestMemory; heading, title, text: Address; isLine: bool;
                  answers: Answers): Letter =

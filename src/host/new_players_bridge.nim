@@ -82,20 +82,20 @@ proc writeFilling(memory: GuestMemory; game: Game; filling: Filling; playerCount
 proc fillUp(computer: Computer; partial: PartialGame; id: ClubId; isForMatch: bool) =
   ## Do all that the original's routine does for a team.
   let memory = computer.memory
-  let world = World(names: memory.readNames, homes: memory.readHomes,
-                    playerCount: memory.countPlayers,
-                    spell: proc (place: int): string = memory.readText(memory.readNameText(place)))
-  var filling = Filling(club: id, spareIds: memory.findSpareIds(world.playerCount))
+  let surroundings = Surroundings(
+    names: memory.readNames, homes: memory.readHomes, playerCount: memory.countPlayers,
+    spell: proc (place: int): string = memory.readText(memory.readNameText(place)))
+  var filling = Filling(club: id, spareIds: memory.findSpareIds(surroundings.playerCount))
   partial.refreshFor(memory, id, filling.spareIds)
-  partial.game.fillSquad(filling, world)
-  memory.writeFilling(partial.game, filling, world.playerCount)
+  partial.game.fillSquad(filling, surroundings)
+  memory.writeFilling(partial.game, filling, surroundings.playerCount)
   let match = memory.readMatch
   if isForMatch: partial.refresh(match.competition.get)
   proc canPlay(player: PlayerId): bool =
     if isForMatch: computer.canPlayToday(partial, match, id, player)
     else: partial.game.players[player].daysInjured == 0
-  partial.game.fillTeam(filling, canPlay, world)
-  memory.writeFilling(partial.game, filling, world.playerCount)
+  partial.game.fillTeam(filling, canPlay, surroundings)
+  memory.writeFilling(partial.game, filling, surroundings.playerCount)
   for i in 1 .. filling.attempts + ord(high(NameKind)): computer.restartRandom
 
 proc sendAway(computer: Computer; partial: PartialGame; id: ClubId) =

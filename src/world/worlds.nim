@@ -1,7 +1,7 @@
 ## The one place that owns the state of a game. Whoever shows it or changes it does so right here.
 
-import ../sim/[awards, career_notes, deals, football_year, games, matches, name_book, random,
-               transfers]
+import ../sim/[awards, career_notes, contests, deals, football_year, games, matches, name_book,
+               random, transfers]
 import annals, calendars, campaigns
 export annals, awards, calendars, campaigns, games, matches, name_book, random
 export career_notes except Deal
@@ -16,11 +16,24 @@ type
     ## Who has won the awards.
     seasons*: seq[AnnualAwards] ## this one first, and then those before it
     months*: MonthlyAwards
+  Guest* = object
+    ## A player who is made up for a team that has too few, only for a while.
+    id*: PlayerId ## behind those of all others
+    player*: Player
+  CurrentMatch* = object
+    ## The match that is played now, or was played last.
+    match*: Match
+    names*: array[MatchSide, array[1 .. shirtCount, ReportedName]] ## at the last rating
+    skills*: array[MatchSide, array[1 .. shirtCount, TaskSkills]]
+    skilledPlaces*: array[MatchSide, array[1 .. shirtCount, Option[int]]] ## as in a `Contest`
   World* = ref object
     game*: Game
     random*: Random
     plan*: DayPlan ## what the morning has found out
     calendar*: Calendar
+    current*: CurrentMatch
+    guests*: seq[Guest]
+    filledTeams*: seq[ClubId] ## those that the guests are for, or that needed none
     reports*: seq[MatchReport] ## A fixture has the number of its own, from 1.
     campaigns*: List[CompetitionId, Campaign]
     clubAnnals*: List[ClubId, ClubAnnals]
@@ -32,6 +45,5 @@ type
     desks*: List[HumanId, Desk]
     names*: NameBook
     hostGrounds*: seq[ClubId] ## where the next great competition of countries is played
-    filledTeams*: seq[ClubId] ## those with players who were made up for a match or a look at them
     lastSave*: Option[Date] ## for reminding the player of the next one
     lateEntrants*: int ## how many clubs enter the English League Cup late, as they play in Europe

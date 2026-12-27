@@ -32,7 +32,8 @@ proc newPick(offices: Offices): Pick =
   let elsewhere = screen.newFixtureOffice
   doors.openReport = proc (report: MatchReport) =
     elsewhere.showReport(world.reports.find(report) + 1)
-  doors.openTable = proc (competition: CompetitionId) = elsewhere.showTable(competition)
+  doors.openTable = proc (competition: CompetitionId; team: Option[ClubId]) =
+    elsewhere.showTable(competition)
   doors.payPrize = proc (team: ClubId; competition: CompetitionId; round: int) =
     elsewhere.lookAgain
     elsewhere.payPrize(team, competition, round)

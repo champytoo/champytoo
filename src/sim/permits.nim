@@ -6,12 +6,15 @@ import availability, bans, competition_ranks, eligibility, fixtures, games, squa
 
 const daysAway = 2 ## before a match of his country
 
-func banIn*(game: Game; id: PlayerId; competition: Option[CompetitionId]): BanState =
+func banIn*(game: Game; player: Player; competition: Option[CompetitionId]): BanState =
   ## In a match of a competition, or in the league if none is given. Nobody is banned from friendly
   ## matches.
   if competition.isSome and competition.get in game.friendlies: return notBanned
   let kind = if competition.isSome: game.competitions[competition.get].banKind else: domesticBan
-  game.players[id].bans[kind].state(game.today.get)
+  player.bans[kind].state(game.today.get)
+
+func banIn*(game: Game; id: PlayerId; competition: Option[CompetitionId]): BanState =
+  game.banIn(game.players[id], competition)
 
 func isStrict(game: Game; id: CompetitionId): bool =
   ## May a player be there for only one club each season?

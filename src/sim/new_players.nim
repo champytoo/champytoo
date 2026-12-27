@@ -1,7 +1,7 @@
 ## Players who are made up for a team that has too few. Each is like a real one, with another name.
 
 import std/options
-import games, new_names, random, teams
+import games, injuries, new_names, random, teams
 
 type
   NameChoice* = object
@@ -102,18 +102,21 @@ func change*(newPlayer: NewPlayer; player: var Player) =
   player.ability = newPlayer.ability
   player.potential = newPlayer.potential
   player.reputation = min(mostReputation, newPlayer.ability)
-  player.usualLevel = newPlayer.ability
+  (player.usualLevel, player.level) = (newPlayer.ability, newPlayer.ability)
   player.attributes[bigOccasion] = newPlayer.bigOccasion
   player.attributes[consistency] = newPlayer.consistency
   player.isMarked = false
   player.isMadeUp = true
+  player.callUp = notCalledUp
   player.isContractOver = false
   player.transferStatus = undecided
   player.hasWorkPermit = true
   player.isOnLoan = false
+  player.injury = noInjury
   player.daysInjured = 0
   (player.form, player.nationalForm) = (freshForm, freshForm)
   player.season = PlayingRecord()
   player.domesticSeason = PlayingRecord()
   player.europeanSeason = PlayingRecord()
   player.nationalSeason = PlayingRecord()
+  reset player.lastPlaces

@@ -1,6 +1,6 @@
 ## What is written down when a player moves: his career, those of managers and the transfers.
 
-import ../sim/[fee_records, market, moves]
+import ../sim/[fee_records, market, moves, teams]
 import worlds
 
 type TellMove* = proc (market: var Market; news: MoveNews; random: var Random) {.
@@ -43,20 +43,17 @@ func noteInCareer*(world: World; game: Game; team: ClubId; note: CareerNote) =
   if world.managerNotes[manager.get].len > mostNotes:
     world.managerNotes[manager.get].setLen(mostNotes)
 
-func noteSeason(career: var Career; game: Game; id: PlayerId; arrival = none(Arrival)) =
+func noteSeason*(career: var Career; game: Game; player: Player; arrival = none(Arrival)) =
   ## Write down what a player has done where he is, if that is a real club.
-  let player {.cursor.} = game.players[id]
-  let team = if player.isOnLoan: player.loanClub.get else: player.club.get
-  if team in game.standIns or game.clubs[team].continent == some(defunct): return
-  career.noteSeason(player, game.season, arrival)
+  if game.isReal(player.playsFor): career.noteSeason(player, game.season, arrival)
 
 func noteSeason(world: World; game: Game; id: PlayerId; arrival = none(Arrival)) =
-  world.playerAnnals[id].career.noteSeason(game, id, arrival)
+  world.playerAnnals[id].career.noteSeason(game, game.players[id], arrival)
 
 func careerNow*(world: World; id: PlayerId): Career =
   ## The career of a player, with this season so far. That is not written down yet.
   result = world.playerAnnals[id].career
-  result.noteSeason(world.game, id)
+  result.noteSeason(world.game, world.game.players[id])
 
 func findCups(world: World; game: Game; club: ClubId): EuropeanCups =
   ## The European cups that a club is still in.
