@@ -13,7 +13,9 @@ import
   deals_bridge,
   development_bridge,
   fixes,
+  fixture_pages_bridge,
   fixtures_bridge,
+  friendlies_bridge,
   health_bridge,
   injuries_bridge,
   match_day_bridge,
@@ -23,6 +25,7 @@ import
   page_display,
   player_bridge,
   report_bridge,
+  schedules_bridge,
   search_bridge,
   selection_bridge,
   squad_bridge,
@@ -62,5 +65,8 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.listNewNames
   computer.findFixtures
   computer.arrangeMatches(display)
+  computer.arrangeFriendlies
+  computer.makeSchedules
+  computer.showFixtures(display)
   computer.fillUpTeams
   computer.runMarket(marksExchanges = exchangeByTribunal in keptBugs)

@@ -1,7 +1,7 @@
 ## The matches of each day of the season in the original's memory.
 
 import std/options
-import ../sim/[calendar, lists, matches]
+import ../sim/[calendar, fixtures, lists, matches]
 import guest_memory, layout
 
 type
@@ -14,9 +14,6 @@ type
     decisionAndShown: uint8
     report: uint16
     isPlayed: uint8
-  LeagueUse* = enum
-    ## What a day is to a division.
-    unusedDay, dayAfterMatch, matchDay
 
 const
   sheetsAt = 0x1F3AA0'u32.listed ## for each day and month, the number of its sheet, or below 0

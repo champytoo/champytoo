@@ -12,12 +12,12 @@ type
     player*: Option[PlayerId] ## himself, if he still plays
     yearsInGame*: int
     human*: Option[HumanId] ## the person who plays as this manager
-    hasRetired*: bool ## a person played as this manager, but no more
     whim*: int ## a number that makes his mistakes his own
+    hasRetired*: bool ## a person played as this manager, but no more
     reputation*, motivation*, judgement*: int
+    grudges*: int ## how often a player wanted to leave him because he did not play, up to 25
     points*: int ## for what they have done since the game began
     monthPoints*: int ## the same since the last manager of the month was chosen
-    grudges*: int ## how often a player wanted to leave him because he did not play, up to 25
     formation*, style*: int
   Human* = object
     ## A person who plays.
@@ -36,6 +36,7 @@ type
     importance*: int
     teamsLeft*: int ## in a cup
     prize*: float ## for each match in a later round of a cup
+    placePrize*: float ## in a division, for each place above the 21st
     colors*: Colors ## of its pages
     starts*, ends*: Option[Date] ## the season of a league
     substitutes*: int ## how many sit on the bench
@@ -52,9 +53,7 @@ type
     lastMatch*: Option[Date] ## that is arranged so far
     host*: Option[ClubId] ## the country or the ground where it is played, if all is in one place
     rounds*: seq[CompetitionRound]
-    standard*: int ## how good the teams of a division are
     leastSquad*: int ## how many players a club keeps if it can
-    divisionAbove*: Option[CompetitionId]
   Country* = enum
     ## Those that can have leagues.
     england, scotland, germany, france, italy, spain, netherlands, belgium, portugal
@@ -64,6 +63,7 @@ type
     nations*: seq[ClubId] ## its national teams
     divisions*: seq[CompetitionId]
     lowerDivision*: CompetitionId ## where its clubs are that play below these
+    friendlies*: CompetitionId ## the friendly matches between its clubs
   SpecialNation* = enum
     ## Countries that some rules name.
     theEnglish, theScots, thePortuguese, theJamaicans, theMozambicans, theAngolans, theBrazilians
@@ -80,14 +80,16 @@ type
     nonLeague*: Option[ClubId] ## the one of them that stands for all clubs without a division
     freeTransfer*, schoolboy*, retired*: Option[ClubId]
       ## And those for the grown-up and the young without a club, and for who plays no more.
+    minorTeam*: Option[ClubId] ## and that for the local team that a player comes from
+    greatRivals*: array[3, seq[ClubId]] ## clubs that hate each other though they are far apart
     leagues*: array[Country, League]
     specialNations*: array[SpecialNation, Option[ClubId]]
     friendlies*: seq[CompetitionId] ## the competitions that are only friendly matches
-    famous*: array[FamousCompetition, CompetitionId]
     dearestTransfer*: FeeRecord ## in the world, since the game began
     withoutLateRounds*: seq[CompetitionId]
       ## European competitions that are over too soon for players who come during the season
     priceLevel*: float ## how much dearer everything is than when the game began
+    famous*: array[FamousCompetition, CompetitionId]
     usualRating*: int ## of a player in a match, in hundredths
     offeredClub*: Option[ClubId] ## whose manager the player is about to become
     daysPlayed*: int ## since the game began

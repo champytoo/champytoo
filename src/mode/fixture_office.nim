@@ -6,9 +6,13 @@
 import ../sim/[fixtures, games, matches, random]
 export fixtures, games, matches
 
-type FixtureOffice* = ref object of RootObj
-  fixturesOn*: FixturesOn ## the matches of a day, with their teams as they are now in the game
-  leagueDays*: LeagueDays
+type
+  FixtureOffice* = ref object of RootObj
+    fixturesOn*: FixturesOn ## the matches of a day, with their teams as they are now in the game
+    leagueDays*: LeagueDays
+  TablePlace* = object
+    ## Where a team is in the tables of a competition.
+    group*, place*: int ## both from 0
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "nobody is in the fixture office")
 
@@ -17,9 +21,20 @@ method game*(office: FixtureOffice): lent Game {.base, gcsafe.} =
   ## all that is not in a list always are.
   fail()
 
+method lookAgain*(office: FixtureOffice) {.base, gcsafe.} =
+  ## Forget what was known of the game, as something may have changed.
+  fail()
+
 method refresh*(office: FixtureOffice; teams: openArray[ClubId]) {.base, gcsafe.} =
   ## Know these teams as they are now.
   fail()
+
+proc refreshWithNations*(office: FixtureOffice; teams: openArray[ClubId]) =
+  ## The same with the countries that they are from.
+  office.refresh(teams)
+  for team in teams:
+    let nation = office.game.clubs[team].nation
+    if nation.isSome: office.refresh([nation.get])
 
 method refreshGrounds*(office: FixtureOffice) {.base, gcsafe.} =
   ## The same for all teams.
@@ -76,4 +91,32 @@ method payPrize*(office: FixtureOffice; team: ClubId; competition: CompetitionId
 
 method showDraw*(office: FixtureOffice; competition: CompetitionId) {.base, gcsafe.} =
   ## Show all matches that were drawn for a round.
+  fail()
+
+method listOwnTeams*(office: FixtureOffice): seq[ClubId] {.base, gcsafe.} =
+  ## The teams of all who play.
+  fail()
+
+method findPlace*(office: FixtureOffice; team: ClubId; competition: CompetitionId):
+    Option[TablePlace] {.base, gcsafe.} =
+  ## Where a team is in the table of a league or of a group.
+  fail()
+
+method isInRound*(office: FixtureOffice; team: ClubId; competition: CompetitionId): bool
+    {.base, gcsafe.} =
+  ## Is the team still in a cup, or in a division?
+  fail()
+
+method showTable*(office: FixtureOffice; competition: CompetitionId) {.base, gcsafe.} = fail()
+
+method showReport*(office: FixtureOffice; report: int) {.base, gcsafe.} =
+  ## Show what is known of a match that is over.
+  fail()
+
+method chooseOpponent*(office: FixtureOffice; team: ClubId): Option[ClubId] {.base, gcsafe.} =
+  ## Let the player choose whom a team shall play in a friendly match; none if they choose none.
+  fail()
+
+method storeCancelled*(office: FixtureOffice; team: ClubId; count: int) {.base, gcsafe.} =
+  ## Keep how many friendly matches a team has called off.
   fail()

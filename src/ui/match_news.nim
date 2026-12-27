@@ -22,6 +22,7 @@ const
   cancelled = "The $# match between $# and $# scheduled for $# has been cancelled. $#"
   clashed = "This is due to the clash with the $# v $# $# match on the $# $#."
   drawn = "$# have been drawn to play $# in the $#."
+  nextMatch = "$#'s next match is on the $# of $# against $# ($#)."
   drawnLegs = drawn & " $# will be at home in the first leg."
 
 func describeGround*(game: Game; ground, home: ClubId): string =
@@ -125,3 +126,11 @@ func tellAboutDraw*(game: Game; id: CompetitionId; teams: DrawnTeams): Option[Ma
     news.text = drawnLegs % [names[homeSide], names[awaySide], roundName, names[homeSide]]
   of replayedMatch, secondLeg: return
   some(news)
+
+func tellNextMatch*(game: Game; team: ClubId; fixture: Fixture): MatchNews =
+  ## What a manager hears when the next match is not soon.
+  let opponent = fixture.teams[if fixture.teams[homeSide] == team: awaySide else: homeSide]
+  MatchNews(title: "Next Fixture", text: nextMatch % [
+    game.clubs[team].englishShortName, ordinal(fixture.date.day),
+    monthNames[fixture.date.month - 1], game.clubs[opponent].englishLongName,
+    game.nameRound(fixture.competition, fixture.round, fullForm)])

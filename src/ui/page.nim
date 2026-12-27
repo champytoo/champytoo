@@ -109,6 +109,12 @@ func addLine*(page: var Page; x, y, toX, toY: int; color: PaletteColor) =
   ## Draw a line, with both of its ends.
   page.strokes.add Stroke(kind: lineStroke, x: x, y: y, toX: toX, toY: toY, color: color)
 
+func addDashes*(page: var Page; x, y, toX: int; color: PaletteColor) =
+  ## Draw a dashed line across.
+  const dash = 4
+  for start in countup(x, toX, 2 * dash):
+    page.addLine(start, y, min(start + dash - 1, toX), y, color)
+
 func addPicture*(page: var Page; picture: Picture; x, y: int) =
   page.strokes.add Stroke(kind: pictureStroke, picture: picture, pictureX: x, pictureY: y)
 

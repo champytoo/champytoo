@@ -1,11 +1,9 @@
 ## Matches arranged by the port's rules: the same day, ground and messages as in the original.
 
 import std/[options, os, random]
-import host/[arranging_bridge, computer, guest_memory, layout, live_game, page_display,
-    processor, stand_ins]
+import host/[arranging_bridge, computer, guest_memory, layout, live_game, processor]
 import sim/[competition_ranks, games, teams]
-import days, pairs, states
-import player, suites
+import days, fixture_pairs, pairs, player, states, suites
 
 const
   reasonAt = 0x4F00000'u32 ## where the original has nothing
@@ -17,7 +15,6 @@ const
   competitions = 0 .. 23 ## those of an English game
   groundOwners = ["Arsenal", "Everton", "England", "Brazil"]
   drawButton = 2
-  printAt = 0xBE168'u32
   namedGroundAt = 0x18BB78'u32.listed
   firstYear = 1900
   lastMonth = 6 ## The original has the wrong weekdays for days after the season, which no match
@@ -27,17 +24,6 @@ type Wish = object
   ## A match for the calendar, as the original is asked for it.
   registers: array[4, int]
   stack: array[7, int]
-
-proc silencePrinting(computer: Computer) =
-  ## The original prints the ground that a competition has chosen, where nobody can see it.
-  computer.standInFor(printAt, standIn = proc (computer: Computer; registers: Registers): int32 = 0)
-
-proc newPlainPair(snapshot: string): Pair =
-  ## Only the arranging is the port's, on top of the original. So nothing else can differ.
-  result = Pair(original: restoreFrom(snapshot, originalOnly),
-                port: restoreFrom(snapshot, originalOnly), ignoresAnswers: true)
-  for player in [result.original, result.port]: player.computer.silencePrinting
-  result.port.computer.arrangeMatches(result.port.computer.newHostDisplay)
 
 proc pickTeams(random: var Rand; game: Game; count: int; isNational: bool): seq[ClubId] =
   ## Some real teams of a kind, first the one that a person manages.
@@ -109,7 +95,7 @@ proc arrangeMany(computer: Computer): seq[Note] =
 
 suite "arranging matches":
   test "finds the same days and grounds, and tells the same":
-    let pair = newPlainPair(mainMenu.makePath)
+    let pair = newFixturePair(mainMenu.makePath)
     let game = pair.original.computer.memory.readGame
     var random = initRand(1)
     let teams = [random.pickTeams(game, fewTeams, false), random.pickTeams(game, fewTeams, true)]
@@ -119,7 +105,7 @@ suite "arranging matches":
   for month in ["1997-08", "1998-02"]:
     test "finds days for many matches of a few teams from " & month:
       if fileExists(seasonFolder / month):
-        let pair = newPlainPair(seasonFolder / month)
+        let pair = newFixturePair(seasonFolder / month)
         pair.doBoth(arrangeMany)
         pair.compareEverything
       else: skip()
@@ -127,7 +113,7 @@ suite "arranging matches":
   test "makes the calendar of a new season":
     let path = findSeasonStart()
     if path.isSome:
-      let pair = newPlainPair(path.get)
+      let pair = newFixturePair(path.get)
       for player in [pair.original, pair.port]: player.playDays(1)
       pair.compareEverything
     else: skip()

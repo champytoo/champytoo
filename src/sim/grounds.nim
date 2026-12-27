@@ -1,6 +1,6 @@
 ## On whose ground a match is played, if not simply at home.
 
-import std/options
+import std/[options, sequtils]
 import clashes, distances, games, matches, random, teams
 
 const
@@ -9,6 +9,11 @@ const
   peoplePerFollowing = 1500
   mostAnywhere = 200_000
   mostDifference = 150 ## in the ways of the two teams to a neutral ground
+  worldCupInFrance = 1997 .. 1998 ## when it is prepared
+  frenchGrounds = ["France", "Marseille", "Paris-SG", "Lyon", "Nantes", "Lens", "Bordeaux",
+                   "Saint-Étienne", "Toulouse", "Montpellier"]
+  worldCupGrounds = 10
+  europeanGrounds = 8
   welshClubs = ["Cardiff", "Swansea", "Wrexham"] ## where young Englishmen are not at home
 
 func movesFromHome*(game: Game; proposal: Proposal): bool =
@@ -69,3 +74,24 @@ func chooseGround*(game: Game; proposal: Proposal; isMoved: bool; taken: seq[Clu
   of onFixedGround: game.competitions[proposal.competition].host.get(home)
   of onNeutralGround, inNationalStadium, inHostCountry:
     game.drawGround(proposal, isMoved, taken, random).get(home)
+
+func findHostGround(game: Game; host: Option[ClubId]; used: seq[ClubId]): Option[ClubId] =
+  ## The ground with most seats in a country, but not in a town that has another one already.
+  for id, club in game.clubs:
+    if (some(id) == host or club.nation == host) and id notin used and not club.isUnder21 and
+        not club.isReserveTeam and (result.isNone or club.seats > game.clubs[result.get].seats) and
+        used.allIt(game.clubs[it].town != club.town):
+      result = some(id)
+
+func chooseHostGrounds*(game: Game; id: CompetitionId): seq[ClubId] =
+  ## Where the World Cup or the European Championship is played.
+  if game.today.get.year in worldCupInFrance:
+    for name in frenchGrounds:
+      for team, club in game.clubs:
+        if club.englishShortName == name: result.add team
+    return
+  let host = game.competitions[id].host
+  let count = if id == game.famous[worldCup]: worldCupGrounds else: europeanGrounds
+  while result.len < count:
+    let ground = game.findHostGround(host, result)
+    result.add ground.get(host.get)

@@ -161,6 +161,9 @@ method isDraggable(display: HostDisplay; number: int): bool =
 method letPlayersOpen(display: HostDisplay; canOpen: bool) =
   display.computer.memory.write(opensPlayers, uint16(canOpen))
 
+method letClubsOpen(display: HostDisplay; canOpen: bool) =
+  display.computer.memory.write(opensClubs, uint16(canOpen))
+
 method wasRightButton(display: HostDisplay): bool =
   display.computer.memory.read(pressedLast, uint8) == rightButtonNumber
 

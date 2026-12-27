@@ -19,7 +19,7 @@ const
   draggableAt = 18'u32
   opensPlayers* = 0xA3AF82'u32.listed ## whether this page has controls that open a player's page
   opensManagers = 0xA3AF84'u32.listed
-  opensClubs = 0xA3AF86'u32.listed
+  opensClubs* = 0xA3AF86'u32.listed
   pageCountsAt = [0xA4495E'u32, 0xA44962, 0xA44963, 0xA44964] ## competition, manager, player, club
   none = -1
   glassColor = -2

@@ -3,9 +3,9 @@
 import std/[options, sets]
 import ../io/[competition_layouts, records]
 import ../mode/fixture_office
-import ../sim/random
+import ../sim/[random, teams]
 import computer, guest_memory, layout, live_fixtures, live_game, live_random,
-    partial_game, processor
+    partial_game, processor, table_places
 
 type
   Knowledge = ref object
@@ -29,6 +29,16 @@ const
   giveMoney = 0x33E6C'u32
   cupPrize = 0 ## the kind of prize
   drawPage = 0x30418'u32
+  findInRound = 0x321F0'u32
+  tablePage = 0x68750'u32
+  loadReport = 0x3BDF4'u32
+  matchPage = 0x20868'u32
+  currentMatch = 0xA42B1C'u32.listed
+  currentMatchSize = 0x887
+  nothing = 0xE6508'u32.listed ## an empty text
+  chooseTeam = 0x753A0'u32
+  clubKind = 1 ## which teams are listed first
+  cancelledAt = 0xD9'u32 ## in a club
 
 proc learn(known: Knowledge; club: ClubId) =
   ## Read a club, but only once.
@@ -45,11 +55,10 @@ proc newFixtureOffice*(computer: Computer): OriginalFixtureOffice =
       for fixture in result:
         for team in fixture.teams: known.learn(team)
         known.learn(fixture.ground)
-  result.leagueDays = proc (date: Date; division: CompetitionId): bool =
-    memory.readLeagueUse(date, division) == matchDay
+  result.leagueDays = proc (date: Date; division: CompetitionId): LeagueUse =
+    memory.readLeagueUse(date, division)
 
-proc begin*(office: OriginalFixtureOffice) =
-  ## Forget what was known of the game, as something may have changed.
+method lookAgain(office: OriginalFixtureOffice) =
   office.known.clubs.clear
   office.known.clubsWithNames.clear
   office.known.partial.refreshFacts
@@ -139,3 +148,39 @@ method payPrize(office: OriginalFixtureOffice; team: ClubId; competition: Compet
 
 method showDraw(office: OriginalFixtureOffice; competition: CompetitionId) =
   office.computer.call(drawPage, {eax: int(competition)})
+
+method listOwnTeams(office: OriginalFixtureOffice): seq[ClubId] =
+  let partial = office.known.partial
+  for number in 0 ..< office.computer.memory.countClubs:
+    let team = ClubId(number)
+    partial.refreshLedClub(team)
+    if partial.game.isLedByHuman(team): result.add team
+
+method findPlace(office: OriginalFixtureOffice; team: ClubId; competition: CompetitionId):
+    Option[TablePlace] =
+  office.computer.memory.findTablePlace(team, competition)
+
+method isInRound(office: OriginalFixtureOffice; team: ClubId; competition: CompetitionId): bool =
+  (office.computer.call(findInRound, {eax: int(competition), edx: int(team)}) and 0xFF) != 0
+
+method showTable(office: OriginalFixtureOffice; competition: CompetitionId) =
+  office.computer.call(tablePage, {eax: int(competition), edx: -1})
+
+method showReport(office: OriginalFixtureOffice; report: int) =
+  ## The page shows the match that is played, so keep that one meanwhile.
+  let memory = office.computer.memory
+  let current = memory.readBytes(currentMatch, currentMatchSize)
+  office.computer.call(loadReport, {eax: int(memory.readSlot), edx: report - 1})
+  office.computer.call(matchPage, {eax: int(nothing)})
+  memory.writeBytes(currentMatch, current)
+
+method chooseOpponent(office: OriginalFixtureOffice; team: ClubId): Option[ClubId] =
+  let computer = office.computer
+  computer.memory.write(textPlace, uint8(clubKind))
+  let isNational = office.game.isNational(team)
+  let opponent = cast[int16](computer.call(chooseTeam, {eax: int(textPlace), edx: ord(isNational),
+                                                        ebx: int(team)}) and 0xFFFF)
+  if opponent < 0: none(ClubId) else: some(ClubId(opponent))
+
+method storeCancelled(office: OriginalFixtureOffice; team: ClubId; count: int) =
+  office.computer.memory.write(team.placeOf.address + cancelledAt, int8(count))

@@ -27,7 +27,7 @@ func isPlayingLeague(request: DayRequest; date: Date; game: Game; leagueDays: Le
   if game.isPlayoff(request.proposal.competition, 0): return false
   for team in request.proposal.teams:
     if not game.isNational(team) and game.isPlayed(team) and
-        leagueDays(date, game.clubs[team].division.get): return true
+        leagueDays(date, game.clubs[team].division.get) == matchDay: return true
 
 func isChristmas(date: Date): bool = date.month == 12 and date.day in 24 .. 25
 

@@ -10,9 +10,11 @@ const
   white*: PaletteColor = 129
   silver*: PaletteColor = 130
   paleRed*: PaletteColor = 133
+  softRed*: PaletteColor = 134
   brightRed*: PaletteColor = 135
   red*: PaletteColor = 136
   orange*: PaletteColor = 138
+  darkOrange*: PaletteColor = 139
   yellow*: PaletteColor = 143
   softYellow*: PaletteColor = 144
   gold*: PaletteColor = 145

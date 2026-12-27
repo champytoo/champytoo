@@ -305,11 +305,12 @@ func readLeagues(memory: GuestMemory): array[Country, League] =
     for place in countries[country].divisions:
       league.divisions.add CompetitionId(memory.readByte(place))
     league.lowerDivision = CompetitionId(memory.readByte(countries[country].lowerDivision))
+    league.friendlies = CompetitionId(memory.readByte(homeFriendliesAt[country]))
 
 func readFriendlies(memory: GuestMemory; leagues: array[Country, League]): seq[CompetitionId] =
   for place in friendliesAt: result.add CompetitionId(memory.readByte(place))
-  for country, league in leagues:
-    if league.isPlayed: result.add CompetitionId(memory.readByte(homeFriendliesAt[country]))
+  for league in leagues:
+    if league.isPlayed: result.add league.friendlies
 
 func readToday*(memory: GuestMemory): Option[Date] = memory.readDate(todayAt)
 

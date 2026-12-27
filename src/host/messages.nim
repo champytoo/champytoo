@@ -45,7 +45,7 @@ proc open(computer: Computer; message: Message; buttons: Buttons): bool =
   if message.photo != Photo(): computer.openPage(message.photo)
   computer.memory.putTexts(message.title, message.text)
   let hasTeam = message.heading == "" and message.competition.isNone
-  let isLine = message.isLine or hasTeam and message.title == ""
+  let isLine = message.isLine or message.heading == "" and message.title == ""
   let (page, subject) =
     if message.competition.isSome:
       ((if isLine: competitionLinePage else: competitionPage), int(message.competition.get))

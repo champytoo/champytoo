@@ -75,6 +75,10 @@ method letPlayersOpen*(display: Display; canOpen: bool) {.base, gcsafe.} =
   ## Whether a click on a player opens his page.
   discard
 
+method letClubsOpen*(display: Display; canOpen: bool) {.base, gcsafe.} =
+  ## The same for the pages of clubs.
+  discard
+
 method wasRightButton*(display: Display): bool {.base, gcsafe.} =
   ## Was the last click made with the right button?
   false

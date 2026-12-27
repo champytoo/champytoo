@@ -21,8 +21,10 @@ type
     fixture*: Option[Fixture] ## none if nothing was found
   FixturesOn* = proc (date: Date; club: Option[ClubId]): seq[Fixture] {.noSideEffect, gcsafe.}
     ## The matches of a day, all or those of one club.
-  LeagueDays* = proc (date: Date; division: CompetitionId): bool {.noSideEffect, gcsafe.}
-    ## Does a division play on a day?
+  LeagueUse* = enum
+    ## What a day is to a division.
+    unusedDay, dayAfterMatch, matchDay
+  LeagueDays* = proc (date: Date; division: CompetitionId): LeagueUse {.noSideEffect, gcsafe.}
 
 const
   seasonChange = 7 ## a season goes from 16 July to 15 July
@@ -44,7 +46,7 @@ func fits(fixture: Fixture; search: FixtureSearch; game: Game): bool =
      fixture.competition.isPartOf(game.competitions[search.competition.get])) and
     (search.round.isNone or fixture.round == search.round.get)
 
-func isEndOfSeason(date: Date; direction: Direction): bool =
+func isEndOfSeason*(date: Date; direction = forward): bool =
   date.month == seasonChange and date.day == lastDay[direction]
 
 func findNext*(search: FixtureSearch; start: Date; direction: Direction; mostDays: Option[int];
@@ -59,6 +61,12 @@ func findNext*(search: FixtureSearch; start: Date; direction: Direction; mostDay
     if result.date.isEndOfSeason(direction) or mostDays == some(result.days): return
     result.date = if direction == forward: result.date.dayAfter else: result.date.dayBefore
     inc result.days
+
+func findOn*(search: FixtureSearch; date: Date; game: Game; fixturesOn: FixturesOn):
+             Option[Fixture] =
+  ## The first such match of a day.
+  for fixture in fixturesOn(date, search.club):
+    if fixture.fits(search, game): return some(fixture)
 
 func findLastResult*(search: FixtureSearch; game: Game; fixturesOn: FixturesOn):
                      array[MatchSide, int] =

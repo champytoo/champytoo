@@ -33,6 +33,14 @@ func name*(round: CompetitionRound; form: NameForm): string =
   of shortStageForm: shortNames[round.baseStage]
   of fullStageForm: names[round.baseStage]
 
+func nameGroup*(names: GroupNames; number: int): string =
+  ## The name of a group, by its number from 0.
+  func letter(number: int): string = $char(ord('A') + number)
+  case names
+  of byNumber: $(number + 1)
+  of byLetter: letter(number)
+  of byLetterAndNumber: letter(number div 2) & $(number mod 2 + 1)
+
 func nameRound*(game: Game; id: CompetitionId; round: int; form: NameForm): string =
   ## The name of a competition and of one of its rounds.
   template competition: untyped = game.competitions[id]

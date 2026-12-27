@@ -25,6 +25,8 @@ const
   controlSize = 22
   widthAt = 4
   randomAt = 0xF6ED8'u32.listed
+  marksAt = 0x585292'u32.listed ## one for each team
+  clubSize = 0x5BA
 
   # What differs because the port does not use it: the original's notes on its last box or grid, a
   # text for the printer and whether a page adds to it, the ring of texts being put together, what
@@ -38,7 +40,7 @@ const
     (0x8BCEA0'u32, 10000), (0x8BF998'u32, 0x1F40), (0xA4497B'u32, 1), (0xA4497D'u32, 1),
     (0xF6CCE'u32, 26), (textPlace.toListed, 0x100), (messagePlace.toListed, 0x600),
     (0x97F4B0'u32, 0x1E0), (0x19E7A8'u32, 0x182B8), (0xA44F90'u32, 200 * 40), (0x8BF5B0'u32, 1000),
-    (0x19DE48'u32, 400 * 6), (0xA3BCB8'u32, 0x1B), (0xA447A8'u32, 0x153),
+    (0x19DE48'u32, 400 * 6), (0x18B470'u32, 0x708), (0xF41E4'u32, 2),
     (0xA06028'u32, 0x34)] # registers that the main loop keeps for a jump back to it
 
 proc expect(isRight: bool; words: varargs[string, `$`]) =
@@ -174,6 +176,7 @@ proc close*(pair: Pair) =
 proc compareEverything*(pair: Pair; scratch: seq[Part] = @[]) =
   ## Compare all memory, but for what a test says means nothing. The two are of no use after it, and
   ## closed.
+  pair.clearMarks
   let difference = firstDifference(pair.original, pair.port, pageScratch & scratch,
                                    wholeStack = true)
   pair.close
