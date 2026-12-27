@@ -15,8 +15,16 @@ type
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "there is nothing behind this page")
 
-method readGame*(backstage: Backstage): Game {.base, gcsafe.} =
-  ## The game as it is now.
+method readGame*(backstage: Backstage; team: ClubId): Game {.base, gcsafe.} =
+  ## The game as it is now, with the players who are made up for this team.
+  fail()
+
+method readMatch*(backstage: Backstage): Match {.base, gcsafe.} =
+  ## The match that is played, if there is one.
+  fail()
+
+method storeMatch*(backstage: Backstage; match: Match) {.base, gcsafe.} =
+  ## Keep what was changed in it.
   fail()
 
 method storeClub*(backstage: Backstage; team: ClubId; club: Club) {.base, gcsafe.} =
@@ -79,6 +87,10 @@ method openCompetition*(backstage: Backstage; competition: CompetitionId) {.base
 method openTable*(backstage: Backstage; competition: CompetitionId; team: ClubId)
     {.base, gcsafe.} =
   ## Show the table of a competition, with this team in it.
+  fail()
+
+method openRules*(backstage: Backstage; fixture: Fixture) {.base, gcsafe.} =
+  ## Show how a match is decided.
   fail()
 
 method openReport*(backstage: Backstage; report: int) {.base, gcsafe.} =

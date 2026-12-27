@@ -179,3 +179,12 @@ func readGame*(memory: GuestMemory): Game =
   result.season = firstYear + memory.readByte(seasonAt)
   result.seasonsBegun = memory.readByte(seasonsBegunAt)
   result.isBeingSetUp = memory.readByte(settingUpAt) != 0
+
+func addMadeUpPlayers*(memory: GuestMemory; game: var Game; team: ClubId) =
+  ## Put those who are made up for a team behind all others in the list, if they wear its shirts.
+  let count = game.players.len
+  for shirt in game.clubs[team].shirts:
+    if shirt.wearer.isNone or int(shirt.wearer.get) < count: continue
+    let id = shirt.wearer.get
+    if game.players.len <= int(id): game.players.items.setLen(int(id) + 1)
+    game.players[id] = memory.readPlayer(id)

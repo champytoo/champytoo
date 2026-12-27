@@ -6,12 +6,13 @@ import ../sim/[availability, games, matches, squads]
 import computer, fixture_list, guest_memory, layout, live_game, live_match, player_questions,
     processor
 
-type OriginalBackstage* = ref object of Backstage
+type OriginalBackstage = ref object of Backstage
   computer: Computer
 
 const
   pickPhoto = 0x79834'u32
   competitionPage = 0x2FC94'u32
+  rulesPage = 0x43A68'u32
   tablePage = 0x68750'u32
   openCompetitions = 0xA4495E'u32.listed ## how many of their pages are open
   mostCompetitions = 2
@@ -25,7 +26,14 @@ const
 
 proc newBackstage*(computer: Computer): Backstage = OriginalBackstage(computer: computer)
 
-method readGame(backstage: OriginalBackstage): Game = backstage.computer.memory.readGame
+method readGame(backstage: OriginalBackstage; team: ClubId): Game =
+  result = backstage.computer.memory.readGame
+  backstage.computer.memory.addMadeUpPlayers(result, team)
+
+method readMatch(backstage: OriginalBackstage): Match = backstage.computer.memory.readMatch
+
+method storeMatch(backstage: OriginalBackstage; match: Match) =
+  backstage.computer.memory.writeMatch(match)
 
 method storeClub(backstage: OriginalBackstage; team: ClubId; club: Club) =
   backstage.computer.memory.writeClub(team, club)
@@ -86,6 +94,9 @@ method openCompetition(backstage: OriginalBackstage; competition: CompetitionId)
 
 method openTable(backstage: OriginalBackstage; competition: CompetitionId; team: ClubId) =
   backstage.computer.call(tablePage, {eax: int(competition), edx: int(team)})
+
+method openRules(backstage: OriginalBackstage; fixture: Fixture) =
+  backstage.computer.call(rulesPage, {eax: int(fixture.competition), edx: fixture.round})
 
 method openReport(backstage: OriginalBackstage; report: int) =
   ## The original reads the report into the place of the current match, which has to come back.

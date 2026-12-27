@@ -14,12 +14,13 @@ func shortName*(person: Named): string =
   ## The second name, and one letter of the first.
   if person.firstName == "": person.secondName else: person.secondName & " " & person.initial
 
-func describeWearer*(club: Club; players: List[PlayerId, Player]; number, lineupSize: int): string =
-  ## The second name of whoever wears a shirt, or the whole one if somebody else among the first
-  ## `lineupSize` shirts has the same.
+func describeWearer*(club: Club; players: List[PlayerId, Player];
+                     number, shirtsInUse: int): string =
+  ## The second name of whoever wears a shirt, or the whole one if somebody else with one of the
+  ## first `shirtsInUse` shirts has the same.
   let name = players[club.shirts[number].wearer.get].secondName
   var count = 0
-  for other in 1 .. lineupSize:
+  for other in 1 .. shirtsInUse:
     let wearer = club.shirts[other].wearer
     if wearer.isSome and players[wearer.get].secondName == name: inc count
   if count > 1: players[club.shirts[number].wearer.get].fullName else: name

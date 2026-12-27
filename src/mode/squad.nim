@@ -139,7 +139,7 @@ proc showSquad*(display: Display; backstage: Backstage; team: ClubId) =
   var topic = low(SquadTopic)
   while true:
     backstage.choosePhoto(team)
-    var game = backstage.readGame
+    var game = backstage.readGame(team)
     let squad = backstage.prepare(game, team, topic)
     display.show(squadPage(display.lettering, game, squad))
     let number = display.waitForClick(backstage, game, squad)

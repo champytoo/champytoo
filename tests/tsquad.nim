@@ -2,7 +2,7 @@
 
 import std/[options, os, sequtils, unittest]
 import host/[computer, guest_memory, layout, live_game, processor, snapshot]
-import sim/[clubs, lists, squads]
+import sim/[clubs, lists, squads, teams]
 from sim/games import Game
 import ui/squad
 import pairs, player, states
@@ -128,6 +128,23 @@ proc checkTeams(snapshot: string; step: int) =
     pair.press(doneControl, where)
   pair.compareEverything
 
+proc apply(pair: Pair; where: string) =
+  ## Ask the first team without a manager for his job, and leave all pages that this leads to.
+  let game = pair.original.computer.memory.readGame
+  let vacant = toSeq(game.clubs.ids).filterIt(game.isPlayed(it) and
+    game.clubs[it].manager.isNone and not game.clubs[it].isReserveTeam)
+  require vacant.len > 0
+  require pair.open(int(vacant[0]), where)
+  pair.press(ord(applyButton), where & ", applying")
+  var steps = 0
+  while not pair.original.isFirstPage:
+    inc steps
+    require steps < mostSteps
+    let first = pair.original.controlNumbers[0] # whoever applies, or the way on
+    pair.press(first, where & ", going on with " & $first)
+  pair.press(doneControl, where)
+  pair.compareEverything
+
 suite "the page of a team":
   test "is the original's on the first day":
     checkTeam(mainMenu.makePath, arsenal, "Arsenal")
@@ -136,6 +153,17 @@ suite "the page of a team":
   test "is the original's before a match":
     checkTeam(matchDay.makePath, arsenal, "Arsenal")
     checkTeam(matchDay.makePath, england, "England")
+
+  test "is the original's during a match":
+    let pair = newSquadPair(inMatch.makePath)
+    for team in [arsenal, england]:
+      require pair.open(team, "in a match, team " & $team)
+      pair.checkTopics("in a match, team " & $team)
+      require pair.press(doneControl, "in a match").isSome
+    pair.compareEverything
+
+  test "leads to a job as the original's does":
+    newSquadPair(mainMenu.makePath).apply("a job")
 
   test "is the original's for teams from everywhere":
     checkTeams(mainMenu.makePath, 211)

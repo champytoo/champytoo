@@ -13,6 +13,7 @@ type Formation* = object
 
 const
   goalPlace* = 0
+  lastPlace* = 30
   lineWidth* = 5
   allFormations*: array[19, Formation] = [
     Formation(name: "Ultra Defensive",

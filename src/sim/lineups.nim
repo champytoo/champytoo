@@ -91,6 +91,18 @@ func useFormation*(lineup: var Lineup; index: int; players: List[PlayerId, Playe
     lineup.fillPlaces
     lineup.putGoalkeeperInGoal(players)
 
+func takeLineup*(club: var Club; other: Club) =
+  ## Let the club play as this earlier version of it: the same players at the same places.
+  club.shirts = other.shirts
+  club.currentFormation = other.currentFormation
+  club.currentStyle = other.currentStyle
+  club.captain = other.captain
+  club.isCaptainChosen = other.isCaptainChosen
+  club.corners = other.corners
+  club.penalties = other.penalties
+  club.nextPenalties = other.nextPenalties
+  club.freeKicks = other.freeKicks
+
 func emptyShirts*(club: var Club) =
   ## Take back all shirts, and who was captain.
   for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
