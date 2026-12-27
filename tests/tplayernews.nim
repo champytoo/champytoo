@@ -1,23 +1,9 @@
 ## What the days bring to the players of people, against the original: injuries, bans, contracts,
 ## wishes and loans, with all their pages.
 
-import std/[options, os, strutils]
-import host/[computer, original]
-import eventful_days, pairs, player, states, suites
-
-proc startAgain(pair: var Pair; path: string) =
-  ## Save the port in the middle of a day, and go on with it in a new computer.
-  pair.port.save(path)
-  pair.port.original.close
-  pair.port = restoreFrom(path, portToCompare)
-  pair.port.wait
-
-proc isOver(pair: Pair; number: int): bool =
-  ## Click a control of the port. Does it return from the routine in whose middle it began?
-  try: pair.port.press(number)
-  except CatchableError:
-    check getCurrentExceptionMsg().startsWith("returned")
-    return true
+import std/[options, os]
+import host/computer
+import eventful_days, new_starts, pairs, player, suites
 
 proc compareWithNewStarts(path: string; day: int) =
   ## The port's day has to be the same if it was interrupted on some of its pages.
@@ -37,6 +23,7 @@ proc compareWithNewStarts(path: string; day: int) =
   check pair.original.answer[].isSome
   pair.comparePlayers("after the last page")
   check pages > pagesBetween
+  pair.close
 
 suite "news about players":
   test "bring people the same news in January":

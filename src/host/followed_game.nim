@@ -54,8 +54,15 @@ proc storeWishes*(followed: FollowedGame; game: var Game) =
     followed.memory.open(playerTable, id, isWriting = true).exchangeWishes(player)
     openRecord(seen, playerTable.size, isWriting = true).exchangeWishes(player)
 
+proc storeClub*(followed: FollowedGame; game: Game; id: ClubId) =
+  ## Store a club that the port has changed. The same for the others below.
+  let memory = followed.memory
+  let (start, size) = (int(id) * clubTable.size, clubTable.size)
+  memory.writeClub(id, game.clubs[id])
+  copyMem(addr followed.clubs.bytes[start],
+          memory.place(clubTable.start.listed + Address(start), size), size)
+
 proc storePlayer*(followed: FollowedGame; game: Game; id: PlayerId) =
-  ## Store a player whom the port has changed.
   let memory = followed.memory
   let (start, size) = (int(id) * playerTable.size, playerTable.size)
   memory.writePlayer(id, game.players[id])

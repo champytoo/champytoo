@@ -58,7 +58,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.holdMatches(display, keptBugs)
   computer.completePlayers
   computer.beginPlayers
-  computer.developPlayers
+  computer.endSeasons
   computer.injurePlayers
   computer.passDays
   computer.noteSeasons

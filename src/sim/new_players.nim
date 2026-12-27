@@ -38,7 +38,7 @@ func drawName(places: seq[int]; names: openArray[KnownName]; random: var Random)
     let weight = random.below(names[place].people + 1)
     if weight > most: (result, most) = (place, weight)
 
-func drawNames(choice: NameChoice; names: openArray[KnownName]; spell: Spelling;
+func drawNames*(choice: NameChoice; names: openArray[KnownName]; spell: Spelling;
                random: var Random): tuple[first, family: int] =
   ## A first name and another family name.
   result.first = choice.first.drawName(names, random)

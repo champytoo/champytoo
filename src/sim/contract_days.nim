@@ -1,7 +1,7 @@
 ## What a day brings to the contract of a player: his work permit, the end of the contract, and the
 ## new one that his club offers him.
 
-import amounts, complaints, foreigners, market, morale, random, reports, wages, worth
+import amounts, complaints, foreigners, market, random, reports, wages, worth
 
 const
   regular = 65 ## how settled a foreigner has to be to stay in England or Scotland
@@ -49,7 +49,7 @@ func endContract*(market: var Market; id: PlayerId; random: var Random): Outcome
   let club = player.club.get
   let reason = market.findEnd(player)
   if not reason.isToday and not player.isContractOver and market[club].isReal: return
-  if player.transferStatus == expiring: player.transferStatus = notForSale
+  if player.transferStatus == keptByClub: player.transferStatus = undecided
   if not player.isContractOver: player.daysOutOfContract = 0
   player.isContractOver = true
   if market.isFreeToGo(player) and
@@ -57,7 +57,7 @@ func endContract*(market: var Market; id: PlayerId; random: var Random): Outcome
     if market[club].isLedByHuman: result = leavesForNothing.reports(id, club)
     result.aftermath = isReleased
   elif market[club].isLedByHuman and (reason.isToday and reason.clause.isNone or
-      player.whim mod weekLength == market.today.day mod weekLength):
+      player.schedule mod weekLength == market.today.day mod weekLength):
     result = contractOver.reports(id, club)
     result.report.get.clause = reason.clause
 
@@ -68,15 +68,6 @@ func offerContract(market: Market; id: PlayerId; random: var Random): Contract =
   result = market.demandContract(id, club, market.player(id).findLoyalty)
   let riches = float(34_000_000 - 100_000 * market[club].standing) * market.game.priceLevel
   if market[club].funds <= riches: result.wage = min(result.wage, limit)
-
-func makeOffer*(market: var Market; id: PlayerId; random: var Random): bool =
-  ## Let a club of the computer think of the future. Does it offer a new contract?
-  template player: untyped = market.game.players[id]
-  let isNeeded = player.isContractOver or player.settled > almostAlways and
-    market.today.monthsUntil(player.contractEnds.get(Date(year: 1900))) < mostMonthsLeft
-  result = isNeeded and player.transferStatus notin {forSale, released} and
-    player.offer.isNone and not market[player.club.get].isLedByHuman
-  if result: player.offer = some(market.offerContract(id, random))
 
 func sign(player: var Player; today: Date) =
   let offer = player.offer.get
@@ -90,6 +81,22 @@ func sign(player: var Player; today: Date) =
   player.hasExtended = true
   player.daysOutOfContract = 0
   player.offer = none(Contract)
+
+func signFirstContract*(market: var Market; id: PlayerId; random: var Random) =
+  ## Let a newcomer sign with his first club.
+  template player: untyped = market.game.players[id]
+  player.offer = some(market.offerContract(id, random))
+  player.sign(market.today)
+  player.hasExtended = false
+
+func makeOffer*(market: var Market; id: PlayerId; random: var Random): bool =
+  ## Let a club of the computer think of the future. Does it offer a new contract?
+  template player: untyped = market.game.players[id]
+  let isNeeded = player.isContractOver or player.settled > almostAlways and
+    market.today.monthsUntil(player.contractEnds.get(Date(year: 1900))) < mostMonthsLeft
+  result = isNeeded and player.transferStatus notin {forSale, released} and
+    player.offer.isNone and not market[player.club.get].isLedByHuman
+  if result: player.offer = some(market.offerContract(id, random))
 
 func reject(market: var Market; id: PlayerId; random: var Random): Outcome =
   template player: untyped = market.game.players[id]
@@ -108,7 +115,7 @@ func answerOffer*(market: var Market; id: PlayerId; random: var Random): Outcome
   template player: untyped = market.game.players[id]
   if player.offer.isNone or
       player.isContractOver and player.daysOutOfContract < player.reputation div 40 + 2 or
-      player.whim mod weekLength != market.game.daysPlayed mod weekLength: return
+      player.schedule mod weekLength != market.game.daysPlayed mod weekLength: return
   let club = player.club.get
   if market.findComplaint(id, random).isSome or
       not market.acceptsContract(id, club, player.offer.get, player.findLoyalty):

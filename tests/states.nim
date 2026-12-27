@@ -115,7 +115,7 @@ proc findSeasonStart*(): Option[string] =
   let player = restoreFrom(seasonFolder / month, OriginalOptions(takesShortcuts: true))
   player.playDays(startDay - 1)
   player.save(path)
-  player.original.close
+  player.close
   some(path)
 
 proc restore*(state: State; options = OriginalOptions()): Player =

@@ -3,7 +3,7 @@
 
 import host/[computer, guest_memory, layout, processor]
 import pairs
-from player import computer
+from player import Player, computer
 
 const
   levelBegun = 0x8A9A9'u32 ## where it works out how good a player is for a buyer
@@ -25,7 +25,11 @@ proc setCompletion(computer: Computer) =
   for i, place in places:
     memory.write(computer.processor[esp] - uint32(frameSize - place), usual[i])
 
+proc setForgotten*(port: Player) =
+  ## From now on. The port needs less of it, as it has its own way to make up what is not known.
+  port.computer.onReaching(levelBegun, setLevelGrowth)
+
 proc setForgotten*(pair: Pair) =
-  ## From now on.
-  for player in [pair.original, pair.port]: player.computer.onReaching(levelBegun, setLevelGrowth)
+  ## In both.
+  for player in [pair.original, pair.port]: player.setForgotten
   pair.original.computer.onReaching(complete, setCompletion) # the port does this itself

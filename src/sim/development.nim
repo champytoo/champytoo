@@ -6,7 +6,7 @@
 ## has as many good players as before, only others.
 
 import std/[algorithm, options]
-import beginnings, games, missing_talent, players, profiles, random, teams
+import games, health, players, profiles, random, skills, teams
 
 type
   Development* = object
@@ -108,6 +108,22 @@ func decideRetirement*(game: Game; player: Player; development: Development;
   let isGood = development.talent >= safeTalent and not player.endsCareer
   if isGood or player.suitors != 0 or player.transferStatus == keptByClub:
     result = staysInGame
+
+func isGivenUp*(game: Game; player: Player; development: Development): bool =
+  ## Does a club that nobody follows let somebody go who has become worse than he could be? He comes
+  ## from a country whose leagues are played, where others may want him.
+  let share = if player.age(game.today.get) < 32: 13 else: 11
+  not game.isPlayed(player.club.get) and game.isPlayed(player.nation.get) and
+    player.ability * share div 10 < player.potential and development.change < 0 and
+    player.transferStatus != released
+
+func teamToTell*(game: Game; id: PlayerId): Option[ClubId] =
+  ## The team of a person who has to know that a player stops. His country comes first.
+  let player = game.players[id]
+  let (club, nation) = (player.club.get, player.nation.get)
+  if game.isLedByHuman(nation) and player.isWithCountry(game.clubs[nation], id): some(nation)
+  elif game.isLedByHuman(club): some(club)
+  else: none(ClubId)
 
 func talentGroup*(game: Game; player: Player): TalentGroup =
   if player.positions[goalkeeper] > 0: goalkeepers

@@ -8,6 +8,11 @@ func findOnShortlist*(club: Club; id: PlayerId): Option[range[0 .. shortlistSize
   for i, place in club.shortlist: # the first one, if he is there twice
     if place.player == some(id): return some(i)
 
+func findFreePlace*(club: Club): Option[range[0 .. shortlistSize - 1]] =
+  ## The first place of the list where nobody is.
+  for i, place in club.shortlist:
+    if place.player.isNone: return some(i)
+
 func isOnShortlist*(game: Game; id: PlayerId; club: ClubId): bool =
   game.clubs[club].findOnShortlist(id).isSome
 

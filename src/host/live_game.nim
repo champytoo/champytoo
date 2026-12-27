@@ -23,18 +23,21 @@ const
   humanTable* = RecordTable(start: 0x18BBC8, size: 0x11FB, count: 0xA4495A)
   playerTable* = RecordTable(start: 0x1F3DE0, size: 0x168, count: 0xA3AF32)
   competitionTable* = RecordTable(start: 0x172D08, size: 0x7D4, count: 0xA3AF2C)
-  transferTable = RecordTable(start: 0xF9850, size: 0x15, count: 0xA3AF26)
+  transferTable* = RecordTable(start: 0xF9850, size: 0x15, count: 0xA3AF26)
   clubsByNameAt = 0x1E8EC0'u32
   waysOutAt = [0xA3AF48'u32, 0xA3AF5C]
   (retiredAt, nonLeagueAt, freeTransferAt, schoolboyAt) =
     (0xA3AF38'u32, 0xA3AF42'u32, 0xA3AF48'u32, 0xA3AF5C'u32)
   standInsAt = [0xA3AF38'u32, 0xA3AF40, 0xA3AF42, 0xA3AF48, 0xA3AF5C]
-  unattachedAt = [0xA3AF40'u32, 0xA3AF42]
+  minorTeamAt = 0xA3AF40'u32
+  greatRivalsAt = [@[0xA3AF4A'u32, 0xA3AF5E, 0xA3AF3C], @[0xA3AF56'u32, 0xA3AF4C],
+                   @[0xA3AF3E'u32, 0xA3AF46]]
   priceLevelAt = 0x8BC5C8'u32
-  usualRatingAt = 0xA3AF78'u32
   dearestTransferAt = 0xA433A8'u32.listed
   feeRecordSize = 0x19
   withoutLateRoundsAt = [0xA44947'u32, 0xA4494B]
+  unattachedAt = [0xA3AF40'u32, 0xA3AF42]
+  usualRatingAt = 0xA3AF78'u32
   offeredClubAt = 0xA3AF76'u32
   daysPlayedAt = 0xA3AF7A'u32
   weekdayAt = 0xA44970'u32 ## 1 is Sunday
@@ -85,7 +88,7 @@ const
                   divisions: @[0xA4490A'u32, 0xA4490C],
                   lowerDivision: 0xA44907)]
 
-func placeOf(table: Table; number: int): tuple[address: Address, size: int] =
+func placeOf(table: RecordTable; number: int): tuple[address: Address, size: int] =
   (table.start.listed + Address(number * table.size), table.size)
 
 func placeOf*(id: PlayerId): tuple[address: Address, size: int] = playerTable.placeOf(int(id))
@@ -312,8 +315,6 @@ func readFriendlies(memory: GuestMemory; leagues: array[Country, League]): seq[C
   for league in leagues:
     if league.isPlayed: result.add league.friendlies
 
-func readToday*(memory: GuestMemory): Option[Date] = memory.readDate(todayAt)
-
 func openDearestTransfer(memory: GuestMemory; isWriting: bool): Record =
   openRecord(memory.place(dearestTransferAt, feeRecordSize), feeRecordSize, isWriting)
 
@@ -322,31 +323,31 @@ proc writeDearestTransfer*(memory: GuestMemory; dearest: FeeRecord) =
   var fields = dearest
   memory.openDearestTransfer(isWriting = true).exchange(fields)
 
+func readToday*(memory: GuestMemory): Option[Date] = memory.readDate(todayAt)
+
 func readFacts*(memory: GuestMemory; game: var Game) =
   ## All that is not in one of the lists.
   game.standIns = memory.readClubIds(standInsAt)
   game.unattached = memory.readClubIds(unattachedAt)
   game.waysOut = memory.readClubIds(waysOutAt)
-  game.nonLeague = memory.readClubId(nonLeagueAt)
-  game.freeTransfer = memory.readClubId(freeTransferAt)
-  game.schoolboy = memory.readClubId(schoolboyAt)
-  game.retired = memory.readClubId(retiredAt)
-  game.freeTransfer = memory.readClubId(freeTransferAt)
   game.minorTeam = memory.readClubId(minorTeamAt)
-  game.schoolboys = memory.readClubId(schoolboysAt)
   for i, places in greatRivalsAt: game.greatRivals[i] = memory.readClubIds(places)
   game.priceLevel = memory.read(priceLevelAt.listed, float64)
   game.withoutLateRounds.setLen(0)
   for place in withoutLateRoundsAt:
     game.withoutLateRounds.add CompetitionId(memory.readByte(place))
   memory.openDearestTransfer(isWriting = false).exchange(game.dearestTransfer)
+  game.nonLeague = memory.readClubId(nonLeagueAt)
+  game.freeTransfer = memory.readClubId(freeTransferAt)
+  game.schoolboy = memory.readClubId(schoolboyAt)
+  game.retired = memory.readClubId(retiredAt)
   game.leagues = memory.readLeagues
   for nation, place in specialNationsAt: game.specialNations[nation] = memory.readClubId(place)
   game.friendlies = memory.readFriendlies(game.leagues)
   game.famous = memory.readFamous
-  game.priceLevel = memory.read(priceLevelAt.listed, float64)
   game.usualRating = memory.read(usualRatingAt.listed, int16)
   game.offeredClub = memory.readClubId(offeredClubAt)
+  game.daysPlayed = int(memory.read(daysPlayedAt.listed, int16))
   game.today = memory.readToday
   game.weekday = Weekday(max(0, memory.readByte(weekdayAt) - 1))
   game.lastTurn = memory.readDate(lastTurnAt)
@@ -368,15 +369,15 @@ func readGame*(memory: GuestMemory): Game =
     result.clubsByName.add ClubId(memory.read(clubsByNameAt.listed + Address(2 * i), int16))
   memory.readFacts(result)
 
+func readTown*(memory: GuestMemory; id: ClubId): string =
+  ## The name of the town where a club is.
+  memory.text(clubTable, int(id), 0x14)
+
 func addMadeUpPlayer*(memory: GuestMemory; game: var Game; id: PlayerId) =
   ## Put a player behind all others in the list, unless he is in it anyway.
   if int(id) < memory.countPlayers: return
   if game.players.len <= int(id): game.players.items.setLen(int(id) + 1)
   game.players[id] = memory.readPlayer(id)
-
-func readTown*(memory: GuestMemory; id: ClubId): string =
-  ## The name of the town where a club is.
-  memory.text(clubTable, int(id), 0x14)
 
 func addMadeUpPlayers*(memory: GuestMemory; game: var Game; team: ClubId) =
   ## Put those who are made up for a team behind all others in the list, if they wear its shirts.
@@ -391,6 +392,22 @@ func readTransfers*(memory: GuestMemory): seq[Transfer] =
     var transfer: Transfer
     memory.open(transferTable, number, isWriting = false).exchange(transfer)
     result.add transfer
+
+proc forgetTransfers*(memory: GuestMemory; player: PlayerId) =
+  ## Take all transfers of a player out of the list, where the last one comes to each free place.
+  const playerAt = 4
+  var count = memory.count(transferTable)
+  proc place(number: int): pointer =
+    memory.place(transferTable.start.listed + Address(number * transferTable.size),
+                 transferTable.size)
+  var number = 0
+  while number < count:
+    let start = transferTable.start.listed + Address(number * transferTable.size + playerAt)
+    if memory.read(start, int16) == int16(player):
+      dec count
+      copyMem(place(number), place(count), transferTable.size)
+    else: inc number
+  memory.write(transferTable.count.listed, int16(count))
 
 proc addTransfer*(memory: GuestMemory; transfer: Transfer; weekday: Weekday): bool =
   ## Put a transfer behind the others, and return whether there was room.

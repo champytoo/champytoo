@@ -1,7 +1,7 @@
 ## What players are compared by when one of them is made up after another.
 
 import std/options
-import calendar, lists, players, positions
+import games, positions
 
 type
   Profile* = object
@@ -27,6 +27,13 @@ const
 
 func flank(profile: Profile): Fit = max(profile.sides[leftSide], profile.sides[rightSide])
   ## How well he plays on the outside, on either side.
+
+func profile*(game: Game; id: PlayerId): Profile =
+  let player = game.players[id]
+  Profile(nation: player.nation, ability: player.ability, potential: player.potential,
+          born: player.born, positions: player.positions, sides: player.sides,
+          attributes: player.attributes, morale: player.morale,
+          region: (if player.nation.isSome: game.clubs[player.nation.get].region else: 0))
 
 func compare(own, other: int): int =
   ## How much two players differ in an attribute.

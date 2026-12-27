@@ -25,22 +25,25 @@ const
   controlSize = 22
   widthAt = 4
   randomAt = 0xF6ED8'u32.listed
-  marksAt = 0x585292'u32.listed ## one for each team
-  clubSize = 0x5BA
 
   # What differs because the port does not use it: the original's notes on its last box or grid, a
   # text for the printer and whether a page adds to it, the ring of texts being put together, what
-  # its C library remembers of the last file that it closed, the host's places for texts, the
-  # choices of the search for players with its list of who was found, the table of managers that
-  # was sorted last, the words of the last longer text, a text that is written anew before each
-  # use, the contract that somebody was just offered, which is copied to where it belongs, and the
-  # season that the page about a club writes of, which only that page and its texts read. The
-  # controls come first; they were compared on each page.
+  # its C library remembers of the last file that it closed, the host's places for texts and for
+  # where a day goes on, the choices of the search for players with its list of who was found, the
+  # table of managers that was sorted last, the words of the last longer text, a text that is
+  # written anew before each use, the contract that somebody was just offered, which is copied to
+  # where it belongs, what a player says or wants of one, which is read right after it was worked
+  # out, the season that the page about a club writes of, which only that page and its texts read,
+  # all matches of a league's schedule, which the original writes down before it takes them one by
+  # one and nobody else looks at, and the font of the last text, which is another one if that had no
+  # letters; each text sets it. The controls come first; they were compared on each page.
   pageScratch*: seq[Part] = @[(0xA0606C'u32, 0xCE4), (0xA3AF7C'u32, 0x26), (0xA06D50'u32, 0x194),
     (0x8BCEA0'u32, 10000), (0x8BF998'u32, 0x1F40), (0xA4497B'u32, 1), (0xA4497D'u32, 1),
     (0xF6CCE'u32, 26), (textPlace.toListed, 0x100), (messagePlace.toListed, 0x600),
-    (0x97F4B0'u32, 0x1E0), (0x19E7A8'u32, 0x182B8), (0xA44F90'u32, 200 * 40), (0x8BF5B0'u32, 1000),
-    (0x19DE48'u32, 400 * 6), (0x18B470'u32, 0x708), (0xF41E4'u32, 2),
+    (pausePlace.toListed, 0x800), (0x97F4B0'u32, 0x1E0), (0x19E7A8'u32, 0x182B8),
+    (0xA44F90'u32, 200 * 40), (0x8BF5B0'u32, 1000), (0x19DE48'u32, 400 * 6),
+    (0xA41EA0'u32, 0x1B), (0xA3BCB8'u32, 0x1B), (0xA447A8'u32, 0x153),
+    (0x18B470'u32, 0x708), (0xF41E4'u32, 2),
     (0xA06028'u32, 0x34)] # registers that the main loop keeps for a jump back to it
 
 proc expect(isRight: bool; words: varargs[string, `$`]) =
@@ -154,6 +157,11 @@ proc doBoth*(pair: Pair; work: proc (computer: Computer): seq[Note] {.gcsafe.}) 
     expect(isOver[], "a routine waits for the player")
   compareNotes(notes[0][], notes[1][])
 
+proc inComputer*(player: Player; work: proc (computer: Computer) {.nimcall, gcsafe.}) =
+  ## Do something in a computer that is of no use after it.
+  player.perform(proc () = work(player.computer))
+  player.close
+
 func listAwardNotes*(pair: Pair): seq[Part] =
   ## What the original's page of annual awards leaves that the port does not need: where it puts
   ## each season, and the notes that it writes to its output.
@@ -165,18 +173,23 @@ func listAwardNotes*(pair: Pair): seq[Part] =
   let buffer = pair.original.computer.memory.read(bufferAt, Address)
   @[seasonPart, outputPart, (buffer.toListed, bufferSize)]
 
-proc inComputer*(player: Player; work: proc (computer: Computer) {.nimcall, gcsafe.}) =
-  ## Do something in a computer that is of no use after it.
-  player.perform(proc () = work(player.computer))
-  player.close
-
 proc close*(pair: Pair) =
   for player in [pair.original, pair.port]: player.close
+
+proc clearPage*(memory: GuestMemory) =
+  ## Forget the page that is shown, where the two may show another one last.
+  const parts = [(pageAt, sizeof(Picture)), (videoWindow, 0x10000), (0xADFEE5'u32.listed, 0x80)]
+    ## the picture, the part of it that the graphics card shows, and the pointer
+  for (start, size) in parts: zeroMem(memory.place(start, size), size)
 
 proc compareEverything*(pair: Pair; scratch: seq[Part] = @[]) =
   ## Compare all memory, but for what a test says means nothing. The two are of no use after it, and
   ## closed.
-  pair.clearMarks
+  for player in [pair.original, pair.port]:
+    player.computer.memory.clearUnusedDeals
+    player.computer.memory.clearUnusedFlags
+    player.computer.memory.clearMarks
+  forgiveRounding(pair.original.computer.memory, pair.port.computer.memory)
   let difference = firstDifference(pair.original, pair.port, pageScratch & scratch,
                                    wholeStack = true)
   pair.close
