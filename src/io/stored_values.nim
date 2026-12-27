@@ -1,0 +1,140 @@
+## Values of any type as bytes, with what they look like in front.
+
+import std/[options, typetraits]
+import ../sim/[lists, name_book]
+import bytes, counts, shapes
+export StoredError
+
+func put[T](data: var string; value: T) =
+  when T is NameBook: data.put value.names
+  elif T is enum: data.putCount ord(value) - ord(low(T))
+  elif T is set:
+    data.putCount value.card
+    for item in value: data.put item
+  elif T is SomeInteger | bool | AnyId:
+    let number = int(value)
+    data.putCount(if number < 0: 2 * -(number + 1) + 1 else: 2 * number)
+  elif T is float:
+    let start = data.len
+    data.setLen(start + sizeof(value))
+    data.write(start, value)
+  elif T is string:
+    data.putCount value.len
+    data.add value
+  elif T is Option:
+    data.put value.isSome
+    if value.isSome: data.put value.get
+  elif T is seq | array:
+    when not isByEnum(T): data.putCount value.len
+    for item in value: data.put item
+  else:
+    for field in fields(value): data.put field
+
+func takeNumber(cursor: var Cursor): int =
+  ## A number below 0 is counted from -1 on. Whether it is one says if the count is odd.
+  let count = cursor.takeCount
+  if count mod 2 == 0: count div 2 else: -(count div 2) - 1
+
+func takeLength(cursor: var Cursor): int =
+  ## How many things follow. Each takes a byte at least.
+  result = cursor.takeCount
+  if result > cursor.left: raise newException(StoredError, "the data end too soon")
+
+func takeText(cursor: var Cursor): string = cursor.takeBytes(cursor.takeCount)
+
+func takeFraction(cursor: var Cursor): float = cursor.takeBytes(sizeof(result)).read(0, float)
+
+func putShape(data: var string; shape: Shape) =
+  data.put shape.kind
+  data.put shape.names
+  data.putCount shape.parts.len
+  for part in shape.parts: data.putShape part
+
+func takePlace(cursor: var Cursor; count: int): int =
+  ## The place of a value among so many.
+  result = cursor.takeCount
+  if result >= count: raise newException(StoredError, "there is a value that cannot be")
+
+func takeShape(cursor: var Cursor): Shape =
+  result.kind = ShapeKind(cursor.takePlace(ShapeKind.high.ord + 1))
+  for _ in 1 .. cursor.takeLength: result.names.add cursor.takeText
+  for _ in 1 .. cursor.takeLength: result.parts.add cursor.takeShape
+
+func skip(cursor: var Cursor; shape: Shape) =
+  ## Go past something that the program has no use for any more.
+  case shape.kind
+  of wholeNumber, choice: discard cursor.takeCount
+  of fraction: discard cursor.takeFraction
+  of words: discard cursor.takeText
+  of choices:
+    for _ in 1 .. cursor.takeLength: discard cursor.takeCount
+  of maybe:
+    if cursor.takeNumber != 0: cursor.skip(shape.parts[0])
+  of row:
+    for _ in 1 .. cursor.takeLength: cursor.skip(shape.parts[0])
+  of group:
+    for part in shape.parts: cursor.skip(part)
+
+func takeChoice[T: enum](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
+  let number = cursor.takePlace(stored.names.len)
+  if match.places[number] < 0:
+    raise newException(StoredError, "nothing is called " & stored.names[number] & " any more")
+  value = T(ord(low(T)) + match.places[number])
+
+func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T)
+
+func takeGroup[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
+  ## Each part goes where its name is now. What has no name in the file stays as it is.
+  for i, part in stored.parts:
+    let wanted = match.places[i]
+    if wanted < 0: cursor.skip(part)
+    var place = 0
+    for field in fields(value):
+      if place == wanted: cursor.take(part, match.parts[i], field)
+      inc place
+
+func takeRow[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
+  let count = cursor.takeLength
+  when T is seq: value.setLen(count)
+  for i in 0 ..< count:
+    if i < value.len: cursor.take(stored.parts[0], match.parts[0], value[low(value) + i])
+    else: cursor.skip(stored.parts[0])
+
+func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
+  when T is NameBook:
+    var names: typeof(value.names)
+    cursor.take(stored, match, names)
+    for name in names: value.note name
+  elif T is enum: cursor.takeChoice(stored, match, value)
+  elif T is set:
+    for _ in 1 .. cursor.takeLength:
+      var item: elementType(value)
+      cursor.takeChoice(stored, match, item)
+      value.incl item
+  elif T is bool: value = cursor.takeNumber != 0
+  elif T is SomeInteger | AnyId: value = T(cursor.takeNumber)
+  elif T is float: value = cursor.takeFraction
+  elif T is string: value = cursor.takeText
+  elif T is Option:
+    if cursor.takeNumber == 0: return
+    var item: typeof(value.get)
+    cursor.take(stored.parts[0], match.parts[0], item)
+    value = some(item)
+  elif isByEnum(T):
+    for i, part in stored.parts:
+      if match.places[i] < 0: cursor.skip(part)
+      else: cursor.take(part, match.parts[i], value[typeof(low(T))(match.places[i])])
+  elif T is seq | array: cursor.takeRow(stored, match, value)
+  else: cursor.takeGroup(stored, match, value)
+
+func toStored*[T](value: T): string =
+  ## What a value looks like, and then the value.
+  result.putShape shapeOf(value)
+  result.put value
+
+func readStored*[T](data: string; value: var T) =
+  ## The same back. What the data do not have stays as it is.
+  var cursor = Cursor(data: data)
+  let shape = cursor.takeShape
+  cursor.take(shape, match(shape, shapeOf(value)), value)
+  if cursor.left > 0: raise newException(StoredError, "there is more than there should be")

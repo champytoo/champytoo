@@ -103,10 +103,11 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 `TransferOffice`. So the port stands by itself when each of them has a second version that needs no original:
 
 1. **Display** (`src/app/`): paints a `Page` with the painter and finds what is clicked, dragged or typed.
-2. **World**: the one place that owns the state: `Game`, fixtures, tables, draws, deals, reports, careers, histories,
-   records and the generator of random numbers. The offices read it and write it directly, and nothing is copied.
-3. **Saves**: a `World` in a versioned format of the port, one file per game, written field by field with its names. The
-   autosave is the same, made between the steps of a day. The official databases are read as they are.
+2. **World** (`src/world/`): the one place that owns the state, with the generator of random numbers. It can be created
+   from the official databases, read from the original's memory, and compared field by field. Next are the offices that
+   read and write it directly. A match in progress and a stop in the middle of a day are not in it yet.
+3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
+   readable. Nothing uses them yet. The autosave will be the same, made between the steps of a day.
 4. **Start**: `championship_manager` runs on these three. `--original` runs the hosted game as before, until a whole
    season by both has been compared and the user has played the new one.
 
