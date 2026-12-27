@@ -18,10 +18,6 @@ type
     known: Knowledge
 
 const
-  namedGround = 0x18BB78'u32.listed ## a text, empty if there is none
-  findByName = 0x1B970'u32
-  (clubNames, nationalNames) = (1, 2) ## the kinds of names to look for
-  nobodyAt = 0xA3AF40'u32.listed ## what the search for a club returns if there is none
   hostAt = 0x674'u32 ## in a competition
   homeAt = 0x1C'u32 ## in a club: the country, or for a country the continent
   progressAt = 0x321'u32 ## in a club, for each competition
@@ -92,21 +88,6 @@ method removeFixture(office: OriginalFixtureOffice; fixture: Fixture) =
 
 method orderFixtures(office: OriginalFixtureOffice; date: Date; order: seq[int]) =
   office.computer.memory.orderFixtures(date, order)
-
-method takeNamedGround(office: OriginalFixtureOffice): Option[ClubId] =
-  ## The name can be that of a club or of a country.
-  let memory = office.computer.memory
-  if memory.read(namedGround, uint8) == 0: return
-  proc find(kind: int): int =
-    let found = office.computer.call(findByName, {eax: int(namedGround), edx: kind})
-    int(cast[int16](found and 0xFFFF))
-  var id = find(clubNames)
-  if id == int(memory.read(nobodyAt, int16)) or memory.readClub(ClubId(id)).isUnder21:
-    id = find(nationalNames)
-  if id < 0:
-    raise newException(ValueError, "there is no ground of " & memory.readText(namedGround))
-  memory.write(namedGround, 0'u8)
-  some(ClubId(id))
 
 method moveRound(office: OriginalFixtureOffice; competition: CompetitionId; round: int;
                  home: ClubId) =

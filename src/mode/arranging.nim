@@ -9,6 +9,7 @@ export clashes, match_days
 type Arrangement* = object
   ## A match that somebody wants to have.
   proposal*: Proposal
+  ground*: Option[ClubId] ## whose it is played on, if somebody has decided that already
   start*: Date ## the best day for it
   limit*: Option[Date] ## it has to be before this day; if none is given, the round may have one
   direction*: Direction ## where to look if that day is taken
@@ -19,12 +20,12 @@ const
   week = 7
   drawnGrounds = {onNeutralGround, inNationalStadium, inHostCountry}
 
-proc chooseGround(office: FixtureOffice; proposal: Proposal; date: Date): ClubId =
+proc chooseGround(office: FixtureOffice; proposal: Proposal; date: Date;
+                  ground: Option[ClubId]): ClubId =
   ## Decide where a match is.
   let isMoved = office.game.movesFromHome(proposal)
   if isMoved: office.moveRound(proposal.competition, proposal.round, proposal.teams[homeSide])
-  let named = office.takeNamedGround
-  if named.isSome: return named.get
+  if ground.isSome: return ground.get
   var taken: seq[ClubId]
   if office.game.round(proposal.competition, proposal.round).groundRule in drawnGrounds:
     office.refreshGrounds
@@ -47,10 +48,11 @@ proc rewardTeams(office: FixtureOffice; fixture: Fixture) =
   let progress = Progress(season: some(office.game.season), round: round)
   for team in fixture.teams: office.storeProgress(team, id, progress)
 
-proc book*(office: FixtureOffice; proposal: Proposal; date: Date): Fixture {.discardable.} =
+proc book*(office: FixtureOffice; proposal: Proposal; date: Date;
+           ground = none(ClubId)): Fixture {.discardable.} =
   ## Put a match into the calendar.
   office.refresh(proposal.teams)
-  let ground = office.chooseGround(proposal, date)
+  let ground = office.chooseGround(proposal, date, ground)
   office.refresh([ground])
   result = Fixture(date: date, competition: proposal.competition, round: proposal.round,
                    teams: proposal.teams, ground: ground)
@@ -105,7 +107,7 @@ proc arrangeOne(office: FixtureOffice; display: Display; wish: Arrangement): Day
   let found = request.findDay(office.game, office.fixturesOn, office.leagueDays)
   if found.isNone: raise newException(ValueError, "there is no day for a match")
   result = found.get
-  var fixture = office.book(wish.proposal, result.date)
+  var fixture = office.book(wish.proposal, result.date, wish.ground)
   fixture.place = office.fixturesOn(result.date, none(ClubId)).high
   var told = fixture
   told.teams = wish.proposal.teams
@@ -131,7 +133,7 @@ proc arrange*(office: FixtureOffice; display: Display; wish: Arrangement) =
     inc next.proposal.round
     swap(next.proposal.teams[homeSide], next.proposal.teams[awaySide])
     next.start = office.game.round(id, next.proposal.round).date.get
-    next.limit = none(Date)
+    (next.limit, next.ground) = (none(Date), none(ClubId))
     day = office.arrangeOne(display, next)
     displaced.add day.displaced
   let cause = Fixture(date: day.date, competition: id, round: next.proposal.round,

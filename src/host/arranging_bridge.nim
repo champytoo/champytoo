@@ -6,14 +6,33 @@ import ../mode/[arranging, fixture_office, news]
 import ../sim/[fixtures, games]
 import ../ui/display
 import ../ui/match_news
-import computer, date_arguments, guest_memory, host_grounds, live_fixtures, original_fixture_office,
-    processor, stand_ins
+import computer, date_arguments, guest_memory, host_grounds, layout, live_fixtures, live_game,
+    original_fixture_office, processor, stand_ins
 
 const
   arrangeAt* = 0x411B8'u32
   tellDrawAt* = 0x433DC'u32
   clearCalendarAt* = 0x3FF2C'u32
   firstYear = 1900
+  namedGround = 0x18BB78'u32.listed ## a text, empty if there is none
+  findByName = 0x1B970'u32
+  (clubNames, nationalNames) = (1, 2) ## the kinds of names to look for
+  nobodyAt = 0xA3AF40'u32.listed ## what the search for a club returns if there is none
+
+proc takeNamedGround(computer: Computer): Option[ClubId] =
+  ## The ground that somebody has named for the next match, by a club or a country.
+  let memory = computer.memory
+  if memory.read(namedGround, uint8) == 0: return
+  proc find(kind: int): int =
+    let found = computer.call(findByName, {eax: int(namedGround), edx: kind})
+    int(cast[int16](found and 0xFFFF))
+  var id = find(clubNames)
+  if id == int(memory.read(nobodyAt, int16)) or memory.readClub(ClubId(id)).isUnder21:
+    id = find(nationalNames)
+  if id < 0:
+    raise newException(ValueError, "there is no ground of " & memory.readText(namedGround))
+  memory.write(namedGround, 0'u8)
+  some(ClubId(id))
 
 func readArrangement(memory: GuestMemory; registers: Registers): Arrangement =
   ## The registers have the day, the month and the year, then the day of the limit; the rest is on
@@ -46,7 +65,9 @@ proc arrangeMatches*(computer: Computer; display: Display) =
   computer.standInFor(arrangeAt, stackArguments = 7,
                       standIn = proc (computer: Computer; registers: Registers): int32 =
     office.lookAgain
-    office.arrange(display, computer.memory.readArrangement(registers)))
+    var wish = computer.memory.readArrangement(registers)
+    wish.ground = computer.takeNamedGround
+    office.arrange(display, wish))
   computer.standInFor(tellDrawAt, stackArguments = 1,
                       standIn = proc (computer: Computer; registers: Registers): int32 =
     let competition = CompetitionId(registers[eax] and 0xFF)

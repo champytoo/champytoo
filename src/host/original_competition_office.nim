@@ -3,11 +3,11 @@
 import std/options
 import ../io/texts
 import ../mode/[competition_office, fixture_office]
-import ../sim/[cup_draws, random]
+import ../sim/[cup_draws, grounds, random]
 import ../ui/page
-import computer, fraction_calls, guest_memory, layout, live_draws, live_fixtures, live_game,
-    live_random, live_tables, manager_careers, original_fixture_office, original_place_office,
-    partial_game, processor
+import computer, fraction_calls, guest_memory, host_grounds, layout, live_draws, live_fixtures,
+    live_game, live_random, live_tables, manager_careers, original_fixture_office,
+    original_place_office, partial_game, processor
 
 type OriginalCompetitionOffice = ref object of CompetitionOffice
   computer: Computer
@@ -27,6 +27,8 @@ const
   standingOf = 0x7ABDC'u32
   nobody = -1
   lateEntrantsAt = 0xA44972'u32.listed
+  losersAt = [0x5CB'u32, 0x5CD] ## in a competition
+  internationalsAt = 0x11C'u32 ## in a player: eight bytes of matches, goals and the like
   keepHistoryAt = 0x327A8'u32
   printTableAt = 0x6993C'u32
   firstYear = 1900
@@ -157,6 +159,25 @@ method storeSeeds(office: OriginalCompetitionOffice; cup: CompetitionId; seeds: 
 
 method readSeeds(office: OriginalCompetitionOffice; cup: CompetitionId): seq[Seed] =
   office.computer.memory.readSeeds(cup)
+
+method chooseHostGrounds(office: OriginalCompetitionOffice; competition: CompetitionId) =
+  office.computer.memory.writeHostGrounds(office.readGame.chooseHostGrounds(competition))
+
+method readHostGrounds(office: OriginalCompetitionOffice): seq[ClubId] =
+  office.computer.memory.readHostGrounds
+
+method readLosers(office: OriginalCompetitionOffice; cup: CompetitionId):
+                  array[MatchSide, ClubId] =
+  for i, side in [homeSide, awaySide]:
+    result[side] = ClubId(office.computer.memory.read(cup.placeOf.address + losersAt[i], int16))
+
+method forgetLosers(office: OriginalCompetitionOffice; cup: CompetitionId) =
+  for place in losersAt: office.computer.memory.write(cup.placeOf.address + place, int16(nobody))
+
+method forgetInternationals(office: OriginalCompetitionOffice) =
+  let memory = office.computer.memory
+  for number in 0 ..< memory.countPlayers:
+    memory.write(PlayerId(number).placeOf.address + internationalsAt, 0'u64)
 
 method countLateEntrants(office: OriginalCompetitionOffice): int =
   int(office.computer.memory.read(lateEntrantsAt, uint8))

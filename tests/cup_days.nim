@@ -2,7 +2,8 @@
 ## that chance makes up.
 
 import std/options
-import host/[computer, guest_memory, layout, live_draws, live_game, live_random, processor]
+import host/[computer, guest_memory, layout, live_draws, live_fixtures, live_game,
+    live_random, live_tables, processor]
 import sim/[competition_past, cup_draws, cup_plans, random, season_days]
 import sim/games except Player
 import filled_tables, pairs, player
@@ -28,7 +29,7 @@ proc setLastFinal*(memory: GuestMemory; cup: CompetitionId; winner = ClubId(-1);
   if int(second) >= 0: memory.write(start + secondAt, int16(second))
 
 proc setSeason*(player: player.Player; season: int) =
-  ## Let it be the first day of a season that begins in another year.
+  ## Let it be the first day of a season that begins in another year, before any match is arranged.
   const
     seasonAt = 0xA44975'u32.listed
     weekdayAt = 0xA44970'u32.listed ## 1 is Sunday
@@ -36,6 +37,7 @@ proc setSeason*(player: player.Player; season: int) =
   let memory = player.computer.memory
   let start = seasonStart.dateIn(season)
   memory.setToday(start)
+  memory.clearCalendar
   memory.write(seasonAt, uint8(season - 1900))
   memory.write(weekdayAt, uint8(ord(start.weekday) + 1))
   let computer = player.computer
@@ -61,7 +63,7 @@ proc goThrough*(pair: Pair; address: Address; where: string) =
   while not isOver: isOver = pair.press(doneControl, where).isSome
 
 proc runOn*(pair: Pair; address: Address; cup: CompetitionId; name: string; date: Date) =
-  ## Let a competition have a day, and compare who is in it and who meets whom.
+  ## Let a competition have a day, and compare who is in it, who meets whom, and the tables.
   let where = name & " on " & $date
   let memories = [pair.original.computer.memory, pair.port.computer.memory]
   for memory in memories: memory.setToday(date)
@@ -73,6 +75,8 @@ proc runOn*(pair: Pair; address: Address; cup: CompetitionId; name: string; date
   expectSame("entrants", proc (memory: GuestMemory): seq[ClubId] = memory.readEntrants(cup))
   expectSame("seeds", proc (memory: GuestMemory): seq[Seed] = memory.readSeeds(cup))
   expectSame("ties", proc (memory: GuestMemory): seq[Tie] = memory.readTies(cup))
+  expectSame("tables", proc (memory: GuestMemory): seq[LeagueTable] =
+    for group in 0 ..< memory.countGroups(cup): result.add memory.readTable(cup, group))
   expectSame("random draws", proc (memory: GuestMemory): Random = memory.readRandom)
 
 proc finishGroups(pair: Pair; address: Address; cup: CompetitionId; name: string; seed: int) =

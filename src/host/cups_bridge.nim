@@ -1,9 +1,11 @@
 ## The cups for clubs by the port's rules, in the place of the original's routines.
 
-import ../mode/[competition_office, cups, european_cups, playoffs, super_cups]
-import ../sim/[british_cups, continental_cups, cup_plans, european_cups, group_stages, playoffs, super_cups]
+import ../mode/[competition_office, cups, european_cups, national_matches,
+    national_playoffs, playoffs, qualifiers, super_cups, tournaments]
+import ../sim/[british_cups, continental_cups, cup_plans, european_cups, group_stages, playoffs,
+    super_cups, tournaments]
 import ../ui/display
-import computer, fixes, original_competition_office, processor, stand_ins
+import computer, fixes, layout, original_competition_office, processor, stand_ins
 
 const cupRoutines* = { ## where the original has each
   0x9F71C'u32: faCupPlan, 0xA5E84'u32: scottishCupPlan, 0xA6824'u32: scottishLeagueCupPlan,
@@ -26,50 +28,56 @@ const
 
   europeanCupRoutines* = {0x99BEC'u32: championsLeaguePlan, 0x9C01C'u32: cupWinnersCupPlan,
                           0x9D94C'u32: uefaCupPlan}
+  qualifierRoutines* = {0x95E2C'u32: worldCupQualifierPlan, 0x98140'u32: europeanQualifierPlan}
+  tournamentRoutines* = {0x94294'u32: worldCupPlan, 0x973E0'u32: europeanChampionshipPlan}
+  worldCupPlayoffsAt* = 0x958E8'u32
+  nationalFriendliesAt* = 0x98D34'u32
   worldClubCupAt* = 0x9EA68'u32
   europeanSuperCupAt* = 0x9EE6C'u32
 
+type
+  Takeover = object
+    computer: Computer
+    office: CompetitionOffice
+    display: Display
+  Play[Plan] = proc (office: CompetitionOffice; display: Display; plan: Plan) {.nimcall, gcsafe.}
+    ## What a competition does every day.
+
+proc take[Plan](takeover: Takeover; address: Address; plan: Plan; play: Play[Plan]) =
+  ## Play a competition by the port's rules from now on.
+  let (office, display) = (takeover.office, takeover.display)
+  takeover.computer.standInFor(address, proc (computer: Computer; registers: Registers): int32 =
+    office.begin
+    play(office, display, plan))
+
+proc takeAll[Plan](takeover: Takeover; routines: openArray[(Address, Plan)]; play: Play[Plan]) =
+  for (address, plan) in routines: takeover.take(address, plan, play)
+
+proc take(takeover: Takeover; address: Address;
+          play: proc (office: CompetitionOffice; display: Display) {.nimcall, gcsafe.}) =
+  ## The same for one that has rules of its own.
+  takeover.take(address, play, proc (office: CompetitionOffice; display: Display;
+                                     plan: typeof(play)) = plan(office, display))
+
+proc holdWhenDue(office: CompetitionOffice; display: Display; cup: FamousCompetition) =
+  if office.game.today.get.isOn(seasonStart):
+    office.holdSuperCup(display, cup.superCupFor(office.game.season))
+
 proc playCups*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   ## Take over from now on.
-  let office = computer.newCompetitionOffice
-  office.letsBannedHolderPlay = bannedHolderPlays in keptBugs
-  proc run(plan: CupPlan): StandIn =
-    result = proc (computer: Computer; registers: Registers): int32 =
-      office.begin
-      office.playCup(display, plan)
-  proc hold(cup: FamousCompetition): StandIn =
-    result = proc (computer: Computer; registers: Registers): int32 =
-      office.begin
-      if office.game.today.get.isOn(seasonStart):
-        office.holdSuperCup(display, cup.superCupFor(office.game.season))
-  proc playOff(plan: PlayoffPlan): StandIn =
-    result = proc (computer: Computer; registers: Registers): int32 =
-      office.begin
-      office.holdPlayoffs(display, plan)
-  proc decide(plan: DeciderPlan): StandIn =
-    result = proc (computer: Computer; registers: Registers): int32 =
-      office.begin
-      office.holdDecider(display, plan)
-  proc playInGroups(plan: GroupPlayoffPlan): StandIn =
-    result = proc (computer: Computer; registers: Registers): int32 =
-      office.begin
-      office.holdGroupPlayoffs(display, plan)
-  proc playEuropean(cup: EuropeanCup): StandIn =
-    result = proc (computer: Computer; registers: Registers): int32 =
-      office.begin
-      office.playEuropeanCup(display, cup)
-  for (address, cup) in europeanCupRoutines: computer.standInFor(address, playEuropean(cup))
-  computer.standInFor(worldClubCupAt, proc (computer: Computer; registers: Registers): int32 =
-    office.begin
-    office.holdWorldClubCup(display))
-  computer.standInFor(europeanSuperCupAt, proc (computer: Computer; registers: Registers): int32 =
-    office.begin
-    office.holdEuropeanSuperCup(display))
-  for (address, plan) in groupPlayoffRoutines: computer.standInFor(address, playInGroups(plan))
-  for (address, plan) in cupRoutines: computer.standInFor(address, run(plan))
-  for (address, cup) in superCupRoutines: computer.standInFor(address, hold(cup))
-  for (address, plan) in playoffRoutines: computer.standInFor(address, playOff(plan))
-  for (address, plan) in deciderRoutines: computer.standInFor(address, decide(plan))
-  computer.standInFor(leagueCupAt, proc (computer: Computer; registers: Registers): int32 =
-    office.begin
-    office.playLeagueCup(display))
+  let takeover = Takeover(computer: computer, office: computer.newCompetitionOffice,
+                          display: display)
+  takeover.office.letsBannedHolderPlay = bannedHolderPlays in keptBugs
+  takeover.takeAll(qualifierRoutines, playQualifiers)
+  takeover.takeAll(tournamentRoutines, playTournament)
+  takeover.take(worldCupPlayoffsAt, worldCupPlayoffPlan, holdNationalPlayoffs)
+  takeover.take(nationalFriendliesAt, arrangeNationalFriendlies)
+  takeover.takeAll(europeanCupRoutines, playEuropeanCup)
+  takeover.take(worldClubCupAt, holdWorldClubCup)
+  takeover.take(europeanSuperCupAt, holdEuropeanSuperCup)
+  takeover.takeAll(cupRoutines, playCup)
+  takeover.take(leagueCupAt, playLeagueCup)
+  takeover.takeAll(superCupRoutines, holdWhenDue)
+  takeover.takeAll(playoffRoutines, holdPlayoffs)
+  takeover.takeAll(deciderRoutines, holdDecider)
+  takeover.takeAll(groupPlayoffRoutines, holdGroupPlayoffs)

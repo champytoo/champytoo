@@ -62,10 +62,6 @@ method orderFixtures*(office: FixtureOffice; date: Date; order: seq[int]) {.base
   ## Put the matches of a day in another order, given by the places that they have now.
   fail()
 
-method takeNamedGround*(office: FixtureOffice): Option[ClubId] {.base, gcsafe.} =
-  ## The ground that a competition has chosen for the next match, if it did. Only one match gets it.
-  fail()
-
 method moveRound*(office: FixtureOffice; competition: CompetitionId; round: int; home: ClubId)
     {.base, gcsafe.} =
   ## Play a round on any ground in the country of a team from now on.

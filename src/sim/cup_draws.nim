@@ -111,5 +111,10 @@ func pairInOrder*(contenders: seq[Contender]; random: var Random): seq[Tie] =
     result.add Tie(home: contenders[2 * i], away: contenders[2 * i + 1])
     if random.below(2) == 0: swap(result[^1].home, result[^1].away)
 
+func pairInOrder*(contenders: seq[Contender]): seq[Tie] =
+  ## The same where it does not matter who is at home.
+  for i in 0 ..< contenders.len div 2:
+    result.add Tie(home: contenders[2 * i], away: contenders[2 * i + 1])
+
 func letLowerPlayAtHome*(tie: var Tie; home, away: Rank) =
   if home.isBetter(away): swap(tie.home, tie.away)

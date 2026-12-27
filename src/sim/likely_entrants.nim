@@ -3,7 +3,8 @@
 import games, random
 
 type EntrantSearch* = object
-  nation*: ClubId
+  nation*: ClubId ## whose clubs are meant
+  continent*: Option[Continent] ## instead of this, whose countries are
   below*: Option[CompetitionId] ## only among the clubs that belong there
   taken*: seq[ClubId] ## these are in a competition already that they cannot be in too
   banned*: Option[ClubId]
@@ -11,7 +12,9 @@ type EntrantSearch* = object
   place*: Option[int] ## that the club had in its league, if the season before the game counts
 
 func isCandidate(club: Club; id: ClubId; search: EntrantSearch): bool =
-  club.nation == some(search.nation) and not club.isUnder21 and some(id) != search.banned and
+  let isFromThere = if search.continent.isSome: club.continent == search.continent
+                    else: club.nation == some(search.nation)
+  isFromThere and not club.isUnder21 and some(id) != search.banned and
     (search.below.isNone or club.division == search.below)
 
 func score(club: Club; luck: int; random: var Random): int =

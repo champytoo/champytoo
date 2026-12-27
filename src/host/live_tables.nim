@@ -44,7 +44,7 @@ func findTable*(memory: GuestMemory; competition: CompetitionId; group: int): in
   ## Where a table of a competition is among all.
   int(memory.read(competition.placeOf + firstTableAt, int8)) + group
 
-func countGroups(memory: GuestMemory; competition: CompetitionId): int =
+func countGroups*(memory: GuestMemory; competition: CompetitionId): int =
   int(memory.read(competition.placeOf + groupsAt, int8))
 
 proc clearTables*(memory: GuestMemory; competition: CompetitionId) =

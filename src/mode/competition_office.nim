@@ -2,15 +2,17 @@
 ##
 ## As long as the original is there, it keeps all this.
 
-import ../sim/[competition_past, cup_draws, games, random, tables]
+import ../sim/[career_notes, competition_past, cup_draws, games, random, tables]
 import ../ui/page
 import european_places, fixture_office
 
-export competition_past, games, tables
+export career_notes.CareerEvent, competition_past, games, tables
 
 type
   CompetitionOffice* = ref object of RootObj
     fixtures*: FixtureOffice ## where the matches are arranged
+    places*: PlaceOffice ## where it is known who may play in Europe
+    letsBannedHolderPlay*: bool ## as the original did, see `dropBanned`
   LastFinal* = object
     winner*, second*: ClubId
   Spot* = object
@@ -142,6 +144,24 @@ method readSeeds*(office: CompetitionOffice; cup: CompetitionId): seq[Seed] {.ba
 
 method countLateEntrants*(office: CompetitionOffice): int {.base, gcsafe.} =
   ## How many clubs enter the English League Cup late because they play in Europe.
+  fail()
+
+method chooseHostGrounds*(office: CompetitionOffice; competition: CompetitionId)
+    {.base, gcsafe.} =
+  ## Decide where a tournament is played.
+  fail()
+
+method readHostGrounds*(office: CompetitionOffice): seq[ClubId] {.base, gcsafe.} = fail()
+
+method readLosers*(office: CompetitionOffice; cup: CompetitionId): array[MatchSide, ClubId]
+    {.base, gcsafe.} =
+  ## Who has lost the semi-finals.
+  fail()
+
+method forgetLosers*(office: CompetitionOffice; cup: CompetitionId) {.base, gcsafe.} = fail()
+
+method forgetInternationals*(office: CompetitionOffice) {.base, gcsafe.} =
+  ## Begin to count anew what players do for their countries in two seasons.
   fail()
 
 method storeLateEntrants*(office: CompetitionOffice; count: int) {.base, gcsafe.} = fail()
