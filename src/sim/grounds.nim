@@ -23,12 +23,17 @@ func movesFromHome*(game: Game; proposal: Proposal): bool =
     game.isNational(home) and game.clubs[home].capacity < leastNationalCapacity and
     game.round(proposal.competition, proposal.round).groundRule == onOwnGround
 
-func moveRound*(game: var Game; id: CompetitionId; round: int; home: ClubId) =
-  ## Let a round be played on any ground in the country of a team from now on. As in the original,
-  ## a country is not in itself: then no ground is found, and the match is at home after all.
-  template competition: untyped = game.competitions[id]
+func moveToCountry*(competition: var Competition; round: int) =
+  ## Let a round be played on any ground in the country of the host from now on. Matches of young
+  ## teams are not planned: in a new game they have no round until the first one is arranged.
+  if round > competition.rounds.high: competition.rounds.setLen(round + 1)
   competition.rounds[round].groundRule = inHostCountry
-  competition.host = game.clubs[home].nation
+
+func moveRound*(game: var Game; id: CompetitionId; round: int; home: ClubId) =
+  ## Let a round be played in the country of a team. As in the original, a country is not in itself:
+  ## then no ground is found, and the match is at home after all.
+  game.competitions[id].moveToCountry(round)
+  game.competitions[id].host = game.clubs[home].nation
 
 func isHalfway(game: Game; club: ClubId; teams: array[MatchSide, ClubId]): bool =
   ## Are the ways of both teams about the same?

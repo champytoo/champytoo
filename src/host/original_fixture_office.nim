@@ -3,7 +3,7 @@
 import std/[options, sets]
 import ../io/[competition_layouts, records]
 import ../mode/fixture_office
-import ../sim/[random, teams]
+import ../sim/[grounds, random, teams]
 import computer, guest_memory, layout, live_draws, live_fixtures, live_game, live_random,
     partial_game, processor, table_places
 
@@ -94,7 +94,7 @@ method moveRound(office: OriginalFixtureOffice; competition: CompetitionId; roun
   ## found and the match is at home after all, but the number stays.
   let memory = office.computer.memory
   var changed = office.game.competitions[competition]
-  changed.rounds[round].groundRule = inHostCountry
+  changed.moveToCountry(round)
   memory.writeCompetition(competition, changed)
   memory.write(competition.placeOf.address + hostAt,
                memory.read(home.placeOf.address + homeAt, int16))
