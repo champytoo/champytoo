@@ -1,7 +1,7 @@
 ## How a player leaves a club and comes to another one, for good or on loan.
 
 import careers, contracts, eligibility, fee_records, market, random, shortlists, squad_changes,
-    squad_planning, transfers, worth
+    squad_planning, transfers, wages, worth
 export careers, eligibility, fee_records, transfers
 
 type
@@ -205,6 +205,20 @@ func transfer*(market: var Market; move: Move; books: Books; random: var Random)
       market.forget(id, club, mayPlan = club != newClub, books.releaser, random)
   market.write(move, oldClub, books, random)
   books.closeCareer(id)
+
+func moveToReserves*(market: var Market; id: PlayerId; books: Books; random: var Random) =
+  ## A player goes to the reserve team of his club.
+  let reserves = market.club(market.player(id).club.get).reserves.get
+  market.transfer(Move(player: id, newClub: reserves, kind: withoutFee), books, random)
+
+func bringAlong*(market: var Market; id: PlayerId; club: ClubId; books: Books;
+                 random: var Random) =
+  ## A new manager who still plays comes to his club as a player too.
+  template member: untyped = market.game.players[id]
+  let contract = market.offerContract(id, club, member.findOutlook, random)
+  member.replaceContract(contract)
+  market.transfer(Move(player: id, newClub: club, kind: asPlayerManager, contract: contract,
+                       becomesManager: true), books, random)
 
 func lend*(market: var Market; id: PlayerId; club: ClubId; books: Books; random: var Random) =
   ## A player goes to another club on loan.

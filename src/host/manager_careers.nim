@@ -21,8 +21,6 @@ const
   numberSize = 8
   numberCounts: array[CareerEvent, int] = [2, 1, 1, 2, 2, 1, 9, 1, 1, 7, 7, 7, 7, 1, 1, 1, 1]
   firstYear = 1900
-  # A team does not forget for so many seasons, less the better known the manager is.
-  (longestGrudge, forgiven, forgivenFor) = (30, 2, 15)
 
 proc open(computer: Computer; id: ManagerId; mode: OpenMode): DiskFile =
   ## The file with all careers, at the one of a manager.
@@ -105,19 +103,6 @@ proc readCareer*(computer: Computer; id: ManagerId): seq[CareerNote] =
   for start in countup(0, careerSize - noteSize, noteSize):
     if career.read(start + seasonAt, uint8) != 0:
       result.add computer.memory.readNote(career[start ..< start + noteSize])
-
-proc hasLeftLately*(computer: Computer; id: ManagerId; reputation, seasonsBegun: int;
-                    team: ClubId): bool =
-  ## Did a manager lose or give up the job at a team, and did not enough time go by since then?
-  let file = computer.open(id, reading)
-  let career = file.read(careerSize)
-  file.close
-  let grudge = longestGrudge - reputation * forgiven div forgivenFor
-  for start in countup(0, careerSize - noteSize, noteSize):
-    if career.read(start + seasonAt, uint8) == 0: continue
-    if int(career.read(start + kindAt, uint8)) in {ord(resigned), ord(dismissed)} and
-        career.read(start + numbersAt, float64) == float(int(team)) and
-        seasonsBegun - int(career.read(start + seasonAt, int8)) < grudge: return true
 
 proc noteCareers*(computer: Computer) =
   ## Take over writing notes from what is still the original's.

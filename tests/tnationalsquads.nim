@@ -21,25 +21,7 @@ const
                ("1998-05", Date(year: 1998, month: 5, day: 31))]
 
 proc withdrawSome(pair: Pair) =
-  ## Let some of those who are called up be injured, as the page of a player does it.
-  const (every, daysOut) = (9, 60)
-  for player in [pair.original, pair.port]:
-    let memory = player.computer.memory
-    let game = memory.readGame
-    var number = 0
-    for id, member in game.players:
-      if member.callUp notin {inNationalTeam, inUnder21Team}: continue
-      inc number
-      if number mod every != 0: continue
-      var injured = member
-      injured.callUp = sentHomeInjured
-      injured.daysInjured = daysOut
-      memory.writePlayer(id, injured)
-      for team, club in game.clubs:
-        if game.isNational(team) and club.isInSquad(id):
-          var other = memory.readClub(team)
-          inc other.missing
-          memory.writeClub(team, other)
+  for player in [pair.original, pair.port]: player.computer.memory.withdrawSome
 
 proc visit(pair: var Pair; mode: int; where: string): int {.discardable.} =
   ## Go through all countries, and read what is said. Returns how many pages there were.

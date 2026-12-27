@@ -4,17 +4,9 @@
 ## same day twice, so here is noted which one it is, and with what luck its day began.
 
 import std/options
-import ../sim/[lists, random]
+import ../mode/job_days
 import day_stamps, guest_memory, layout, live_game
-
-type
-  JobStep* = enum
-    ## What is done for a team in a day.
-    decision, opinion
-  JobPause* = object
-    team*: ClubId
-    step*: JobStep
-    random*: Random ## as it was before this step
+export JobPause, JobStep
 
 const
   pausedDayAt = jobPausePlace

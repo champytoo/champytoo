@@ -2,20 +2,10 @@
 ## plan who is to come.
 
 import std/sugar
+import ../mode/squad_plans
 import ../sim/[beginnings, completion, first_contracts, first_day, impression, injuring, market,
-               moves, planning_order, profiles, squad_planning, wage_limits]
+               moves, profiles, wage_limits]
 import bookkeeping, worlds
-
-proc planAllSquads*(market: var Market; books: Books; random: var Random;
-                    look: proc (club: ClubId) {.gcsafe.} = nil) =
-  ## Let the clubs think about whom to sell, and then about whom to buy. The most attractive ones
-  ## come first, and what they plan can change the others. `look` hears of each that will buy.
-  for plan in whomToSell .. whomToBuy:
-    var hasPlanned = newSeq[bool](market.game.clubs.len)
-    while (let club = market.nextToPlan(hasPlanned); club.isSome):
-      if plan == whomToBuy and look != nil: look(club.get)
-      market.planSquad(club.get, plan, books.releaser, random)
-      hasPlanned[int(club.get)] = true
 
 proc beginTeams(world: World) =
   ## Set the date, and let all teams be complete.
@@ -72,4 +62,4 @@ proc beginGame*(world: World; forgetsPrime: bool) =
       profiles[int(id)] = market.game.profile(id)
       if other.isSome: profiles[int(other.get)] = market.game.profile(other.get)
     world.beginClubs(market)
-    market.planAllSquads(books, world.random)
+    market.planAllSquads(books.releaser, world.random)

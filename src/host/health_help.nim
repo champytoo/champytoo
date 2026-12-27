@@ -1,8 +1,8 @@
-## What the rules about the health of players ask the original.
+## What the rules about the health of players ask about matches.
 
 import std/[options, tables]
-import ../sim/[games, gatherings, reports, squad_changes]
-import computer, fixture_list, live_game, national_squads_bridge
+import ../mode/player_days
+import computer, fixture_list, national_squads_bridge
 
 type
   Matches* = ref object
@@ -17,19 +17,9 @@ proc countDays*(matches: Matches; computer: Computer; team: ClubId; today: Date)
   result = computer.countDaysToMatch(team, today)
   matches.days[team] = result
 
-proc findDuty*(associations: Associations; nation: ClubId): Option[Duty] =
+proc findDuty*(associations: LiveAssociations; nation: ClubId): Option[Duty] =
   ## The matches that a national team has to play soon.
   associations.readCompetitions
   let gathering = associations.findGathering(nation)
-  if gathering.task > replaceMissing: return none(Duty)
-  some(Duty(matches: associations.describe(gathering, nation),
-            canReplace: gathering.task == replaceMissing))
-
-proc sendHome*(computer: Computer; id: PlayerId; nation: ClubId; takesShirt: bool) =
-  ## Take somebody out of his national team, which needs another one then.
-  var team = computer.memory.readClub(nation)
-  if takesShirt:
-    team.takeOffShirt(id)
-    team.leaveSquad(id)
-  inc team.missing
-  computer.memory.writeClub(nation, team)
+  associations.readNames(gathering, nation)
+  associations.game.findDuty(gathering, nation)

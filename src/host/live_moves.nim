@@ -4,7 +4,7 @@
 ## Other parts of the port ask for this in the middle of their own work, and may have changed the
 ## game's memory just before. So everybody is looked at again each time.
 
-import ../sim/[contracts, games, joining, market, moves, random, wages]
+import ../sim/[games, joining, market, moves, random]
 import live_market
 export live_market
 
@@ -28,19 +28,13 @@ proc endLoan*(live: LiveMarket; player: PlayerId) =
     market.endLoan(player, live.books))
 
 proc moveToReserves*(live: LiveMarket; player: PlayerId) =
-  ## Let a player go to the reserve team of his club.
   live.changeNow(proc (market: var Market; random: var Random) =
-    let reserves = market.club(market.player(player).club.get).reserves.get
-    market.transfer(Move(player: player, newClub: reserves, kind: withoutFee), live.books, random))
+    market.moveToReserves(player, live.books, random))
 
 proc bringAlong*(live: LiveMarket; player: PlayerId; club: ClubId) =
   ## Let a new manager who still plays come to his club as a player too.
   live.changeNow(proc (market: var Market; random: var Random) =
-    template member: untyped = market.game.players[player]
-    let contract = market.offerContract(player, club, member.findOutlook, random)
-    member.replaceContract(contract)
-    market.transfer(Move(player: player, newClub: club, kind: asPlayerManager, contract: contract,
-                         becomesManager: true), live.books, random))
+    market.bringAlong(player, club, live.books, random))
 
 proc changeMorale*(live: LiveMarket; player: PlayerId; change: int) =
   live.changeNow(proc (market: var Market; random: var Random) =

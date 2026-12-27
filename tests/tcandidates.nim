@@ -3,7 +3,7 @@
 import std/[options, os]
 import host/[boards_bridge, computer, fraction_calls, guest_memory, job_market_bridge, layout,
              live_game, live_random, manager_careers, processor]
-import sim/[games, teams]
+import sim/[career_notes, games, teams]
 import pairs, player, states, suites, walks
 
 const
@@ -111,7 +111,7 @@ proc askAboutPast(computer: Computer): seq[tuple[expected, found: bool]] =
       memory.write(seasonsBegunAt, uint8(season))
       for team in [arsenal, chelsea]:
         let hasLeft = computer.call(hasLeftAt, {eax: int(team), edx: int(id)}) and 0xFF
-        result.add (hasLeft != 0, computer.hasLeftLately(id, reputation, season, team))
+        result.add (hasLeft != 0, computer.readCareer(id).hasLeftLately(team, reputation, season))
 
 proc askAboutPast(state: string): seq[tuple[expected, found: bool]] =
   let player = restoreFrom(state)

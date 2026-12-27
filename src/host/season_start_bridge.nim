@@ -5,7 +5,8 @@
 ## never wrote that back. It is left out.
 
 import std/options
-import ../sim/[calendar, games, national_squads, season_start]
+import ../mode/national_squads
+import ../sim/[calendar, games, season_start]
 import ../ui/[display, months]
 import computer, guest_memory, layout, live_game, live_random, national_squads_bridge, processor,
     stand_ins
@@ -100,18 +101,18 @@ proc prepareTeam(memory: GuestMemory; id: ClubId; formPerMatch: int) =
   memory.writeBytes(start + lastAccountsAt, memory.readBytes(start + accountsAt, accountsSize))
   memory.clear(start, (accountsAt, accountsSize))
 
-proc prepareTeams(computer: Computer; associations: Associations) =
+proc prepareTeams(computer: Computer; associations: LiveAssociations) =
   let memory = computer.memory
   let game = memory.readGame
   for id in game.clubs.ids:
     memory.prepareTeam(id, game.formPerMatch(id))
     if game.callsUpAtOnce(id):
-      associations.readTeams
-      associations.callUp(Matches(team: id, country: id, count: 1, days: daysToFirstMatch),
-                          squad = "") # nobody is told
+      associations.meet: # and nobody is told
+        associations.callUp(Matches(team: id, country: id, count: 1, days: daysToFirstMatch),
+                            squad = "")
     computer.showProgress(int(id), game.clubs.len)
 
-proc startSeason(computer: Computer; display: Display; associations: Associations) =
+proc startSeason(computer: Computer; display: Display; associations: LiveAssociations) =
   let memory = computer.memory
   memory.write(seasonAt, memory.read(yearAt, uint8))
   var game: Game
@@ -124,7 +125,7 @@ proc startSeason(computer: Computer; display: Display; associations: Association
   computer.prepareTeams(associations)
   computer.call(showProgressAt, {eax: 0, edx: 0})
 
-proc startSeasons*(computer: Computer; display: Display; associations: Associations) =
+proc startSeasons*(computer: Computer; display: Display; associations: LiveAssociations) =
   ## Take over from now on.
   computer.standInFor(startSeasonAt, proc (computer: Computer; registers: Registers): int32 =
     computer.startSeason(display, associations))

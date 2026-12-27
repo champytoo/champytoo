@@ -1,10 +1,12 @@
 ## The one place that owns the state of a game. Whoever shows it or changes it does so right here.
 
-import ../sim/[awards, career_notes, deals, games, matches, name_book, random, transfers]
+import ../sim/[awards, career_notes, deals, football_year, games, matches, name_book, random,
+               transfers]
 import annals, calendars, campaigns
 export annals, awards, calendars, campaigns, games, matches, name_book, random
 export career_notes except Deal
 export deals, transfers
+export football_year.DayPlan
 
 type
   Desk* = object
@@ -17,6 +19,7 @@ type
   World* = ref object
     game*: Game
     random*: Random
+    plan*: DayPlan ## what the morning has found out
     calendar*: Calendar
     reports*: seq[MatchReport] ## A fixture has the number of its own, from 1.
     campaigns*: List[CompetitionId, Campaign]

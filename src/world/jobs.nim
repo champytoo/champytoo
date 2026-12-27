@@ -29,11 +29,15 @@ func engage*(world: World; team: ClubId; id: ManagerId) =
   if not world.game.isNational(team): world.expectPlace(team)
   world.forgetAnswers(team)
 
-func noteStart(world: World; team: ClubId) =
+func noteStart*(world: World; team: ClubId) =
   ## A manager has begun at a team.
   let division = if world.game.isNational(team): none(CompetitionId)
                  else: world.game.clubs[team].division
   world.noteInCareer(world.game, team, CareerNote(event: tookOver, competition: division))
+
+func noteEnd*(world: World; team: ClubId; change: range[resigned .. dismissed]) =
+  ## A manager is about to go.
+  world.noteInCareer(world.game, team, CareerNote(event: change))
 
 func addPerson(world: World; manager: Manager): ManagerId =
   ## Put a new person among the managers and among those who play.
@@ -65,7 +69,7 @@ proc join*(world: World; team: ClubId; manager: Manager; news: News) =
 
 func resign*(world: World; team: ClubId) =
   ## The manager of a team has given up the job.
-  world.noteInCareer(world.game, team, CareerNote(event: resigned))
+  world.noteEnd(team, resigned)
   world.dismiss(team)
 
 func removePerson*(world: World; free: HumanId) =

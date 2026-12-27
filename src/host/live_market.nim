@@ -1,7 +1,7 @@
 ## The transfer market, kept up to date for the port's rules, which ask and change it all day long.
 
 import std/options
-import ../sim/[fixtures, games, market, moves, random, selling, shopping, teams]
+import ../sim/[bids, fixtures, games, market, moves, random, selling, shopping]
 import computer, followed_game, layout, live_books, live_deals, live_fixtures,
     live_game, live_random, processor
 
@@ -97,9 +97,7 @@ func outside*(live: LiveMarket): Outside =
   result.release = live.books.releaser
   result.decide = proc (market {.inject.}: var Market; place: BidPlace;
                         random {.inject.}: var Random) =
-    let seller = market.player(market.deals[place.deal].player).club.get
-    let isAsked = market[seller].isLedByHuman or market.game.isReservesOfHuman(seller)
-    doOutside((if isAsked: askHumanAt else: answerBidAt),
+    doOutside((if market.isForPerson(place): askHumanAt else: answerBidAt),
               {eax: place.deal, edx: place.bid, ebx: ord(newBid)})
 
 template ask*(live: LiveMarket; question: untyped): untyped =
@@ -112,10 +110,14 @@ template ask*(live: LiveMarket; question: untyped): untyped =
     live.computer.memory.writeRandom(random)
     answer
 
+proc storeWishes*(live: LiveMarket; player: PlayerId) =
+  ## Keep what a player has got to know of clubs that want him.
+  live.followed.storeWishes(live.market.game, player)
+
 proc askSeller*(live: LiveMarket; enquiry: Enquiry): Option[Refusal] =
   ## Why a club does not let another one have a player. The question can make him unhappy.
   result = live.ask: market.findRefusal(enquiry, random)
-  live.followed.storeWishes(live.market.game, enquiry.player)
+  live.storeWishes(enquiry.player)
 
 proc store*(live: LiveMarket; id: PlayerId; player: Player) =
   ## Keep what was changed in a player. The same for a club below.

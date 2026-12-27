@@ -1,0 +1,86 @@
+## Who does what a day brings in a world.
+##
+## A step begins when somebody calls `playStep`, and it is over when that returns. So one can stop
+## between two steps, and the days do not pile up as calls within calls.
+
+import std/[options, strutils]
+import ../mode/football_year
+import ../sim/[calendar, days_ahead, teams]
+import ../ui/[day_notes, display]
+import ../world/bookkeeping
+import own_associations, own_club_days, own_jobs, own_people, own_player_days, own_transfer_office
+
+type
+  UnfinishedStep* = object of CatchableError ## Nothing does this without the original yet.
+  OwnYearOffice* = ref object of YearOffice
+    people: OwnPeople
+    next: Option[DayStep] ## the one that has begun, if there is a game
+    hasSquads: bool ## Do all persons have the squads that they need, as far as was checked?
+
+const menuKey = 'M'
+
+template world(office: OwnYearOffice): World = office.people.world
+
+proc newYearOffice*(people: OwnPeople): OwnYearOffice = OwnYearOffice(people: people)
+
+func nextStep*(office: OwnYearOffice): Option[DayStep] = office.next
+
+method begin(office: OwnYearOffice; step: DayStep) = office.next = some(step)
+
+proc perform*(office: OwnYearOffice; step: DayStep) =
+  ## Do a step from its beginning to its end.
+  let people = office.people
+  case step
+  of clubsLiveOn: people.letClubsLive
+  of playersLiveOn: people.letPlayersLive
+  of boardsDecide: people.letBoardsDecide
+  of countriesNameSquads: people.letCountriesNameSquads
+  of clubsLookForPlayers: people.letClubsShop
+  of squadsAreChecked: office.hasSquads = people.haveAllNamedSquads
+  of talksGoOn: people.letTalksGoOn
+  of newSeasonBegins, competitionsGoOn, nextMatchesAreTold, newYearIsSaved, dayIsPlanned, menuOpens,
+      menuCloses, seasonIsSaved, longGameIsSaved, matchesAreMoved, matchesArePlayed,
+      tablesAreOrdered, moreMatchesAreMoved, awardsOfMonthAreGiven, awardsOfMonthAreShown,
+      belgiansFinish, dutchFinish, spaniardsFinish, awardsOfYearAreGiven, awardsOfYearAreShown,
+      gameIsOver, seasonEnds, booksAreClosed, dayEnds:
+    raise newException(UnfinishedStep, "a world cannot do this step yet: " & $step)
+
+proc playStep*(office: OwnYearOffice) =
+  ## Do the next step, and find out which one comes after it.
+  let step = office.next.get
+  office.perform(step)
+  office.goOn(step)
+
+method readDay(office: OwnYearOffice): YearDay =
+  let world = office.world
+  template game: untyped = world.game
+  let today = game.today.get
+  result = YearDay(today: today, lastTurn: game.lastTurn.get(today),
+                   lastSaved: world.lastSave.get(today), isCloseSeason: game.isCloseSeason,
+                   hasPerson: game.hasLeader, plan: world.plan)
+  for country, league in game.leagues:
+    if league.isPlayed: result.leagues.incl country
+
+method keepPlan(office: OwnYearOffice; plan: DayPlan) = office.world.plan = plan
+
+method lookAhead(office: OwnYearOffice; today: Date): Outlook =
+  let (world, key) = (office.world, office.people.display.pressedKey)
+  Outlook(hasMatches: world.game.hasSeasonMatchLeft(today, world.fixturesOn),
+          wantsMenu: key.isSome and key.get.toUpperAscii == menuKey,
+          hasMatchToday: world.game.hasPersonsMatch(today, world.fixturesOn),
+          daysToCountry: world.game.countDaysToPersonsCountry(today, world.fixturesOn))
+
+method hasPersonalMatch(office: OwnYearOffice; date: Date): bool =
+  office.world.game.hasPersonsMatch(date, office.world.fixturesOn)
+
+method hasEverybodyNamedSquads(office: OwnYearOffice): bool = office.hasSquads
+
+method turnPage(office: OwnYearOffice; today: Date) =
+  let (world, display) = (office.world, office.people.display)
+  let tomorrow = today.dayAfter
+  world.game.today = some(tomorrow)
+  world.game.weekday = tomorrow.weekday
+  inc world.game.daysPlayed
+  if tomorrow.day == 1: world.forgetMonth(tomorrow.month)
+  let note = display.lettering.showDay(tomorrow)
+  display.addNote(note.page, note.area)

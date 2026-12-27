@@ -43,6 +43,15 @@ func about*(notes: seq[CareerNote]; topic: CareerTopic): seq[CareerNote] =
   ## Only the notes that belong to a topic.
   notes.filterIt(it.event in topicEvents[topic])
 
+func hasLeftLately*(notes: seq[CareerNote]; team: ClubId; reputation, seasonsBegun: int): bool =
+  ## Did a manager lose or give up the job at a team, and did not enough time go by since then? The
+  ## better known he is, the sooner that is forgotten.
+  const (longestGrudge, forgiven, forgivenFor) = (30, 2, 15) # in seasons, and for reputation
+  let grudge = longestGrudge - reputation * forgiven div forgivenFor
+  for note in notes:
+    if note.event in {resigned, dismissed} and note.team == some(team) and
+        seasonsBegun - note.season < grudge: return true
+
 func findFinals*(game: Game; qualifiers: CompetitionId): Option[CompetitionId] =
   ## What a country qualifies for in a competition, if it is about that.
   if qualifiers == game.famous[europeanQualifiers]: some(game.famous[europeanChampionship])

@@ -3,6 +3,7 @@
 import std/options
 import host/[guest_memory, layout, live_game]
 import sim/games except Player
+import sim/[call_ups, teams]
 import pairs, player
 
 const
@@ -57,3 +58,22 @@ proc nameSquad*(pair: Pair; size, missing: int) =
       elif i mod 3 == 0: other.callUp = inUnder21Team
       if i mod 4 == 0: other.daysInjured = 20
       memory.writePlayer(member, other)
+
+proc withdrawSome*(memory: GuestMemory) =
+  ## Let some of those who are called up be injured, as the page of a player does it.
+  const (every, daysOut) = (9, 60)
+  let game = memory.readGame
+  var number = 0
+  for id, member in game.players:
+    if member.callUp notin {inNationalTeam, inUnder21Team}: continue
+    inc number
+    if number mod every != 0: continue
+    var injured = member
+    injured.callUp = sentHomeInjured
+    injured.daysInjured = daysOut
+    memory.writePlayer(id, injured)
+    for team, club in game.clubs:
+      if game.isNational(team) and club.isInSquad(id):
+        var other = memory.readClub(team)
+        inc other.missing
+        memory.writeClub(team, other)

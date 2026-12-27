@@ -1,7 +1,8 @@
 ## The transfer market of the computer's clubs, in the place of the original's.
 
 import ../io/texts
-import ../sim/[games, market, moves, planning_order, random, shopping, squad_planning]
+import ../mode/squad_plans
+import ../sim/[games, market, moves, random, shopping, squad_planning]
 import ../ui/display
 import computer, guest_memory, layout, live_books, live_game, live_market, page_display,
     processor, stand_ins
@@ -17,7 +18,6 @@ const
   releaseAt* = 0x88528'u32
   lendAt* = 0x8827C'u32
   endLoanAt* = 0x88454'u32
-  clubsPerPage = 20 ## A page about who is busy takes longer than a club does.
   notTold = -1 ## in place of whether a tribunal set the fee
   managerToo = -1 ## in place of the number of players in exchange
 
@@ -28,21 +28,16 @@ proc planSquads(live: LiveMarket) =
       market.planSquad(club, plan, live.outside.release, random)))
 
 proc planAllSquads*(live: LiveMarket) =
-  ## Let the clubs think about whom to sell, and then about whom to buy. The most attractive ones
-  ## come first, and what they plan can change the others.
+  ## Let all clubs think about whom to sell and whom to buy.
   let (computer, memory) = (live.computer, live.computer.memory)
   live.lookAgain
   var hasPlanned: seq[bool]
-  for plan in whomToSell .. whomToBuy:
-    var planned = 0
-    hasPlanned = newSeq[bool](memory.countClubs)
-    live.change(proc (market: var Market; random: var Random) =
-      while (let club = market.nextToPlan(hasPlanned); club.isSome):
-        if plan == whomToBuy and planned mod clubsPerPage == 0:
-          computer.showBusy(Message(team: club.get, title: "Shortlisting"))
-        inc planned
-        market.planSquad(club.get, plan, live.outside.release, random)
-        hasPlanned[int(club.get)] = true)
+  var planned = 0
+  proc tellWhoIsBusy(club: ClubId) =
+    if planned mod clubsPerPage == 0: computer.showBusy(tellPlanning(club))
+    inc planned
+  live.change(proc (market: var Market; random: var Random) =
+    hasPlanned = market.planAllSquads(live.outside.release, random, tellWhoIsBusy))
   for number, has in hasPlanned:
     memory.write(ClubId(number).placeOf.address + hasPlannedAt, int16(has))
 

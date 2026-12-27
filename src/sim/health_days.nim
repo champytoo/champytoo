@@ -1,7 +1,7 @@
 ## A day for the health of a player, with what it does to others and what people are told of it.
 
 import std/options
-import health, injuring, injuries, market, profiles, random, reports, squads
+import health, injuring, injuries, market, profiles, random, reports, squad_changes, squads
 
 type HealthHelp* = object
   ## What the rules here have to ask others for.
@@ -11,8 +11,6 @@ type HealthHelp* = object
   isAwayWithCountry*: proc (player: PlayerId): bool {.noSideEffect, gcsafe.}
   findDuty*: proc (nation: ClubId): Option[Duty] {.noSideEffect, gcsafe.}
     ## none if his country has no match soon enough
-  withdraw*: proc (market: var Market; player: PlayerId; takesShirt: bool)
-      {.noSideEffect, gcsafe.} ## take him out of his national team
 
 const
   preseasonStart = (month: 7, day: 16)
@@ -66,7 +64,7 @@ func isGreatLoss(market: Market; player: Player): bool =
 func leaveCountry(market: var Market; id: PlayerId; report: var Report; isTold: bool;
                   help: HealthHelp) =
   ## Settle what an injury means for the national team that he is in. A person decides about it, but
-  ## the computer sends him home.
+  ## the computer sends him home, and `report` says so.
   let player = market.player(id)
   let nation = player.nation.get
   if not market.club(nation).isInSquad(id): return
@@ -77,7 +75,8 @@ func leaveCountry(market: var Market; id: PlayerId; report: var Report; isTold: 
     if player.daysInjured <= longInjury: return
     report.isWithdrawn = true
     if duty.get.canReplace:
-      help.withdraw(market, id, isTold and market[report.team].isLedByHuman)
+      market.game.clubs[nation].withdraw(id, takesShirt = isTold and
+                                                         market[report.team].isLedByHuman)
       market.game.players[id].callUp = sentHomeInjured
   report.duty = duty
 
@@ -90,6 +89,7 @@ func tellAboutInjury(market: var Market; id: PlayerId; help: HealthHelp): Outcom
       market.isGreatLoss(player): told = some(club)
   var report = Report(kind: injured, player: id, team: told.get(club))
   market.leaveCountry(id, report, told.isSome, help)
+  if report.isWithdrawn: result.nation = some(nation)
   player.isInjuryKnown = true
   if not market[club].isLedByHuman and player.transferStatus == forLoan and not player.isOnLoan:
     player.transferStatus = undecided

@@ -77,13 +77,17 @@ proc step(walk: var Walk; where: string) =
   walk.isChoosing = isSwitch and not walk.isChoosing
   walk.pair.press(choice, where & ", step " & $walk.steps & " to " & $choice)
 
+proc walkOn*(pair: Pair; seed: int; where: string; first = -1; most = mostSteps) =
+  ## Click through whatever is open, and all that it leads to.
+  var walk = Walk(pair: pair, state: seed + 77, first: first, most: most)
+  while pair.original.answer[].isNone: walk.step(where)
+
 proc walk*(pair: Pair; listing: Address; registers: openArray[(Register, int)]; seed: int;
             first = -1; most = mostSteps) =
   ## Click through a page and all that it leads to.
   let where = "walk " & $seed
-  var walk = Walk(pair: pair, state: seed + 77, first: first, most: most)
   pair.begin(listing, registers, where)
-  while pair.original.answer[].isNone: walk.step(where)
+  pair.walkOn(seed, where, first, most)
 
 proc appoint*(memory: GuestMemory; team: ClubId; human: int) =
   ## Let one more person lead a team.

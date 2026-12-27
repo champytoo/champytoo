@@ -7,20 +7,13 @@ import host/[clock, computer, disk, fixes, guest_memory, job_market_bridge, job_
 import sim/games except Player
 import sim/teams
 import ui/board_news
-import comparison, countries, pairs, player, states, suites, walks
-
-type Ties = tuple[hasClause, isKept, isOver: bool] ## of a player to his club
+import comparison, countries, pairs, player, states, suites, vacancies, walks
 
 const
   dayCountAt = 0xA3AF7A'u32.listed
   careerFile = "mghist"
   (noControl, yesControl, elsewhere) = (0, 1, 2)
-  firstDay = 100
-  arsenal = ClubId(592)
   person = HumanId(0)
-  allTies: array[4, Ties] = [(false, false, false), (true, false, false), (true, true, false),
-                             (false, false, true)]
-  tempted = 16 ## the place of a player in the squad
   springDay = Date(year: 1998, month: 2, day: 10)
   lastOfMonth = Date(year: 1998, month: 2, day: 28)
   months = ["1997-08", "1997-11", "1998-02", "1998-06"]
@@ -66,79 +59,9 @@ proc passDay(pair: Pair; where: string; answers: seq[int] = @[]): int {.discarda
 proc passDays(pair: Pair; start: Date; count: int; where: string): int {.discardable.} =
   var date = start
   for number in 0 ..< count:
-    pair.prepareDay(date, firstDay + number)
+    pair.prepareDay(date, daysOfGame + number)
     result += pair.passDay(where & ", " & $date)
     date = date.dayAfter
-
-proc displease(memory: GuestMemory; every: int) =
-  ## Let the boards of some teams be angry with a manager who has had enough time.
-  for id, club in memory.readGame.clubs:
-    if club.manager.isNone or int(id) mod every != 0: continue
-    var other = club
-    (other.confidence, other.pastConfidence, other.trust, other.monthsInCharge) = (1, 1, 1, 12)
-    var manager = memory.readManager(club.manager.get)
-    manager.reputation = min(manager.reputation, 90)
-    memory.writeManager(club.manager.get, manager)
-    memory.writeClub(id, other)
-
-proc empty(memory: GuestMemory; every: int) =
-  ## Let some teams that are played have looked for a manager for a while.
-  let game = memory.readGame
-  for id, club in game.clubs:
-    if club.manager.isNone or int(id) mod every != 0 or not game.isPlayed(id): continue
-    var (other, manager) = (club, game.managers[club.manager.get])
-    if manager.human.isSome or manager.player.isSome: continue
-    other.manager = none(ManagerId)
-    other.daysVacant = 3
-    if club.isNational: manager.nationalTeam = none(ClubId) else: manager.club = none(ClubId)
-    memory.writeClub(id, other)
-    memory.writeManager(club.manager.get, manager)
-
-func findTeam(game: Game; name: string): ClubId =
-  for id, club in game.clubs:
-    if club.englishLongName == name: return id
-  raise newException(KeyError, name)
-
-proc leaveVacant(memory: GuestMemory; name: string) =
-  ## Let a team look for a manager on the first day, when the people who play are the best and the
-  ## others not good.
-  let game = memory.readGame
-  let team = game.findTeam(name)
-  var club = game.clubs[team]
-  for id, manager in game.managers:
-    var other = manager
-    other.reputation = if manager.human.isSome: 200 else: manager.reputation div 2
-    if manager.human.isSome: other.yearsInGame = 5
-    if other.club == some(team): other.club = none(ClubId)
-    if other.nationalTeam == some(team): other.nationalTeam = none(ClubId)
-    memory.writeManager(id, other)
-  (club.manager, club.daysVacant, club.whim) = (none(ManagerId), 3, firstDay)
-  memory.writeClub(team, club)
-  var own = memory.readClub(arsenal)
-  own.monthsInCharge = 12
-  memory.writeClub(arsenal, own)
-
-proc tempt(memory: GuestMemory; ties: Ties) =
-  ## Let one of the person's players be the best for the free job at Liverpool.
-  memory.leaveVacant("Liverpool")
-  let team = memory.readGame.findTeam("Liverpool")
-  memory.shrink(team, 25) # so that there is room for him
-  let id = memory.readClub(arsenal).squad[tempted].get
-  var player = memory.readPlayer(id)
-  var isFound = false
-  for number, manager in memory.readGame.managers:
-    var other = manager
-    other.reputation = manager.reputation div 4
-    if not isFound and manager.club.isNone and manager.nationalTeam.isNone:
-      isFound = true
-      (other.reputation, other.player, other.nation) = (110, some(id), player.nation)
-      other.favoriteClub = some(team)
-      player.manager = some(number)
-    memory.writeManager(number, other)
-  if ties.hasClause: player.clauses.incl managementRelease
-  if ties.isKept: player.transferStatus = keptByClub
-  player.isContractOver = ties.isOver
-  memory.writePlayer(id, player)
 
 func hasLeft(player: player.Player): bool =
   ## Is the tempted player somewhere else now?
@@ -179,7 +102,7 @@ proc losesPlayer(ties: Ties; answer: int): bool =
   let memory = player.computer.memory
   memory.tempt(ties)
   memory.goTo(springDay)
-  memory.write(dayCountAt, int16(firstDay))
+  memory.write(dayCountAt, int16(daysOfGame))
   let isOver = new bool
   player.perform(proc () =
     player.computer.call(passDayAt, [])
@@ -226,7 +149,7 @@ suite "the jobs of managers":
                                     yesControl: @[noControl], noControl: @[yesControl]}:
         let pair = newQuietPair(mainMenu, proc (memory: GuestMemory) = memory.leaveVacant(name))
         pair.apply(name, application)
-        for number in [firstDay, firstDay + 1, firstDay + 10]:
+        for number in [daysOfGame, daysOfGame + 1, daysOfGame + 10]:
           pair.prepareDay(springDay, number)
           pair.passDay(name, answers)
         if application == yesControl: check pair.leads(name) == (yesControl in answers)
@@ -237,7 +160,7 @@ suite "the jobs of managers":
     for number, ties in allTies:
       for answers in [@[elsewhere, yesControl], @[noControl]]:
         let pair = newQuietPair(mainMenu, proc (memory: GuestMemory) = memory.tempt(ties))
-        pair.prepareDay(springDay, firstDay)
+        pair.prepareDay(springDay, daysOfGame)
         check pair.passDay("contract " & $number, answers) > 0
         check pair.port.hasLeft == (number > 0 or noControl notin answers)
         pair.compareCareers

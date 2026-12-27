@@ -60,12 +60,12 @@ proc announce(day: DealDay; bid: Bid; view: BoardView) =
 
 proc judge(day: DealDay; bid: Bid): Option[int] =
   ## How much the player likes a bid, or none if he rejects it.
-  let contract = bid.contract.get
   let isLoan = bid.kind == onLoan
-  if not isLoan and not day.office.hasEnough(day.deal.player, bid.club, contract):
+  if not isLoan and not day.office.hasEnough(day.deal.player, bid.club, bid.contract.get):
     return none(int)
-  # What a loan pays is not known: the contract is one that was offered to somebody else before.
-  let gain = weighWage(day.wage, contract.wage)
+  # What a loan pays is not known. The original looks at a contract that was offered to somebody
+  # else before, if there is one left. Without it he earns what he does now.
+  let gain = if bid.contract.isSome: weighWage(day.wage, bid.contract.get.wage) else: 0
   if not isLoan and not day.office.wouldJoin(day.deal.player, bid.club, isLoan = false, gain):
     return none(int)
   some(gain + day.office.findStanding(bid.club, withFunds = true) +

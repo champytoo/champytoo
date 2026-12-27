@@ -33,14 +33,8 @@ func renumber(page: var SeasonPage; numbers: seq[int]) =
   page.dearestPurchase.renumber(numbers)
   page.dearestSale.renumber(numbers)
 
-proc readNamesAlone*(memory: GuestMemory; world: World) =
-  ## Read the names into a world, and let whoever refers to one have its new number.
-  let live = memory.readBook
-  let sentences = memory.listSentences
-  var numbers: seq[int]
-  for number, name in live.book.names:
-    numbers.add world.names.names.len
-    if live.textOf(number) notin sentences: world.names.note name
+func renumberNames*(world: World; numbers: seq[int]) =
+  ## Let whoever refers to a name have its new number.
   world.game.dearestTransfer.renumber(numbers)
   for club in world.game.clubs.items.mitems:
     club.dearestPurchase.renumber(numbers)
@@ -49,3 +43,13 @@ proc readNamesAlone*(memory: GuestMemory; world: World) =
     annals.season.renumber(numbers)
     annals.best.renumber(numbers)
     for page in annals.past.mitems: page.renumber(numbers)
+
+proc readNamesAlone*(memory: GuestMemory; world: World) =
+  ## Read the names into a world, and let whoever refers to one have its new number.
+  let live = memory.readBook
+  let sentences = memory.listSentences
+  var numbers: seq[int]
+  for number, name in live.book.names:
+    numbers.add world.names.names.len
+    if live.textOf(number) notin sentences: world.names.note name
+  world.renumberNames(numbers)

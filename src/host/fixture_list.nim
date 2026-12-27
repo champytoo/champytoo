@@ -1,7 +1,7 @@
 ## The matches of the season, and the competitions that a team is in, as the original finds them.
 
 import std/options
-import ../sim/[entered_competitions, fixtures, games]
+import ../sim/[calendar, days_ahead, entered_competitions, fixtures, games]
 import computer, fixtures_bridge, guest_memory, live_draws, live_fixtures, live_tables,
     partial_game, table_places
 
@@ -55,19 +55,22 @@ proc isCountryPlayingSoon*(computer: Computer; team: ClubId; today: Date): bool 
   let found = computer.search(team, today, Search(isFriendly: some(true), answersDays: true))
   found.fixture.isSome and found.days <= soon
 
+template lookAhead(computer: Computer; needsTeams: bool; question: untyped): untyped =
+  ## Ask a rule about the calendar of the `game`, which it finds with `fixturesOn`.
+  let partial = computer.memory.newPartialGame
+  partial.refreshFacts
+  let fixturesOn {.inject.} = partial.newFixtureReader(computer.memory, needsTeams)
+  template game: untyped {.inject.} = partial.game
+  question
+
 proc hasSeasonMatchLeft*(computer: Computer; today: Date): bool =
-  ## Is there any match from today on that is no friendly?
-  computer.search(today, FixtureSearch(isFriendly: some(false))).fixture.isSome
+  computer.lookAhead(needsTeams = false): game.hasSeasonMatchLeft(today, fixturesOn)
 
 proc countDaysToPersonsCountry*(computer: Computer; today: Date): Option[int] =
-  ## The days until a national team plays that a person leads, or none if that is too far away.
-  let search = FixtureSearch(withNationalTeam: some(true), withHuman: some(true))
-  let found = computer.search(today, search, limit = some(mostDaysAhead))
-  if found.fixture.isSome: result = some(found.days)
+  computer.lookAhead(needsTeams = true): game.countDaysToPersonsCountry(today, fixturesOn)
 
 proc hasPersonsMatch*(computer: Computer; date: Date): bool =
-  ## Does a team play on a day that a person leads?
-  computer.search(date, FixtureSearch(withHuman: some(true)), limit = some(0)).fixture.isSome
+  computer.lookAhead(needsTeams = true): game.hasPersonsMatch(date, fixturesOn)
 
 proc findLinks(memory: GuestMemory; game: Game; team: ClubId): List[CompetitionId, Links] =
   ## What a team has to do with each competition.

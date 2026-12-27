@@ -1,15 +1,15 @@
 ## Everybody in the game in progress, for rules about players that change them one after the other.
 
-import ../sim/[market, profiles, random]
-export random
+import ../mode/people
+import ../sim/profiles
+export people
 import computer, followed_game, guest_memory, live_game, live_random
 
-type LivePeople* = ref object
-  ## They are only brought up to date from time to time. What the rules change has to be stored.
+type LivePeople* = ref object of People
+  ## They are only brought up to date from time to time, and have no names in the market. What the
+  ## rules change has to be stored.
   computer*: Computer
   followed: FollowedGame
-  market*: Market ## without the names of anybody
-  random*: Random
 
 template memory*(people: LivePeople): GuestMemory = people.computer.memory
 

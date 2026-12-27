@@ -79,10 +79,20 @@ func tellManagers(world: World; market: Market; transfer: Transfer;
     world.noteInCareer(market.game, transfer.newClub, note(signedPlayer, transfer.oldClub))
 
 func namesOf*(world: World; player: Player): PlayerNames =
-  ## Where the names of a player are in the book of names.
-  let nation = int(player.nation.get)
-  (world.names.numberOf(player.firstName, firstNames, nation).get,
-   world.names.numberOf(player.secondName, familyNames, nation).get)
+  ## Where the names of a player are in the book of names. As in the original, those of somebody
+  ## from another country will do.
+  (world.names.findAny(player.firstName, firstNames).get,
+   world.names.findAny(player.secondName, familyNames).get)
+
+func forgetMonth*(world: World; month: int) =
+  ## Take the transfers of a month off the list. The last ones come in their places.
+  let transfers = world.transfers
+  var kept = transfers.len
+  for number, transfer in transfers:
+    if transfer.date.month != month: continue
+    dec kept
+    world.transfers[number] = world.transfers[kept]
+  world.transfers.setLen(kept)
 
 func listTransfer(world: World; transfer: Transfer): bool =
   result = world.transfers.len < mostTransfers

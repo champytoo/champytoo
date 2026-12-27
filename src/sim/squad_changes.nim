@@ -20,6 +20,13 @@ func leaveSquad*(club: var Club; player: PlayerId) =
   club.squad[place.get] = club.squad[club.squadSize - 1]
   dec club.squadSize
 
+func withdraw*(club: var Club; player: PlayerId; takesShirt: bool) =
+  ## Take somebody out of his national team, which needs another one then.
+  if takesShirt:
+    club.takeOffShirt(player)
+    club.leaveSquad(player)
+  inc club.missing
+
 func enterSquad*(game: var Game; id: ClubId; player: PlayerId) =
   ## Clubs that are no real ones have no squad, and for a full one the player is forgotten.
   const mostAtFirst = 32 ## while a game is set up

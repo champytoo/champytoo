@@ -1,9 +1,8 @@
-## The jobs of managers, in the place of the original's: each day boards part with managers and look
-## for new ones, and the people who play say if they want a job.
+## The jobs of managers, in the place of the original's.
 
 import std/options
-import ../sim/[boards, career_notes, fixtures, games, job_market, joining, random, tables, teams]
-import ../ui/[board_news, display]
+import ../mode/job_days
+import ../sim/[fixtures, tables, teams]
 import boards_bridge, computer, fixes, fixtures_bridge, guest_memory, job_pause, layout, live_game,
     live_jobs, live_moves, live_random, live_tables, manager_careers, partial_game, processor,
     stand_ins
@@ -13,33 +12,48 @@ const
   askToApplyAt* = 0x51C2C'u32
   chooseManagerAt* = 0x50E54'u32
   nobody = -1
-  (annoyance, moreAnnoyance) = (10, 11)
   isStoppedAt = 0xA44961'u32.listed ## whether the days go by only when the player says so
-  longestCharge = 120
-  longestVacancy = 3
-  monthsUntilOpinion = 3
 
-type JobMarket = ref object
+type LiveJobs = ref object of JobMarket
   boards: Boards
-  display: Display
   live: LiveMarket ## for those managers who still play
-  keptBugs: set[Bug]
 
-template computer(market: JobMarket): untyped = market.boards.computer
+template computer(market: LiveJobs): untyped = market.boards.computer
 
-template memory(market: JobMarket): untyped = market.boards.computer.memory
+template memory(market: LiveJobs): untyped = market.boards.computer.memory
 
-template partial(market: JobMarket): untyped = market.boards.partial
+template partial(market: LiveJobs): untyped = market.boards.partial
 
-template game(market: JobMarket): untyped = market.boards.partial.game
+method game(market: LiveJobs): var Game = market.boards.partial.game
 
-proc draw[T](market: JobMarket; rule: proc (random: var Random): T {.gcsafe.}): T =
-  ## Follow a rule that needs luck.
-  var random = market.memory.readRandom
-  result = rule(random)
-  market.memory.writeRandom(random)
+method countTeams(market: LiveJobs): int = market.memory.countClubs
 
-proc findOutlook(market: JobMarket; team: ClubId): Outlook =
+method readRandom(market: LiveJobs): Random = market.memory.readRandom
+
+method storeRandom(market: LiveJobs; random: Random) = market.memory.writeRandom(random)
+
+method look(market: LiveJobs; team: ClubId) = market.boards.refreshTeam(team)
+
+method store(market: LiveJobs; team: ClubId) =
+  market.memory.writeClub(team, market.game.clubs[team])
+
+method readNames(market: LiveJobs; team: ClubId; id: ManagerId) =
+  market.partial.refreshWithNames(team)
+  market.partial.refreshWithNames(id)
+
+method readNames(market: LiveJobs; player: PlayerId) = market.partial.refreshWithNames(player)
+
+method readCandidates(market: LiveJobs) =
+  let (memory, partial) = (market.memory, market.partial)
+  for number in 0 ..< memory.countClubs: partial.refreshGround(ClubId(number))
+  for id in memory.listHumans: partial.refresh(id)
+  for number in 0 ..< memory.countManagers:
+    let id = ManagerId(number)
+    partial.refresh(id)
+    let player = market.game.managers[id].player
+    if player.isSome: partial.refresh(player.get)
+
+method findOutlook(market: LiveJobs; team: ClubId): Outlook =
   template game: untyped = market.game
   if game.isNational(team):
     let table = market.memory.readTableOf(game.famous[game.findWayToTournament], team)
@@ -50,191 +64,60 @@ proc findOutlook(market: JobMarket; team: ClubId): Outlook =
                                 market.partial.newFixtureReader(market.memory, needsTeams = false))
     result.hasMatches = found.fixture.isSome
 
-proc stopGoingOn(market: JobMarket) = market.memory.write(isStoppedAt, 1'u8)
+method readFinances(market: LiveJobs; club: ClubId) =
+  market.partial.refreshWithNames(club)
+  market.partial.refreshDivisions(club)
 
-proc readNames(market: JobMarket; team: ClubId; id: ManagerId) =
-  market.partial.refreshWithNames(team)
-  market.partial.refreshWithNames(id)
+method noteEnd(market: LiveJobs; team: ClubId; change: range[resigned .. dismissed]) =
+  market.computer.noteEnd(team, change)
 
-proc partWithManager(market: JobMarket; team: ClubId; hasResigned: bool) =
-  let id = market.game.clubs[team].manager.get
-  market.readNames(team, id)
-  market.display.tell(market.game.tellParting(team, hasResigned))
-  market.computer.noteEnd(team, if hasResigned: resigned else: dismissed)
-  market.boards.dismiss(team)
-  let player = market.game.managers[id].player
-  if player.isSome: market.live.release(player.get) # he leaves as a player too
-  market.stopGoingOn
+method dismiss(market: LiveJobs; team: ClubId) = market.boards.dismiss(team)
 
-proc considerManager(market: JobMarket; team: ClubId) =
-  ## The papers write about the managers of countries, but of clubs only people hear that.
-  if not market.game.isLedByHuman(team) and not market.game.isNational(team): return
-  market.readNames(team, market.game.clubs[team].manager.get)
-  market.display.tell(market.game.tellDoubts(team))
-
-proc reviewManager(market: JobMarket; team: ClubId; day: int) =
-  ## Let a board decide if it wants to keep its manager.
-  let hasResigned = market.draw(proc (random: var Random): bool =
-    market.game.wantsToResign(team, random))
-  if not market.game.mayBeDiscontent(team): return
-  let mayJudge = market.game.mayJudge(team, market.findOutlook(team))
-  let decision = market.draw(proc (random: var Random): Decision =
-    market.game.decide(team, day, mayJudge, random))
-  case decision
-  of keepManager: discard
-  of Decision.considerManager: market.considerManager(team)
-  of Decision.partWithManager: market.partWithManager(team, hasResigned)
-
-proc readCandidates(market: JobMarket) =
-  ## All managers, with what a board has to know of them.
-  let (memory, partial) = (market.memory, market.partial)
-  for number in 0 ..< memory.countClubs: partial.refreshGround(ClubId(number))
-  for id in memory.listHumans: partial.refresh(id)
-  for number in 0 ..< memory.countManagers:
-    let id = ManagerId(number)
-    partial.refresh(id)
-    let player = market.game.managers[id].player
-    if player.isSome: partial.refresh(player.get)
-
-proc chooseManager(market: JobMarket; team: ClubId): Option[ManagerId] =
-  market.readCandidates
-  let memory = market.memory
-  let vacancy = Vacancy(team: team, applicants: memory.listPeople(team, applied),
-                        refusers: memory.listPeople(team, refused))
-  let inquiries = Inquiries(
-    wasDismissed: proc (id: ManagerId): bool =
-      {.cast(noSideEffect).}: # it only reads a file
-        market.computer.hasLeftLately(id, market.game.managers[id].reputation,
-                                      market.game.seasonsBegun, team),
-    wouldPlay: proc (player: PlayerId; liking: int): bool =
-      {.cast(noSideEffect).}: # and this only asks
-        market.live.wouldJoin(Invitation(player: player, buyer: team, bonus: liking,
-                                         countsSettled: true)))
-  # Not with `draw`: its rule would know the inquiries, which know each other, for ever.
-  var random = memory.readRandom
-  result = market.game.chooseManager(vacancy, inquiries, random)
-  memory.writeRandom(random)
-
-proc askPerson(market: JobMarket; team: ClubId; id: ManagerId): bool =
-  ## Offer the job to a person, who can look at the players as if they were his already.
-  let memory = market.memory
-  let manager = market.game.managers[id]
-  memory.letVisit(id, team)
-  result = market.display.confirm(market.game.offerJob(team, id))
-  memory.endVisit
-  if not result:
-    market.display.tell(market.game.tellRefusal(team))
-    memory.noteAnswer(manager.human.get, team, refused)
-
-proc askEmployer(market: JobMarket; team: ClubId; id: ManagerId; player: PlayerId): bool =
-  ## Ask a person to let one of the players go, who is to manage another team. The original takes
-  ## the answer the wrong way round, and gives no choice if a clause that has been waived lets him.
-  let keepsSlips = wrongApproach in market.keptBugs
-  let member = market.game.players[player]
-  let approach = market.game.tellApproach(team, id, keepsSlips)
-  if member.canLeaveToManage or keepsSlips and managementRelease in member.clauses:
-    market.display.tell(approach)
-    return true
-  let isRefused = market.display.confirm(approach) != keepsSlips
-  if not isRefused: return true
-  market.display.tell(market.game.tellRefusedApproach(team, id))
-  let change = market.draw(proc (random: var Random): int =
-    -annoyance - random.below(moreAnnoyance))
-  market.live.changeMorale(player, change)
-  false
-
-proc isAccepted(market: JobMarket; team: ClubId; id: ManagerId): bool =
-  ## Offer the job to somebody. The computer's managers were chosen because they want it.
-  market.readNames(team, id)
-  let manager = market.game.managers[id]
-  if manager.human.isSome: return market.askPerson(team, id)
-  if manager.player.isNone: return true
-  market.partial.refreshWithNames(manager.player.get)
-  let employer = market.game.players[manager.player.get].club
-  if employer.isNone or not market.game.isLedByHuman(employer.get): return true
-  market.askEmployer(team, id, manager.player.get)
-
-proc appoint(market: JobMarket; team: ClubId; id: ManagerId) =
-  ## A manager begins at a team, and leaves the one where he was.
-  let former = market.game.findPresent(id, team)
-  market.readNames(team, id)
-  if former.isSome: market.partial.refreshWithNames(former.get)
-  market.display.tell(market.game.tellAppointment(team, id, former,
-                                                  directorsOfCountry in market.keptBugs))
-  if former.isSome:
-    market.boards.dismiss(former.get)
-    market.stopGoingOn
+method engage(market: LiveJobs; team: ClubId; id: ManagerId) =
   market.boards.engage(team, id)
   market.computer.noteStart(team)
-  let player = market.game.managers[id].player
-  if player.isSome: market.live.bringAlong(player.get, team)
 
-proc lookForManager(market: JobMarket; team: ClubId; day: int) =
-  ## Let a team without a manager ask the best that it can get.
-  if market.game.looksForManager(team, day):
-    let id = market.chooseManager(team)
-    if id.isSome and market.isAccepted(team, id.get): market.appoint(team, id.get)
-  market.partial.refresh(team)
-  template vacancy: untyped = market.game.clubs[team].daysVacant
-  vacancy = min(vacancy + 1, longestVacancy)
-  market.memory.writeClub(team, market.game.clubs[team])
+method hasLeftLately(market: LiveJobs; id: ManagerId; team: ClubId): bool =
+  market.computer.readCareer(id).hasLeftLately(team, market.game.managers[id].reputation,
+                                               market.game.seasonsBegun)
 
-proc countMonth(market: JobMarket; team: ClubId) =
-  market.boards.refreshTeam(team)
-  template club: untyped = market.game.clubs[team]
-  club.monthsInCharge = min(club.monthsInCharge + 1, longestCharge)
-  market.memory.writeClub(team, club)
+method listPeople(market: LiveJobs; team: ClubId; answer: JobAnswer): seq[HumanId] =
+  market.memory.listPeople(team, answer)
 
-proc decide(market: JobMarket; team: ClubId; day: int) =
-  ## Let a team part with its manager, or look for one.
-  market.boards.refreshTeam(team)
-  let club = market.game.clubs[team]
-  if club.manager.isSome: market.reviewManager(team, day)
-  elif market.game.isPlayed(team) and not club.isReserveTeam: market.lookForManager(team, day)
+method noteAnswer(market: LiveJobs; person: HumanId; team: ClubId; answer: JobAnswer) =
+  market.memory.noteAnswer(person, team, answer)
 
-proc hearOpinion(market: JobMarket; team: ClubId) =
-  ## Tell people now and then what the board thinks of them.
-  market.boards.refreshTeam(team)
-  let club = market.game.clubs[team]
-  if club.manager.isSome and club.monthsInCharge >= monthsUntilOpinion:
-    market.boards.tellOpinion(market.display, team)
+method letVisit(market: LiveJobs; id: ManagerId; team: ClubId) = market.memory.letVisit(id, team)
 
-proc begin(market: JobMarket; team: ClubId; step: JobStep) =
-  market.memory.note(JobPause(team: team, step: step, random: market.memory.readRandom))
+method endVisit(market: LiveJobs) = market.memory.endVisit
 
-proc passDay(market: JobMarket) =
-  ## Go through all teams, clubs and countries, or the rest if the computer begins again in between.
-  let memory = market.memory
-  market.partial.refreshFacts
-  let day = memory.readDayCount
-  let today = market.game.today.get
-  let isEndOfMonth = today.day == monthDays(today.year, today.month)
-  let pause = memory.readJobPause.get(JobPause(random: memory.readRandom))
-  memory.endVisit
-  memory.writeRandom(pause.random)
-  for number in int(pause.team) ..< memory.countClubs:
-    let team = ClubId(number)
-    if team != pause.team or pause.step == decision:
-      market.begin(team, decision)
-      market.decide(team, day)
-      if isEndOfMonth: market.countMonth(team)
-    if isEndOfMonth:
-      market.begin(team, opinion)
-      market.hearOpinion(team)
-  memory.forgetJobPause
+method wouldJoin(market: LiveJobs; invitation: Invitation): bool =
+  market.live.wouldJoin(invitation)
 
-proc askToApply(market: JobMarket; id: ManagerId; team: ClubId) =
-  ## Let a person say that they want the job at a team.
-  market.readNames(team, id)
-  if not market.display.confirm(market.game.askToApply(team, id)): return
-  market.display.tell(market.game.confirmApplication(team, id))
-  market.memory.noteAnswer(market.game.managers[id].human.get, team, applied)
+method bringAlong(market: LiveJobs; player: PlayerId; club: ClubId) =
+  market.live.bringAlong(player, club)
+
+method release(market: LiveJobs; player: PlayerId) = market.live.release(player)
+
+method changeMorale(market: LiveJobs; player: PlayerId; by: int) =
+  market.live.changeMorale(player, by)
+
+method stopGoingOn(market: LiveJobs) = market.memory.write(isStoppedAt, 1'u8)
+
+method note(market: LiveJobs; pause: JobPause) = market.memory.note(pause)
+
+method readPause(market: LiveJobs): Option[JobPause] = market.memory.readJobPause
+
+method forgetPause(market: LiveJobs) = market.memory.forgetJobPause
 
 proc fillJobs*(live: LiveMarket; display: Display; boards: Boards; keptBugs: set[Bug]) =
   ## Take over all of this.
   let computer = live.computer
-  let market = JobMarket(boards: boards, live: live, display: display, keptBugs: keptBugs)
+  let market = LiveJobs(boards: boards, live: live, display: display,
+                        keepsSlips: wrongApproach in keptBugs,
+                        namesDirectors: directorsOfCountry in keptBugs)
   computer.standInFor(passDayAt, proc (computer: Computer; registers: Registers): int32 =
+    market.partial.refreshFacts
     market.passDay)
   computer.standInFor(chooseManagerAt, proc (computer: Computer; registers: Registers): int32 =
     market.partial.refreshFacts

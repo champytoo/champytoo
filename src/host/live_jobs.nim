@@ -1,16 +1,12 @@
 ## What the original keeps about the jobs of managers besides the records of teams and people.
 
-import ../sim/games
+import ../sim/[games, job_market]
 import guest_memory, layout, live_game
-
-type JobAnswer* = enum
-  ## What a person has said about the free job at a team.
-  applied, refused
+export JobAnswer
 
 const
   answersAt = 2'u32 ## in the record of a person: two bytes for each team
   expectedPlacesAt = 0xA6'u32 ## in the record of a club: a byte for each competition
-  lastMonthAt = 0x223'u32 ## in the record of a club: an amount for each account
   dayCountAt = 0xA3AF7A'u32.listed
 
 func placeOf(person: HumanId; team: ClubId; answer: JobAnswer): Address =
@@ -38,11 +34,6 @@ func readExpectedPlace*(memory: GuestMemory; club: ClubId; division: Competition
 
 proc writeExpectedPlace*(memory: GuestMemory; club: ClubId; division: CompetitionId; place: int) =
   memory.write(club.placeOf(division), int8(place))
-
-func readLastMonth*(memory: GuestMemory; club: ClubId): array[Account, float] =
-  ## What the money of the last month came from and went to.
-  for account, amount in result.mpairs:
-    amount = memory.read(club.placeOf.address + lastMonthAt + Address(8 * ord(account)), float64)
 
 func readDayCount*(memory: GuestMemory): int = int(memory.read(dayCountAt, int16))
   ## How many days have gone by since the game began.

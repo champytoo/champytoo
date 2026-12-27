@@ -13,6 +13,7 @@ const
   pointsAt = 0x81'u32 ## in a club: what it won in Europe this year, and then in those before
   longestPhoto = 12 ## letters in the name of a file
   nobody = ClubId(0) ## The first club is no real one, and stands where nothing was written yet.
+  waitsForPlayerAt = 0xA44961'u32.listed
   lateEntrantsAt = 0xA44972'u32.listed
 
 func readCalendar(memory: GuestMemory): Calendar =
@@ -97,3 +98,4 @@ proc readWorld*(computer: Computer): World =
   result.trophies = memory.readTrophies(result.game)
   result.desks = memory.readDesks(result.game)
   memory.readNamesAlone(result)
+  result.plan.waitsForPlayer = memory.read(waitsForPlayerAt, uint8) != 0

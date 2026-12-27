@@ -53,6 +53,13 @@ type
     ## Where a bid is among all deals.
     deal*, bid*: int
 
+func dropFinishedBids*(deals: var seq[Deal]; number: int): bool =
+  ## Take the bids that are not active any more out of a deal, and the deal away if none is left.
+  ## Returns whether it goes on.
+  deals[number].bids.keepItIf(it.state == active)
+  result = deals[number].bids.len > 0
+  if not result: deals.delete(number)
+
 const
   shortestWait = 2 ## days
   mostExtraDays = 5 ## of thinking about a dear player

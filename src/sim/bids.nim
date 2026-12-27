@@ -1,6 +1,5 @@
 ## The bids of the computer's clubs, and how they answer the bids of others.
 
-import std/sequtils
 import amounts, hindrances, joining, market, random, selling, shortlists, teams, worth
 
 type DecideBid* = proc (market: var Market; place: BidPlace; random: var Random)
@@ -134,10 +133,10 @@ func placeBid(market: var Market; place: BidPlace; decide: DecideBid; random: va
   else: market.answerBid(place, newBid, random)
   bid.answer != some(refused)
 
-func dropFinished(market: var Market; number: int) =
-  ## Take out the bids of a deal that are not active any more, and the deal if none is left.
-  market.deals[number].bids.keepItIf(it.state == active)
-  if market.deals[number].bids.len == 0: market.deals.delete(number)
+func isForPerson*(market: Market; place: BidPlace): bool =
+  ## Does a person decide about a bid, or the computer?
+  let seller = market.player(market.deals[place.deal].player).club.get
+  market[seller].isLedByHuman or market.game.isReservesOfHuman(seller)
 
 func makeBid*(market: var Market; club: ClubId; wish: ShortlistPlace; decide: DecideBid;
               random: var Random): bool =
@@ -157,5 +156,5 @@ func makeBid*(market: var Market; club: ClubId; wish: ShortlistPlace; decide: De
     result = market.placeBid(place, decide, random)
     if not result:
       market.deals[place.deal].bids[place.bid].state = dropped
-      market.dropFinished(place.deal)
+      discard market.deals.dropFinishedBids(place.deal)
   market.game.takeOffShortlist(club, id)

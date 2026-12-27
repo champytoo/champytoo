@@ -7,6 +7,9 @@ import std/options
 import boards, games, random, teams
 
 type
+  JobAnswer* = enum
+    ## What a person has said about the free job at a team.
+    applied, refused
   Vacancy* = object
     ## A job that is free.
     team*: ClubId

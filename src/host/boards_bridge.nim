@@ -82,7 +82,7 @@ proc tellOpinion*(boards: Boards; display: Display; team: ClubId) =
   if not boards.game.isLedByHuman(team): return
   partial.refreshWithNames(team)
   partial.refreshDivisions(team)
-  let lastProfit = boards.memory.readLastMonth(team).balance
+  let lastProfit = boards.game.clubs[team].lastMonth.balance
   display.tell(boards.game.tellOpinion(team, boards.game.findFinances(team, lastProfit)))
 
 proc judge(boards: Boards; team: ClubId): Job =

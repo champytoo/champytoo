@@ -5,16 +5,11 @@
 ## noted what comes after it.
 
 import std/options
-import ../sim/[lists, reports]
 import ../io/texts
-import ../ui/display
+import ../mode/player_days
 import day_stamps, guest_memory, layout
 
 type
-  DayPlace* = object
-    ## A step of somebody's day.
-    player*: PlayerId
-    step*: DayStep
   DayPause* = object
     place*: DayPlace ## what the page is about
     aftermath*: Aftermath ## what to do when it was read

@@ -1,7 +1,7 @@
 ## The search for a match by its date, in the place of the original's.
 
 import std/options
-import ../sim/[fixtures, games]
+import ../sim/[days_ahead, fixtures, games]
 import computer, guest_memory, layout, live_fixtures, partial_game, processor, stand_ins
 
 const
@@ -11,7 +11,6 @@ const
   readFirstLegAt* = 0x410C8'u32
   anything = -1
   forwardStep = 1
-  mostDaysAhead* = 50 ## that a search looks for how far away a match is
   firstYear = 1900
   argumentCount = 7
   nothing = -1

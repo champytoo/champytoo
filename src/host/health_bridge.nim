@@ -1,12 +1,12 @@
-## A day in the life of all players, in the place of the original's routine: health, bans,
-## contracts, wishes and loans. The news about it are the port's too.
+## A day in the life of all players, in the place of the original's routine.
 ##
 ## A person can take as long as they want to read a page. See `day_pause` for what happens if the
 ## game is saved meanwhile.
 
 import std/options
-import ../sim/[development, health_days, market, player_days, reports, squads, wishes]
-import ../ui/[display, report_texts]
+import ../mode/player_days
+import ../sim/squads
+import ../ui/report_texts
 import computer, day_pause, fixture_list, guest_memory, health_help, layout,
     live_game, live_moves, live_people, live_permits, national_squads_bridge,
     page_display, processor, stand_ins
@@ -19,42 +19,41 @@ const
   cupKindAt = 0x1C ## of a competition
   (europeanKind, tooLateForGroups) = (2, 3)
   competitionCount = 50
-  europeanSpring = (month: 1, day: 15) ## when those who came too late for the groups may play
 
-type LiveDays = ref object
+type LiveDays = ref object of PlayerDays
   ## The players of the game in progress. They are only brought up to date for each day.
-  people: LivePeople
   live: LiveMarket ## for those who change clubs
-  associations: Associations ## for those who are with their countries
+  associations: LiveAssociations ## for those who are with their countries
   matches: Matches
-  help: HealthHelp
-  forgetsPrime: bool ## when it is judged how good somebody is
 
-template memory(days: LiveDays): GuestMemory = days.people.memory
+template records(days: LiveDays): LivePeople = LivePeople(days.people)
+  ## Everybody, with where the original has them.
+
+template memory(days: LiveDays): GuestMemory = days.records.memory
 
 template market(days: LiveDays): untyped = days.people.market
 
-template random(days: LiveDays): untyped = days.people.random
-
 proc refresh(days: LiveDays) =
   ## See what others have changed. Some teams have players who are made up for a while.
-  days.people.refresh
+  days.records.refresh
   for club in days.market.game.clubs.ids:
     for id in days.market.club(club).squadPlayers:
       if int(id) >= days.memory.countPlayers: days.memory.addMadeUpPlayer(days.market.game, id)
 
-proc storeAll(days: LiveDays; id: PlayerId; outcome = Outcome()) =
-  ## Let the original know all that has changed since the player before.
-  days.people.store(id)
-  for other in outcome.affected: days.people.store(other)
-  if outcome.manager.isSome: days.people.store(outcome.manager.get)
-  days.people.storeRandom
+method store(days: LiveDays; player: PlayerId; outcome: Outcome) =
+  ## Let the original know.
+  let records = days.records
+  records.store(player)
+  for other in outcome.affected: records.store(other)
+  if outcome.manager.isSome: records.store(outcome.manager.get)
+  if outcome.nation.isSome: records.store(outcome.nation.get)
+  records.storeRandom
 
 proc openHelp(days: LiveDays): HealthHelp =
   template askOriginal(answer: untyped): untyped =
     {.cast(noSideEffect).}: answer # the rules see only the answer
-  let computer = days.people.computer
-  result.others = days.people.others
+  let computer = days.records.computer
+  result.others = days.records.others
   result.countDaysToMatch = proc (team: ClubId): Option[int] =
     askOriginal(days.matches.countDays(computer, team, days.market.today))
   result.countDaysToSeason = proc (club: ClubId): Option[int] =
@@ -64,14 +63,8 @@ proc openHelp(days: LiveDays): HealthHelp =
     askOriginal(permits.isAwayWithCountry(player))
   result.findDuty = proc (nation: ClubId): Option[Duty] =
     askOriginal(days.associations.findDuty(nation))
-  result.withdraw = proc (market: var Market; id: PlayerId; takesShirt: bool) =
-    askOriginal:
-      days.people.store(id)
-      computer.sendHome(id, market.player(id).nation.get, takesShirt)
-      days.people.refresh(market)
 
-proc letIn(days: LiveDays) =
-  ## Let all play in Europe whom their clubs had signed too late for the groups.
+method letIn(days: LiveDays) =
   let memory = days.memory
   for number in 0 ..< competitionCount:
     let kindAt = competitionTable.start.listed + Address(number * competitionTable.size + cupKindAt)
@@ -80,96 +73,60 @@ proc letIn(days: LiveDays) =
       let place = playerTable.start.listed + Address(id * playerTable.size + cupBarsAt + number)
       if int(memory.read(place, uint8)) == tooLateForGroups: memory.write(place, 0'u8)
 
-proc follow(days: LiveDays; id: PlayerId; aftermath: Aftermath) =
-  ## Do what comes after a report. Some of it is for the transfer market.
-  case aftermath
-  of nothingFollows: return
-  of accepts, refuses:
-    days.market.takeAnswer(id, aftermath == accepts, days.random)
-    return
-  of isReleased: days.live.release(id)
-  of returnsFromLoan: days.live.endLoan(id)
-  of joinsReserves: days.live.moveToReserves(id)
+method release(days: LiveDays; player: PlayerId) =
+  days.live.release(player)
   days.refresh
 
-proc tell(days: LiveDays; place: DayPlace; page: Message; isQuestion: bool;
-          aftermath: Aftermath): bool =
-  ## Show a page. Returns the answer, if it is a question.
-  let (computer, memory) = (days.people.computer, days.memory)
-  memory.note(DayPause(place: place, page: page, isQuestion: isQuestion,
-                       aftermath: aftermath))
-  if isQuestion:
+method endLoan(days: LiveDays; player: PlayerId) =
+  days.live.endLoan(player)
+  days.refresh
+
+method moveToReserves(days: LiveDays; player: PlayerId) =
+  days.live.moveToReserves(player)
+  days.refresh
+
+proc show(days: LiveDays; pause: DayPause): bool =
+  ## Show a page, and remember meanwhile how the day goes on after it.
+  let (computer, memory) = (days.records.computer, days.memory)
+  memory.note(pause)
+  if pause.isQuestion:
     memory.write(isAskingAt, 1'u8)
-    result = computer.askAbout(place.player, page)
+    result = computer.askAbout(pause.place.player, pause.page)
     memory.write(isAskingAt, 0'u8)
-  else: computer.showMessage(page)
+  else: computer.showMessage(pause.page)
   memory.forgetPause
   days.refresh
 
-proc settle(days: LiveDays; place: DayPlace; outcome: Outcome) =
-  ## Tell of what has happened, and let happen what follows.
-  let id = place.player
-  var aftermath = outcome.aftermath
-  if outcome.report.isSome:
-    let report = outcome.report.get
-    let isQuestion = report.kind == asksToLeave
-    days.people.readNames(id)
-    let isAllowed = days.tell(place, days.market.game.write(report), isQuestion, aftermath)
-    if isQuestion:
-      days.settle(place, answer(id, report.team, isAllowed))
-      return
-  days.follow(id, aftermath)
-  days.storeAll(id)
+method tell(days: LiveDays; place: DayPlace; report: Report; aftermath: Aftermath): bool =
+  days.records.readNames(place.player)
+  days.show(DayPause(place: place, page: days.market.game.write(report),
+                     isQuestion: report.isQuestion, aftermath: aftermath))
 
-proc live(days: LiveDays; id: PlayerId; first = DayStep.low) =
-  ## Let a player live his day, from a step on.
-  for step in first .. DayStep.high:
-    if days.market.player(id).isIdle(step): continue
-    let outcome = days.market.takeStep(id, step, days.help, days.forgetsPrime, days.random)
-    if outcome == Outcome(): continue
-    days.storeAll(id, outcome)
-    days.settle(DayPlace(player: id, step: step), outcome)
-  days.people.store(id)
+proc resume(days: LiveDays; pause: DayPause) =
+  ## Go on where the day stood when the game was saved.
+  let isAllowed = days.show(pause)
+  let player = pause.place.player
+  if pause.isQuestion:
+    days.settleAnswer(pause.place, days.market.player(player).club.get, isAllowed)
+  else: days.settle(player, pause.aftermath)
+  var next = pause.place
+  if next.step < DayStep.high: inc next.step
+  else: next = DayPlace(player: PlayerId(int(player) + 1))
+  days.goOn(next)
 
-proc swapAbilities(days: LiveDays) =
-  ## At the end of the day.
-  let pair = days.market.game.drawSwap(days.help.others, days.random)
-  if pair.isNone: return
-  let (one, other) = (pair.get[0], pair.get[1])
-  swap(days.market.game.players[one].ability, days.market.game.players[other].ability)
-  for id in pair.get: days.people.store(id)
-
-proc begin(days: LiveDays): DayPlace =
+proc begin(days: LiveDays) =
   ## Start the day of the first player, or go on where it stood.
   days.refresh
   days.matches.forget
   days.help = days.openHelp
   let pause = days.memory.readPause
-  if pause.isNone:
-    let today = days.market.today
-    if (today.month, today.day) == europeanSpring: days.letIn
-    return
-  result = pause.get.place
-  let isAllowed = days.tell(result, pause.get.page, pause.get.isQuestion, pause.get.aftermath)
-  if pause.get.isQuestion:
-    let club = days.market.player(result.player).club.get
-    days.settle(result, answer(result.player, club, isAllowed))
-  else: days.settle(result, Outcome(aftermath: pause.get.aftermath))
-  if result.step < DayStep.high: inc result.step
-  else: result = DayPlace(player: PlayerId(int(result.player) + 1))
+  if pause.isSome: days.resume(pause.get) else: days.passDay
+  days.records.storeRandom
 
-proc passDay(days: LiveDays) =
-  let start = days.begin
-  for number in int(start.player) ..< days.memory.countPlayers:
-    let id = PlayerId(number)
-    days.live(id, if id == start.player: start.step else: DayStep.low)
-  days.swapAbilities
-  days.people.storeRandom
-
-proc passDays*(live: LiveMarket; associations: Associations; forgetsPrime: bool) =
+proc passDays*(live: LiveMarket; associations: LiveAssociations; forgetsPrime: bool) =
   ## Take over from now on.
   let computer = live.computer
   let days = LiveDays(people: computer.newLivePeople, live: live, associations: associations,
                       matches: Matches(), forgetsPrime: forgetsPrime)
   computer.standInFor(passDaysAt, proc (computer: Computer; registers: Registers): int32 =
-    days.passDay)
+    days.begin)

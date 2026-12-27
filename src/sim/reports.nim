@@ -50,6 +50,7 @@ type
     aftermath*: Aftermath
     affected*: seq[PlayerId] ## who is not as before, besides him
     manager*: Option[ManagerId] ## the same for one
+    nation*: Option[ClubId] ## and for a national team
 
 func banKind*(step: DayStep): BanKind =
   ## Which ban a step is about.

@@ -61,15 +61,20 @@ func share*(book: var NameBook; text: string; holder: NameHolder; owner: int): s
   inc book.names[known].uses
   book.names[known].text
 
+func findAny*(book: NameBook; text: string; holder: NameHolder): Option[int] =
+  ## Where a name is in the book for the first time, whichever country its owner is from.
+  let wanted = text.toCapitals
+  for number, name in book.names:
+    if name.holder == holder and name.text.len == wanted.len and name.text.toCapitals == wanted:
+      return some(number)
+
 func shareAny*(book: var NameBook; text: string; holder: NameHolder): string =
   ## Give a name to a person who is from no country. It can be one that somebody from any country
   ## has.
-  let wanted = text.toCapitals
-  for name in book.names.mitems:
-    if name.holder == holder and name.text.toCapitals == wanted:
-      inc name.uses
-      return name.text
-  book.share(text, holder, nowhere)
+  let known = book.findAny(text, holder)
+  if known.isNone: return book.share(text, holder, nowhere)
+  inc book.names[known.get].uses
+  book.names[known.get].text
 
 func index*(book: NameBook; holder: NameHolder): NameIndex =
   for name in book.names:
