@@ -1,9 +1,0 @@
-#!/bin/sh
-# This project's own LÖVE 12, never the installed one. `sh tools/build_love.sh` builds it.
-root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-engine="$root/work/love/install/bin/love"
-if [ ! -x "$engine" ]; then
-  echo "LÖVE 12 is not built yet. Run: sh tools/build_love.sh" >&2
-  exit 127
-fi
-exec "$engine" "$@"
