@@ -38,10 +38,14 @@ proc refreshLeader(partial: PartialGame; club: ClubId) =
   let human = partial.game.managers[id.get].human
   if human.isSome: partial.refresh(partial.game.humans, human.get)
 
-proc refreshTeam*(partial: PartialGame; club: ClubId) =
-  ## A club with its manager, its players, and the countries that all of these are from.
+proc refreshLedClub*(partial: PartialGame; club: ClubId) =
+  ## A club and who leads it.
   partial.refresh(club)
   partial.refreshLeader(club)
+
+proc refreshTeam*(partial: PartialGame; club: ClubId) =
+  ## A club with its manager, its players, and the countries that all of these are from.
+  partial.refreshLedClub(club)
   var nations: HashSet[ClubId]
   proc refreshNation(id: Option[ClubId]) =
     if id.isSome and not nations.containsOrIncl(id.get): partial.refresh(id.get)

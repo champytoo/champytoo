@@ -218,9 +218,14 @@ func exchange*(record: Record; human: var Human) =
 
 func exchange*(record: Record; competition: var Competition) =
   ## All fields of a competition but its names.
+  const noPart = CompetitionId(0)
   record.number 0x40, uint8, competition.substitutes
   record.number 0x41, int8, competition.mostSubstitutions
   record.number 0x42, uint8, competition.foreigners
+  for i, part in competition.otherParts.mpairs:
+    var number = int(part.get(noPart))
+    record.number 0x56 + i, uint8, number
+    part = if number == int(noPart): none(CompetitionId) else: some(CompetitionId(number))
 
 func exchange*(record: Record; transfer: var Transfer) =
   record.date 0x1, transfer.date

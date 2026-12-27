@@ -1,7 +1,7 @@
 ## All that the port does itself while the original does the rest.
 
-import computer, deals_bridge, fixes, new_names_bridge, page_display, search_bridge,
-    selection_bridge, squad_bridge, tactics_bridge, team_choice_bridge, transfers_bridge
+import computer, fixtures_bridge, new_names_bridge, page_display, selection_bridge
+import team_choice_bridge
 
 proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   ## Show the port's pages instead of the original's from now on, but with the bugs to be kept, and
@@ -15,3 +15,4 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showDeals(display, keptBugs)
   computer.chooseTeams
   computer.listNewNames
+  computer.findFixtures

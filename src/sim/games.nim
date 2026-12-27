@@ -21,6 +21,7 @@ type
     substitutes*: int ## how many sit on the bench
     mostSubstitutions*: int
     foreigners*: int ## how many a team may have; 16 is any number
+    otherParts*: array[2, Option[CompetitionId]] ## that belong to it, such as its last stage
   Country* = enum
     ## Those that can have leagues.
     england, scotland, germany, france, italy, spain, netherlands, belgium, portugal
