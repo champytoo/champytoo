@@ -5,7 +5,7 @@ import ../mode/[competition_office, competition_tables]
 import ../ui/display
 import computer, original_competition_office, processor, stand_ins
 
-const tablePageAt = 0x68750'u32
+const tablePageAt* = 0x68750'u32
 
 proc showTablePages*(computer: Computer; display: Display) =
   ## Take over from now on.

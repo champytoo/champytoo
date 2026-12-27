@@ -71,7 +71,8 @@ Done, each part compared with the original:
 - **Pages**: the start with its options, leagues, slots and new managers; the main menu and those of competitions
   and managers, manager tables, hall of fame, resigning and retiring; typing; choice of a team, squad, tactics, a
   player with all his views, transfers, bids, contracts and all else that a person does on the market, search with
-  shortlist and limits of skills; the matches of a day and of a team, friendlies, the rules of a match; the match
+  shortlist and limits of skills; the matches of a day and of a team, friendlies, the rules of a match; tables,
+  and all about a competition with its draws, seeds, winners and best players; the match
   itself with its comments, breaks and report; awards,
   and the records, history and tables of a club.
 - **Rules**: lineups, formations, the computer's choice of a team, the names of new players, made-up players for teams
@@ -91,13 +92,11 @@ Each part goes over whole, with its pages and its rules, in the order that suits
 
 1. **The program's own course**: creating a game's data (46014), the start of a season (46B38), the loop of days (10010).
 2. **Matches**: the day around them (53290) and another match to play meanwhile (53520), who is kept away (67A68-67D98).
-3. **Fixtures** are done but for the names of rounds (43FF4).
-4. **Competitions**: tables (68750-6C334), cups and leagues (93144-9D94C), their pages (2FC94-333F4), the day itself.
-5. **Transfer market**: only how good a player is for a buyer (8A9A0), and what 80930, 88884 and 89200 tell a person.
-6. **People**: managers' careers, jobs and boards (47E55-51E60), national squads (4C744-4D798).
-7. **Clubs** are done but for the form after a result (7A020).
-8. **News**: the best players of a competition (5E254), pages of messages.
-9. **Files**: loading databases, saving and restoring (36190-3C10C).
+3. **Competitions between countries**: World Cup and European Championship (94294-98140), internationals (98D34), the
+   European cups (99BEC-9EE6C), and the news of their draws (433DC, 6A704). Leagues and cups within a country are done.
+4. **People**: managers' careers, jobs and boards (47E55-51E60), national squads (4C744-4D798).
+5. **Clubs** are done but for the form after a result (7A020).
+6. **Files**: loading databases, saving and restoring (36190-3C10C).
 
 Then the host goes: the port keeps the game itself, with its own versioned save format and the random state in it.
 After that come the other systems.
@@ -108,3 +107,6 @@ After that come the other systems.
   besides naming another output file is not known.
 - 105 jump tables are unresolved in the decompilation; the relocations should supply them.
 - Unicorn is GPLv2, which matters if a hosted build is ever distributed. Game files never are.
+- Mistakes of the original that change the balance of the game, kept until the user decides: how good a player seems
+  leaves out stamina, and passing, tackling and creativity of midfielders (`src/sim/impression.nim`); the rise
+  of wages after a success takes `standard xor 3` for the third power, so that it is always the least one.

@@ -52,6 +52,7 @@ type
     series*: string ## or the beginning of the names of several files, one of which chance takes
     count*: int ## how many files the series has
     isAny*: bool ## or any photo of the game
+    isAlwaysShown*: bool ## a file also on the day of a match, when others do not replace the photo
   Page* = object
     lettering*: Lettering
     photo*: Photo
@@ -69,6 +70,7 @@ const
   glassEdges = darkBlue
   titleArea* = area(0, 5, 640, 50)
   titleColors* = Colors(text: yellow, background: darkGreen)
+  colorsOfNobody = Colors(text: softYellow, background: red) ## who has none of their own
   subtitleArea = area(0, 75, 640, 30)
   dateArea = area(555, 0, 80, 18)
   noteMargin = 20
@@ -232,6 +234,7 @@ func splitRows*(text: string): array[2, string] =
 
 func addTitle*(page: var Page; text: string; colors = titleColors; area = titleArea) =
   ## The broad band with the name of the page.
+  let colors = if colors == Colors(): colorsOfNobody else: colors
   page.addBox(area, box(colors.background))
   page.writeCentered(area, [text], style(title, colors.text).onBox(colors.background))
 

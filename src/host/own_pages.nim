@@ -4,23 +4,26 @@ import
   arranging_bridge,
   awards_bridge,
   beginnings_bridge,
+  best_players_bridge,
   careers_bridge,
   club_days_bridge,
   club_info_bridge,
   club_records_bridge,
   club_tables_bridge,
   club_years_bridge,
+  competition_info_bridge,
   completion_bridge,
   computer,
   cups_bridge,
   deals_bridge,
+  european_places_bridge,
   fixes,
   fixture_pages_bridge,
   fixtures_bridge,
   friendlies_bridge,
   health_bridge,
   injuries_bridge,
-  levels_bridge,
+  leagues_bridge,
   market_bridge,
   match_day_bridge,
   menus_bridge,
@@ -29,6 +32,7 @@ import
   page_display,
   player_bridge,
   report_bridge,
+  saving_bridge,
   schedules_bridge,
   search_bridge,
   season_bridge,
@@ -49,6 +53,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   let market = computer.followMarket
   market.books.marksExchanges = exchangeByTribunal in keptBugs
   computer.showStart(display, keptBugs)
+  computer.saveGames
   computer.showMenus(display, keptBugs)
   computer.showTyping(display)
   computer.showTeamChoice(display)
@@ -58,24 +63,25 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showPlayers(display, keptBugs)
   computer.showTransfers(display, keepsWrongYear = wrongTransferYear in keptBugs)
   computer.showClubTables(display, keptBugs)
-  computer.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
-  computer.showDeals(display, keptBugs)
+  computer.showBestPlayers(display, keptBugs)
+  computer.showCompetitions(display)
+  market.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
+  market.showDeals(display, keptBugs)
   computer.showAwards(display)
   computer.showClubInfo(display, keptBugs)
   computer.giveAwards(keptBugs)
-  market.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
-  market.showDeals(display, keptBugs)
+  computer.shareEuropeanPlaces(display)
   computer.chooseTeams
   computer.holdMatches(display, keptBugs)
   computer.noteBestSeasons
   computer.passClubDays(forgetsReopening = silentReopening in keptBugs)
   computer.completePlayers
-  computer.beginPlayers
+  computer.beginPlayers(forgetsPrime = forgottenPrime in keptBugs)
   computer.endSeasons
   computer.beginYears
   computer.replaceManagers(keptBugs)
   computer.injurePlayers
-  computer.passDays
+  computer.passDays(forgetsPrime = forgottenPrime in keptBugs)
   computer.noteSeasons
   computer.listNewNames
   computer.findFixtures

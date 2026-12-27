@@ -9,6 +9,7 @@ const
   anything* = -1
   (nextDayPage*, previousDayPage*) = (1, 0)
   arsenal* = "Arsenal"
+  humanCountAt = 0xA4495A'u32.listed
   todayAt = 0xA4496C'u32.listed ## the day, and then the month and the year
 
 func dayArguments(date: Date; team = anything): seq[(Register, int)] =
@@ -63,3 +64,6 @@ proc employ*(memory: GuestMemory; clubs: varargs[string]) =
     var manager = game.managers[id]
     manager.human = some(HumanId(i))
     memory.writeManager(id, manager)
+    if i >= game.humans.len: # there were not so many before
+      memory.writeHuman(HumanId(i), Human(manager: id))
+      memory.write(humanCountAt, uint8(i + 1))

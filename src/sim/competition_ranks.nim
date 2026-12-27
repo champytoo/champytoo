@@ -14,6 +14,11 @@ const
     england: {englishPlayoffs}, scotland: {scottishPlayoffs}, germany: {}, france: {},
     italy: {italianChampionshipPlayoff, italianRelegationPlayoff}, spain: {},
     netherlands: {dutchPlayoffs}, belgium: {}, portugal: {}]
+  drawnCups: CompetitionsOfCountries = [
+    england: {faCup, englishLeagueCup}, scotland: {scottishCup, scottishLeagueCup},
+    germany: {germanCup}, france: {frenchCup, frenchLeagueCup},
+    italy: {italianCup, italianChampionshipPlayoff, italianRelegationPlayoff},
+    spain: {spanishCup}, netherlands: {}, belgium: {belgianCup}, portugal: {portugueseCup}]
   majorCompetitions = {worldCup, worldCupQualifiers, europeanChampionship, europeanQualifiers,
     championsLeague, cupWinnersCup, uefaCup, englishPremier .. windscreenShield,
     scottishPremier .. scottishChallengeCup, germanFirst .. germanCup,
@@ -32,6 +37,9 @@ func isOneOf(game: Game; id: CompetitionId; wanted: CompetitionsOfCountries): bo
   ## Only competitions of countries whose leagues are played have a number of their own.
   for country, competitions in wanted:
     if game.leagues[country].isPlayed and game.isOneOf(id, competitions): return true
+
+func isDrawn*(game: Game; id: CompetitionId): bool = game.isOneOf(id, drawnCups)
+  ## Is it a cup whose draws everybody can look at?
 
 func isMajor*(game: Game; id: CompetitionId): bool = game.isOneOf(id, majorCompetitions)
   ## Is it one that people talk about? Those of countries whose leagues are not played have the
@@ -53,10 +61,13 @@ func isFinal*(game: Game; id: CompetitionId; round: int): bool =
 func isGreatFinal*(game: Game; id: CompetitionId; round: CompetitionRound): bool =
   game.isFinal(id, round) and game.isMajor(id)
 
-func isPlayoff*(game: Game; id: CompetitionId; round: int): bool =
+func isPlayoff*(game: Game; id: CompetitionId): bool =
   ## Does it follow from what was played before, so that nothing is drawn?
-  game.isOneOf(id, playoffs) or game.isOneOf(id, {worldCupPlayoffs}) or
-    game.round(id, round).stage == thirdPlacePlayoff
+  game.isOneOf(id, playoffs) or game.isOneOf(id, {worldCupPlayoffs})
+
+func isPlayoff*(game: Game; id: CompetitionId; round: int): bool =
+  ## Is a round of it like that?
+  game.isPlayoff(id) or game.round(id, round).stage == thirdPlacePlayoff
 
 func isInTable*(game: Game; id: CompetitionId; round: int): bool =
   ## Do the matches of the round count for a table?

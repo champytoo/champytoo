@@ -1,7 +1,7 @@
 ## Where pages are shown, and what the player does there.
 
 import std/[options, times]
-import ../sim/lists
+import ../sim/[clubs, lists]
 import page
 
 type
@@ -10,6 +10,7 @@ type
     team*: ClubId
     competition*: Option[CompetitionId] ## the same with a competition instead
     heading*: string ## instead of the name, if no team is behind it
+    colors*: Option[Colors] ## of a heading, if not those of the page before
     title*: string ## without one, the text below the name is a single line
     text*: string
     player*: Option[PlayerId] ## whose page can be seen before a question is answered

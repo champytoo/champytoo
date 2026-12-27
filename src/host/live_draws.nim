@@ -1,7 +1,7 @@
 ## The draws of cups in the original's memory. Leagues have one too, for the order of their teams.
 
 import std/options
-import ../sim/[cup_draws, lists]
+import ../sim/[competition_past, cup_draws, lists]
 import guest_memory, layout, live_game
 
 type DrawColumn = enum
@@ -84,6 +84,12 @@ func readSeeds*(memory: GuestMemory; cup: CompetitionId): seq[ClubId] =
   let start = cup.placeOf.address
   for i in 0 ..< int(memory.read(start + seedCountAt, int8)):
     result.add ClubId(memory.read(start + seedsAt + uint32(2 * i), int16))
+
+func readSeedGroups*(memory: GuestMemory; cup: CompetitionId): seq[Seed] =
+  ## The same with the group of each.
+  let start = cup.placeOf.address + seedGroupsAt
+  for i, team in memory.readSeeds(cup):
+    result.add Seed(team: team, group: int(memory.read(start + uint32(i), int8)))
 
 func readLastFinal*(memory: GuestMemory; competition: CompetitionId): (ClubId, ClubId) =
   ## The newest line of the history: who was first and second.

@@ -4,7 +4,8 @@
 ## pages, the targets and the state of the random numbers have to be equal, in the end all memory.
 
 import std/[options, sequtils, strutils]
-import host/[computer, fixes, graphics_card, guest_memory, layout, original, processor]
+import host/[computer, fixes, graphics_card, guest_memory, history_files, layout, original,
+             processor]
 import comparison, leftovers, player, states
 
 type
@@ -24,6 +25,7 @@ const
   controlCount = 150
   controlSize = 22
   widthAt = 4
+  clubAt = 12 ## whose page the control opens; below 0 for none
   randomAt = 0xF6ED8'u32.listed
 
   # Where the original keeps a line of a table while two change places. Nothing else reads it.
@@ -47,6 +49,12 @@ const
     (0xA41EA0'u32, 0x1B), (0xA3BCB8'u32, 0x1B), (0xA447A8'u32, 0x153),
     (0x18B470'u32, 0x708), (0xF41E4'u32, 2),
     (0xA06028'u32, 0x34)] # registers that the main loop keeps for a jump back to it
+  # What is left when the original saves by itself, and the port in its own way: whether a light
+  # blinks, the free places of its C library, what the graphics card was told last, the part of the
+  # picture in its window, and what is behind the arrow, which turns meanwhile. It also turns while
+  # clubs think. The whole picture was compared on each page.
+  savingScratch: seq[Part] = @[(0xF41E0'u32, 2), (0xF6EE0'u32, 8), (0xA47684'u32, 0x4C),
+    (videoWindow.toListed, 0x10000), (0xADFEE5'u32, 0x81)]
 
 proc expect(isRight: bool; words: varargs[string, `$`]) =
   if not isRight: raise newException(Mismatch, words.join)
@@ -64,11 +72,16 @@ func findPixel(pair: Pair): string =
     if one[i] != other[i]: return $(i mod pictureWidth) & "," & $(i div pictureWidth)
 
 func hasSameControl(pair: Pair; number: int): bool =
-  ## Have both the same control with this number? One without a width cannot be clicked.
+  ## Have both the same control with this number? One without a width cannot be clicked. In a list
+  ## of winners the original has another number for no club, which means the same.
+  let start = controlTable + uint32(number * controlSize)
   func isEmpty(player: Player): bool =
-    player.computer.memory.read(controlTable + uint32(number * controlSize + widthAt), int16) == 0
-  pair.isSame(controlTable + uint32(number * controlSize), controlSize) or
-    (pair.original.isEmpty and pair.port.isEmpty)
+    player.computer.memory.read(start + widthAt, int16) == 0
+  func opensNoClub(player: Player): bool =
+    player.computer.memory.read(start + clubAt, int16) < 0
+  pair.isSame(start, controlSize) or pair.original.isEmpty and pair.port.isEmpty or
+    pair.original.opensNoClub and pair.port.opensNoClub and pair.isSame(start, clubAt) and
+      pair.isSame(start + clubAt + 2, controlSize - clubAt - 2)
 
 proc comparePages*(pair: Pair; where: string) =
   ## Raise unless both show the same page with the same controls.
@@ -80,11 +93,14 @@ const
   originalOnly* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
   portToCompare* = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: pageBugs)
 
-proc newPair*(snapshot: string; prepare: proc (memory: GuestMemory) = nil): Pair =
+proc newPair*(snapshot: string; prepare: proc (memory: GuestMemory) = nil;
+              readsHistories = false): Pair =
   ## The original and the port in the state of a snapshot, such as one of a recorded season, which
-  ## `prepare` may change. The port keeps the bugs of its pages.
+  ## `prepare` may change. The port keeps the bugs of its pages. If the original does not read and
+  ## write the histories itself, which `tslots` compares, its C library leaves nothing behind.
   result = Pair(original: restoreFrom(snapshot, originalOnly),
                 port: restoreFrom(snapshot, portToCompare))
+  if not readsHistories: result.original.computer.keepHistories
   if prepare != nil:
     for player in [result.original, result.port]: prepare(player.computer.memory)
 
@@ -192,7 +208,8 @@ proc compareEverything*(pair: Pair; scratch: seq[Part] = @[]) =
     player.computer.memory.clearUnusedFlags
     player.computer.memory.clearMarks
   forgiveRounding(pair.original.computer.memory, pair.port.computer.memory)
-  let difference = firstDifference(pair.original, pair.port, pageScratch & scratch,
+  let difference = firstDifference(pair.original, pair.port,
+                                   pageScratch & savingScratch & swappedLine & scratch,
                                    wholeStack = true)
   pair.close
   expect(difference == "", "the memory differs at ", difference)

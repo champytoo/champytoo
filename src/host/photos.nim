@@ -24,6 +24,9 @@ proc openPage*(computer: Computer; photo: Photo) =
   elif photo.count > 0:
     let number = computer.call(randomNumber, {eax: photo.count}) + 1
     computer.memory.writeBytes(place, photo.series & $number & ".pcx\0")
+  elif photo.file != "" and photo.isAlwaysShown:
+    place = currentPhoto
+    computer.memory.writeBytes(place, photo.file & "\0")
   elif photo.file != "": computer.memory.writeBytes(place, photo.file & "\0")
   else: place = currentPhoto
   computer.call(openOn, {eax: int(place)})

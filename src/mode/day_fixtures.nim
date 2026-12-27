@@ -67,6 +67,16 @@ proc findOtherDate(office: FixtureOffice; wish: DayWish; direction: Direction): 
   let found = search.findNext(start, direction, none(int), office.game, office.fixturesOn)
   if found.fixture.isSome: result = some(found.date)
 
+proc findDay*(office: FixtureOffice; competition: CompetitionId; direction: Direction):
+             Option[Date] =
+  ## The next day with a match of a competition from today on, or the last one before today.
+  let today = office.game.today.get
+  let start = if direction == forward: today else: today.dayBefore
+  if start.isEndOfSeason(forward) and direction == backward: return
+  let search = FixtureSearch(competition: some(competition))
+  let found = search.findNext(start, direction, none(int), office.game, office.fixturesOn)
+  if found.fixture.isSome: result = some(found.date)
+
 proc openReport*(office: FixtureOffice; display: Display; fixture: Fixture) =
   ## Show how a match went, if anybody wrote it down.
   if fixture.report.isSome: office.showReport(fixture.report.get)

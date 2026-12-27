@@ -2,7 +2,7 @@
 
 import std/options
 import ../io/texts
-import ../sim/lists
+import ../sim/[clubs, lists]
 import ../ui/[display, page]
 import computer, guest_memory, layout, photos, processor
 
@@ -28,6 +28,7 @@ const
   wordsPlace = messagePlace + 0x100
   nothingPlace = messagePlace + 0x5FF ## for an empty text
   mostHeadingLetters = 0x4F
+  titleColorsAt = [0xA3AF98'u32.listed, 0xA3AF96'u32.listed] ## of the text and behind it
   mostTitleLetters = 0xFF
   mostWordLetters = 0x4FE
 
@@ -64,6 +65,9 @@ proc putHeading(memory: GuestMemory; heading: string) =
   if bytes.len > mostHeadingLetters: raise newException(ValueError, "too long: " & heading)
   memory.writeBytes(headingPlace, bytes & "\0")
 
+proc putColors(memory: GuestMemory; colors: Colors) =
+  for i, color in [colors.text, colors.background]: memory.write(titleColorsAt[i], uint16(color))
+
 proc open(computer: Computer; message: Message; buttons: Buttons): bool =
   ## Show a message, and return whether the answer is yes.
   if message.photo != Photo(): computer.openPage(message.photo)
@@ -76,6 +80,7 @@ proc open(computer: Computer; message: Message; buttons: Buttons): bool =
     elif hasTeam: ((if isLine: linePage else: messagePage), int(message.team))
     else: ((if isLine: linePageWithoutTeam else: pageWithoutTeam), int(headingPlace))
   if message.heading != "": computer.memory.putHeading(message.heading)
+  if message.colors.isSome: computer.memory.putColors(message.colors.get)
   let answer = computer.call(page, {eax: subject, edx: int(titlePlace), ebx: int(wordsPlace),
                                     ecx: ord(buttons)})
   (answer and 0xFF) != 0
