@@ -9,17 +9,18 @@ const
   pictureHeight* = 480
   bankSize = 0x10000
   bankCount = 8
-  levels = 64 ## of each part of a color
+  levelCount = 64 ## of each part of a color
 
 type
   Color* = object
     red*, green*, blue*: uint8
   Palette* = array[256, Color]
+  PaletteLevels* = array[256 * 3, uint8] ## of red, green and blue, as the card knows them
   Picture* = array[pictureWidth * pictureHeight, uint8] ## the palette index of each pixel
   CardContents* = object
     ## All that the card remembers.
     banks: array[bankCount * bankSize, uint8] ## the shown bank is older here than in the window
-    palette: array[256 * 3, uint8] ## levels of red, green and blue
+    palette: PaletteLevels
     shownBank, paletteAt, status: int32
   GraphicsCard* = object
     contents*: CardContents
@@ -47,11 +48,14 @@ proc copyPicture*(card: var GraphicsCard; memory: GuestMemory; picture: var Pict
       let size = min(bankSize, sizeof(picture) - start)
       copyMem(addr picture[start], memory.place(videoWindow, size), size)
 
-func readPalette*(card: GraphicsCard): Palette =
+func toPalette*(levels: PaletteLevels): Palette =
   ## The colors, with 256 levels for the card's 64.
-  func level(at: int): uint8 = uint8(card.contents.palette[at].int * 255 div (levels - 1))
+  func scale(level: uint8): uint8 = uint8(level.int * 255 div (levelCount - 1))
   for i, color in result.mpairs:
-    color = Color(red: level(3 * i), green: level(3 * i + 1), blue: level(3 * i + 2))
+    color = Color(red: scale(levels[3 * i]), green: scale(levels[3 * i + 1]),
+                  blue: scale(levels[3 * i + 2]))
+
+func readPalette*(card: GraphicsCard): Palette = card.contents.palette.toPalette
 
 func choosePaletteEntry*(card: var GraphicsCard; index: uint8) =
   ## The next levels are for this color and those after it.
@@ -60,7 +64,7 @@ func choosePaletteEntry*(card: var GraphicsCard; index: uint8) =
 func addPaletteLevel*(card: var GraphicsCard; level: uint8) =
   ## The next level of red, green or blue.
   let at = card.contents.paletteAt mod card.contents.palette.len
-  card.contents.palette[at] = level and (levels - 1)
+  card.contents.palette[at] = level and (levelCount - 1)
   inc card.contents.paletteAt
 
 func readStatus*(card: var GraphicsCard): uint32 =

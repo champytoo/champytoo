@@ -7,7 +7,7 @@ import std/options
 import ../io/[fonts, texts]
 import ../ui/display
 import ../ui/page
-import computer, controls, disk, guest_memory, layout, messages, processor
+import computer, controls, disk, game_fonts, guest_memory, layout, messages, processor
 
 type HostDisplay = ref object of Display
   computer: Computer
@@ -144,11 +144,8 @@ method letType(display: HostDisplay; title, prompt: string; mostLetters: int): s
 
 proc readLettering*(disk: Disk): Lettering =
   ## How wide the letters of the game's fonts are.
-  for size, widths in result.mpairs:
-    let path = disk.findPath("my" & $ord(size) & ".fnt")
-    if path.isNone: raise newException(IOError, "a font is missing")
-    let font = readFile(path.get).readFont
-    for letter, character in font.characters: widths[letter] = character.width
+  for size, font in disk.readGameFonts:
+    for letter, character in font.characters: result[size][letter] = character.width
 
 proc newHostDisplay*(computer: Computer): Display =
   ## A display that the original draws.

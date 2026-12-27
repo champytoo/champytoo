@@ -3,9 +3,9 @@
 ## It runs beside the window, so that the window never waits for it.
 
 import std/[atomics, locks, monotimes, options, times]
-import ../host/[clock, computer, controls, current_game, disk, graphics_card, input, original,
-    text_field]
-import autosave, idleness
+import ../host/[clock, computer, controls, current_game, disk, drawing, graphics_card, input,
+    original, text_field]
+import autosave, drawing_queue, idleness
 
 type
   MessageKind = enum
@@ -21,6 +21,7 @@ type
     events: Channel[string] ## what happened, from the original to the window
     askedAt: Atomic[int64] ## when the original last asked for input
     asking, timing: Idleness
+    drawings: DrawingQueue ## what it has drawn, to be painted
     shown: tuple[picture: Picture, palette: Palette] ## the last finished picture
     shownAt: MonoTime
     typingNext: Typing ## for the next request, which only the original's thread knows of
@@ -51,6 +52,7 @@ proc finishPicture(session: Session) =
   ## drawn.
   let now = getMonoTime()
   session.askedAt.store(now.ticks)
+  session.drawings.finish
   if now - session.shownAt > pictureGap:
     session.shownAt = now
     session.takePicture
@@ -107,6 +109,7 @@ proc startSession*(disk: Disk; options = SessionOptions()): Session =
   initLock(result.turn)
   result.messages.open
   result.events.open
+  result.drawings.init
   let session {.cursor.} = result
   GC_ref(session) # the original's thread uses it for as long as the app runs
   let computer = result.original.computer
@@ -114,7 +117,12 @@ proc startSession*(disk: Disk; options = SessionOptions()): Session =
   computer.onRequest = proc (computer: Computer) = session.giveInput
   computer.onTime = proc (computer: Computer) = session.rest
   computer.onEvent = proc (text: string) = session.events.send(text)
-  if options.autosavePath.len > 0: discard session.useAutosave(options.autosavePath, options.resume)
+  let drawing = computer.followDrawing(proc (command: sink DrawCommand) =
+    session.drawings.add command)
+  if options.autosavePath.len > 0 and session.useAutosave(options.autosavePath, options.resume):
+    drawing.reportEverything(computer)
+    session.drawings.add DrawCommand(kind: showCommand, canvas: shownScreen)
+    session.drawings.finish # without the pointer that the original has drawn on its screen
   result.original.start
 
 proc sendMouse*(session: Session; mouse: MouseState) =
@@ -153,6 +161,11 @@ proc ending*(session: Session): Option[Ending] =
 proc forgetAutosave*(session: Session) =
   ## Start at the front menu the next time.
   if session.autosave.isSome: session.autosave.get.setAside
+
+proc takeDrawings*(session: Session): seq[DrawCommand] =
+  ## What the original has drawn since the last time, up to a whole picture. While it computes for
+  ## long, up to what is on its screen, for that shows how far it has got.
+  session.drawings.take(unfinished = session.silence > longSilence)
 
 proc look*(session: Session; picture: var Picture; palette: var Palette) =
   ## Copy the last finished picture. While the original computes for long, copy what is on its

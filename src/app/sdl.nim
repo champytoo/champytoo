@@ -31,6 +31,16 @@ type
     down*: bool
   GamepadDeviceEvent* {.importc: "SDL_GamepadDeviceEvent".} = object
     which*: uint32
+  Rect* {.importc: "SDL_FRect".} = object
+    x*, y*, w*, h*: cfloat
+  Point* {.importc: "SDL_FPoint".} = object
+    x*, y*: cfloat
+  VertexColor* {.importc: "SDL_FColor".} = object
+    r*, g*, b*, a*: cfloat ## 0 to 1
+  Vertex* {.importc: "SDL_Vertex".} = object
+    ## A corner of a triangle.
+    position*: Point
+    color*: VertexColor
   Event* {.importc: "SDL_Event", union.} = object
     `type`*: EventType
     key*: KeyboardEvent
@@ -49,12 +59,20 @@ const
   windowFullscreen* = 0x1'u64
   messageBoxError* = 0x10'u32
   letterbox* = 2.cint
+  smooth* = 1.cint ## how to scale a texture
   pixelArt* = 2.cint
-  formatXrgb8888* = 0x16161804.cint
+  formatArgb8888* = 0x16362004.cint
+  accessStatic* = 0.cint
   accessStreaming* = 1.cint
+  accessTarget* = 2.cint
+  noBlending* = 0'u32
+  blendByAlpha* = 1'u32
+  blendByMultiplying* = 4'u32
   waitCursor* = 2.cint
 
   eventQuit* = 0x100'u32
+  eventWindowFirst* = 0x202'u32 ## the first and last of those about the window itself
+  eventWindowLast* = 0x21A'u32
   eventKeyDown* = 0x300'u32
   eventTextInput* = 0x303'u32
   eventMouseMotion* = 0x400'u32
@@ -82,6 +100,7 @@ const
   keyKeypadEnter* = 0x40000058'u32
   keyEscape* = 0x1B'u32
   keyBackspace* = 0x8'u32
+  keyF9* = 0x40000042'u32
   keyF11* = 0x40000044'u32
   keyF12* = 0x40000045'u32
   modifierAlt* = 0x300'u16
@@ -112,8 +131,21 @@ proc setRenderLogicalPresentation*(renderer: ptr Renderer; width, height, mode: 
   {.importc: "SDL_SetRenderLogicalPresentation".}
 proc convertEventToRenderCoordinates*(renderer: ptr Renderer; event: ptr Event): bool
   {.importc: "SDL_ConvertEventToRenderCoordinates".}
+proc getRenderOutputSize*(renderer: ptr Renderer; width, height: ptr cint): bool
+  {.importc: "SDL_GetRenderOutputSize".}
+proc setRenderTarget*(renderer: ptr Renderer; texture: ptr Texture): bool
+  {.importc: "SDL_SetRenderTarget".}
+proc setRenderDrawColor*(renderer: ptr Renderer; red, green, blue, alpha: uint8): bool
+  {.importc: "SDL_SetRenderDrawColor".}
+proc setRenderDrawBlendMode*(renderer: ptr Renderer; mode: uint32): bool
+  {.importc: "SDL_SetRenderDrawBlendMode".}
+proc renderFillRect*(renderer: ptr Renderer; area: ptr Rect): bool
+  {.importc: "SDL_RenderFillRect".}
+proc renderGeometry*(renderer: ptr Renderer; texture: ptr Texture; vertices: ptr Vertex;
+                     vertexCount: cint; indices: ptr cint; indexCount: cint): bool
+  {.importc: "SDL_RenderGeometry".}
 proc renderClear*(renderer: ptr Renderer): bool {.importc: "SDL_RenderClear".}
-proc renderTexture*(renderer: ptr Renderer; texture: ptr Texture; source, target: pointer): bool
+proc renderTexture*(renderer: ptr Renderer; texture: ptr Texture; source, target: ptr Rect): bool
   {.importc: "SDL_RenderTexture".}
 proc renderPresent*(renderer: ptr Renderer): bool {.importc: "SDL_RenderPresent".}
 proc renderReadPixels*(renderer: ptr Renderer; area: pointer): ptr Surface
@@ -123,11 +155,18 @@ proc destroySurface*(surface: ptr Surface) {.importc: "SDL_DestroySurface".}
 
 proc createTexture*(renderer: ptr Renderer; format, access, width, height: cint): ptr Texture
   {.importc: "SDL_CreateTexture".}
+proc destroyTexture*(texture: ptr Texture) {.importc: "SDL_DestroyTexture".}
+proc setTextureBlendMode*(texture: ptr Texture; mode: uint32): bool
+  {.importc: "SDL_SetTextureBlendMode".}
+proc setTextureColorMod*(texture: ptr Texture; red, green, blue: uint8): bool
+  {.importc: "SDL_SetTextureColorMod".}
 proc setTextureScaleMode*(texture: ptr Texture; mode: cint): bool
   {.importc: "SDL_SetTextureScaleMode".}
 proc updateTexture*(texture: ptr Texture; area, pixels: pointer; pitch: cint): bool
   {.importc: "SDL_UpdateTexture".}
 
+proc waitEventTimeout*(event: ptr Event; milliseconds: int32): bool
+  {.importc: "SDL_WaitEventTimeout".}
 proc pollEvent*(event: ptr Event): bool {.importc: "SDL_PollEvent".}
 proc openGamepad*(id: uint32): pointer {.importc: "SDL_OpenGamepad".}
 proc startTextInput*(window: ptr Window): bool {.importc: "SDL_StartTextInput".}
@@ -137,3 +176,9 @@ proc showCursor*(): bool {.importc: "SDL_ShowCursor".}
 proc hideCursor*(): bool {.importc: "SDL_HideCursor".}
 {.pop.}
 {.pop.}
+
+type SdlError* = object of CatchableError
+
+proc ensure*(worked: bool) =
+  ## Raise the library's own message unless something worked.
+  if not worked: raise newException(SdlError, $getError())

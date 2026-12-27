@@ -1,8 +1,9 @@
 ## The window without a screen: where clicks land on the picture, what keys mean, what is drawn.
 
-import std/[os, sequtils, unittest]
+import std/[os, sequtils, strutils, unittest]
 import app/[player_action, sdl, window]
-import host/[graphics_card, input]
+import host/[disk, drawing, game_fonts, graphics_card, input]
+import ui/areas
 import player
 
 putEnv("SDL_VIDEO_DRIVER", "dummy")
@@ -12,6 +13,9 @@ putEnv("SDL_RENDER_DRIVER", "software")
 proc pushEvent(event: ptr Event): bool {.importc: "SDL_PushEvent".}
 proc getWindows(count: ptr cint): ptr ptr Window {.importc: "SDL_GetWindows".}
 proc getWindowId(window: ptr Window): uint32 {.importc: "SDL_GetWindowID".}
+proc loadPng(path: cstring): ptr Surface {.importc: "SDL_LoadPNG".}
+proc readSurfacePixel(surface: ptr Surface; x, y: cint; red, green, blue, alpha: ptr uint8): bool
+  {.importc: "SDL_ReadSurfacePixel".}
 {.pop.}
 
 proc onlyWindow(): uint32 =
@@ -63,9 +67,30 @@ proc pushStick(axis: uint8; value: int16) =
   event.gaxis.value = value
   discard pushEvent(addr event)
 
+const
+  red = 7'u8 ## places in the palette
+  blue = 8'u8
+  colors = block:
+    var palette: Palette
+    palette[red] = Color(red: 200, green: 30, blue: 30)
+    palette[blue] = Color(red: 30, green: 30, blue: 200)
+    palette
+let pointer = repeat(char(blue), pointerSize * pointerSize)
+
+proc colorAt(window: var GameWindow; place: (int, int)): Color =
+  ## The color of a pixel of the window, in a picture that it saves.
+  window.refresh
+  let path = newFolder() / "picture.png"
+  window.savePicture(path)
+  let surface = loadPng(cstring(path))
+  defer: destroySurface(surface)
+  var alpha: uint8
+  doAssert readSurfacePixel(surface, cint(place[0]), cint(place[1]), addr result.red,
+                            addr result.green, addr result.blue, addr alpha)
+
 suite "the window":
   let window = new GameWindow
-  window[].open("test")
+  window[].open("test", newDisk(gameFolder, newFolder()).readGameFonts)
   discard window[].nextActions
 
   test "the mouse is where it is on the picture":
@@ -94,14 +119,26 @@ suite "the window":
     check actions[0].button == padA
     check actions[3].stick == (1.0, -1.0)
 
-  test "a picture is drawn in its colors":
+  test "what is painted, the pointer and the original's pixels are shown":
+    const middle = (480, 360) # of the window; a pixel of the original is one and a half of it
+    window[].paint(@[DrawCommand(kind: paletteCommand, palette: colors),
+                     DrawCommand(kind: pointerShapeCommand, shape: pointer),
+                     DrawCommand(kind: fillCommand, color: red, box: area(0, 0, 640, 480)),
+                     DrawCommand(kind: showCommand, canvas: shownScreen)])
+    window[].showPointer(MouseState(x: 320, y: 240), busy = false)
+    check window[].colorAt(middle) == colors[blue]
+    check window[].colorAt((middle[0] - 5, middle[1])) == colors[red]
+    window[].showPointer(MouseState(x: 320, y: 240), busy = true)
+    check window[].colorAt(middle) == colors[red]
+
+    pushKey(keyF9)
+    check window[].nextActions.anyIt(it.kind == switchPictureAction)
     let picture = new Picture
-    var palette: Palette
-    palette[7] = Color(red: 200, green: 30, blue: 30)
-    for pixel in picture[].mitems: pixel = 7
-    window[].show(picture[], palette)
-    let path = newFolder() / "picture.png"
-    window[].savePicture(path)
-    check getFileSize(path) > 0
+    for pixel in picture[].mitems: pixel = blue
+    window[].switchPicture
+    window[].showPixels(picture[], colors)
+    check window[].colorAt(middle) == colors[blue]
+    window[].switchPicture
+    check window[].colorAt(middle) == colors[red]
 
   window[].close

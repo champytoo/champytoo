@@ -12,14 +12,15 @@ type
   StickPosition* = tuple[x, y: float] ## -1 to 1 each
   PlayerActionKind* = enum
     mouseAction, keyAction, gamepadPressed, gamepadReleased, stickMoved, gamepadRemoved,
-    fullscreenAction, savePictureAction, leaveAction
+    fullscreenAction, switchPictureAction, savePictureAction, leaveAction
   PlayerAction* = object
     case kind*: PlayerActionKind
     of mouseAction: mouse*: MouseState
     of keyAction: code*: uint16
     of gamepadPressed, gamepadReleased: button*: GamepadButton
     of stickMoved: stick*: StickPosition
-    of gamepadRemoved, fullscreenAction, savePictureAction, leaveAction: discard
+    of gamepadRemoved, fullscreenAction, switchPictureAction, savePictureAction, leaveAction:
+      discard
 
 func toMouse*(mouse: MouseState): PlayerAction = PlayerAction(kind: mouseAction, mouse: mouse)
 

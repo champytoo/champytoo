@@ -1,0 +1,104 @@
+## The mouse, the keyboard and the controller: what their events mean for the game.
+
+import std/options
+import ../host/[graphics_card, input]
+import keyboard, player_action, sdl
+
+type InputDevices* = object
+  mouse: MouseState
+  place: tuple[x, y: float] ## of the mouse on the picture, between its pixels too
+  stick: StickPosition
+
+proc moveMouse(devices: var InputDevices; x, y: float) =
+  ## Remember where the mouse is, on the picture.
+  devices.place = (clamp(x, 0, pictureWidth - 1), clamp(y, 0, pictureHeight - 1))
+  devices.mouse.x = int(devices.place.x)
+  devices.mouse.y = int(devices.place.y)
+
+func toButton(number: uint8): Option[MouseButton] =
+  case number
+  of buttonLeft: some(leftButton)
+  of buttonRight: some(rightButton)
+  else: none(MouseButton)
+
+func toAction(event: KeyboardEvent): Option[PlayerAction] =
+  ## What a key that is not a character asks for.
+  func press(key: SpecialKey): Option[PlayerAction] =
+    some(toKey(key))
+  let withAlt = (event.`mod` and modifierAlt) != 0
+  case event.key
+  of keyF9: some(PlayerAction(kind: switchPictureAction))
+  of keyF11: some(PlayerAction(kind: fullscreenAction))
+  of keyF12: some(PlayerAction(kind: savePictureAction))
+  of keyReturn: (if withAlt: some(PlayerAction(kind: fullscreenAction)) else: press(enterKey))
+  of keyKeypadEnter: press(enterKey)
+  of keyEscape: press(escapeKey)
+  of keyBackspace: press(backspaceKey)
+  else: none(PlayerAction)
+
+func toActions(text: string): seq[PlayerAction] =
+  ## The keys for a typed text.
+  for character in text:
+    let code = character.toKeyCode
+    if code.isSome: result.add toKey(code.get)
+
+proc changeButton(devices: var InputDevices; event: MouseButtonEvent; isDown: bool) =
+  ## Remember that a mouse button went down or came up.
+  let button = event.button.toButton
+  if button.isNone: return
+  if isDown: devices.mouse.buttons.incl button.get else: devices.mouse.buttons.excl button.get
+
+func toGamepadButton(number: uint8): Option[GamepadButton] =
+  case number
+  of gamepadSouth: some(padA)
+  of gamepadEast: some(padB)
+  of gamepadWest: some(padX)
+  of gamepadStart: some(padStart)
+  of gamepadUp: some(padUp)
+  of gamepadDown: some(padDown)
+  of gamepadLeft: some(padLeft)
+  of gamepadRight: some(padRight)
+  else: none(GamepadButton)
+
+func toAction(event: GamepadButtonEvent): Option[PlayerAction] =
+  let button = event.button.toGamepadButton
+  if button.isNone: none(PlayerAction)
+  elif event.down: some(PlayerAction(kind: gamepadPressed, button: button.get))
+  else: some(PlayerAction(kind: gamepadReleased, button: button.get))
+
+func moveStick(devices: var InputDevices; event: GamepadAxisEvent): Option[PlayerAction] =
+  ## Remember where the left stick is.
+  let position = event.value.float / int16.high.float
+  case event.axis
+  of axisLeftX: devices.stick.x = position
+  of axisLeftY: devices.stick.y = position
+  else: return none(PlayerAction)
+  some(PlayerAction(kind: stickMoved, stick: devices.stick))
+
+func toSeq(action: Option[PlayerAction]): seq[PlayerAction] =
+  if action.isSome: @[action.get] else: @[]
+
+proc toActions*(devices: var InputDevices; event: Event): seq[PlayerAction] =
+  ## What the player asks for with an event, whose places are those on the picture.
+  case event.`type`
+  of eventQuit: result.add PlayerAction(kind: leaveAction)
+  of eventKeyDown: result = event.key.toAction.toSeq
+  of eventTextInput: result = toActions($event.text.text)
+  of eventMouseMotion:
+    devices.moveMouse(event.motion.x, event.motion.y)
+    result.add toMouse(devices.mouse)
+  of eventMouseButtonDown, eventMouseButtonUp:
+    devices.moveMouse(event.button.x, event.button.y)
+    devices.changeButton(event.button, isDown = event.`type` == eventMouseButtonDown)
+    result.add toMouse(devices.mouse)
+  of eventGamepadAdded: discard openGamepad(event.gdevice.which) # or it reports nothing
+  of eventGamepadRemoved: result.add PlayerAction(kind: gamepadRemoved)
+  of eventGamepadButtonDown, eventGamepadButtonUp: result = event.gbutton.toAction.toSeq
+  of eventGamepadAxisMotion: result = devices.moveStick(event.gaxis).toSeq
+  else: discard
+
+func exactPlace*(devices: InputDevices; mouse: MouseState): tuple[x, y: float] =
+  ## Where to show the pointer for a mouse: between the original's pixels, if it is the real one
+  ## that is there and not the controller's.
+  if (mouse.x, mouse.y) == (devices.mouse.x, devices.mouse.y): devices.place
+  else: (mouse.x.float, mouse.y.float)

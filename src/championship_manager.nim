@@ -5,28 +5,14 @@
 ## `--verbose` prints what the original asks DOS. `--no-resume` starts at the front menu, not where
 ## the window was closed. The names of bugs are in `host/fixes.nim`.
 
-import std/[monotimes, options, os, sequtils, strutils, times]
-import app/[controller, folders, player_action, session, window]
-import host/[computer, disk, fixes, graphics_card, input, original]
+import std/[monotimes, options, os, sequtils, times]
+import app/[controller, folders, player_action, session, settings, window]
+import host/[computer, disk, game_fonts, graphics_card, input]
 
 const
   title = "Championship Manager 97/98"
   busyAfter = initDuration(milliseconds = 250) ## without a request, the pointer says "busy"
   mostPatience = initDuration(seconds = 5) ## for keeping the game when the player leaves
-
-type Settings = object
-  isVerbose: bool
-  session: SessionOptions
-
-proc readSettings(arguments: seq[string]): Settings =
-  ## What the command line asks for.
-  result.session.autosavePath = saveFolder() / "autosave"
-  for argument in arguments:
-    if argument == "--verbose": result.isVerbose = true
-    elif argument == "--no-resume": result.session.resume = false
-    elif argument.startsWith("--keep-bug="):
-      result.session.original.keptBugs.incl parseEnum[Bug](argument.split('=')[1])
-    else: raise newException(ValueError, "unknown option: " & argument)
 
 type App = object
   window: ref GameWindow
@@ -51,15 +37,25 @@ proc act(app: var App; actions: seq[PlayerAction]) =
     of stickMoved: app.controller.moveStick(action.stick)
     of gamepadRemoved: app.act(app.controller.letGo(app.screen))
     of fullscreenAction: app.window[].toggleFullscreen
+    of switchPictureAction: app.window[].switchPicture
     of savePictureAction:
       app.window[].savePicture(saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
     of leaveAction: app.session.leave
 
+proc showNews(app: App) =
+  ## Show what the original has drawn since the last time.
+  app.window[].paint(app.session.takeDrawings)
+  if app.window.showsPixels:
+    let picture = new Picture
+    var palette: Palette
+    app.session.look(picture[], palette)
+    app.window[].showPixels(picture[], palette)
+  app.window[].showPointer(app.mouse, busy = app.session.silence > busyAfter)
+  app.window[].refresh
+
 proc play(app: var App; isVerbose: bool): Ending =
   ## Go on until the original ends, and return why. When the player leaves it gets some time to keep
   ## the game, unless they close the window again.
-  let picture = new Picture
-  var palette: Palette
   var leaveBy: Option[MonoTime]
   var lastTime = getMonoTime()
   while true:
@@ -75,9 +71,7 @@ proc play(app: var App; isVerbose: bool): Ending =
     while (let event = app.session.nextEvent; event.isSome):
       if isVerbose: stderr.writeLine(event.get)
     if app.session.ending.isSome: return app.session.ending.get
-    app.window[].showBusy(app.session.silence > busyAfter)
-    app.session.look(picture[], palette)
-    app.window[].show(picture[], palette)
+    app.showNews
 
 proc main() =
   let settings = readSettings(commandLineParams())
@@ -86,9 +80,10 @@ proc main() =
     raise newException(IOError, "The game's files were not found.\n\n" &
         "Put your copy of Championship Manager 97/98, with the official patch (v2.93), in\n" &
         saveFolder() / "cm9798-official")
-  var app = App(window: new GameWindow)
-  app.window[].open(title)
-  app.session = startSession(newDisk(game.get, writtenFolder()), settings.session)
+  let disk = newDisk(game.get, writtenFolder())
+  var app = App(window: new GameWindow, mouse: newInput().mouse)
+  app.window[].open(title, disk.readGameFonts)
+  app.session = startSession(disk, settings.session)
   let ending = app.play(settings.isVerbose)
   app.window[].close
   case ending.reason
