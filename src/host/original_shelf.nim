@@ -86,7 +86,8 @@ method load(shelf: OriginalShelf; slot: SlotNumber; step: LoadingStep) =
   of loadFacts: computer.createEmpty(matchFacts, slot)
   of loadClubHistories: computer.createEmpty(clubHistories, slot)
   of loadPlayerHistories:
-    computer.createCareers(slot, losesSingleNames = lostCareers in shelf.keptBugs)
+    computer.createCareers(slot, losesSingleNames = lostCareers in shelf.keptBugs,
+                           keepsWrongYears = wrongCareerYears in shelf.keptBugs)
   of loadManagerHistories: computer.createEmpty(managerHistories, slot)
   of loadCommentary: computer.loadCommentary
   of beginGame: computer.beginGame(forgetsPrime = forgottenPrime in shelf.keptBugs)

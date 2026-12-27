@@ -5,7 +5,9 @@ import std/options
 import ../io/[databases, layouts, official_databases, official_texts, records]
 import ../sim/[entries, games, manager_intake, name_book, past_finals, player_intake, random,
     team_intake, teams]
+import ../world/landmarks
 import computer, disk, guest_memory, layout, live_game, live_name_book, live_random
+export findUnknownClub
 
 type KnownTeam = tuple[place: Address, name: string, holder: NameHolder]
 
@@ -77,9 +79,6 @@ proc loadTeams*(computer: Computer; mixesUpClubs: bool) =
   memory.writeKnownTeams(live.book, mixesUpClubs)
   memory.writeRandom(random)
 
-func findUnknownClub*(index: NameIndex): ClubId = index.findTeam(unknownClub).get
-  ## The club of all those whose club is not in the game.
-
 proc writeDearestTransfer(memory: GuestMemory; live: LiveBook; game: Game) =
   ## The dearest one of the world so far.
   let clubsByName = live.book.index(clubs)
@@ -126,15 +125,6 @@ proc loadPlayers*(computer: Computer) =
   memory.write(playerCount.listed, int16(game.players.len))
   memory.writeDearestTransfer(live, game)
   memory.writeRandom(random)
-
-proc employ(game: var Game; id: ManagerId; entry: ManagerEntry; mixesUpDates: bool) =
-  ## Let everybody know of a manager who came into the game.
-  template manager: untyped = game.managers[id]
-  let team = if manager.club.isSome: manager.club else: manager.nationalTeam
-  if team.isSome: game.clubs[team.get].hire(id, entry, mixesUpDates)
-  if entry.isPlaying:
-    manager.player = manager.findSelf(game.players)
-    if manager.player.isSome: game.players[manager.player.get].manager = some(id)
 
 proc loadManagers*(computer: Computer; mixesUpDates: bool) =
   let memory = computer.memory

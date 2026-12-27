@@ -34,9 +34,10 @@ type Bug* = enum
   forgottenRecordTransfer = "forgotten-record-transfer"
   mixedUpClubs = "mixed-up-clubs"
   forgottenPrime = "forgotten-prime"
+  wrongCareerYears = "wrong-career-years"
 
 const
-  pageBugs* = {keptCancelledOffers .. forgottenPrime} ## of what the port does itself
+  pageBugs* = {keptCancelledOffers .. wrongCareerYears} ## of what the port does itself
 
   nameCount = 0xA06068'u32.listed
   widenNameNumber = 0x1BA6B'u32

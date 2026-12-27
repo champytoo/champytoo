@@ -91,3 +91,12 @@ func findSelf*(manager: Manager; players: List[PlayerId, Player]): Option[Player
         toCapitals(player.secondName) == toCapitals(manager.secondName):
       if result.isSome: return none(PlayerId)
       result = some(id)
+
+func employ*(game: var Game; id: ManagerId; entry: ManagerEntry; mixesUpDates: bool) =
+  ## Let everybody know of a manager who came into the game.
+  template manager: untyped = game.managers[id]
+  let team = if manager.club.isSome: manager.club else: manager.nationalTeam
+  if team.isSome: game.clubs[team.get].hire(id, entry, mixesUpDates)
+  if entry.isPlaying:
+    manager.player = manager.findSelf(game.players)
+    if manager.player.isSome: game.players[manager.player.get].manager = some(id)

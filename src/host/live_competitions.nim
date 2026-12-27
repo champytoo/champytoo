@@ -31,29 +31,6 @@ const
     belgianPlayoffs: 0xA4490B, belgianSuperCup: 0xA44910,
     portugueseFirst: 0xA4490A, portugueseSecond: 0xA4490C, portugueseCup: 0xA44911,
     portugueseOther: 0xA4490D, portugueseChampionshipPlayoff: 0xA44909]
-  codes: array[FamousCompetition, string] = [
-    worldCup: "WCF", worldCupQualifiers: "WCQ", worldCupPlayoffs: "WQP",
-    europeanChampionship: "ECF", europeanQualifiers: "ECQ", internationalFriendlies: "INF",
-    foreignFriendlies: "EUF", under21Matches: "U21",
-    championsLeague: "EUC", cupWinnersCup: "CWC", uefaCup: "UEC", europeanSuperCup: "ESC",
-    worldClubCup: "WCC",
-    englishPremier: "EPR", englishFirst: "ED1", englishSecond: "ED2", englishThird: "ED3",
-    faCup: "EFC", englishLeagueCup: "ELC", windscreenShield: "EAS", charityShield: "ECS",
-    englishPlayoffs: "EPL",
-    scottishPremier: "SPR", scottishFirst: "SD1", scottishSecond: "SD2", scottishThird: "SD3",
-    scottishCup: "SFC", scottishLeagueCup: "SLC", scottishChallengeCup: "SCC",
-    scottishPlayoffs: "SPL",
-    germanFirst: "GD1", germanSecond: "GD2", germanCup: "GFC", germanLeagueCup: "GLC",
-    frenchFirst: "FD1", frenchSecond: "FD2", frenchCup: "FFC", frenchLeagueCup: "FLC",
-    italianFirst: "ISA", italianSecond: "ISB", italianCup: "IFC", italianSuperCup: "ICS",
-    italianChampionshipPlayoff: "CPL", italianRelegationPlayoff: "RPL",
-    spanishFirst: "SP1", spanishSecond: "SP2", spanishCup: "SPC", spanishSuperCup: "SSC",
-    dutchFirst: "HD1", dutchSecond: "HD2", dutchCup: "HFC", dutchSuperCup: "HSC",
-    dutchPlayoffs: "HPL",
-    belgianFirst: "BD1", belgianSecond: "BD2", belgianCup: "BFC", belgianPlayoffs: "BPL",
-    belgianSuperCup: "BSC",
-    portugueseFirst: "PD1", portugueseSecond: "PD2", portugueseCup: "PFC", portugueseOther: "PSC",
-    portugueseChampionshipPlayoff: "PPL"]
   otherPlaces = {"EFR": 0xA44934'u32, "ENL": 0xA4493A, "SFR": 0xA44933, "SNL": 0xA44938,
     "GFR": 0xA44936, "GNL": 0xA4493D, "FFR": 0xA4491B, "FNL": 0xA44928, "IFR": 0xA4491F,
     "ISC": 0xA44919, "SPF": 0xA44924, "SPN": 0xA44927, "HFR": 0xA4491D, "HNL": 0xA44929,
@@ -68,7 +45,7 @@ func readFamous*(memory: GuestMemory): array[FamousCompetition, CompetitionId] =
 proc findFamous*(memory: GuestMemory; codes: openArray[string]) =
   ## Note the numbers after a saved game is restored, by the English codes of all competitions.
   func placeOf(code: string): Option[Address] =
-    for competition, known in live_competitions.codes:
+    for competition, known in competitionMarks:
       if known == code: return some(places[competition])
     for (known, place) in otherPlaces:
       if known == code: return some(place)

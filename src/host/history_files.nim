@@ -19,7 +19,10 @@ const
   saveRoutines: array[HistoryFile, Address] = [0x3BE70'u32, 0x3BFFC, 0x3C6E8, 0x3C880]
   seasonSize = 24 ## of a season in the history of a player
 
-func nameIn(file: HistoryFile; slot: int): string = ($file).nameIn(slot)
+func nameIn*(file: HistoryFile; slot: int): string = ($file).nameIn(slot)
+
+func itemSize*(file: HistoryFile): int = sizes[file].size
+  ## How many bytes it has about each player, club, manager or match.
 
 proc openItem(computer: Computer; file: HistoryFile; registers: Registers): DiskFile =
   ## The file at the place of an item. `eax` is the slot, `edx` the number of the item.
@@ -57,14 +60,14 @@ func store(contents: var string; id: PlayerId; career: Career) =
     let start = int(id) * sizes[playerHistories].size + number * seasonSize
     contents[start ..< start + seasonSize] = bytes
 
-proc createCareers*(computer: Computer; slot: int; losesSingleNames: bool) =
+proc createCareers*(computer: Computer; slot: int; losesSingleNames, keepsWrongYears: bool) =
   ## What the players did before the game, as far as it is known.
   let memory = computer.memory
   var game = memory.readGame
   let book = memory.readBook.book
   let clubsByName = book.index(clubs)
   var reader = game.newReader(book.index(nations), clubsByName, clubsByName.findUnknownClub,
-                              losesSingleNames)
+                              losesSingleNames, keepsWrongYears)
   var contents = playerHistories.emptyContents
   for entry in computer.readOfficial("plhist98.bin").readCareers:
     let found = reader.take(game, entry)

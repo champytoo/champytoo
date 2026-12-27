@@ -3,7 +3,7 @@
 import std/[options, sequtils]
 import sim/[lists, rounds]
 import suites
-import world/worlds
+import world/[bookkeeping, worlds]
 
 const
   (tuesday, wednesday) = (Date(year: 1998, month: 3, day: 10), Date(year: 1998, month: 3, day: 11))
@@ -77,3 +77,28 @@ suite "the past of a club":
     for number, cup in page.toBook.cups:
       check (cup.season, cup.ending) == (book.cups[number].season, book.cups[number].ending)
     check page.toBook.cups[4].round.stage == quarterFinal
+
+suite "the books of a world":
+  test "are where they were after the market, whatever happens there":
+    let world = World()
+    world.game.players.add Player(secondName: "Adams")
+    try:
+      world.withMarket(market):
+        market.game.players[PlayerId(0)].wage = 900
+        raise newException(ValueError, "the market breaks down")
+    except ValueError: discard
+    check world.game.players.len == 1
+    check world.game.players[PlayerId(0)].wage == 900
+  test "have the latest of a manager first":
+    let world = World()
+    world.game.clubs.add Club()
+    world.game.clubs.add Club(manager: some(ManagerId(0)))
+    world.game.today = some(tuesday)
+    world.managerNotes.add @[]
+    for season in 1 .. 502:
+      world.game.seasonsBegun = season
+      world.noteInCareer(world.game, arsenal, CareerNote(event: soldPlayer))
+    let notes = world.managerNotes[ManagerId(0)]
+    check notes.len == 500
+    check (notes[0].season, notes[^1].season) == (502, 3)
+    check (notes[0].team, notes[0].date) == (some(arsenal), tuesday)

@@ -9,7 +9,7 @@ type
     tables*: seq[LeagueTable] ## one for each group
     draw*: seq[Tie] ## of this round; the first ones become those of the next
     waiting*: int ## how many teams are in the draw
-    knockedOut*: int
+    entered*: int ## how many of the entrants have come into the draw so far
     seeds*: seq[Seed]
     finals*: seq[PastFinal] ## the latest first
     photo*: string ## the name of its file; empty if any will do

@@ -86,7 +86,8 @@ func openBooks*(computer: Computer): Books =
       quietly: computer.noteTeam(market, id, team, arrival),
     closeCareer: proc (id: PlayerId) =
       quietly: discard computer.call(saveCareerAt, {eax: memory.readSlot, edx: int(id)}),
-    readNames: proc (id: PlayerId): PlayerNames = quietly: result = computer.readNames(id),
+    readNames: proc (market: Market; id: PlayerId): PlayerNames =
+      quietly: result = computer.readNames(id),
     findCups: proc (market: Market; club: ClubId): EuropeanCups =
       quietly: result = computer.findCups(market, club),
     readEligibilities: proc (id: PlayerId): Eligibilities =

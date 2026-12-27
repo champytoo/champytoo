@@ -3,19 +3,23 @@
 import std/[options, tables]
 import careers, entries, games, name_book, teams, transfers
 
+const possibleYears = 1901 .. 1997
+
 type
   Reader* = object
     ## What it takes to find those that a career is about.
     nations*, clubs*: NameIndex
     unknownClub*: ClubId
+    keepsWrongYears: bool
     players: Table[string, seq[PlayerId]] ## by their names, in capitals
     isKnown: seq[bool] ## for each player, whether his career was found
 
 func newReader*(game: Game; nations, clubs: NameIndex; unknownClub: ClubId;
-                losesSingleNames: bool): Reader =
+                losesSingleNames, keepsWrongYears: bool): Reader =
   ## The careers have a comma behind a name such as `Juninho` too. The original did not expect that,
-  ## and so did not find those who have no first name.
+  ## and so did not find those who have no first name. It also believes every year.
   result = Reader(nations: nations, clubs: clubs, unknownClub: unknownClub,
+                  keepsWrongYears: keepsWrongYears,
                   isKnown: newSeq[bool](game.players.len))
   for id, player in game.players:
     let divider = if player.firstName == "" and losesSingleNames: "" else: ","
@@ -27,13 +31,18 @@ func findTeam(reader: Reader; name: string): ClubId =
   if club != reader.unknownClub: club
   else: reader.nations.findTeam(name).get(reader.unknownClub)
 
+func yearOf(spell: Spell; before: Career): int =
+  ## Three careers have a slip of the pen in the last season: 1900 or 2098.
+  if spell.year in possibleYears or before.len == 0: spell.year else: before[0].year + 1
+
 func readCareer(reader: Reader; spells: seq[Spell]): Career =
   ## The seasons with the clubs of this game. Those before the first club that has a name are lost.
   var club = none(ClubId)
   for spell in spells:
     if spell.club != "": club = some(reader.findTeam(spell.club))
     if club.isNone: continue
-    var season = CareerSeason(year: spell.year, club: club, isArrival: spell.isOnLoan)
+    let year = if reader.keepsWrongYears: spell.year else: spell.yearOf(result)
+    var season = CareerSeason(year: year, club: club, isArrival: spell.isOnLoan)
     if spell.isOnLoan: season.arrival.kind = onLoan
     season.record = PlayingRecord(games: spell.games, goals: spell.goals)
     result.insert season

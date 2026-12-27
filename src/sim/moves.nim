@@ -42,7 +42,7 @@ type
     noteTeam*: proc (market: var Market; id: PlayerId; team: ClubId; arrival: Option[Arrival])
       {.noSideEffect, gcsafe.} ## Go on with it at a club, and count what he did there this season.
     closeCareer*: proc (id: PlayerId) {.noSideEffect, gcsafe.}
-    readNames*: proc (id: PlayerId): PlayerNames {.noSideEffect, gcsafe.}
+    readNames*: proc (market: Market; id: PlayerId): PlayerNames {.noSideEffect, gcsafe.}
     findCups*: proc (market: Market; club: ClubId): EuropeanCups {.noSideEffect, gcsafe.}
     readEligibilities*: proc (id: PlayerId): Eligibilities {.noSideEffect, gcsafe.}
     storeEligibilities*: proc (id: PlayerId; own: Eligibilities) {.noSideEffect, gcsafe.}
@@ -141,7 +141,7 @@ func write(market: var Market; move: Move; oldClub: ClubId; books: Books; random
   let transfer = Transfer(date: market.today, player: move.player, oldClub: oldClub,
                           newClub: move.newClub, kind: move.kind, fee: move.fee,
                           isByTribunal: move.isByTribunal, exchanges: move.exchanges)
-  let names = books.readNames(move.player)
+  let names = books.readNames(market, move.player)
   if books.listTransfer(market, transfer) and move.kind <= contractEnding:
     books.tellManagers(market, transfer, names, {playersIn, playersOut})
   let broken = market.game.breakRecords(transfer, names)
@@ -172,7 +172,7 @@ func release*(market: var Market; id: PlayerId; wayOut: ClubId; books: Books) =
     let transfer = Transfer(date: market.today, player: id, oldClub: oldClub,
                             newClub: market.game.freeTransfer.get, kind: withoutFee)
     if books.listTransfer(market, transfer):
-      books.tellManagers(market, transfer, books.readNames(id), {playersOut})
+      books.tellManagers(market, transfer, books.readNames(market, id), {playersOut})
   books.closeCareer(id)
 
 func releaser*(books: Books): ReleasePlayer =

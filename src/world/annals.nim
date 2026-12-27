@@ -2,9 +2,11 @@
 
 import std/options
 import ../sim/[careers, club_records, clubs, eligibility, habits, lists, rounds, season_books]
-export careers, eligibility, habits, season_books
+export careers, club_records, eligibility, habits, season_books
 
-const pointYears* = 5 ## for which the points of a club in Europe count
+const
+  pointYears* = 5 ## for which the points of a club in Europe count
+  noYear* = 1900 ## in which a record was set that there is not yet
 
 type
   CupRun* = object
@@ -53,3 +55,14 @@ func toBook*(page: SeasonPage): SeasonBook =
                       biggestDefeat: page.biggestDefeat, dearestPurchase: page.dearestPurchase,
                       dearestSale: page.dearestSale)
   for run in page.cups: result.cups[int(run.competition)] = run.toFinish
+
+func emptyPage*(): SeasonPage =
+  ## A season without any records so far.
+  let never = Occasion(season: noYear)
+  let noCrowd = CrowdRecord(occasion: never)
+  result.records = ClubRecords(
+    crowds: Crowds(biggest: noCrowd, smallest: noCrowd, season: noYear),
+    bestAverage: AverageRecord(season: noYear), goalsInMatch: MatchRecord(occasion: never))
+  for record in result.records.seasons.mitems: record.season = noYear
+  result.biggestWin.occasion = never
+  result.biggestDefeat.occasion = never

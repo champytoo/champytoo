@@ -2,13 +2,15 @@
 ## each step.
 
 import std/options
-import host/[computer, disk, fixes, guest_memory, layout, live_game, original_competition_archive,
-    original_shelf, processor]
+import host/[computer, disk, fixes, guest_memory, layout, live_game,
+    original_competition_archive, original_shelf, processor]
 import mode/[competition_info, game_shelf]
 import sim/games except Player
-import sim/[competition_past, teams]
+import sim/[competition_past, lists, teams]
 import creations, forgotten, pairs, states, suites
-from player import Player, close, computer, newPlayer, perform, start
+from player import Player, close, computer, gameFolder, newPlayer, perform, start
+import world/creation
+from world/worlds import Random, World
 
 type Loading = tuple[routine: Address, slot, mode: int]
 
@@ -18,7 +20,7 @@ const
   stepsForNew = 0x7B'i32
   leaguesOfGames = [{england, italy, spain}, {scotland, germany, france},
                     {netherlands, belgium, portugal}]
-  creation: array[LoadingStep, seq[Loading]] = [
+  loadings: array[LoadingStep, seq[Loading]] = [
     @[(0x37238'u32, 0, 1)], @[(0x38294'u32, 0, 1), (0x37238'u32, 0, 2)], @[(0x39B80'u32, 0, 1)],
     @[(0x3B0E4'u32, 0, 1)], @[(0x3BC1C'u32, 0, 0)], @[(0x3BD60'u32, slot, 0)],
     @[(0x3BEEC'u32, slot, 0)], @[(0x3C078'u32, slot, 0), (0x3C10C'u32, slot, 0)],
@@ -48,7 +50,15 @@ proc create(player: Player; step: LoadingStep) =
   ## Do a step by the original's own routines.
   let computer = player.computer
   player.perform(proc () =
-    for (routine, slot, mode) in creation[step]: computer.call(routine, {eax: slot, edx: mode}))
+    for (routine, slot, mode) in loadings[step]: computer.call(routine, {eax: slot, edx: mode}))
+
+proc keepSome(memory: GuestMemory) =
+  ## Let clubs keep players of whom nobody knows when they came. There is none in the files.
+  for id in memory.readGame.players.ids:
+    var player = memory.readPlayer(id)
+    if player.joined.isSome or int(id) mod 5 != 0: continue
+    player.transferStatus = keptByClub
+    memory.writePlayer(id, player)
 
 proc findDifference(leagues: set[Country]; last: LoadingStep): string =
   ## Create a game in both ways up to a step, and tell what differs first, or "".
@@ -61,6 +71,8 @@ proc findDifference(leagues: set[Country]; last: LoadingStep): string =
     player.perform(proc () = computer.begin(shelf, leagues))
   let shelf = pair.port.computer.newShelf(pageBugs)
   for step in loadCompetitions .. last:
+    if step == beginGame:
+      for player in [pair.original, pair.port]: player.computer.memory.keepSome
     pair.original.create(step)
     let next = step
     pair.port.perform(proc () = shelf.load(SlotNumber(slot), next))
@@ -76,8 +88,8 @@ proc createWithoutBugs(leagues: set[Country]): Player =
   let computer = result.computer
   let shelf = computer.newShelf(keptBugs = {})
   result.start
+  result.perform(proc () = computer.begin(shelf, leagues))
   result.perform(proc () =
-    computer.begin(shelf, leagues)
     for step in loadCompetitions .. loadCommentary: shelf.load(SlotNumber(slot), step))
 
 suite "a new game":
@@ -109,6 +121,11 @@ proc winnerOf(computer: Computer; name: string; year: int): string =
     for final in computer.newCompetitionArchive.readFinals(id):
       if final.year == year: return game.clubs[final.winner.get].englishLongName
 
+proc lastSeasonOf(world: World; name: string): int =
+  ## The latest year in the past of somebody.
+  for id, player in world.game.players:
+    if player.secondName == name: return world.playerAnnals[id].career[0].year
+
 suite "bugs of a new game":
   test "are fixed":
     let player = createWithoutBugs({spain, portugal})
@@ -116,3 +133,10 @@ suite "bugs of a new game":
     check player.knowsPast("Juninho", "Atletico Madrid")
     check player.computer.winnerOf("Taça de Portugal", year = 1995) == "Sporting Lisbon"
     player.close
+  test "are not made without the original either":
+    let world = create(NewWorld(leagues: {italy}, random: Random(state: 1),
+                                readOfficial: openOfficial(gameFolder)))
+    check world.game.countNewManagers > 50
+    for name in ["Stroppa", "Visentin", "Stewart"]: check world.lastSeasonOf(name) == 1996
+    for annals in world.playerAnnals.items:
+      for season in annals.career: check season.year in 1901 .. 1997
