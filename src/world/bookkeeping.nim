@@ -103,16 +103,15 @@ func forgetMonth*(world: World; month: int) =
     world.transfers[number] = world.transfers[kept]
   world.transfers.setLen(kept)
 
-func letGo*(world: World; player: PlayerId) =
-  ## Somebody is not in the game any more, and his place is for another one. The reports of matches
-  ## keep his name, but it does not lead to him.
+func letGo*(world: World; players: set[int16]) =
+  ## Some are not in the game any more, and their places are for others. The reports of matches keep
+  ## their names, but these do not lead to anybody.
   func forget(names: var array[MatchSide, array[1 .. shirtCount, ReportedName]]) =
     for shirts in names.mitems:
       for name in shirts.mitems:
-        if name.player == some(player): name.player = none(PlayerId)
+        if name.player.isSome and int16(name.player.get) in players: name.player = none(PlayerId)
   for report in world.reports.mitems: report.names.forget
   world.current.names.forget
-  reset world.playerAnnals[player]
 
 func forgetTransfers*(world: World; player: PlayerId) =
   ## Take all transfers of a player off the list. The last one comes to each free place.

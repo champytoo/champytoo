@@ -35,18 +35,26 @@ func beginNames*(start: int; kind: NameKind; whim: int): Random =
   const whimWorth = 256
   Random(state: uint32(start + ord(kind) + whim * whimWorth))
 
+func sortByKinship(names: openArray[KnownName]; homes: openArray[Home]; nation: ClubId;
+                   kind: NameKind; start: int): array[Kinship, seq[int]] =
+  ## The places of the names of a kind, beginning somewhere in the table. There are many thousands
+  ## of names from abroad, so these are only as many as anybody can need.
+  for i in 0 ..< names.len:
+    let place = if start + i < names.len: start + i else: start + i - names.len
+    let name = names[place]
+    if name.kind != kind or name.nation.isNone: continue
+    let kinship = homes.findKinship(nation, name.nation.get)
+    if kinship == same or result[kinship].len < enoughNames: result[kinship].add place
+
 func listNames*(names: openArray[KnownName]; homes: openArray[Home]; nation: ClubId;
                 kind: NameKind; random: var Random): seq[int] =
   ## The names of a kind that a new player from this country could have, by their places in the
   ## table. Its own names are there twice; those of other countries only if it has too few.
-  let start = random.below(names.len)
+  let places = names.sortByKinship(homes, nation, kind, start = random.below(names.len))
   var isTaken = newSeq[bool](names.len)
   for wanted in [same, same, sameRegion, sameContinent, foreign]:
-    for i in 0 ..< names.len:
+    for place in places[wanted]:
       if wanted != same and result.len >= enoughNames: break
-      let place = (start + i) mod names.len
-      let name = names[place]
-      if name.kind != kind or name.nation.isNone or isTaken[place]: continue
-      if homes.findKinship(nation, name.nation.get) != wanted: continue
+      if isTaken[place]: continue
       result.add place
       if random.below(repeatOdds) > 0 and kind == familyName: isTaken[place] = true

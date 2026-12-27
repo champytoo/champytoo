@@ -10,6 +10,7 @@ import own_club_days, own_people
 type OwnSeasonEnd = ref object of SeasonEnd
   levels: Levels
   names: seq[KnownName] ## that somebody new can get, once somebody needs one
+  gone: set[int16] ## the numbers of players whose place somebody else has by now
 
 template own(ending: OwnSeasonEnd): OwnPeople = OwnPeople(ending.people)
 
@@ -74,7 +75,8 @@ method forgetTransfers(ending: OwnSeasonEnd; player: PlayerId) =
   ending.world.forgetTransfers(player)
 
 method clearPast(ending: OwnSeasonEnd; player: PlayerId) =
-  ending.world.letGo(player)
+  ending.gone.incl int16(player)
+  reset ending.world.playerAnnals[player]
 
 method begin(ending: OwnSeasonEnd; player: PlayerId) =
   let people = ending.own
@@ -135,5 +137,6 @@ proc endSeason*(people: OwnPeople) =
     ending.endForManagers
     ending.showWork("Updating Teams")
     ending.endForClubs
+  people.world.letGo(ending.gone)
   people.planAllSquads
   people.world.game.isCloseSeason = true
