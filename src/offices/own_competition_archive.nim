@@ -62,10 +62,12 @@ method showClubs(archive: OwnCompetitionArchive; id: CompetitionId; kind: ClubTa
       competitors.add Competitor(club: club, crowds: world.clubAnnals[club].season.records.crowds)
   archive.front.showClubTable(id, kind, world.game.rankClubs(kind, competitors))
 
-proc connectCompetitions*(doors: Doors; world: World; display: Display; front: FrontOffice) =
+proc connectCompetitions*(doors: Doors; world: World; display: Display; front: FrontOffice;
+                          forgetsDutchDraw = false) =
   ## Let the doors lead to the pages of competitions and to their tables.
   let office = world.newCompetitionOffice(display, doors)
   let archive = world.newCompetitionArchive(display, doors, office, front)
+  archive.forgetsDutchDraw = forgetsDutchDraw
   doors.openCompetition = proc (competition: CompetitionId) =
     archive.showCompetition(display, competition)
   doors.openTable = proc (competition: CompetitionId; team: Option[ClubId]) =

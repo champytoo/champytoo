@@ -9,6 +9,7 @@ import day_fixtures, fixture_office, page_turning
 type CompetitionArchive* = ref object of RootObj
   ## Where all that is kept. As long as the original is there, it keeps it.
   fixtures*: FixtureOffice
+  forgetsDutchDraw*: bool ## as the original did, see `isDrawn`
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "there is no archive")
 
@@ -117,7 +118,8 @@ proc showCompetition*(archive: CompetitionArchive; display: Display; id: Competi
   archive.countOpen(isOneMore = true)
   while true:
     display.show(competitionPage(display.lettering, archive.readGame, id, archive.photoOf(id),
-                                 teamsInDraw = 2 * archive.readTies(id).len))
+                                 teamsInDraw = 2 * archive.readTies(id).len,
+                                 forgetsDutch = archive.forgetsDutchDraw))
     let number = display.ask
     if number == doneTarget: break
     archive.showTopic(display, id, CompetitionTopic(number))

@@ -117,7 +117,8 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
                                     beforeMenu = proc () = game.keepPlace)
   game.front.keepsWrongYear = wrongTransferYear in kept
   game.front.writesWrongPlaces = wrongPlaceEndings in kept
-  doors.connectCompetitions(world, display, game.front)
+  doors.connectCompetitions(world, display, game.front,
+                            forgetsDutchDraw = noDutchDraw in kept)
   game
 
 proc start(game: OwnGame) =

@@ -26,7 +26,7 @@ const
     england: {faCup, englishLeagueCup}, scotland: {scottishCup, scottishLeagueCup},
     germany: {germanCup}, france: {frenchCup, frenchLeagueCup},
     italy: {italianCup, italianChampionshipPlayoff, italianRelegationPlayoff},
-    spain: {spanishCup}, netherlands: {}, belgium: {belgianCup}, portugal: {portugueseCup}]
+    spain: {spanishCup}, netherlands: {dutchCup}, belgium: {belgianCup}, portugal: {portugueseCup}]
   majorCompetitions = {worldCup, worldCupQualifiers, europeanChampionship, europeanQualifiers,
     championsLeague, cupWinnersCup, uefaCup, englishPremier .. windscreenShield,
     scottishPremier .. scottishChallengeCup, germanFirst .. germanCup,
@@ -46,8 +46,9 @@ func isOneOf(game: Game; id: CompetitionId; wanted: CompetitionsOfCountries): bo
   for country, competitions in wanted:
     if game.leagues[country].isPlayed and game.isOneOf(id, competitions): return true
 
-func isDrawn*(game: Game; id: CompetitionId): bool = game.isOneOf(id, drawnCups)
-  ## Is it a cup whose draws everybody can look at?
+func isDrawn*(game: Game; id: CompetitionId; forgetsDutch = false): bool =
+  ## Is it a cup whose draws everybody can look at? The original forgot the one of the Netherlands.
+  game.isOneOf(id, drawnCups) and not (forgetsDutch and id == game.famous[dutchCup])
 
 func isMajor*(game: Game; id: CompetitionId): bool = game.isOneOf(id, majorCompetitions)
   ## Is it one that people talk about? Those of countries whose leagues are not played have the

@@ -19,13 +19,14 @@ const
     "Group Tables", "Seeded Teams", "UEFA Allocation", "Automatic Qualifiers",
     "Competition History", "Player Tables", "Team Form", "Club Attendance"]
 
-func listTopics(game: Game; id: CompetitionId; teamsInDraw: int): seq[CompetitionTopic] =
+func listTopics(game: Game; id: CompetitionId; teamsInDraw: int;
+                forgetsDutch: bool): seq[CompetitionTopic] =
   ## What there is to see about a competition.
   template competition: untyped = game.competitions[id]
   let isDivision = competition.kind == league and id != game.famous[dutchPlayoffs]
   let conditions: array[CompetitionTopic, bool] = [
     nextFixtures: true, lastResults: true,
-    wholeDraw: game.isDrawn(id) and teamsInDraw >= fewTeams,
+    wholeDraw: game.isDrawn(id, forgetsDutch) and teamsInDraw >= fewTeams,
     tables: competition.groups > 0, seededTeams: game.isOneOf(id, seeded),
     europeanPlaces: id == game.famous[uefaCup],
     automaticQualifiers: game.isOneOf(id, ofCountries),
@@ -44,11 +45,11 @@ func describe(game: Game; id: CompetitionId; topic: CompetitionTopic): string =
   else: texts[topic]
 
 func competitionPage*(lettering: Lettering; game: Game; id: CompetitionId; photo: Photo;
-                      teamsInDraw: int): Page =
+                      teamsInDraw: int; forgetsDutch = false): Page =
   ## The buttons that lead to all else.
   var menu = Menu(photo: photo, title: game.competitions[id].name,
                   colors: game.competitions[id].colors, subtitle: "Competition Info")
-  for topic in game.listTopics(id, teamsInDraw):
+  for topic in game.listTopics(id, teamsInDraw, forgetsDutch):
     menu.items.add MenuItem(text: game.describe(id, topic), number: ord(topic))
   menuPage(lettering, game, menu)
 

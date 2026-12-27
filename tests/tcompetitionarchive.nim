@@ -32,8 +32,10 @@ proc newArchives(offices: Offices): Archives =
   let office = offices.world.newCompetitionOffice(display, doors)
   let front = offices.world.newFrontOffice(newGameStore(newFolder()), display, doors)
   front.writesWrongPlaces = true # as the original does from the 111th on
-  (offices.hosted.newCompetitionArchive,
-   offices.world.newCompetitionArchive(display, doors, office, front), doors)
+  let own = offices.world.newCompetitionArchive(display, doors, office, front)
+  let hosted = offices.hosted.newCompetitionArchive
+  for archive in [hosted, own]: archive.forgetsDutchDraw = true
+  (hosted, own, doors)
 
 proc turnPages(pages: Pair; where: string) =
   ## Look at each page of what is open, and leave it.

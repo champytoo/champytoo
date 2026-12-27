@@ -2,7 +2,7 @@
 
 import ../io/texts
 import ../mode/competition_info
-import ../sim/games
+import ../sim/[bugs, games]
 import ../ui/[display, round_names]
 import computer, guest_memory, layout, live_game, original_competition_archive, processor, stand_ins
 
@@ -30,9 +30,10 @@ proc nameRound(computer: Computer; registers: Registers): int32 =
   result = computer.call(nextTextPlace, noRegisters)
   computer.memory.writeBytes(cast[Address](result), name.encode & "\0")
 
-proc showCompetitions*(computer: Computer; display: Display) =
+proc showCompetitions*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   ## Take over from now on.
   let archive = computer.newCompetitionArchive
+  archive.forgetsDutchDraw = noDutchDraw in keptBugs
   template takeOver(listing: Address; action: untyped) =
     computer.standInFor(listing, proc (computer: Computer; registers {.inject.}: Registers): int32 =
       action

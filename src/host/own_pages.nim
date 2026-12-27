@@ -88,7 +88,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showTransfers(display, keepsWrongYear = wrongTransferYear in keptBugs)
   computer.showClubTables(display, keptBugs)
   computer.showBestPlayers(display, keptBugs)
-  computer.showCompetitions(display)
+  computer.showCompetitions(display, keptBugs)
   market.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
   market.showDeals(display, keptBugs)
   computer.showAwards(display)

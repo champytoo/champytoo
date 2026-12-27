@@ -171,6 +171,9 @@ why it changed, and the setting that restores it if there is one.
   European Championship qualifiers are drawn, their rounds have no names yet. The original then spoke of
   the "Euro Championship Qualifying Series Area Final, L2 draw".
 
+- **The Dutch Cup has a `Draw` button too.** The main cup of each other country had one in the original.
+  `--keep-bug=no-dutch-draw` restores it.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else that is written go to the
