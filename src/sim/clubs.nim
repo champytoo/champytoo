@@ -95,9 +95,7 @@ type
     corners*, penalties*, freeKicks*: int
     nextPenalties*: array[4, int] ## who takes one when the others have
     matchPhase*: MatchPhase
-    shortlist*: array[shortlistSize, Option[PlayerId]] ## players that it may want
-    shortlistReplaced*: array[shortlistSize, Option[PlayerId]]
-      ## in whose place it wants each of them; the computer's clubs know that
+    shortlist*: array[shortlistSize, ShortlistPlace]
     scouts*: array[scoutCount, Scout]
     transferRecord*: float
     whim*: int ## a number of its own, which some habits depend on

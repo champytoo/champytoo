@@ -6,10 +6,10 @@ import ../sim/[games, habits, new_names, profiles, transfers]
 import guest_memory, layout, live_competitions
 
 type
-  Table = object
+  RecordTable* = object
     ## Where the original keeps all records of a kind.
-    start: Address
-    size: int ## of a record
+    start*: Address
+    size*: int ## of a record
     count: Address ## where the number of records is
   CountryPlaces = object
     ## Where the numbers are that belong to a country.
@@ -18,12 +18,12 @@ type
     lowerDivision: Address
 
 const
-  clubTable = Table(start: 0x585260, size: 0x5BA, count: 0xA3AF6A)
-  managerTable = Table(start: 0x1EFDB0, size: 0x27, count: 0xA3AF30)
-  humanTable = Table(start: 0x18BBC8, size: 0x11FB, count: 0xA4495A)
-  playerTable = Table(start: 0x1F3DE0, size: 0x168, count: 0xA3AF32)
-  competitionTable = Table(start: 0x172D08, size: 0x7D4, count: 0xA3AF2C)
-  transferTable = Table(start: 0xF9850, size: 0x15, count: 0xA3AF26)
+  clubTable* = RecordTable(start: 0x585260, size: 0x5BA, count: 0xA3AF6A)
+  managerTable* = RecordTable(start: 0x1EFDB0, size: 0x27, count: 0xA3AF30)
+  humanTable* = RecordTable(start: 0x18BBC8, size: 0x11FB, count: 0xA4495A)
+  playerTable* = RecordTable(start: 0x1F3DE0, size: 0x168, count: 0xA3AF32)
+  competitionTable* = RecordTable(start: 0x172D08, size: 0x7D4, count: 0xA3AF2C)
+  transferTable = RecordTable(start: 0xF9850, size: 0x15, count: 0xA3AF26)
   clubsByNameAt = 0x1E8EC0'u32
   waysOutAt = [0xA3AF48'u32, 0xA3AF5C]
   (retiredAt, nonLeagueAt, freeTransferAt, schoolboyAt) =
@@ -94,17 +94,17 @@ func placeOf*(id: ManagerId): tuple[address: Address, size: int] = managerTable.
 func placeOf*(id: CompetitionId): tuple[address: Address, size: int] =
   competitionTable.placeOf(int(id))
 
-func open(memory: GuestMemory; table: Table; number: int; isWriting: bool): Record =
+func open*(memory: GuestMemory; table: RecordTable; number: int; isWriting: bool): Record =
   ## A record of a table.
   let (start, size) = table.placeOf(number)
   openRecord(memory.place(start, size), size, isWriting)
 
-func text(memory: GuestMemory; table: Table; number: int; offset: Address): string =
+func text(memory: GuestMemory; table: RecordTable; number: int; offset: Address): string =
   ## The text whose address is in a record.
   let start = table.start.listed + Address(number * table.size)
   memory.readText(memory.read(start + offset, Address)).decode
 
-func count(memory: GuestMemory; table: Table): int =
+func count*(memory: GuestMemory; table: RecordTable): int =
   ## How many records a table has.
   if table == humanTable: int(memory.read(table.count.listed, uint8))
   else: int(memory.read(table.count.listed, int16))
@@ -287,7 +287,7 @@ func readDate(memory: GuestMemory; places: array[3, Address]): Option[Date] =
   some(Date(day: day, month: memory.readByte(places[1]),
             year: firstYear + memory.readByte(places[2])))
 
-func readList[Id, T](memory: GuestMemory; table: Table;
+func readList[Id, T](memory: GuestMemory; table: RecordTable;
                      readItem: proc (memory: GuestMemory; id: Id): T {.nimcall, noSideEffect.}):
                      List[Id, T] =
   let count = memory.count(table)
@@ -318,6 +318,11 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.freeTransfer = memory.readClubId(freeTransferAt)
   game.schoolboy = memory.readClubId(schoolboyAt)
   game.retired = memory.readClubId(retiredAt)
+  game.freeTransfer = memory.readClubId(freeTransferAt)
+  game.minorTeam = memory.readClubId(minorTeamAt)
+  game.schoolboys = memory.readClubId(schoolboysAt)
+  for i, places in greatRivalsAt: game.greatRivals[i] = memory.readClubIds(places)
+  game.priceLevel = memory.read(priceLevelAt.listed, float64)
   game.leagues = memory.readLeagues
   for nation, place in specialNationsAt: game.specialNations[nation] = memory.readClubId(place)
   game.friendlies = memory.readFriendlies(game.leagues)
@@ -351,6 +356,10 @@ func addMadeUpPlayer*(memory: GuestMemory; game: var Game; id: PlayerId) =
   if int(id) < memory.countPlayers: return
   if game.players.len <= int(id): game.players.items.setLen(int(id) + 1)
   game.players[id] = memory.readPlayer(id)
+
+func readTown*(memory: GuestMemory; id: ClubId): string =
+  ## The name of the town where a club is.
+  memory.text(clubTable, int(id), 0x14)
 
 func addMadeUpPlayers*(memory: GuestMemory; game: var Game; team: ClubId) =
   ## Put those who are made up for a team behind all others in the list, if they wear its shirts.

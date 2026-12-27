@@ -73,6 +73,12 @@ func choice*[T: enum](record: Record; offset: int; value: var Option[T]) =
   record.move(value, (if stored == noShortLink: none(T) else: some(T(stored))),
               record.store(offset, number))
 
+func member*[T: enum](record: Record; offset: int; item: T; items: var set[T]) =
+  ## Whether one item is in a set, in a byte of its own.
+  var isIn = item in items
+  record.flag(offset, isIn)
+  if isIn: items.incl item else: items.excl item
+
 func toLink[Id](number, none: int): Option[Id] =
   if number == none: options.none(Id) else: some(Id(number))
 
@@ -118,6 +124,13 @@ func date*(record: Record; offset: int; value: var Option[Date]) =
 func colors*(record: Record; offset: int; value: var Colors) =
   record.number offset, int16, value.text
   record.number offset + 2, int16, value.background
+
+func dateOrMonth*(record: Record; offset: int; value: var Option[Date]) =
+  ## The same, but where only the month may be known: then the day is 0 too. If all is missing, the
+  ## month is 0.
+  let stored = record.loadDate(offset)
+  record.move(value, (if stored.month == 0: none(Date) else: some(stored)),
+              record.storeDate(offset, value.get(Date(year: firstYear))))
 
 func readFields*[T](data: string; item: var T) =
   ## Fill in all that `exchange` finds for `item` in a record that is a string of bytes.

@@ -13,9 +13,11 @@ type
     yearsInGame*: int
     human*: Option[HumanId] ## the person who plays as this manager
     hasRetired*: bool ## a person played as this manager, but no more
+    whim*: int ## a number that makes his mistakes his own
     reputation*, motivation*, judgement*: int
     points*: int ## for what they have done since the game began
     monthPoints*: int ## the same since the last manager of the month was chosen
+    grudges*: int ## how often a player wanted to leave him because he did not play, up to 25
     formation*, style*: int
   Human* = object
     ## A person who plays.
@@ -50,6 +52,9 @@ type
     lastMatch*: Option[Date] ## that is arranged so far
     host*: Option[ClubId] ## the country or the ground where it is played, if all is in one place
     rounds*: seq[CompetitionRound]
+    standard*: int ## how good the teams of a division are
+    leastSquad*: int ## how many players a club keeps if it can
+    divisionAbove*: Option[CompetitionId]
   Country* = enum
     ## Those that can have leagues.
     england, scotland, germany, france, italy, spain, netherlands, belgium, portugal

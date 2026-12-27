@@ -1,7 +1,7 @@
 ## Find the players that a search is for.
 
 import std/[options, sequtils]
-import ../sim/[games, search, swap_sorting, teams]
+import ../sim/[games, search, shortlists, swap_sorting, teams]
 import ../ui/names
 import scouting
 
@@ -53,7 +53,7 @@ proc find*(search: Search; scouting: Scouting; game: Game): Found =
   ## for some.
   for id, player in game.players:
     if player.club == some(search.team) and search.words == "": continue
-    if search.isShortlist and some(id) notin game.clubs[search.team].shortlist: continue
+    if search.isShortlist and not game.isOnShortlist(id, search.team): continue
     if search.fits(scouting, game, id): result.candidates.add Candidate(id: id)
   for candidate in result.candidates.mitems:
     let order = search.criteria.order

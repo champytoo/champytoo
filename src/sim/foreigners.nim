@@ -14,4 +14,4 @@ func isForeigner*(game: Game; player: Player; team: ClubId): bool =
   elif game.isOneOf(home, [thePortuguese]):
     not game.isOneOf(nation, [theAngolans, theBrazilians, theMozambicans])
   elif game.isOneOf(home, [theEnglish, theScots]): not game.isOneOf(nation, [theJamaicans])
-  else: game.clubs[home.get].isInEuropeanUnion
+  else: home.isSome and game.clubs[home.get].isInEuropeanUnion

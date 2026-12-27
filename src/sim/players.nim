@@ -66,17 +66,19 @@ type
     sides*: array[Side, Fit]
     ability*, potential*, reputation*: int
     usualLevel*: int ## what he mostly shows of his ability
+    level*: int ## what he shows now
     isMarked*: bool ## with a star, on the page of his team
     wage*: float ## for a week
-    joined*: Option[Date]
+    joined*: Option[Date] ## the day is 0 if only the month is known
     contractEnds*: Option[Date]
-    isContractOver*: bool ## he may go without a fee
     bonuses*: set[Bonus]
     clauses*: set[ReleaseClause]
+    isContractOver*: bool ## he may go without a fee
+    daysOutOfContract*: int ## since it was over
     offer*: Option[Contract] ## a new one that his club has offered him
     askingPrice*: float ## what his club wants for him; 0 lets it follow what he is worth
-    refusedOffer*: float ## the highest one that his club has turned down
-    isPriceFixed*: bool ## the asking price was chosen lately, so it does not change yet
+    refusedOffer*: float ## the highest that his club has refused
+    suitors*: int ## how many clubs have him on their shortlist
     transferStatus*: TransferStatus
     suitors*: int ## how many clubs have him on their shortlist
     hasWorkPermit*: bool
@@ -98,6 +100,7 @@ type
     domesticSeason*, europeanSeason*: PlayingRecord ## the parts of it
     nationalSeason*: PlayingRecord ## for his country
     form*, nationalForm*: int
+    lastPlaces*: array[20, PastPlace] ## of his last matches
     isUnavailable*: bool ## for the team that is being chosen
     matchShirt*: int ## the number that he has in the match, or 0
     isMadeUp*: bool ## for a team that has too few, and not in the list of all players
@@ -122,6 +125,9 @@ func averageRating*(record: PlayingRecord): Option[int] =
 
 func playsFor*(player: Player): ClubId = (if player.isOnLoan: player.loanClub else: player.club).get
   ## His club, or that where he is on loan.
+
+func isGoalkeeper*(player: Player): bool = player.positions[goalkeeper] == 2
+  ## Is the goal his own place? For others it is at best the last resort.
 
 func age*(player: Player; today: Date): int =
   player.born.yearsUntil(today)

@@ -8,7 +8,7 @@ import formations, games, matches, teams
 
 type
   Place* = range[goalPlace .. lastPlace]
-  Line = range[0 .. 6] ## the goal and the six lines of the pitch
+  Line* = range[0 .. 6] ## the goal and the six lines of the pitch
   Spot* = object
     ## What a player is wanted for.
     place*, run*: Place ## where he runs to from there; the same if he stays
@@ -76,7 +76,7 @@ func rateSide(player: Player; place: Place): int =
   of 3: rateHalfSide(player.sides[rightSide], player.sides[center])
   of 4: player.sides[rightSide] * sideWorth
 
-func lineOf(place: Place): Line = (place + lineWidth - 1) div lineWidth
+func lineOf*(place: Place): Line = (place + lineWidth - 1) div lineWidth
 
 func rateLine(player: Player; line: Line): int =
   ## Points for the line that a place is in.
