@@ -98,7 +98,8 @@ type
     matchPhase*: MatchPhase
     shortlist*: array[shortlistSize, ShortlistPlace]
     scouts*: array[scoutCount, Scout]
-    transferRecord*: float
+    transferRecord*: float ## the dearest purchase, from long before the game too
+    dearestPurchase*, dearestSale*: FeeRecord ## since the game began; of a country, by its clubs
     whim*: int ## a number of its own, which some habits depend on
 
 const

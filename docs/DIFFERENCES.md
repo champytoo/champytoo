@@ -65,6 +65,10 @@ why it changed, and the setting that restores it if there is one.
   that sentence out, and began with the rules.
   `--keep-bug=cut-bosman-news` restores it.
 
+- **A player who was a part of the price for another one has no `T` in his career.** The original
+  wrote it behind what he was worth, as if a tribunal had set the fee. `--keep-bug=exchange-by-tribunal`
+  restores it for the transfers from then on.
+
 - **While `Remove` is on, a click on a name in the shortlist only asks about removing him.** If another
   page had been open in between, the original showed the player's own page first.
 

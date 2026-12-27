@@ -59,7 +59,7 @@ func describeFee*(transfer: Transfer | Arrival; exchangeMark = "px"): string =
   of asPlayerManager: "P/Mg"
   of unlisted, listed, onRequest, contractEnding:
     describePrice(transfer.fee) & (if transfer.isByTribunal: "T" else: "") &
-      (if transfer.hasExchange: " " & exchangeMark else: "")
+      (if transfer.exchanges > 0: " " & exchangeMark else: "")
 
 func describeClubs(game: Game; transfer: Transfer; clubs: ShownClubs): string =
   let oldName = game.clubs[transfer.oldClub].englishShortName

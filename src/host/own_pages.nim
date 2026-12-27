@@ -63,3 +63,4 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.findFixtures
   computer.arrangeMatches(display)
   computer.fillUpTeams
+  computer.runMarket(marksExchanges = exchangeByTribunal in keptBugs)

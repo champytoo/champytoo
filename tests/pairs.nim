@@ -95,20 +95,27 @@ proc compareAnswers(pair: Pair; answers: array[2, Answer]; where: string): Answe
     expect(pair.isSame(randomAt, 4), where, ": other random draws")
   answers[0]
 
-proc begin(player: Player; listing: Address; registers: seq[(Register, int)]) =
+proc begin(player: Player; listing: Address; registers: seq[(Register, int)];
+           stackArguments: seq[int]) =
   ## Call a routine up to where it waits or returns.
   let answer = new Answer
   player.answer = answer
-  player.perform(proc () = answer[] = some(player.computer.call(listing, registers)))
+  player.perform(proc () = answer[] = some(player.computer.call(listing, registers,
+                                                              stackArguments)))
 
 proc begin*(pair: Pair; listing: Address; registers: openArray[(Register, int)];
-            where: string): Answer {.discardable.} =
+            stackArguments: seq[int]; where: string): Answer {.discardable.} =
   ## Call the routine of a page in both, up to where it waits or returns, and compare.
   var answers: array[2, Answer]
   for i, player in [pair.original, pair.port]:
-    player.begin(listing, @registers)
+    player.begin(listing, @registers, stackArguments)
     answers[i] = player.answer[]
   pair.compareAnswers(answers, where)
+
+proc begin*(pair: Pair; listing: Address; registers: openArray[(Register, int)];
+            where: string): Answer {.discardable.} =
+  ## The same for a routine that gets nothing on the stack.
+  pair.begin(listing, registers, @[], where)
 
 proc act*(pair: Pair; where: string; action: proc (player: Player)): Answer {.discardable.} =
   ## Do the same in both, and compare.

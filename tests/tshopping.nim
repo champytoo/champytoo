@@ -26,6 +26,7 @@ const
 proc readMarket(memory: GuestMemory): string =
   ## The clubs, players and deals, and the random numbers.
   memory.clearUnusedDeals
+  memory.clearUnusedFlags
   for (start, size) in marketParts: result.add memory.readBytes(start.listed, size)
 
 proc shopForDays(computer: Computer): seq[Note] =

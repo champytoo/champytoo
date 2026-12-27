@@ -20,7 +20,7 @@ type
     kind*: TransferKind
     fee*: float
     isByTribunal*: bool ## that set the fee
-    hasExchange*: bool ## another player was given for him too
+    exchanges*: int ## how many players were given for him too
   TransferPage* = enum
     ## What the menu of transfers leads to.
     playerSearch, shortlist, latestTransfers, britishTransfers, italianTransfers, germanTransfers,

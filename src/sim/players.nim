@@ -85,6 +85,7 @@ type
     loanClub*: Option[ClubId] ## where he plays on loan, if `isOnLoan`
     isOnLoan*: bool
     loanUse*: LoanUse
+    daysAfterLoan*: int ## counted down from 30 when one is over, though nothing depends on it
     fitness*: int ## of 100
     condition*: int ## of 10000
     injury*: Injury ## the last one, which counts as long as `daysInjured` is not 0

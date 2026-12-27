@@ -3,7 +3,8 @@
 import std/options
 import games
 
-func findOnShortlist(club: Club; id: PlayerId): Option[range[0 .. shortlistSize - 1]] =
+func findOnShortlist*(club: Club; id: PlayerId): Option[range[0 .. shortlistSize - 1]] =
+  ## The place that a player has there.
   for i, place in club.shortlist: # the first one, if he is there twice
     if place.player == some(id): return some(i)
 
@@ -26,6 +27,16 @@ func takeOffShortlist*(game: var Game; id: ClubId; player: PlayerId) =
   # How important he was stays there, but means nothing now.
   let importance = game.clubs[id].shortlist[number.get].importance
   game.clubs[id].shortlist[number.get] = ShortlistPlace(importance: importance)
+  game.players[player].suitors = max(0, game.players[player].suitors - 1)
+
+func dropFromList*(game: var Game; id: ClubId; player: PlayerId) =
+  ## A person's club has got a player, or does not want him any more: those behind him move up.
+  let number = game.clubs[id].findOnShortlist(player)
+  if number.isNone: return
+  template shortlist: untyped = game.clubs[id].shortlist
+  for place in number.get ..< shortlist.high: shortlist[place] = shortlist[place + 1]
+  shortlist[^1].player = none(PlayerId)
+  shortlist[^1].insteadOf = none(PlayerId)
   game.players[player].suitors = max(0, game.players[player].suitors - 1)
 
 func putOnShortlist*(game: var Game; id: ClubId; number: int; place: ShortlistPlace) =

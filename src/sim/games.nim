@@ -84,6 +84,9 @@ type
     specialNations*: array[SpecialNation, Option[ClubId]]
     friendlies*: seq[CompetitionId] ## the competitions that are only friendly matches
     famous*: array[FamousCompetition, CompetitionId]
+    dearestTransfer*: FeeRecord ## in the world, since the game began
+    withoutLateRounds*: seq[CompetitionId]
+      ## European competitions that are over too soon for players who come during the season
     priceLevel*: float ## how much dearer everything is than when the game began
     usualRating*: int ## of a player in a match, in hundredths
     offeredClub*: Option[ClubId] ## whose manager the player is about to become

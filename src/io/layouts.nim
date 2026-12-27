@@ -186,7 +186,9 @@ func exchange*(record: Record; player: var Player) =
   record.number 0x8B, int8, player.suitors
   record.flag 0x8C, player.hasWorkPermit
   record.link 0xBF, player.loanClub
+  record.choice 0xC1, player.loanUse
   record.flag 0xC2, player.isOnLoan
+  record.number 0xC3, uint8, player.daysAfterLoan
   record.number 0xC5, int8, player.fitness
   record.number 0xC6, int16, player.condition
   record.number 0xCB, int16, player.daysInjured
@@ -313,6 +315,17 @@ func exchangeShortlist*(record: Record; club: var Club) =
     record.link 0x17B + 5 * i, place.insteadOf
     record.number 0x17D + 5 * i, int8, place.importance
 
+func exchange*(record: Record; dearest: var FeeRecord; start = 0) =
+  ## The dearest transfer, somewhere in a record.
+  record.date start, dearest.date
+  record.number start + 0x3, int32, dearest.firstName
+  record.number start + 0x7, int32, dearest.secondName
+  record.link start + 0xB, dearest.otherClub
+  record.link start + 0xD, dearest.newClub
+  record.amount start + 0xF, dearest.fee
+  record.number start + 0x17, uint8, dearest.tribunals
+  record.number start + 0x18, uint8, dearest.exchanges
+
 func exchange*(record: Record; club: var Club) =
   ## All fields of a team but its names.
   record.exchangeCountry club
@@ -362,6 +375,9 @@ func exchange*(record: Record; club: var Club) =
   record.exchange 0x223, club.lastMonth
   record.exchange 0x273, club.thisSeason
   record.exchange 0x2C3, club.lastSeason
+  for account, amount in club.accounts.mpairs: record.amount 0x1D3 + 8 * ord(account), amount
+  record.exchange club.dearestPurchase, 0x434
+  record.exchange club.dearestSale, 0x44D
   record.amount 0x596, club.transferRecord
   record.number 0x5B9, uint8, club.whim
 
@@ -422,7 +438,7 @@ func exchange*(record: Record; transfer: var Transfer) =
   record.choice 0xA, transfer.kind
   record.amount 0xB, transfer.fee
   record.flag 0x13, transfer.isByTribunal
-  record.flag 0x14, transfer.hasExchange
+  record.number 0x14, uint8, transfer.exchanges
 
 func exchange*(record: Record; criteria: var Criteria) =
   ## What a search is for, in a form of the port's own.

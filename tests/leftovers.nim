@@ -1,7 +1,9 @@
 ## What the original leaves behind the end of its lists. It means nothing: whoever makes a list
-## longer writes everything that is read of the new item. So both may have something else there.
+## longer writes everything that is read of the new item. So both may have something else there. The
+## same goes for marks that are taken away before each use, and for the last digit of a fraction.
 
-import host/[guest_memory, layout]
+import host/[guest_memory, layout, live_game]
+import sim/games
 
 type Row = object
   ## Items of the same kind one behind the other.
@@ -35,3 +37,33 @@ proc clearUnusedDeals*(memory: GuestMemory) =
       let bid = bids.place(i)
       memory.clearRest(Row(start: bid + exchangesAt, size: 0x27, most: 3,
                            count: countAt(bid + exchangeCountAt)))
+
+proc clearUnusedFlags*(memory: GuestMemory) =
+  ## Make equal what means the same: in the career in memory, any number says that a tribunal set
+  ## the fee. And nothing reads the last byte of a player's contract, which is copied with it.
+  const
+    (careerAt, seasons, seasonSize, tribunalAt) = (0x19DB78'u32, 30, 24, 13)
+    (contractEndAt, playerSize, playerCountAt) = (0x1F3E3E'u32, 0x168, 0xA3AF32'u32)
+  for season in 0 ..< seasons:
+    let place = listed(careerAt + uint32(season * seasonSize + tribunalAt))
+    if memory.read(place, uint8) != 0: memory.write(place, 1'u8)
+  for player in 0 ..< int(memory.read(playerCountAt.listed, int16)):
+    memory.write(listed(contractEndAt + uint32(player * playerSize)), 0'u8)
+
+proc clearMarks*(memory: GuestMemory) =
+  ## Forget which clubs had their turn, in plans, draws or news. Everybody who marks clubs first
+  ## takes all marks away.
+  const markAt = 0x32'u32 ## in a club's record
+  for number in 0 ..< memory.countClubs:
+    memory.write(ClubId(number).placeOf.address + markAt, 0'i16)
+
+proc forgiveRounding*(original, port: GuestMemory) =
+  ## The original keeps more digits of a number while it works out the most that a club can pay a
+  ## player, so that the last one of the result, of about sixteen, can be another. That counts as
+  ## the same.
+  const (wageLimitAt, rounding) = (0x5F'u32, 1e-15)
+  for number in 0 ..< original.countClubs:
+    let place = ClubId(number).placeOf.address + wageLimitAt
+    let expected = original.read(place, float64)
+    if abs(port.read(place, float64) - expected) <= expected * rounding:
+      port.write(place, expected)

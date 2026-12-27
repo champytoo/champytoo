@@ -32,6 +32,9 @@ const
   unattachedAt = [0xA3AF40'u32, 0xA3AF42]
   priceLevelAt = 0x8BC5C8'u32
   usualRatingAt = 0xA3AF78'u32
+  dearestTransferAt = 0xA433A8'u32.listed
+  feeRecordSize = 0x19
+  withoutLateRoundsAt = [0xA44947'u32, 0xA4494B]
   offeredClubAt = 0xA3AF76'u32
   daysPlayedAt = 0xA3AF7A'u32
   weekdayAt = 0xA44970'u32 ## 1 is Sunday
@@ -310,6 +313,14 @@ func readFriendlies(memory: GuestMemory; leagues: array[Country, League]): seq[C
 
 func readToday*(memory: GuestMemory): Option[Date] = memory.readDate(todayAt)
 
+func openDearestTransfer(memory: GuestMemory; isWriting: bool): Record =
+  openRecord(memory.place(dearestTransferAt, feeRecordSize), feeRecordSize, isWriting)
+
+proc writeDearestTransfer*(memory: GuestMemory; dearest: FeeRecord) =
+  ## Store the record of the world.
+  var fields = dearest
+  memory.openDearestTransfer(isWriting = true).exchange(fields)
+
 func readFacts*(memory: GuestMemory; game: var Game) =
   ## All that is not in one of the lists.
   game.standIns = memory.readClubIds(standInsAt)
@@ -324,6 +335,10 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.schoolboys = memory.readClubId(schoolboysAt)
   for i, places in greatRivalsAt: game.greatRivals[i] = memory.readClubIds(places)
   game.priceLevel = memory.read(priceLevelAt.listed, float64)
+  game.withoutLateRounds.setLen(0)
+  for place in withoutLateRoundsAt:
+    game.withoutLateRounds.add CompetitionId(memory.readByte(place))
+  memory.openDearestTransfer(isWriting = false).exchange(game.dearestTransfer)
   game.leagues = memory.readLeagues
   for nation, place in specialNationsAt: game.specialNations[nation] = memory.readClubId(place)
   game.friendlies = memory.readFriendlies(game.leagues)
@@ -375,3 +390,15 @@ func readTransfers*(memory: GuestMemory): seq[Transfer] =
     var transfer: Transfer
     memory.open(transferTable, number, isWriting = false).exchange(transfer)
     result.add transfer
+
+proc addTransfer*(memory: GuestMemory; transfer: Transfer; weekday: Weekday): bool =
+  ## Put a transfer behind the others, and return whether there was room.
+  const mostTransfers = 4000
+  let number = memory.count(transferTable)
+  if number >= mostTransfers: return false
+  var (fields, day) = (transfer, ord(weekday) + 1)
+  let record = memory.open(transferTable, number, isWriting = true)
+  record.number 0, uint8, day
+  record.exchange fields
+  memory.write(transferTable.count.listed, int16(number + 1))
+  true
