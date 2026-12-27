@@ -114,13 +114,13 @@ proc askSeller*(live: LiveMarket; enquiry: Enquiry): Option[Refusal] =
 proc store*(live: LiveMarket; id: PlayerId; player: Player) =
   ## Keep what was changed in a player. The same for a club below.
   live.open
-  live.computer.memory.writePlayer(id, player)
   live.market.game.players[id] = player
+  live.followed.storePlayer(live.market.game, id)
 
 proc store*(live: LiveMarket; id: ClubId; club: Club) =
   live.open
-  live.computer.memory.writeClub(id, club)
   live.market.game.clubs[id] = club
+  live.followed.storeClub(live.market.game, id)
   live.market.lookAgain(id)
 
 proc change*(live: LiveMarket; rule: proc (market: var Market; random: var Random) {.gcsafe.}) =

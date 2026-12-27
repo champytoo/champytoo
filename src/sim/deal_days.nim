@@ -32,7 +32,7 @@ proc passDay*(deal: var Deal; stage: DealStage) =
 func findListener*(game: Game; deal: Deal): Option[ClubId] =
   ## The team of a person who hears what comes of it: one that wants the player, his own, the one
   ## that has him on loan, or one that has him on its shortlist.
-  func isHuman(club: Option[ClubId]): bool = club.isSome and game.isLedByHuman(club.get)
+  template isHuman(club: Option[ClubId]): bool = club.isSome and game.isLedByHuman(club.get)
   template player: untyped = game.players[deal.player]
   for bid in deal.bids:
     if some(bid.club).isHuman: return some(bid.club)
