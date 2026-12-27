@@ -47,10 +47,6 @@ func describe*(month: CalendarMonth): string =
   ## A month as a title, such as `March '98`.
   describeMonth(month.month, month.year)
 
-func describeSeason*(year: int): string =
-  ## A season by the year that it began in, such as `1997/8`.
-  $year & "/" & $((year + 1) mod 10)
-
 func describe(date: Date): string =
   ## The day of a transfer, such as `02.08.97`.
   twoDigits(date.day) & "." & twoDigits(date.month) & "." & twoDigits(date.year mod 100)

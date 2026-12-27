@@ -41,8 +41,15 @@ proc writeCrowds*(memory: GuestMemory; club: ClubId; crowds: Crowds) =
   var fields = crowds
   memory.openBook(club, isWriting = true).exchange(fields)
 
+func placeOfEntry(player: PlayerId; competition: CompetitionId): Address =
+  player.placeOf.address + entriesAt + uint32(competition)
+
 func placeOfEntry(player: PlayerId; contest: Contest): Address =
-  player.placeOf.address + entriesAt + uint32(contest.match.competition.get)
+  player.placeOfEntry(contest.match.competition.get)
+
+func isEntered*(memory: GuestMemory; player: PlayerId; competition: CompetitionId): bool =
+  ## Has a player to do with a competition this season?
+  memory.read(player.placeOfEntry(competition), uint8) != 0
 
 func readBackgrounds*(memory: GuestMemory; contest: Contest): Backgrounds =
   ## What is behind everybody who has played.

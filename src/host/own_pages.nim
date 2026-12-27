@@ -3,6 +3,7 @@
 import
   aftermath_bridge,
   arranging_bridge,
+  awards_bridge,
   beginnings_bridge,
   careers_bridge,
   completion_bridge,
@@ -42,6 +43,8 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showTransfers(display, keepsWrongYear = wrongTransferYear in keptBugs)
   computer.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
   computer.showDeals(display, keptBugs)
+  computer.showAwards(display)
+  computer.giveAwards(keptBugs)
   computer.chooseTeams
   computer.prepareMatches
   computer.playMatches(keptBugs)

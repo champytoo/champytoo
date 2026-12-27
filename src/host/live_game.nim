@@ -89,6 +89,8 @@ func placeOf*(id: PlayerId): tuple[address: Address, size: int] = playerTable.pl
 
 func placeOf*(id: ClubId): tuple[address: Address, size: int] = clubTable.placeOf(int(id))
 
+func placeOf*(id: ManagerId): tuple[address: Address, size: int] = managerTable.placeOf(int(id))
+
 func placeOf*(id: CompetitionId): tuple[address: Address, size: int] =
   competitionTable.placeOf(int(id))
 
@@ -142,8 +144,9 @@ func readPlayer*(memory: GuestMemory; id: PlayerId): Player =
   result.firstName = memory.text(playerTable, int(id), 0)
   result.secondName = memory.text(playerTable, int(id), 4)
 
-func nameAddresses*(memory: GuestMemory; id: PlayerId): tuple[first, family: Address] =
-  ## Where the texts of a player's names are.
+func nameAddresses*(memory: GuestMemory; id: PlayerId | ManagerId):
+                    tuple[first, family: Address] =
+  ## Where the texts of somebody's names are.
   let (start, _) = id.placeOf
   (memory.read(start, Address), memory.read(start + 4, Address))
 

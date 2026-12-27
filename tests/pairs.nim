@@ -144,6 +144,17 @@ proc doBoth*(pair: Pair; work: proc (computer: Computer): seq[Note] {.gcsafe.}) 
     expect(isOver[], "a routine waits for the player")
   compareNotes(notes[0][], notes[1][])
 
+func listAwardNotes*(pair: Pair): seq[Part] =
+  ## What the original's page of annual awards leaves that the port does not need: where it puts
+  ## each season, and the notes that it writes to its output.
+  const
+    seasonPart = (0xA3AFA4'u32, 0x685)
+    outputPart = (0xF6C66'u32, 26) # what its C library knows of the output
+    bufferAt = 0xF6C6E'u32.listed # where the notes are until they are written
+    bufferSize = 0x1000
+  let buffer = pair.original.computer.memory.read(bufferAt, Address)
+  @[seasonPart, outputPart, (buffer.toListed, bufferSize)]
+
 proc close*(pair: Pair) =
   ## Give back the memory of both, which is much.
   for player in [pair.original, pair.port]: player.original.close

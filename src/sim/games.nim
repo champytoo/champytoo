@@ -15,6 +15,7 @@ type
     hasRetired*: bool ## a person played as this manager, but no more
     reputation*, motivation*, judgement*: int
     points*: int ## for what they have done since the game began
+    monthPoints*: int ## the same since the last manager of the month was chosen
     formation*, style*: int
   Human* = object
     ## A person who plays.

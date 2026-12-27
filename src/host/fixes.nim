@@ -17,9 +17,11 @@ type Bug* = enum
   wrongSpaceMessage = "wrong-space-message"
   joinedGameTitle = "joined-game-title"
   wrongPlaceEndings = "wrong-place-endings"
+  rareEuropeanMatches = "rare-european-matches"
+  foulPlayAward = "foul-play-award"
 
 const
-  pageBugs* = {keptCancelledOffers .. wrongPlaceEndings} ## of what the port does itself
+  pageBugs* = {keptCancelledOffers .. foulPlayAward} ## of what the port does itself
 
   nameCount = 0xA06068'u32.listed
   widenNameNumber = 0x1BA6B'u32

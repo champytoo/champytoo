@@ -1,4 +1,5 @@
-## The names of the players in the reports of a match, as numbers in the original's list of names.
+## The names of people as numbers in the original's list of all names. So it keeps them wherever it
+## remembers somebody, such as in the reports of matches.
 
 import std/options
 import ../sim/contests
@@ -8,12 +9,20 @@ const
   numberOfName = 0x1B888'u32 ## for the address of its text, and its kind
   (firstNameKind, familyNameKind) = (3, 4)
 
-proc findNameNumbers*(computer: Computer; player: PlayerId): tuple[first, family: int32] =
-  ## The numbers of a player's names. Whoever keeps them has 16 bits for each.
+type NameNumbers = tuple[first, family: int32]
+
+proc findNumbers(computer: Computer; names: tuple[first, family: Address]): NameNumbers =
+  ## The numbers of two names with their texts. Whoever keeps them has 16 bits for each.
   proc numberOf(text: Address; kind: int): int32 =
     int32(cast[int16](computer.call(numberOfName, {eax: int(text), edx: kind}) and 0xFFFF))
-  let (first, family) = computer.memory.nameAddresses(player)
-  (numberOf(first, firstNameKind), numberOf(family, familyNameKind))
+  (numberOf(names.first, firstNameKind), numberOf(names.family, familyNameKind))
+
+proc findNameNumbers*(computer: Computer; player: PlayerId): NameNumbers =
+  ## The numbers of a player's names.
+  computer.findNumbers(computer.memory.nameAddresses(player))
+
+proc findNameNumbers*(computer: Computer; manager: ManagerId): NameNumbers =
+  computer.findNumbers(computer.memory.nameAddresses(manager))
 
 proc writeNameNumbers*(computer: Computer; contest: Contest) =
   ## Note who wears each shirt, so that a report knows it when he is long gone.

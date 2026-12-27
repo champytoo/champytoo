@@ -77,6 +77,16 @@ why it changed, and the setting that restores it if there is one.
 - **Place 111 in a table is the `111th`.** The original wrote `111st`, `112nd` and `113rd`.
   `--keep-bug=wrong-place-endings` restores it.
 
+## Awards and records
+
+- **The Fair Play Award goes to a fair club.** The original gave it to the club whose players had the
+  most disciplinary points. `--keep-bug=foul-play-award` restores it.
+
+- **One good evening does not make a European Footballer Of The Year.** Who has played fewer than eight
+  matches in Europe or for his country should get only a part of his average rating there. The original
+  counted it in full, and his matches in the league not at all. `--keep-bug=rare-european-matches`
+  restores it.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the

@@ -6,7 +6,7 @@
 import std/options
 import ../io/texts
 import ../sim/[games, teams]
-import computer, fraction_calls, guest_memory, layout, live_game, processor
+import computer, guest_memory, layout, live_game, manager_careers, processor
 
 const
   addName = 0x1B704'u32 ## of one kind to all names, and return where the text is
@@ -16,8 +16,6 @@ const
   toNoClub = 0xA3AF48'u32.listed ## the club that a player without one is at
   releaseManager = 0x52F30'u32
   engage = 0x52CB8'u32
-  noteInCareer = 0x4EEC8'u32
-  (tookOver, resigned) = (0, 1) ## what is noted
   noDivision = -1
 
 type NameKind = enum
@@ -33,9 +31,7 @@ proc noteStart(computer: Computer; game: Game; team: ClubId) =
   let division = if game.isNational(team): noDivision
                  elif game.clubs[team].division.isSome: int(game.clubs[team].division.get)
                  else: noDivision
-  let (club, league) = (halves(float64(int(team))), halves(float64(division)))
-  computer.call(noteInCareer, noRegisters, int(team), tookOver, club[0], club[1], league[0],
-                league[1])
+  computer.noteInCareer(team, tookOver, float(int(team)), float(division))
 
 proc join*(computer: Computer; game: Game; team: ClubId; manager: Manager) =
   ## Let a new person lead a team.
@@ -55,6 +51,5 @@ proc join*(computer: Computer; game: Game; team: ClubId; manager: Manager) =
 
 proc leave*(computer: Computer; team: ClubId) =
   ## The manager of a team has given up the job.
-  let number = halves(float64(int(team)))
-  computer.call(noteInCareer, noRegisters, int(team), resigned, number[0], number[1])
+  computer.noteInCareer(team, resigned, float(int(team)))
   computer.call(releaseManager, {eax: int(team)})

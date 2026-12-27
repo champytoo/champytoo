@@ -52,6 +52,12 @@ func noteSeason*(career: var Career; player: Player; year: int; arrival = none(A
     if i != current and season.year == year: record = record - season.record
   career[current].record = record
 
+func sumSeason*(career: Career; year: int; teams: openArray[ClubId]): PlayingRecord =
+  ## All that he has done for some clubs in the latest season, which has to be that of `year`.
+  for season in career:
+    if season.year != year: return
+    if season.club.isSome and season.club.get in teams: result = result + season.record
+
 func realGoals*(season: CareerSeason; player: Player): int =
   ## The goals that he scored. Some old records of goalkeepers have those that they let in instead,
   ## which do not count.

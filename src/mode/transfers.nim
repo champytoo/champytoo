@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/[games, transfers]
-import ../ui/[bars, display, page, transfers]
+import ../ui/[bars, display, months, page, transfers]
 
 const
   monthButtons = @["<< Month", "Month >>"]

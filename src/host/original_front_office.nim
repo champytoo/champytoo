@@ -4,8 +4,8 @@ import std/options
 import ../mode/front_office
 import ../sim/[games, manager_tables, team_kinds]
 import ../ui/display
-import best_managers, computer, guest_memory, joining, layout, live_desk, live_game, processor,
-    team_requests
+import awards_bridge, best_managers, computer, guest_memory, joining, layout, live_desk, live_game,
+    processor, team_requests
 
 type OriginalFrontOffice = ref object of FrontOffice
   computer: Computer
@@ -21,8 +21,6 @@ const
   saving = 0x45B48'u32
   farewell = 0x13238'u32 ## ends the program
   transferMenu = 0x12194'u32
-  monthlyAwards = 0x291BC'u32
-  annualAwards = 0x26558'u32
 
 proc newFrontOffice*(computer: Computer; display: Display): FrontOffice =
   OriginalFrontOffice(computer: computer, display: display)
@@ -45,8 +43,8 @@ method chooseTeam(office: OriginalFrontOffice; kind: var TeamKind): Option[ClubI
 method open(office: OriginalFrontOffice; page: OfficePage) =
   let computer = office.computer
   case page
-  of monthlyAwardsPage: computer.call(monthlyAwards, noRegisters)
-  of annualAwardsPage: computer.call(annualAwards, noRegisters)
+  of monthlyAwardsPage: computer.call(monthlyAwardsAt, noRegisters)
+  of annualAwardsPage: computer.call(annualAwardsAt, noRegisters)
   of transfersPage: computer.call(transferMenu, noRegisters)
 
 method openSquad(office: OriginalFrontOffice; team: ClubId) =

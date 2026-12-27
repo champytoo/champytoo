@@ -135,7 +135,7 @@ suite "the menus of competitions":
           pair.press(doneControl, "minor competitions, done")
         pair.press(doneControl, "topic, done")
       require pair.press(doneControl, "leaving").isSome
-      pair.compareEverything(menuScratch)
+      pair.compareEverything(menuScratch & pair.listAwardNotes)
 
   test "are there for every country":
     for limit in [17, 19]: # so that every two competitions have other numbers in one of them

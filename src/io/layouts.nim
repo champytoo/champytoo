@@ -304,6 +304,7 @@ func exchange*(record: Record; manager: var Manager) =
   record.number 0x1D, uint8, manager.formation
   record.number 0x1E, uint8, manager.style
   record.number 0x1F, int32, manager.points
+  record.number 0x23, int32, manager.monthPoints
 
 func exchange*(record: Record; human: var Human) =
   record.link 0x0, human.manager
