@@ -8,8 +8,9 @@ type
   Message* = object
     ## Something to tell or to ask, below the name of a team and in its colors.
     team*: ClubId
+    competition*: Option[CompetitionId] ## the same with a competition instead
     heading*: string ## instead of the name, if no team is behind it
-    title*: string ## without one, the text below the name of a team is a single line
+    title*: string ## without one, the text below the name is a single line
     text*: string
     player*: Option[PlayerId] ## whose page can be seen before a question is answered
     isLine*: bool ## show the text as a single line in larger letters
@@ -81,6 +82,10 @@ method waitForRelease*(display: Display) {.base, gcsafe.} =
 method tell*(display: Display; message: Message) {.base, gcsafe.} =
   ## Show a message until the player has read it.
   raise newException(CatchableError, "this display shows nothing")
+
+method askAbout*(display: Display; message: Message; buttons: Page): int {.base, gcsafe.} =
+  ## Show a message with more buttons than the one to leave it, and return which one was clicked.
+  raise newException(CatchableError, "nobody is there to answer")
 
 method showBusy*(display: Display; message: Message) {.base, gcsafe.} =
   ## Show what is being done, and go on at once.

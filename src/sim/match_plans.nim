@@ -63,7 +63,7 @@ func isHopeless(contest: Contest; deficit, strength: int): bool =
 
 func isForTable(contest: Contest): bool =
   ## Do the teams play for points in a table?
-  contest.match.rules.isOfLeague and
+  contest.match.rules.isInGroups and
     contest.game.competitions[contest.match.competition.get].groups > 0
 
 func findPlan(contest: Contest; side: MatchSide; moment: Moment; lead: int): int =

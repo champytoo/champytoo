@@ -1,7 +1,7 @@
 ## The game in progress, read out of the original's memory as `sim/` knows it, and changes to it
 ## written back.
 
-import ../io/[layouts, records, texts]
+import ../io/[competition_layouts, layouts, records, texts]
 import ../sim/[games, habits, new_names, profiles, transfers]
 import guest_memory, layout, live_competitions
 
@@ -41,6 +41,7 @@ const
   seasonsBegunAt = 0xA44978'u32
   closeSeasonAt = 0xA44971'u32
   settingUpAt = 0xA44965'u32
+  foreignerRuleAt = 0xA4496A'u32
   slotAt = 0xA44977'u32
   unknownOfManagers = 0x1C'u32 ## where in their records
   firstYear = 1900
@@ -88,12 +89,13 @@ func placeOf*(id: PlayerId): tuple[address: Address, size: int] = playerTable.pl
 
 func placeOf*(id: ClubId): tuple[address: Address, size: int] = clubTable.placeOf(int(id))
 
+func placeOf*(id: CompetitionId): tuple[address: Address, size: int] =
+  competitionTable.placeOf(int(id))
+
 func open(memory: GuestMemory; table: Table; number: int; isWriting: bool): Record =
   ## A record of a table.
   let (start, size) = table.placeOf(number)
   openRecord(memory.place(start, size), size, isWriting)
-
-func countClubs*(memory: GuestMemory): int = int(memory.read(clubTable.count.listed, int16))
 
 func text(memory: GuestMemory; table: Table; number: int; offset: Address): string =
   ## The text whose address is in a record.
@@ -117,6 +119,10 @@ func refreshBasics*(memory: GuestMemory; id: PlayerId; player: var Player) =
 
 func countPlayers*(memory: GuestMemory): int = memory.count(playerTable)
   ## How many there are without those who are made up for a while.
+
+func countClubs*(memory: GuestMemory): int = memory.count(clubTable)
+
+func countCompetitions*(memory: GuestMemory): int = memory.count(competitionTable)
 
 func refresh*(memory: GuestMemory; id: ClubId; club: var Club) =
   memory.open(clubTable, int(id), isWriting = false).exchange(club)
@@ -175,7 +181,7 @@ func readManager(memory: GuestMemory; id: ManagerId): Manager =
 func readHuman(memory: GuestMemory; id: HumanId): Human =
   memory.refresh(id, result)
 
-func readCompetition(memory: GuestMemory; id: CompetitionId): Competition =
+func readCompetition*(memory: GuestMemory; id: CompetitionId): Competition =
   memory.refresh(id, result)
   result.code = memory.text(competitionTable, int(id), 0)
   result.shortName = memory.text(competitionTable, int(id), 8)
@@ -193,6 +199,10 @@ proc writeHabits*(memory: GuestMemory; id: PlayerId; habits: Habits) =
 proc writeClub*(memory: GuestMemory; id: ClubId; club: Club) =
   var fields = club
   memory.open(clubTable, int(id), isWriting = true).exchange(fields)
+
+proc writeCompetition*(memory: GuestMemory; id: CompetitionId; competition: Competition) =
+  var fields = competition
+  memory.open(competitionTable, int(id), isWriting = true).exchange(fields)
 
 proc writeManager*(memory: GuestMemory; id: ManagerId; manager: Manager) =
   var fields = manager
@@ -314,6 +324,7 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.seasonsBegun = memory.readByte(seasonsBegunAt)
   game.isCloseSeason = memory.readByte(closeSeasonAt) != 0
   game.isBeingSetUp = memory.readByte(settingUpAt) != 0
+  game.hasForeignerRule = memory.readByte(foreignerRuleAt) != 0
 
 func readGame*(memory: GuestMemory): Game =
   ## The whole game, as far as it is known. Changing it does not change the original.

@@ -2,7 +2,7 @@
 
 import std/[options, strutils]
 import host/[computer, guest_memory, layout, processor]
-import sim/[matches, pitch]
+import sim/[pitch, rounds]
 import pairs, player
 
 const

@@ -1,13 +1,13 @@
 ## The competitions that menus and rules know by name.
 
 type FamousCompetition* = enum
-  worldCup, worldCupQualifiers, europeanChampionship, europeanQualifiers
-  internationalFriendlies, under21Matches
+  worldCup, worldCupQualifiers, worldCupPlayoffs, europeanChampionship, europeanQualifiers
+  internationalFriendlies, foreignFriendlies, under21Matches
   championsLeague, cupWinnersCup, uefaCup, europeanSuperCup, worldClubCup
   englishPremier, englishFirst, englishSecond, englishThird
-  faCup, englishLeagueCup, windscreenShield, charityShield
+  faCup, englishLeagueCup, windscreenShield, charityShield, englishPlayoffs
   scottishPremier, scottishFirst, scottishSecond, scottishThird
-  scottishCup, scottishLeagueCup, scottishChallengeCup
+  scottishCup, scottishLeagueCup, scottishChallengeCup, scottishPlayoffs
   germanFirst, germanSecond, germanCup, germanLeagueCup
   frenchFirst, frenchSecond, frenchCup, frenchLeagueCup
   italianFirst, italianSecond, italianCup, italianSuperCup

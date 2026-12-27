@@ -2,7 +2,7 @@
 ##
 ## Most names come from the databases, whose files name their own fields.
 
-import std/[math, options]
+import std/options
 import ../sim/[careers, clubs, games, habits, matches, pitch, players, profiles, search_criteria,
     tables, transfers]
 import records
@@ -208,10 +208,6 @@ func exchangeCountry(record: Record; club: var Club) =
   if continent in 0 .. ord(high(Continent)): club.continent = some(Continent(continent))
   elif number >= 0: club.nation = some(ClubId(number))
 
-func exchangeColors(record: Record; offset: int; colors: var Colors) =
-  record.number offset, int16, colors.text
-  record.number offset + 2, int16, colors.background
-
 func exchangeTeam(record: Record; club: var Club) =
   ## Who plays, and how.
   for i, player in club.squad.mpairs: record.link 0xDA + 2 * i, player
@@ -246,8 +242,8 @@ func exchange*(record: Record; club: var Club) =
   record.number 0x2A, int8, club.matchesToProve
   record.number 0x2C, int16, club.confidence
   record.number 0x2E, int16, club.pastConfidence
-  record.exchangeColors 0x34, club.homeColors
-  record.exchangeColors 0x38, club.awayColors
+  record.colors 0x34, club.homeColors
+  record.colors 0x38, club.awayColors
   record.number 0x3C, uint8, club.reputation
   record.number 0x3D, uint8, club.blend
   record.number 0x3E, int8, club.extraReputation
@@ -269,6 +265,7 @@ func exchange*(record: Record; club: var Club) =
   record.number 0x81, int32, club.europeanPoints
   record.number 0xA3, int8, club.recentForm
   record.number 0xD8, int8, club.matchesPlayed
+  record.number 0xD9, int8, club.cancelledFriendlies
   record.exchangeTeam club
   for i in 0 ..< shortlistSize:
     record.link 0x179 + 5 * i, club.shortlist[i]
@@ -312,40 +309,6 @@ func exchange*(record: Record; human: var Human) =
   record.link 0x0, human.manager
   record.flag 0x11FA, human.isOnHoliday
 
-func exchangeDivisionAbove(record: Record; competition: var Competition) =
-  ## The number of the division above, or 0 if there is none.
-  var number = if competition.divisionAbove.isSome: int(competition.divisionAbove.get) else: 0
-  record.number 0x54, int8, number
-  competition.divisionAbove = if number == 0: none(CompetitionId) else: some(CompetitionId(number))
-
-func countTeams(record: Record; competition: var Competition) =
-  ## How many teams are left in a cup: those that began, less those that are out, and those that
-  ## enter later. The sum has 8 bits.
-  if record.isWriting: return
-  var begun, gone, later: int
-  record.number 0x148, int8, begun
-  record.number 0x149, int8, gone
-  record.number 0x5D0, int8, later
-  competition.teamsLeft = floorMod(begun - gone + later + 128, 256) - 128
-
-func exchange*(record: Record; competition: var Competition) =
-  ## All fields of a competition but its names.
-  const noPart = CompetitionId(0)
-  record.choice 0x1C, competition.kind
-  record.number 0x1D, int8, competition.standard
-  record.number 0x1E, int8, competition.importance
-  record.number 0x40, uint8, competition.substitutes
-  record.number 0x41, int8, competition.mostSubstitutions
-  record.number 0x42, uint8, competition.foreigners
-  record.number 0x4F, uint8, competition.groups
-  record.exchangeDivisionAbove competition
-  record.countTeams competition
-  for i, part in competition.otherParts.mpairs:
-    var number = int(part.get(noPart))
-    record.number 0x56 + i, uint8, number
-    part = if number == int(noPart): none(CompetitionId) else: some(CompetitionId(number))
-  record.exchangeColors 0x4B, competition.colors
-
 func exchange*(record: Record; table: var LeagueTable) =
   ## A table without its lines.
   record.number 0x3, int8, table.matches
@@ -387,19 +350,6 @@ func exchange*(record: Record; criteria: var Criteria) =
     record.number 0xC + 2 * ord(skill), uint8, limits[least]
     record.number 0xD + 2 * ord(skill), uint8, limits[most]
 
-func exchange*(record: Record; round: var Round) =
-  ## A round of a competition.
-  const
-    secondLegs = {31 .. 40, 51, 56}
-    leagueRounds = {0, 41 .. 44}
-    finals = {10, 20, 30, 40}
-  var kind: int
-  record.number 0x0, uint8, kind
-  round.isSecondLeg = kind in secondLegs
-  round.isOfLeague = kind in leagueRounds
-  round.isLast = kind in finals
-  record.choice 0x4, round.afterDraw
-
 func exchange*(record: Record; appearance: var Appearance) =
   ## What the wearer of a shirt did in a match, but for how well he plays now.
   record.link 0x0, appearance.wearer
@@ -440,7 +390,7 @@ func exchange(record: Record; i: int; team: var MatchTeam) =
   record.number 0x23 + i, int8, team.importance
   record.number 0x25 + i, int8, team.firstLegGoals
   record.exchange 0x27 + i, team.score
-  record.exchangeColors 0x2F + 4 * i, team.colors
+  record.colors 0x2F + 4 * i, team.colors
   record.number 0x37 + i, int8, team.shotsOnTarget
   record.number 0x39 + i, int8, team.shotsOffTarget
   record.number 0x3B + i, int8, team.freeKicks

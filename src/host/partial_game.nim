@@ -10,7 +10,7 @@ import guest_memory, live_game
 
 type PartialGame* = ref object
   memory: GuestMemory
-  game*: Game ## without any names
+  game*: Game ## without any names, unless something else is said
 
 proc newPartialGame*(memory: GuestMemory): PartialGame = PartialGame(memory: memory)
   ## A game of which nothing was read yet.
@@ -34,6 +34,22 @@ proc refreshBasics*(partial: PartialGame; id: PlayerId) =
 
 proc refresh*(partial: PartialGame; id: CompetitionId) =
   partial.refresh(partial.game.competitions, id)
+
+proc refreshWithNames*(partial: PartialGame; id: ClubId) =
+  ## A team with all its names, which nothing else here has.
+  if partial.game.clubs.len <= int(id): partial.game.clubs.items.setLen(int(id) + 1)
+  partial.game.clubs[id] = partial.memory.readClub(id)
+
+proc refreshCompetitions*(partial: PartialGame) =
+  ## All competitions, with their names.
+  partial.game.competitions.items.setLen(partial.memory.countCompetitions)
+  for id in partial.game.competitions.ids:
+    partial.game.competitions[id] = partial.memory.readCompetition(id)
+
+proc refreshGround*(partial: PartialGame; club: ClubId) =
+  ## A club and where it plays.
+  partial.refresh(club)
+  partial.memory.refreshGround(club, partial.game.clubs[club])
 
 proc refreshLeader*(partial: PartialGame; club: ClubId) =
   ## The manager of a club, and the person who plays as him.
@@ -60,11 +76,6 @@ proc refreshTeam*(partial: PartialGame; club: ClubId) =
     if member.isSome:
       partial.refresh(member.get)
       refreshNation(partial.game.players[member.get].nation)
-
-proc refreshGround*(partial: PartialGame; club: ClubId) =
-  ## A club with where it plays.
-  partial.refresh(club)
-  partial.memory.refreshGround(club, partial.game.clubs[club])
 
 proc refreshDivisions*(partial: PartialGame; club: ClubId) =
   ## The division of a club, and all above it.

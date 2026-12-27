@@ -1,0 +1,71 @@
+## On whose ground a match is played, if not simply at home.
+
+import std/options
+import clashes, distances, games, matches, random, teams
+
+const
+  leastNationalCapacity = 20_000 ## with less, a national team plays on the ground of a club
+  mostAtFriendly = 20_000 ## people who watch young players
+  peoplePerFollowing = 1500
+  mostAnywhere = 200_000
+  mostDifference = 150 ## in the ways of the two teams to a neutral ground
+  welshClubs = ["Cardiff", "Swansea", "Wrexham"] ## where young Englishmen are not at home
+
+func movesFromHome*(game: Game; proposal: Proposal): bool =
+  ## Does a national team need another ground? Its own is only good enough if it is large.
+  let home = proposal.teams[homeSide]
+  proposal.competition == game.famous[under21Matches] or
+    game.isNational(home) and game.clubs[home].capacity < leastNationalCapacity and
+    game.round(proposal.competition, proposal.round).groundRule == onOwnGround
+
+func isHalfway(game: Game; club: ClubId; teams: array[MatchSide, ClubId]): bool =
+  ## Are the ways of both teams about the same?
+  func way(team: ClubId): int = game.clubs[club].findDistance(game.clubs[team]).get(-1)
+  abs(way(teams[homeSide]) - way(teams[awaySide])) <= mostDifference
+
+func isSuitable(game: Game; proposal: Proposal; club: ClubId): bool =
+  ## Do the rules of the round allow a ground?
+  let home = proposal.teams[homeSide]
+  let isInCountry = game.countryOf(club) == game.countryOf(home)
+  case game.round(proposal.competition, proposal.round).groundRule
+  of onNeutralGround:
+    isInCountry and (game.isNational(home) or not game.isNational(club) and
+      club notin proposal.teams and game.isHalfway(club, proposal.teams))
+  of inNationalStadium: isInCountry and game.isNational(club)
+  of inHostCountry:
+    let host = game.competitions[proposal.competition].host
+    host.isSome and game.countryOf(club) == host
+  of onOwnGround, onFixedGround: false
+
+func isAbroad(game: Game; proposal: Proposal; club: ClubId): bool =
+  ## Would young Englishmen play in Wales?
+  template team: untyped = game.clubs[proposal.teams[homeSide]]
+  team.isUnder21 and team.nation == game.specialNations[theEnglish] and
+    game.clubs[club].englishShortName in welshClubs
+
+func drawGround(game: Game; proposal: Proposal; isMoved: bool; taken: seq[ClubId];
+                random: var Random): Option[ClubId] =
+  ## One of the largest grounds that can be used, with some luck.
+  let mostPeople =
+    if not isMoved: mostAnywhere
+    elif proposal.competition == game.famous[under21Matches]: mostAtFriendly
+    else: peoplePerFollowing * game.clubs[proposal.teams[homeSide]].following
+  var best = 0
+  for id, club in game.clubs:
+    if club.capacity == 0 or id in taken or not game.isSuitable(proposal, id) or
+        game.isAbroad(proposal, id): continue
+    let worth = (club.capacity + club.seats) * (95 + random.below(10)) div 100
+    if (result.isNone or worth > best) and worth <= mostPeople:
+      result = some(id)
+      best = worth
+
+func chooseGround*(game: Game; proposal: Proposal; isMoved: bool; taken: seq[ClubId];
+                   random: var Random): ClubId =
+  ## Where a match is played on a day on which some grounds are taken already. When a national team
+  ## had to move from its own, no more people than would come should fit in.
+  let home = proposal.teams[homeSide]
+  case game.round(proposal.competition, proposal.round).groundRule
+  of onOwnGround: home
+  of onFixedGround: game.competitions[proposal.competition].host.get(home)
+  of onNeutralGround, inNationalStadium, inHostCountry:
+    game.drawGround(proposal, isMoved, taken, random).get(home)

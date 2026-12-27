@@ -8,6 +8,7 @@ const
   shortLength = 3
 
 func shortMonthName*(month: int): string = monthNames[month - 1][0 ..< shortLength]
+  ## Such as `Jun`.
 
 func describeYear*(year: int): string = align($(year mod 100), 2, '0')
   ## Its last two digits.

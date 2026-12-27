@@ -7,7 +7,7 @@
 
 import std/[options, tables]
 import ../sim/games
-import bytes, layouts, records, slot_files
+import bytes, competition_layouts, layouts, records, slot_files
 
 type
   SlotFile* = enum

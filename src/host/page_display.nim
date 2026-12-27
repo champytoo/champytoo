@@ -166,6 +166,11 @@ method waitForRelease(display: HostDisplay) =
 method tell(display: HostDisplay; message: Message) =
   display.computer.showMessage(message)
 
+method askAbout(display: HostDisplay; message: Message; buttons: Page): int =
+  display.computer.beginMessage(message)
+  display.computer.add(buttons)
+  display.ask
+
 method showBusy(display: HostDisplay; message: Message) = display.computer.showBusy(message)
 
 proc confirmAbout(display: HostDisplay; message: Message; player: PlayerId): bool =

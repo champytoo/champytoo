@@ -1,8 +1,8 @@
 ## A whole game in progress: everybody and everything in it.
 
 import std/options
-import calendar, clubs, famous_competitions, lists, players
-export calendar, clubs, famous_competitions, lists, options, players
+import calendar, clubs, famous_competitions, lists, players, rounds
+export calendar, clubs, famous_competitions, lists, options, players, rounds
 
 type
   Manager* = object
@@ -23,19 +23,32 @@ type
   CompetitionKind* = enum
     ## What its matches count for. The friendly ones are of the kind that they are most like.
     league, domesticCup, european, international
+  GroupNames* = enum
+    ## What the groups of a competition are called, such as `Group 1`, `Group A` or `Group A1`.
+    byNumber, byLetter, byLetterAndNumber
   Competition* = object
     code*, shortName*, name*: string
     kind*: CompetitionKind
     standard*: int ## how good the teams of a division are
     importance*: int
     teamsLeft*: int ## in a cup
-    divisionAbove*: Option[CompetitionId]
+    prize*: float ## for each match in a later round of a cup
     colors*: Colors ## of its pages
+    starts*, ends*: Option[Date] ## the season of a league
     substitutes*: int ## how many sit on the bench
     mostSubstitutions*: int
     foreigners*: int ## how many a team may have; 16 is any number
+    assimilated*: int ## how many more it may have who have been here for long
     groups*: int ## how many tables it has, 1 for a league and none for most cups
+    groupNames*: GroupNames
+    pointsPerWin*: int
+    countsDifference*: bool ## of goals, and not only those scored, for teams with the same points
+    divisionAbove*: Option[CompetitionId]
     otherParts*: array[2, Option[CompetitionId]] ## that belong to it, such as its last stage
+    currentRound*: int
+    lastMatch*: Option[Date] ## that is arranged so far
+    host*: Option[ClubId] ## the country or the ground where it is played, if all is in one place
+    rounds*: seq[CompetitionRound]
   Country* = enum
     ## Those that can have leagues.
     england, scotland, germany, france, italy, spain, netherlands, belgium, portugal
@@ -76,3 +89,10 @@ type
     seasonsBegun*: int
     isCloseSeason*: bool ## between two seasons
     isBeingSetUp*: bool
+    hasForeignerRule*: bool ## teams may only have so many players from outside of the EC
+
+func round*(game: Game; competition: CompetitionId; number: int): CompetitionRound =
+  ## A round of a competition. Friendly ones have none.
+  result.stage = friendlyMatch
+  if number in 0 ..< game.competitions[competition].rounds.len:
+    result = game.competitions[competition].rounds[number]

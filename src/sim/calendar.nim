@@ -18,6 +18,13 @@ func dayNumber(date: Date): int =
     if isLeapYear(year): inc result
   for month in 1 ..< date.month: result += monthDays(date.year, month)
 
+func weekday*(date: Date): Weekday = Weekday(date.dayNumber mod 7)
+  ## The first day of 1900 was a Monday.
+
+func isSameDayOfYear*(one, other: Date): bool =
+  ## Are they the same but for the year? In the calendar of one season that says enough.
+  (one.month, one.day) == (other.month, other.day)
+
 func `<`*(one, other: Date): bool = one.dayNumber < other.dayNumber
 
 func `<=`*(one, other: Date): bool = one.dayNumber <= other.dayNumber
@@ -35,9 +42,6 @@ func yearsUntil*(start, finish: Date): int =
   let isBefore = (finish.month, finish.day) < (start.month, start.day)
   finish.year - start.year - (if isBefore: 1 else: 0)
 
-func weekday*(date: Date): Weekday = Weekday(date.dayNumber mod 7)
-  ## 1900 began on a Monday.
-
 func dayAfter*(date: Date): Date =
   ## The date one day later.
   if date.day < monthDays(date.year, date.month):
@@ -50,3 +54,8 @@ func dayBefore*(date: Date): Date =
   if date.day > 1: return Date(year: date.year, month: date.month, day: date.day - 1)
   let (year, month) = if date.month > 1: (date.year, date.month - 1) else: (date.year - 1, 12)
   Date(year: year, month: month, day: monthDays(year, month))
+
+func daysLater*(date: Date; days: int): Date =
+  ## The date so many days later, or earlier if there are less than 0.
+  result = date
+  for _ in 1 .. abs(days): result = if days > 0: result.dayAfter else: result.dayBefore

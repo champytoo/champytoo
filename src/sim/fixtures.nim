@@ -1,14 +1,10 @@
 ## The matches that are arranged for the days to come, and those that were played this season.
 
 import std/options
-import games, teams
+import games, matches, teams
+export Fixture, MatchSide
 
 type
-  Fixture* = object
-    place*: int ## in the list of its day
-    competition*: CompetitionId
-    round*: int
-    home*, away*: ClubId
   FixtureSearch* = object
     ## What kind of match is looked for. What is not given does not matter.
     club*: Option[ClubId]
@@ -23,8 +19,10 @@ type
     date*: Date
     days*: int ## after how many
     fixture*: Option[Fixture] ## none if nothing was found
-  FixturesOn* = proc (date: Date; club: Option[ClubId]): seq[Fixture] {.noSideEffect.}
+  FixturesOn* = proc (date: Date; club: Option[ClubId]): seq[Fixture] {.noSideEffect, gcsafe.}
     ## The matches of a day, all or those of one club.
+  LeagueDays* = proc (date: Date; division: CompetitionId): bool {.noSideEffect, gcsafe.}
+    ## Does a division play on a day?
 
 const
   seasonChange = 7 ## a season goes from 16 July to 15 July
@@ -37,8 +35,8 @@ func isPartOf(competition: CompetitionId; wanted: Competition): bool =
 func fits(fixture: Fixture; search: FixtureSearch; game: Game): bool =
   ## Is it such a match, for whichever club?
   template isEither(expected: Option[bool]; property: untyped): bool =
-    expected.isNone or property(game, fixture.home) == expected.get or
-      property(game, fixture.away) == expected.get
+    expected.isNone or property(game, fixture.teams[homeSide]) == expected.get or
+      property(game, fixture.teams[awaySide]) == expected.get
   isEither(search.withNationalTeam, isNational) and isEither(search.withHuman, isLedByHuman) and
     (search.isFriendly.isNone or
      (fixture.competition in game.friendlies) == search.isFriendly.get) and

@@ -1,7 +1,7 @@
 ## The match that is played, read out of the original's memory, and changes to it written back.
 
 import std/options
-import ../io/[layouts, records]
+import ../io/[competition_layouts, layouts, records]
 import ../sim/[clubs, contests, match_tasks, matches]
 import guest_memory, layout
 

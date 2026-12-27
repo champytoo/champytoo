@@ -1,11 +1,13 @@
 ## The original's own pages with a message or with a question.
 
+import std/options
 import ../io/texts
 import ../ui/[display, page]
 import computer, guest_memory, layout, photos, processor
 
 type Buttons = enum
   yesOrNoLater = -2 ## the page is shown, but not waited for
+  doneAmongOthers = -1 ## the page is not over yet
   pleaseWait = 0, onlyDone = 1, yesOrNo = 2
 
 const
@@ -13,6 +15,7 @@ const
   linePage = 0x797B0'u32 ## the same with a single line in larger letters
   pageWithoutTeam = 0x154A4'u32
   linePageWithoutTeam = 0x156F4'u32
+  competitionPage = 0x31E48'u32
   headingPlace = textPlace
   titlePlace = messagePlace
   wordsPlace = messagePlace + 0x100
@@ -40,19 +43,24 @@ proc open(computer: Computer; message: Message; buttons: Buttons): bool =
   ## Show a message, and return whether the answer is yes.
   if message.photo != Photo(): computer.openPage(message.photo)
   computer.memory.putTexts(message.title, message.text)
-  let hasTeam = message.heading == ""
+  let hasTeam = message.heading == "" and message.competition.isNone
   let isLine = message.isLine or hasTeam and message.title == ""
-  let page = if hasTeam: (if isLine: linePage else: messagePage)
-             elif isLine: linePageWithoutTeam
-             else: pageWithoutTeam
-  if not hasTeam: computer.memory.putHeading(message.heading)
-  let answer = computer.call(page, {eax: (if hasTeam: int(message.team) else: int(headingPlace)),
-                                    edx: int(titlePlace), ebx: int(wordsPlace), ecx: ord(buttons)})
+  let (page, subject) =
+    if message.competition.isSome: (competitionPage, int(message.competition.get))
+    elif hasTeam: ((if isLine: linePage else: messagePage), int(message.team))
+    else: ((if isLine: linePageWithoutTeam else: pageWithoutTeam), int(headingPlace))
+  if message.heading != "": computer.memory.putHeading(message.heading)
+  let answer = computer.call(page, {eax: subject, edx: int(titlePlace), ebx: int(wordsPlace),
+                                    ecx: ord(buttons)})
   (answer and 0xFF) != 0
 
 proc showMessage*(computer: Computer; message: Message) =
   ## Show a message until the player has read it.
   discard computer.open(message, onlyDone)
+
+proc beginMessage*(computer: Computer; message: Message) =
+  ## Show a message on a page that gets more buttons.
+  discard computer.open(message, doneAmongOthers)
 
 proc showBusy*(computer: Computer; message: Message) =
   ## Show what is being done, and go on at once.

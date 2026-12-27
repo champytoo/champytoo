@@ -54,7 +54,7 @@ func readFixturesFor(partial: PartialGame; memory: GuestMemory; request: Request
     if needsTeams:
       for fixture in result:
         {.cast(noSideEffect).}: # the game stays the same, only the port's copy changes
-          for club in [fixture.home, fixture.away]: partial.refreshLedClub(club)
+          for club in fixture.teams: partial.refreshLedClub(club)
 
 proc findFixtures*(computer: Computer) =
   ## Take over the search from now on. It is asked for thousands of times a day.

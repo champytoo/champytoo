@@ -66,6 +66,7 @@ type
     europeanPoints*: int ## a fifth of those of the five years before
     recentForm*: int ## how much its last ten matches moved it, from 0 to 100
     matchesPlayed*: int ## this season
+    cancelledFriendlies*: int ## which makes other clubs careful
     lastWish*: int ## what the computer last wanted from a match, see `selection.nim`
     squad*: array[mostSquadPlayers, Option[PlayerId]] ## in the order last shown
     squadSize*: int

@@ -1,7 +1,7 @@
 ## The match that is played or shown.
 
 import std/options
-import calendar, clubs, lists, pitch
+import calendar, clubs, lists, pitch, rounds
 
 type
   MatchSide* = enum
@@ -65,23 +65,13 @@ type
     side*: MatchSide
     shirt*, minute*: int
     kind*: IncidentKind
-  AfterDraw* = enum
-    ## What has to happen in a round of a cup if both teams have the same number of goals.
-    noDecider, replay, penaltyShootout, extraTimeAndReplay, extraTimeAndPenalties,
-    awayGoalsAndPenalties, awayGoalsAndExtraTime, suddenDeath, extraTimeAndAwayGoals
-  Round* = object
-    ## The part of a competition that a match belongs to.
-    isSecondLeg*: bool
-    isOfLeague*: bool ## that goes on for months
-    isLast*: bool ## the final
-    afterDraw*: AfterDraw
   Decision* = enum
     ## How the winner of a draw was found.
     undecided, homeByAwayGoals, awayByAwayGoals, homeByPenalties, awayByPenalties
   Match* = object
     competition*: Option[CompetitionId]
     round*: int
-    rules*: Round
+    rules*: CompetitionRound
     venue*: ClubId ## whose ground it is
     isShown*: bool ## although nobody plays in it
     pressure*: int ## how many players are in front of the goal, high after a corner
@@ -97,9 +87,16 @@ type
   Fixture* = object
     ## A match of the season, played or not.
     date*: Date
+    place*: int ## in the list of that day
     competition*: CompetitionId
     round*: int ## of the competition
     teams*: array[MatchSide, ClubId]
+    ground*: ClubId ## whose ground it is on
+    isPlayed*: bool
+    goals*: array[MatchSide, int]
+    decision*: Decision
+    isAnnounced*: bool ## the player was told when it is
+    isToBeShown*: bool ## the player wants to see it, though it is not his own
     report*: Option[int] ## the number of what is written about it
 
 const halfTime* = 45 ## minutes

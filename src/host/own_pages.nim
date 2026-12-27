@@ -2,6 +2,7 @@
 
 import
   aftermath_bridge,
+  arranging_bridge,
   beginnings_bridge,
   careers_bridge,
   completion_bridge,
@@ -53,4 +54,5 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.noteSeasons
   computer.listNewNames
   computer.findFixtures
+  computer.arrangeMatches(display)
   computer.fillUpTeams

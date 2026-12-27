@@ -6,7 +6,7 @@
 ## way to say the same stay as they were, as do those that no field names.
 
 import std/options
-import ../sim/[calendar, lists]
+import ../sim/[calendar, clubs, lists]
 import bytes
 
 type Record* = object
@@ -114,6 +114,10 @@ func date*(record: Record; offset: int; value: var Option[Date]) =
   let stored = record.loadDate(offset)
   record.move(value, (if stored.day == 0: none(Date) else: some(stored)),
               record.storeDate(offset, value.get(Date(year: firstYear))))
+
+func colors*(record: Record; offset: int; value: var Colors) =
+  record.number offset, int16, value.text
+  record.number offset + 2, int16, value.background
 
 func readFields*[T](data: string; item: var T) =
   ## Fill in all that `exchange` finds for `item` in a record that is a string of bytes.

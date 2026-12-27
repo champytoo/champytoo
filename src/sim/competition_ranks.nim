@@ -1,33 +1,64 @@
-## How much competitions and their rounds count for the rules.
+## What sets some competitions and rounds apart from the others.
 
 import std/options
-import games, matches, teams
+import games, teams
+
+type CompetitionsOfCountries = array[Country, set[FamousCompetition]]
 
 const
+  superCups: CompetitionsOfCountries = [
+    england: {charityShield}, scotland: {}, germany: {}, france: {}, italy: {italianSuperCup},
+    spain: {spanishSuperCup}, netherlands: {dutchSuperCup}, belgium: {belgianSuperCup},
+    portugal: {portugueseOther}]
+  playoffs: CompetitionsOfCountries = [
+    england: {englishPlayoffs}, scotland: {scottishPlayoffs}, germany: {}, france: {},
+    italy: {italianChampionshipPlayoff, italianRelegationPlayoff}, spain: {},
+    netherlands: {dutchPlayoffs}, belgium: {}, portugal: {}]
   majorCompetitions = {worldCup, worldCupQualifiers, europeanChampionship, europeanQualifiers,
     championsLeague, cupWinnersCup, uefaCup, englishPremier .. windscreenShield,
     scottishPremier .. scottishChallengeCup, germanFirst .. germanCup,
     frenchFirst .. frenchLeagueCup, italianFirst .. italianCup,
     italianChampionshipPlayoff, italianRelegationPlayoff, spanishFirst .. spanishCup,
     dutchFirst .. dutchCup, belgianFirst .. belgianCup, portugueseFirst .. portugueseCup}
-  singleMatches = {charityShield, italianSuperCup, dutchSuperCup, belgianSuperCup, spanishSuperCup,
-    portugueseOther}
+  greatCups = {faCup, worldCup, europeanChampionship, championsLeague}
   belowAll = 3
 
 func isOneOf(game: Game; id: CompetitionId; wanted: set[FamousCompetition]): bool =
   for competition in wanted:
     if game.famous[competition] == id: return true
 
+func isOneOf(game: Game; id: CompetitionId; wanted: CompetitionsOfCountries): bool =
+  ## Only competitions of countries whose leagues are played have a number of their own.
+  for country, competitions in wanted:
+    if game.leagues[country].isPlayed and game.isOneOf(id, competitions): return true
+
 func isMajor*(game: Game; id: CompetitionId): bool = game.isOneOf(id, majorCompetitions)
   ## Is it one that people talk about? Those of countries whose leagues are not played have the
   ## number of the World Cup, which is one too.
 
-func isFinal*(game: Game; id: CompetitionId; round: Round): bool =
+func isFinal*(game: Game; id: CompetitionId; round: CompetitionRound): bool =
   ## Does the match decide who wins the competition?
-  round.isLast or game.competitions[id].kind == domesticCup and game.isOneOf(id, singleMatches)
+  round.isLastRound or game.isOneOf(id, superCups)
 
-func isGreatFinal*(game: Game; id: CompetitionId; round: Round): bool =
+func isFinal*(game: Game; id: CompetitionId; round: int): bool =
+  game.isFinal(id, game.round(id, round))
+
+func isGreatFinal*(game: Game; id: CompetitionId; round: CompetitionRound): bool =
   game.isFinal(id, round) and game.isMajor(id)
+
+func isPlayoff*(game: Game; id: CompetitionId; round: int): bool =
+  ## Does it follow from what was played before, so that nothing is drawn?
+  game.isOneOf(id, playoffs) or game.isOneOf(id, {worldCupPlayoffs}) or
+    game.round(id, round).stage == thirdPlacePlayoff
+
+func isInTable*(game: Game; id: CompetitionId; round: int): bool =
+  ## Do the matches of the round count for a table?
+  game.round(id, round).isInGroups and game.competitions[id].groups != 0
+
+func isGreatEvening*(game: Game; id: CompetitionId; round: int): bool =
+  ## Is it a final, or a semi-final that everybody talks about?
+  not game.isPlayoff(id, round) and (game.isFinal(id, round) or
+    game.round(id, round).isSemiFinal and game.isOneOf(id, greatCups))
 
 func findTier*(game: Game; id: ClubId): int =
   ## How many divisions are above a club's; 3 for those below all that are played.

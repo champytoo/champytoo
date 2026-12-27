@@ -1,9 +1,9 @@
 ## Snapshots that tests start from, made when they are first needed. They hold the original's memory
 ## and stay in work/.
 
-import std/[os, times]
+import std/[options, os, times]
 import host/[clock, original, snapshot]
-import player
+import days, player
 
 type State* = enum
   starting = "starting" ## in the first menu, before there is any game
@@ -100,6 +100,19 @@ proc makePath*(state: State): string =
     let player = state.make
     player.save(result)
     player.original.close
+
+proc findSeasonStart*(): Option[string] =
+  ## Where the snapshot of the day is on which the original makes the calendar of a new season, if
+  ## the month of it was recorded. It is made if it is missing, which takes a while.
+  const (month, startDay) = ("1998-07", 16)
+  let path = stateFolder / "season-start-" & $snapshotVersion
+  if fileExists(path): return some(path)
+  if not fileExists(seasonFolder / month): return
+  let player = restoreFrom(seasonFolder / month, OriginalOptions(takesShortcuts: true))
+  player.playDays(startDay - 1)
+  player.save(path)
+  player.original.close
+  some(path)
 
 proc restore*(state: State; options = OriginalOptions()): Player =
   ## Somebody whose game is in that state.

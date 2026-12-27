@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/[calendar, lists, matches]
-import computer, guest_memory, layout, processor
+import computer, guest_memory, layout, live_fixtures, processor
 
 type
   MatchKind = enum
@@ -26,30 +26,10 @@ const
   yearPlace = textPlace + 2
   competitionsPlace = textPlace + 0x10
 
-  dayNumbers = 0x1F3AA0'u32.listed ## for each date, where its matches are
-  dayNumbersSize = 0x1A
-  dayStart = 0x97F6A4'u32.listed
-  daySize = 0x695
-  matchSize = 14
-  reportAt = 11'u32
-
 func signExtend(number, bits: int): int =
   ## A number in its lowest bits, of which the highest is the sign.
   let rest = number and ((1 shl bits) - 1)
   if rest >= 1 shl (bits - 1): rest - (1 shl bits) else: rest
-
-func readFixture(memory: GuestMemory; date: Date; index: int): Fixture =
-  ## The match with a number among those of a day. Some bits of its numbers mean something else.
-  let day = memory.read(dayNumbers + uint32(date.day * dayNumbersSize + 2 * date.month), int16)
-  let start = dayStart + uint32(int(day) * daySize + index * matchSize)
-  func readBits(offset: uint32; T: typedesc; bits: int): int =
-    signExtend(int(memory.read(start + offset, T)), bits)
-  let report = readBits(reportAt, uint16, 14)
-  Fixture(date: date, competition: CompetitionId(readBits(0, uint8, 7)),
-          round: readBits(1, uint8, 7),
-          teams: [ClubId(memory.read(start + 2, uint16) and 0xFFF),
-                  ClubId(memory.read(start + 4, uint16) and 0xFFF)],
-          report: if report != 0: some(report) else: none(int))
 
 proc search(computer: Computer; team: ClubId; date: Date; search: Search): int =
   ## Look for a match of a team from a date on. Returns what the original does: less than 0 if there
@@ -69,7 +49,7 @@ proc findFixture(computer: Computer; team: ClubId; date: Date; search: Search): 
   if index < 0: return none(Fixture)
   template read(place: Address): int = int(computer.memory.read(place, uint8))
   let found = Date(day: read(dayPlace), month: read(monthPlace), year: firstYear + read(yearPlace))
-  some(computer.memory.readFixture(found, index))
+  some(computer.memory.readFixtures(found)[index])
 
 proc findNextMatch*(computer: Computer; team: ClubId; today: Date): Option[Fixture] =
   ## The first match of a team from today on.

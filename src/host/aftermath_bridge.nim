@@ -18,7 +18,7 @@ proc findImportance(computer: Computer; stage: MatchStage; side: MatchSide): int
   var contest = Contest(stage: stage)
   stage.read(contest)
   let competition = contest.match.competition.get
-  let hasTable = contest.match.rules.isOfLeague and
+  let hasTable = contest.match.rules.isInGroups and
     contest.game.competitions[competition].groups > 0
   let table = if hasTable:
                 computer.memory.readTableOf(competition, contest.team(side).club.get)

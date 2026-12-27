@@ -136,9 +136,12 @@ proc doBoth*(pair: Pair; work: proc (computer: Computer): seq[Note] {.gcsafe.}) 
   ## Call routines that show nothing in both, and compare what they left each time.
   var notes: array[2, ref seq[Note]]
   for i, player in [pair.original, pair.port]:
-    let (list, computer) = (new seq[Note], player.computer)
+    let (list, isOver, computer) = (new seq[Note], new bool, player.computer)
     notes[i] = list
-    player.perform(proc () = list[] = work(computer))
+    player.perform(proc () =
+      list[] = work(computer)
+      isOver[] = true)
+    expect(isOver[], "a routine waits for the player")
   compareNotes(notes[0][], notes[1][])
 
 proc close*(pair: Pair) =
