@@ -99,7 +99,7 @@ proc makePath*(state: State): string =
   if not fileExists(result):
     let player = state.make
     player.save(result)
-    player.original.close
+    player.close
 
 proc findSeasonStart*(): Option[string] =
   ## Where the snapshot of the day is on which the original makes the calendar of a new season, if

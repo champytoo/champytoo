@@ -95,7 +95,7 @@ proc recordSeason() =
     let observer = playMonth(month)
     let next = observer.date.monthOf
     observer.player.save(folder / next)
-    observer.player.original.close
+    observer.player.close
     writeFile(folder / month & ".days", observer.lines.join("\n") & "\n")
     writeFile(nextPath, next)
     echo &"{month}: {observer.lines.len} days, {(getMonoTime() - start).inSeconds} s"

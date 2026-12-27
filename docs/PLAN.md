@@ -70,11 +70,12 @@ Done, each part compared with the original:
   `databases.nim`), which the app does not use yet.
 - **Pages**: the start with its options, leagues, slots and new managers; the main menu and those of competitions
   and managers, manager tables, hall of fame, resigning and retiring; typing; choice of a team, squad, tactics, a
-  player with all his views, transfers, search with shortlist and limits of skills.
+  player with all his views, transfers, bids, contracts and all else that a person does on the market, search with
+  shortlist and limits of skills; awards, and the records, history and tables of a club.
 - **Rules**: lineups, formations, the computer's choice of a team, the names of new players, made-up players for teams
   that have too few, the search for a team's next match; what the database leaves out of a player, how players
   develop, retire, train, get hurt and heal; the course of a match from kick-off to penalties with ratings, crowds
-  and what it leaves in the records. `tests/tdays.nim` compares whole days of the game.
+  and what it leaves in the records; who gets which award. `tests/tdays.nim` compares whole days of the game.
 
 `tests/season.nim` records a season that the original plays by itself, without a human manager: a snapshot for each
 month and the random draws of each day, in `work/states/nim/season/`. A month can be played again and compared.
@@ -93,8 +94,8 @@ Each part goes over whole, with its pages and its rules, in the order that suits
 6. **People**: retired players who come back as newcomers (4B500), the rest of the end of a season (46F38, 488AC) and of
    the players' day (62984: bans, contracts, loans, wishes to leave, news), managers' careers, jobs and boards
    (47E55-51E60, 4BE1C), national squads (4C744-4D798).
-7. **Clubs**: general page, records, finances (79174-7C708).
-8. **News, awards, histories** (26558-2DE5C, 5E254).
+7. **Clubs**: what is done for them each day (7BB28), finances (7B000).
+8. **News**: the best players of a competition (5E254), pages of messages.
 9. **Files**: loading databases, saving and restoring (36190-3C10C).
 
 Then the host goes: the port keeps the game itself, with its own versioned save format and the random state in it.

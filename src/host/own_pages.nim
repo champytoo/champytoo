@@ -6,6 +6,7 @@ import
   awards_bridge,
   beginnings_bridge,
   careers_bridge,
+  club_info_bridge,
   club_records_bridge,
   club_tables_bridge,
   completion_bridge,
@@ -47,6 +48,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
   computer.showDeals(display, keptBugs)
   computer.showAwards(display)
+  computer.showClubInfo(display, keptBugs)
   computer.giveAwards(keptBugs)
   computer.chooseTeams
   computer.prepareMatches

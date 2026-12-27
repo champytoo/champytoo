@@ -4,13 +4,16 @@ import std/options
 import ../sim/lists
 import page
 
-type BarButton* = object
-  number*: Option[int] ## of its target, if it can be pressed
-  texts*: seq[string]
-  size*: TextSize
-  color*: PaletteColor
-  background*: PaletteColor
-  club*: Option[ClubId] ## whose page it opens
+type
+  BarButton* = object
+    number*: Option[int] ## of its target, if it can be pressed
+    texts*: seq[string]
+    size*: TextSize
+    color*: PaletteColor
+    background*: PaletteColor
+    club*: Option[ClubId] ## whose page it opens
+
+  Tab* = tuple[number: int, texts: seq[string]]
 
 const
   bottomBar* = area(10, 445, 621, 31)
@@ -37,6 +40,16 @@ func addFactfile*(page: var Page; number: int; player: PlayerId; area = factfile
   ## The button that leads to the page of a player and back.
   page.addButton(area, ["Factfile"], some(number), style(tiny, white), box(gray),
                  player = some(player))
+
+func addTabs*(page: var Page; area: Area; tabs: openArray[Tab]; shown: int) =
+  ## Buttons to choose what the page shows, with the present choice pressed.
+  var buttons: seq[BarButton]
+  for tab in tabs:
+    let isShown = tab.number == shown
+    buttons.add barButton(some(tab.number), tab.texts, tiny,
+                          color = if isShown: softYellow else: silver,
+                          background = if isShown: darkGray else: gray)
+  page.addBar(area, buttons)
 
 const doneButton* = barButton(some(doneTarget), @["Done"], large)
 

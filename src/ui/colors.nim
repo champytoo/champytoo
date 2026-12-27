@@ -9,6 +9,7 @@ const
   black*: PaletteColor = 128
   white*: PaletteColor = 129
   silver*: PaletteColor = 130
+  paleRed*: PaletteColor = 133
   brightRed*: PaletteColor = 135
   red*: PaletteColor = 136
   orange*: PaletteColor = 138

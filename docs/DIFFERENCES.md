@@ -87,6 +87,10 @@ why it changed, and the setting that restores it if there is one.
   counted it in full, and his matches in the league not at all. `--keep-bug=rare-european-matches`
   restores it.
 
+- **A record that a country sets in July has the right year.** A World Cup goes on into the July after
+  the season began, and the page about a country put its biggest win, its biggest defeat and the most
+  goals in a match a year too early then. `--keep-bug=forgotten-july` restores it.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the

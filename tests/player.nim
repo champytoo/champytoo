@@ -1,6 +1,7 @@
 ## Play the original by script: press a control, type, and wait until it waits.
 
-import std/[deques, exitprocs, options, os, sequtils, tempfiles, times]
+import std/[deques, exitprocs, options, os, sequtils, strutils, tempfiles, times]
+from std/posix import Pid, kill
 import app/keyboard
 import host/[clock, computer, controls, disk, graphics_card, input, original]
 
@@ -12,6 +13,7 @@ type
     requests: int ## for input, since the script last did something
 
 const
+  folderPrefix = "championship-manager-"
   quietRequests = 30 ## this many with nothing to do mean that the original waits for the player
   requestsPerStep = 3
   startTime = 883656000 ## 1 January 1998, noon
@@ -21,9 +23,21 @@ let
   root = currentSourcePath.parentDir.parentDir
   gameFolder* = getEnv("CM9798", root / "cm9798-official")
 
+proc isRunning(process: int): bool = kill(Pid(process), 0) == 0
+
+proc removeAbandonedFolders() =
+  ## Remove those of programs that were stopped before their end. Each is named after its program.
+  for folder in walkDirs(getTempDir() / folderPrefix & "*"):
+    try:
+      let process = folder.extractFilename[folderPrefix.len .. ^1].split('-')[0].parseInt
+      if not process.isRunning: removeDir(folder)
+    except ValueError, OSError: discard # not such a folder, or another test removes it right now
+
+removeAbandonedFolders()
+
 proc newFolder*(): string =
   ## A new empty folder, until the test program ends.
-  let folder = createTempDir("championship-manager-", "")
+  let folder = createTempDir(folderPrefix & $getCurrentProcessId() & "-", "")
   addExitProc(proc () = removeDir(folder)) # which keeps the name: by then global variables are gone
   folder
 
@@ -149,3 +163,8 @@ proc typeText*(player: Player; text: string) =
   for letter in text: player.computer.input.pressKey(uint16(letter))
   player.computer.input.pressKey(uint16(enterKey))
   player.wait
+
+proc close*(player: Player) =
+  ## Give back its memory and its files, which are much.
+  player.original.close
+  removeDir(player.computer.disk.writtenFolder)

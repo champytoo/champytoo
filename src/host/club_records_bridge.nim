@@ -11,10 +11,13 @@ const
   noteBestAt* = 0x2DE5C'u32
   seasonsWithoutNews = 2 ## at first almost everything is a record
 
+func readRecordName*(memory: GuestMemory; number: int): string =
+  ## One of the names of whoever holds a record.
+  memory.readText(memory.readNameText(number and 0xFFFF)).decode
+
 func readHolder(memory: GuestMemory; names: HolderNames): string =
-  ## The name of whoever holds a record.
-  func read(number: int): string = memory.readText(memory.readNameText(number and 0xFFFF)).decode
-  let (first, second) = (read(names.first), read(names.second))
+  ## The whole name.
+  let (first, second) = (memory.readRecordName(names.first), memory.readRecordName(names.second))
   if first == "": second else: first & " " & second
 
 proc noteBest*(computer: Computer; id: ClubId) =

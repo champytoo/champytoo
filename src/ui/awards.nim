@@ -50,13 +50,9 @@ func countryBar*(next: Option[Country]): tuple[buttons: seq[BarButton], weights:
 
 func addViewButtons(page: var Page; shown: AwardsView) =
   for bar in buttonBars:
-    var buttons: seq[BarButton]
-    for view in bar.views:
-      let isShown = view == shown
-      buttons.add barButton(some(ord(view)), @(viewButtons[view]), tiny,
-                            color = if isShown: softYellow else: silver,
-                            background = if isShown: darkGray else: gray)
-    page.addBar(bar.area, buttons)
+    var tabs: seq[Tab]
+    for view in bar.views: tabs.add (ord(view), @(viewButtons[view]))
+    page.addTabs(bar.area, tabs, ord(shown))
 
 func describe(game: Game; award: string; winner: Winner): AwardRow =
   AwardRow(award: award, winner: winner.fullName,
@@ -90,11 +86,13 @@ func addThisSeason(page: var Page; game: Game; awards: AnnualAwards; country: Co
         page.writeLeft(column, indent & texts[i],
                        style(small, if i == 0: gold else: silver).onShade)
 
-func addSeasons(page: var Page; game: Game; places: seq[Area]) =
-  ## The names of the seasons, back to the first one of the game.
+func addSeasons*(page: var Page; game: Game; places: seq[Area]; byLastYear = false) =
+  ## The names of the seasons, back to the first one of the game, or only the years they end in.
   for yearsAgo, place in places:
     let season = game.season - yearsAgo
-    let name = if season >= game.firstSeason: describeSeason(season) else: ""
+    let name = if season < game.firstSeason: ""
+               elif byLastYear: $(season + 1)
+               else: describeSeason(season)
     page.addButton(place, [name], none(int), style(small, cyan), box(darkBlue))
 
 iterator given(game: Game; years: seq[AnnualAwards]): (int, AnnualAwards) =

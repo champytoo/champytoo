@@ -23,7 +23,7 @@ suite "the original":
     player.press(doneControl)
     check player.controlNumbers == [1, 2, 3, 4, 5, 6, 7, 99]
     check player.pictureChecksum == 2858457351'u32
-    player.original.close
+    player.close
 
   test "goes on from a snapshot as it would have without":
     let player = newPlayer(originalOnly) # the port cannot go on in the middle of its own page

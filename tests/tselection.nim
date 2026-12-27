@@ -1,7 +1,7 @@
 ## The computer's choice of a team, and what it stands on, against the original's.
 
 import std/[options, os, random, strutils]
-import host/[computer, guest_memory, layout, live_game, live_match, original, processor]
+import host/[computer, guest_memory, layout, live_game, live_match, processor]
 import host/selection_bridge
 import sim/[foreigners, games, matches, selection, suitability, teams]
 import match_maker, pairs, player, states, suites
@@ -110,7 +110,7 @@ proc changeInMatch(computer: Computer): seq[Note] =
 proc inComputer(player: player.Player; work: proc (computer: Computer) {.nimcall, gcsafe.}) =
   ## Do something in a computer that is of no use after it.
   player.perform(proc () = work(player.computer))
-  player.original.close
+  player.close
 
 proc compareChoices(pair: Pair; work: proc (computer: Computer): seq[Note] {.nimcall, gcsafe.}) =
   ## Let the original and the port choose the same teams, and compare each, and then all memory.

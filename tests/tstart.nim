@@ -2,7 +2,7 @@
 
 import std/[options, strutils]
 import app/keyboard
-import host/[computer, disk, input, original, processor, start_bridge]
+import host/[computer, disk, input, processor, start_bridge]
 import sim/games except Player
 import ui/start_menu
 import comparison, forgotten, pairs, player, states, suites
@@ -95,7 +95,7 @@ suite "bugs of the first menu":
     for number in [newGame, 0, doneControl, 1, no]: player.press(number)
     check doneControl in player.controlNumbers
     check player.controlNumbers.len > 1 # the leagues, and no message
-    player.original.close
+    player.close
     check describeGame({england, spain, italy}, hasSpace = true) ==
       "English, Italian and Spanish Game"
 

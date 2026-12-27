@@ -8,6 +8,8 @@ import ../sim/[after_match, club_records, contests, reactions, season_books, sea
 import computer, guest_memory, layout, live_game, match_names
 
 const
+  pastSeasonsAt* = 0xA433C8'u32.listed
+  pastSeasonCount* = 14
   entriesAt = 0x8D'u32 ## in a player's record, a byte for each competition
   (nationAt, clubAt, loanClubAt, isOnLoanAt) = (0x8'u32, 0xF'u32, 0xBF'u32, 0xC2'u32)
 
@@ -26,6 +28,14 @@ func readSeason*(memory: GuestMemory; club: ClubId): SeasonBook =
 func readBest*(memory: GuestMemory; club: ClubId): SeasonBook =
   ## The same for all seasons.
   memory.openBook(club, isWriting = false, allSeasonsAt).exchange(result)
+
+func readPastSeasons*(memory: GuestMemory): seq[SeasonBook] =
+  ## The seasons before this one, from the last one back, of the club whose were loaded last.
+  for number in 0 ..< pastSeasonCount:
+    var book: SeasonBook
+    let place = memory.place(pastSeasonsAt + uint32(number * seasonBookSize), seasonBookSize)
+    openRecord(place, seasonBookSize, isWriting = false).exchange(book)
+    result.add book
 
 proc writeBest*(memory: GuestMemory; club: ClubId; best: SeasonBook) =
   var fields = best
