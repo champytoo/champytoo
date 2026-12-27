@@ -1,19 +1,19 @@
 ## Whole matches that somebody watches, against the original's: the same page all the time, and in
 ## the end the same memory. Watching does not change how a match goes.
 
-import std/[hashes, options, os]
+import std/[hashes, options, os, times]
 import host/[clock, computer, fixes, graphics_card, guest_memory, input, layout, live_game,
              live_match, original, processor]
-import sim/[clubs, matches]
+import sim/[clubs, matches, rounds]
 import ui/[match_report, tactics]
 import match_days, pairs, player, states, suites
 
 const
-  mostSteps = 200
+  fullTime = 90
   speedStep = 5 ## when somebody presses the space bar, which lets the match go faster
+  fastSteps = 10 ## for which it does so at least
   firstSubstitute = 13
   readTimeAt = 0x1E404'u32
-  leaveAloneAt = 0xA44966'u32.listed ## or pages without a manager close by themselves
   isShownAt = 0x22
   otherCode = 0x10000'u32.listed .. 0x5422B'u32.listed
   beforeComment = 0x5DC6A'u32.listed
@@ -36,13 +36,13 @@ proc film(player: Player): Film =
       film.pages.add film.last.hash)
   film
 
-proc goOn(pair: Pair; step: int) =
-  ## Leave a page, or let the match go on.
-  if pair.original.has(doneControl): pair.press(doneControl, "page " & $step)
+proc goOn(pair: Pair; step: int): bool =
+  ## Leave a page, or let the match go on. Returns whether it is over.
+  if pair.original.has(doneControl): pair.press(doneControl, "page " & $step).isSome
   else:
     pair.act("step " & $step, proc (player: Player) =
       if step == speedStep: player.computer.input.pressKey(uint16(' '))
-      player.wait)
+      player.wait).isSome
 
 proc lookAround(pair: Pair) =
   ## Look at everything about the match so far, and at the tactics of the other team.
@@ -67,6 +67,8 @@ proc goOn(player: Player) =
 
 proc minute(player: Player): int = player.computer.memory.readMatch.minute
 
+proc timePlayed(player: Player): Duration = player.computer.clock.date - dateTime(1998, mJan, 1)
+
 proc prepare(player: Player; day, match: int; rule: Option[AfterDraw]) =
   ## Get ready for a match of some day that is watched, with this rule for a draw if there is one.
   let memory = player.computer.memory
@@ -81,16 +83,6 @@ proc prepare(pair: Pair; day, match: int; rule: Option[AfterDraw]): array[2, Fil
     player.prepare(day, match, rule)
     result[i] = player.film
 
-proc watch(pair: Pair; match: int; where: string) =
-  ## See a match to its end, and leave every page at once.
-  var hasEnded = pair.begin(playMatchAt, {eax: match}, where).isSome
-  var step = 0
-  while not hasEnded:
-    inc step
-    let now = where & ", step " & $step
-    hasEnded = if pair.original.has(doneControl): pair.press(doneControl, now).isSome
-               else: pair.act(now, proc (player: Player) = player.wait).isSome
-
 proc playAlone(month: string; day, match: int; rule: Option[AfterDraw]; kept: set[Bug];
                isWatched: bool): string =
   ## Play a match in the port only, and return how it went, but for whether it was watched.
@@ -100,21 +92,41 @@ proc playAlone(month: string; day, match: int; rule: Option[AfterDraw]; kept: se
   let note = new Note
   player.perform(proc () = note[] = player.computer.playMatch(day, match, rule))
   while note.what == "": player.goOn
-  player.original.close
+  player.close
   result = note.result
   result[isShownAt] = '\0'
 
+proc reopen(player: Player): Player =
+  ## The game of somebody who has closed it, and goes on with it.
+  let path = newFolder() / "closed"
+  player.save(path)
+  restoreFrom(path)
+
+proc checkGoesOn(player: Player) =
+  ## The page has to be the same if the game is closed and goes on.
+  let other = player.reopen
+  other.wait
+  check other.pictureChecksum == player.pictureChecksum
+  other.close
+
 suite "a match that somebody watches":
   test "goes as in the original, with a stop, a change of speed, an injury and all breaks":
-    let pair = newPair(matchDay)
-    pair.clearUnknowns
+    var pair = newPair(matchDay)
+    pair.ignoresAnswers = true
+    pair.goToFirstDay
+    let match = pair.original.computer.memory.findArsenalsMatch
+    pair.begin(playMatchAt, {eax: match.place}, "the choice of the team")
     pair.act("the kick-off", proc (player: Player) = player.kickOff)
     pair.lookAround
     pair.replaceCaptain
-    for step in 1 .. mostSteps:
-      pair.goOn(step)
-      if pair.original.controlNumbers == mainMenuControls: break
-    check pair.original.controlNumbers == mainMenuControls
+    var step = 1
+    var fast: array[2, Duration]
+    while not pair.goOn(step):
+      for i, player in [pair.original, pair.port]:
+        if step == speedStep: fast[i] -= player.timePlayed
+        elif step == speedStep + fastSteps: fast[i] += player.timePlayed
+      inc step
+    check abs((fast[1] - fast[0]).inMilliseconds) < fast[0].inMilliseconds div 20
     pair.compareEverything(scratch = timesOfDay)
 
   test "is said and shown the same all the time, in league and cup":
@@ -123,7 +135,8 @@ suite "a match that somebody watches":
       pair.ignoresAnswers = true
       pair.clearUnknowns
       let films = pair.prepare(day, match, rule)
-      pair.watch(match, month & ", match " & $match)
+      let where = month & ", match " & $match
+      if pair.begin(playMatchAt, {eax: match}, where).isNone: pair.watchToEnd(where)
       check films[0].pages == films[1].pages
       pair.compareEverything(scratch = timesOfDay)
 
@@ -134,17 +147,19 @@ suite "a match that somebody watches":
       let before = playAlone(month, day, match, rule, pageBugs, true)
       check unseen.hash == seen.hash and unseen.hash != before.hash
 
-  test "begins again if the game was saved during it":
-    let path = newFolder() / "during"
-    let player = restore(matchDay)
+  test "goes on where it was, or at the kick-off, after the game was closed":
+    let player = restore(mainMenu)
+    player.goToTeam
+    player.drag(firstShirtControl, firstSubstitute)
+    player.checkGoesOn
     player.kickOff
     while player.minute < 20: player.goOn
-    player.save(path)
-    let other = restoreFrom(path)
-    other.computer.clock.setStep(matchStep)
-    other.wait
-    check other.minute == 1
-    for step in 1 .. mostSteps:
-      other.goOn
-      if other.controlNumbers == mainMenuControls: break
-    check other.controlNumbers == mainMenuControls
+    let during = player.reopen
+    during.computer.clock.setStep(matchStep)
+    during.wait
+    check during.minute == 1
+    during.close
+    while player.minute < fullTime or not player.has(doneControl): player.goOn
+    player.checkGoesOn
+    while player.controlNumbers != mainMenuControls: player.goOn
+    player.close

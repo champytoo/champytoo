@@ -1,9 +1,9 @@
 ## Play the matches of real days in the original and in the port, for tests that compare them.
 
 import std/[options, strutils]
-import host/[computer, guest_memory, layout, processor]
-import sim/[pitch, rounds]
-import pairs, player
+import host/[clock, computer, guest_memory, layout, live_fixtures, processor]
+import sim/[calendar, matches, pitch, rounds]
+import pairs, player, states, walks
 
 const
   timesOfDay* = @[(0x46C'u32.toListed, 4), (0xA06060'u32, 4)]
@@ -14,6 +14,8 @@ const
   timeRead = 0x1E3C2'u32 ## the end of a routine that tells the time of day
   sameTime = 40000'u32
   dayAt* = 0xA4496C'u32.listed
+  leaveAloneAt* = 0xA44966'u32.listed ## or pages without a manager close by themselves
+  firstMatchDay* = Date(day: 9, month: 8, year: 1997)
   monthAt = 0xA4496E'u32.listed
   dayIndexAt = 0x1F3AA0'u32
   fixturesAt = 0x97F6A4'u32
@@ -97,6 +99,11 @@ proc notePlaces(computer: Computer) =
     memory.write(computer.processor[esp] + placesNote + i, memory.read(place + 2, uint8))
     memory.write(computer.processor[esp] + runsNote + i, memory.read(place + 3, uint8))
 
+proc stopTime*(player: Player) =
+  ## New names restart the random numbers by the time of day: let it be always the same.
+  player.computer.onReaching(timeRead, proc (computer: Computer) =
+    computer.processor[eax] = sameTime)
+
 func lostDistance(row, column: int): Option[int16] =
   ## What the port takes, if it is one of these distances.
   if row == lostRow and column in 9 .. 16: some(int16(distance(Zone(23), Zone(column))))
@@ -118,11 +125,6 @@ proc noteTackleDistance(computer: Computer) =
   computer.processor[edi] = (computer.processor[edi] and 0xFFFF0000'u32) or uint32(found.get)
   computer.processor[eip] = tackleKnown.listed
 
-proc stopTime*(player: Player) =
-  ## New names restart the random numbers by the time of day: let it be always the same.
-  player.computer.onReaching(timeRead, proc (computer: Computer) =
-    computer.processor[eax] = sameTime)
-
 proc clearUnknowns*(pair: Pair) =
   ## Where the original reads what it does not know, let it know what the port takes.
   let original = pair.original.computer
@@ -135,8 +137,6 @@ proc clearUnknowns*(pair: Pair) =
   original.onReaching(distanceForTackle, noteTackleDistance)
   for player in [pair.original, pair.port]:
     player.stopTime
-    for zone in Zone(9) .. Zone(16):
-      player.computer.memory.write(lostRowAt + uint32(2 * zone), int16(distance(Zone(23), zone)))
 
 func findDay*(memory: GuestMemory; day: int): Address =
   ## Where the matches of a day of this month are, or 0 if there are none.
@@ -177,3 +177,29 @@ proc playMatch*(computer: Computer; day, match: int; rule = none(AfterDraw)): No
   Note(what: "match $1 of day $2".format(match, day),
        result: memory.readBytes(matchesAt + uint32(match * matchSize), matchSize) &
          memory.readBytes(randomAt, 4))
+
+proc watchToEnd*(pair: Pair; where: string) =
+  ## Go on with a match that a page is open of, leave every page at once, and say yes to all.
+  const (mostSteps, question) = (300, [0, yesControl])
+  var (hasEnded, step) = (false, 0)
+  while not hasEnded:
+    inc step
+    if step > mostSteps: raise newException(Mismatch, where & " does not end")
+    let now = where & ", step " & $step
+    hasEnded = if pair.original.has(doneControl): pair.press(doneControl, now).isSome
+               elif pair.original.controlNumbers == question: pair.press(yesControl, now).isSome
+               else: pair.act(now, proc (player: Player) = player.wait).isSome
+
+func findArsenalsMatch*(memory: GuestMemory): Fixture =
+  ## The match of a person's team on the first day of the season.
+  memory.readFixtures(firstMatchDay, some(arsenal))[0]
+
+proc goToFirstDay*(pair: Pair) =
+  ## Get ready for the matches of that day, from the main menu.
+  pair.clearUnknowns
+  for player in [pair.original, pair.port]:
+    let memory = player.computer.memory
+    memory.write(leaveAloneAt, 1'u8)
+    memory.write(dayAt, uint8(firstMatchDay.day))
+    memory.write(monthAt, uint8(firstMatchDay.month))
+    player.computer.clock.setStep(matchStep)

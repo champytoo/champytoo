@@ -30,6 +30,12 @@ const
 
 proc restore*(state: State; options = OriginalOptions()): Player
 
+proc goToTeam*(player: Player) =
+  ## Let the days pass until a team has to be picked.
+  while not player.has(firstShirtControl):
+    let isInMenu = player.controlNumbers == mainMenuControls
+    player.press(if isInMenu: goOnControl else: doneControl)
+
 proc kickOff*(player: Player) =
   ## Pick the team by dragging each number to the box of a player, let the match begin, and stop it.
   for i, box in boxes: player.drag(firstShirtControl + i, box)
@@ -67,9 +73,7 @@ proc make(state: State): Player =
       result.press(doneControl)
   of matchDay:
     result = restore(mainMenu, originalPages)
-    while not result.has(firstShirtControl):
-      let isInMenu = result.controlNumbers == mainMenuControls
-      result.press(if isInMenu: goOnControl else: doneControl)
+    result.goToTeam
   of inMatch:
     # By the original's own rules: with the port's a saved match begins again.
     result = restore(matchDay, originalPages)

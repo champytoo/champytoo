@@ -33,7 +33,7 @@ type
     clauses*: set[ReleaseClause]
     isOver*: bool ## he may go without a fee
   LoanUse* = enum
-    ## How far the club that has a player on loan uses him.
+    ## How well the club that has lent out a player could use him itself.
     unused, onBench, playing
     recalled ## not at all any more: he returns tomorrow
   BanKind* = enum

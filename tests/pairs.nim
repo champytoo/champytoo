@@ -156,6 +156,11 @@ func listAwardNotes*(pair: Pair): seq[Part] =
   let buffer = pair.original.computer.memory.read(bufferAt, Address)
   @[seasonPart, outputPart, (buffer.toListed, bufferSize)]
 
+proc inComputer*(player: Player; work: proc (computer: Computer) {.nimcall, gcsafe.}) =
+  ## Do something in a computer that is of no use after it.
+  player.perform(proc () = work(player.computer))
+  player.close
+
 proc close*(pair: Pair) =
   for player in [pair.original, pair.port]: player.close
 

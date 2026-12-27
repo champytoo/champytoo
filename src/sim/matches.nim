@@ -68,12 +68,15 @@ type
   Decision* = enum
     ## How the winner of a draw was found.
     undecided, homeByAwayGoals, awayByAwayGoals, homeByPenalties, awayByPenalties
+  Showing* = enum
+    ## What somebody sees of a match in which nobody plays.
+    notShown, onlyReport, wholeMatch
   Match* = object
     competition*: Option[CompetitionId]
     round*: int
     rules*: CompetitionRound
     venue*: ClubId ## whose ground it is
-    isShown*: bool ## although nobody plays in it
+    showing*: Showing
     pressure*: int ## how many players are in front of the goal, high after a corner
     decision*: Decision
     teams*: array[MatchSide, MatchTeam]

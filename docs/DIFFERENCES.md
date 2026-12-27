@@ -145,10 +145,14 @@ why it changed, and the setting that restores it if there is one.
   matches come afterwards, and everybody is rated anew each time. `--keep-bug=watched-matches-differ`
   restores all that.
 
+- **A player who was signed too late is said to be so.** Whoever joined his club after the deadline of a
+  competition cannot play in it. The original has a message for that, but told the manager who named
+  him that he is cup tied. `--keep-bug=late-signings-cup-tied` restores it.
+
 - **A comment goes without a trace.** After a long one the original left a thin black line at the right
   edge. `--keep-bug=comment-traces` restores it.
 
 - **A game that was closed during a match goes on at its kick-off.** The match is played again from
-  the start, and goes the same way as before unless the team is changed at other times. The original
-  could not be closed there without losing all since the last save. This will go once the port has
-  saves of its own.
+  the start, and goes the same way as before unless the team is changed at other times. A game that was
+  closed at the naming of the teams or at the report goes on there. The original could not be closed
+  there without losing all since the last save. This will go once the port has saves of its own.

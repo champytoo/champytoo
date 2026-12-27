@@ -26,6 +26,8 @@ const
   matchPlaces* = @[(address: matchAt, size: matchSize), (levelsAt, 2 * shirtCount * levelSize),
                    (minuteAt, pageSize)] ## all memory about nothing but the match
 
+  playedAt = 0x110810'u32.listed ## the matches of today, as they ended
+
 type KeptMatch* = distinct string ## the match as it was
 
 func indexOf(side: MatchSide; number: int): int = ord(side) * shirtCount + number - 1
@@ -114,3 +116,25 @@ func keepMatch*(memory: GuestMemory): KeptMatch =
   KeptMatch(memory.readBytes(matchAt, matchSize))
 
 proc bringBack*(memory: GuestMemory; match: KeptMatch) = memory.writeBytes(matchAt, string(match))
+
+proc clearMatch*(memory: GuestMemory) =
+  ## Forget all about the match that was played before.
+  for (address, size) in matchPlaces: zeroMem(memory.place(address, size), size)
+
+func matchPlacesSize*(): int =
+  for (_, size) in matchPlaces: result += size
+
+func keepPlaces*(memory: GuestMemory): string =
+  ## Remember all about a match, for `bringBackPlaces`.
+  for (address, size) in matchPlaces: result.add memory.readBytes(address, size)
+
+proc bringBackPlaces*(memory: GuestMemory; kept: string) =
+  ## Also if there is more behind it.
+  var start = 0
+  for (address, size) in matchPlaces:
+    memory.writeBytes(address, kept[start ..< start + size])
+    start += size
+
+proc keepPlayed*(memory: GuestMemory; place: int) =
+  ## Remember the match as it ended, at its place in the list of today.
+  memory.writeBytes(playedAt + uint32(place * matchSize), memory.readBytes(matchAt, matchSize))

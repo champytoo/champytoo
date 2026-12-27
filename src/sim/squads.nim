@@ -2,6 +2,7 @@
 ##
 ## Players without a shirt do not take part in the next match.
 
+import std/algorithm
 import games, lineups, positions, swap_sorting, teams
 
 type
@@ -118,3 +119,30 @@ func giveShirt*(club: var Club; number: int; player: PlayerId) =
       club.shirts[before.get].wearer = wearer
       if number <= lineupSize and before.get <= lineupSize: club.swapDuties(number, before.get)
   club.shirts[number].wearer = some(player)
+
+func dropFromSquad*(club: var Club; player: PlayerId) =
+  ## Let somebody no longer belong to the squad. Its last one takes his place.
+  for i in 0 ..< club.squadSize:
+    if club.squad[i] == some(player):
+      club.squad[i] = club.squad[club.squadSize - 1]
+      dec club.squadSize
+      return
+
+func sendGuestsAway*(game: var Game; team: ClubId; playerCount: int): seq[PlayerId] =
+  ## Take back what a team got to be full for a while: players who were made up, who are returned,
+  ## and those who are only on loan. Everybody from `playerCount` on is made up.
+  template club: untyped = game.clubs[team]
+  var i = 0
+  while i < club.squadSize:
+    let member = club.squad[i].get
+    if int(member) < playerCount: inc i
+    else:
+      let shirt = club.findShirt(member)
+      if shirt.isSome: club.shirts[shirt.get].wearer = none(PlayerId)
+      club.dropFromSquad(member) # so that somebody else is at this place now
+      result.add member
+  if club.borrowed == 0: return
+  var borrowed: seq[PlayerId]
+  for member in club.squadPlayers:
+    if game.isBorrowed(team, game.players[member]): borrowed.add member
+  for member in borrowed.sortedByIt(int(it)): club.dropFromSquad(member)

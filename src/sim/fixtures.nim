@@ -59,3 +59,17 @@ func findNext*(search: FixtureSearch; start: Date; direction: Direction; mostDay
     if result.date.isEndOfSeason(direction) or mostDays == some(result.days): return
     result.date = if direction == forward: result.date.dayAfter else: result.date.dayBefore
     inc result.days
+
+func findLastResult*(search: FixtureSearch; game: Game; fixturesOn: FixturesOn):
+                     array[MatchSide, int] =
+  ## The goals of the last such match before today, or none at all if there was no match.
+  let found = search.findNext(game.today.get, backward, none(int), game, fixturesOn)
+  if found.fixture.isSome: result = found.fixture.get.goals
+
+func findFirstLeg*(game: Game; fixture: Fixture; fixturesOn: FixturesOn): array[MatchSide, int] =
+  ## The goals that the teams of a second leg scored in the first one, when the other was at home.
+  let search = FixtureSearch(club: some(fixture.teams[awaySide]),
+                             competition: some(fixture.competition),
+                             round: some(fixture.round - 1))
+  let goals = search.findLastResult(game, fixturesOn)
+  [goals[awaySide], goals[homeSide]]

@@ -1,12 +1,13 @@
 ## Teams with too few players, filled up in the place of the original's routine.
 
 import std/options
-import ../sim/[foreigners, games, matches, new_names, new_players, squad_filling, teams]
+import ../sim/[foreigners, games, matches, new_names, new_players, squad_filling, squads, teams]
 import computer, guest_memory, layout, live_game, live_match, live_names, new_names_bridge
 import partial_game, processor, stand_ins
 
 const
   fillUpAt* = 0x65DB0'u32
+  sendAwayAt* = 0x669CC'u32
   isBannedAt = 0x67B28'u32
   isSuspendedAt = 0x67A68'u32
   suspended = 2 ## its answer, if he is
@@ -110,6 +111,14 @@ proc fillUp(computer: Computer; partial: PartialGame; id: ClubId; isForMatch: bo
   memory.writeFilling(partial.game, filling, world.playerCount)
   for i in 1 .. filling.attempts + ord(high(NameKind)): computer.restartRandom
 
+proc sendAway(computer: Computer; partial: PartialGame; id: ClubId) =
+  ## Let a team go on with nobody but its own players.
+  let memory = computer.memory
+  partial.refreshTeam(id)
+  for player in partial.game.sendGuestsAway(id, memory.countPlayers):
+    memory.write(isUsedAt + Address(int(player)), 0'u8)
+  memory.writeClub(id, partial.game.clubs[id])
+
 proc fillUpTeams*(computer: Computer) =
   ## Take over from now on. `eax` is the team; `edx` says if today's match is what it is for.
   let partial = computer.memory.newPartialGame
@@ -119,3 +128,9 @@ proc fillUpTeams*(computer: Computer) =
     if computer.memory.read(isFilled, uint8) == 1: return
     computer.fillUp(partial, ClubId(id), isForMatch = (registers[edx] and 0xFF) != 0)
     computer.memory.write(isFilled, 1'u8))
+  computer.standInFor(sendAwayAt, proc (computer: Computer; registers: Registers): int32 =
+    let id = registers.readShort(eax)
+    let isFilled = isFilledAt + Address(id)
+    if computer.memory.read(isFilled, uint8) == 0: return
+    computer.sendAway(partial, ClubId(id))
+    computer.memory.write(isFilled, 0'u8))

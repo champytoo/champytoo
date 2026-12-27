@@ -69,9 +69,8 @@ func findNotice*(game: Game; team: ClubId; member: SquadMember; competition: Opt
   if not game.isPermitted(team, member.player): return some(noWorkPermit)
   if member.player.daysInjured != 0: return some(injury)
   if not isNational and news.isAwayWithCountry: return some(awayWithCountry)
-  if isNational and isCountryPlayingSoon and not news.isAwayWithCountry and
-      not member.player.isMadeUp:
-    return some(neededByClub)
+  if isNational and not news.isAwayWithCountry and not member.player.isMadeUp:
+    return if isCountryPlayingSoon: some(neededByClub) else: none(Notice)
   if competition.isSome:
     result = game.checkMatch(team, member.player, competition.get, news)
   if result.isNone and not isNational and not game.isBorrowed(team, member.player):

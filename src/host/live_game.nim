@@ -307,6 +307,8 @@ func readFriendlies(memory: GuestMemory; leagues: array[Country, League]): seq[C
   for country, league in leagues:
     if league.isPlayed: result.add CompetitionId(memory.readByte(homeFriendliesAt[country]))
 
+func readToday*(memory: GuestMemory): Option[Date] = memory.readDate(todayAt)
+
 func readFacts*(memory: GuestMemory; game: var Game) =
   ## All that is not in one of the lists.
   game.standIns = memory.readClubIds(standInsAt)
@@ -323,7 +325,7 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.priceLevel = memory.read(priceLevelAt.listed, float64)
   game.usualRating = memory.read(usualRatingAt.listed, int16)
   game.offeredClub = memory.readClubId(offeredClubAt)
-  game.today = memory.readDate(todayAt)
+  game.today = memory.readToday
   game.weekday = Weekday(max(0, memory.readByte(weekdayAt) - 1))
   game.lastTurn = memory.readDate(lastTurnAt)
   game.season = firstYear + memory.readByte(seasonAt)

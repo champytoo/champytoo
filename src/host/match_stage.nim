@@ -1,7 +1,8 @@
 ## Where the port plays a match: in the memory of the original, some of whose rules still count.
 
-import std/options
-import ../sim/contests
+import std/[options, sets]
+from ../sim/availability import Notice
+import ../sim/[contests, habits]
 import computer, guest_memory, live_game, live_match, live_random, partial_game, player_questions,
        processor
 
@@ -60,6 +61,19 @@ proc readNames*(stage: MatchStage; contest: var Contest) =
       contest.wearerOf(side, shirt).firstName = player.firstName
       contest.wearerOf(side, shirt).secondName = player.secondName
 
+proc readEmployers*(stage: MatchStage; contest: var Contest) =
+  ## Get to know the clubs that everybody in both squads belongs to, with their managers.
+  swap(stage.partial.game, contest.game)
+  var known: HashSet[ClubId]
+  for team in contest.match.teams:
+    let squad = stage.partial.game.clubs[team.club.get].squad # a copy, as the list may move
+    for member in squad:
+      if member.isNone: continue
+      let club = stage.partial.game.players[member.get].club
+      if club.isSome and club != team.club and not known.containsOrIncl(club.get):
+        stage.partial.refreshLedClub(club.get)
+  swap(stage.partial.game, contest.game)
+
 proc readPlayers*(stage: MatchStage; contest: var Contest; players: openArray[PlayerId]) =
   ## Get to know these players too, with the managers of their clubs.
   swap(stage.partial.game, contest.game)
@@ -83,9 +97,8 @@ proc write*(stage: MatchStage; contest: var Contest) =
     for id in contest.squadOf(side): memory.writePlayer(id, contest.game.players[id])
 
 proc rememberIn*(contest: Contest; computer: Computer) =
-  ## A game that is saved during a match begins the match again when somebody goes on with it. So
-  ## keep all that the match may change.
-  if computer.restart.isNone: return
+  ## Keep all that the course of the match may change, as a game that is saved meanwhile begins it
+  ## again.
   var places = matchPlaces & (address: stateAt, size: sizeof(uint32))
   for side in MatchSide:
     places.add contest.team(side).club.get.placeOf
@@ -93,11 +106,17 @@ proc rememberIn*(contest: Contest; computer: Computer) =
   for (address, size) in places:
     computer.restart.get.memory.add (address, computer.memory.readBytes(address, size))
 
-method isKeptAway*(stage: MatchStage; contest: Contest; side: MatchSide;
-                   player: PlayerId): bool {.gcsafe.} =
-  stage.computer.isAwayWithCountry(player) or
-    stage.computer.findCupBar(contest.team(side).club.get, player,
-                              contest.match.competition.get).isSome
+method isWithCountry*(stage: MatchStage; player: PlayerId): bool {.gcsafe.} =
+  stage.computer.isAwayWithCountry(player)
+
+method findCupBar*(stage: MatchStage; contest: Contest; side: MatchSide;
+                   player: PlayerId): Option[Notice] {.gcsafe.} =
+  stage.computer.findCupBar(contest.team(side).club.get, player, contest.match.competition.get)
+
+method notePlace*(stage: MatchStage; player: PlayerId; place: int) {.gcsafe.} =
+  var habits = stage.computer.memory.readHabits(player)
+  habits.notePlace(place)
+  stage.computer.memory.writeHabits(player, habits)
 
 method injure*(stage: MatchStage; contest: var Contest; player: PlayerId; isHead: bool) {.gcsafe.} =
   let memory = stage.computer.memory

@@ -4,18 +4,11 @@ import players
 
 const
   ratingCount* = 10
-  placeCount* = 20
   lineWidth = 5
 
 type
   TeamSort* = enum
     forClub, forCountry
-  Column* = enum
-    ## Where across the pitch.
-    onLeft, inMiddle, onRight
-  PastPlace* = object
-    line*: int ## 0 is the goal, and 6 the attack
-    column*: Column
   Habits* = object
     ## The latest comes first.
     ratings*: array[TeamSort, array[ratingCount, int]]
@@ -42,6 +35,10 @@ func toPastPlace(place: int): PastPlace =
     of 0: onLeft
     of lineWidth - 1: onRight
     else: inMiddle
+
+func notePlace*(habits: var Habits; place: int) =
+  ## He plays at this place of the formation once more.
+  habits.places.note(place.toPastPlace)
 
 func settleIn*(habits: var Habits; place: int) =
   ## Let him have played in all of his last matches at a place of a formation.

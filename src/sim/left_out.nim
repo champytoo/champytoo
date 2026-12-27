@@ -2,7 +2,7 @@
 ## the team, others have one match less to miss.
 
 import std/options
-import bans, contests, habits, season_counts, squads, teams
+import bans, contests, habits, season_counts, settling, squads, teams
 
 const usualRating = 7 ## that of a substitute who stays on the bench
 
@@ -18,7 +18,8 @@ proc isFree(contest: var Contest; side: MatchSide; id: PlayerId): bool =
     (contest.isFriendly or
      player.bans[competition.banKind].state(contest.game.today.get) != bannedNow) and
     not contest.game.isBorrowed(contest.team(side).club.get, player) and
-    not contest.stage.isKeptAway(contest, side, id)
+    not contest.stage.isWithCountry(id) and
+    contest.stage.findCupBar(contest, side, id).isNone
 
 func loseTouch(contest: var Contest; id: PlayerId; habits: var Habits; isOnBench: bool) =
   ## Somebody who has not played for his club gets a middling form, and settles less.
@@ -26,7 +27,7 @@ func loseTouch(contest: var Contest; id: PlayerId; habits: var Habits; isOnBench
   let rating = if isOnBench: usualRating
                else: usualRating + contest.random.below(3) - contest.random.below(4)
   habits.noteRating(player, forClub, rating)
-  player.settled = max(-100, player.settled - max(player.settled div 25 + 1, 1))
+  player.loseTouch
 
 proc sitOut*(contest: var Contest; side: MatchSide; id: PlayerId; habits: var Habits) =
   ## Let the match pass for somebody of a team, whether he played or not.

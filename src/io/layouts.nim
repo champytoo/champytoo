@@ -440,15 +440,12 @@ func exchangeIncidents(record: Record; incidents: var seq[Incident]) =
 
 func exchange*(record: Record; match: var Match) =
   ## The match that is played, but for the clock and the appearances.
-  const shownAnyway = 2
   record.shortLink 0x0, match.competition
   record.number 0x1, int8, match.round
   record.link 0x6, match.venue
   record.number 0xA, int8, match.pressure
   record.choice 0x21, match.decision
-  var showing = if match.isShown: shownAnyway else: 0
-  record.number 0x22, uint8, showing
-  match.isShown = showing == shownAnyway
+  record.choice 0x22, match.showing
   for side, team in match.teams.mpairs: record.exchange ord(side), team
   record.exchangeIncidents match.incidents
   record.number 0x748, int8, match.bestShirt

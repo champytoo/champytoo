@@ -1,8 +1,9 @@
 ## A match while it is played: all that its rules know and change, and who watches it.
 
 import std/options
-import games, lineups, match_events, match_tasks, matches, random, skills, teams
-export games, lineups, match_events, match_tasks, matches, random
+from availability import Notice
+import distances, games, lineups, match_events, match_tasks, matches, random, skills, teams
+export distances, games, lineups, match_events, match_tasks, matches, random
 
 type
   Stage* = ref object of RootObj
@@ -67,14 +68,16 @@ method injure*(stage: Stage; contest: var Contest; player: PlayerId; isHead: boo
   ## Decide what kind of injury a player has, and for how long.
   discard
 
-method isKeptAway*(stage: Stage; contest: Contest; side: MatchSide; player: PlayerId): bool {.
-    base, gcsafe.} =
-  ## Can a player of a team not take part because he is with his country, or because of the rules of
-  ## the competition?
+method isWithCountry*(stage: Stage; player: PlayerId): bool {.base, gcsafe.} = discard
+  ## Is a player with his national team now?
+
+method findCupBar*(stage: Stage; contest: Contest; side: MatchSide;
+                   player: PlayerId): Option[Notice] {.base, gcsafe.} =
+  ## Why the rules of the competition do not let him play for a team, if they do not.
   discard
 
-func wrapByte*(number: int): int = ((number + 0x80) and 0xFF) - 0x80
-  ## The original keeps some numbers in 8 bits.
+method notePlace*(stage: Stage; player: PlayerId; place: int) {.base, gcsafe.} = discard
+  ## Somebody plays for his club at a place of the formation, and gets used to it.
 
 template team*(contest: Contest; side: MatchSide): untyped = contest.match.teams[side]
 
@@ -89,9 +92,13 @@ template wearerOf*(contest: Contest; side: MatchSide; shirt: int): untyped =
 func isLedByHuman*(contest: Contest; side: MatchSide): bool =
   contest.game.isLedByHuman(contest.team(side).club.get)
 
+func hasPerson*(contest: Contest): bool =
+  ## Does a person lead one of the teams?
+  contest.isLedByHuman(homeSide) or contest.isLedByHuman(awaySide)
+
 func isShown*(contest: Contest): bool =
   ## Does anybody watch?
-  contest.match.isShown or contest.isLedByHuman(homeSide) or contest.isLedByHuman(awaySide)
+  contest.match.showing == wholeMatch or contest.hasPerson
 
 proc report*(contest: var Contest; event: Event) =
   ## Tell whoever watches.

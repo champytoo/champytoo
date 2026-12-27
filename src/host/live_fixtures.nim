@@ -32,6 +32,7 @@ const
   countAt = 0x693'u32
   firstYear = 1900
   reportCountAt = 0xA3AF2E'u32.listed
+  mostReports = 7000
   leagueDaysAt = 0x562C60'u32.listed ## for each day, month and division
   leagueDaysSize = 0x5140
   (leagueDaySize, leagueMonthSize) = (650, 50)
@@ -129,6 +130,23 @@ proc changeFixture*(memory: GuestMemory; fixture: Fixture) =
   ## Store what was changed about a match, unless it is how it ended.
   let start = memory.findSheet(fixture.date).get
   memory.view(start, fixture.place + 1, FixtureRecord)[fixture.place].store(fixture)
+
+proc storeResult*(memory: GuestMemory; fixture: Fixture) =
+  ## Store how a match ended, with the number of its report.
+  let start = memory.findSheet(fixture.date).get
+  let record = addr memory.view(start, fixture.place + 1, FixtureRecord)[fixture.place]
+  record.isAnnouncedAndHomeGoals.store goalBits shl homeGoalsShift, fixture.goals[homeSide],
+                                       homeGoalsShift
+  record.awayGoals.store goalBits, fixture.goals[awaySide]
+  record.decisionAndShown.store decisionBits, ord(fixture.decision)
+  record.isPlayed.store flagBits, int(fixture.isPlayed)
+  record.report.store reportBits, fixture.report.get(0)
+
+proc countReport*(memory: GuestMemory): int =
+  ## The number for the report of one more match.
+  result = int(memory.read(reportCountAt, int16)) + 1
+  if result > mostReports: raise newException(ValueError, "there are too many reports of matches")
+  memory.write(reportCountAt, int16(result))
 
 proc removeFixture*(memory: GuestMemory; date: Date; place: int) =
   ## Take a match off its day. The last one takes its place.
