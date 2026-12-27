@@ -1,7 +1,7 @@
 ## What a new season brings the clubs, against the original's way.
 
 import std/[options, os]
-import host/[computer, guest_memory, layout, live_game, processor, stand_ins]
+import host/[computer, guest_memory, layout, processor, stand_ins]
 import sim/games
 import eventful_days, new_starts, pairs, season_ends, suites
 from player import computer, newFolder, press
@@ -11,7 +11,6 @@ const
   (begun, clubsBegin) = (0x46F44'u32, 0x47FE5'u32) ## all before it is about players and managers
   planAllSquads = 0x48504'u32
   costsAt = 0x21B'u32 ## of a club
-  tinyPart = 1e-12
   readOn = 99
   (fewPages, mostPages) = (5, 300)
 
@@ -27,15 +26,6 @@ proc newYears(path: string; priceLevel: float): Pair =
   result.ignoresAnswers = true
   for player in [result.original, result.port]: player.prepare
 
-proc settleCosts(pair: Pair) =
-  ## The original computes with more digits, so the last ones of what a ground costs may differ. No
-  ## page shows them.
-  let (memory, other) = (pair.original.computer.memory, pair.port.computer.memory)
-  for number in 0 ..< memory.count(clubTable):
-    let place = clubTable.start.listed + Address(number * clubTable.size) + costsAt
-    let (cost, found) = (memory.read(place, float64), other.read(place, float64))
-    if abs(cost - found) <= tinyPart * abs(cost): other.write(place, cost)
-
 proc compareYears(path: string; priceLevel: float) =
   let pair = newYears(path, priceLevel)
   var answer = pair.begin(endSeason, noRegisters, "the new season")
@@ -46,7 +36,6 @@ proc compareYears(path: string; priceLevel: float) =
   check answer.isSome
   check pages > fewPages
   pair.settleMouse
-  pair.settleCosts
   pair.compareEverything
 
 proc compareWithNewStarts(path: string) =

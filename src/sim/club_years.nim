@@ -95,8 +95,8 @@ func enlargeGround*(game: var Game; id: ClubId; crowds: Crowds;
   if crowds.sum div max(1, crowds.matches) <= club.capacity * crowded div 100: return
   let seats = club.countWantedPlaces(id) - club.capacity
   let price = game.priceLevel
-  let dearer = random.below(seatPriceRange) * seats + standPrice * (seats div manySeats)
-  let cost = float(seatPrice * seats) + float(dearer) * price
+  let costPerSeat = float(random.below(seatPriceRange)) * price + seatPrice
+  let cost = price * standPrice * float(seats div manySeats) + float(seats) * costPerSeat
   if club.countFunds < cost - million * price or seats <= 0: return
   game.clubs[id].accounts[otherCosts] += cost
   game.clubs[id].capacity += seats
