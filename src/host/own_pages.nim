@@ -10,10 +10,12 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showTeamChoice(display)
   computer.showSquads(display)
   computer.showTactics(display)
+  computer.showPlayers(display, keptBugs)
   computer.showTransfers(display, keepsWrongYear = wrongTransferYear in keptBugs)
   computer.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
   computer.showDeals(display, keptBugs)
   computer.chooseTeams
+  computer.noteSeasons
   computer.listNewNames
   computer.findFixtures
   computer.fillUpTeams

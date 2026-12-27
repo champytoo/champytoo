@@ -18,6 +18,12 @@ type
     hasBid*: bool
     isWanted*: bool ## by another club
 
+  TransferNews* = object
+    ## The same about whether a player may change clubs.
+    value*: float ## in pounds
+    bidders*, suitors*: string ## the clubs that made an offer, and those that only think of it
+    complaint*: string ## why he wants to leave, or "" if he does not
+
 const
   contractWarning = 4 ## months before it ends
   anyNumber = 16 ## so many foreigners are no limit
@@ -41,7 +47,7 @@ func transferNotice(status: TransferStatus): Option[Notice] =
   of forSale: some(listed)
   of wantsToGo: some(askedToLeave)
   of forLoan: some(offeredForLoan)
-  of notForSale, released, expiring: none(Notice)
+  of undecided, released, keptByClub: none(Notice)
 
 func checkFuture(game: Game; member: SquadMember; news: PlayerNews): Option[Notice] =
   ## Whether a player may leave his club soon.
@@ -50,7 +56,7 @@ func checkFuture(game: Game; member: SquadMember; news: PlayerNews): Option[Noti
     game.today.get.monthsUntil(player.contractEnds.get) < contractWarning)
   let status = player.transferStatus.transferNotice
   if news.hasBid: some(bidMade)
-  elif news.isWanted and player.transferStatus != expiring: some(wanted)
+  elif news.isWanted and player.transferStatus != keptByClub: some(wanted)
   elif status.isSome: status
   elif player.isContractOver or isEnding: some(contractEnding)
   else: none(Notice)

@@ -2,7 +2,7 @@
 
 import std/[options, strutils, unicode]
 import ../sim/[calendar, clubs, lists]
-import areas, colors, lettering
+import areas, colors, lettering, wording
 export areas, colors, lettering
 
 type
@@ -96,6 +96,10 @@ func addPicture*(page: var Page; picture: Picture; x, y: int) =
 func addShade*(page: var Page; area: Area) =
   ## Dim a part of the photo, so that text can be read on it.
   page.strokes.add Stroke(kind: shadeStroke, area: area)
+
+func addPanel*(page: var Page; area: Area) =
+  ## Dim an area, with a little room to the next one.
+  page.addShade(area(area.x, area.y, area.width - 1, area.height - 1))
 
 func keep*(page: var Page; area: Area; number: int) =
   ## Remember under a number how an area looks now, for `putBack`.
@@ -208,15 +212,14 @@ func addSubtitle*(page: var Page; text: string) =
   ## A second title below the band.
   page.writeCentered(subtitleArea, [text], style(subtitle, white))
 
-func addNote(page: var Page; area: Area; text: string) =
-  ## A small box at the upper edge.
-  page.addBox(area, box(lightGray))
-  page.writeCentered(area, [text], style(tiny, black).onBox(lightGray))
+func addNote*(page: var Page; area: Area; text: string; background = lightGray) =
+  ## A small box, such as those at the upper edge.
+  page.addBox(area, box(background))
+  page.writeCentered(area, [text], style(tiny, black).onBox(background))
 
 func addDate*(page: var Page; weekday: Weekday; date: Date) =
   ## Today's date.
-  let year = align($(date.year mod 100), 2, '0')
-  page.addNote(dateArea, $weekday & " " & $date.day & "." & $date.month & "." & year)
+  page.addNote(dateArea, $weekday & " " & date.shortDate)
 
 func addPageCount*(page: var Page; number, count: int) =
   ## Which one of several pages this is.

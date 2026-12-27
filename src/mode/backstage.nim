@@ -4,7 +4,8 @@
 ## As long as the original is there, it does all this.
 
 import std/options
-import ../sim/[availability, games, matches, squads]
+import ../sim/[availability, careers, games, matches, squads]
+from ../ui/player import PlayerAction
 
 type
   Backstage* = ref object of RootObj
@@ -17,6 +18,14 @@ proc fail() {.noreturn.} = raise newException(CatchableError, "there is nothing 
 
 method readGame*(backstage: Backstage; team: ClubId): Game {.base, gcsafe.} =
   ## The game as it is now, with the players who are made up for this team.
+  fail()
+
+method readGame*(backstage: Backstage; player: PlayerId): Game {.base, gcsafe.} =
+  ## The game as it is now, with this player, even if he is made up.
+  fail()
+
+method readCareer*(backstage: Backstage; player: PlayerId): Career {.base, gcsafe.} =
+  ## What a player did in each season up to now.
   fail()
 
 method readMatch*(backstage: Backstage): Match {.base, gcsafe.} =
@@ -49,6 +58,10 @@ method readNews*(backstage: Backstage; team: ClubId; player: PlayerId;
   ## What is going on around a player of a team.
   fail()
 
+method readTransferNews*(backstage: Backstage; player: PlayerId): TransferNews {.base, gcsafe.} =
+  ## Who wants a player, and whether he wants to stay.
+  fail()
+
 method isUnhappy*(backstage: Backstage; player: PlayerId): bool {.base, gcsafe.} =
   ## Does he complain about something?
   fail()
@@ -75,6 +88,14 @@ method listCompetitions*(backstage: Backstage; team: ClubId; withTable: bool): s
 
 method canOpenCompetition*(backstage: Backstage): bool {.base, gcsafe.} =
   ## Is there room for one more page of a competition?
+  fail()
+
+method canDeal*(backstage: Backstage): bool {.base, gcsafe.} =
+  ## May a deal about a player begin now? Not while the page of another one is open.
+  fail()
+
+method open*(backstage: Backstage; action: PlayerAction; player: PlayerId) {.base, gcsafe.} =
+  ## Let a person do something with a player.
   fail()
 
 method open*(backstage: Backstage; page: TeamPage; team: ClubId) {.base, gcsafe.} =

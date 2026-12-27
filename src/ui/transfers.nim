@@ -1,8 +1,8 @@
 ## The menu of transfers, and a list of them with the buttons to turn its pages.
 
 import std/strutils
-import ../sim/[games, transfers]
-import bars, menu, money, months, names, page
+import ../sim/[careers, games, transfers]
+import bars, menu, money, names, page
 
 type
   ShownClubs* = enum
@@ -55,15 +55,15 @@ func describe(date: Date): string =
   ## The day of a transfer, such as `02.08.97`.
   twoDigits(date.day) & "." & twoDigits(date.month) & "." & twoDigits(date.year mod 100)
 
-func describeFee(transfer: Transfer): string =
-  ## What was paid. `T` is for a tribunal, and `px` for a player in exchange.
+func describeFee*(transfer: Transfer | Arrival; exchangeMark = "px"): string =
+  ## What was paid. `T` is for a tribunal, and the mark for a player in exchange.
   case transfer.kind
   of onLoan: "Loan"
   of withoutFee: "Free"
   of asPlayerManager: "P/Mg"
   of unlisted, listed, onRequest, contractEnding:
     describePrice(transfer.fee) & (if transfer.isByTribunal: "T" else: "") &
-      (if transfer.hasExchange: " px" else: "")
+      (if transfer.hasExchange: " " & exchangeMark else: "")
 
 func describeClubs(game: Game; transfer: Transfer; clubs: ShownClubs): string =
   let oldName = game.clubs[transfer.oldClub].englishShortName

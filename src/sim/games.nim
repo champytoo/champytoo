@@ -52,5 +52,6 @@ type
     weekday*: Weekday
     lastTurn*: Option[Date] ## when the player last went on
     season*: int ## the year it began in
+    firstSeason*: int ## the one that the game began with
     seasonsBegun*: int
     isBeingSetUp*: bool

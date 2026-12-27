@@ -2,9 +2,10 @@
 
 import std/options
 import ../mode/backstage
-import ../sim/[availability, games, matches, squads]
-import computer, fixture_list, guest_memory, layout, live_game, live_match, player_questions,
-    processor
+import ../sim/[availability, careers, games, matches, squads, team_kinds]
+from ../ui/player import PlayerAction
+import careers_bridge, computer, fixture_list, guest_memory, layout, live_game, live_match,
+    player_questions, processor
 
 type OriginalBackstage = ref object of Backstage
   computer: Computer
@@ -21,6 +22,12 @@ const
   chooseManager = 0x4DD34'u32
   jobPage = 0x51C2C'u32
   noManagerPage = 0x15EB0'u32
+  dealing = 0xA4495D'u32.listed ## whether a page of a deal is open
+  chooseTeam = 0x753A0'u32
+  onlyClubs = 0
+  managePage = 0x7D4A4'u32
+  bidPage = 0x7C708'u32
+  callUpPage = 0x4D038'u32
   teamPages: array[squadOf .. printoutOf, Address] = [
     0x76154'u32, 0x79174, 0x8FC54, 0x6CBDC, 0x3E224, 0x78940]
 
@@ -29,6 +36,13 @@ proc newBackstage*(computer: Computer): Backstage = OriginalBackstage(computer: 
 method readGame(backstage: OriginalBackstage; team: ClubId): Game =
   result = backstage.computer.memory.readGame
   backstage.computer.memory.addMadeUpPlayers(result, team)
+
+method readGame(backstage: OriginalBackstage; player: PlayerId): Game =
+  result = backstage.computer.memory.readGame
+  backstage.computer.memory.addMadeUpPlayer(result, player)
+
+method readCareer(backstage: OriginalBackstage; player: PlayerId): Career =
+  backstage.computer.readCareer(player)
 
 method readMatch(backstage: OriginalBackstage): Match = backstage.computer.memory.readMatch
 
@@ -54,6 +68,9 @@ method readMember(backstage: OriginalBackstage; game: Game; team: ClubId; player
 method readNews(backstage: OriginalBackstage; team: ClubId; player: PlayerId;
                 nextMatch: Option[Fixture]): PlayerNews =
   backstage.computer.readNews(team, player, nextMatch)
+
+method readTransferNews(backstage: OriginalBackstage; player: PlayerId): TransferNews =
+  backstage.computer.readTransferNews(player)
 
 method isUnhappy(backstage: OriginalBackstage; player: PlayerId): bool =
   backstage.computer.isUnhappy(player)
@@ -81,6 +98,26 @@ proc applyForJob(computer: Computer; team: ClubId) =
     return
   let manager = cast[int16](computer.call(chooseManager, noRegisters) and 0xFFFF)
   if manager >= 0: computer.call(jobPage, {eax: int(manager), edx: int(team)})
+
+method canDeal(backstage: OriginalBackstage): bool =
+  backstage.computer.memory.read(dealing, uint8) == 0
+
+proc bid(computer: Computer; player: PlayerId) =
+  ## Let another club that a person leads make an offer for a player.
+  computer.memory.write(textPlace, uint8(ord(humanTeams)))
+  let owner = computer.memory.readPlayer(player).club.get
+  let team = cast[int16](computer.call(chooseTeam, {eax: int(textPlace), edx: onlyClubs,
+                                                    ebx: int(owner)}) and 0xFFFF)
+  if team >= 0: computer.call(bidPage, {eax: int(player), edx: int(team)})
+
+method open(backstage: OriginalBackstage; action: PlayerAction; player: PlayerId) =
+  let computer = backstage.computer
+  case action
+  of manage: computer.call(managePage, {eax: int(player)})
+  of buy: computer.bid(player)
+  of callUp:
+    let nation = computer.memory.readPlayer(player).nation.get
+    computer.call(callUpPage, {eax: int(player), edx: int(nation)})
 
 method open(backstage: OriginalBackstage; page: TeamPage; team: ClubId) =
   let computer = backstage.computer

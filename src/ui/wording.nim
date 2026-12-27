@@ -2,12 +2,12 @@
 
 import std/strutils
 import ../sim/calendar
+import months
 
 const
   numbers = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
              "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
              "eighteen", "nineteen", "twenty"]
-  months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
   absences = [(2, "a couple of days"), (5, "a few days"), (9, "about a week"),
               (20, "a couple of weeks"), (25, "a few weeks"), (40, "about a month"),
               (55, "about six weeks"), (75, "a couple of months"), (105, "about three months"),
@@ -24,9 +24,9 @@ func spell*(number: int): string =
     const tens = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
     tens[number div 10 - 2] & (if number mod 10 == 0: "" else: "-" & numbers[number mod 10])
 
-func ordinal*(number: int): string =
-  ## Such as `1st` and `12th`.
-  let ending = if number mod 100 in 11 .. 13: "th"
+func ordinal*(number: int; isWrongFrom111 = false): string =
+  ## Such as `1st` and `12th`. The original wrote `111st`.
+  let ending = if (if isWrongFrom111: number else: number mod 100) in 11 .. 13: "th"
                else:
                  case number mod 10
                  of 1: "st"
@@ -35,7 +35,7 @@ func ordinal*(number: int): string =
                  else: "th"
   $number & ending
 
-func describeDay*(date: Date): string = date.day.ordinal & " " & months[date.month - 1]
+func describeDay*(date: Date): string = date.day.ordinal & " " & shortMonthName(date.month)
   ## A day of the year, such as `5th Jan`.
 
 func shortDate*(date: Date): string =

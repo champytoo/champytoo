@@ -3,6 +3,7 @@
 ## The rules behind the answers belong to the simulation, and get to `sim/` when that does.
 
 import std/options
+import ../io/texts
 import ../sim/[availability, games, matches, squads]
 import computer, fraction_calls, guest_memory, layout, live_game, processor
 
@@ -15,6 +16,7 @@ const
   listBids = 0x86B14'u32
   listSuitors = 0x7FEFC'u32
   findComplaint = 0x8143C'u32
+  complaintAt = 0x8BF5B0'u32.listed ## its words
   estimateWorth = 0x8B8D8'u32
   forAnyClub = -1
   loadHistory = 0x3C65C'u32 ## of a player, for the current slot
@@ -25,10 +27,10 @@ const
 func lowByte(answer: int32): int8 = cast[int8](answer and 0xFF)
   ## What a routine has returned that returns one byte.
 
-proc saysAnything(computer: Computer; routine: Address; player: PlayerId): bool =
-  ## Does a routine return a text about a player that is not empty?
+proc askForText(computer: Computer; routine: Address; player: PlayerId): string =
+  ## What a routine says about a player.
   let text = cast[Address](computer.call(routine, {eax: int(player), edx: 0, ebx: 0}))
-  computer.memory.read(text, uint8) != 0
+  computer.memory.readText(text).decode
 
 proc readNews*(computer: Computer; team: ClubId; player: PlayerId;
                nextMatch: Option[Fixture]): PlayerNews =
@@ -41,8 +43,8 @@ proc readNews*(computer: Computer; team: ClubId; player: PlayerId;
     result.cupBar = cupBars[bar.lowByte]
     let suspension = computer.call(checkSuspension, {eax: int(player), edx: competition})
     result.isSuspended = suspension.lowByte == isSuspendedNow
-  result.hasBid = computer.saysAnything(listBids, player)
-  result.isWanted = computer.saysAnything(listSuitors, player)
+  result.hasBid = computer.askForText(listBids, player) != ""
+  result.isWanted = computer.askForText(listSuitors, player) != ""
 
 proc isUnhappy*(computer: Computer; player: PlayerId): bool =
   ## Does he complain about something?
@@ -51,6 +53,14 @@ proc isUnhappy*(computer: Computer; player: PlayerId): bool =
 proc estimateValue(computer: Computer; player: PlayerId): float =
   ## What a player is worth, in pounds.
   computer.callForFraction(estimateWorth, {eax: int(player), edx: 1, ebx: forAnyClub})
+
+proc readTransferNews*(computer: Computer; player: PlayerId): TransferNews =
+  ## Who wants a player, and whether he wants to stay.
+  result.value = computer.estimateValue(player)
+  result.bidders = computer.askForText(listBids, player)
+  result.suitors = computer.askForText(listSuitors, player)
+  if computer.isUnhappy(player):
+    result.complaint = computer.memory.readText(complaintAt).decode
 
 proc readMember*(computer: Computer; game: Game; team: ClubId; id: PlayerId;
                  topic: SquadTopic): SquadMember =

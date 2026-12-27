@@ -25,6 +25,16 @@ why it changed, and the setting that restores it if there is one.
 - **A player who loses his shirt number shows `---` like the others without one.** The original wrote a
   shorter `--` until the page was opened again.
 
+## Players
+
+- **The worst form and morale have their names.** A player's own page shows `Very Poor` and `Very Low`, as
+  the page of his team does. The original wrote `-` there, as if nobody knew.
+  `--keep-bug=nameless-mood` restores it.
+
+- **The career has no empty last page.** In the original one came after each career that fills its pages,
+  such as one of twelve seasons, with nothing but the total.
+  `--keep-bug=empty-career-page` restores it.
+
 ## Tactics
 
 - **A button held while the page opens does not click there.** The original took it for a second click.

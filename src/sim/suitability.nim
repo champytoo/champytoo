@@ -110,7 +110,7 @@ func ratePlayer(occasion: Occasion; player: Player): int =
       else: addForm(player.reputation, player.nationalForm)
     elif occasion.hasMatch and occasion.importance < greatMatch:
       mix(player.reputation, player.potential, occasion.importance, mostImportance)
-    elif occasion.isFirstSeason and player.leagueSeason.games < fewGames:
+    elif occasion.isFirstSeason and player.domesticSeason.games < fewGames:
       mix(player.reputation, player.usualLevel, 1, 2)
     else: addForm(player.reputation, player.form)
   known + player.morale - usualMorale

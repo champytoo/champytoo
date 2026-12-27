@@ -33,15 +33,34 @@ type
     ## How far the club that has a player on loan uses him.
     unused, onBench, playing
     recalled ## not at all any more: he returns tomorrow
+    undecided, forSale, wantsToGo, forLoan, released, keptByClub
+  CallUp* = enum
+    ## Whether a player is with a team of his country now.
+    notCalledUp, inNationalTeam, sentHomeInjured, inUnder21Team
+  Bonus* = enum
+    ## What a contract pays for besides the wage.
+    winBonus, goalBonus, promotionBonus, domesticTrophyBonus, europeanTrophyBonus
+  ReleaseClause* = enum
+    ## When a contract lets a player go.
+    bigClubRelease, relegationRelease, nonPromotionRelease, freeOnExpiry, managementRelease
+  BanKind* = enum
+    ## Where a player is not allowed to play.
+    domesticBan, europeanBan, internationalBan
+  Ban* = object
+    matches*: int ## that he still has to miss
+    start*: Option[Date] ## none if it counts from the next match on
   PlayingRecord* = object
     ## What a player did in the matches of one kind, this season.
     games*, goals*, assists*: int
     ratingSum*: int
     bestMan*: int ## in how many games he was the man of the match
+    yellowCards*, redCards*: int
+    discipline*: int ## points, which nobody counts for his country
   Player* = object
     firstName*, secondName*: string
     nation*: Option[ClubId]
     caps*, goals*: int ## for his country
+    callUp*: CallUp
     club*: Option[ClubId]
     manager*: Option[ManagerId] ## himself, if he is a manager too
     settled*: int ## of 100: how much he has played with his team
@@ -61,6 +80,8 @@ type
     askingPrice*: float ## what his club wants for him; 0 lets it follow what he is worth
     refusedOffer*: float ## the highest one that his club has turned down
     isPriceFixed*: bool ## the asking price was chosen lately, so it does not change yet
+    bonuses*: set[Bonus]
+    clauses*: set[ReleaseClause]
     transferStatus*: TransferStatus
     hasWorkPermit*: bool
     loanClub*: Option[ClubId] ## where he plays on loan, if `isOnLoan`
@@ -69,13 +90,14 @@ type
     fitness*: int ## of 100
     condition*: int ## of 10000
     injury*: Injury ## the last one, which counts as long as `daysInjured` is not 0
-    daysInjured*: int
+    daysInjured*: int ## so many more
+    isInjuryKnown*: bool ## the doctors have found out what it is
+    bans*: array[BanKind, Ban]
     morale*: int
     attributes*: array[Attribute, int] ## from 1 to 20
     season*: PlayingRecord ## for his club
-    leagueSeason*, cupSeason*: PlayingRecord ## the parts of it, where nobody counts the best man
+    domesticSeason*, europeanSeason*: PlayingRecord ## the parts of it
     nationalSeason*: PlayingRecord ## for his country
-    discipline*: int ## points
     form*, nationalForm*: int
     isUnavailable*: bool ## for the team that is being chosen
     matchShirt*: int ## the number that he has in the match, or 0
@@ -84,9 +106,13 @@ type
 
 func `+`*(one, other: PlayingRecord): PlayingRecord =
   ## What a player did in the matches of both kinds.
-  PlayingRecord(games: one.games + other.games, goals: one.goals + other.goals,
-                assists: one.assists + other.assists, ratingSum: one.ratingSum + other.ratingSum,
-                bestMan: one.bestMan + other.bestMan)
+  result = one
+  for sum, number in fields(result, other): sum += number
+
+func `-`*(all, part: PlayingRecord): PlayingRecord =
+  ## What he did in all of these matches but some.
+  result = all
+  for rest, number in fields(result, part): rest -= number
 
 func averageRating*(record: PlayingRecord): Option[int] =
   ## In hundredths; none without a game.

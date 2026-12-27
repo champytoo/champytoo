@@ -3,7 +3,7 @@
 ## Most names come from the databases, whose files name their own fields.
 
 import std/options
-import ../sim/[clubs, games, matches, players, search_criteria, transfers]
+import ../sim/[careers, clubs, games, matches, players, search_criteria, transfers]
 import records
 
 func exchangePositions(record: Record; player: var Player) =
@@ -29,27 +29,44 @@ func exchangeAttributes(record: Record; player: var Player) =
     inc offset
   record.number morale, int8, player.morale
 
-func exchangeRecords(record: Record; player: var Player) =
-  ## What he did this season.
-  record.number 0x102, int8, player.season.games
-  record.number 0x103, int8, player.season.goals
-  record.number 0x104, int8, player.season.assists
-  record.number 0x105, int16, player.season.ratingSum
-  record.number 0x107, int8, player.season.bestMan
-  record.number 0x10A, int8, player.discipline
-  record.number 0x10B, int8, player.leagueSeason.games
-  record.number 0x10C, int8, player.leagueSeason.goals
-  record.number 0x10D, int8, player.leagueSeason.assists
-  record.number 0x10E, int16, player.leagueSeason.ratingSum
-  record.number 0x114, int8, player.cupSeason.games
-  record.number 0x115, int8, player.cupSeason.goals
-  record.number 0x116, int8, player.cupSeason.assists
-  record.number 0x117, int16, player.cupSeason.ratingSum
-  record.number 0x11C, int8, player.nationalSeason.games
-  record.number 0x11D, int8, player.nationalSeason.goals
-  record.number 0x11E, int8, player.nationalSeason.assists
-  record.number 0x11F, int16, player.nationalSeason.ratingSum
-  record.number 0x121, int8, player.nationalSeason.bestMan
+func exchangePart(record: Record; offset: int; season: var PlayingRecord) =
+  ## What he did in some matches of a season, but for the disciplinary points.
+  record.number offset, int8, season.games
+  record.number offset + 1, int8, season.goals
+  record.number offset + 2, int8, season.assists
+  record.number offset + 3, int16, season.ratingSum
+  record.number offset + 5, int8, season.bestMan
+  record.number offset + 6, int8, season.yellowCards
+  record.number offset + 7, int8, season.redCards
+
+func exchangeSeason(record: Record; offset: int; season: var PlayingRecord) =
+  record.exchangePart offset, season
+  record.number offset + 8, int8, season.discipline
+
+func exchangeContract(record: Record; player: var Player) =
+  ## What binds him to his club.
+  record.amount 0x44, player.wage
+  record.date 0x4C, player.joined
+  record.date 0x4F, player.contractEnds
+  for bonus in Bonus: record.member 0x52 + ord(bonus), bonus, player.bonuses
+  for clause in ReleaseClause: record.member 0x57 + ord(clause), clause, player.clauses
+  record.flag 0x5C, player.isContractOver
+  record.choice 0x8A, player.transferStatus
+  record.flag 0x8C, player.hasWorkPermit
+  record.link 0xBF, player.loanClub
+  record.flag 0xC2, player.isOnLoan
+
+func exchangeHealth(record: Record; player: var Player) =
+  ## What keeps him from playing, or from playing well.
+  record.number 0xC5, int8, player.fitness
+  record.number 0xC6, int16, player.condition
+  record.choice 0xC9, player.injury
+  record.number 0xCB, int16, player.daysInjured
+  record.flag 0xCE, player.isInjuryKnown
+  for kind, ban in player.bans.mpairs:
+    let start = 0xCF + 9 * ord(kind)
+    record.number start + 3, int8, ban.matches
+    record.date start + 4, ban.start
 
 func exchangeTerms(record: Record; start: int; bonuses: var set[Bonus];
                    clauses: var set[ReleaseClause]) =
@@ -94,6 +111,7 @@ func exchange*(record: Record; player: var Player) =
   record.link 0x8, player.nation
   record.number 0xA, uint8, player.caps
   record.number 0xC, uint8, player.goals
+  record.choice 0xD, player.callUp
   record.link 0xF, player.club
   record.link 0x11, player.manager
   record.number 0x13, int8, player.settled
@@ -122,13 +140,32 @@ func exchange*(record: Record; player: var Player) =
   record.number 0xC6, int16, player.condition
   record.choice 0xC9, player.injury
   record.number 0xCB, int16, player.daysInjured
+  record.exchangeContract player
+  record.exchangeHealth player
   record.exchangeAttributes player
-  record.exchangeRecords player
+  record.exchangeSeason 0x102, player.season
+  record.exchangeSeason 0x10B, player.domesticSeason
+  record.exchangePart 0x114, player.europeanSeason
+  record.exchangePart 0x11C, player.nationalSeason
   record.number 0x138, int8, player.form
   record.number 0x139, int8, player.nationalForm
   record.flag 0x162, player.isUnavailable
   record.number 0x163, int8, player.matchShirt
   record.number 0x166, uint8, player.aging
+
+func exchange*(record: Record; season: var CareerSeason) =
+  ## A season of a career. The year is counted from 1900.
+  const firstYear = 1900
+  var year = season.year - firstYear
+  record.number 0x0, uint8, year
+  season.year = firstYear + year
+  record.link 0x1, season.club
+  record.flag 0x3, season.isArrival
+  record.choice 0x4, season.arrival.kind
+  record.amount 0x5, season.arrival.fee
+  record.flag 0xD, season.arrival.isByTribunal
+  record.flag 0xE, season.arrival.hasExchange
+  record.exchangeSeason 0xF, season.record
 
 func exchangeCountry(record: Record; club: var Club) =
   ## Where a team belongs: a club to a country, a country to a continent, whose numbers follow those

@@ -53,6 +53,12 @@ func amount*(record: Record; offset: int; value: var float) =
 func flag*(record: Record; offset: int; value: var bool) =
   record.move(value, record.load(offset, uint8) != 0, record.store(offset, uint8(value)))
 
+func member*[T: enum](record: Record; offset: int; item: T; items: var set[T]) =
+  ## Whether one item is in a set, in a byte of its own.
+  var isIn = item in items
+  record.flag(offset, isIn)
+  if isIn: items.incl item else: items.excl item
+
 func choice*[T: enum](record: Record; offset: int; value: var T) =
   ## One byte for one of several meanings, counted from 0.
   record.move(value, T(record.load(offset, uint8)), record.store(offset, uint8(ord(value))))
@@ -63,12 +69,6 @@ func choice*[T: enum](record: Record; offset: int; value: var Option[T]) =
   let stored = record.load(offset, uint8)
   record.move(value, (if stored == noShortLink: none(T) else: some(T(stored))),
               record.store(offset, number))
-
-func member*[T: enum](record: Record; offset: int; item: T; items: var set[T]) =
-  ## Whether one item is in a set, in a byte of its own.
-  var isIn = item in items
-  record.flag(offset, isIn)
-  if isIn: items.incl item else: items.excl item
 
 func toLink[Id](number, none: int): Option[Id] =
   if number == none: options.none(Id) else: some(Id(number))

@@ -100,7 +100,7 @@ func hasSkills*(player: Player; age: int; wanted: SkillLimits): bool =
       return false
   true
 
-func clubSeason*(player: Player): PlayingRecord = player.leagueSeason + player.cupSeason
+func clubSeason*(player: Player): PlayingRecord = player.domesticSeason + player.europeanSeason
   ## What he did for his club this season, but for friendly matches.
 
 func measure*(game: Game; player: Player; order: SearchOrder; value: float): float =

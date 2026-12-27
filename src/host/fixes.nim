@@ -10,11 +10,11 @@ type Bug* = enum
   cutBosmanNews = "cut-bosman-news"
   wrongSearchAges = "wrong-search-ages"
   wrongTransferYear = "wrong-transfer-year"
+  namelessMood = "nameless-mood"
+  emptyCareerPage = "empty-career-page"
 
 const
-  pageBugs* = {keptCancelledOffers, wrongExchangeClub, cutBosmanNews, wrongSearchAges,
-               wrongTransferYear}
-    ## of pages that the port has itself
+  pageBugs* = {wrongSearchAges .. emptyCareerPage} ## of pages that the port has itself
 
   nameCount = 0xA06068'u32.listed
   widenNameNumber = 0x1BA6B'u32

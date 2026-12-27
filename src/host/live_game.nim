@@ -33,6 +33,7 @@ const
   todayAt = [0xA4496C'u32, 0xA4496E, 0xA4496F] ## day, month and year
   lastTurnAt = [0xA4496B'u32, 0xA44969, 0xA4496D]
   seasonAt = 0xA44975'u32
+  firstSeasonAt = 0xA44976'u32
   seasonsBegunAt = 0xA44978'u32
   settingUpAt = 0xA44965'u32
   slotAt = 0xA44977'u32
@@ -220,6 +221,7 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.weekday = Weekday(max(0, memory.readByte(weekdayAt) - 1))
   game.lastTurn = memory.readDate(lastTurnAt)
   game.season = firstYear + memory.readByte(seasonAt)
+  game.firstSeason = firstYear + memory.readByte(firstSeasonAt)
   game.seasonsBegun = memory.readByte(seasonsBegunAt)
   game.isBeingSetUp = memory.readByte(settingUpAt) != 0
 
@@ -234,14 +236,18 @@ func readGame*(memory: GuestMemory): Game =
     result.clubsByName.add ClubId(memory.read(clubsByNameAt.listed + Address(2 * i), int16))
   memory.readFacts(result)
 
+func addMadeUpPlayer*(memory: GuestMemory; game: var Game; id: PlayerId) =
+  ## Put a player behind all others in the list, unless he is in it anyway.
+  if game.players.len > int(id) and not game.players[id].isMadeUp: return
+  if game.players.len <= int(id): game.players.items.setLen(int(id) + 1)
+  game.players[id] = memory.readPlayer(id)
+
 func addMadeUpPlayers*(memory: GuestMemory; game: var Game; team: ClubId) =
   ## Put those who are made up for a team behind all others in the list, if they wear its shirts.
   let count = game.players.len
   for shirt in game.clubs[team].shirts:
-    if shirt.wearer.isNone or int(shirt.wearer.get) < count: continue
-    let id = shirt.wearer.get
-    if game.players.len <= int(id): game.players.items.setLen(int(id) + 1)
-    game.players[id] = memory.readPlayer(id)
+    if shirt.wearer.isSome and int(shirt.wearer.get) >= count:
+      memory.addMadeUpPlayer(game, shirt.wearer.get)
 
 func readTransfers*(memory: GuestMemory): seq[Transfer] =
   ## Every transfer of the last twelve months, as they came.

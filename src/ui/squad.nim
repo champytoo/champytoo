@@ -1,8 +1,8 @@
 ## The page of a team: its players, their shirts, and the ways to its other pages.
 
-import std/[options, strutils]
+import std/options
 import ../sim/[availability, games, lineups, matches, positions, squads, teams]
-import bars, money, names, page, rating
+import bars, levels, money, names, page, rating, wording
 
 type
   Squad* = object
@@ -54,8 +54,6 @@ const
     TopicText(title: "Disciplinary Points", hasDash: true),
     TopicText(title: "Contract Ends", hasDash: true),
     TopicText(title: "Weekly Wage", hasDash: true), TopicText(title: "Estimated Value")]
-  moraleLevels = ["Very Low", "Low", "Ok", "Good", "Very Good", "Superb"]
-  formLevels = ["Very Poor", "Poor", "Average", "Good", "Very Good", "Superb"]
   noticeTexts: array[Notice, string] = ["Wp", "Inj", "Sus", "Int", "Clu", "Cup", "Trd", "Fgn",
     "Bid", "Wnt", "Lst", "Req", "Loa", "Ctr", "Unh"]
 
@@ -115,9 +113,7 @@ func nameColor(game: Game; team: ClubId; member: SquadMember): PaletteColor =
   else: silver
 
 func describeContractEnd(player: Player): string =
-  if player.contractEnds.isNone: return "0.0.00"
-  let date = player.contractEnds.get
-  $date.day & "." & $date.month & "." & align($(date.year mod 100), 2, '0')
+  if player.contractEnds.isSome: player.contractEnds.get.shortDate else: "0.0.00"
 
 func describeFact(member: SquadMember; topic: SquadTopic): string =
   ## What the list tells of a player in the last part of his row.

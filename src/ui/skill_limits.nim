@@ -53,10 +53,6 @@ func rowAreas(row: int; weights: openArray[int]): seq[Area] =
   ## The areas in a row of the list; the one with the number 0 has the heads.
   listArea.rows(searchedSkills.len + 1)[row].columns(weights)
 
-func addPanel(page: var Page; area: Area) =
-  ## A dim area with a little room to the next one.
-  page.addShade(area(area.x, area.y, area.width - 1, area.height - 1))
-
 func addNumber(page: var Page; place: int; limit: Limit; limits: SkillLimits; isNew: bool) =
   ## One limit of the skill at a place of the list. It is `isNew` on a page that is there already.
   let area = rowAreas(place + 1, rowWeights)[numberColumns[limit]]

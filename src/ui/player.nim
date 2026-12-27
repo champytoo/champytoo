@@ -1,0 +1,112 @@
+## The page of a player.
+
+import std/options
+import ../sim/[availability, games, positions, squads, teams]
+import bars, names, page, player_facts, player_records, player_skills, wording
+export CareerView, pageCount
+
+type
+  PlayerTopic* = enum
+    ## The parts of the page; only one is shown at a time. The number is that of its button.
+    skillsTopic, conditionTopic, contractTopic, transferTopic, careerTopic
+  PlayerAction* = enum
+    ## What else a person can do with him, as the numbers of the buttons.
+    manage = 5, buy, callUp
+  PlayerView* = object
+    ## What the page shows besides the game itself.
+    player*: PlayerId
+    topic*: PlayerTopic
+    actions*: set[PlayerAction]
+    news*: TransferNews ## only known for its topic, as is his career
+    career*: CareerView
+    hidesWorstMood*: bool
+
+const
+  previousTarget* = 50
+  nextTarget* = 51
+  topicBar = area(10, 65, 621, 31)
+  positionsArea = area(10, 100, 621, 31)
+  originArea = area(20, 135, 601, 31)
+  originMargin = 2
+  loanPlace = (x: 5, y: 41)
+  loanMargin = 20
+  topicTexts: array[PlayerTopic, array[2, string]] = [
+    ["Playing", "Skills"], ["Condition &", "Availability"], ["Contract", "Info"],
+    ["Transfer", "Info"], ["Career", "History"]]
+
+func playsFor(player: Player): ClubId = (if player.isOnLoan: player.loanClub else: player.club).get
+  ## His club, or that where he is on loan.
+
+func addHead(page: var Page; game: Game; id: PlayerId) =
+  ## His name in the colors of his team, with the number on his shirt.
+  template player: untyped = game.players[id]
+  template club: untyped = game.clubs[player.playsFor]
+  let shirt = club.findShirt(id)
+  page.addTitle((if shirt.isSome: $shirt.get & " " else: "") & player.fullName & " (" &
+                club.englishShortName & ")", club.homeColors)
+  page.addDate(game.weekday, game.today.get)
+  if player.isOnLoan:
+    let text = "On Loan From " & game.clubs[player.club.get].englishShortName
+    page.addNote(area(loanPlace.x, loanPlace.y, page.lettering.width(text, tiny) + loanMargin, 18),
+                 text, background = white)
+
+func listTopics*(player: Player): Slice[PlayerTopic] =
+  ## There is less to know of somebody who is only made up.
+  skillsTopic .. (if player.isMadeUp: conditionTopic else: careerTopic)
+
+func addTopics(page: var Page; game: Game; view: PlayerView) =
+  ## The buttons for the parts of the page, and for what can be done with him.
+  template player: untyped = game.players[view.player]
+  func texts(action: PlayerAction): seq[string] =
+    case action
+    of manage: @["Manager", "Options"]
+    of buy: @["Buying", "Options"]
+    of callUp:
+      let isCalledUp = game.clubs[player.nation.get].hasPlayer(view.player)
+      @[game.clubs[player.nation.get].englishShortName, if isCalledUp: "Withdraw" else: "Call up"]
+  var buttons: seq[BarButton]
+  for topic in player.listTopics:
+    let isShown = topic == view.topic
+    buttons.add barButton(some(ord(topic)), @(topicTexts[topic]), tiny,
+                          if isShown: softYellow else: silver, if isShown: darkGray else: gray)
+  for action in view.actions: buttons.add barButton(some(ord(action)), action.texts, tiny, silver)
+  page.addBar(topicBar, buttons)
+
+func describeCaps(game: Game; player: Player): string =
+  ## His country, and what he did for it.
+  func count(number: int; unit: string): string =
+    $number & " " & unit & (if number > 1: "s" else: "")
+  let nation = game.clubs[player.nation.get].englishShortName
+  if player.caps > 0:
+    nation & " (" & count(player.caps, "cap") & "/" & count(player.goals, "gl") & ")"
+  elif player.callUp == inUnder21Team: nation & " Under 21"
+  elif game.isPlayed(player.nation.get): nation & " (no caps)"
+  else: nation
+
+func addOrigin(page: var Page; game: Game; player: Player) =
+  ## Where he plays, how old he is and where he is from.
+  page.addButton(positionsArea, [player.spellPositions], none(int), style(large, silver),
+                 box(darkestBlue))
+  page.addShade(originArea)
+  page.writeCentered(originArea.inside(originMargin),
+                     ["Born " & player.born.shortDate & " (Age " & $player.age(game.today.get) &
+                      "). " & game.describeCaps(player) & "."], style(large, lightCyan))
+
+func playerPage*(lettering: Lettering; game: Game; view: PlayerView): Page =
+  ## The whole page.
+  template player: untyped = game.players[view.player]
+  result = newPage(lettering)
+  result.addHead(game, view.player)
+  result.addTopics(game, view)
+  result.addOrigin(game, player)
+  case view.topic
+  of skillsTopic:
+    result.addPlayerSkills(player, player.age(game.today.get), view.hidesWorstMood)
+  of conditionTopic: result.addFacts(player.listHealth(game.today.get))
+  of contractTopic: result.addFacts(player.listContract)
+  of transferTopic: result.addFacts(player.listFuture(view.news))
+  of careerTopic: result.addCareer(game, player, view.career)
+  if view.topic == careerTopic: result.addBottom(previousTarget, nextTarget)
+  else:
+    result.addDone
+    result.addSeasonRecord(player)

@@ -20,7 +20,7 @@ const
   mostBest = 3
   farOff = 3000 ## days: later than any contract ends
   mostCondition = 10000
-  highestLevel = 5 ## of morale and form; the lowest is 0
+  highestLevel* = 5 ## of morale and form; the lowest is 0
   moralePerLevel = 4
   noDate = Date(year: 1900) ## when a contract ends that nobody has written down
 
@@ -36,7 +36,15 @@ func isBorrowed*(game: Game; team: ClubId; player: Player): bool =
   ## Does the club have the player only for a while?
   not game.isNational(team) and player.isOnLoan and player.loanClub == some(team)
 
-func formLevel(player: Player): int = clamp(player.form * 3 div 10 - 17, 0, highestLevel)
+func formLevel*(player: Player): int =
+  ## From 0 to 5, for his last matches.
+  clamp(player.form * 3 div 10 - 17, 0, highestLevel)
+
+func moraleLevel*(player: Player): int = player.morale div moralePerLevel
+
+func physicalCondition*(player: Player): int =
+  ## In percent.
+  player.condition * player.fitness div mostCondition
 
 func averageRating(record: PlayingRecord): int =
   ## In hundredths, or 0 without a game.
@@ -51,14 +59,14 @@ func measureFor*(member: SquadMember; topic: SquadTopic; isNational: bool; today
   of playingPositions: float(player.rankPositions)
   of physicalCondition:
     if player.daysInjured != 0: 0.0
-    else: float(player.condition * player.fitness div mostCondition)
-  of moraleLevel: float(player.morale div moralePerLevel)
-  of playerForm: float(player.formLevel)
+    else: float(player.physicalCondition)
+  of moraleLevel: float(moraleLevel(player))
+  of playerForm: float(formLevel(player))
   of averageRatings: float(record.averageRating)
   of goalsScored: float(record.goals)
   of goalAssists: float(record.assists)
   of manOfMatchAwards: float(record.bestMan)
-  of disciplinaryPoints: (if isNational: 0.0 else: float(player.discipline))
+  of disciplinaryPoints: (if isNational: 0.0 else: float(player.season.discipline))
   of contractEnd: float(max(0, farOff - today.daysUntil(player.contractEnds.get(noDate))))
   of weeklyWage: (if player.isContractOver: 0.0 else: player.wage)
   of estimatedValue: member.value

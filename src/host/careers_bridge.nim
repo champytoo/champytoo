@@ -1,0 +1,67 @@
+## The careers of players: where the original has one in memory, and how it is kept up to date.
+
+import std/options
+import ../io/records
+import ../io/layouts
+import ../sim/[careers, games, transfers]
+import computer, guest_memory, layout, live_game, processor, stand_ins
+
+const
+  loadHistory = 0x3C65C'u32 ## of a player, for the current slot
+  noteSeasonAt = 0x659AC'u32
+  careerAt = 0x19DB78'u32.listed ## of the player whose history was loaded last
+  seasonSize = 24
+  seasonAt = 0xA44975'u32.listed
+  firstYear = 1900
+
+func open(memory: GuestMemory; number: int; isWriting: bool): Record =
+  let start = careerAt + uint32(number * seasonSize)
+  openRecord(memory.place(start, seasonSize), seasonSize, isWriting)
+
+func readCareer(memory: GuestMemory): Career =
+  ## The career in memory. A season without a year ends it.
+  for number in 0 ..< mostSeasons:
+    if memory.read(careerAt + uint32(number * seasonSize), uint8) == 0: return
+    result.add CareerSeason()
+    memory.open(number, isWriting = false).exchange(result[^1])
+
+proc writeCareer(memory: GuestMemory; career: Career) =
+  for number, season in career:
+    var fields = season
+    memory.open(number, isWriting = true).exchange(fields)
+
+proc readCareer*(computer: Computer; player: PlayerId): Career =
+  ## The career of a player, with this season so far.
+  computer.call(loadHistory, {eax: computer.memory.readSlot, edx: int(player)})
+  computer.call(noteSeasonAt, {eax: int(player), edx: 0, ebx: 0}, 0, 0, 0, 0)
+  computer.memory.readCareer
+
+func readArrival(computer: Computer; registers: Registers): Option[Arrival] =
+  ## How the player came to his club, if that is what is new: `edx` tells whether it is, and `ebx`
+  ## the kind; the fee and two flags are on the stack.
+  if uint8(registers[edx] and 0xFF) == 0: return
+  let stack = computer.processor[esp]
+  var arrival = Arrival(kind: TransferKind(registers[ebx] and 0xFF),
+                        fee: computer.memory.read(stack + 4, float64),
+                        exchanges: int(computer.memory.read(stack + 16, int8)))
+  openRecord(computer.memory.place(stack + 12, 1), 1, isWriting = false)
+    .exchangeFeeOrigin(0, arrival)
+  some(arrival)
+
+proc noteSeasons*(computer: Computer) =
+  ## Take over how a season is written down.
+  computer.standInFor(noteSeasonAt, stackArguments = 4,
+                      standIn = proc (computer: Computer; registers: Registers): int32 =
+    let memory = computer.memory
+    var game: Game
+    memory.readFacts(game)
+    var player: Player
+    memory.refresh(PlayerId(registers.readShort(eax)), player)
+    let team = if player.isOnLoan: player.loanClub else: player.club
+    var club: Club
+    memory.refresh(team.get, club)
+    if team.get in game.standIns or club.continent == some(defunct): return
+    var career = memory.readCareer
+    career.noteSeason(player, firstYear + int(memory.read(seasonAt, uint8)),
+                      computer.readArrival(registers))
+    memory.writeCareer(career))
