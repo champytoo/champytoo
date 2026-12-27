@@ -7,7 +7,7 @@
 ## accepts the text and B gives up.
 
 import std/[math, options, strutils]
-import ../host/[controls, graphics_card, input, text_field]
+import ../ui/[controls, mouse, pictures, typing]
 import keyboard, letters, navigation, player_action
 
 type

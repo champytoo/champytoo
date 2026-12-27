@@ -5,7 +5,7 @@
 ## screen by then.
 
 import std/locks
-import ../host/drawing
+import ../ui/draw_commands
 
 type DrawingQueue* = object
   turn: Lock ## held to look at the queue or change it

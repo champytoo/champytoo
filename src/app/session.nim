@@ -3,31 +3,22 @@
 ## It runs beside the window, so that the window never waits for it.
 
 import std/[atomics, locks, monotimes, options, times]
-import ../host/[clock, computer, controls, current_game, disk, drawing, graphics_card, input,
-    original, text_field]
-import autosave, drawing_queue, idleness
+import ../host/[clock, computer, controls, current_game, disk, drawing, input, original, text_field]
+import autosave, drawing_queue, game_session, idleness, player_input
+export game_session
 
 type
-  MessageKind = enum
-    mouseMessage, keyMessage, leaveMessage
-  Message = object
-    case kind: MessageKind
-    of mouseMessage: mouse: MouseState
-    of keyMessage: code: uint16
-    of leaveMessage: discard
-  Session* = ref object
+  Session* = ref object of GameSession
     original: Original
-    messages: Channel[Message] ## from the window to the original
+    inputs: Channel[PlayerInput] ## from the window to the original
     events: Channel[string] ## what happened, from the original to the window
     askedAt: Atomic[int64] ## when the original last asked for input
     asking, timing: Idleness
     drawings: DrawingQueue ## what it has drawn, to be painted
-    shown: tuple[picture: Picture, palette: Palette] ## the last finished picture
-    shownAt: MonoTime
     typing: Typing
     autosave: Option[Autosave]
     isLeaving: bool
-    turn: Lock ## held to look at the shown picture or change it
+    turn: Lock ## held to look at the typing or change it
 
   SessionOptions* = object
     original*: OriginalOptions
@@ -35,26 +26,14 @@ type
     resume* = true ## go on from the last autosave
 
 const
-  pictureGap = initDuration(milliseconds = 4) ## between pictures; a window shows 60 to 120 a second
   longSilence = initDuration(milliseconds = 100)
     ## without a request the original computes, and finishes no picture meanwhile
-
-proc takePicture(session: Session) =
-  ## Show the window what is on the original's screen now.
-  template card: untyped = session.original.computer.card
-  withLock session.turn:
-    card.copyPicture(session.original.computer.memory, session.shown.picture)
-    session.shown.palette = card.readPalette
 
 proc finishPicture(session: Session) =
   ## The original has finished drawing, for it waits. At any other moment the picture could be half
   ## drawn.
-  let now = getMonoTime()
-  session.askedAt.store(now.ticks)
+  session.askedAt.store(getMonoTime().ticks)
   session.drawings.finish
-  if now - session.shownAt > pictureGap:
-    session.shownAt = now
-    session.takePicture
 
 proc save(session: Session) =
   ## Keep the game. A full disk is no reason to end it.
@@ -78,11 +57,11 @@ proc giveInput(session: Session) =
   session.finishPicture
   session.asking.note(getMonoTime())
   if session.asking.isIdle: session.asking.rest
-  while (let (waiting, message) = session.messages.tryRecv; waiting):
-    case message.kind
-    of mouseMessage: session.original.computer.input.moveMouse(message.mouse)
-    of keyMessage: session.original.computer.input.pressKey(message.code)
-    of leaveMessage: session.isLeaving = true
+  while (let (waiting, input) = session.inputs.tryRecv; waiting):
+    case input.kind
+    of mouseInput: session.original.computer.input.moveMouse(input.mouse)
+    of keyInput: session.original.computer.input.pressKey(input.code)
+    of leaveInput: session.isLeaving = true
   session.keepGame
 
 proc rest(session: Session) =
@@ -106,7 +85,7 @@ proc startSession*(disk: Disk; options = SessionOptions()): Session =
   ## Start the original, or go on from its autosave.
   result = Session(original: newOriginal(disk, newPlayersClock(), options.original))
   initLock(result.turn)
-  result.messages.open
+  result.inputs.open
   result.events.open
   result.drawings.init
   let session {.cursor.} = result
@@ -123,50 +102,27 @@ proc startSession*(disk: Disk; options = SessionOptions()): Session =
     session.drawings.finish # without the pointer that the original has drawn on its screen
   result.original.start
 
-proc sendMouse*(session: Session; mouse: MouseState) =
-  ## The mouse is somewhere else, or its buttons are.
-  session.messages.send Message(kind: mouseMessage, mouse: mouse)
-
-proc sendKey*(session: Session; code: uint16) =
-  ## A key was pressed: its BIOS code.
-  session.messages.send Message(kind: keyMessage, code: code)
-
-proc leave*(session: Session) =
-  ## Let the original keep the game and end, as soon as it asks for input.
-  session.messages.send Message(kind: leaveMessage)
-
-proc nextEvent*(session: Session): Option[string] =
-  ## The next notable thing that happened in the original, for a log.
-  let (waiting, text) = session.events.tryRecv
-  if waiting: some(text) else: none(string)
-
-proc silence*(session: Session): Duration =
-  ## For how long the original has not asked for input: it computes.
-  initDuration(nanoseconds = getMonoTime().ticks - session.askedAt.load)
-
-proc typing*(session: Session): Typing =
-  ## Is the player typing a text, and what was the last letter?
-  withLock session.turn: result = session.typing
-
-proc controls*(session: Session): seq[Control] =
-  ## What can be clicked now.
-  session.original.computer.memory.readControls
-
-proc ending*(session: Session): Option[Ending] =
-  ## Why the original has ended, if it has.
-  session.original.finalEnding
-
 proc forgetAutosave*(session: Session) =
   ## Start at the front menu the next time.
   if session.autosave.isSome: session.autosave.get.setAside
 
-proc takeDrawings*(session: Session): seq[DrawCommand] =
-  ## What the original has drawn since the last time, up to a whole picture. While it computes for
-  ## long, up to what is on its screen, for that shows how far it has got.
+method send(session: Session; input: PlayerInput) = session.inputs.send(input)
+
+method takeDrawings(session: Session): seq[DrawCommand] =
+  ## While the original computes for long, up to what is on its screen, for that shows how far it
+  ## has got.
   session.drawings.take(unfinished = session.silence > longSilence)
 
-proc look*(session: Session; picture: var Picture; palette: var Palette) =
-  ## Copy the last finished picture. While the original computes for long, copy what is on its
-  ## screen, for that shows how far it has got.
-  if session.silence > longSilence: session.takePicture
-  withLock session.turn: (picture, palette) = session.shown
+method controls(session: Session): seq[Control] = session.original.computer.memory.readControls
+
+method typing(session: Session): Typing =
+  withLock session.turn: result = session.typing
+
+method silence(session: Session): Duration =
+  initDuration(nanoseconds = getMonoTime().ticks - session.askedAt.load)
+
+method nextEvent(session: Session): Option[string] =
+  let (waiting, text) = session.events.tryRecv
+  if waiting: some(text) else: none(string)
+
+method ending(session: Session): Option[Ending] = session.original.finalEnding

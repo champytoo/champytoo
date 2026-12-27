@@ -1,14 +1,11 @@
 ## The keyboard and the mouse as the program sees them, which is only when it asks for them.
 
 import std/[deques, options]
+import ../ui/mouse
 import layout, processor
+export mouse
 
 type
-  MouseButton* = enum
-    leftButton, rightButton
-  MouseState* = object
-    x*, y*: int
-    buttons*: set[MouseButton]
   MouseChange* = enum
     ## What the driver of the mouse can report, in the order of its bits.
     moved, leftDown, leftUp, rightDown, rightUp
@@ -28,7 +25,7 @@ const lookoutsBetweenButtons = 3 ## the program must see a press before its rele
 
 func newInput*(): Input =
   ## No keys waiting, the mouse in the middle.
-  Input(mouse: MouseState(x: 320, y: 240), lookouts: lookoutsBetweenButtons)
+  Input(mouse: restingMouse(), lookouts: lookoutsBetweenButtons)
 
 func pressKey*(input: var Input; code: uint16) =
   ## Add a key.

@@ -1,7 +1,6 @@
 ## Pictures in the memory of the graphics card.
 
-import ../host/graphics_card
-import ../ui/areas
+import ../ui/[areas, pictures]
 import sdl
 
 func toPixel*(color: Color): uint32 =

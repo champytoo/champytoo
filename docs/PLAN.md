@@ -92,9 +92,11 @@ month and the random draws of each day, in `work/states/nim/season/`. A month ca
 The game has 732 routines of its own, 578 KB; this is what still runs as the original's code, by what it does.
 Each part goes over whole, with its pages and its rules, in the order that suits the work.
 
-1. **The program's own course**: the loop of days (10010).
-2. **Matches**: the day around them (53290) and another match to play meanwhile (53520), who is kept away (67A68-67D98).
-3. **Clubs** are done but for the form after a result (7A020).
+1. **After a match**: its consequences (2401C, 253B4) and what they use in 31E48-35100.
+2. **The end of a season**: the rest of 46F38, and the most that a club pays in wages (8C1A8-8CD74).
+3. **Small questions** that the port still asks the original, such as who is good enough for a country (93144).
+
+Its routines for drawing and input run too, until the port shows its pages itself.
 
 ## Without the original
 
@@ -102,7 +104,8 @@ Pages (`src/ui/`), what runs them (`src/mode/`) and rules (`src/sim/`) know noth
 through types with methods: `Display`, `Stage`, and the offices in `src/mode/` such as `Backstage`, `MatchDay` or
 `TransferOffice`. So the port stands by itself when each of them has a second version that needs no original:
 
-1. **Display** (`src/app/`): paints a `Page` with the painter and finds what is clicked, dragged or typed.
+1. **Display** (`src/app/window_display.nim`): done, and compared with every page and click of the tests. A game of the
+   port runs in it by `startPortSession`; what it asks about the game goes through a `Desk`. Nothing uses it yet.
 2. **World** (`src/world/`): the one place that owns the state, with the generator of random numbers. It can be created
    from the official databases, read from the original's memory, and compared field by field. Next are the offices that
    read and write it directly. A match in progress and a stop in the middle of a day are not in it yet.

@@ -1,17 +1,12 @@
 ## The PC that the original believes it runs on: its parts, and what they have in common.
 
 import std/[options, strutils, tables]
+import ../ui/[display, ending]
 import clock, disk, graphics_card, guest_memory, input, layout, processor
 from unicorn import Engine
+export ending
 
 type
-  EndReason* = enum
-    returned, exited, failed
-    left ## the player closed the window
-  Ending* = object
-    ## Why the program stopped.
-    reason*: EndReason
-    message*: string
   Recalled* = object of CatchableError
     ## Raised where the port waits for a routine, when the player has gone back to an earlier page.
   Step* = proc (computer: Computer) {.gcsafe.}
@@ -24,6 +19,8 @@ type
     pageCounts*: PageCounts
     memory*: seq[tuple[address: Address, contents: string]]
       ## what else was there, if the work changes what it began with before it is done
+  Watch* = proc (computer: Computer; display: Display): Display {.gcsafe.}
+    ## Puts a display of its own in front of the one of the host.
   Computer* = ref object
     processor*: Processor
     memory*: GuestMemory
@@ -48,6 +45,7 @@ type
     turns*: int
       ## Goes up whenever the program has done something, so that what the port knew of the memory
       ## may be old.
+    watch*: Watch ## what the port shows, if somebody wants to
     onEvent*: proc (text: string) {.gcsafe.} ## called with each notable event, for a log
 
 proc newComputer*(disk: Disk; clock: Clock): Computer =

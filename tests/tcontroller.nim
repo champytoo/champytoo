@@ -2,7 +2,7 @@
 
 import std/options
 import app/[controller, player_action]
-import host/[controls, computer, input, text_field]
+import host/[computer, input, text_field]
 import player, states, suites
 
 type Gamepad = ref object

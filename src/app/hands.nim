@@ -1,0 +1,68 @@
+## What the player does with mouse and keys, taken one step after the other.
+##
+## So a click that comes while the game computes is not lost, and each press is seen before its
+## release.
+
+import std/[deques, options, times]
+import ../ui/mouse
+import player_input
+
+type
+  PlayerLeft* = object of CatchableError
+    ## Raised where the game waits when the player has closed the window, and at each later wait.
+  Hands* = object
+    source: InputSource
+    mouse*: MouseState ## as it was at the last step
+    held*: set[MouseButton] ## and have not done yet what they were pressed for
+    pressedLast*: MouseButton
+    moves: Deque[MouseState] ## the steps to come
+    keys: Deque[uint16]
+    hasLeft: bool
+
+func newHands*(source: InputSource): Hands = Hands(source: source, mouse: restingMouse())
+
+proc time*(hands: Hands): Duration = hands.source.time
+
+func hasMoved*(hands: Hands): bool = hands.moves.len > 0
+  ## Is there a step of the mouse to come?
+
+func isIdle*(hands: Hands): bool = hands.moves.len == 0 and hands.keys.len == 0
+  ## Is there nothing at all to come?
+
+proc remember(hands: var Hands; input: PlayerInput) =
+  case input.kind
+  of mouseInput: hands.moves.addLast input.mouse
+  of keyInput: hands.keys.addLast input.code
+  of leaveInput: hands.hasLeft = true
+
+proc gather(hands: var Hands) =
+  ## Take all that is there already. When the player has left, nothing goes on here.
+  while (let input = hands.source.next(some(DurationZero)); input.isSome): hands.remember(input.get)
+  if hands.hasLeft: raise newException(PlayerLeft, "the player has closed the window")
+
+proc wait*(hands: var Hands; patience: Option[Duration]) =
+  ## Wait until the player does something, or until the end of the patience.
+  let input = hands.source.next(if hands.hasLeft: some(DurationZero) else: patience)
+  if input.isSome: hands.remember(input.get)
+  hands.gather
+
+proc takeKey*(hands: var Hands): Option[uint16] =
+  ## The next key, if one was pressed.
+  hands.gather
+  if hands.keys.len > 0: result = some(hands.keys.popFirst)
+
+func moveOn*(hands: var Hands) =
+  ## Take the next step of the mouse, if there is one. Of several mere moves only the last counts,
+  ## but a button counts where it went down.
+  if hands.moves.len == 0: return
+  var next = hands.moves.popFirst
+  while next.buttons == hands.mouse.buttons and hands.moves.len > 0 and
+      hands.moves.peekFirst.buttons == next.buttons:
+    next = hands.moves.popFirst
+  let pressed = next.buttons - hands.mouse.buttons
+  hands.held = hands.held * next.buttons + pressed
+  for button in pressed: hands.pressedLast = button
+  hands.mouse = next
+
+func letGo*(hands: var Hands) = hands.held = {}
+  ## What is held has done what it was pressed for.

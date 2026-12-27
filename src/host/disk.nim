@@ -3,12 +3,13 @@
 ## The game's folder is only ever read. A file opened for writing is copied to the other folder
 ## first, and from then on that copy is the file.
 
-import std/[algorithm, options, os, strutils, tables]
+import std/[algorithm, options, os, strutils]
+import ../io/game_files
 
 type
   Disk* = object
     writtenFolder*: string
-    gameFiles: Table[string, string] ## the path of each file by its name in lower case
+    game*: GameFiles ## the game's own files
   OpenMode* = enum
     reading, changing, creating
   FileOrigin* = enum
@@ -30,10 +31,7 @@ func nameOf(dosPath: string): string =
 
 proc newDisk*(gameFolder, writtenFolder: string): Disk =
   ## The program's folder. Both folders must exist.
-  result.writtenFolder = writtenFolder
-  for kind, path in walkDir(gameFolder):
-    if kind in {pcFile, pcLinkToFile}:
-      result.gameFiles[path.extractFilename.toLowerAscii] = path
+  Disk(writtenFolder: writtenFolder, game: openGameFiles(gameFolder))
 
 func writtenPath(disk: Disk; dosPath: string): string =
   ## Where the program's own version of a file is, or would be.
@@ -42,9 +40,7 @@ func writtenPath(disk: Disk; dosPath: string): string =
 proc findPath*(disk: Disk; dosPath: string): Option[string] =
   ## The file the program gets when it reads `dosPath`.
   let written = disk.writtenPath(dosPath)
-  if fileExists(written): some(written)
-  elif nameOf(dosPath) in disk.gameFiles: some(disk.gameFiles[nameOf(dosPath)])
-  else: none(string)
+  if fileExists(written): some(written) else: disk.game.findPath(nameOf(dosPath))
 
 func isDevice(name: string): bool = nameOf(name) in devices
 

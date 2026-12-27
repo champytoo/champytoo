@@ -1,0 +1,127 @@
+## A game of the port's own beside the window, but without one: what goes from one thread to the
+## other.
+
+import std/[monotimes, options, os, sequtils, times]
+import app/[controller, game_session, player_action, port_session, window_display]
+import io/game_files
+import mode/typing as typing_mode
+import sim/random
+import ui/[areas, bars, controls, display, draw_commands, mouse, page, typing]
+import player, suites
+
+const
+  timeLimit = initDuration(seconds = 20)
+  longWork = 300 ## milliseconds
+  (askButton, workButton, failButton) = (1, 2, 3)
+
+proc playMenu(display: WindowDisplay) {.gcsafe.} =
+  ## A game with one page, on which one can type, let it compute and let it fail.
+  while true:
+    var page = newPage(display.lettering, Photo(file: "gen_3.pcx"))
+    for number in askButton .. failButton:
+      page.addBox(area(100, 60 * number, 200, 40), box(green))
+      page.targets.add Target(number: number, area: area(100, 60 * number, 200, 40),
+                              box: some(box(green)))
+    page.targets.add Target(number: doneTarget, area: bottomBar)
+    display.show(page)
+    case display.ask
+    of askButton: discard display.letType(TextRequest(title: "Title", mostLetters: 9))
+    of workButton: sleep(longWork)
+    of failButton: raise newException(ValueError, "it is broken")
+    else: return
+
+proc start(): PortSession =
+  startPortSession(openGameFiles(gameFolder), Random(state: 1997), playMenu)
+
+proc becomes(session: PortSession; isSo: proc (): bool): bool =
+  ## Is it so before long?
+  let began = getMonoTime()
+  while getMonoTime() - began < timeLimit:
+    if isSo(): return true
+    sleep(1)
+
+proc waitForMenu(session: PortSession) =
+  require session.becomes(proc (): bool = session.controls.len == failButton + 1)
+
+proc press(session: PortSession; number: int) =
+  session.waitForMenu
+  let (x, y) = session.controls.filterIt(it.number == number)[0].middle
+  for buttons in [{}, {leftButton}, {}]:
+    session.sendMouse(MouseState(x: x, y: y, buttons: buttons))
+
+proc endsAs(session: PortSession; reason: EndReason): bool =
+  session.becomes(proc (): bool = session.ending.isSome) and session.ending.get.reason == reason
+
+proc act(session: PortSession; mouse: var MouseState; actions: seq[PlayerAction]) =
+  for action in actions:
+    if action.kind == mouseAction:
+      mouse = action.mouse
+      session.sendMouse(mouse)
+    elif action.kind == keyAction: session.sendKey(action.code)
+
+func isOn(mouse: MouseState; control: Control): bool =
+  mouse.x in control.x ..< control.x + control.width and
+    mouse.y in control.y ..< control.y + control.height
+
+proc typeByController(session: PortSession): Option[char] =
+  ## Go to the button for a text with a controller, press it, and return the letter that is chosen.
+  var controller: Controller
+  var mouse = restingMouse()
+  proc screen(): Screen =
+    Screen(controls: session.controls, mouse: mouse, typing: session.typing)
+  let ask = session.controls.filterIt(it.number == askButton)[0]
+  for _ in 1 .. failButton + 1:
+    if mouse.isOn(ask): break
+    session.act(mouse, controller.press(screen(), padUp))
+    session.act(mouse, controller.release(screen(), padUp))
+  session.act(mouse, controller.press(screen(), padA))
+  session.act(mouse, controller.release(screen(), padA))
+  if session.becomes(proc (): bool = session.typing.isTyping):
+    session.act(mouse, controller.press(screen(), padUp))
+    discard session.becomes(proc (): bool = session.typing.lastLetter.isSome)
+    result = session.typing.lastLetter
+
+suite "a game of the port's own":
+  test "takes clicks and ends when the player quits":
+    let session = start()
+    session.press(doneTarget)
+    check session.endsAs(exited)
+
+  test "hands over whole pictures":
+    let session = start()
+    session.waitForMenu
+    check session.takeDrawings.countIt(it.kind == showCommand) == 1
+    check session.takeDrawings.len == 0
+    session.leave
+    check session.endsAs(left)
+
+  test "ends when the window is closed, whatever it waits for":
+    for number in [askButton, workButton]:
+      let session = start()
+      session.press(number)
+      session.leave
+      check session.endsAs(left)
+
+  test "says why it failed":
+    let session = start()
+    session.press(failButton)
+    check session.endsAs(failed)
+    check session.ending.get.message == "it is broken"
+
+  test "says when it computes and when it waits":
+    let session = start()
+    session.waitForMenu
+    sleep(longWork)
+    check session.silence == DurationZero
+    session.press(workButton)
+    check session.becomes(proc (): bool = session.silence.inMilliseconds > longWork div 2)
+    check session.becomes(proc (): bool = session.silence == DurationZero)
+    session.leave
+    check session.endsAs(left)
+
+  test "can be played with a controller":
+    let session = start()
+    session.waitForMenu
+    check session.typeByController.isSome
+    session.leave
+    check session.endsAs(left)

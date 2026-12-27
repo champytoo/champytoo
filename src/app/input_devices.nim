@@ -1,7 +1,7 @@
 ## The mouse, the keyboard and the controller: what their events mean for the game.
 
 import std/options
-import ../host/[graphics_card, input]
+import ../ui/[mouse, pictures]
 import keyboard, player_action, sdl
 
 type InputDevices* = object

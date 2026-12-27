@@ -1,8 +1,7 @@
 ## Write in the game's own fonts, pixel for pixel, at the window's resolution.
 
-import ../host/graphics_card
 import ../io/fonts
-import ../ui/areas
+import ../ui/[areas, pictures]
 import sdl, textures
 
 type LetterSheet* = object

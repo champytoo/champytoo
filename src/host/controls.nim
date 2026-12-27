@@ -3,13 +3,10 @@
 ## Every screen fills in one table of areas, and one routine compares the mouse with it.
 
 import std/options
-import ../ui/page
+import ../ui/[controls, page]
 import guest_memory, layout
 from computer import PageCounts
-
-type Control* = object
-  number*: int ## the value the original gives a click there
-  x*, y*, width*, height*: int
+export controls
 
 const
   table = 0xA0606C'u32.listed
@@ -39,10 +36,6 @@ func readControls*(memory: GuestMemory): seq[Control] =
   ## The areas in force.
   for number in 0 ..< count:
     if memory.isActive(number): result.add memory.readControl(number)
-
-func middle*(control: Control): tuple[x, y: int] =
-  ## The middle of a control.
-  (control.x + control.width div 2, control.y + control.height div 2)
 
 func isDraggable*(memory: GuestMemory; number: int): bool =
   ## Is it a control that is dragged rather than clicked?

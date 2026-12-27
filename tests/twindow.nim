@@ -2,8 +2,9 @@
 
 import std/[os, sequtils, strutils]
 import app/[player_action, sdl, window]
-import host/[disk, drawing, game_fonts, graphics_card, input]
-import ui/areas
+import host/[drawing, graphics_card, input]
+import io/game_files
+import ui/[areas, game_fonts, pictures]
 import player, suites
 
 putEnv("SDL_VIDEO_DRIVER", "dummy")
@@ -92,7 +93,7 @@ proc colorAt(window: var GameWindow; place: (int, int)): Color =
 
 suite "the window":
   let window = new GameWindow
-  window[].open("test", newDisk(gameFolder, newFolder()).readGameFonts)
+  window[].open("test", openGameFiles(gameFolder).readGameFonts)
   discard window[].nextActions
 
   test "the mouse is where it is on the picture":
@@ -121,7 +122,7 @@ suite "the window":
     check actions[0].button == padA
     check actions[3].stick == (1.0, -1.0)
 
-  test "what is painted, the pointer and the original's pixels are shown":
+  test "what is painted, the pointer and each single pixel are shown":
     const middle = (480, 360) # of the window; a pixel of the original is one and a half of it
     window[].paint(@[DrawCommand(kind: paletteCommand, palette: colors),
                      DrawCommand(kind: pointerShapeCommand, shape: pointer),
@@ -135,12 +136,15 @@ suite "the window":
 
     pushKey(keyF9)
     check window[].nextActions.anyIt(it.kind == switchPictureAction)
-    let picture = new Picture
-    for pixel in picture[].mitems: pixel = blue
+    let stripes = repeat(char(red) & char(blue), pictureWidth * pictureHeight div 2)
+    window[].paint(@[DrawCommand(kind: pictureCommand, isPhoto: true,
+                                 picture: PixelPicture(area: wholePage, pixels: stripes)),
+                     DrawCommand(kind: showCommand, canvas: shownScreen)])
+    let places = (0 .. 5).toSeq.mapIt((middle[0] + it, middle[1])) # on both, and on two edges
+    check places.anyIt(window[].colorAt(it) notin [colors[red], colors[blue]])
     window[].switchPicture
-    window[].showPixels(picture[], colors)
-    check window[].colorAt(middle) == colors[blue]
-    window[].switchPicture
-    check window[].colorAt(middle) == colors[red]
+    check places.allIt(window[].colorAt(it) in [colors[red], colors[blue]])
+    window[].showPointer(MouseState(x: 320, y: 240), busy = false)
+    check places.allIt(window[].colorAt(it) == colors[blue])
 
   window[].close

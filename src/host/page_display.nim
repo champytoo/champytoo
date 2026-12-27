@@ -4,10 +4,10 @@
 ## all that builds on it goes on working: the pointer, the next page, the original's pixels.
 
 import std/[options, strutils, times]
-import ../io/[fonts, texts]
+import ../io/texts
 import ../sim/lists
-import ../ui/[bars, display, letters, page]
-import computer, controls, disk, game_fonts, guest_memory, layout, messages, photos, processor,
+import ../ui/[display, game_fonts, letters, page]
+import computer, controls, disk, guest_memory, layout, messages, photos, processor,
     text_field
 
 type HostDisplay = ref object of Display
@@ -21,7 +21,7 @@ const
   surfaceAt = 0xA47680'u32.listed
   linePattern = 0xF6C48'u32.listed ## sixteen pixels; those of a 0 are left out
   dashes = 0xF0F0'u16
-  wholeLine = 0xFFFF'u16
+  unbroken = 0xFFFF'u16
   drawText = 0x1A68C'u32
   askControl = 0x13CE0'u32
   drawPitch = 0x16564'u32
@@ -87,7 +87,7 @@ proc draw(computer: Computer; stroke: Stroke) =
     if stroke.isDashed: computer.memory.write(linePattern, dashes)
     computer.call(drawLine, noRegisters, computer.memory.read(surfaceAt, int32).int, stroke.x,
                   stroke.y, stroke.toX, stroke.toY, stroke.color)
-    computer.memory.write(linePattern, wholeLine)
+    computer.memory.write(linePattern, unbroken)
   of textStroke: computer.write(stroke)
   of pictureStroke:
     let routine = case stroke.picture
@@ -203,42 +203,11 @@ method waitForRelease(display: HostDisplay) =
   display.finish
   while display.computer.isTrue(isButtonDown): discard
 
-proc open*(display: Display; photo: Photo; letter: Letter): int =
-  ## Show a message. If it wants an answer, return the number of the target that was clicked.
-  display.show(display.lettering.messagePage(photo, letter))
-  case letter.answers
-  of pleaseWait: int(HostDisplay(display).computer.call(finishPage, noRegisters))
-  of readIt, yesOrNo: display.ask
+method address(display: HostDisplay; message: Message; answers: Answers): Letter =
+  display.computer.memory.address(message, answers)
 
-proc open(display: HostDisplay; message: Message; answers: Answers): int {.discardable.} =
-  ## Show a message. If a button leads from there to something else, it is shown again afterwards.
-  const elsewhere = 2
-  let letter = display.computer.memory.address(message, answers)
-  if message.player.isNone and message.squad.isNone: return display.open(message.photo, letter)
-  result = elsewhere
-  while result == elsewhere:
-    var page = display.lettering.messagePage(message.photo, letter)
-    if message.player.isSome: page.addFactfile(elsewhere, message.player.get)
-    else: page.addSquad(elsewhere, message.squad.get)
-    display.show(page)
-    result = display.ask
-
-method askAbout(display: HostDisplay; message: Message; buttons: Page): int =
-  var page = display.lettering.messagePage(message.photo,
-                                           display.computer.memory.address(message, readIt))
-  page.strokes.add buttons.strokes
-  page.targets.add buttons.targets
-  display.show(page)
-  display.ask
-
-method tell(display: HostDisplay; message: Message) =
-  let isSilent = display.computer.memory.read(isSilentAt, uint8) != 0
-  if message.heading != "" or not isSilent: display.open(message, readIt)
-
-method showBusy(display: HostDisplay; message: Message) = display.open(message, pleaseWait)
-
-method confirm(display: HostDisplay; message: Message): bool =
-  display.open(message, yesOrNo).isYes
+method isTold(display: HostDisplay; message: Message): bool =
+  message.heading != "" or display.computer.memory.read(isSilentAt, uint8) == 0
 
 method askForKey(display: HostDisplay; typed: string): TypedKey =
   display.computer.askForKey(typed)
@@ -251,14 +220,10 @@ method showPhoto(display: HostDisplay; photo: Photo; longest: Duration) =
   while not computer.isTrue(isButtonDown) and not computer.isTrue(hasKey):
     if computer.call(readTime, noRegisters) - start >= longest.inMilliseconds: return
 
-proc readLettering*(disk: Disk): Lettering =
-  ## How wide the letters of the game's fonts are.
-  for size, font in disk.readGameFonts:
-    for letter, character in font.characters: result[size][letter] = character.width
-
 proc newHostDisplay*(computer: Computer): Display =
   ## A display that the original draws.
-  HostDisplay(computer: computer, lettering: computer.disk.readLettering)
+  result = HostDisplay(computer: computer, lettering: computer.disk.game.readGameFonts.measure)
+  if computer.watch != nil: result = computer.watch(computer, result)
 
 proc showMessage*(computer: Computer; message: Message) =
   ## Show a message where no display is at hand.

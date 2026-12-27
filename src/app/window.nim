@@ -1,10 +1,10 @@
 ## The window: it shows the picture as large as fits, always 4:3, and tells what the player does.
 ##
-## It shows what the painter paints, or the original's own pixels.
+## It shows what the painter paints, or each pixel as the original had it.
 
 import std/[math, options]
-import ../host/[drawing, game_fonts, graphics_card, input]
-import input_devices, painter, player_action, sdl, textures
+import ../ui/[draw_commands, game_fonts, mouse, pictures]
+import input_devices, painter, pixel_canvas, player_action, sdl, textures
 
 type
   GameWindow* = object
@@ -12,11 +12,10 @@ type
     renderer: ptr Renderer
     devices: InputDevices
     painter: Painter
-    pixels: ptr Texture ## the original's own
-    picture: Picture ## what is in there, with its colors
-    palette: Palette
-    showsPixels*: bool ## and not what is painted
-    pointer: Option[MouseState] ## none while the original computes
+    canvas: PixelCanvas ## the same pictures with the original's own pixels
+    pixels: ptr Texture ## what is on its screen
+    showsPixels: bool ## and not what is painted
+    pointer: Option[MouseState] ## none while the game computes
     hasNews: bool ## since the window was last drawn
 
 const
@@ -24,7 +23,7 @@ const
   startHeight = 720
   smallestWidth = 320
   smallestHeight = 240
-  patience = 5'i32 ## milliseconds to wait for the player before looking at the original again
+  patience = 5'i32 ## milliseconds to wait for the player before looking at the game again
 
 proc `=copy`(target: var GameWindow; source: GameWindow) {.error.}
 
@@ -48,9 +47,10 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts) =
   ## Show the window, with nothing in it yet.
   window.openRenderer(title)
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
+  window.canvas = newPixelCanvas(fonts)
   window.pixels = newTexture(window.renderer, pictureWidth, pictureHeight, accessStreaming)
   discard setCursor(createSystemCursor(waitCursor))
-  discard hideCursor() # there is another while the original does not compute
+  discard hideCursor() # there is another while the game does not compute
   ensure startTextInput(window.window)
 
 proc close*(window: var GameWindow) =
@@ -59,20 +59,19 @@ proc close*(window: var GameWindow) =
   sdl.quit()
 
 proc paint*(window: var GameWindow; commands: seq[DrawCommand]) =
-  ## Paint what the original has drawn.
+  ## Paint what the game has drawn, both ways. The pointer of the original is not needed.
   if commands.len == 0: return
   window.painter.paint(commands)
+  for command in commands:
+    if command.kind != pointerCommand: window.canvas.carryOut(command)
   window.hasNews = true
 
-proc showPixels*(window: var GameWindow; picture: Picture; palette: Palette) =
-  ## Take the original's own pixels.
-  if picture == window.picture and palette == window.palette: return
-  window.picture = picture
-  window.palette = palette
+proc fillPixels(window: GameWindow) =
+  ## Give the canvas's screen to the renderer.
+  let picture = window.canvas.pictures[shownScreen]
   var pixels {.noinit.}: array[pictureWidth * pictureHeight, uint32]
-  for i, index in picture: pixels[i] = palette[index].toPixel
+  for i, index in picture[]: pixels[i] = window.canvas.palette[index].toPixel
   window.pixels.fill(pixels, pictureWidth)
-  window.hasNews = true
 
 proc switchPicture*(window: var GameWindow) =
   ## Change between the painted picture and the original's own pixels.
@@ -80,7 +79,7 @@ proc switchPicture*(window: var GameWindow) =
   window.hasNews = true
 
 proc showPointer*(window: var GameWindow; mouse: MouseState; busy: bool) =
-  ## The original's own pointer stands still while it computes, so show another meanwhile.
+  ## The game does not see the pointer move while it computes, so show another meanwhile.
   let pointer = if busy: none(MouseState) else: some(mouse)
   if pointer == window.pointer: return
   if pointer.isNone != window.pointer.isNone:
@@ -93,12 +92,13 @@ proc draw(window: GameWindow) =
   ensure setRenderDrawColor(window.renderer, 0, 0, 0, uint8.high)
   ensure renderClear(window.renderer)
   if window.showsPixels:
+    window.fillPixels
     ensure renderTexture(window.renderer, window.pixels, nil, nil)
-    return
-  let screen = window.painter.screen
-  ensure setTextureScaleMode(screen, smooth)
-  ensure renderTexture(window.renderer, screen, nil, nil)
-  ensure setTextureScaleMode(screen, pixelArt)
+  else:
+    let screen = window.painter.screen
+    ensure setTextureScaleMode(screen, smooth)
+    ensure renderTexture(window.renderer, screen, nil, nil)
+    ensure setTextureScaleMode(screen, pixelArt)
   if window.pointer.isSome:
     let (x, y) = window.devices.exactPlace(window.pointer.get)
     window.painter.drawPointer(x, y)

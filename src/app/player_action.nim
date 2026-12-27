@@ -1,6 +1,6 @@
 ## What the player does, whichever device they do it with.
 
-import ../host/input
+import ../ui/mouse
 import keyboard
 
 type

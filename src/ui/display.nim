@@ -2,7 +2,7 @@
 
 import std/[options, times]
 import ../sim/[clubs, lists]
-import page
+import bars, letters, page
 
 type
   Message* = object
@@ -113,21 +113,50 @@ method letPass*(display: Display; time: Duration) {.base, gcsafe.} =
   ## Go on after some time.
   raise newException(CatchableError, "there is no clock here")
 
-method tell*(display: Display; message: Message) {.base, gcsafe.} =
+method address*(display: Display; message: Message; answers: Answers): Letter {.base, gcsafe.} =
+  ## The message with all that the game knows of whoever is behind it, and with today's date.
+  raise newException(CatchableError, "nobody knows what this message is about")
+
+method isTold*(display: Display; message: Message): bool {.base, gcsafe.} = true
+  ## Is there anybody who wants to read this?
+
+proc open*(display: Display; photo: Photo; letter: Letter): int =
+  ## Show a message. If it wants an answer, return the number of the target that was clicked.
+  display.show(display.lettering.messagePage(photo, letter))
+  case letter.answers
+  of pleaseWait: display.finish
+  of readIt, yesOrNo: result = display.ask
+
+proc open(display: Display; message: Message; answers: Answers): int =
+  ## Show a message. If a button leads from there to something else, it is shown again afterwards.
+  const elsewhere = 2
+  let letter = display.address(message, answers)
+  if message.player.isNone and message.squad.isNone: return display.open(message.photo, letter)
+  result = elsewhere
+  while result == elsewhere:
+    var page = display.lettering.messagePage(message.photo, letter)
+    if message.player.isSome: page.addFactfile(elsewhere, message.player.get)
+    else: page.addSquad(elsewhere, message.squad.get)
+    display.show(page)
+    result = display.ask
+
+proc tell*(display: Display; message: Message) =
   ## Show a message until the player has read it.
-  raise newException(CatchableError, "this display shows nothing")
+  if display.isTold(message): discard display.open(message, readIt)
 
-method askAbout*(display: Display; message: Message; buttons: Page): int {.base, gcsafe.} =
+proc askAbout*(display: Display; message: Message; buttons: Page): int =
   ## Show a message with more buttons than the one to leave it, and return which one was clicked.
-  raise newException(CatchableError, "nobody is there to answer")
+  var page = display.lettering.messagePage(message.photo, display.address(message, readIt))
+  page.strokes.add buttons.strokes
+  page.targets.add buttons.targets
+  display.show(page)
+  display.ask
 
-method showBusy*(display: Display; message: Message) {.base, gcsafe.} =
+proc showBusy*(display: Display; message: Message) = discard display.open(message, pleaseWait)
   ## Show what is being done, and go on at once.
-  raise newException(CatchableError, "this display shows nothing")
 
-method confirm*(display: Display; message: Message): bool {.base, gcsafe.} =
+proc confirm*(display: Display; message: Message): bool = display.open(message, yesOrNo).isYes
   ## Ask a question that is answered with yes or no.
-  raise newException(CatchableError, "nobody is there to answer")
 
 method askForKey*(display: Display; typed: string): TypedKey {.base, gcsafe.} =
   ## Wait for the next key for a text of which so much is typed.

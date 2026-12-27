@@ -2,21 +2,17 @@
 ## of 64 KB, one bank at a time.
 
 import std/locks
+import ../ui/pictures
 import guest_memory, layout
+export pictures
 
 const
-  pictureWidth* = 640
-  pictureHeight* = 480
   bankSize = 0x10000
   bankCount = 8
   levelCount = 64 ## of each part of a color
 
 type
-  Color* = object
-    red*, green*, blue*: uint8
-  Palette* = array[256, Color]
   PaletteLevels* = array[256 * 3, uint8] ## of red, green and blue, as the card knows them
-  Picture* = array[pictureWidth * pictureHeight, uint8] ## the palette index of each pixel
   CardContents* = object
     ## All that the card remembers.
     banks: array[bankCount * bankSize, uint8] ## the shown bank is older here than in the window

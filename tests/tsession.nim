@@ -1,9 +1,12 @@
 ## The original running beside the window, but without one: it has to reach New Game and come back.
 
-import std/[monotimes, options, os, sequtils, times]
+import std/[importutils, monotimes, options, os, sequtils, times]
 import app/[autosave, session]
-import host/[computer, controls, disk, drawing, game_fonts, graphics_card, input]
+import host/[computer, controls, disk, drawing, graphics_card, input]
+import ui/game_fonts
 import canvas, player, states, suites
+
+privateAccess(Session) # for the original in it
 
 const timeLimit = initDuration(seconds = 20)
 
@@ -26,18 +29,17 @@ proc press(session: Session; controls: seq[Control]; number: int) =
   session.click(x, y)
 
 proc pixels(session: Session): ref Picture =
-  ## The original's own.
+  ## What is on the original's screen now, perhaps half drawn.
   result = new Picture
-  var palette: Palette
-  session.look(result[], palette)
+  let computer = session.original.computer
+  computer.card.copyPicture(computer.memory, result[])
 
 proc showsColors(session: Session): bool =
   ## Does the picture have many colors, once the original has faded it in?
-  let picture = new Picture
-  var palette: Palette
   let began = getMonoTime()
   while getMonoTime() - began < timeLimit:
-    session.look(picture[], palette)
+    let picture = session.pixels
+    let palette = session.original.computer.card.readPalette
     if picture[].deduplicate.len > 20 and palette[picture[0]] != Color(): return true
     sleep(5)
 
@@ -63,7 +65,7 @@ suite "a session":
   test "tells all that the original draws":
     let disk = newDisk(gameFolder, newFolder())
     let session = startSession(disk)
-    let canvas = newPlainCanvas(disk.readGameFonts)
+    let canvas = newPlainCanvas(disk.game.readGameFonts)
     sleep(300)
     session.click(320, 240)
     let controls = session.waitForControls(@[0, 4, 5, 6, 7, 99])
@@ -79,7 +81,7 @@ suite "a session":
     kept.save(player.original, getMonoTime())
     let disk = player.computer.disk
     let session = startSession(disk, SessionOptions(autosavePath: path))
-    let canvas = newPlainCanvas(disk.readGameFonts)
+    let canvas = newPlainCanvas(disk.game.readGameFonts)
     let shown = session.takeDrawings
     check shown.anyIt(it.kind == pointerShapeCommand)
     for command in shown: canvas.carryOut(command)

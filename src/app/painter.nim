@@ -1,11 +1,10 @@
-## Paint what the original draws, at the window's own resolution.
+## Paint pages at the window's own resolution.
 ##
-## The commands come from `host/drawing.nim`. Boxes and lines stay sharp, texts keep the pixels of
-## the game's own fonts, and photos are smoothed.
+## They come as the commands of `ui/draw_commands.nim`. Boxes and lines stay sharp, texts keep the
+## pixels of the game's own fonts, and photos are smoothed.
 
 import std/tables
-import ../host/[drawing, game_fonts, graphics_card, layout]
-import ../ui/[areas, lettering]
+import ../ui/[areas, draw_commands, game_fonts, lettering, pictures]
 import letter_sheets, line_painter, sdl, textures
 
 type
@@ -19,7 +18,7 @@ type
     sheets: array[TextSize, LetterSheet]
     palette: Palette
     canvases: array[Canvas, ptr Texture]
-    kept: Table[Address, KeptPart]
+    kept: Table[int, KeptPart]
     pointerShape: string
     pointer: ptr Texture ## none before the original has shown one
 
@@ -73,19 +72,19 @@ proc paintShade(painter: Painter; command: DrawCommand) =
 proc keep(painter: var Painter; command: DrawCommand) =
   ## Remember how a part looks.
   let (part, scale) = (command.part, painter.scale)
-  var kept = painter.kept.getOrDefault(command.memory)
+  var kept = painter.kept.getOrDefault(command.place)
   if kept.texture == nil or kept.width != part.width or kept.height != part.height:
     if kept.texture != nil: destroyTexture(kept.texture)
     kept = KeptPart(width: part.width, height: part.height)
     kept.texture = newCanvas(painter.renderer, scale * part.width, scale * part.height)
-    painter.kept[command.memory] = kept
+    painter.kept[command.place] = kept
   let source = part.toRect(scale)
   ensure setRenderTarget(painter.renderer, kept.texture)
   ensure renderTexture(painter.renderer, painter.canvases[command.canvas], addr source, nil)
 
 proc putBack(painter: Painter; command: DrawCommand) =
   let target = command.part.toRect(painter.scale)
-  ensure renderTexture(painter.renderer, painter.kept[command.memory].texture, nil, addr target)
+  ensure renderTexture(painter.renderer, painter.kept[command.place].texture, nil, addr target)
 
 proc newPictureTexture(painter: Painter; pixels: string; width: int; scaling: cint;
                        seeThrough = false): ptr Texture =

@@ -4,6 +4,7 @@ import std/[deques, exitprocs, options, os, sequtils, strutils, tempfiles, times
 from std/posix import Pid, kill
 import app/keyboard
 import host/[clock, computer, controls, disk, graphics_card, input, original]
+import display_twins
 
 type
   Player* = ref object
@@ -20,6 +21,8 @@ const
   doneControl* = 99
 
 let
+  comparesDisplays = existsEnv("COMPARE_DISPLAYS")
+    ## Let the port's own display show each page of the port too, and compare it with the host's.
   root = currentSourcePath.parentDir.parentDir
   gameFolder* = getEnv("CM9798", root / "cm9798-official")
 
@@ -60,6 +63,8 @@ proc newPlayer*(options = OriginalOptions(); writtenFolder = newFolder()): Playe
   ## they have the same saves.
   let disk = newDisk(gameFolder, writtenFolder)
   let clock = newRepeatableClock(fromUnix(startTime))
+  var options = options
+  if comparesDisplays and options.watch == nil: options.watch = watchWithTwin()
   result = Player(original: newOriginal(disk, clock, options))
   let player {.cursor.} = result # or the two would keep each other in memory
   result.original.computer.onRequest = proc (computer: Computer) = player.actOnRequest
@@ -147,6 +152,14 @@ proc pressLeftHalf*(player: Player; number: int) =
   ## Click on a control left of its middle, where that means something else.
   let control = player.readControl(number)
   player.click(control.x + control.width div 4, control.middle.y)
+
+proc holdAt*(player: Player; number: int; places: varargs[(int, int)]) =
+  ## Press a control, move to each of these places, and do not let go.
+  let (x, y) = player.readControl(number).middle
+  player.script.addLast MouseState(x: x, y: y)
+  for (x, y) in @[(x, y)] & @places:
+    player.script.addLast MouseState(x: x, y: y, buttons: {leftButton})
+  player.wait
 
 proc moveMouse*(player: Player; mouse: MouseState) =
   ## Move the mouse when the original next runs.

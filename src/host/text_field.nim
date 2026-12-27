@@ -2,12 +2,9 @@
 
 import std/options
 import ../io/texts
-import ../ui/display
+import ../ui/[display, typing]
 import computer, guest_memory, layout, processor
-
-type Typing* = object
-  isTyping*: bool
-  lastLetter*: Option[char] ## none if there is no letter yet, or one that no key has
+export typing
 
 const
   takeKey = 0x139E8'u32 ## 0 if there is none
@@ -23,10 +20,7 @@ const
 
 proc readTyping*(computer: Computer): Typing =
   ## Is the player typing, and what was the last letter?
-  if computer.typed.isNone: return
-  let text = computer.typed.get
-  result.isTyping = true
-  if text != "" and text[^1] <= '~': result.lastLetter = some(text[^1])
+  if computer.typed.isSome: result = typingOf(computer.typed.get)
 
 proc followMouse(computer: Computer) =
   ## Move the pointer to where the mouse is now, and remember its button.

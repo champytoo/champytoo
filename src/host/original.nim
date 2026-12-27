@@ -25,6 +25,7 @@ type
     keptBugs*: set[Bug] ## those not to fix, for comparing
     takesShortcuts* = true ## through the slowest loops, which gives the same results
     showsOwnPages* = true ## the port's instead of the original's
+    watch*: Watch ## what is on them
   Abandoned = object of CatchableError
     ## Raised on the original's thread to end it.
 
@@ -136,6 +137,7 @@ proc newOriginal*(disk: Disk; clock: Clock; options = OriginalOptions()): Origin
   computer.addHooks
   computer.fixBugs(kept = options.keptBugs)
   if options.takesShortcuts: computer.takeShortcuts
+  computer.watch = options.watch
   if options.showsOwnPages: computer.standInForAll(options.keptBugs)
   initLock(result.turn)
   initCond(result.phaseChanged)

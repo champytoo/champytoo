@@ -2,8 +2,8 @@
 
 import std/sequtils
 import app/[painter, sdl, textures]
-import host/[computer, drawing, game_fonts, graphics_card]
-import ui/areas
+import host/[computer, disk, drawing, graphics_card]
+import ui/[areas, game_fonts]
 import canvas, following, player, states, suites
 
 {.push header: "<SDL3/SDL.h>".}
@@ -33,11 +33,13 @@ const
   mostDifference = 8 ## of 256 levels: a shade is not exactly the original's darker color
   firstCommonColor = 128 ## those before are the photo's
 
-proc newStudio(state: State; scale: int): Studio =
-  result = Studio(follower: follow(state), scale: scale)
+proc newStudio(follower: Follower; scale: int): Studio =
+  result = Studio(follower: follower, scale: scale)
   result.renderer = createSoftwareRenderer(createSurface(1, 1, formatArgb8888))
-  let fonts = result.follower.player.computer.disk.readGameFonts
+  let fonts = result.follower.player.computer.disk.game.readGameFonts
   result.painter = newPainter(result.renderer, fonts, scale)
+
+proc newStudio(state: State; scale: int): Studio = newStudio(follow(state), scale)
 
 proc useScale(studio: var Studio; scale: int) =
   studio.scale = scale
@@ -113,10 +115,10 @@ func findDifference(studio: Studio; look: Look; withPhoto: bool): string =
     if not isRight and not studio.isUncertain(x, y):
       return $x & "," & $y & " is " & $color & ", not " & $expected
 
-proc wander(state: State) =
+proc paintWalk(follower: Follower) =
   ## Go through many pages, and compare each. In the middle of a pixel that is painted as 3 by 3 a
   ## smoothed photo has the color of the original's.
-  var studio = newStudio(state, scale = 3)
+  var studio = newStudio(follower, scale = 3)
   for step in 1 .. steps:
     let number = studio.follower.wander
     studio.paintNews
@@ -125,10 +127,13 @@ proc wander(state: State) =
 
 suite "the painter":
   test "paints as the original draws, from the main menu":
-    wander(mainMenu)
+    paintWalk(follow(mainMenu))
 
   test "paints as the original draws, from the choice of a team":
-    wander(matchDay)
+    paintWalk(follow(matchDay))
+
+  test "paints what the port's own display shows":
+    paintWalk(followPort(mainMenu))
 
   test "smooths photos":
     var studio = newStudio(mainMenu, scale = 3)

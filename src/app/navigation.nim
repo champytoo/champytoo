@@ -1,7 +1,7 @@
 ## Which control lies in a direction, for moving without a mouse.
 
 import std/options
-import ../host/controls
+import ../ui/controls
 import player_action
 
 const sidewaysCost = 3 ## a control straight ahead beats a nearer one off to the side

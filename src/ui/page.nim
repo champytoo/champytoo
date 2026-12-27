@@ -67,7 +67,7 @@ type
 
 const
   glass* = BoxColor(isGlass: true)
-  glassEdges = darkBlue
+  glassEdges* = darkBlue
   titleArea* = area(0, 5, 640, 50)
   titleColors* = Colors(text: yellow, background: darkGreen)
   colorsOfNobody = Colors(text: softYellow, background: red) ## who has none of their own

@@ -4,6 +4,11 @@ import std/[options, unicode]
 import ../sim/games
 import bars, display, page
 
+type Typing* = object
+  ## Whether the player types a text now, and how far it is.
+  isTyping*: bool
+  lastLetter*: Option[char] ## none if there is no letter yet, or one that no key has
+
 const
   fieldsArea = area(20, 80, 601, 341)
   field = fieldsArea.rows(5)[2] ## in the middle
@@ -27,6 +32,11 @@ func typedText*(lettering: Lettering; text: string): Page =
   result = newPage(lettering)
   result.putBack(field, emptyField)
   result.write(text)
+
+func typingOf*(text: string): Typing =
+  ## The player types, and has got so far.
+  result.isTyping = true
+  if text != "" and text[^1] <= '~': result.lastLetter = some(text[^1])
 
 func press*(text: string; key: TypedKey; mostLetters: int): string =
   ## The text after a key.

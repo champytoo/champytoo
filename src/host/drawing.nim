@@ -4,52 +4,11 @@
 ## it to the screen. Each of these steps becomes a command, so that somebody else can draw the same.
 
 import std/[strutils, tables]
-import ../ui/[areas, lettering]
+import ../ui/[areas, draw_commands, lettering]
 import computer, graphics_card, guest_memory, layout, processor
+export draw_commands
 
 type
-  Canvas* = enum
-    ## What can be drawn on.
-    hiddenPage, shownScreen
-  PixelPicture* = object
-    ## A picture whose pixels are places in the palette.
-    area*: Area ## where it goes
-    pixels*: string
-  DrawCommandKind* = enum
-    fillCommand, lineCommand, textCommand, pictureCommand
-    shadeCommand ## changes colors by an exclusive or
-    keepCommand ## remember how a part looks
-    putBackCommand ## show that again, there or elsewhere
-    showCommand ## copy the whole page to the screen
-    paletteCommand ## the colors from now on
-    pointerCommand ## the pointer and what is around it
-    pointerShapeCommand ## what the pointer looks like from now on
-  DrawCommand* = object
-    canvas*: Canvas ## where it is done
-    color*: uint8 ## a place in the palette
-    case kind*: DrawCommandKind
-    of fillCommand, shadeCommand:
-      box*: Area
-    of lineCommand:
-      x*, y*, toX*, toY*: int ## both ends are drawn
-      pattern*: uint16 ## sixteen pixels of the line; those of a 0 are left out
-    of textCommand:
-      textX*, textY*: int
-      text*: string ## in the game's own letters, as its fonts have them
-      size*: TextSize
-      leastRoom*: int ## no letter takes less
-    of keepCommand, putBackCommand:
-      part*: Area
-      memory*: Address ## where the original keeps it, which tells such parts apart
-    of pictureCommand, pointerCommand:
-      picture*: PixelPicture
-      isPhoto*: bool ## and not what was drawn before anybody followed
-    of showCommand: discard
-    of paletteCommand:
-      palette*: Palette
-    of pointerShapeCommand:
-      shape*: string ## `pointerSize` rows of places in the palette; 0 lets the picture through
-  Report* = proc (command: sink DrawCommand) {.gcsafe.}
   DrawingReporter* = ref object
     ## Follows what the original draws.
     report: Report
@@ -59,8 +18,6 @@ type
     screen: ref Picture
 
 const
-  pointerSize* = 11 ## pixels, across and down
-
   fillBox = 0x18C7C'u32
   drawLine = 0xBD728'u32
   drawText = 0x1A68C'u32
@@ -145,7 +102,7 @@ proc reportKeeping(reporter: DrawingReporter; computer: Computer; canvas: Canvas
   let memory = computer.memory.read(computer.processor[esp] + 4, Address)
   if canvas == shownScreen: reporter.readScreen(computer)
   reporter.kept[memory] = reporter.readPart(computer, canvas, part)
-  reporter.report DrawCommand(kind: keepCommand, canvas: canvas, part: part, memory: memory)
+  reporter.report DrawCommand(kind: keepCommand, canvas: canvas, part: part, place: int(memory))
 
 proc reportPalette(reporter: DrawingReporter; computer: Computer) =
   ## Tell the colors if they are not the ones told last.
@@ -188,20 +145,20 @@ proc reportPutting(reporter: DrawingReporter; computer: Computer; canvas: Canvas
     reporter.reportPointerShape(computer)
     reporter.report DrawCommand(kind: pointerCommand, canvas: canvas, picture: picture)
   elif reporter.isKept(start, picture):
-    reporter.report DrawCommand(kind: putBackCommand, canvas: canvas, part: part, memory: start)
+    reporter.report DrawCommand(kind: putBackCommand, canvas: canvas, part: part,
+                                place: int(start))
   else:
     reporter.report DrawCommand(kind: pictureCommand, canvas: canvas, picture: picture,
                                 isPhoto: canvas == hiddenPage)
 
 proc reportEverything*(reporter: DrawingReporter; computer: Computer) =
   ## Tell what is on the page and on the screen now, for whoever starts to follow in the middle.
-  const whole = area(0, 0, pictureWidth, pictureHeight)
   reporter.readScreen(computer)
   reporter.reportPalette(computer)
   reporter.reportPointerShape(computer)
   for canvas in Canvas:
     reporter.report DrawCommand(kind: pictureCommand, canvas: canvas,
-                                picture: reporter.readPart(computer, canvas, whole))
+                                picture: reporter.readPart(computer, canvas, wholePage))
 
 proc followDrawing*(computer: Computer; report: Report): DrawingReporter {.discardable.} =
   ## Call `report` with each command from now on, before the original carries it out itself.

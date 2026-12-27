@@ -1,8 +1,7 @@
 ## Paint lines as wide as one of the original's pixels, at the window's resolution.
 
 import std/math
-import ../host/[drawing, graphics_card]
-import ../ui/areas
+import ../ui/[areas, draw_commands, pictures]
 import sdl, textures
 
 const patternSize = 16
