@@ -45,7 +45,8 @@ func keepGuests*(world: World; game: var Game; count: int) =
     if int(guest.id) < game.players.len: guest.player = game.players[guest.id]
   game.players.items.setLen(count)
 
-func toKnownName(name: SharedName): KnownName =
+func toKnownName*(name: SharedName): KnownName =
+  ## A name of the book, as the rules for new names want it.
   let kind = case name.holder
              of firstNames: firstName
              of familyNames: familyName
@@ -53,7 +54,7 @@ func toKnownName(name: SharedName): KnownName =
   let nation = if name.owner >= 0: some(ClubId(name.owner)) else: none(ClubId)
   KnownName(kind: kind, nation: nation, people: name.uses)
 
-func listHomes(game: Game): seq[Home] =
+func listHomes*(game: Game): seq[Home] =
   ## Where each country is. Clubs are in the list too, but nobody asks for those.
   for club in game.clubs.items:
     result.add Home(region: club.region, continent: ord(club.continent.get(defunct)))

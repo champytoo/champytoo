@@ -11,7 +11,7 @@ import ../ui/[day_notes, display, months, notices]
 import ../world/[bookkeeping, new_season]
 import doors, own_associations, own_awards, own_backstage, own_club_days, own_competition_office,
     own_jobs, own_match_day, own_matches, own_people, own_player_days, own_prizes,
-    own_transfer_office
+    own_season_end, own_transfer_office
 
 type
   UnfinishedStep* = object of CatchableError
@@ -88,13 +88,14 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of awardsOfMonthAreShown: people.showMonthlyAwards
   of awardsOfYearAreGiven: people.giveAnnualAwards
   of awardsOfYearAreShown: people.showAnnualAwards
+  of seasonEnds: people.endSeason
   of newSeasonBegins: people.letSeasonBegin
   of competitionsGoOn: office.competitions.playToday(people.display)
   of belgiansFinish: office.competitions.finishBelgium(people.display)
   of dutchFinish: office.competitions.finishNetherlands(people.display)
   of spaniardsFinish: office.competitions.finishSpain(people.display)
   of newYearIsSaved, dayIsPlanned, menuOpens, menuCloses, seasonIsSaved, longGameIsSaved,
-      gameIsOver, seasonEnds, booksAreClosed, dayEnds:
+      gameIsOver, booksAreClosed, dayEnds:
     miss(step)
 
 proc playStep*(office: OwnYearOffice) =

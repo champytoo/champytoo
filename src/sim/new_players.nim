@@ -38,6 +38,14 @@ func drawName(places: seq[int]; names: openArray[KnownName]; random: var Random)
     let weight = random.below(names[place].people + 1)
     if weight > most: (result, most) = (place, weight)
 
+func listSomeNames*(names: openArray[KnownName]; homes: openArray[Home]; nation: ClubId;
+                    whim: int; kind: NameKind; random: var Random): seq[int] =
+  ## The names that a newcomer could have. Where the list begins depends on luck and on the country,
+  ## with its own `whim`.
+  const starts = 100
+  var own = beginNames(random.below(starts), kind, whim)
+  listNames(names, homes, nation, kind, own)
+
 func drawNames*(choice: NameChoice; names: openArray[KnownName]; spell: Spelling;
                random: var Random): tuple[first, family: int] =
   ## A first name and another family name.

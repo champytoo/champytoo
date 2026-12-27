@@ -21,6 +21,11 @@ type
     ## Players who are compared with each other.
     britishPlayers, otherPlayers, goalkeepers
 
+  SharedSkill* = enum
+    ## What is shared out.
+    abilities, consistencies
+  Levels* = array[SharedSkill, array[TalentGroup, seq[int]]]
+    ## How good the players of each group are at it.
   Rated* = tuple[id: PlayerId, level: int]
     ## Somebody, and how good he is at something.
 
@@ -129,6 +134,27 @@ func talentGroup*(game: Game; player: Player): TalentGroup =
   if player.positions[goalkeeper] > 0: goalkeepers
   elif game.isBritish(player.nation.get): britishPlayers
   else: otherPlayers
+
+func levelOf(player: Player; skill: SharedSkill): int =
+  case skill
+  of abilities: player.ability
+  of consistencies: player.attributes[consistency]
+
+func setLevel*(player: var Player; skill: SharedSkill; level: int) =
+  case skill
+  of abilities: player.ability = level
+  of consistencies: player.attributes[consistency] = level
+
+func noteLevels*(game: Game): Levels =
+  ## How good everybody is.
+  for player in game.players.items:
+    let group = game.talentGroup(player)
+    for skill in SharedSkill: result[skill][group].add player.levelOf(skill)
+
+func listLevels*(game: Game; group: TalentGroup; skill: SharedSkill): seq[Rated] =
+  ## The same for one group, with who it is.
+  for id, player in game.players:
+    if game.talentGroup(player) == group: result.add (id, player.levelOf(skill))
 
 func shareOut*(levels: openArray[Rated]; before: openArray[int]): seq[Rated] =
   ## Give the best player the highest of the numbers that there were before, and so on.

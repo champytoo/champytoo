@@ -2,7 +2,7 @@
 ## is, whom he plays well with, whether he is hurt, and how he played lately.
 
 import std/options
-import formations, games, habits, injuries, injuring, profiles, random, skills,
+import formations, games, habits, impression, injuries, injuring, profiles, random, skills,
     suitability, teams
 
 type KnownPatient = tuple
@@ -10,6 +10,12 @@ type KnownPatient = tuple
   injury: Injury
   days: tuple[least, spread: int]
   careerRisk, weakSpotRisk: int ## it happens once in so many times; never for 0
+
+type Beginning* = object
+  ## What else happens when a player comes into the game.
+  habits*: Habits
+  exchange*: Option[Exchange] ## of what he can do, with somebody else
+  wayOut*: Option[ClubId] ## where he belongs if he has no club
 
 const
   numbers = 256
@@ -124,3 +130,14 @@ func findWayOut*(game: Game; player: Player): Option[ClubId] =
   elif club != game.retired: none(ClubId)
   elif player.age(game.today.get) < 19: game.schoolboy
   else: game.freeTransfer
+
+func begin*(game: Game; id: PlayerId; player: var Player; others: Others;
+            isNewcomer, forgetsPrime: bool; random: var Random): Beginning =
+  ## Make up what a player is like who comes into the game. `forgetsPrime` leaves out the age of
+  ## those in their best years, as the original does.
+  game.beginLevels(player, isNewcomer, random)
+  player.level = game.seemingLevel(player, forgetsPrime)
+  game.beginCondition(player, isNewcomer, random)
+  result.exchange = game.beginHealth(id, player, others, random)
+  result.habits = game.beginForm(player, random)
+  result.wayOut = game.findWayOut(player)

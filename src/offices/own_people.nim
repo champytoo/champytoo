@@ -24,6 +24,7 @@ type
     wrongExchangeClub ## the players whom a club would exchange are said to be the other one's
     foulPlayAward ## the fair play award goes to the club with the most cards
     rareEuropeanMatches ## a few matches in Europe count as much as many for the best player there
+    strangersSkills ## a player who becomes a manager gets the skills of nobody
   OwnPeople* = ref object of People
     world*: World
     display*: Display

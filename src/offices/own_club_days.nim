@@ -14,6 +14,16 @@ type OwnClubDays = ref object of ClubDays
   players: seq[PlayerId] ## of the club in its unseen week
   told: HashSet[ClubId] ## the countries of which the news was told today
 
+proc planAllSquads*(people: OwnPeople) =
+  ## Let all clubs think about whom to sell and to buy.
+  var planned = 0
+  proc tellWhoIsBusy(club: ClubId) =
+    if planned mod clubsPerPage == 0:
+      people.offMarket: people.display.showBusy(tellPlanning(club))
+    inc planned
+  people.onNewMarket:
+    people.market.planAllSquads(people.books.releaser, people.random, tellWhoIsBusy)
+
 template world(days: OwnClubDays): World = days.people.world
 
 method game(days: OwnClubDays): var Game = days.world.game
@@ -56,15 +66,7 @@ method storeWeek(days: OwnClubDays) =
   for place, habits in days.week.habits:
     days.world.playerAnnals[days.players[place]].habits = habits
 
-method planAllSquads(days: OwnClubDays) =
-  let people = days.people
-  var planned = 0
-  proc tellWhoIsBusy(club: ClubId) =
-    if planned mod clubsPerPage == 0:
-      people.offMarket: people.display.showBusy(tellPlanning(club))
-    inc planned
-  people.onNewMarket:
-    people.market.planAllSquads(people.books.releaser, people.random, tellWhoIsBusy)
+method planAllSquads(days: OwnClubDays) = days.people.planAllSquads
 
 method wasTold(days: OwnClubDays; country: ClubId): bool = country in days.told
 

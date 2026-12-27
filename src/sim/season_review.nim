@@ -2,14 +2,15 @@
 
 import games, shortlists, teams
 
-func averageRating*(players: List[PlayerId, Player]): int =
+func averageRating*(players: List[PlayerId, Player]; before: int): int =
   ## What a player got for a match on average, in hundredths. It counts as usual in the next season.
+  ## If nobody has played, what was usual `before` still is.
   var games, points: int
   for player in players.items:
     for season in [player.domesticSeason, player.europeanSeason, player.nationalSeason]:
       games += season.games
       points += season.ratingSum
-  100 * points div games
+  if games > 0: 100 * points div games else: before
 
 func forgetWishes*(game: var Game) =
   ## Clubs that the computer leads look for players anew, and no player minds any more what his club

@@ -1,6 +1,6 @@
 ## How somebody who comes into the game gets a name of his country.
 
-import ../sim/[market, new_names, new_players, random]
+import ../sim/[market, new_names, new_players]
 import computer, guest_memory, layout, live_game, live_names, live_people, live_random,
     new_names_bridge
 
@@ -14,12 +14,11 @@ func readNameTable*(memory: GuestMemory): NameTable =
 
 proc giveName*(people: LivePeople; table: NameTable; nation: ClubId; record: Address) =
   ## Draw a first and a family name, and put them at the start of the record of a person.
-  const starts = 100
   let memory = people.memory
   proc list(kind: NameKind): seq[int] =
-    let start = people.random.below(starts)
-    var random = beginNames(start, kind, people.market.club(nation).whim)
-    result = listNames(table.names, table.homes, nation, kind, random)
+    result = listSomeNames(table.names, table.homes, nation, people.market.club(nation).whim, kind,
+                           people.random)
+    people.storeRandom
     people.computer.restartRandom
     people.random = memory.readRandom
   let first = list(firstName)

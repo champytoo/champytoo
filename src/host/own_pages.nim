@@ -15,7 +15,6 @@ import
   club_questions_bridge,
   club_records_bridge,
   club_tables_bridge,
-  club_years_bridge,
   competition_days_bridge,
   competition_info_bridge,
   completion_bridge,
@@ -33,7 +32,6 @@ import
   job_market_bridge,
   manager_career_bridge,
   manager_careers,
-  manager_years_bridge,
   leagues_bridge,
   market_bridge,
   match_day_bridge,
@@ -55,7 +53,6 @@ import
   selection_bridge,
   squad_bridge,
   start_bridge,
-  successors_bridge,
   tables_bridge,
   tactics_bridge,
   team_choice_bridge,
@@ -104,10 +101,8 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   market.passClubDays(forgetsReopening = silentReopening in keptBugs)
   computer.completePlayers
   market.beginPlayers(forgetsPrime = forgottenPrime in keptBugs)
-  market.endSeasons(forgetsPrime = forgottenPrime in keptBugs)
-  computer.beginYears
-  computer.retireManagers
-  computer.replaceManagers(keptBugs)
+  market.endSeasons(forgetsPrime = forgottenPrime in keptBugs,
+                    givesOwnSkills = strangersSkills notin keptBugs)
   computer.injurePlayers
   market.passDays(associations, forgetsPrime = forgottenPrime in keptBugs)
   computer.noteSeasons

@@ -1,16 +1,11 @@
 ## What a player is like when he comes into the game, in the place of the original's routine.
 
 import std/options
-import ../sim/[beginnings, games, impression, injuring, profiles, random]
+import ../sim/[beginnings, games, profiles, random]
 import completion_bridge, computer, guest_memory, injuries_bridge, live_game, live_moves,
     live_random, partial_game, processor, stand_ins
 
 const beginAt* = 0x4AD28'u32
-
-type Beginning* = object
-  ## What else happens when a player comes into the game.
-  exchange*: Option[Exchange] ## of what he can do, with somebody else
-  wayOut*: Option[ClubId] ## where he belongs if he has no club
 
 proc refreshFor(partial: PartialGame; memory: GuestMemory; id: PlayerId): Player =
   ## All that has to be known about a player who comes, with his names.
@@ -27,15 +22,10 @@ proc begin*(memory: GuestMemory; game: Game; id: PlayerId; somebody: Player; oth
   ## Store what a player is like. `forgetsPrime` leaves out the age of those in their best years, as
   ## the original does.
   var player = somebody
-  game.beginLevels(player, isNewcomer, random)
-  player.level = game.seemingLevel(player, forgetsPrime)
-  game.beginCondition(player, isNewcomer, random)
-  result.exchange = game.beginHealth(id, player, others, random)
+  result = game.begin(id, player, others, isNewcomer, forgetsPrime, random)
   if result.exchange.isSome: memory.write(result.exchange.get)
-  let habits = game.beginForm(player, random)
   memory.writePlayer(id, player)
-  memory.writeHabits(id, habits)
-  result.wayOut = game.findWayOut(player)
+  memory.writeHabits(id, result.habits)
 
 proc beginPlayer*(live: LiveMarket; partial: PartialGame; id: PlayerId;
                   isNewcomer, forgetsPrime: bool) =

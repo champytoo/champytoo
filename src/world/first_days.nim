@@ -3,7 +3,7 @@
 
 import std/sugar
 import ../mode/squad_plans
-import ../sim/[beginnings, completion, first_contracts, first_day, impression, injuring, market,
+import ../sim/[beginnings, completion, first_contracts, first_day, injuring, market,
                moves, profiles, wage_limits]
 import bookkeeping, worlds
 
@@ -17,22 +17,20 @@ proc beginTeams(world: World) =
     for points in world.clubAnnals[id].europeanPoints.mitems: points = game.clubs[id].europeanPoints
   game.sortByName
 
-proc beginPlayer(world: World; market: var Market; id: PlayerId; others: Others; books: Books;
-                 forgetsPrime: bool): Option[PlayerId] =
-  ## Make up what is not known of somebody. Returns who else has changed.
+proc beginPlayer*(world: World; market: var Market; id: PlayerId; others: Others; books: Books;
+                  isNewcomer, forgetsPrime: bool; random: var Random): Option[PlayerId] =
+  ## Make up what is not known of somebody who comes into the game. Returns who else has changed.
   template game: untyped = market.game
-  var player = game.complete(id, others, world.random)
-  game.beginLevels(player, isNewcomer = false, world.random)
-  player.level = game.seemingLevel(player, forgetsPrime)
-  game.beginCondition(player, isNewcomer = false, world.random)
-  let exchange = game.beginHealth(id, player, others, world.random)
-  if exchange.isSome:
-    game.players[exchange.get.player].ability = exchange.get.ability
-    result = some(exchange.get.player)
-  world.playerAnnals[id].habits = game.beginForm(player, world.random)
+  var player = game.complete(id, others, random)
+  let beginning = game.begin(id, player, others, isNewcomer, forgetsPrime, random)
+  if beginning.exchange.isSome:
+    let (other, ability) = (beginning.exchange.get.player, beginning.exchange.get.ability)
+    game.players[other].ability = ability
+    result = some(other)
+  world.playerAnnals[id].habits = beginning.habits
+  player.lastPlaces = beginning.habits.places
   game.players[id] = player
-  let wayOut = game.findWayOut(player)
-  if wayOut.isSome: market.release(id, wayOut.get, books)
+  if beginning.wayOut.isSome: market.release(id, beginning.wayOut.get, books)
 
 proc beginClubs(world: World; market: var Market) =
   ## Let the managers come, the clubs train, and their players sign contracts.
@@ -58,7 +56,8 @@ proc beginGame*(world: World; forgetsPrime: bool) =
     let others = Others(count: profiles.len, look: proc (id: PlayerId): Profile =
       profiles[int(id)])
     for id in market.game.players.ids:
-      let other = world.beginPlayer(market, id, others, books, forgetsPrime)
+      let other = world.beginPlayer(market, id, others, books, isNewcomer = false,
+                                    forgetsPrime, world.random)
       profiles[int(id)] = market.game.profile(id)
       if other.isSome: profiles[int(other.get)] = market.game.profile(other.get)
     world.beginClubs(market)
