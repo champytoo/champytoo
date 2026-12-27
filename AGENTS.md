@@ -41,7 +41,8 @@ A pass is one coherent piece of work, small enough to describe in one commit.
 - Compare a replaced feature with the original from a snapshot: result, all memory written, and random
   draws in order. Try each comparison once with a deliberate mistake: it has to fail.
 - Match the original's rules first, then add a bug fix as a named setting, on by default and off when
-  comparing. Mouse and typing oddities go straight to modern behavior.
+  comparing. Fix only what is clearly a bug: what may have been meant stays, however odd. Mouse and typing
+  oddities go straight to modern behavior.
 - `docs/DIFFERENCES.md` has one short entry per difference a player could notice: what they see, what
   the original did, why it changed, and the setting that restores it if there is one.
 

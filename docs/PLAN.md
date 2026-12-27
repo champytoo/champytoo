@@ -99,8 +99,8 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    read and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus, the
    fixtures, transfers, the search for players, the pages of teams, players and managers, competitions with their
    draws, tables and history, and every step of a day and a season (`own_year_office.nim`; a step that is not there
-   yet raises `UnfinishedStep`). Days of matches are compared when nobody plays; those of a person's team run, but are
-   not compared yet. `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another;
+   yet raises `UnfinishedStep`). Matches of a person's team are compared too (`tests/led_days.nim`), other days that
+   a person plays not yet. `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another;
    whoever starts the program fills them in.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
    readable, in slots that `game_store.nim` keeps. Used by `--port` and the tests. The autosave (`own_autosave.nim`)
@@ -115,10 +115,10 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
      `live_world.nim`), so they stay when the host goes, and should move to `src/original_saves/`.
    - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,
      `work/cm9798-v281` or `CM9798_V281`, and leaves it out otherwise.
-5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished: whole seasons are
-   neither compared nor played by a person yet (`own_game.nim`). When it is complete, `championship_manager` runs on
-   these. `--original` runs the hosted game as before, until a whole season by both has been compared and the user has
-   played the new one.
+5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished (`own_game.nim`).
+   Whole seasons that nobody plays are compared by hand with `tests/world_beside.nim`. When it is complete,
+   `championship_manager` runs on these. `--original` runs the hosted game as before, until whole seasons have been
+   compared and the user has played the new one.
 
 After that the app has no emulator. The host moves to `tests/`, where the original stays the measure for every rule.
 
@@ -194,6 +194,7 @@ Not before the implementation is complete (the user, 2026-12-27). For Linux and 
 - Unicorn is GPLv2, which matters if a hosted build is ever distributed. Game files never are.
 - In friendlies between countries the last opponent looked at decides who is at home, and each is asked as if it were
   the other way round: kept as in the original.
-- Mistakes of the original that change the balance of the game, kept until the user decides: how good a player seems
-  leaves out stamina, and passing, tackling and creativity of midfielders (`src/sim/impression.nim`); the rise
-  of wages after a success takes `standard xor 3` for the third power, so that it is always the least one.
+- Kept as in the original, as it may have been meant: how good a player seems leaves out stamina, and passing, tackling
+  and creativity of midfielders (`src/sim/impression.nim`).
+- The rise of wages after a success takes `standard xor 3` for the third power, so that it is always the least one:
+  a clear mistake, but fixing it changes the balance of the game. Kept until the user decides.
