@@ -67,6 +67,8 @@ something has changed, and runs without a window for tests. raylib is simpler to
 all the time and does not list iOS; the port needs little of what it makes simpler. LÖVE went with Fennel, as it is
 made for Lua.
 
+The port uses `nim-lang/sdl3`, which Nim's own makers look after, with the names of SDL's own documentation.
+
 Only `src/app/` knows SDL, so it can be replaced.
 
 ## How it looks

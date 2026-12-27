@@ -34,13 +34,13 @@ func slantedLine(line: DrawCommand; color: Color; scale: int): array[8, Vertex] 
   let (beyondX, beyondY) = (acrossY * half, -acrossX * half)
   for i, (distance, alpha) in [(-half - 0.5, 0.0), (-half + 0.5, 1.0), (half - 0.5, 1.0),
                                (half + 0.5, 0.0)]:
-    let ink = VertexColor(r: color.red.float / 255, g: color.green.float / 255,
-                          b: color.blue.float / 255, a: alpha)
+    let ink = FColor(r: color.red.float / 255, g: color.green.float / 255,
+                     b: color.blue.float / 255, a: alpha)
     for j, (x, y) in [(startX - beyondX, startY - beyondY), (endX + beyondX, endY + beyondY)]:
-      result[2 * i + j] = Vertex(color: ink, position: Point(x: x + distance * acrossX,
-                                                             y: y + distance * acrossY))
+      result[2 * i + j] = Vertex(color: ink, position: FPoint(x: x + distance * acrossX,
+                                                              y: y + distance * acrossY))
 
-proc paintLine*(renderer: ptr Renderer; line: DrawCommand; color: Color; scale: int) =
+proc paintLine*(renderer: Renderer; line: DrawCommand; color: Color; scale: int) =
   ## With `scale` pixels for each of the original's.
   if line.x == line.toX or line.y == line.toY:
     ensure setRenderDrawColor(renderer, color.red, color.green, color.blue, uint8.high)
@@ -50,7 +50,7 @@ proc paintLine*(renderer: ptr Renderer; line: DrawCommand; color: Color; scale: 
   else:
     const triangles = [0.cint, 1, 2, 1, 2, 3, 2, 3, 4, 3, 4, 5, 4, 5, 6, 5, 6, 7]
     let corners = slantedLine(line, color, scale)
-    ensure setRenderDrawBlendMode(renderer, blendByAlpha)
+    ensure setRenderDrawBlendMode(renderer, BLENDMODE_BLEND)
     ensure renderGeometry(renderer, nil, addr corners[0], cint(corners.len), addr triangles[0],
                          cint(triangles.len))
-    ensure setRenderDrawBlendMode(renderer, noBlending)
+    ensure setRenderDrawBlendMode(renderer, BLENDMODE_NONE)

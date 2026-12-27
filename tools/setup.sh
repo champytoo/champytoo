@@ -1,6 +1,6 @@
 #!/bin/sh
 # Put what the port needs into work/, and nothing anywhere else: the Unicorn library from Python's
-# `unicorn` package, and the Nim compiler.
+# `unicorn` package, the Nim compiler and the libraries that are written in Nim.
 #     pip3 install --user unicorn && sh tools/setup.sh
 set -e
 cd "$(dirname "$0")/.."
@@ -23,3 +23,16 @@ if [ "$(uname -sm)" = "Darwin arm64" ] && [ ! -x work/nim/bin/nim ]; then
   rm "$archive"
   echo "work/nim is in place"
 fi
+
+# The number of a commit stands for exactly what is in it.
+fetch_package() { # NAME REPOSITORY COMMIT
+  package=work/packages/$1
+  if [ "$(git -C "$package" rev-parse -q --verify HEAD 2>/dev/null)" != "$3" ] || [ ! -d "$package/.git" ]; then
+    mkdir -p "$package"
+    git -C "$package" init -q
+    git -C "$package" fetch -q --depth 1 "$2" "$3"
+    git -C "$package" checkout -q -f FETCH_HEAD
+  fi
+  echo "$package is in place"
+}
+fetch_package sdl3 https://github.com/nim-lang/sdl3 32112b94786a0130e9726a099696eaeaa35bc11e

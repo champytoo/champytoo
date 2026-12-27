@@ -6,19 +6,10 @@ import host/[computer, disk, drawing, graphics_card]
 import ui/[areas, game_fonts]
 import canvas, following, player, states, suites
 
-{.push header: "<SDL3/SDL.h>".}
-type SurfacePixels {.importc: "SDL_Surface".} = object
-  pitch: cint
-  pixels: pointer
-proc createSurface(width, height, format: cint): ptr Surface {.importc: "SDL_CreateSurface".}
-proc createSoftwareRenderer(surface: ptr Surface): ptr Renderer
-  {.importc: "SDL_CreateSoftwareRenderer".}
-{.pop.}
-
 type
   Studio = object
     ## Somebody who plays, and a painter who paints what they get to see.
-    renderer: ptr Renderer
+    renderer: Renderer
     painter: Painter
     scale: int
     follower: Follower
@@ -35,7 +26,7 @@ const
 
 proc newStudio(follower: Follower; scale: int): Studio =
   result = Studio(follower: follower, scale: scale)
-  result.renderer = createSoftwareRenderer(createSurface(1, 1, formatArgb8888))
+  result.renderer = createSoftwareRenderer(createSurface(1, 1, PIXELFORMAT_ARGB8888))
   let fonts = result.follower.player.computer.disk.game.readGameFonts
   result.painter = newPainter(result.renderer, fonts, scale)
 
@@ -69,10 +60,9 @@ proc look(studio: Studio): Look =
   let surface = renderReadPixels(studio.renderer, nil)
   ensure surface != nil
   defer: destroySurface(surface)
-  let source = cast[ptr SurfacePixels](surface)
   result = Look(scale: studio.scale)
-  result.pixels.setLen(source.pitch.int div sizeof(uint32) * pictureHeight * studio.scale)
-  copyMem(addr result.pixels[0], source.pixels, result.pixels.len * sizeof(uint32))
+  result.pixels.setLen(surface.pitch.int div sizeof(uint32) * pictureHeight * studio.scale)
+  copyMem(addr result.pixels[0], surface.pixels, result.pixels.len * sizeof(uint32))
 
 func pixel(look: Look; x, y, partX, partY: int): uint32 =
   ## One of the pixels that stand for one of the original's.

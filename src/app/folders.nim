@@ -12,7 +12,7 @@ proc saveFolder*(): string =
   ## The app's own folder, which the system chooses.
   let path = getPrefPath(nil, appName)
   if path == nil: raise newException(OSError, $getError())
-  defer: free(path)
+  defer: sdlFree(path)
   $path
 
 proc writtenFolder*(): string =

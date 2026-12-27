@@ -17,23 +17,23 @@ proc moveMouse(devices: var InputDevices; x, y: float) =
 
 func toButton(number: uint8): Option[MouseButton] =
   case number
-  of buttonLeft: some(leftButton)
-  of buttonRight: some(rightButton)
+  of BUTTON_LEFT: some(leftButton)
+  of BUTTON_RIGHT: some(rightButton)
   else: none(MouseButton)
 
 func toAction(event: KeyboardEvent): Option[PlayerAction] =
   ## What a key that is not a character asks for.
   func press(key: SpecialKey): Option[PlayerAction] =
     some(toKey(key))
-  let withAlt = (event.`mod` and modifierAlt) != 0
+  let withAlt = (event.`mod` and KMOD_ALT) != 0
   case event.key
-  of keyF9: some(PlayerAction(kind: switchPictureAction))
-  of keyF11: some(PlayerAction(kind: fullscreenAction))
-  of keyF12: some(PlayerAction(kind: savePictureAction))
-  of keyReturn: (if withAlt: some(PlayerAction(kind: fullscreenAction)) else: press(enterKey))
-  of keyKeypadEnter: press(enterKey)
-  of keyEscape: press(escapeKey)
-  of keyBackspace: press(backspaceKey)
+  of SDLK_F9: some(PlayerAction(kind: switchPictureAction))
+  of SDLK_F11: some(PlayerAction(kind: fullscreenAction))
+  of SDLK_F12: some(PlayerAction(kind: savePictureAction))
+  of SDLK_RETURN: (if withAlt: some(PlayerAction(kind: fullscreenAction)) else: press(enterKey))
+  of SDLK_KP_ENTER: press(enterKey)
+  of SDLK_ESCAPE: press(escapeKey)
+  of SDLK_BACKSPACE: press(backspaceKey)
   else: none(PlayerAction)
 
 func toActions(text: string): seq[PlayerAction] =
@@ -50,14 +50,14 @@ proc changeButton(devices: var InputDevices; event: MouseButtonEvent; isDown: bo
 
 func toGamepadButton(number: uint8): Option[GamepadButton] =
   case number
-  of gamepadSouth: some(padA)
-  of gamepadEast: some(padB)
-  of gamepadWest: some(padX)
-  of gamepadStart: some(padStart)
-  of gamepadUp: some(padUp)
-  of gamepadDown: some(padDown)
-  of gamepadLeft: some(padLeft)
-  of gamepadRight: some(padRight)
+  of uint8(GAMEPAD_BUTTON_SOUTH): some(padA)
+  of uint8(GAMEPAD_BUTTON_EAST): some(padB)
+  of uint8(GAMEPAD_BUTTON_WEST): some(padX)
+  of uint8(GAMEPAD_BUTTON_START): some(padStart)
+  of uint8(GAMEPAD_BUTTON_DPAD_UP): some(padUp)
+  of uint8(GAMEPAD_BUTTON_DPAD_DOWN): some(padDown)
+  of uint8(GAMEPAD_BUTTON_DPAD_LEFT): some(padLeft)
+  of uint8(GAMEPAD_BUTTON_DPAD_RIGHT): some(padRight)
   else: none(GamepadButton)
 
 func toAction(event: GamepadButtonEvent): Option[PlayerAction] =
@@ -70,8 +70,8 @@ func moveStick(devices: var InputDevices; event: GamepadAxisEvent): Option[Playe
   ## Remember where the left stick is.
   let position = event.value.float / int16.high.float
   case event.axis
-  of axisLeftX: devices.stick.x = position
-  of axisLeftY: devices.stick.y = position
+  of uint8(GAMEPAD_AXIS_LEFTX): devices.stick.x = position
+  of uint8(GAMEPAD_AXIS_LEFTY): devices.stick.y = position
   else: return none(PlayerAction)
   some(PlayerAction(kind: stickMoved, stick: devices.stick))
 
@@ -81,20 +81,20 @@ func toSeq(action: Option[PlayerAction]): seq[PlayerAction] =
 proc toActions*(devices: var InputDevices; event: Event): seq[PlayerAction] =
   ## What the player asks for with an event, whose places are those on the picture.
   case event.`type`
-  of eventQuit: result.add PlayerAction(kind: leaveAction)
-  of eventKeyDown: result = event.key.toAction.toSeq
-  of eventTextInput: result = toActions($event.text.text)
-  of eventMouseMotion:
+  of EVENT_QUIT: result.add PlayerAction(kind: leaveAction)
+  of EVENT_KEY_DOWN: result = event.key.toAction.toSeq
+  of EVENT_TEXT_INPUT: result = toActions($event.text.text)
+  of EVENT_MOUSE_MOTION:
     devices.moveMouse(event.motion.x, event.motion.y)
     result.add toMouse(devices.mouse)
-  of eventMouseButtonDown, eventMouseButtonUp:
+  of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP:
     devices.moveMouse(event.button.x, event.button.y)
-    devices.changeButton(event.button, isDown = event.`type` == eventMouseButtonDown)
+    devices.changeButton(event.button, isDown = event.`type` == EVENT_MOUSE_BUTTON_DOWN)
     result.add toMouse(devices.mouse)
-  of eventGamepadAdded: discard openGamepad(event.gdevice.which) # or it reports nothing
-  of eventGamepadRemoved: result.add PlayerAction(kind: gamepadRemoved)
-  of eventGamepadButtonDown, eventGamepadButtonUp: result = event.gbutton.toAction.toSeq
-  of eventGamepadAxisMotion: result = devices.moveStick(event.gaxis).toSeq
+  of EVENT_GAMEPAD_ADDED: discard openGamepad(event.gdevice.which) # or it reports nothing
+  of EVENT_GAMEPAD_REMOVED: result.add PlayerAction(kind: gamepadRemoved)
+  of EVENT_GAMEPAD_BUTTON_DOWN, EVENT_GAMEPAD_BUTTON_UP: result = event.gbutton.toAction.toSeq
+  of EVENT_GAMEPAD_AXIS_MOTION: result = devices.moveStick(event.gaxis).toSeq
   else: discard
 
 func exactPlace*(devices: InputDevices; mouse: MouseState): tuple[x, y: float] =

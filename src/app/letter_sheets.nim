@@ -6,12 +6,12 @@ import sdl, textures
 
 type LetterSheet* = object
   ## All letters of a font side by side.
-  texture: ptr Texture
+  texture: Texture
   letters: array[char, Area] ## where each is; without width where the font has none
 
 const letterPixel = 0xFFFFFFFF'u32 ## white takes any color
 
-proc newLetterSheet*(renderer: ptr Renderer; font: Font): LetterSheet =
+proc newLetterSheet*(renderer: Renderer; font: Font): LetterSheet =
   var width = 0
   for letter, character in font.characters:
     result.letters[letter] = area(width, 0, character.width, font.height)
@@ -22,9 +22,9 @@ proc newLetterSheet*(renderer: ptr Renderer; font: Font): LetterSheet =
       pixels[y * width + result.letters[letter].x + x] = letterPixel
   result.texture = newTexture(renderer, width, font.height)
   result.texture.fill(pixels, width)
-  ensure setTextureBlendMode(result.texture, blendByAlpha)
+  ensure setTextureBlendMode(result.texture, BLENDMODE_BLEND)
 
-proc write*(sheet: LetterSheet; renderer: ptr Renderer; text: string; x, y, leastRoom: int;
+proc write*(sheet: LetterSheet; renderer: Renderer; text: string; x, y, leastRoom: int;
             color: Color; scale: int) =
   ## Write a text of the game, with `scale` pixels for each of the original's. No letter takes less
   ## than `leastRoom`.

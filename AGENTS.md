@@ -72,7 +72,7 @@ The code should be easy to follow for somebody who knows football and a little p
 ## Commands
 
 ```sh
-pip3 install --user unicorn && sh tools/setup.sh     # once: the emulator and the Nim compiler, to work/
+pip3 install --user unicorn && sh tools/setup.sh     # once: the emulator, Nim and libraries, to work/
 brew install sdl3 pkg-config                         # once: the window, on a Mac
 tools/bin/nim c -r src/championship_manager.nim      # play; --verbose prints what the original asks DOS,
                                                      # --no-resume starts afresh

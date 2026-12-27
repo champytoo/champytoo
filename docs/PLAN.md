@@ -124,11 +124,8 @@ After that the app has no emulator. The host moves to `tests/`, where the origin
 
 ## Libraries
 
-`tools/setup.sh` fetches one exact version of each, with its checksum, as it does with the compiler. Once the branches
-under way are merged:
+`tools/setup.sh` fetches one exact version of each, as it does with the compiler. `nim-lang/sdl3` is in use. Next:
 
-- `nim-lang/sdl3`, Nim's official one, in place of `src/app/sdl.nim`. It finds Homebrew's SDL only when that is linked:
-  `--dynlibOverride:SDL3` and `--passL` with what `pkg-config` says.
 - `guzba/zippy` in place of `src/io/packing.nim` and the checksum of saved games. A new game with three leagues takes
   1.5 MB and 19 ms with its fast setting, against 1.9 MB and 53 ms.
 

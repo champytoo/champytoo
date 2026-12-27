@@ -12,28 +12,20 @@ putEnv("SDL_RENDER_DRIVER", "software")
 # The stick of a real controller trembles, and what it says would mix with what the tests say.
 putEnv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "0x0000/0x0000")
 
-{.push header: "<SDL3/SDL.h>".}
-proc pushEvent(event: ptr Event): bool {.importc: "SDL_PushEvent".}
-proc getWindows(count: ptr cint): ptr ptr Window {.importc: "SDL_GetWindows".}
-proc getWindowId(window: ptr Window): uint32 {.importc: "SDL_GetWindowID".}
-proc loadPng(path: cstring): ptr Surface {.importc: "SDL_LoadPNG".}
-proc readSurfacePixel(surface: ptr Surface; x, y: cint; red, green, blue, alpha: ptr uint8): bool
-  {.importc: "SDL_ReadSurfacePixel".}
-{.pop.}
-
 proc onlyWindow(): uint32 =
   ## The number of the window that these events belong to.
-  let windows = getWindows(nil)
-  defer: free(windows)
-  getWindowId(windows[])
+  var count: cint
+  let windows = getWindows(count)
+  defer: sdlFree(windows)
+  getWindowID(windows[0])
 
 proc pushMotion(x, y: float) =
   var event: Event
-  event.`type` = eventMouseMotion
+  event.`type` = EVENT_MOUSE_MOTION
   event.motion.windowID = onlyWindow()
   event.motion.x = x
   event.motion.y = y
-  discard pushEvent(addr event)
+  discard pushEvent(event)
 
 proc pushButton(kind: EventType; button: uint8; x, y: float) =
   var event: Event
@@ -42,33 +34,33 @@ proc pushButton(kind: EventType; button: uint8; x, y: float) =
   event.button.windowID = onlyWindow()
   event.button.x = x
   event.button.y = y
-  discard pushEvent(addr event)
+  discard pushEvent(event)
 
 proc pushKey(key: uint32) =
   var event: Event
-  event.`type` = eventKeyDown
+  event.`type` = EVENT_KEY_DOWN
   event.key.key = key
-  discard pushEvent(addr event)
+  discard pushEvent(event)
 
 proc pushText(text: cstring) =
   var event: Event
-  event.`type` = eventTextInput
+  event.`type` = EVENT_TEXT_INPUT
   event.text.text = text
-  discard pushEvent(addr event)
+  discard pushEvent(event)
 
-proc pushGamepadButton(number: uint8; isDown: bool) =
+proc pushGamepadButton(button: sdl3.GamepadButton; isDown: bool) =
   var event: Event
-  event.`type` = if isDown: eventGamepadButtonDown else: eventGamepadButtonUp
-  event.gbutton.button = number
+  event.`type` = if isDown: EVENT_GAMEPAD_BUTTON_DOWN else: EVENT_GAMEPAD_BUTTON_UP
+  event.gbutton.button = uint8(button)
   event.gbutton.down = isDown
-  discard pushEvent(addr event)
+  discard pushEvent(event)
 
-proc pushStick(axis: uint8; value: int16) =
+proc pushStick(axis: GamepadAxis; value: int16) =
   var event: Event
-  event.`type` = eventGamepadAxisMotion
-  event.gaxis.axis = axis
+  event.`type` = EVENT_GAMEPAD_AXIS_MOTION
+  event.gaxis.axis = uint8(axis)
   event.gaxis.value = value
-  discard pushEvent(addr event)
+  discard pushEvent(event)
 
 const
   red = 7'u8 ## places in the palette
@@ -85,11 +77,11 @@ proc colorAt(window: var GameWindow; place: (int, int)): Color =
   window.refresh
   let path = newFolder() / "picture.png"
   window.savePicture(path)
-  let surface = loadPng(cstring(path))
+  let surface = loadPNG(cstring(path))
   defer: destroySurface(surface)
   var alpha: uint8
-  doAssert readSurfacePixel(surface, cint(place[0]), cint(place[1]), addr result.red,
-                            addr result.green, addr result.blue, addr alpha)
+  doAssert readSurfacePixel(surface, cint(place[0]), cint(place[1]), result.red,
+                            result.green, result.blue, alpha)
 
 suite "the window":
   let window = new GameWindow
@@ -98,25 +90,25 @@ suite "the window":
 
   test "the mouse is where it is on the picture":
     pushMotion(480, 360)
-    pushButton(eventMouseButtonDown, buttonLeft, 957, 717)
-    pushButton(eventMouseButtonUp, buttonLeft, 5000, -5)
+    pushButton(EVENT_MOUSE_BUTTON_DOWN, BUTTON_LEFT, 957, 717)
+    pushButton(EVENT_MOUSE_BUTTON_UP, BUTTON_LEFT, 5000, -5)
     let states = window[].nextActions.filterIt(it.kind == mouseAction).mapIt(it.mouse)
     check states == [MouseState(x: 320, y: 240), MouseState(x: 638, y: 478, buttons: {leftButton}),
                      MouseState(x: 639, y: 0)]
 
   test "keys reach the original by the codes it knows":
-    pushKey(keyReturn)
+    pushKey(SDLK_RETURN)
     pushText("a*Z")
-    pushKey(keyF11)
+    pushKey(SDLK_F11)
     let actions = window[].nextActions
     check actions.filterIt(it.kind == keyAction).mapIt(it.code) == [0x1C0D'u16, 0x61, 0x5A]
     check actions.countIt(it.kind == fullscreenAction) == 1
 
   test "a game controller is understood":
-    pushGamepadButton(gamepadSouth, isDown = true)
-    pushGamepadButton(gamepadSouth, isDown = false)
-    pushStick(axisLeftX, int16.high)
-    pushStick(axisLeftY, -int16.high)
+    pushGamepadButton(GAMEPAD_BUTTON_SOUTH, isDown = true)
+    pushGamepadButton(GAMEPAD_BUTTON_SOUTH, isDown = false)
+    pushStick(GAMEPAD_AXIS_LEFTX, int16.high)
+    pushStick(GAMEPAD_AXIS_LEFTY, -int16.high)
     let actions = window[].nextActions
     check actions.mapIt(it.kind) == [gamepadPressed, gamepadReleased, stickMoved, stickMoved]
     check actions[0].button == padA
@@ -134,7 +126,7 @@ suite "the window":
     window[].showPointer(MouseState(x: 320, y: 240), busy = true)
     check window[].colorAt(middle) == colors[red]
 
-    pushKey(keyF9)
+    pushKey(SDLK_F9)
     check window[].nextActions.anyIt(it.kind == switchPictureAction)
     let stripes = repeat(char(red) & char(blue), pictureWidth * pictureHeight div 2)
     window[].paint(@[DrawCommand(kind: pictureCommand, isPhoto: true,

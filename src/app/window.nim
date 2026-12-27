@@ -8,12 +8,12 @@ import glow, input_devices, painter, pixel_canvas, player_action, sdl, textures
 
 type
   GameWindow* = object
-    window: ptr Window
-    renderer: ptr Renderer
+    window: Window
+    renderer: Renderer
     devices: InputDevices
     painter: Painter
     canvas: PixelCanvas ## the same pictures with the original's own pixels
-    pixels: ptr Texture ## what is on its screen
+    pixels: Texture ## what is on its screen
     showsPixels: bool ## and not what is painted
     pointer: Option[MouseState] ## none while the game computes
     selected: Option[Area] ## what glows
@@ -30,18 +30,19 @@ proc `=copy`(target: var GameWindow; source: GameWindow) {.error.}
 
 proc openRenderer(window: var GameWindow; title: string) =
   ## Show an empty window that can be drawn in.
-  ensure init(initVideo or initGamepad)
+  ensure init(INIT_VIDEO or INIT_GAMEPAD)
   ensure createWindowAndRenderer(cstring(title), startWidth, startHeight,
-                                windowResizable or windowHighPixelDensity,
-                                addr window.window, addr window.renderer)
+                                WINDOW_RESIZABLE or WINDOW_HIGH_PIXEL_DENSITY, window.window,
+                                window.renderer)
   ensure setWindowMinimumSize(window.window, smallestWidth, smallestHeight)
-  ensure setRenderLogicalPresentation(window.renderer, pictureWidth, pictureHeight, letterbox)
+  ensure setRenderLogicalPresentation(window.renderer, pictureWidth, pictureHeight,
+                                       LOGICAL_PRESENTATION_LETTERBOX)
   discard setRenderVSync(window.renderer, 1) # without it the picture only tears
 
 proc bestScale(window: GameWindow): int =
   ## How many pixels to paint for each of the original's.
   var width, height: cint
-  ensure getRenderOutputSize(window.renderer, addr width, addr height)
+  ensure getRenderOutputSize(window.renderer, width, height)
   max(1, ceil(min(width / pictureWidth, height / pictureHeight)).int)
 
 proc open*(window: var GameWindow; title: string; fonts: GameFonts) =
@@ -49,8 +50,8 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts) =
   window.openRenderer(title)
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
   window.canvas = newPixelCanvas(fonts)
-  window.pixels = newTexture(window.renderer, pictureWidth, pictureHeight, accessStreaming)
-  discard setCursor(createSystemCursor(waitCursor))
+  window.pixels = newTexture(window.renderer, pictureWidth, pictureHeight, TEXTUREACCESS_STREAMING)
+  discard setCursor(createSystemCursor(SYSTEM_CURSOR_WAIT))
   discard hideCursor() # there is another while the game does not compute
   ensure startTextInput(window.window)
 
@@ -103,9 +104,9 @@ proc draw(window: GameWindow) =
     ensure renderTexture(window.renderer, window.pixels, nil, nil)
   else:
     let screen = window.painter.screen
-    ensure setTextureScaleMode(screen, smooth)
+    ensure setTextureScaleMode(screen, SCALEMODE_LINEAR)
     ensure renderTexture(window.renderer, screen, nil, nil)
-    ensure setTextureScaleMode(screen, pixelArt)
+    ensure setTextureScaleMode(screen, SCALEMODE_PIXELART)
   if window.selected.isSome: window.renderer.paintGlow(window.selected.get)
   if window.pointer.isSome:
     let (x, y) = window.devices.exactPlace(window.pointer.get)
@@ -121,7 +122,7 @@ proc refresh*(window: var GameWindow) =
 
 proc toggleFullscreen*(window: GameWindow) =
   ## Fill the screen, or go back to a window.
-  let isFull = (getWindowFlags(window.window) and windowFullscreen) != 0
+  let isFull = (getWindowFlags(window.window) and WINDOW_FULLSCREEN) != 0
   ensure setWindowFullscreen(window.window, not isFull)
 
 proc savePicture*(window: GameWindow; path: string) =
@@ -130,20 +131,20 @@ proc savePicture*(window: GameWindow; path: string) =
   let surface = renderReadPixels(window.renderer, nil)
   ensure surface != nil
   defer: destroySurface(surface)
-  ensure savePng(surface, cstring(path))
+  ensure savePNG(surface, cstring(path))
 
 proc nextActions*(window: var GameWindow): seq[PlayerAction] =
   ## What the player has done since the last time. Waits a moment if that is nothing.
   var event: Event
-  var isThere = waitEventTimeout(addr event, patience)
+  var isThere = waitEventTimeout(event, patience)
   while isThere:
-    if event.`type` in eventWindowFirst .. eventWindowLast: window.hasNews = true
-    discard convertEventToRenderCoordinates(window.renderer, addr event)
+    if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST: window.hasNews = true
+    discard convertEventToRenderCoordinates(window.renderer, event)
     let actions = window.devices.toActions(event)
-    if event.`type` == eventMouseMotion: window.hasNews = true # also between two pixels
+    if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels
     result.add actions
-    isThere = pollEvent(addr event)
+    isThere = pollEvent(event)
 
 proc showProblem*(title, message: string) =
   ## Tell the player what is wrong when there is no window to do it in.
-  discard showSimpleMessageBox(messageBoxError, cstring(title), cstring(message), nil)
+  discard showSimpleMessageBox(MESSAGEBOX_ERROR, cstring(title), cstring(message), nil)
