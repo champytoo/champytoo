@@ -5,11 +5,14 @@ import computer, guest_memory, layout, processor
 type Bug* = enum
   ## By these names a player or a test can ask to keep one.
   lostNames = "lost-names"
+  keptCancelledOffers = "kept-cancelled-offers"
+  wrongExchangeClub = "wrong-exchange-club"
   wrongSearchAges = "wrong-search-ages"
   wrongTransferYear = "wrong-transfer-year"
 
 const
-  pageBugs* = {wrongSearchAges, wrongTransferYear} ## of pages that the port has itself
+  pageBugs* = {keptCancelledOffers, wrongExchangeClub, wrongSearchAges, wrongTransferYear}
+    ## of pages that the port has itself
 
   nameCount = 0xA06068'u32.listed
   widenNameNumber = 0x1BA6B'u32

@@ -2,7 +2,7 @@
 
 import std/[options, sequtils, strutils]
 import ../sim/games
-import bars, money, months, names, page, paragraphs, stepper
+import bars, dialog, money, months, names, page, stepper
 
 type
   ContractPart* = enum
@@ -25,13 +25,10 @@ const
   offerTarget* = 50
 
   factfileArea = area(0, 57, 101, 21)
-  dialogArea = area(20, 120, 601, 270)
-  rowCount = 11
-  wordsArea = area(30, 130, 580, 23) ## of the first row
+  contractDialog = Dialog(area: area(20, 120, 601, 270), rowCount: 11)
   labelWeights = [9, 6, 6, 6]
   partsArea = area(10, 414, 621, 31)
   bottomWeights = [1, 4]
-  textStyle = style(large, silver)
   itemStyle = style(large, gold)
   partTexts: array[ContractPart, seq[string]] = [
     @["Basic", "Details"], @["Performance", "Bonuses"], @["Contract", "Clauses"]]
@@ -43,16 +40,14 @@ const
     "a non-promotion release clause", "a free transfer on expiry",
     "a management job release clause"]
 
-func dialogRow(row: int): Area = dialogArea.inside(2).rows(rowCount)[row]
-
 func addTerms(page: var Page; game: Game; view: ContractView): int =
   ## What the player and the board want. Returns how many rows that takes.
   let ends = view.demanded.ends.get
-  page.addParagraphs(wordsArea, game.players[view.player].fullName &
+  page.addDialog(contractDialog, game.players[view.player].fullName &
     (if view.isNewClub: " wants at least " else: " expects ") &
     describeAmount(view.demanded.wage) & " p/w until " & describeMonth(ends.month, ends.year) &
     " including all signing on fees. >For this deal, the board will allow wages up to " &
-    describeAmount(view.mostWage) & " p/w. >Contract length can range from 1-8 years.", textStyle)
+    describeAmount(view.mostWage) & " p/w. >Contract length can range from 1-8 years.")
 
 func describeEnd(view: ContractView): string =
   ## All contracts end in June.
@@ -62,19 +57,19 @@ func addBasics(page: var Page; game: Game; view: ContractView) =
   ## How much he gets, and how long.
   let rows = page.addTerms(game, view)
   func addRow(page: var Page; row: int; stepper: Stepper; amount: string) =
-    let area = dialogRow(row)
+    let area = contractDialog.row(row)
     page.addStepper(area, area.columns(labelWeights)[0], stepper, amount)
   page.addRow(rows, wageStepper, describeAmount(view.offered.wage))
   page.addRow(rows + 1, endStepper, view.describeEnd)
 
 func addItems(page: var Page; title, nothing: string; items: seq[(int, string)]) =
   ## A list whose entries can be clicked, or a text that says that it is empty.
-  let rows = page.addParagraphs(wordsArea, title, textStyle)
+  let rows = page.addDialog(contractDialog, title)
   for i, (target, text) in items:
-    page.writeLeft(dialogRow(rows + i),
+    page.writeLeft(contractDialog.row(rows + i),
                    if i == 0: " " & text.capitalizeAscii else: " + " & text, itemStyle)
-    page.addTarget(target, dialogRow(rows + i))
-  if items.len == 0: page.writeLeft(dialogRow(rows), nothing, itemStyle)
+    page.addTarget(target, contractDialog.row(rows + i))
+  if items.len == 0: page.writeLeft(contractDialog.row(rows), nothing, itemStyle)
 
 func addPart(page: var Page; game: Game; view: ContractView) =
   let name = game.players[view.player].fullName
@@ -100,7 +95,6 @@ func contractPage*(lettering: Lettering; game: Game; view: ContractView): Page =
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   result.addButton(factfileArea, ["Factfile"], some(factfileTarget), style(tiny, white), box(gray),
                    player = some(view.player))
-  result.addShade(dialogArea)
   result.addPart(game, view)
   result.addBar(partsArea, ContractPart.toSeq.mapIt(partButton(it, view.part)))
   result.addBar(bottomBar, [barButton(some(offerTarget), @["Offer", "Contract"], tiny),
@@ -113,5 +107,5 @@ func newAmountPart*(lettering: Lettering; game: Game; view: ContractView;
   let rows = measured.addTerms(game, view)
   result = newPage(lettering)
   if stepper == wageStepper:
-    result.showAmount(dialogRow(rows), stepper, describeAmount(view.offered.wage))
-  else: result.showAmount(dialogRow(rows + 1), stepper, view.describeEnd)
+    result.showAmount(contractDialog.row(rows), stepper, describeAmount(view.offered.wage))
+  else: result.showAmount(contractDialog.row(rows + 1), stepper, view.describeEnd)

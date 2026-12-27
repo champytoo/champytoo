@@ -59,6 +59,7 @@ type
     isContractOver*: bool ## he may go without a fee
     offer*: Option[Contract] ## a new one that his club has offered him
     askingPrice*: float ## what his club wants for him; 0 lets it follow what he is worth
+    refusedOffer*: float ## the highest one that his club has turned down
     isPriceFixed*: bool ## the asking price was chosen lately, so it does not change yet
     transferStatus*: TransferStatus
     hasWorkPermit*: bool

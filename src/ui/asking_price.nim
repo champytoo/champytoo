@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import bars, money, names, page, paragraphs, stepper
+import bars, dialog, money, names, page, stepper
 
 type AskingPriceView* = object
   player*: PlayerId
@@ -14,19 +14,17 @@ const
   priceStepper* = Stepper(label: "Asking Price", first: 1, room: 4)
   setPriceTarget* = 4
   automaticTarget* = 5
-  dialogArea = area(20, 120, 601, 301)
-  rowCount = 12
-  wordsArea = area(30, 130, 580, 23) ## of the first row
+  priceDialog = Dialog(area: area(20, 120, 601, 301), rowCount: 12)
   labelWeights = [3, 2, 2, 2]
   buttonWeights = [1, 3, 1]
 
 func addWords(page: var Page; game: Game; view: AskingPriceView): Area =
-  ## What to know about the price, and where the row for choosing it is: right below.
-  let rows = page.addParagraphs(wordsArea,
+  ## What to know about the price, in a dim area. Returns the row for choosing it, right below.
+  let rows = page.addDialog(priceDialog,
     game.players[view.player].fullName & "'s estimated value is " & describeAmount(view.estimate) &
     ". The board will limit his value at " & describeAmount(view.limit) &
-    " to avoid pricing him out of the market.", style(large, silver))
-  dialogArea.inside(2).rows(rowCount)[rows]
+    " to avoid pricing him out of the market.")
+  priceDialog.row(rows)
 
 func askingPricePage*(lettering: Lettering; game: Game; view: AskingPriceView): Page =
   template player: untyped = game.players[view.player]
@@ -35,7 +33,6 @@ func askingPricePage*(lettering: Lettering; game: Game; view: AskingPriceView): 
   result.addTitle(club.englishLongName, club.homeColors)
   result.addSubtitle(player.secondName & " Asking Price")
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  result.addShade(dialogArea)
   let row = result.addWords(game, view)
   result.addStepper(row, row.columns(labelWeights)[0], priceStepper, describePrice(view.price))
   result.addBar(bottomBar, [

@@ -55,6 +55,13 @@ func choice*[T: enum](record: Record; offset: int; value: var T) =
   ## One byte for one of several meanings, counted from 0.
   record.move(value, T(record.load(offset, uint8)), record.store(offset, uint8(ord(value))))
 
+func choice*[T: enum](record: Record; offset: int; value: var Option[T]) =
+  ## The same, where the choice may not have been made yet.
+  let number = if value.isSome: uint8(ord(value.get)) else: noShortLink
+  let stored = record.load(offset, uint8)
+  record.move(value, (if stored == noShortLink: none(T) else: some(T(stored))),
+              record.store(offset, number))
+
 func member*[T: enum](record: Record; offset: int; item: T; items: var set[T]) =
   ## Whether one item is in a set, in a byte of its own.
   var isIn = item in items

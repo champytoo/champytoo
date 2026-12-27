@@ -26,6 +26,7 @@ const
   clubsByNameAt = 0x1E8EC0'u32
   waysOutAt = [0xA3AF48'u32, 0xA3AF5C]
   standInsAt = [0xA3AF38'u32, 0xA3AF40, 0xA3AF42, 0xA3AF48, 0xA3AF5C]
+  unattachedAt = [0xA3AF40'u32, 0xA3AF42]
   offeredClubAt = 0xA3AF76'u32
   weekdayAt = 0xA44970'u32 ## 1 is Sunday
   todayAt = [0xA4496C'u32, 0xA4496E, 0xA4496F] ## day, month and year
@@ -190,6 +191,7 @@ func readFriendlies(memory: GuestMemory; leagues: array[Country, League]): seq[C
 func readFacts*(memory: GuestMemory; game: var Game) =
   ## All that is not in one of the lists.
   game.standIns = memory.readClubIds(standInsAt)
+  game.unattached = memory.readClubIds(unattachedAt)
   game.waysOut = memory.readClubIds(waysOutAt)
   game.leagues = memory.readLeagues
   for nation, place in specialNationsAt: game.specialNations[nation] = memory.readClubId(place)

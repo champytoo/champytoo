@@ -22,6 +22,13 @@ func isLedByHuman*(game: Game; id: ClubId): bool =
   let human = game.findHuman(id)
   human.isSome and not game.humans[human.get].isOnHoliday
 
+func isReservesOfHuman*(game: Game; id: ClubId): bool =
+  ## Is it the reserve team of a club that a person manages?
+  if not game.clubs[id].isReserveTeam: return false
+  for manager in game.managers.items:
+    if manager.human.isSome and manager.club.isSome and
+        game.clubs[manager.club.get].reserves == some(id): return true
+
 func isPlayed*(game: Game; id: ClubId): bool =
   ## Is it in a division that is played match by match, or the national team of such a country?
   let division = game.clubs[id].division

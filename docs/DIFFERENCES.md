@@ -39,6 +39,14 @@ why it changed, and the setting that restores it if there is one.
   `15-24` those from 19 to 25, `20-29` up to 30 and `25-29` up to 32.
   `--keep-bug=wrong-search-ages` restores it.
 
+- **`Cancel` leaves an offer as it was.** Whoever adjusted a bid and then cancelled had changed it all
+  the same in the original: the money and the exchange players, without the other club being asked.
+  `--keep-bug=kept-cancelled-offers` restores it.
+
+- **The list of players whom a club would exchange names that club.** The original wrote the name of
+  one's own club there, as if it had to give the players away.
+  `--keep-bug=wrong-exchange-club` restores it.
+
 - **While `Remove` is on, a click on a name in the shortlist only asks about removing him.** If another
   page had been open in between, the original showed the player's own page first.
 

@@ -181,10 +181,15 @@ proc carryOut(office: Office; option: OwnPlayerOption): bool =
   of recallFromLoan: office.recallFromLoan
   of sendToReserves: result = office.sendToReserves
 
+proc canSendToReserves(office: Office): bool =
+  ## Has the club reserves, and is there room for him?
+  office.club.reserves.isSome and
+    office.rules.askBoards(office.id, office.club.reserves.get) == agreed
+
 proc listOptions(office: Office): seq[OwnPlayerOption] =
   ## Nothing can be done while the team is in a match.
   if office.club.matchPhase == noMatch:
-    result = office.game.listOwnOptions(office.id, office.rules.hasRoomInReserves(office.id))
+    result = office.game.listOwnOptions(office.id, office.canSendToReserves)
 
 proc decideAboutPlayer*(display: Display; rules: TransferOffice; id: PlayerId) =
   ## Show what can be done about a player of a person's team until they leave it or he is gone.

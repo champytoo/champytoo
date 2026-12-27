@@ -40,6 +40,7 @@ type
     competitions*: List[CompetitionId, Competition]
     clubsByName*: seq[ClubId] ## in the order of the alphabet
     standIns*: seq[ClubId] ## clubs that are no real ones, such as `Free Transfer`
+    unattached*: seq[ClubId] ## those of them where players are who have no club
     waysOut*: seq[ClubId] ## those of them that released players go to
     leagues*: array[Country, League]
     specialNations*: array[SpecialNation, Option[ClubId]]

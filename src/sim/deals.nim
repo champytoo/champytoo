@@ -1,0 +1,104 @@
+## Deals about players: what clubs offer for them, and how far the talks are.
+##
+## There is one deal for each player whom somebody wants, with the bids of up to five clubs. First
+## his club decides about each bid, then he says with which clubs he talks, and at last he signs.
+
+import std/[math, options, sequtils]
+import games, random, teams, transfers
+export transfers
+
+const
+  mostBids* = 5 ## for one player
+  mostTalks* = 5 ## that a club may have going on at the same time
+  mostExchanges* = 3 ## players who are given for another
+
+type
+  DealStage* = enum
+    clubDecides, playerDecides, playerSigns
+  BidAnswer* = enum
+    considered, accepted, refused
+  BidState* = enum
+    ## All but the active ones are taken out of the deal at the next occasion.
+    active, dropped, settled, withdrawn
+  Exchange* = object
+    ## A player who is a part of the price.
+    player*: PlayerId
+    replaces*: Option[PlayerId] ## in whose place the other club wants him
+    worth*: float ## that both clubs count him for
+  Bid* = object
+    ## What a club offers.
+    club*: ClubId
+    date*: Date
+    kind*: TransferKind
+    value*: float ## of money and players together
+    isForced*: bool ## it was refused, but nothing can stop the player
+    exchanges*: seq[Exchange]
+    replaces*: Option[PlayerId] ## whose place he is to take; a person does not say
+    eleven*: int ## for which one he is wanted: the first or the second
+    answer*: Option[BidAnswer] ## of his club, once it has seen the bid
+    state*: BidState
+  BidMoment* = enum
+    ## When a club is asked about a bid.
+    newBid, changedBid
+    lastChance ## the time to think about it is over
+  Deal* = object
+    player*: PlayerId
+    stage*: DealStage
+    waits*: array[DealStage, int] ## the days until each of them is over
+    isUrgent*: bool ## to be done before the deadline
+    bids*: seq[Bid]
+  BidPlace* = object
+    ## Where a bid is among all deals.
+    deal*, bid*: int
+
+const
+  shortestWait = 2 ## days
+  mostExtraDays = 5 ## of thinking about a dear player
+  worthOfDay = 500_000.0 ## each time so much more is worth another day, before prices went up
+
+func exchangeWorth*(bid: Bid): float =
+  ## What the players are worth whom a club offers.
+  bid.exchanges.mapIt(it.worth).sum
+
+func cash*(bid: Bid): float =
+  ## The part of a bid that is money.
+  max(0, bid.value - bid.exchangeWorth)
+
+func highestBid*(deal: Deal): float =
+  for bid in deal.bids: result = max(result, bid.value)
+
+func openDeal*(player: PlayerId; worth, priceLevel: float; random: var Random): Deal =
+  ## A deal without a bid. The clubs and the player think longer the more he is worth.
+  let extraDays = int(min(worth / (worthOfDay * priceLevel), mostExtraDays))
+  result = Deal(player: player)
+  result.waits[clubDecides] = shortestWait + random.below(2)
+  result.waits[playerDecides] = shortestWait + random.below(extraDays + 1)
+  result.waits[playerSigns] = shortestWait + random.below(extraDays div 2 + 1)
+
+func openBid*(team: ClubId; kind: TransferKind; today: Date): Bid =
+  ## What a person's team begins with.
+  Bid(club: team, kind: kind, date: today, eleven: 1)
+
+func findDeal*(deals: seq[Deal]; player: PlayerId): Option[int] =
+  ## The deal about a player.
+  for i, deal in deals:
+    if deal.player == player: return some(i)
+
+func findBid*(deals: seq[Deal]; player: PlayerId; club: ClubId): Option[BidPlace] =
+  ## Where the bid of a club for a player is.
+  let place = deals.findDeal(player)
+  if place.isNone: return none(BidPlace)
+  for i, bid in deals[place.get].bids:
+    if bid.club == club: return some(BidPlace(deal: place.get, bid: i))
+
+func isWantedByHuman*(game: Game; deal: Deal): bool =
+  ## Has a person made a bid, or put the player on their shortlist?
+  if deal.bids.anyIt(game.isLedByHuman(it.club)): return true
+  for id, club in game.clubs:
+    if some(deal.player) in club.shortlist and game.isLedByHuman(id): return true
+
+func listWanted*(deals: seq[Deal]; club: ClubId): seq[PlayerId] =
+  ## The players for whom a club has made a bid.
+  for deal in deals:
+    for bid in deal.bids:
+      if bid.club == club: result.add deal.player
