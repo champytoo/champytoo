@@ -37,7 +37,9 @@ const
     shortPause: initDuration(milliseconds = 600), pause: initDuration(milliseconds = 1200),
     longPause: initDuration(milliseconds = 2400)]
   blinks = 30
-  blinkTime = initDuration(milliseconds = 60)
+  blinkTime = initDuration(milliseconds = 107)
+    ## The original waits for 60, but by the clock of DOS, which only moved every 55: so most blinks
+    ## took two of its steps. The other times are so long that it makes no difference.
   speedUp = 3 ## when somebody has pressed the space bar
   movedPressures = 20 ## the others stay for the whole match
   nameMark = "<T>"
