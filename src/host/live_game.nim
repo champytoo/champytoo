@@ -2,7 +2,7 @@
 ## written back.
 
 import ../io/[layouts, records, texts]
-import ../sim/[games, new_names, transfers]
+import ../sim/[games, new_names, profiles, transfers]
 import guest_memory, layout
 
 type
@@ -26,6 +26,7 @@ const
   transferTable = Table(start: 0xF9850, size: 0x15, count: 0xA3AF26)
   clubsByNameAt = 0x1E8EC0'u32
   waysOutAt = [0xA3AF48'u32, 0xA3AF5C]
+  nonLeagueAt = 0xA3AF42'u32
   standInsAt = [0xA3AF38'u32, 0xA3AF40, 0xA3AF42, 0xA3AF48, 0xA3AF5C]
   unattachedAt = [0xA3AF40'u32, 0xA3AF42]
   offeredClubAt = 0xA3AF76'u32
@@ -38,6 +39,8 @@ const
   settingUpAt = 0xA44965'u32
   slotAt = 0xA44977'u32
   firstYear = 1900
+  nationAt = 0x8'u32 ## in a player
+  regionAt = 0x1E'u32 ## in a club
   friendliesAt = [0xA44944'u32, 0xA4494D]
   homeFriendliesAt: array[Country, Address] = [0xA44934'u32, 0xA44933, 0xA44936, 0xA4491B,
     0xA4491F, 0xA44924, 0xA4491D, 0xA44906, 0xA44904]
@@ -118,6 +121,15 @@ func readPlayer*(memory: GuestMemory; id: PlayerId): Player =
   result.firstName = memory.text(playerTable, int(id), 0)
   result.secondName = memory.text(playerTable, int(id), 4)
 
+func readProfile*(memory: GuestMemory; id: PlayerId): Profile =
+  ## What other players are compared with. It is quick to read.
+  let start = playerTable.start.listed + Address(int(id) * playerTable.size)
+  let nation = memory.read(start + nationAt, int16)
+  memory.open(playerTable, int(id), isWriting = false).exchange(result)
+  if nation >= 0:
+    result.region = memory.read(clubTable.start.listed + Address(int(nation) * clubTable.size) +
+                                regionAt, int16)
+
 func readClub*(memory: GuestMemory; id: ClubId): Club =
   memory.refresh(id, result)
   result.shortName = memory.text(clubTable, int(id), 0)
@@ -172,6 +184,9 @@ func readByte(memory: GuestMemory; listing: Address): int =
 func readSlot*(memory: GuestMemory): int = memory.readByte(slotAt)
   ## The number of the place where the game is saved.
 
+func countPlayers*(memory: GuestMemory): int = memory.count(playerTable)
+  ## How many there are without those who are made up for a while.
+
 func readClubId(memory: GuestMemory; listing: Address): Option[ClubId] =
   let number = memory.read(listing.listed, int16)
   if number < 0: none(ClubId) else: some(ClubId(number))
@@ -213,6 +228,7 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.standIns = memory.readClubIds(standInsAt)
   game.unattached = memory.readClubIds(unattachedAt)
   game.waysOut = memory.readClubIds(waysOutAt)
+  game.nonLeague = memory.readClubId(nonLeagueAt)
   game.leagues = memory.readLeagues
   for nation, place in specialNationsAt: game.specialNations[nation] = memory.readClubId(place)
   game.friendlies = memory.readFriendlies(game.leagues)

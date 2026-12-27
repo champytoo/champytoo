@@ -1,0 +1,25 @@
+## What the database does not know of the players, made up in the place of the original's routine.
+
+import ../sim/[completion, games, profiles]
+import computer, guest_memory, live_game, live_random, partial_game, processor, stand_ins
+
+const completeAt* = 0x49138'u32
+
+proc readOthers*(memory: GuestMemory): Others =
+  ## All players, each read when he is looked at.
+  Others(count: memory.countPlayers,
+         look: proc (id: PlayerId): Profile = memory.readProfile(id))
+
+proc completePlayers*(computer: Computer) =
+  ## Take over from now on. `eax` is the player.
+  let partial = computer.memory.newPartialGame
+  computer.standInFor(completeAt, proc (computer: Computer; registers: Registers): int32 =
+    let id = PlayerId(registers.readShort(eax))
+    let memory = computer.memory
+    partial.refreshFacts
+    partial.refresh(id)
+    partial.refresh(partial.game.players[id].nation.get)
+    partial.refresh(partial.game.players[id].club.get)
+    var random = memory.readRandom
+    memory.writePlayer(id, partial.game.complete(id, memory.readOthers, random))
+    memory.writeRandom(random))

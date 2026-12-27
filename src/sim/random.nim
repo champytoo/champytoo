@@ -15,3 +15,11 @@ func below*(random: var Random; limit: Positive): int =
   ## The next random number, from 0 to one less than `limit`.
   random.state = random.state * factor + increment
   int(random.state shr 16 and 0x7FFF) mod limit
+
+func isOneIn*(random: var Random; limit: Positive): bool = random.below(limit) == 0
+  ## Did something happen that happens once in so many times?
+
+func swing*(random: var Random; limit: Positive): int =
+  ## A number between `-limit` and `limit`, both left out, that is mostly near 0.
+  let up = random.below(limit)
+  up - random.below(limit)

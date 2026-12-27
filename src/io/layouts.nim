@@ -3,10 +3,10 @@
 ## Most names come from the databases, whose files name their own fields.
 
 import std/options
-import ../sim/[careers, clubs, games, matches, players, search_criteria, transfers]
+import ../sim/[careers, clubs, games, matches, players, profiles, search_criteria, transfers]
 import records
 
-func exchangePositions(record: Record; player: var Player) =
+func exchangePositions(record: Record; player: var (Player | Profile)) =
   ## How well he plays in each place and on each side, four to a byte.
   record.pair 0x17, 0, player.positions[goalkeeper]
   record.pair 0x17, 2, player.positions[sweeper]
@@ -19,7 +19,7 @@ func exchangePositions(record: Record; player: var Player) =
   record.pair 0x19, 0, player.sides[leftSide]
   record.pair 0x19, 2, player.sides[center]
 
-func exchangeAttributes(record: Record; player: var Player) =
+func exchangeAttributes(record: Record; player: var (Player | Profile)) =
   ## In order, but for a byte that is something else.
   const morale = 0xED
   var offset = 0xEA
@@ -152,6 +152,12 @@ func exchange*(record: Record; player: var Player) =
   record.flag 0x162, player.isUnavailable
   record.number 0x163, int8, player.matchShirt
   record.number 0x166, uint8, player.aging
+
+func exchange*(record: Record; profile: var Profile) =
+  ## What a player is compared by, but for the region.
+  record.date 0x14, profile.born
+  record.exchangePositions profile
+  record.exchangeAttributes profile
 
 func exchange*(record: Record; season: var CareerSeason) =
   ## A season of a career. The year is counted from 1900.

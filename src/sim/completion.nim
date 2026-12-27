@@ -1,0 +1,18 @@
+## All that the database does not know of a player, made up when a game begins, or when he comes to
+## replace somebody who has retired.
+
+import games, missing_attributes, missing_facts, missing_talent, profiles, random
+
+func complete*(game: Game; id: PlayerId; others: Others; random: var Random): Player =
+  ## The player with everything known.
+  result = game.players[id]
+  let today = game.today.get
+  result.completeBirth(today, others, random)
+  result.completePositions(game.isBritish(result.nation.get), random)
+  result.completeSides(random)
+  result.fitPlacesTogether
+  var origin = game.findOrigin(result, random)
+  result.completeTalent(result.age(today), origin, random)
+  result.completeNerves(result.age(today), origin, random)
+  result.hasWorkPermit = true
+  result.completeAttributes(id, others, isNewGame = game.isBeingSetUp, random)

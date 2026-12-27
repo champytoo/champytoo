@@ -15,6 +15,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
   computer.showDeals(display, keptBugs)
   computer.chooseTeams
+  computer.completePlayers
   computer.noteSeasons
   computer.listNewNames
   computer.findFixtures
