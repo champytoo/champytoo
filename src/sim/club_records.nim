@@ -1,4 +1,5 @@
-## The records of a club: its crowds, and the best that a player ever did for it.
+## The records of a club in a season or of all seasons: its crowds, and the best that a player did
+## for it.
 
 import std/options
 import contests, season_counts, squads, teams
@@ -20,25 +21,31 @@ type
     matches*, sum*: int
   Holder* = Option[PlayerId]
     ## Who set a record; none if it was before this match, as then only his name is known.
+  HolderNames* = object
+    ## The names of a holder, as numbers in the list of all names, which stay when he has retired.
+    first*, second*: int
   SeasonRecord* = object
     ## What somebody did in all matches of a season.
     season*, number*: int
     holder*: Holder
+    names*: HolderNames ## of the holder before this match, as in the other records
   SeasonFeat* = enum
     mostGoals, mostAssists, mostAwards, mostPoints
   AverageRecord* = object
     season*, games*, ratingSum*: int
     holder*: Holder
+    names*: HolderNames
   MatchRecord* = object
     ## What somebody did in one match.
     occasion*: Occasion
     ground*: ClubId
     goals*: int
     holder*: Holder
+    names*: HolderNames
   ClubRecords* = object
     crowds*: Crowds
     seasons*: array[SeasonFeat, SeasonRecord]
-    bestAverage*: AverageRecord ## of this season
+    bestAverage*: AverageRecord
     goalsInMatch*: MatchRecord
 
 const

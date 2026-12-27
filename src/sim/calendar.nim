@@ -18,9 +18,6 @@ func dayNumber(date: Date): int =
     if isLeapYear(year): inc result
   for month in 1 ..< date.month: result += monthDays(date.year, month)
 
-func weekday*(date: Date): Weekday = Weekday(date.dayNumber mod 7)
-  ## The first day of 1900 was a Monday.
-
 func isSameDayOfYear*(one, other: Date): bool =
   ## Are they the same but for the year? In the calendar of one season that says enough.
   (one.month, one.day) == (other.month, other.day)
@@ -41,6 +38,9 @@ func yearsUntil*(start, finish: Date): int =
   ## The whole years from one date to another, such as an age.
   let isBefore = (finish.month, finish.day) < (start.month, start.day)
   finish.year - start.year - (if isBefore: 1 else: 0)
+
+func weekday*(date: Date): Weekday = Weekday(date.dayNumber mod 7)
+  ## 1900 began on a Monday.
 
 func dayAfter*(date: Date): Date =
   ## The date one day later.

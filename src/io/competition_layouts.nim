@@ -23,7 +23,8 @@ func toRound(code: int): (RoundStage, Leg) =
   of 56: (areaFinal, secondLeg)
   else: raise newException(ValueError, "there is no kind of round with the number " & $code)
 
-func exchangeStage(record: Record; offset: int; round: var CompetitionRound) =
+func exchangeStage*(record: Record; offset: int; round: var CompetitionRound) =
+  ## Only what a round is called.
   var code: int
   if record.isWriting:
     for number in 0 .. 56:

@@ -3,25 +3,38 @@
 
 import std/options
 import ../io/[club_record_layouts, records]
-import ../sim/[after_match, club_records, contests, reactions, season_counts, teams]
+import ../sim/[after_match, club_records, contests, reactions, season_books, season_counts,
+               teams]
 import computer, guest_memory, layout, live_game, match_names
 
 const
   entriesAt = 0x8D'u32 ## in a player's record, a byte for each competition
   (nationAt, clubAt, loanClubAt, isOnLoanAt) = (0x8'u32, 0xF'u32, 0xBF'u32, 0xC2'u32)
 
-func openBook(memory: GuestMemory; club: ClubId; isWriting: bool): Record =
-  let (start, size) = club.placeOf
-  openRecord(memory.place(start, size), size, isWriting)
+func openBook(memory: GuestMemory; club: ClubId; isWriting: bool; start = thisSeasonAt): Record =
+  openRecord(memory.place(club.placeOf.address + uint32(start), seasonBookSize), seasonBookSize,
+             isWriting)
 
 func readBook*(memory: GuestMemory; club: ClubId): ClubRecords =
-  ## The records of a club.
+  ## The records of a club in this season.
   memory.openBook(club, isWriting = false).exchange(result)
+
+func readSeason*(memory: GuestMemory; club: ClubId): SeasonBook =
+  ## All that a club has to show for this season so far.
+  memory.openBook(club, isWriting = false).exchange(result)
+
+func readBest*(memory: GuestMemory; club: ClubId): SeasonBook =
+  ## The same for all seasons.
+  memory.openBook(club, isWriting = false, allSeasonsAt).exchange(result)
+
+proc writeBest*(memory: GuestMemory; club: ClubId; best: SeasonBook) =
+  var fields = best
+  memory.openBook(club, isWriting = true, allSeasonsAt).exchange(fields)
 
 proc writeHolder(computer: Computer; club: ClubId; offset: int; holder: Holder) =
   ## Note the names of somebody who has just set a record.
   if holder.isNone: return
-  let start = club.placeOf.address + uint32(offset)
+  let start = club.placeOf.address + uint32(thisSeasonAt + offset)
   let names = computer.findNameNumbers(holder.get)
   computer.memory.write(start, names.first)
   computer.memory.write(start + 4, names.family)
