@@ -16,6 +16,7 @@ const
   pageWithoutTeam = 0x154A4'u32
   linePageWithoutTeam = 0x156F4'u32
   competitionPage = 0x31E48'u32
+  competitionLinePage = 0x31E94'u32
   headingPlace = textPlace
   titlePlace = messagePlace
   wordsPlace = messagePlace + 0x100
@@ -46,7 +47,8 @@ proc open(computer: Computer; message: Message; buttons: Buttons): bool =
   let hasTeam = message.heading == "" and message.competition.isNone
   let isLine = message.isLine or hasTeam and message.title == ""
   let (page, subject) =
-    if message.competition.isSome: (competitionPage, int(message.competition.get))
+    if message.competition.isSome:
+      ((if isLine: competitionLinePage else: competitionPage), int(message.competition.get))
     elif hasTeam: ((if isLine: linePage else: messagePage), int(message.team))
     else: ((if isLine: linePageWithoutTeam else: pageWithoutTeam), int(headingPlace))
   if message.heading != "": computer.memory.putHeading(message.heading)

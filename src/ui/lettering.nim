@@ -23,9 +23,9 @@ const sizes: array[TextSize, SizeRules] = [
   subtitle: SizeRules(rise: 9, height: 17, gap: 4, shadow: 4),
   title: SizeRules(rise: 9, height: 17, gap: 4, shadow: 4)]
 
-func width*(lettering: Lettering; text: string; size: TextSize): int =
-  ## How wide a text is.
-  for letter in text.encode: result += lettering[size][letter]
+func width*(lettering: Lettering; text: string; size: TextSize; leastRoom = 0): int =
+  ## How wide a text is, if no letter takes less than some room.
+  for letter in text.encode: result += max(lettering[size][letter], leastRoom)
 
 func shadow*(size: TextSize): int = sizes[size].shadow
   ## How far below and to the right of a text its shadow is.

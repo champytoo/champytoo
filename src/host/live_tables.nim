@@ -13,12 +13,15 @@ const
   teamCountAt = 2
   competitionsAt = 0x172D08'u32.listed
   competitionSize = 0x7D4
-  (entrantsAt, entrantCountAt) = (0x58'u32, 0x148'u32)
   (groupsAt, firstTableAt, pointsPerWinAt) = (0x4F'u32, 0x51'u32, 0x52'u32)
+  (entrantsAt, entrantCountAt) = (0x58'u32, 0x148'u32)
+
+func placeOf(id: CompetitionId): Address =
+  competitionsAt + uint32(int(id) * competitionSize)
 
 func readEntrants*(memory: GuestMemory; competition: CompetitionId): seq[ClubId] =
   ## The teams that take part in a competition.
-  let start = competitionsAt + uint32(int(competition) * competitionSize)
+  let start = competition.placeOf
   for i in 0 ..< int(memory.read(start + entrantCountAt, int8)):
     result.add ClubId(memory.read(start + entrantsAt + uint32(2 * i), int16))
 

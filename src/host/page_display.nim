@@ -27,6 +27,7 @@ const
   penX = 0xADFE62'u32.listed
   penY = 0xADFE64'u32.listed
   fontAt = 0xF41E4'u32.listed
+  leastRoomAt = 0xADFE52'u32.listed ## no letter takes less; only one page changes it
   fillMode = 0xF41E2'u32.listed
   shading = 4'u16
   plain = 3'u16
@@ -69,7 +70,9 @@ proc write(computer: Computer; stroke: Stroke) =
   computer.memory.write(penX, int16(stroke.textX))
   computer.memory.write(penY, int16(stroke.textY))
   computer.memory.write(fontAt, uint16(ord(stroke.size) - 1))
+  computer.memory.write(leastRoomAt, int16(stroke.leastRoom))
   computer.call(drawText, {eax: int(textPlace)})
+  computer.memory.write(leastRoomAt, 0'i16)
 
 proc draw(computer: Computer; stroke: Stroke) =
   ## Carry out one stroke of a page.

@@ -1,7 +1,7 @@
 ## Clubs and national teams. A country is the same as its national team.
 
 import std/options
-import lists
+import calendar, lists
 
 const
   mostSquadPlayers* = 35
@@ -30,6 +30,19 @@ type
     unusedAccount ## the game never counts it
     prizeMoney ## also of television
     playerSales, otherIncome, playerWages, playerBonuses, playerPurchases, otherCosts
+  Accounts* = array[Account, float]
+  FeeRecord* = object
+    ## The dearest transfer so far, of a club, a country or the world.
+    date*: Option[Date]
+    firstName*, secondName*: int ## of the player, as places in the lists of names
+    otherClub*: Option[ClubId] ## that he left; if it is about a sale, that he went to
+    newClub*: Option[ClubId] ## only known of those of a country or the world
+    fee*: float
+    tribunals*: int ## 1 if one set the fee
+    exchanges*: int ## how many players were a part of the price
+  Form* = array[5, int]
+    ## What the latest matches were worth, the last one first. Below 0 they are not played yet: it
+    ## is what was expected of the club at the beginning.
   MatchPhase* = enum
     ## How far today's match is.
     noMatch, beforeMatch, duringMatch
@@ -55,7 +68,8 @@ type
     isReserveTeam*, isUnder21*: bool
     capacity*, seats*, following*: int
     cash*: float ## at the beginning of the month
-    accounts*: array[Account, float] ## since then
+    accounts*: Accounts ## since then
+    lastMonth*, thisSeason*, lastSeason*: Accounts ## for the page about its finances
     ticketHolders*: int ## fans who have paid for the whole season
     confidence*: int ## of the board in its manager, up to 10000
     pastConfidence*: int ## the same at the beginning of the season
@@ -64,6 +78,7 @@ type
     lastPosition*: int
     reserves*: Option[ClubId]
     europeanPoints*: int ## a fifth of those of the five years before
+    homeForm*, awayForm*: Form ## its last matches at home, or on neutral ground, and elsewhere
     recentForm*: int ## how much its last ten matches moved it, from 0 to 100
     matchesPlayed*: int ## this season
     cancelledFriendlies*: int ## which makes other clubs careful
@@ -87,7 +102,10 @@ type
     transferRecord*: float
     whim*: int ## a number of its own, which some habits depend on
 
-const mostConfidence* = 10000
+const
+  mostConfidence* = 10000
+  # What a match is worth for the form.
+  (winForm*, scoreDrawForm*, goallessForm*, lossForm*) = (10, 5, 4, 0)
 
 func changeConfidence*(club: var Club; change: int) =
   ## Let the board trust its manager more, or less.

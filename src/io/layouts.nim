@@ -230,6 +230,20 @@ func exchangeTeam(record: Record; club: var Club) =
   record.choice 0x177, club.matchPhase
   record.number 0x178, int8, club.lastWish
 
+func exchange*(record: Record; dearest: var FeeRecord; start = 0) =
+  ## The dearest transfer, somewhere in a record.
+  record.date start, dearest.date
+  record.number start + 0x3, int32, dearest.firstName
+  record.number start + 0x7, int32, dearest.secondName
+  record.link start + 0xB, dearest.otherClub
+  record.link start + 0xD, dearest.newClub
+  record.amount start + 0xF, dearest.fee
+  record.number start + 0x17, uint8, dearest.tribunals
+  record.number start + 0x18, uint8, dearest.exchanges
+
+func exchange(record: Record; start: int; accounts: var Accounts) =
+  for account, amount in accounts.mpairs: record.amount start + 8 * ord(account), amount
+
 func exchange*(record: Record; club: var Club) =
   ## All fields of a team but its names.
   record.exchangeCountry club
@@ -263,6 +277,9 @@ func exchange*(record: Record; club: var Club) =
   record.shortLink 0x68, club.lastDivision
   record.number 0x69, uint8, club.lastPosition
   record.number 0x81, int32, club.europeanPoints
+  for i in 0 .. high(Form):
+    record.number 0x99 + i, int8, club.homeForm[i]
+    record.number 0x9E + i, int8, club.awayForm[i]
   record.number 0xA3, int8, club.recentForm
   record.number 0xD8, int8, club.matchesPlayed
   record.number 0xD9, int8, club.cancelledFriendlies
@@ -273,7 +290,10 @@ func exchange*(record: Record; club: var Club) =
   for i, scout in club.scouts.mpairs:
     record.number 0x1C9 + 2 * i, uint8, scout.skill
     record.number 0x1CA + 2 * i, uint8, scout.whim
-  for account, amount in club.accounts.mpairs: record.amount 0x1D3 + 8 * ord(account), amount
+  record.exchange 0x1D3, club.accounts
+  record.exchange 0x223, club.lastMonth
+  record.exchange 0x273, club.thisSeason
+  record.exchange 0x2C3, club.lastSeason
   record.amount 0x596, club.transferRecord
   record.number 0x5B9, uint8, club.whim
 

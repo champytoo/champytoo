@@ -23,6 +23,7 @@ type
       textX*, textY*: int
       text*: string
       size*: TextSize
+      leastRoom*: int ## no letter takes less
     of pictureStroke:
       picture*: Picture
       pictureX*, pictureY*: int
@@ -59,6 +60,7 @@ type
     size*: TextSize
     color*: PaletteColor
     shadow*: Option[PaletteColor]
+    leastRoom*: int ## no letter takes less
 
 const
   glass* = BoxColor(isGlass: true)
@@ -82,6 +84,11 @@ func box*(color: PaletteColor): BoxColor = BoxColor(color: color)
 func style*(size: TextSize; color: PaletteColor): Style =
   ## A text right on the photo.
   Style(size: size, color: color, shadow: if color == black: none(int) else: some(black))
+
+func spaced*(style: Style; leastRoom: int): Style =
+  ## The same with letters of which none takes less room than this.
+  result = style
+  result.leastRoom = leastRoom
 
 func onShade*(style: Style): Style =
   ## The same in an area of its own that is only dim.
@@ -140,10 +147,10 @@ func addBox*(page: var Page; area: Area; box: BoxColor) =
   page.addLine(right, bottom + 1, left, bottom + 1, black)
   page.addLine(area.x, bottom, area.x, top, black)
 
-func shorten(lettering: Lettering; text: string; size: TextSize; width: int): string =
+func shorten(lettering: Lettering; text: string; style: Style; width: int): string =
   ## The text, or if it is too wide as much of it as fits before a full stop.
   result = text
-  while lettering.width(result, size) > width:
+  while lettering.width(result, style.size, style.leastRoom) > width:
     if result.endsWith("."): result.setLen(result.len - 1)
     let (_, last) = result.lastRune(result.high)
     result.setLen(result.len - last)
@@ -155,14 +162,14 @@ func addText(page: var Page; x, y: int; text: string; style: Style) =
   let distance = style.size.shadow
   if style.shadow.isSome:
     page.strokes.add Stroke(kind: textStroke, textX: x + distance, textY: y + distance, text: text,
-                        size: style.size, color: style.shadow.get)
+                            size: style.size, leastRoom: style.leastRoom, color: style.shadow.get)
   page.strokes.add Stroke(kind: textStroke, textX: x, textY: y, text: text, size: style.size,
-                      color: style.color)
+                          leastRoom: style.leastRoom, color: style.color)
 
 func writeLeft*(page: var Page; area: Area; text: string; style: Style) =
   ## Write at the left edge of an area.
   page.addText(area.x + 2, style.size.rowStart(area.y, area.height, 0, 1),
-               page.lettering.shorten(text, style.size, area.width), style)
+               page.lettering.shorten(text, style, area.width), style)
 
 func writeAt*(page: var Page; x, y: int; text: string; style: Style) =
   ## Write from a place on, which is the upper left corner of the capitals.
@@ -170,8 +177,8 @@ func writeAt*(page: var Page; x, y: int; text: string; style: Style) =
 
 func writeRow*(page: var Page; area: Area; text: string; row, count: int; style: Style) =
   ## Write one of `count` rows, counted from 0, that are together in the middle of an area.
-  let fitting = page.lettering.shorten(text, style.size, area.width)
-  let x = area.x + (area.width - page.lettering.width(fitting, style.size)) div 2
+  let fitting = page.lettering.shorten(text, style, area.width)
+  let x = area.x + (area.width - page.lettering.width(fitting, style.size, style.leastRoom)) div 2
   page.addText(x, style.size.rowStart(area.y, area.height, row, count), fitting, style)
 
 func writeCentered*(page: var Page; area: Area; texts: openArray[string]; style: Style) =
