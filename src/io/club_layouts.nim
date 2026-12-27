@@ -5,19 +5,21 @@ import std/options
 import ../sim/[clubs, games]
 import history_layouts, records
 
+const firstContinent = 1100 ## in the place of the number of a country
+
+func toContinent*(number: int): Option[Continent] =
+  ## The continent that a number means where one could also be a country's.
+  let continent = number - firstContinent
+  if continent in 0 .. ord(high(Continent)): some(Continent(continent)) else: none(Continent)
+
 func exchangeCountry(record: Record; club: var Club) =
-  ## Where a team belongs: a club to a country, a country to a continent, whose numbers follow those
-  ## of the clubs.
-  const firstContinent = 1100
+  ## Where a team belongs: a club to a country, a country to a continent.
   var number = if club.continent.isSome: firstContinent + ord(club.continent.get)
                elif club.nation.isSome: int(club.nation.get)
                else: -1
   record.number 0x1C, int16, number
-  let continent = number - firstContinent
-  club.continent = none(Continent)
-  club.nation = none(ClubId)
-  if continent in 0 .. ord(high(Continent)): club.continent = some(Continent(continent))
-  elif number >= 0: club.nation = some(ClubId(number))
+  club.continent = number.toContinent
+  club.nation = if club.continent.isNone and number >= 0: some(ClubId(number)) else: none(ClubId)
 
 func exchangeTeam(record: Record; club: var Club) =
   ## Who plays, and how.

@@ -100,6 +100,7 @@ proc prepareForPeople(memory: GuestMemory) =
     memory.writeCrowds(team, crowds)
     memory.noteAnswer(HumanId(0), team, applied)
   memory.noteAnswer(HumanId(1), teams.ordinary, refused)
+  memory.noteAnswer(HumanId(1), ClubId(701), refused)
   memory.noteAnswer(HumanId(2), ClubId(700), applied)
 
 proc fillUp(offices: Offices; team: ClubId) =
@@ -167,6 +168,16 @@ suite "the front office of a world":
     offices.press("reputations", ord(reputationsItem), doneControl)
     offices.press("the best of all games", ord(hallOfFameItem), doneControl)
     offices.leave("managers")
+    offices.close
+  test "lets somebody come in the middle of a season":
+    let offices = newOffices(seasonFolder / "1998-02", proc (memory: GuestMemory) =
+      memory.employ("Arsenal"))
+    let fronts = offices.newFronts
+    let team = offices.world.game.findTeams.ordinary
+    offices.open(fronts, "managers", proc (office: FrontOffice) = office.showManagers)
+    offices.addPerson(team, "Late", "Person")
+    offices.leave("managers")
+    check offices.findDifference == ""
     offices.close
   test "tidies up, and chooses teams":
     let offices = newOffices(State.mainMenu.makePath)

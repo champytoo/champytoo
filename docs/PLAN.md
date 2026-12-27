@@ -97,17 +97,24 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 1. **Display** (`src/app/window_display.nim`): done, and compared with every page and click of the tests. A game of the
    port runs in it by `startPortSession`; what it asks about the game goes through a `Desk`. Nothing uses it yet.
 2. **World** (`src/world/`): the one place that owns the state, with the generator of random numbers. It can be created
-   from the official databases, read from the original's memory, and compared field by field. Next are the offices that
-   read and write it directly. A match in progress and a stop in the middle of a day are not in it yet.
+   from the official databases, read from the original's memory, and compared field by field. The offices that read
+   and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus and the
+   fixtures. `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another; whoever
+   starts the program fills them in. A match in progress and a stop in the middle of a day are not in it yet.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
-   readable. Nothing uses them yet. The autosave will be the same, made between the steps of a day.
+   readable, in slots that `game_store.nim` keeps. Only the tests use them yet. The autosave will be the same, made
+   between the steps of a day.
 4. **Import** of saved games of the original, as a `World`, without the emulator. Its slots are nine files each, and
    the histories. `src/host/slot_storage.nim`, `history_files.nim` and `live_world.nim` know the format; what they know
    has to stay when the host goes. Compare with the same slot restored by the original.
+   The layouts and readers of the host can stay as they are, on a plain block of memory without a computer: tried with
+   three slots, 0.3 s each, and nothing was lost but the random state and the links of some names in match reports.
+   The `.s8` records are to be widened to those of `.s16` first, and then go the same way.
    - `.s16`, from CM2E16 (16 MB of memory). First v2.93, then see whether those of v2.81 from the CD are the same.
    - `.s8`, from CM2E8 (8 MB): the same kind of files with fewer records and other sizes: a player has 140 bytes, not
-     168, a competition 7C4, not 7D4, a manager the same 27. A club is not yet known. Its limits are lower (3,400
-     players and 1,150 clubs in one save), and some fields must be missing: find out which, and what stands in for them.
+     168, a competition 7C4, not 7D4, a manager the same 27, a club 46D, not 5BA. Amounts are whole numbers of 32
+     bits, not fractions of 64. Its limits are lower (3,400 players and 1,150 clubs in one save), and some fields must
+     be missing: find out which, and what stands in for them.
    - `cm9798-official/` has CM2E8 v2.93 too, so the original can make saves of both kinds for the tests.
 5. **Start**: `championship_manager` runs on these. `--original` runs the hosted game as before, until a whole
    season by both has been compared and the user has played the new one.

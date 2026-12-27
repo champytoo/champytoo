@@ -52,11 +52,14 @@ proc doBoth*(offices: Offices; where: string; hosted, own: proc () {.gcsafe.}):
   offices.pages.act(where, proc (player: Player) =
     if player == first: first.begin(hosted) else: second.begin(own))
 
-proc findDifference*(offices: Offices): string =
-  ## What is not the same in the two games now. The luck of the first also chooses its photos, so it
-  ## is not compared. The rules behind these offices leave the luck of the world alone.
+proc findDifference*(offices: Offices; luck: Random): string =
+  ## What is not the same in the two games now, if the world should have this luck. That of the
+  ## first game also chooses its photos.
   let hosted = offices.hosted.readWorld
-  hosted.random = offices.luck
+  hosted.random = luck
   findDifference(hosted, offices.world)
+
+proc findDifference*(offices: Offices): string = offices.findDifference(offices.luck)
+  ## The same after rules that need no luck.
 
 proc close*(offices: Offices) = offices.pages.close

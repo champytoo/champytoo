@@ -2,7 +2,7 @@
 
 import std/[math, options]
 import ../sim/[games, tables]
-import records
+import club_layouts, records
 
 const noRound = 0xFF ## also the end of a competition's rounds
 
@@ -57,6 +57,17 @@ func exchange*(record: Record; round: var CompetitionRound) =
   record.choice 4, round.afterDraw
   record.number 5, int8, round.limit
   record.exchangeGround 6, round
+
+func exchangeHost(record: Record; competition: var Competition) =
+  ## The original may have the place of a country in the world here. That is no country, but it is
+  ## left alone.
+  const hostAt = 0x674
+  func toCountry(number: int): Option[ClubId] =
+    if number >= 0 and number.toContinent.isNone: some(ClubId(number)) else: none(ClubId)
+  var before: int
+  record.reading.number hostAt, int16, before
+  if not record.isWriting: competition.host = before.toCountry
+  elif before.toCountry != competition.host: record.link hostAt, competition.host
 
 func exchangeRounds(record: Record; rounds: var seq[CompetitionRound]) =
   ## One after the other, up to one with a special number.
@@ -125,7 +136,7 @@ func exchange*(record: Record; competition: var Competition) =
     part = if number == int(noPart): none(CompetitionId) else: some(CompetitionId(number))
   record.number 0x5CF, int8, competition.currentRound
   record.date 0x5D1, competition.lastMatch
-  record.link 0x674, competition.host
+  record.exchangeHost competition
   if not record.isWriting: competition.rounds.setLen(0)
   record.exchangeRounds competition.rounds
 

@@ -15,6 +15,11 @@ func fixturesOn*(world: World): FixturesOn =
   result = proc (date: Date; club: Option[ClubId]): seq[Fixture] =
     world.calendar.fixturesOn(date, club)
 
+func leagueDays*(world: World): LeagueDays =
+  ## What a day is to a division, for the same rules.
+  result = proc (date: Date; division: CompetitionId): LeagueUse =
+    world.calendar.useOf(date, division)
+
 template withMarket*(world: World; market, action: untyped) =
   ## Let rules change the `market`. They have the whole game for as long as that takes, so it is not
   ## in its usual place.
