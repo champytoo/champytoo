@@ -19,6 +19,13 @@ func fixturesOn*(calendar: Calendar; date: Date; club = none(ClubId)): seq[Fixtu
   if club.isNone: calendar.at(date).fixtures
   else: calendar.at(date).fixtures.filterIt(club.get in it.teams)
 
+func isEmpty*(calendar: Calendar): bool =
+  ## Is there no match, as before the first season has begun?
+  for month in calendar.days:
+    for day in month:
+      if day.fixtures.len > 0: return false
+  true
+
 func useOf*(calendar: Calendar; date: Date; division: CompetitionId): LeagueUse =
   calendar.at(date).uses[int(division)]
 

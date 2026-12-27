@@ -18,7 +18,7 @@ proc findObstacleHere*(contest: Contest; side: MatchSide; id: PlayerId): Option[
   let team = contest.team(side).club.get
   if player.daysInjured != 0: return some(isInjured)
   if not player.hasWorkPermit: return some(lacksPermit)
-  let isAway = contest.stage.isWithCountry(id)
+  let isAway = contest.stage.isWithCountry(contest, id)
   if isAway and some(team) != player.nation and not contest.clubOf(side).isUnder21:
     return some(servesCountry)
   if contest.game.isNational(team) and not isAway and not player.isMadeUp:

@@ -27,8 +27,18 @@ func nextStep*(office: OwnYearOffice): Option[DayStep] = office.next
 
 method begin(office: OwnYearOffice; step: DayStep) = office.next = some(step)
 
+func describe(step: DayStep): string =
+  ## Its name in words, such as `matches are played`.
+  for letter in $step:
+    if letter in 'A' .. 'Z': result.add ' '
+    result.add letter.toLowerAscii
+
+proc miss(step: DayStep) {.noreturn.} =
+  raise newException(UnfinishedStep, "The port cannot let the day go on without the original " &
+                     "yet. What is missing is this: " & step.describe)
+
 proc perform*(office: OwnYearOffice; step: DayStep) =
-  ## Do a step from its beginning to its end.
+  ## Do a step from its beginning to its end. On a day without matches those about them do nothing.
   let people = office.people
   case step
   of clubsLiveOn: people.letClubsLive
@@ -38,12 +48,13 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of clubsLookForPlayers: people.letClubsShop
   of squadsAreChecked: office.hasSquads = people.haveAllNamedSquads
   of talksGoOn: people.letTalksGoOn
+  of matchesAreMoved, matchesArePlayed, tablesAreOrdered, moreMatchesAreMoved:
+    if office.world.calendar.fixturesOn(office.world.game.today.get).len > 0: miss(step)
   of newSeasonBegins, competitionsGoOn, nextMatchesAreTold, newYearIsSaved, dayIsPlanned, menuOpens,
-      menuCloses, seasonIsSaved, longGameIsSaved, matchesAreMoved, matchesArePlayed,
-      tablesAreOrdered, moreMatchesAreMoved, awardsOfMonthAreGiven, awardsOfMonthAreShown,
+      menuCloses, seasonIsSaved, longGameIsSaved, awardsOfMonthAreGiven, awardsOfMonthAreShown,
       belgiansFinish, dutchFinish, spaniardsFinish, awardsOfYearAreGiven, awardsOfYearAreShown,
       gameIsOver, seasonEnds, booksAreClosed, dayEnds:
-    raise newException(UnfinishedStep, "a world cannot do this step yet: " & $step)
+    miss(step)
 
 proc playStep*(office: OwnYearOffice) =
   ## Do the next step, and find out which one comes after it.

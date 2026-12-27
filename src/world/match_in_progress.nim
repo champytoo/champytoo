@@ -24,7 +24,8 @@ proc lend*(world: World; contest: var Contest) =
   contest.random = world.random
 
 proc takeBack*(world: World; contest: var Contest) =
-  ## Get the game back as the match has changed it.
+  ## Get the game back as the match has changed it, unless that was done already.
+  if contest.game.players.len == 0: return
   world.noteNames(contest)
   world.current.match = contest.match
   world.current.skills = contest.skills

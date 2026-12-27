@@ -68,7 +68,8 @@ method injure*(stage: Stage; contest: var Contest; player: PlayerId; isHead: boo
   ## Decide what kind of injury a player has, and for how long.
   discard
 
-method isWithCountry*(stage: Stage; player: PlayerId): bool {.base, gcsafe.} = discard
+method isWithCountry*(stage: Stage; contest: Contest; player: PlayerId): bool {.
+    base, gcsafe.} = discard
   ## Is a player with his national team now?
 
 method findCupBar*(stage: Stage; contest: Contest; side: MatchSide;
@@ -76,7 +77,8 @@ method findCupBar*(stage: Stage; contest: Contest; side: MatchSide;
   ## Why the rules of the competition do not let him play for a team, if they do not.
   discard
 
-method notePlace*(stage: Stage; player: PlayerId; place: int) {.base, gcsafe.} = discard
+method notePlace*(stage: Stage; contest: var Contest; player: PlayerId; place: int) {.
+    base, gcsafe.} = discard
   ## Somebody plays for his club at a place of the formation, and gets used to it.
 
 template team*(contest: Contest; side: MatchSide): untyped = contest.match.teams[side]

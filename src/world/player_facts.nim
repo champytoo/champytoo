@@ -14,20 +14,20 @@ func readPlayer*(world: World; id: PlayerId): Player =
   ## Also if he is made up.
   if world.isGuest(id): world.findGuest(id).player else: world.game.players[id]
 
-func isAwayWithCountry*(world: World; id: PlayerId): bool =
-  ## Is he with his national team now?
+func isAwayWithCountry*(world: World; game: Game; id: PlayerId): bool =
+  ## Is he with his national team now? The game is that of the world, or of a match that has it.
   if world.isGuest(id): return
-  let player {.cursor.} = world.game.players[id]
-  let under21 = if player.callUp == inUnder21Team: world.game.findUnder21(player.nation.get)
+  let player {.cursor.} = game.players[id]
+  let under21 = if player.callUp == inUnder21Team: game.findUnder21(player.nation.get)
                 else: none(ClubId)
-  world.game.isAwayWithCountry(id, under21, world.fixturesOn)
+  game.isAwayWithCountry(id, under21, world.fixturesOn)
 
-func findCupBar*(world: World; id: PlayerId; team: ClubId;
+func findCupBar*(world: World; game: Game; id: PlayerId; team: ClubId;
                  competition: CompetitionId): Option[Notice] =
   ## Why a player of a team is not allowed in a competition.
   if world.isGuest(id): return
-  let club = world.game.players[id].club
-  world.game.findCupBar(
+  let club = game.players[id].club
+  game.findCupBar(
     id, team, competition, world.playerAnnals[id].eligibilities[int(competition)],
     isOwnClubEntered = club.isSome and club.get in world.campaigns[competition].entrants)
 
@@ -37,10 +37,10 @@ func isSuspended*(world: World; id: PlayerId; competition: CompetitionId): bool 
 
 func readNews*(world: World; team: ClubId; id: PlayerId; nextMatch: Option[Fixture]): PlayerNews =
   ## What is going on around a player of a team.
-  result.isAwayWithCountry = world.isAwayWithCountry(id)
+  result.isAwayWithCountry = world.isAwayWithCountry(world.game, id)
   if nextMatch.isSome:
     let competition = nextMatch.get.competition
-    result.cupBar = world.findCupBar(id, team, competition)
+    result.cupBar = world.findCupBar(world.game, id, team, competition)
     result.isSuspended = world.isSuspended(id, competition)
   result.hasBid = world.deals.listBidders(id).len > 0
   result.isWanted = world.game.listSuitors(id).len > 0

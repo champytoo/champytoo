@@ -1,8 +1,10 @@
 ## Saving the game, in the place of the original's routines.
 
+import ../mode/save_questions
 import ../ui/[display, notices]
 import computer, guest_memory, history_files, layout, live_game, processor, slot_index,
     slot_storage, stand_ins
+export save_questions
 
 const
   saveAt* = 0x45B48'u32
@@ -11,30 +13,9 @@ const
   today = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]
   lastSaved = [0xA44974'u32.listed, 0xA44968'u32.listed, 0xA44967'u32.listed]
 
-type Occasion* = enum
-  ## Why the game is saved.
-  silently, wanted, fourWeeksLater, beforeStatistics, afterStatistics
-
 proc noteSaved*(memory: GuestMemory) =
   ## The next reminder comes four weeks from now.
   for i, place in lastSaved: memory.write(place, memory.read(today[i], uint8))
-
-func about(text: string): Message = Message(heading: gameName, title: "Save Game", text: text)
-
-proc isMeant(display: Display; occasion: Occasion): bool =
-  ## Ask the player if need be.
-  case occasion
-  of silently, wanted: result = true
-  of fourWeeksLater:
-    result = display.confirm(about("It is now four weeks since you last saved the game data. " &
-      ">Save game now ?"))
-  of beforeStatistics:
-    result = display.confirm(about("The computer is now going to update some in-game stats. " &
-      "This may take a few minutes depending on the speed of your computer. >Save game now ?"))
-  of afterStatistics:
-    display.tell(about("The in-game stats have now been updated. The computer is now " &
-      "going to save the game data."))
-    result = true
 
 proc saveSilently*(computer: Computer) =
   ## Save the game in its slot.
@@ -45,7 +26,7 @@ proc saveSilently*(computer: Computer) =
 
 proc save*(computer: Computer; display: Display; occasion: Occasion) =
   ## The same with what the player is asked and told, if the player wants it.
-  if not display.isMeant(occasion): return
+  if not display.isSavingMeant(occasion): return
   if occasion != silently:
     display.showBusy(tellSaving(computer.memory.readSlotName(computer.memory.readSlot)))
   computer.saveSilently

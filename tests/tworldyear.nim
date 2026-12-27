@@ -2,7 +2,7 @@
 
 import std/[options, os]
 import states, suites, world_days
-import host/[original_year_office, page_display]
+import host/[live_calendar, original_year_office, page_display, processor]
 import mode/football_year
 import offices/[own_people, own_year_office]
 
@@ -30,6 +30,23 @@ proc compareDays(path: string; daysOfMonth: seq[int]) =
                      proc () = own.turnPage(today))
   days.close
 
+proc compareQuietDays(path: string; daysOfMonth: seq[int]) =
+  ## Compare the steps about matches on days that have none.
+  let days = newWorldDays(path)
+  let own = newPeople(days.world, days.display).newYearOffice
+  for day in daysOfMonth:
+    days.goTo(day)
+    let today = days.world.game.today.get
+    check days.world.calendar.fixturesOn(today).len == 0
+    let date = @[(eax, today.day), (edx, today.month), (ebx, today.year - firstYear)]
+    for (step, listing, registers) in [(matchesAreMoved, 0x44414'u32, date),
+                                       (matchesArePlayed, 0x53290'u32, @[]),
+                                       (tablesAreOrdered, 0x6A028'u32, @[]),
+                                       (moreMatchesAreMoved, 0x44414'u32, date)]:
+      let step = step
+      days.compareStep($step & " on " & $today, listing, proc () = own.perform(step), registers)
+  days.close
+
 suite "the days of a world":
   test "are those of the hosted game when nobody plays":
     compareDays(seasonFolder / "1998-02", @[9, 28])
@@ -38,6 +55,10 @@ suite "the days of a world":
 
   test "are those of the hosted game when a person plays":
     compareDays(mainMenu.makePath, @[16, 17, 25, 31])
+
+  test "need nothing about matches when there are none":
+    compareQuietDays(mainMenu.makePath, @[16, 17, 25])
+    compareQuietDays(seasonFolder / "1998-02", @[5, 27])
 
   test "stop at what nobody does yet without the original":
     let days = newWorldDays(seasonFolder / "1998-02")

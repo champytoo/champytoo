@@ -2,7 +2,7 @@
 
 import std/[options, strutils]
 import host/[clock, computer, guest_memory, layout, live_fixtures, processor]
-import sim/[calendar, matches, pitch, rounds]
+import sim/[calendar, lists, matches, pitch, rounds]
 import pairs, player, states, walks
 
 const
@@ -160,13 +160,17 @@ proc setWatched*(memory: GuestMemory; day, match: int) =
   let place = memory.findDay(day) + uint32(match * fixtureSize) + watchedAt
   memory.write(place, memory.read(place, uint8) or isWatched)
 
+proc setRule*(memory: GuestMemory; competition: CompetitionId; round: int; rule: AfterDraw) =
+  ## Let a draw in this round be decided in this way.
+  let rounds = rulesAt + uint32(competition) * competitionSize
+  memory.write(rounds + uint32(round) * roundSize, uint8(rule))
+
 proc setRule*(memory: GuestMemory; day, match: int; rule: AfterDraw) =
-  ## Let a draw of this match, and of others of its round, be decided in this way.
+  ## The same for the round of a match.
   let fixture = memory.findDay(day) + uint32(match * fixtureSize)
   let competition = memory.read(fixture, uint8) and 0x7F
   let round = memory.read(fixture + 1, uint8) and 0x7F
-  let rounds = rulesAt + uint32(competition) * competitionSize
-  memory.write(rounds + uint32(round) * roundSize, uint8(rule))
+  memory.setRule(CompetitionId(competition), int(round), rule)
 
 proc playMatch*(computer: Computer; day, match: int; rule = none(AfterDraw)): Note =
   ## Play a match, whatever day it is, and note how it went.

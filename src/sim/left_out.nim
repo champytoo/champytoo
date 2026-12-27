@@ -18,7 +18,7 @@ proc isFree(contest: var Contest; side: MatchSide; id: PlayerId): bool =
     (contest.isFriendly or
      player.bans[competition.banKind].state(contest.game.today.get) != bannedNow) and
     not contest.game.isBorrowed(contest.team(side).club.get, player) and
-    not contest.stage.isWithCountry(id) and
+    not contest.stage.isWithCountry(contest, id) and
     contest.stage.findCupBar(contest, side, id).isNone
 
 func loseTouch(contest: var Contest; id: PlayerId; habits: var Habits; isOnBench: bool) =

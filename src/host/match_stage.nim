@@ -104,23 +104,29 @@ proc rememberIn*(contest: Contest; computer: Computer) =
   for (address, size) in places:
     computer.restart.get.memory.add (address, computer.memory.readBytes(address, size))
 
-method isWithCountry*(stage: MatchStage; player: PlayerId): bool {.gcsafe.} =
+method isWithCountry*(stage: MatchStage; contest: Contest; player: PlayerId): bool {.gcsafe.} =
   stage.permits.isAwayWithCountry(player)
 
 method findCupBar*(stage: MatchStage; contest: Contest; side: MatchSide;
                    player: PlayerId): Option[Notice] {.gcsafe.} =
   stage.permits.findCupBar(player, contest.team(side).club.get, contest.match.competition.get)
 
-method notePlace*(stage: MatchStage; player: PlayerId; place: int) {.gcsafe.} =
+method notePlace*(stage: MatchStage; contest: var Contest; player: PlayerId; place: int) {.
+    gcsafe.} =
   var habits = stage.computer.memory.readHabits(player)
   habits.notePlace(place)
   stage.computer.memory.writeHabits(player, habits)
 
 method injure*(stage: MatchStage; contest: var Contest; player: PlayerId; isHead: bool) {.gcsafe.} =
+  ## Whoever becomes as good as an injured player was may play in the same match.
   let memory = stage.computer.memory
   memory.writePlayer(player, contest.game.players[player])
   memory.writeRandom(contest.random)
   let area = if isHead: upperHalf else: lowerHalf
-  memory.injure(stage.partial, player, Accident(area: area, isInMatch: true))
+  let exchange = memory.injure(stage.partial, player, Accident(area: area, isInMatch: true))
   memory.refresh(player, contest.game.players[player])
   contest.random = memory.readRandom
+  if exchange.isNone: return
+  for side in MatchSide:
+    for id in contest.squadOf(side):
+      if id == exchange.get.player: contest.game.players[id].ability = exchange.get.ability

@@ -40,27 +40,34 @@ type
   MissingPart* = object of CatchableError
     ## Something that nobody has put into the program yet.
 
-proc fail(what: string) {.noreturn.} =
-  raise newException(MissingPart, "the port cannot show this without the original yet: " & what)
+proc fail(what: string) = raise newException(MissingPart, what)
 
-func newDoors*(): Doors =
-  ## Doors that lead nowhere yet, and say so.
+proc newDoors*(refuse: proc (what: string) {.gcsafe.} = fail): Doors =
+  ## Doors that lead nowhere yet. `refuse` learns what is missing behind one that somebody tries.
+  proc close(what: string) =
+    refuse("The port cannot show this without the original yet: " & what)
   Doors(
     untilBack: proc (action: proc () {.gcsafe.}) = action(),
     showPhoto: proc (files: seq[string]) = discard,
     showOnPhoto: proc (files: seq[string]; page: ShowPage) = page(),
-    openSquad: proc (team: ClubId) = fail("the page of a team"),
-    openPlayer: proc (player: PlayerId) = fail("the page of a player"),
-    openManager: proc (manager: ManagerId) = fail("the career of a manager"),
-    openClubInfo: proc (club: ClubId) = fail("the information about a club"),
-    openFixtures: proc (team: ClubId) = fail("the matches of a team"),
-    openCompetition: proc (competition: CompetitionId) = fail("the page of a competition"),
-    openTable: proc (competition: CompetitionId; team: Option[ClubId]) = fail("a table"),
-    openReport: proc (report: MatchReport) = fail("the report of a match"),
+    openSquad: proc (team: ClubId) = close("the page of a team"),
+    openPlayer: proc (player: PlayerId) = close("the page of a player"),
+    openManager: proc (manager: ManagerId) = close("the career of a manager"),
+    openClubInfo: proc (club: ClubId) = close("the information about a club"),
+    openFixtures: proc (team: ClubId) = close("the matches of a team"),
+    openCompetition: proc (competition: CompetitionId) = close("the page of a competition"),
+    openTable: proc (competition: CompetitionId; team: Option[ClubId]) = close("a table"),
+    openReport: proc (report: MatchReport) = close("the report of a match"),
     payPrize: proc (team: ClubId; competition: CompetitionId; round: int) =
-      fail("the money for coming so far in a competition"),
-    openSearch: proc (team: ClubId; isShortlist: bool) = fail("the search for players"),
-    decideAboutOwn: proc (player: PlayerId) = fail("what to do with an own player"),
-    decideAboutOther: proc (player: PlayerId; team: ClubId) = fail("an offer for a player"),
-    callUp: proc (player: PlayerId) = fail("the call for a country"),
-    leave: proc () = fail("the end of the program"))
+      close("the money for coming so far in a competition"),
+    openSearch: proc (team: ClubId; isShortlist: bool) = close("the search for players"),
+    decideAboutOwn: proc (player: PlayerId) = close("what to do with an own player"),
+    decideAboutOther: proc (player: PlayerId; team: ClubId) = close("an offer for a player"),
+    callUp: proc (player: PlayerId) = close("the call for a country"),
+    leave: proc () = close("the end of the program"))
+
+template whileDealing*(doors: Doors; action: untyped) =
+  ## Show a page about a deal. Meanwhile the pages of players offer no other one.
+  doors.isDealing = true
+  try: action
+  finally: doors.isDealing = false

@@ -12,7 +12,8 @@ const
 type CanPlay* = proc (game: Game; player: PlayerId): bool {.noSideEffect, gcsafe.}
   ## Can somebody play in the match that a team is filled up for?
 
-func isGuest*(world: World; player: PlayerId): bool = int(player) >= world.game.players.len
+func isGuest*(world: World; player: PlayerId): bool = int(player) >= world.playerAnnals.len
+  ## Guests come after all others, and have no past.
 
 func findGuest*(world: World; player: PlayerId): Guest =
   for guest in world.guests:

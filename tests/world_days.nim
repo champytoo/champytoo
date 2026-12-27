@@ -53,6 +53,10 @@ method addNote(display: LuckyDisplay; page: Page; area: Area) = display.shown.ad
 
 method pressedKey(display: LuckyDisplay): Option[char] = display.shown.pressedKey
 
+method letPlayersOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letPlayersOpen(canOpen)
+
+method letClubsOpen(display: LuckyDisplay; canOpen: bool) = display.shown.letClubsOpen(canOpen)
+
 method finish(display: LuckyDisplay) = display.shown.finish
 
 method ask(display: LuckyDisplay; ignored: Option[int]): int = display.shown.ask(ignored)

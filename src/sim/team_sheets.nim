@@ -74,7 +74,7 @@ proc giveShirt(contest: var Contest; side: MatchSide; id: PlayerId) =
     if isPlaying: AppearanceStatus.playing else: AppearanceStatus.onBench
   if not isPlaying: return
   if not contest.game.isBorrowed(team, player):
-    contest.stage.notePlace(id, contest.clubOf(side).shirts[shirt.get].place)
+    contest.stage.notePlace(contest, id, contest.clubOf(side).shirts[shirt.get].place)
   if contest.game.isNational(team):
     let happiness = contest.random.below(mostHappiness)
     player.changeMorale(happiness, contest.ageOf(player),
