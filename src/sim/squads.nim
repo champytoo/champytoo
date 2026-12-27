@@ -28,6 +28,10 @@ iterator squadPlayers*(club: Club): PlayerId =
   ## Everybody in the squad, in the order last shown.
   for i in 0 ..< club.squadSize: yield club.squad[i].get
 
+func isInSquad*(club: Club; id: PlayerId): bool =
+  for player in club.squadPlayers:
+    if player == id: return true
+
 func isLentOut*(game: Game; team: ClubId; player: Player): bool =
   ## Does a player of this club play for another one now?
   not game.isNational(team) and player.isOnLoan and player.loanClub != some(team)

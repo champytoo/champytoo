@@ -19,6 +19,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.beginPlayers
   computer.developPlayers
   computer.injurePlayers
+  computer.passDays
   computer.noteSeasons
   computer.listNewNames
   computer.findFixtures

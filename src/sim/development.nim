@@ -6,7 +6,7 @@
 ## has as many good players as before, only others.
 
 import std/[algorithm, options]
-import beginnings, games, missing_talent, players, random, teams
+import beginnings, games, missing_talent, players, profiles, random, teams
 
 type
   Development* = object
@@ -32,6 +32,7 @@ const
   highest = 20
   safeTalent = 110 ## so good that he does not think of retiring
   settledLeast = 5
+  searches = 100
 
 func bestFirst(list: openArray[Rated]): seq[Rated] =
   ## In order, where equals stay as they were.
@@ -125,3 +126,19 @@ func updateUsualLevel*(player: var Player) =
   let steadiness = player.attributes[consistency]
   player.usualLevel = (player.ability * steadiness +
                        player.ability.onBadDay * (highest - steadiness)) div highest
+
+func canSwap(game: Game; one, other: Profile): bool =
+  ## Are the two about as good, and can each be as good as the other?
+  abs(one.ability - other.ability) in 5 .. 15 and
+    one.ability <= other.potential and other.ability <= one.potential and
+    game.isBritish(one.nation.get) == game.isBritish(other.nation.get)
+
+func drawSwap*(game: Game; others: Others; random: var Random): Option[array[2, PlayerId]] =
+  ## On one day in ten, two players who become as good as each other was. The last search is always
+  ## in vain.
+  if not random.isOneIn(10): return
+  for search in 1 .. searches:
+    let one = PlayerId(random.below(others.count))
+    let other = PlayerId(random.below(others.count))
+    if one != other and game.canSwap(others.look(one), others.look(other)):
+      return if search < searches: some([one, other]) else: none(array[2, PlayerId])

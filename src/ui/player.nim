@@ -34,9 +34,6 @@ const
     ["Playing", "Skills"], ["Condition &", "Availability"], ["Contract", "Info"],
     ["Transfer", "Info"], ["Career", "History"]]
 
-func playsFor(player: Player): ClubId = (if player.isOnLoan: player.loanClub else: player.club).get
-  ## His club, or that where he is on loan.
-
 func addHead(page: var Page; game: Game; id: PlayerId) =
   ## His name in the colors of his team, with the number on his shirt.
   template player: untyped = game.players[id]

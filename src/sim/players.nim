@@ -15,7 +15,10 @@ type
     dribbling, flair, heading, influence, injuryProneness, adaptability, offTheBall, pace, passing,
     positioning, setPieces, shooting, stamina, strength, tackling, technique
   TransferStatus* = enum
-    notForSale, forSale, wantsToGo, forLoan, released, expiring
+    undecided, forSale, wantsToGo, forLoan, released, keptByClub
+  CallUp* = enum
+    ## Whether a player is with a team of his country now.
+    notCalledUp, inNationalTeam, sentHomeInjured, inUnder21Team
   Bonus* = enum
     ## What a contract pays for besides the wage.
     winBonus, goalBonus, promotionBonus, domesticTrophyBonus, europeanTrophyBonus
@@ -33,16 +36,6 @@ type
     ## How far the club that has a player on loan uses him.
     unused, onBench, playing
     recalled ## not at all any more: he returns tomorrow
-    undecided, forSale, wantsToGo, forLoan, released, keptByClub
-  CallUp* = enum
-    ## Whether a player is with a team of his country now.
-    notCalledUp, inNationalTeam, sentHomeInjured, inUnder21Team
-  Bonus* = enum
-    ## What a contract pays for besides the wage.
-    winBonus, goalBonus, promotionBonus, domesticTrophyBonus, europeanTrophyBonus
-  ReleaseClause* = enum
-    ## When a contract lets a player go.
-    bigClubRelease, relegationRelease, nonPromotionRelease, freeOnExpiry, managementRelease
   BanKind* = enum
     ## Where a player is not allowed to play.
     domesticBan, europeanBan, internationalBan
@@ -73,15 +66,13 @@ type
     wage*: float ## for a week
     joined*: Option[Date]
     contractEnds*: Option[Date]
+    isContractOver*: bool ## he may go without a fee
     bonuses*: set[Bonus]
     clauses*: set[ReleaseClause]
-    isContractOver*: bool ## he may go without a fee
     offer*: Option[Contract] ## a new one that his club has offered him
     askingPrice*: float ## what his club wants for him; 0 lets it follow what he is worth
     refusedOffer*: float ## the highest one that his club has turned down
     isPriceFixed*: bool ## the asking price was chosen lately, so it does not change yet
-    bonuses*: set[Bonus]
-    clauses*: set[ReleaseClause]
     transferStatus*: TransferStatus
     suitors*: int ## how many clubs have him on their shortlist
     hasWorkPermit*: bool
@@ -124,6 +115,9 @@ func `-`*(all, part: PlayingRecord): PlayingRecord =
 func averageRating*(record: PlayingRecord): Option[int] =
   ## In hundredths; none without a game.
   if record.games > 0: some(100 * record.ratingSum div record.games) else: none(int)
+
+func playsFor*(player: Player): ClubId = (if player.isOnLoan: player.loanClub else: player.club).get
+  ## His club, or that where he is on loan.
 
 func age*(player: Player; today: Date): int =
   player.born.yearsUntil(today)

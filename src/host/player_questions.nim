@@ -24,7 +24,7 @@ const
   countSeason = 0x65C80'u32 ## adds up what he did for one club
   everyCompetition = -1
 
-func lowByte(answer: int32): int8 = cast[int8](answer and 0xFF)
+func lowByte*(answer: int32): int8 = cast[int8](answer and 0xFF)
   ## What a routine has returned that returns one byte.
 
 proc askForText(computer: Computer; routine: Address; player: PlayerId): string =
@@ -32,11 +32,14 @@ proc askForText(computer: Computer; routine: Address; player: PlayerId): string 
   let text = cast[Address](computer.call(routine, {eax: int(player), edx: 0, ebx: 0}))
   computer.memory.readText(text).decode
 
+proc isAwayWithCountry*(computer: Computer; player: PlayerId): bool =
+  ## Is he with his national team now?
+  computer.call(onCountryDuty, {eax: int(player), edx: 0, ebx: 0}).lowByte != 0
+
 proc readNews*(computer: Computer; team: ClubId; player: PlayerId;
                nextMatch: Option[Fixture]): PlayerNews =
   ## What is going on around a player of a team.
-  let duty = computer.call(onCountryDuty, {eax: int(player), edx: 0, ebx: 0})
-  result.isAwayWithCountry = duty.lowByte != 0
+  result.isAwayWithCountry = computer.isAwayWithCountry(player)
   if nextMatch.isSome:
     let competition = int(nextMatch.get.competition)
     let bar = computer.call(checkCup, {eax: int(player), edx: int(team), ebx: competition})
