@@ -34,6 +34,9 @@ suite "a sound world":
     check faultWith(arsenal.division, some(CompetitionId(-1))) ==
       path & ".division: there is no CompetitionId -1"
     check faultWith(arsenal.squad[0], none(PlayerId)) == path & ".squad: nobody is at 0"
+    let gone = some(PlayerId(world.game.players.len))
+    check faultWith(arsenal.squad[0], gone) == path & ".squad[0]: there is no PlayerId " & $gone.get
+    check faultWith(arsenal.squad[arsenal.squadSize], gone) == "" # behind the squad
     check faultWith(arsenal.squadSize, 99) == path & ".squadSize: it is 99"
     check faultWith(arsenal.captain, 17) == path & ": there is no shirt 17"
     let never = some(Date(year: 1997, month: 13, day: 1))

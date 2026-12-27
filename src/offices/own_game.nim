@@ -6,14 +6,16 @@
 
 import std/options
 import ../app/[journal, window_display]
+import ../io/[comments_file, official_files]
 import ../mode/[club_info, football_year, front_office, main_menu, new_game, save_questions, start,
                 team_fixtures]
 import ../ui/[display, notices]
 import ../world/game_store
+from ../host/sentences import commentaryFile
 from ../world/worlds import World
 import doors, own_associations, own_autosave, own_backstage, own_club_archive,
-       own_competition_archive, own_desk, own_fixture_office, own_front_office, own_people,
-       own_scouting, own_shelf, own_transfer_office, own_year_office
+       own_competition_archive, own_desk, own_fixture_office, own_front_office, own_match_day,
+       own_people, own_scouting, own_shelf, own_transfer_office, own_year_office
 export own_autosave.Autosave, own_autosave.newAutosave
 
 type
@@ -101,6 +103,11 @@ proc playSteps(game: OwnGame) =
       if game.hasSeenMenu: game.tellMissing(missing.msg)
       game.openMenu
 
+proc newMatchDay(world: World; display: Display; doors: Doors; gameFolder: string): OwnMatchDay =
+  ## With the comments from the original's files.
+  let lines = openOfficial(gameFolder)(commentaryFile).readComments
+  world.newMatchDay(display, world.newBackstage(display, doors), doors, lines)
+
 proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
                  autosave: Autosave): OwnGame =
   ## Put everything together. The original's files come from one folder, and saved games are in the
@@ -114,9 +121,9 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
   doors.connect(people)
   doors.connect(people, lastSearch)
   doors.callUp = proc (player: PlayerId) = people.letPersonCallUp(player)
-  let game = OwnGame(display: display, doors: doors, desk: desk, year: people.newYearOffice(doors),
-                     world: world, folder: gameFolder, store: store, autosave: autosave,
-                     lastSearch: lastSearch)
+  let year = people.newYearOffice(doors, world.newMatchDay(display, doors, gameFolder))
+  let game = OwnGame(display: display, doors: doors, desk: desk, year: year, world: world,
+                     folder: gameFolder, store: store, autosave: autosave, lastSearch: lastSearch)
   game.front = world.newFrontOffice(store, display, doors,
                                     beforeMenu = proc () = game.keepPlace(isMenuOpen = true))
   doors.connectCompetitions(world, display, game.front)

@@ -6,10 +6,12 @@ import ../sim/contests
 import guests, worlds
 
 proc noteNames(world: World; contest: Contest) =
-  ## Write down who wears each shirt, for reports that somebody reads when he is long gone.
+  ## Write down who wears each shirt, for reports that somebody reads when he is long gone. Guests
+  ## are gone as soon as the match is over.
   for side, team in contest.match.teams:
     for shirt, appearance in team.appearances:
-      if appearance.wearer.isNone: continue
+      if appearance.wearer.isNone or int(appearance.wearer.get) >= contest.game.players.len:
+        continue
       let player {.cursor.} = contest.game.players[appearance.wearer.get]
       world.current.names[side][shirt] = ReportedName(
         firstName: player.firstName, secondName: player.secondName, player: appearance.wearer)

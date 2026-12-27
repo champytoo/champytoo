@@ -68,7 +68,11 @@ func findFault[T](thing: T; world: World): string =
   elif T is object | tuple:
     when T is Club | Competition | Standing: require(thing.inspectSelf)
     when T is Fixture: require(thing.inspect(world))
-    for name, part in fieldPairs(thing): examine("." & name, part)
+    for name, part in fieldPairs(thing):
+      when T is Club and name == "squad":
+        # Behind its members are the numbers of some who left, and of players made up for a match.
+        examine("." & name, part[0 ..< thing.squadSize])
+      else: examine("." & name, part)
 
 func findFault*(world: World): string =
   ## What is wrong with a world, and where in it. Empty if nothing is.

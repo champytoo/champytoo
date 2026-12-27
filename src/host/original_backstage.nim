@@ -176,7 +176,7 @@ method openReport(backstage: OriginalBackstage; report: int) =
   ## The original reads the report into the place of the current match, which has to come back.
   let computer = backstage.computer
   let current = computer.memory.keepMatch
-  computer.call(loadReport, {eax: computer.memory.readSlot, edx: report})
+  computer.call(loadReport, {eax: computer.memory.readSlot, edx: report - 1})
   computer.memory.writeBytes(messagePlace, "\0")
   computer.call(reportPage, {eax: int(messagePlace)})
   computer.memory.bringBack(current)

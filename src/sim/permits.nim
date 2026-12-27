@@ -2,7 +2,8 @@
 ## or be away with his country.
 
 import std/options
-import availability, bans, competition_ranks, eligibility, fixtures, games, squads
+import availability, bans, competition_ranks, eligibility, fixtures, foreigners, games,
+    matches, squads, teams
 
 const daysAway = 2 ## before a match of his country
 
@@ -47,3 +48,17 @@ func isAwayWithCountry*(game: Game; id: PlayerId; under21: Option[ClubId];
   let isNeeded = not game.clubs[team].isUnder21 and playsSoon(player.club.get, some(false)) and
     game.banIn(id, game.clubs[player.club.get].division) == notBanned
   team.playsSoon(if isNeeded: some(false) else: none(bool))
+
+func canStandIn*(game: Game; id: PlayerId; team: ClubId; match: Match; cupBar: Option[Notice];
+                 ban: BanState): bool =
+  ## Can a player of a team play in a match, for all that is known when nobody was named yet? A
+  ## team with too few of those gets others for the match.
+  const anyForeigners = 16
+  let player {.cursor.} = game.players[id]
+  let competition = match.competition.get
+  let isGuest = player.isOnLoan and player.loanClub == some(team) and not game.isNational(team)
+  let opponent = match.teams[match.findSide(team).get.other].club
+  player.daysInjured == 0 and cupBar.isNone and ban != bannedNow and
+    (game.competitions[competition].foreigners >= anyForeigners or
+     not game.isForeigner(player, team)) and
+    not (isGuest and player.club == opponent)

@@ -30,6 +30,11 @@ func readSeason*(world: World; id: ClubId): SeasonBook =
   result.dearestPurchase = club.dearestPurchase
   result.dearestSale = club.dearestSale
 
+func storeSeason*(world: World; id: ClubId; book: SeasonBook) =
+  ## Keep what matches have changed in the book of this season.
+  world.clubAnnals[id].season = book.toPage
+  world.clubAnnals[id].leaveToClub
+
 func readBest*(world: World; id: ClubId): SeasonBook =
   ## The same for all seasons.
   result = world.clubAnnals[id].best.toBook

@@ -1,8 +1,7 @@
 ## Teams with too few players, filled up in the place of the original's routine.
 
 import std/options
-import ../sim/[bans, foreigners, games, matches, new_names, new_players, squad_filling, squads,
-    teams]
+import ../sim/[games, matches, new_names, new_players, permits, squad_filling, squads]
 import computer, guest_memory, layout, live_game, live_match, live_names, live_permits,
     new_names_bridge, partial_game, processor, stand_ins
 
@@ -52,18 +51,11 @@ proc canPlayToday(computer: Computer; partial: PartialGame; match: Match; club: 
                   id: PlayerId): bool =
   ## Can a player of the team play in today's match, for all that is known before it?
   template game: untyped = partial.game
-  let player = game.players[id]
-  partial.refresh(player.nation.get)
+  partial.refresh(game.players[id].nation.get)
   let competition = match.competition.get
   let permits = computer.memory.newPermits
-  let isGuest = player.isOnLoan and player.loanClub == some(club) and not game.isNational(club)
-  let owners = if match.teams[homeSide].club == some(club): awaySide else: homeSide
-  player.daysInjured == 0 and
-    (game.competitions[competition].foreigners >= anyForeigners or
-     not game.isForeigner(player, club)) and
-    permits.findCupBar(id, club, competition).isNone and
-    permits.findBan(id, some(competition)) != bannedNow and
-    not (isGuest and match.teams[owners].club == player.club)
+  game.canStandIn(id, club, match, permits.findCupBar(id, club, competition),
+                  permits.findBan(id, some(competition)))
 
 proc refreshFor(partial: PartialGame; memory: GuestMemory; id: ClubId; spareIds: seq[PlayerId]) =
   ## All that has to be known to fill up a team.

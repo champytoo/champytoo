@@ -49,8 +49,10 @@ func isCareful(contest: Contest; tackle: Tackle; situation: Situation): bool =
   ## match of such a competition, or if a foul would cost too much.
   let side = tackle.side.other
   let kind = contest.game.competitions[contest.match.competition.get].banKind
+  # The original looks for the wearer among those of the last rating, and takes the first of all
+  # players before it.
   let wearer = if foulsForOther in contest.mistakes:
-                 contest.team(side).appearances[tackle.opponent].wearer
+                 some(contest.team(side).appearances[tackle.opponent].wearer.get(PlayerId(0)))
                else: contest.clubOf(side).shirts[tackle.opponent].wearer
   template isBanned: bool =
     contest.match.competition.get notin contest.game.friendlies and

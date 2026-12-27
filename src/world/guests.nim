@@ -100,3 +100,15 @@ func sendGuestsAway*(world: World) =
   ## Let all teams have only their own players again.
   let teams = world.filledTeams
   for team in teams: world.sendGuestsAway(team)
+
+func forgetGuests*(world: World) =
+  ## Let nothing lead to a guest any more. When he is gone, the number that he had can still be in
+  ## or behind the squad that he was in, and on a shirt. In the reports of his matches it leads to
+  ## nobody already, as they compare the names.
+  template forget(player: var Option[PlayerId]) =
+    if player.isSome and world.isGuest(player.get): player = none(PlayerId)
+  world.sendGuestsAway
+  for id in world.game.clubs.ids:
+    discard world.game.sendGuestsAway(id, world.game.players.len)
+    for member in world.game.clubs[id].squad.mitems: member.forget
+    for shirt in world.game.clubs[id].shirts.mitems: shirt.wearer.forget

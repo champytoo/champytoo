@@ -3,15 +3,19 @@
 ## Both show their pages in a computer of their own, so that those can be compared too. The second
 ## computer is nothing but a screen: all else is in the world.
 
-import std/[monotimes, options, tables, times]
-import host/[computer, guest_memory, hosted_world, layout, player_bridge, processor, sentences,
-             squad_bridge, stand_ins]
+import std/[algorithm, monotimes, options, sequtils, tables, times]
+import host/[computer, guest_memory, hosted_world, layout, live_draws, live_game,
+             original_competition_office, player_bridge, processor, sentences, squad_bridge,
+             stand_ins]
 import lucky_display, pairs, states
-import ui/display
+import mode/competition_office except Player
 import offices/doors
+import ui/[display, page]
 import world/differences
 import world/worlds except Player
+from cup_days import setToday
 from eventful_days import setDay
+from match_days import clearUnknowns
 from player import Player, close, computer, doneControl, has, perform, press
 from walks import walkOn
 
@@ -24,6 +28,8 @@ type
 
 const
   mostPages = 2000
+  restartRandomAt = 0x1E358'u32
+  (notesAt, keptNotesAt, notesSize) = (0x162'u32, 0x164'u32, 2) ## of a player: is he available?
   mostSteps = 400 ## of a walk
 
 proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil;
@@ -53,6 +59,18 @@ proc hosted*(days: WorldDays): Computer = days.pages.original.computer
 proc screen*(days: WorldDays): Computer = days.pages.port.computer
   ## Where the world shows its pages.
 
+proc newPhotoDoors*(days: WorldDays): Doors =
+  ## Doors that lead nowhere yet, but the world's photos are behind its pages. The original never
+  ## finds the photo of a cup whose name fills all of its place in the record.
+  const longestPhoto = 12
+  let elsewhere = days.screen.newCompetitionOffice
+  let world = days.world
+  func isLost(file: string): bool =
+    file.len == longestPhoto and world.campaigns.items.anyIt(it.photo == file)
+  result = newDoors()
+  result.showPhoto = proc (files: seq[string]) =
+    if not files[0].isLost: elsewhere.choosePhoto(Photo(file: files[0]))
+
 proc vary*(days: WorldDays; change: proc (memory: GuestMemory)) =
   ## Change the same in both.
   for player in [days.pages.original, days.pages.port]: change(player.computer.memory)
@@ -63,6 +81,26 @@ proc goTo*(days: WorldDays; day: int) =
   for player in [days.pages.original, days.pages.port]: player.computer.memory.setDay(day)
   days.world.game.today.get.day = day
   days.world.game.weekday = days.world.game.today.get.weekday
+
+proc prepareMatches*(days: WorldDays) =
+  ## Let the original know what the port takes for what it does not know. Luck is not to begin anew
+  ## by the time of day whenever it makes up a player.
+  days.pages.clearUnknowns
+  days.hosted.onReaching(restartRandomAt, proc (computer: Computer) = computer.returnFromRoutine)
+
+proc prepareNotes*(days: WorldDays) =
+  ## Let the original find what it noted about players before their last match as it is now.
+  let memory = days.hosted.memory
+  for number in 0 ..< memory.countPlayers:
+    let start = PlayerId(number).placeOf.address
+    memory.writeBytes(start + keptNotesAt, memory.readBytes(start + notesAt, notesSize))
+
+proc goTo*(days: WorldDays; date: Date) =
+  for player in [days.pages.original, days.pages.port]:
+    player.computer.memory.setToday(date)
+    player.computer.memory.setDay(date.day) # and the weekday
+  days.world.game.today = some(date)
+  days.world.game.weekday = date.weekday
 
 proc begin(player: Player; work: proc () {.gcsafe.}) =
   let answer = new Answer
@@ -90,11 +128,39 @@ proc shareNumbers(world: World) =
     numbers.add first.mgetOrPut((name.holder, name.text.toCapitals), number)
   world.renumberNames(numbers)
 
+proc shareSpellings(hosted, own: World) =
+  ## The original writes a name into a report as whoever had it first, with or without capitals, and
+  ## then does not know its owner again.
+  for number in 0 ..< min(hosted.reports.len, own.reports.len):
+    for side, names in hosted.reports[number].names.mpairs:
+      for shirt, name in names.mpairs:
+        let other {.cursor.} = own.reports[number].names[side][shirt]
+        if (name.firstName, name.secondName) != (other.firstName, other.secondName) and
+            name.firstName.toCapitals == other.firstName.toCapitals and
+            name.secondName.toCapitals == other.secondName.toCapitals:
+          name = other
+
+proc sortGuests(world: World) =
+  ## The original does not know which team was filled up first.
+  world.filledTeams.sort(proc (one, other: ClubId): int = cmp(int(one), int(other)))
+  world.guests.sort(proc (one, other: Guest): int = cmp(int(one.id), int(other.id)))
+
+proc noteFirstLosers(days: WorldDays; hosted: World) =
+  ## Until the first semi-finals ever the original remembers nobody who has lost a match.
+  for name in [worldCup, europeanChampionship]:
+    let id = hosted.game.famous[name]
+    if days.hosted.memory.readLosers(id)[0] == ClubId(0):
+      hosted.campaigns[id].losers = days.world.campaigns[id].losers
+
 proc findDifference*(days: WorldDays): string =
   ## What is not the same in the two games now. The first is that of the hosted game.
   let hosted = days.hosted.readWorld
   forgetOldContracts(hosted.deals, days.world.deals)
-  for world in [hosted, days.world]: world.shareNumbers
+  shareSpellings(hosted, days.world)
+  days.noteFirstLosers(hosted)
+  for world in [hosted, days.world]:
+    world.shareNumbers
+    world.sortGuests
   findDifference(hosted, days.world)
 
 proc compareWorlds(days: WorldDays; where: string) =

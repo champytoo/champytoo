@@ -21,19 +21,13 @@ const
   damaged = "This saved game is damaged."
 
 func forgetGuests(world: World): int =
-  ## Take the players who were made up for a match out of the reports, and count them. Behind the
-  ## squads are some too.
-  func isGone(player: Option[PlayerId]): bool =
-    player.isSome and int(player.get) >= world.game.players.len
+  ## Take the players who were made up for a match out of the squads, or from behind them, and count
+  ## them. The reports of their matches do not lead to them any more.
   for club in world.game.clubs.items.mitems:
     for member in club.squad.mitems:
-      if member.isGone: member = none(PlayerId)
-  for report in world.reports.mitems:
-    for names in report.names.mitems:
-      for name in names.mitems:
-        if name.player.isGone:
-          name.player = none(PlayerId)
-          inc result
+      if member.isSome and int(member.get) >= world.game.players.len:
+        member = none(PlayerId)
+        inc result
 
 proc findDifferenceInImport(month: string): string =
   ## Save the game that the original has in its memory, and import it.

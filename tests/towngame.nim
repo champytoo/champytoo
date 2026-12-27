@@ -41,7 +41,8 @@ suite "a game of the port alone":
     let restored = folder.play([], startTargets[restoreItem], ord(squadsItem), first,
                                doneTarget, doneTarget, ord(goOnItem), doneTarget,
                                ord(optionsItem), ord(saveItem), yesTarget)
-    check restored.findPages("matches are played").len == 1
+    check restored.findPages("Apoel Nicosia").len == 1 # among the results of the day
+    check restored.findPages("Thursday 24th July 1997").len == 1
     check restored.findPages("Aston Villa Squad").len == 1
 
   test "goes on from day to day after one that was begun with the original":

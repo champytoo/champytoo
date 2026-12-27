@@ -22,10 +22,11 @@ func readRewards*(memory: GuestMemory; id: CompetitionId): Rewards =
           forWinner: memory.read(start + forWinnerAt, float64))
 
 func readFinal(memory: GuestMemory; start: Address): PastFinal =
-  func readTeam(offset: uint32): Option[ClubId] =
+  func readTeam(offset: uint32; first = 0): Option[ClubId] =
     let number = memory.read(start + offset, int16)
-    if number >= 0: some(ClubId(number)) else: none(ClubId)
-  PastFinal(year: firstYear + int(memory.read(start, uint8)), host: readTeam(hostAt),
+    if number >= first: some(ClubId(number)) else: none(ClubId)
+  # The first club is no real one: it stands for the host where there was no final.
+  PastFinal(year: firstYear + int(memory.read(start, uint8)), host: readTeam(hostAt, first = 1),
             winner: readTeam(winnerAt), runnerUp: readTeam(runnerUpAt),
             isShared: memory.read(start + isSharedAt, uint8) != 0)
 

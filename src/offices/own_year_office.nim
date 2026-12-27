@@ -5,12 +5,13 @@
 
 import std/[options, strutils]
 import ../mode/[competition_office, competitions_today, day_results, fixture_office, football_year,
-                league_ends]
+                league_days, league_ends]
 import ../sim/[calendar, days_ahead, teams]
 import ../ui/[day_notes, display, months, notices]
 import ../world/[bookkeeping, new_season]
-import doors, own_associations, own_awards, own_club_days, own_competition_office, own_jobs,
-    own_people, own_player_days, own_transfer_office
+import doors, own_associations, own_awards, own_backstage, own_club_days, own_competition_office,
+    own_jobs, own_match_day, own_matches, own_people, own_player_days, own_prizes,
+    own_transfer_office
 
 type
   UnfinishedStep* = object of CatchableError
@@ -19,6 +20,7 @@ type
     people: OwnPeople
     competitions: CompetitionOffice
     fixtures: FixtureOffice
+    matches: OwnMatches
     next: Option[DayStep] ## the one that has begun, if there is a game
     hasSquads: bool ## Do all persons have the squads that they need, as far as was checked?
 
@@ -26,9 +28,19 @@ const menuKey = 'M'
 
 template world(office: OwnYearOffice): World = office.people.world
 
+proc newYearOffice*(people: OwnPeople; doors: Doors; day: OwnMatchDay): OwnYearOffice =
+  ## The matches are held as on the `day`.
+  let (world, display) = (people.world, people.display)
+  let competitions = world.newCompetitionOffice(display, doors)
+  doors.connectPrizes(display, competitions)
+  OwnYearOffice(people: people, competitions: competitions, fixtures: competitions.fixtures,
+                matches: world.newMatches(display, day, competitions))
+
 proc newYearOffice*(people: OwnPeople; doors = newDoors()): OwnYearOffice =
-  let competitions = people.world.newCompetitionOffice(people.display, doors)
-  OwnYearOffice(people: people, competitions: competitions, fixtures: competitions.fixtures)
+  ## The same with matches that nobody has comments for.
+  let (world, display) = (people.world, people.display)
+  people.newYearOffice(doors, world.newMatchDay(
+    display, world.newBackstage(display, doors), doors))
 
 func nextStep*(office: OwnYearOffice): Option[DayStep] = office.next
 
@@ -57,7 +69,7 @@ proc letSeasonBegin(people: OwnPeople) =
   people.nameFirstSquads
 
 proc perform*(office: OwnYearOffice; step: DayStep) =
-  ## Do a step from its beginning to its end. On a day without matches those about them do nothing.
+  ## Do a step from its beginning to its end.
   let people = office.people
   case step
   of clubsLiveOn: people.letClubsLive
@@ -70,12 +82,12 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of clubsLookForPlayers: people.letClubsShop
   of squadsAreChecked: office.hasSquads = people.haveAllNamedSquads
   of talksGoOn: people.letTalksGoOn
+  of matchesArePlayed: office.matches.playDay
+  of tablesAreOrdered: office.competitions.orderTables(people.display)
   of awardsOfMonthAreGiven: people.giveMonthlyAwards
   of awardsOfMonthAreShown: people.showMonthlyAwards
   of awardsOfYearAreGiven: people.giveAnnualAwards
   of awardsOfYearAreShown: people.showAnnualAwards
-  of matchesArePlayed, tablesAreOrdered:
-    if office.world.calendar.fixturesOn(office.world.game.today.get).len > 0: miss(step)
   of newSeasonBegins: people.letSeasonBegin
   of competitionsGoOn: office.competitions.playToday(people.display)
   of belgiansFinish: office.competitions.finishBelgium(people.display)

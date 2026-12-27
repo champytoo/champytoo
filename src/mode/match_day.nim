@@ -38,6 +38,10 @@ method takeBack*(day: MatchDay; contest: var Contest) {.base, gcsafe.} = discard
 method settle*(day: MatchDay; contest: var Contest) {.base, gcsafe.} = discard
   ## Let the match count for everybody.
 
+method readGame*(day: MatchDay; contest: Contest; team: ClubId): Game {.base, gcsafe.} =
+  ## What pages about a team need of the game, if they do not change the match.
+  day.backstage.readGame(team)
+
 template share(day: MatchDay; contest: var Contest; work: untyped) =
   ## Do something on pages that see and change the match.
   let luck = contest.random
@@ -50,7 +54,7 @@ proc tellOfGuests(day: MatchDay; contest: var Contest; side: MatchSide) =
   ## A person hears of it if this team has named players of theirs, and may want to see the report.
   let guests = contest.findGuests(side)
   if not guests.hasAny or contest.match.showing != notShown: return
-  let game = day.backstage.readGame(contest.team(side).club.get)
+  let game = day.readGame(contest, contest.team(side).club.get)
   let question = contest.describeGuests(game, side, guests)
   var wantsReport = false
   day.share(contest): wantsReport = day.display.confirm(question)
@@ -69,30 +73,31 @@ proc countForeigners(game: Game; team: ClubId; lastShirt: int): int =
     let wearer = game.clubs[team].shirts[shirt].wearer
     if wearer.isSome and game.isForeigner(game.players[wearer.get], team): inc result
 
-proc findObstacles(day: MatchDay; contest: Contest; game: Game; side: MatchSide): bool =
-  ## Tell of everybody who was named but cannot play. Is there anybody?
+func describeObstacles(day: MatchDay; contest: Contest; game: Game; side: MatchSide): seq[Message] =
+  ## Everybody who was named but cannot play.
   for shirt in 1 .. contest.lastShirt:
     let wearer = contest.clubOf(side).shirts[shirt].wearer
     if wearer.isNone: continue
     let obstacle = contest.findObstacle(side, wearer.get)
-    if obstacle.isNone: continue
-    result = true
-    day.display.tell(contest.describeObstacle(game, side, shirt, obstacle.get,
-                                              saysTooLate = not day.callsLateCupTied))
+    if obstacle.isSome:
+      result.add contest.describeObstacle(game, side, shirt, obstacle.get,
+                                          saysTooLate = not day.callsLateCupTied)
 
-proc canPlay(day: MatchDay; contest: Contest; game: Game; side: MatchSide): bool =
-  ## Can the match begin with the team as it was named? Tell of all that is wrong with it.
+func judgeTeam(day: MatchDay; contest: Contest; game: Game;
+               side: MatchSide): tuple[canPlay: bool, faults: seq[Message]] =
+  ## Can the match begin with the team as it was named, and what is wrong with it?
   let team = contest.team(side).club.get
   let competition {.cursor.} = contest.game.competitions[contest.match.competition.get]
-  result = not day.findObstacles(contest, game, side)
+  result.faults = day.describeObstacles(contest, game, side)
+  result.canPlay = result.faults.len == 0
   let named = contest.countNamed(side)
   if named < contest.lastShirt:
-    day.display.tell(contest.describeCount(game, team, named))
-    if named < fewestPlayers: result = false
+    result.faults.add contest.describeCount(game, team, named)
+    if named < fewestPlayers: result.canPlay = false
   let foreigners = game.countForeigners(team, contest.lastShirt)
   if foreigners > competition.foreigners:
-    day.display.tell(contest.describeForeigners(game, team, foreigners))
-    result = false
+    result.faults.add contest.describeForeigners(game, team, foreigners)
+    result.canPlay = false
 
 proc nameByPerson(day: MatchDay; contest: var Contest; side: MatchSide) =
   ## Let a person name their team, on its own page, until they are content with one that can play.
@@ -100,12 +105,17 @@ proc nameByPerson(day: MatchDay; contest: var Contest; side: MatchSide) =
   let team = contest.team(side).club.get
   while true:
     day.share(contest): day.backstage.open(squadOf, team)
-    let game = day.backstage.readGame(team)
-    if not day.canPlay(contest, game, side): continue
+    let game = day.readGame(contest, team)
+    let (canPlay, faults) = day.judgeTeam(contest, game, side)
+    day.share(contest):
+      for fault in faults: day.display.tell(fault)
+    if not canPlay: continue
     let captain = contest.ensureCaptain(side, mustBeChosen = true)
-    if captain.isSome:
-      day.share(contest): day.display.tell(captainNews(team, game.players[captain.get]))
-    if day.display.confirm(lastQuestion(team)): break
+    var isContent = false
+    day.share(contest):
+      if captain.isSome: day.display.tell(captainNews(team, game.players[captain.get]))
+      isContent = day.display.confirm(lastQuestion(team))
+    if isContent: break
   contest.prepare(side)
 
 proc watchTeams(day: MatchDay; contest: var Contest) =

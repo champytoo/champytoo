@@ -1,9 +1,9 @@
 ## The competitions straight from the world: their tables, their draws and who takes part in them.
 
 import ../mode/[competition_office, fixture_office]
-import ../sim/[cup_draws, grounds, market, wage_limits]
+import ../sim/[competition_ranks, cup_draws, grounds, market, wage_limits]
 import ../ui/[display, page]
-import ../world/[bookkeeping, jobs, news, worlds]
+import ../world/[bookkeeping, jobs, news, record_books, worlds]
 import doors, own_fixture_office, own_place_office
 
 type OwnCompetitionOffice = ref object of CompetitionOffice
@@ -14,6 +14,8 @@ type OwnCompetitionOffice = ref object of CompetitionOffice
 
 const
   mostFinals = 20 ## in the history of a competition
+  mostLosers = 2 ## that a cup remembers
+  tournaments = {worldCup, europeanChampionship} ## with a match for the third place
   nobody = ClubId(-1)
 
 proc newCompetitionOffice*(world: World; display: Display; doors: Doors): CompetitionOffice =
@@ -137,6 +139,18 @@ method readContenders(office: OwnCompetitionOffice; cup: CompetitionId): seq[Con
 method readTies(office: OwnCompetitionOffice; cup: CompetitionId): seq[Tie] =
   office.campaign(cup).ties
 
+method putFirst(office: OwnCompetitionOffice; cup: CompetitionId; winner, loser: ClubId;
+                count: int) =
+  ## One who is not among them counts as the very first.
+  template draw: untyped = office.campaign(cup).draw
+  var places: array[MatchSide, int]
+  for side, team in [homeSide: winner, awaySide: loser]:
+    for line in 0 ..< min(count, draw.len):
+      if draw[line].home.team == some(team): places[side] = line
+  if places[homeSide] <= places[awaySide]: return
+  draw[places[awaySide]].home.team = some(winner)
+  draw[places[homeSide]].home.team = some(loser)
+
 method storeTies(office: OwnCompetitionOffice; cup: CompetitionId; ties: seq[Tie]) =
   for line, tie in ties: office.campaign(cup).draw[line] = tie
 
@@ -152,6 +166,11 @@ method readSeeds(office: OwnCompetitionOffice; cup: CompetitionId): seq[Seed] =
 method readLosers(office: OwnCompetitionOffice; cup: CompetitionId): array[MatchSide, ClubId] =
   let losers = office.campaign(cup).losers
   [homeSide: losers[0], awaySide: losers[1]]
+
+method noteLoser(office: OwnCompetitionOffice; cup: CompetitionId; team: ClubId) =
+  ## Nobody asks for those of other cups.
+  template losers: untyped = office.campaign(cup).losers
+  if office.world.game.isOneOf(cup, tournaments) and losers.len < mostLosers: losers.add team
 
 method forgetLosers(office: OwnCompetitionOffice; cup: CompetitionId) =
   office.campaign(cup).losers.setLen(0)
@@ -193,6 +212,17 @@ method keepHistory(office: OwnCompetitionOffice; competition: CompetitionId;
                           winner: some(winner), runnerUp: some(second), isShared: isShared)
   if finals.len > mostFinals: finals.setLen(mostFinals)
 
+method readSeason(office: OwnCompetitionOffice; team: ClubId): SeasonBook =
+  office.world.readSeason(team)
+
+method storeSeason(office: OwnCompetitionOffice; team: ClubId; book: SeasonBook) =
+  office.world.storeSeason(team, book)
+
+method notePointsForCountry(office: OwnCompetitionOffice; team: ClubId; points: int) =
+  template season: untyped = office.world.clubAnnals[team].europeanSeasons[0]
+  inc season.matches
+  season.points += points
+
 method forgetInternationals(office: OwnCompetitionOffice) =
   for player in office.world.game.players.items.mitems: reset player.nationalSeason
 
@@ -212,6 +242,10 @@ method releaseManager(office: OwnCompetitionOffice; team: ClubId) =
   let news = News()
   office.world.letManagerGo(team, news)
   news.show(office.display)
+
+method readRewards(office: OwnCompetitionOffice; competition: CompetitionId): Rewards =
+  template campaign: untyped = office.campaign(competition)
+  Rewards(photo: campaign.photo, perPoint: campaign.pointMoney, forWinner: campaign.winnerMoney)
 
 method limitWage(office: OwnCompetitionOffice; team: ClubId): float =
   office.world.game.affordableWage(team, office.world.findStanding(team))

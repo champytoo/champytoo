@@ -19,7 +19,8 @@ ALLOWED = {
     'src/offices/own_front_office.nim: readGame', 'src/offices/own_transfer_office.nim: readGame',
     'src/offices/own_backstage.nim: readGame', 'src/offices/own_competition_office.nim: readGame',
     'src/offices/own_competition_archive.nim: readGame',
-    'src/offices/own_place_office.nim: readGame', 'src/offices/own_scouting.nim: readGame',
+    'src/offices/own_place_office.nim: readGame', 'src/offices/own_match_day.nim: readGame',
+    'src/offices/own_scouting.nim: readGame',
     # Once, when a person retires.
     'src/offices/own_front_office.nim: storeRetirement',
     # Once for a page that a click has opened.

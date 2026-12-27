@@ -32,8 +32,6 @@ func readCampaign(memory: GuestMemory; id: CompetitionId; competition: Competiti
                     entered: memory.countEntered(id), seeds: memory.readKnownSeeds(id),
                     finals: memory.readFinals(id), photo: rewards.photo.cut,
                     pointMoney: rewards.perPoint, winnerMoney: rewards.forWinner)
-  for final in result.finals.mitems:
-    if final.host == some(nobody): final.host = none(ClubId) # it was won without a final
   for team in memory.readLosers(id):
     if int(team) > int(nobody): result.losers.add team
   for final in result.finals.mitems:
@@ -101,6 +99,8 @@ proc readWorld*(memory: GuestMemory; histories: Histories): World =
                  transfers: memory.readTransfers, hostGrounds: memory.listHostGrounds,
                  lastSave: memory.readLastSave, filledTeams: memory.listClubsWithMadeUp,
                  lateEntrants: int(memory.read(lateEntrantsAt, uint8)))
+  for competition in result.game.competitions.items.mitems:
+    if competition.host == some(nobody): competition.host = none(ClubId)
   result.guests = memory.readGuests(result)
   for id, competition in result.game.competitions:
     result.campaigns.add memory.readCampaign(id, competition)
