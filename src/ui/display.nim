@@ -1,6 +1,6 @@
 ## Where pages are shown, and what the player does there.
 
-import std/options
+import std/[options, times]
 import ../sim/lists
 import page
 
@@ -8,9 +8,12 @@ type
   Message* = object
     ## Something to tell or to ask, below the name of a team and in its colors.
     team*: ClubId
-    title*: string ## without one, the text is a single line in larger letters
+    heading*: string ## instead of the name, if no team is behind it
+    title*: string ## without one, the text below the name of a team is a single line
     text*: string
     player*: Option[PlayerId] ## whose page can be seen before a question is answered
+    isLine*: bool ## show the text as a single line in larger letters
+    photo*: Photo
   Display* = ref object of RootObj
     lettering*: Lettering
   DragRanges* = object
@@ -29,6 +32,10 @@ method change*(display: Display; page: Page) {.base, gcsafe.} =
 method ask*(display: Display; ignored = none(int)): int {.base, gcsafe.} =
   ## Wait until a target other than the ignored one is clicked, and return its number. For one that
   ## can be dragged it comes as soon as it is picked up.
+  raise newException(CatchableError, "nobody is there to answer")
+
+method askFor*(display: Display; patience: Option[Duration]): Option[int] {.base, gcsafe.} =
+  ## The same, but with an end to its patience: none if nothing is clicked for so long.
   raise newException(CatchableError, "nobody is there to answer")
 
 method askWhereDropped*(display: Display; ranges: DragRanges): Option[int] {.base, gcsafe.} =
@@ -53,6 +60,10 @@ method wasLeftHalf*(display: Display): bool {.base, gcsafe.} =
 
 method tell*(display: Display; message: Message) {.base, gcsafe.} =
   ## Show a message until the player has read it.
+  raise newException(CatchableError, "this display shows nothing")
+
+method showBusy*(display: Display; message: Message) {.base, gcsafe.} =
+  ## Show what is being done, and go on at once.
   raise newException(CatchableError, "this display shows nothing")
 
 method confirm*(display: Display; message: Message): bool {.base, gcsafe.} =

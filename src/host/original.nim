@@ -174,7 +174,8 @@ proc runThread(original: Original) {.thread.} =
     if original.task != nil: original.pause # it comes before anything else
     ending = original.computer.run
   except CatchableError:
-    ending = Ending(reason: failed, message: getCurrentExceptionMsg())
+    let message = getCurrentExceptionMsg()
+    ending = original.computer.ending.get(Ending(reason: failed, message: message))
   withLock original.turn:
     original.computer.ending = some(ending)
     original.change(over)

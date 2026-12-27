@@ -71,7 +71,8 @@ why it changed, and the setting that restores it if there is one.
 
 - **The game goes on where the window was closed.** The original lost everything since the last save.
   Now the game in progress is also kept every five minutes and after each save, in `autosave`, apart
-  from the player's own saves. Quitting inside the game ends it as before, and the next start shows the
+  from the player's own saves. A page that was opened from the front menu is closed by that: the game
+  goes on at the menu. Quitting inside the game ends it as before, and the next start shows the
   front menu. `--no-resume` starts at the front menu too; what was kept is then in `autosave.old`.
 
 - **Restoring a save keeps everyone's name, however many there are.** The original loses the names past

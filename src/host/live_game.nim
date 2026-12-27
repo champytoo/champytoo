@@ -2,8 +2,8 @@
 ## written back.
 
 import ../io/[layouts, records, texts]
-import ../sim/[games, habits, new_names, profiles, transfers]
-import guest_memory, layout
+import ../sim/[games, new_names, transfers]
+import guest_memory, layout, live_competitions
 
 type
   Table = object
@@ -37,6 +37,7 @@ const
   seasonAt = 0xA44975'u32
   firstSeasonAt = 0xA44976'u32
   seasonsBegunAt = 0xA44978'u32
+  closeSeasonAt = 0xA44971'u32
   settingUpAt = 0xA44965'u32
   slotAt = 0xA44977'u32
   firstYear = 1900
@@ -80,6 +81,8 @@ func open(memory: GuestMemory; table: Table; number: int; isWriting: bool): Reco
   ## A record of a table.
   let start = table.start.listed + Address(number * table.size)
   openRecord(memory.place(start, table.size), table.size, isWriting)
+
+func countClubs*(memory: GuestMemory): int = int(memory.read(clubTable.count.listed, int16))
 
 func text(memory: GuestMemory; table: Table; number: int; offset: Address): string =
   ## The text whose address is in a record.
@@ -169,6 +172,21 @@ proc writeClub*(memory: GuestMemory; id: ClubId; club: Club) =
   var fields = club
   memory.open(clubTable, int(id), isWriting = true).exchange(fields)
 
+proc writeManager*(memory: GuestMemory; id: ManagerId; manager: Manager) =
+  var fields = manager
+  memory.open(managerTable, int(id), isWriting = true).exchange(fields)
+
+proc writeHuman*(memory: GuestMemory; id: HumanId; human: Human) =
+  var fields = human
+  memory.open(humanTable, int(id), isWriting = true).exchange(fields)
+
+proc removeHuman*(memory: GuestMemory; id: HumanId) =
+  ## Put all that is known of the last person in the place of this one, and forget the last.
+  let last = memory.count(humanTable) - 1
+  func place(number: int): Address = humanTable.start.listed + Address(number * humanTable.size)
+  memory.writeBytes(place(int(id)), memory.readBytes(place(last), humanTable.size))
+  memory.write(humanTable.count.listed, uint8(last))
+
 proc markPlayers*(memory: GuestMemory; marked: seq[PlayerId]) =
   ## Mark these players, and nobody else in the list.
   for number in 0 ..< int(memory.read(playerTable.count.listed, int16)):
@@ -243,6 +261,7 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.leagues = memory.readLeagues
   for nation, place in specialNationsAt: game.specialNations[nation] = memory.readClubId(place)
   game.friendlies = memory.readFriendlies(game.leagues)
+  game.famous = memory.readFamous
   game.offeredClub = memory.readClubId(offeredClubAt)
   game.today = memory.readDate(todayAt)
   game.weekday = Weekday(max(0, memory.readByte(weekdayAt) - 1))
@@ -250,6 +269,7 @@ func readFacts*(memory: GuestMemory; game: var Game) =
   game.season = firstYear + memory.readByte(seasonAt)
   game.firstSeason = firstYear + memory.readByte(firstSeasonAt)
   game.seasonsBegun = memory.readByte(seasonsBegunAt)
+  game.isCloseSeason = memory.readByte(closeSeasonAt) != 0
   game.isBeingSetUp = memory.readByte(settingUpAt) != 0
 
 func readGame*(memory: GuestMemory): Game =

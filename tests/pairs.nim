@@ -29,14 +29,12 @@ const
   # What differs because the port does not use it: the original's notes on its last box or grid, a
   # text for the printer, the ring of texts being put together, what its C library remembers of the
   # last file that it closed, the host's places for texts, the choices of the search for players
-  # with its list of who was found, the words of the last long text, and the contract that somebody
-  # was just offered, which is copied to where it belongs. The controls come first; they were
-  # compared on each page.
+  # with its list of who was found, the words of the last longer text, and a text that is written
+  # anew before each use. The controls come first; they were compared on each page.
   pageScratch: seq[Part] = @[(0xA0606C'u32, 0xCE4), (0xA3AF7C'u32, 0x26), (0xA06D50'u32, 0x194),
     (0x8BCEA0'u32, 10000), (0x8BF998'u32, 0x1F40), (0xA4497D'u32, 1), (0xF6CCE'u32, 26),
     (textPlace.toListed, 0x100), (messagePlace.toListed, 0x600), (0x97F4B0'u32, 0x1E0),
-    (0x19E7A8'u32, 0x182B8), (0xA44F90'u32, 8000),
-    (0xA3BCB8'u32, 0x1B)]
+    (0x19E7A8'u32, 0x182B8), (0xA44F90'u32, 200 * 40), (0x8BF5B0'u32, 1000)]
 
 proc expect(isRight: bool; words: varargs[string, `$`]) =
   if not isRight: raise newException(Mismatch, words.join)
@@ -68,7 +66,7 @@ proc comparePages*(pair: Pair; where: string) =
 
 const
   originalOnly* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
-  portToCompare = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: pageBugs)
+  portToCompare* = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: pageBugs)
 
 proc newPair*(snapshot: string; prepare: proc (memory: GuestMemory) = nil): Pair =
   ## The original and the port in the state of a snapshot, such as one of a recorded season, which
@@ -144,7 +142,7 @@ proc close*(pair: Pair) =
   for player in [pair.original, pair.port]: player.original.close
 
 proc compareEverything*(pair: Pair; scratch: seq[Part] = @[]) =
-  ## Compare all memory but some parts. The two are of no use after it, and closed.
+  ## Compare all memory but `scratch`. The two are of no use after it, and closed.
   let difference = firstDifference(pair.original, pair.port, pageScratch & scratch,
                                    wholeStack = true)
   pair.close

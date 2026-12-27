@@ -42,8 +42,15 @@ type
     player*: Option[PlayerId]
     isDraggable*: bool
     isResting*: bool ## it counts only while something is dragged
+  Photo* = object
+    ## What is behind a page. If nothing else is said, the photo of the page before stays.
+    file*: string
+    series*: string ## or the beginning of the names of several files, one of which chance takes
+    count*: int ## how many files the series has
+    isAny*: bool ## or any photo of the game
   Page* = object
     lettering*: Lettering
+    photo*: Photo
     strokes*: seq[Stroke] ## in the order to draw them
     targets*: seq[Target]
   Style* = object
@@ -63,8 +70,10 @@ const
   farShadow = 4 ## of the largest letters
   arrowMargin = 6 ## above and below
   arrowWidth = 6
+  anyPhoto* = Photo(isAny: true)
 
-func newPage*(lettering: Lettering): Page = Page(lettering: lettering)
+func newPage*(lettering: Lettering; photo = Photo()): Page =
+  Page(lettering: lettering, photo: photo)
 
 func box*(color: PaletteColor): BoxColor = BoxColor(color: color)
 

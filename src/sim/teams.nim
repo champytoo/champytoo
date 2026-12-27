@@ -29,6 +29,11 @@ func isReservesOfHuman*(game: Game; id: ClubId): bool =
     if manager.human.isSome and manager.club.isSome and
         game.clubs[manager.club.get].reserves == some(id): return true
 
+func hasLeader*(game: Game; orOnHoliday = false): bool =
+  ## Does any person lead a team, or would if they were not on holiday?
+  for id in game.clubs.ids:
+    if game.isLedByHuman(id) or orOnHoliday and game.findHuman(id).isSome: return true
+
 func isPlayed*(game: Game; id: ClubId): bool =
   ## Is it in a division that is played match by match, or the national team of such a country?
   let division = game.clubs[id].division
@@ -41,11 +46,6 @@ func isBelowDivisions*(game: Game; id: ClubId): bool =
   let division = game.clubs[id].division
   for league in game.leagues:
     if league.isPlayed and division == some(league.lowerDivision): return true
-
-func standing*(club: Club; lowest = 1; highest = 200): int =
-  ## How good and well known a team is, as a number to compare with players.
-  max(lowest, min(highest,
-    club.squadQuality div 2 + 5 * (club.reputation + club.extraReputation)))
 
 func isNationPlayed*(game: Game; nation: ClubId): bool =
   ## Is it a country whose leagues are played? Unlike `isPlayed`, this asks nothing of its team.

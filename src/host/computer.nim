@@ -12,6 +12,8 @@ type
     ## Why the program stopped.
     reason*: EndReason
     message*: string
+  Recalled* = object of CatchableError
+    ## Raised where the port waits for a routine, when the player has gone back to an earlier page.
   Step* = proc (computer: Computer) {.gcsafe.}
     ## What to do when the program gets to a place.
   PageCounts* = array[4, uint8]
@@ -37,6 +39,8 @@ type
     onTime*: Step ## called when the program reads the time
     steps: Table[Address, Step] ## see `onReaching`
     restart*: Option[Restart] ## while the port does the work of a routine
+    canRecall: bool ## see `untilRecalled`
+    isRecalled: bool ## and now it leaves all that it was doing there
     onAnswered: proc () {.gcsafe.} ## see `whenAnswered`
     onEvent*: proc (text: string) {.gcsafe.} ## called with each notable event, for a log
 
@@ -102,6 +106,7 @@ template guard*(computer: untyped; data: pointer; action: untyped) =
   ## around it, so an error ends the program.
   let computer = cast[Computer](data)
   try: action
+  except Recalled: computer.processor.stop
   except CatchableError, Defect:
     computer.stop(failed, getCurrentExceptionMsg() & " at " & computer.describePlace)
 
@@ -129,7 +134,7 @@ func toArgument(value: int): uint32 =
 proc call*(computer: Computer; listing: Address; registers: openArray[(Register, int)];
            stackArguments: varargs[int]): int32 {.discardable.} =
   ## Call one of the program's routines, from its own thread, and return what it leaves in `eax`.
-  ## Raises if something fails meanwhile.
+  ## Raises if the program ends meanwhile, or is recalled, so that nothing more is done for it.
   let before = computer.processor.readRegisters
   let stack = computer.processor[esp] - 4 * uint32(1 + stackArguments.len)
   computer.memory.write(stack, routineReturned)
@@ -138,7 +143,21 @@ proc call*(computer: Computer; listing: Address; registers: openArray[(Register,
   computer.processor[esp] = stack
   for (register, value) in registers: computer.processor[register] = value.toArgument
   computer.processor.run(listing.listed, routineReturned)
-  if computer.ending.isSome and computer.ending.get.reason == failed:
-    raise newException(CatchableError, computer.ending.get.message)
+  if computer.ending.isSome: raise newException(CatchableError, computer.ending.get.message)
+  if computer.isRecalled: raise newException(Recalled, "the player went back")
   result = cast[int32](computer.processor[eax])
   computer.processor.writeRegisters(before)
+
+proc recall*(computer: Computer) =
+  ## Leave all that goes on at once, up to where the port said `untilRecalled`, if it did.
+  if not computer.canRecall: return
+  computer.isRecalled = true
+  computer.processor.stop
+
+proc untilRecalled*(computer: Computer; action: proc () {.gcsafe.}) =
+  ## Do something which `recall` can end at any time.
+  let before = computer.processor.readRegisters
+  computer.canRecall = true
+  try: action()
+  except Recalled: computer.processor.writeRegisters(before)
+  finally: (computer.canRecall, computer.isRecalled) = (false, false)

@@ -1,8 +1,8 @@
 ## A whole game in progress: everybody and everything in it.
 
 import std/options
-import calendar, clubs, lists, players
-export calendar, clubs, lists, options, players
+import calendar, clubs, famous_competitions, lists, players
+export calendar, clubs, famous_competitions, lists, options, players
 
 type
   Manager* = object
@@ -11,13 +11,16 @@ type
     player*: Option[PlayerId] ## himself, if he still plays
     yearsInGame*: int
     human*: Option[HumanId] ## the person who plays as this manager
+    hasRetired*: bool ## a person played as this manager, but no more
     reputation*, motivation*, judgement*: int
     formation*, style*: int
   Human* = object
     ## A person who plays.
+    manager*: ManagerId
     isOnHoliday*: bool ## the computer leads the team meanwhile
   Competition* = object
     code*, shortName*, name*: string
+    colors*: Colors ## of its pages
     substitutes*: int ## how many sit on the bench
     mostSubstitutions*: int
     foreigners*: int ## how many a team may have; 16 is any number
@@ -50,6 +53,7 @@ type
     leagues*: array[Country, League]
     specialNations*: array[SpecialNation, Option[ClubId]]
     friendlies*: seq[CompetitionId] ## the competitions that are only friendly matches
+    famous*: array[FamousCompetition, CompetitionId]
     offeredClub*: Option[ClubId] ## whose manager the player is about to become
     today*: Option[Date] ## none before the game has begun
     weekday*: Weekday
@@ -57,4 +61,5 @@ type
     season*: int ## the year it began in
     firstSeason*: int ## the one that the game began with
     seasonsBegun*: int
+    isCloseSeason*: bool ## between two seasons
     isBeingSetUp*: bool

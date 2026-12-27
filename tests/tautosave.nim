@@ -1,9 +1,9 @@
 ## Going on from an autosave has to be the same as never having stopped.
 
-import std/[monotimes, os, tables, times, unittest]
+import std/[monotimes, options, os, tables, times]
 import app/autosave
 import host/[computer, current_game, disk]
-import comparison, player, states
+import comparison, player, states, suites
 
 const
   noControl = 0
@@ -16,15 +16,15 @@ proc writtenFiles(player: Player): Table[string, string] =
   for name in player.computer.disk.writtenFiles:
     result[name] = player.computer.disk.readWritten(name)
 
-proc playTwoDays(player: Player) =
-  ## Do not quit, then leave each page and menu until two days have gone by.
-  player.press(noControl)
-  var days = 0
-  while days < 2:
-    if player.controlNumbers == mainMenuControls:
+proc play(player: Player; days: int) =
+  ## Leave each page and menu until some days have gone by, and the front menu is open again.
+  var daysLeft = days
+  while true:
+    if player.controlNumbers != mainMenuControls: player.press(doneControl)
+    elif daysLeft == 0: return
+    else:
       player.press(goOnControl)
-      inc days
-    else: player.press(doneControl)
+      dec daysLeft
 
 suite "autosave":
   let start = getMonoTime()
@@ -32,6 +32,7 @@ suite "autosave":
   let path = newFolder() / "autosave"
   var kept = newAutosave(path, start)
   let player = restore(mainMenu)
+  player.play(days = 1) # to come to the port's own menu
   let disk = player.computer.disk
   player.computer.onSaved(proc (computer: Computer) =
     {.cast(gcsafe).}: kept.playerSaved = true) # this thread waits meanwhile
@@ -56,13 +57,23 @@ suite "autosave":
     check kept.isDue(player.computer, muchLater)
     kept.save(player.original, muchLater)
 
+  test "a new start leads from below the front menu to the menu":
+    let (other, goesOn) = startAgain()
+    check goesOn
+    other.wait
+    check other.controlNumbers == mainMenuControls
+    other.play(days = 2)
+
   test "playing on is the same with and without a new start":
-    player.playTwoDays
+    for number in [noControl, doneControl, goOnControl]: player.press(number)
+    require player.computer.restart.isNone # it is on a page of the original
+    kept.save(player.original, muchLater)
+    player.play(days = 2)
     disk.replaceWritten(otherSlot, "changed since")
     let files = player.writtenFiles
     let (other, goesOn) = startAgain()
     check goesOn
-    other.playTwoDays
+    other.play(days = 2)
     check firstDifference(player, other) == ""
     check other.writtenFiles == files
 

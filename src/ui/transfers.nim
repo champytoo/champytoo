@@ -2,7 +2,7 @@
 
 import std/strutils
 import ../sim/[careers, games, transfers]
-import bars, menu, money, names, page
+import bars, menu, money, months, names, page
 
 type
   ShownClubs* = enum
@@ -39,7 +39,7 @@ func transferMenuPage*(lettering: Lettering; game: Game): Page =
   var items: seq[MenuItem]
   for page in TransferPage:
     if game.isOffered(page): items.add MenuItem(text: page.name, number: ord(page))
-  menuPage(lettering, "Player Search & Transfers", items, game.today, game.weekday)
+  menuPage(lettering, game, Menu(title: "Player Search & Transfers", items: items))
 
 func twoDigits(number: int): string = align($number, 2, '0')
 

@@ -11,8 +11,11 @@ type State* = enum
   matchDay = "match-day" ## at the choice of a team for Arsenal's first match
   inMatch = "in-match" ## in that match, which a click has stopped after the kick-off
   unattended = "unattended" ## on the first day of an English game without a human manager
+  severalManagers = "several-managers" ## in the main menu, with two people more
 
 const
+  originalPages = OriginalOptions(showsOwnPages: false)
+    ## The port has nothing to go on from in the middle of its own pages.
   stateFolder* = currentSourcePath.parentDir.parentDir / "work" / "states" / "nim"
   mainMenuControls* = [0, 1, 2, 3, 4, 5, 6]
   goOnControl* = 0
@@ -21,6 +24,7 @@ const
   seasonFolder* = stateFolder / "season" ## with a snapshot of each month, if it was recorded
   boxes = [0, 3, 5, 14, 7, 12, 15, 22, 30, 29, 26, 19, 2, 28, 21, 13] ## of the players to pick
   yesControl = 1
+  (managersControl, addControl) = (3, 3)
   matchStep = initDuration(milliseconds = 50) ## the match waits by the clock, so let it run
 
 proc restore*(state: State; options = OriginalOptions()): Player
@@ -34,15 +38,24 @@ proc playMatch(player: Player) =
   player.press(doneControl)
   player.click(320, 240)
 
+proc addManagers(player: Player) =
+  ## Let two more people play.
+  for number in [managersControl, addControl]: player.press(number)
+  for (team, name) in [(3, "Second"), (8, "Third")]:
+    for number in [team, yesControl]: player.press(number)
+    player.typeText(name)
+    player.typeText("Person")
+  for number in [doneControl, doneControl]: player.press(number)
+
 proc make(state: State): Player =
   case state
   of created:
-    result = newPlayer()
+    result = newPlayer(originalPages)
     result.start
     for number in leaguesControls: result.press(number)
     result.typeText("Fennel")
   of mainMenu:
-    result = restore(created)
+    result = restore(created, originalPages)
     for number in [0, 1]: result.press(number)
     result.typeText("Fennel")
     result.typeText("Porter")
@@ -50,17 +63,20 @@ proc make(state: State): Player =
     while result.controlNumbers == [doneControl]: # pages of news
       result.press(doneControl)
   of matchDay:
-    result = restore(mainMenu)
+    result = restore(mainMenu, originalPages)
     while not result.has(firstShirtControl):
       let isInMenu = result.controlNumbers == mainMenuControls
       result.press(if isInMenu: goOnControl else: doneControl)
   of inMatch:
-    result = restore(matchDay)
+    result = restore(matchDay, originalPages)
     result.playMatch
   of unattended:
-    result = newPlayer(OriginalOptions(arguments: "eng", takesShortcuts: true))
+    result = newPlayer(OriginalOptions(arguments: "eng", showsOwnPages: false))
     result.start
     for number in [0, 0, doneControl]: result.press(number)
+  of severalManagers:
+    result = restore(mainMenu, originalPages)
+    result.addManagers
 
 proc save*(player: Player; path: string) =
   ## Save where a player is, for `restoreFrom`.

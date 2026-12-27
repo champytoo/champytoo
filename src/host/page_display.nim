@@ -3,20 +3,19 @@
 ## The original's routines draw them. So its memory holds the same page as if it were its own, and
 ## all that builds on it goes on working: the pointer, the next page, the original's pixels.
 
-import std/options
+import std/[options, times]
 import ../io/[fonts, texts]
 import ../sim/lists
 import ../ui/[bars, display]
 import ../ui/page
-import computer, controls, disk, game_fonts, guest_memory, layout, messages, processor
+import computer, controls, disk, game_fonts, guest_memory, layout, messages, photos,
+    processor
 
 type HostDisplay = ref object of Display
   computer: Computer
 
 const
-  openPage = 0x14D48'u32
   pressedButton = 0xF41E6'u32.listed
-  currentPhoto = 0x97F400'u32.listed ## the name of the photo behind the page
   fillBox = 0x18C7C'u32
   filledBox = 3
   drawLine = 0xBD728'u32
@@ -32,6 +31,7 @@ const
   shading = 4'u16
   plain = 3'u16
   shadeColor = 64
+  readTime = 0x1E404'u32 ## in milliseconds
   nothing = 0xFFFF ## what the routine returns if nothing was clicked
   outside = 0xFFFE ## and if something was dropped where no control is
   showPart = 0x17970'u32 ## copies it from the hidden page to the screen
@@ -91,9 +91,8 @@ proc add(computer: Computer; page: Page) =
   for target in page.targets: computer.memory.addControl(target)
 
 method show(display: HostDisplay; page: Page) =
-  ## On the photo that is there already. A button that is still held from the page before counts no
-  ## more, or it would click here too.
-  display.computer.call(openPage, {eax: int(currentPhoto)})
+  ## A button that is still held from the page before counts no more, or it would click here too.
+  display.computer.openPage(page.photo)
   display.computer.memory.write(pressedButton, 0'u16)
   display.computer.add(page)
 
@@ -111,6 +110,17 @@ method ask(display: HostDisplay; ignored = none(int)): int =
   result = nothing
   while result == nothing or some(result) == ignored:
     result = display.computer.call(askControl, noRegisters) and 0xFFFF
+
+method askFor(display: HostDisplay; patience: Option[Duration]): Option[int] =
+  ## Looks at the time exactly as often as the original: it seeds its random numbers by that.
+  let computer = display.computer
+  let start = computer.call(readTime, noRegisters)
+  while true:
+    let number = int(computer.call(askControl, noRegisters)) and 0xFFFF
+    let isTooLate = patience.isSome and
+      computer.call(readTime, noRegisters) - start >= patience.get.inMilliseconds
+    if number != nothing: return some(number)
+    if isTooLate: return none(int)
 
 method askWhereDropped(display: HostDisplay; ranges: DragRanges): Option[int] =
   let computer = display.computer

@@ -276,6 +276,16 @@ func exchange*(record: Record; club: var Club) =
   record.amount 0x596, club.transferRecord
   record.number 0x5B9, uint8, club.whim
 
+func exchangeHuman(record: Record; manager: var Manager) =
+  ## Who plays as this manager. A special number says that somebody did.
+  const (retired, nobody) = (254, 255)
+  var number = if manager.human.isSome: int(manager.human.get)
+               elif manager.hasRetired: retired
+               else: nobody
+  record.number 0x17, uint8, number
+  manager.hasRetired = number == retired
+  manager.human = if number in [retired, nobody]: none(HumanId) else: some(HumanId(number))
+
 func exchange*(record: Record; manager: var Manager) =
   ## All fields of a manager but the names.
   record.link 0x8, manager.nation
@@ -284,7 +294,7 @@ func exchange*(record: Record; manager: var Manager) =
   record.link 0xE, manager.nationalTeam
   record.link 0x14, manager.player
   record.number 0x16, uint8, manager.yearsInGame
-  record.shortLink 0x17, manager.human
+  record.exchangeHuman manager
   record.number 0x18, uint8, manager.reputation
   record.number 0x1A, uint8, manager.motivation
   record.number 0x1B, uint8, manager.judgement
@@ -292,6 +302,7 @@ func exchange*(record: Record; manager: var Manager) =
   record.number 0x1E, uint8, manager.style
 
 func exchange*(record: Record; human: var Human) =
+  record.link 0x0, human.manager
   record.flag 0x11FA, human.isOnHoliday
 
 func exchange*(record: Record; competition: var Competition) =
@@ -304,6 +315,7 @@ func exchange*(record: Record; competition: var Competition) =
     var number = int(part.get(noPart))
     record.number 0x56 + i, uint8, number
     part = if number == int(noPart): none(CompetitionId) else: some(CompetitionId(number))
+  record.exchangeColors 0x4B, competition.colors
 
 func exchange*(record: Record; transfer: var Transfer) =
   record.date 0x1, transfer.date
