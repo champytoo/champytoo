@@ -1,7 +1,34 @@
-# Plan: Championship Manager 97/98 in Fennel
+# Plan: Championship Manager 97/98 in Nim
 
-Goal: a Fennel/LÖVE implementation with controller support, better performance, bug fixes and
+Goal: an implementation for modern computers with controller support, better performance, bug fixes and
 quality-of-life features. Status and next step are at the end; keep this file short.
+
+## From Fennel to Nim (user decision, 2026-12-27)
+
+The port began in Fennel on LÖVE (`port/`) and is moving to Nim (`src/`), for code that is short and easy
+to read, strict about mistakes, and fast enough for several leagues on a small computer. Choosing one team
+takes 17 to 30 µs in Nim, 140 to 250 in Fennel and about 1,000 in the hosted original.
+
+- The approach below stays the same: Nim hosts the original first, then takes over what the Fennel version
+  has taken over, feature by feature. What Fennel modules know about the original is carried over; their
+  code is not translated line by line.
+- The Fennel version stays playable and unchanged until the Nim version does all that it does. Then
+  `port/` goes, with LÖVE and its tools.
+- Window, sound and controllers come from SDL 3. The Mac comes first. The other systems wait until the
+  game is complete (user decision). It was tried beforehand that a small Nim program with SDL 3 runs on
+  Windows, on Linux with both kinds of processor, and in the Steam Deck's runtime. For Linux, build in
+  Valve's `steamrt/sniper/sdk` container; `zig cc` gave a faulty program for Intel processors.
+- iOS allows no emulator that writes code while it runs, so it needs a port without the host.
+
+Done in Nim:
+1. The host (`src/host/`): the original starts, opens New Game and draws the same pictures as before, and a
+   snapshot goes on as it would have without. That takes 0.2 s, against 1.2 s with Fennel around it.
+
+**Next in Nim:** the window, with the original's own pixels, mouse and keyboard, so that it can be
+played. Then the shortcuts through its slow loops with the fix for lost names, autosave, the controller,
+the painted picture, the `io/` layouts with the snapshots of the recorded season, and the port's own pages
+and rules in the order they were made: team choice, squad, tactics, transfers, search, choice of teams.
+After that comes what "Next" at the end of the status says.
 
 ## What we have (measured 2026-12-26)
 
@@ -35,20 +62,20 @@ quality-of-life features. Status and next step are at the end; keep this file sh
 
 A pure rewrite would again be unplayable until most of 858 functions were done. Instead:
 
-1. The LÖVE app, written in Fennel, runs the original in Unicorn. Fennel supplies DOS, the screen,
-   input, sound and saves. The game is complete and playable at once.
-2. Fennel takes over whole features, one at a time. A temporary bridge in `host/` turns the original's
+1. The app runs the original in Unicorn, and supplies DOS, the screen, input, sound and saves. The game is
+   complete and playable at once.
+2. The port takes over whole features, one at a time. A temporary bridge in `host/` turns the original's
    memory into plain named tables and back; rules and screens never see it. Each piece of data has one
    owner at a time, and bytes nobody understands survive the trip.
 3. When nothing calls into the original any more, the emulator, the bridge and the executable go.
 
-Layers: `io/` files, `sim/` rules, `ui/` what a screen shows, `mode/` running it, `app/` LÖVE. Data is
+Layers: `io/` files, `sim/` rules, `ui/` what a screen shows, `mode/` running it, `app/` the window. Data is
 split by lifetime: the saved season, the current matchday, fixed rules. The rules report what happened
 and the screens show it, so a match gives the same result watched or skipped.
 
 ## Accuracy
 
-- The original's side is recorded once and reused, so everyday tests run only the Fennel side.
+- The original's side is recorded once and reused, so everyday tests run only the port's side.
 - The original plays one season unattended for that recording, which also supplies the mid-season, cup
   and season-end states. The port's season is compared when a feature is finished, not on every run.
 - Every random draw is counted with its caller, and listed when needed. Looks and rules share one stream in the original: 14D48
@@ -72,7 +99,7 @@ and the screens show it, so a match gives the same result watched or skipped.
 5. **Simulation:** fixtures, finances, transfers, computer managers, and the match engine last.
 6. **Remove the host.** The port gets its own versioned save format, with the random state in it.
 
-## Status (2026-12-26)
+## Status of the Fennel version (2026-12-26)
 
 Milestone 1 is done: loader, decompilation, and the host in Fennel, with snapshots. In the app's
 window a new English game has been created with typed names, Arsenal taken over, the game saved, quit
@@ -174,10 +201,8 @@ of the whole world takes about 110 ms against 60. Half of that is for asking the
 quarter is filtering and sorting, and the rest is reading the original's memory.
 
 **Speed is a goal of its own** (user decision, 2026-12-26): with several leagues at once, at least 90% of the
-changes of screen have to load in less than 2 seconds. The language stays Fennel as long as that works; the
-way out is a small routine in C called through the FFI, not another language for the game. So the hardest
-part of the simulation went first, to see: the computer's choice of a team (704A0), which made 63% of all
-ratings of players on a busy day.
+changes of screen have to load in less than 2 seconds. So the hardest part of the simulation went first, to
+see: the computer's choice of a team (704A0), which made 63% of all ratings of players on a busy day.
 
 It is `port/sim/selection.fnl`, with `suitability.fnl` (742B8, how well a player suits a place),
 `set-pieces.fnl` and `foreigners.fnl`, connected by `port/host/selection-bridge.fnl`. One choice takes 2.1 ms
@@ -195,10 +220,6 @@ goes to the clubs' search for players (7E574, 7EE18, 7F6F0), players' values (8B
 matches (40CC4). On days with many matches it is 66390, which makes up a player by looking through all others
 up to three times, with a rating for each; the matches themselves (5422C, 537B4); 72834 and 5635C. The
 leagues are controls 0 to 8 of the second page of a new game.
-
-For comparison, the same choice of teams was written in Rust (not kept): on a quiet computer it takes 0.017 ms,
-the port 0.14 to 0.25 ms, and the hosted original 0.9 to 1.4 ms. So a routine in C or Rust is worth about ten
-times where Fennel turns out too slow. Decide that when the transfer market is done.
 
 After that the main menu (106F4), which is a page of `port/ui/menu.fnl`, and the pages of news
 and of competitions that it leads to.

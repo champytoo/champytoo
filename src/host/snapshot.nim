@@ -1,0 +1,105 @@
+## Save the computer to a file between two requests of the program, and go on from it later in a new
+## one.
+##
+## A snapshot is a line of JSON, and after it the bytes that the line counts. It holds the
+## original's memory: never commit one.
+
+import std/[json, jsonutils, options, tables]
+import clock, computer, disk, executable, graphics_card, guest_memory, input, layout, processor
+
+type
+  OpenFile = object
+    handle: uint16
+    name: string
+    mode: OpenMode
+    position: int64
+  Header = object
+    version: int
+    registers: seq[uint32] ## in the order of `savedRegisters`
+    clock: string
+    input: Input
+    heapTop, dosMemoryTop, searchResult: Address
+    openFiles: seq[OpenFile]
+    memoryParts: seq[tuple[address: Address, size: int]]
+    cardSize: int
+    writtenFiles: seq[tuple[name: string, size: int]]
+  SnapshotError* = object of CatchableError
+
+const
+  currentVersion = 1 ## to be raised when older snapshots can no longer be restored
+  savedRegisters = [eax, ebx, ecx, edx, esi, edi, ebp, esp, eip, eflags, ds, es, fs, gs, fpcw, fpsw,
+                    fptag]
+
+func usedMemory(computer: Computer; program: Program): seq[tuple[address: Address, size: int]] =
+  ## The stretches of memory that are in use.
+  @[(0'u32, int(lowSize)), (program.base, int(program.top - program.base)),
+    (heapStart, int(computer.heapTop - heapStart))]
+
+proc describe(computer: Computer; program: Program): Header =
+  ## All but the files that the program has written.
+  result = Header(version: currentVersion, clock: $computer.clock, input: computer.input,
+                  heapTop: computer.heapTop, dosMemoryTop: computer.dosMemoryTop,
+                  searchResult: computer.searchResult, cardSize: sizeof(CardContents),
+                  memoryParts: computer.usedMemory(program))
+  for register in savedRegisters: result.registers.add computer.processor[register]
+  for handle, file in computer.openFiles:
+    let mode = if file.mode == reading: reading else: changing # never empty it again
+    result.openFiles.add OpenFile(handle: handle, name: file.name, mode: mode,
+                                  position: file.position)
+
+proc saveSnapshot*(computer: Computer; program: Program; path: string;
+                   isWanted: proc (name: string): bool = nil) =
+  ## Save the computer to `path`, with the files the program has written: all, or the wanted ones.
+  var header = computer.describe(program)
+  var written: seq[string]
+  for name in computer.disk.writtenFiles:
+    if isWanted == nil or isWanted(name):
+      written.add computer.disk.readWritten(name)
+      header.writtenFiles.add (name, written[^1].len)
+  let file = open(path, fmWrite)
+  defer: file.close
+  file.writeLine(header.toJson)
+  for (address, size) in header.memoryParts:
+    file.write(computer.memory.readBytes(address, size))
+  if file.writeBuffer(addr computer.card.contents, header.cardSize) != header.cardSize:
+    raise newException(IOError, "the snapshot could not be written")
+  for contents in written: file.write(contents)
+
+proc readHeader(file: File): Header =
+  result = file.readLine.parseJson.jsonTo(Header)
+  if result.version != currentVersion or result.cardSize != sizeof(CardContents):
+    raise newException(SnapshotError, "the snapshot has another version")
+
+proc readExactly(file: File; size: int): string =
+  result = newString(size)
+  if size > 0 and file.readBuffer(addr result[0], size) != size:
+    raise newException(SnapshotError, "the snapshot is not whole")
+
+proc reopenFiles(computer: Computer; files: seq[OpenFile]) =
+  ## Open the files that were open, each at its old place.
+  computer.openFiles.clear
+  for description in files:
+    let file = computer.disk.open(description.name, description.mode)
+    if file.isNone: raise newException(SnapshotError, description.name & " is gone")
+    discard file.get.seek(description.position.int, fromStart)
+    computer.openFiles[description.handle] = file.get
+
+proc restoreSnapshot*(computer: Computer; path: string) =
+  ## Make a new computer go on from the snapshot at `path`. Files in its folder for writing that are
+  ## not in the snapshot stay as they are.
+  let file = open(path)
+  defer: file.close
+  let header = file.readHeader
+  for (address, size) in header.memoryParts:
+    computer.memory.writeBytes(address, file.readExactly(size))
+  let card = file.readExactly(header.cardSize)
+  copyMem(addr computer.card.contents, addr card[0], card.len)
+  for (name, size) in header.writtenFiles:
+    computer.disk.replaceWritten(name, file.readExactly(size))
+  for i, register in savedRegisters: computer.processor[register] = header.registers[i]
+  computer.reopenFiles(header.openFiles)
+  computer.input = header.input
+  computer.clock.continueFrom(header.clock)
+  computer.heapTop = header.heapTop
+  computer.dosMemoryTop = header.dosMemoryTop
+  computer.searchResult = header.searchResult

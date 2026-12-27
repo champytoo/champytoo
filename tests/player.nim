@@ -1,0 +1,80 @@
+## Play the original by script: press a control, type, and wait until it waits.
+
+import std/[deques, exitprocs, options, os, sequtils, tempfiles, times]
+import host/[clock, computer, controls, disk, input, original]
+
+type
+  Player* = ref object
+    original*: Original
+    script: Deque[MouseState]
+    requests: int ## for input, since the script last did something
+
+const
+  quietRequests = 30 ## this many with nothing to do mean that the original waits for the player
+  requestsPerStep = 3
+  startTime = 883656000 ## 1 January 1998, noon
+  doneControl* = 99
+
+let
+  root = currentSourcePath.parentDir.parentDir
+  gameFolder* = getEnv("CM9798", root / "cm9798-official")
+var folders: seq[string]
+
+proc newFolder*(): string =
+  ## A new empty folder, until the test program ends.
+  if folders.len == 0:
+    addExitProc(proc () = (for folder in folders: removeDir(folder)))
+  result = createTempDir("championship-manager-", "")
+  folders.add result
+
+proc actOnRequest(player: Player) =
+  ## Do the next step of the script, or let the test go on once the original has nothing left to do.
+  inc player.requests
+  template input: untyped = player.original.computer.input
+  if input.interrupted.isSome or input.mouseWaiting: return
+  if player.script.len > 0:
+    if player.requests >= requestsPerStep:
+      input.moveMouse(player.script.popFirst)
+      player.requests = 0
+  elif player.requests > quietRequests:
+    player.requests = 0
+    let original = player.original
+    original.computer.whenAnswered(proc () = original.pause)
+
+proc newPlayer*(): Player =
+  ## Somebody with a fresh copy of the game, always at the same time.
+  let disk = newDisk(gameFolder, newFolder())
+  result = Player(original: newOriginal(disk, newRepeatableClock(fromUnix(startTime))))
+  let player {.cursor.} = result # or the two would keep each other in memory
+  result.original.computer.onRequest = proc (computer: Computer) = player.actOnRequest
+
+proc wait*(player: Player) =
+  ## Let the original run until it waits for the player.
+  let ending = player.original.resume
+  if ending.isSome:
+    raise newException(CatchableError, $ending.get.reason & ": " & ending.get.message)
+
+proc click*(player: Player; x, y: int; button = leftButton) =
+  ## Click at a place on the picture.
+  for buttons in [{}, {button}, {}]:
+    player.script.addLast MouseState(x: x, y: y, buttons: buttons)
+  player.wait
+
+proc start*(player: Player) =
+  ## Start the original, and leave the logos with a click, up to the front menu.
+  player.wait
+  player.click(320, 240)
+
+proc controls*(player: Player): seq[Control] =
+  ## What can be clicked now.
+  player.original.computer.memory.readControls
+
+proc controlNumbers*(player: Player): seq[int] =
+  player.controls.mapIt(it.number)
+
+proc press*(player: Player; number: int; button = leftButton) =
+  ## Click in the middle of the control with this number.
+  let found = player.controls.filterIt(it.number == number)
+  if found.len == 0: raise newException(ValueError, "no control " & $number & " here")
+  let (x, y) = found[0].middle
+  player.click(x, y, button)

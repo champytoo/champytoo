@@ -1,0 +1,21 @@
+# Settings of the Nim compiler for everything in this repository.
+
+switch("path", thisDir() & "/src")
+switch("threads", "on")
+switch("mm", "atomicArc") # the original runs on a thread of its own and shares its state
+
+# Fast, but with every check of ranges, indexes and overflow left in: a mistake must not go unseen.
+switch("define", "release")
+
+# The compiler keeps the style: names as they were declared, nothing unused.
+switch("styleCheck", "error")
+switch("hint", "all:off")
+switch("warningAsError", "UnusedImport")
+switch("warningAsError", "UnreachableCode")
+switch("warningAsError", "ProveInit")
+switch("warningAsError", "Uninit")
+
+# Everything that is built goes to work/, which is not in the repository.
+let name = projectName()
+switch("nimcache", thisDir() & "/work/nimcache/" & name)
+switch("outdir", thisDir() & "/work/bin")

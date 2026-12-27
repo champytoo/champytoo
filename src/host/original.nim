@@ -1,0 +1,190 @@
+## The original running: its program in the computer, on a thread of its own.
+##
+## With `start` it runs beside the caller, as the app wants it. With `resume` only one of the two
+## runs at a time: the caller waits until the original calls `pause` or ends.
+
+import std/[locks, options, strutils]
+import bios, clock, computer, disk, dos, executable, extender, guest_memory, layout, mouse,
+    processor, stack_checks
+from unicorn import Engine
+
+type
+  Phase = enum
+    notStarted, running, paused, over
+  Original* = ref object
+    computer*: Computer
+    program*: Program
+    thread: Thread[Original]
+    phase: Phase
+    turn: Lock ## held to look at the phase or change it
+    phaseChanged: Cond
+    abandoned: bool
+  Abandoned = object of CatchableError
+    ## Raised on the original's thread to end it.
+
+const
+  programName = "cm2e16.exe"
+  programVersion = "2.93"
+  interruptsOn = 0x202
+  descriptorSize = 8'u32
+  readableCode = 0x9B'u32
+  writableData = 0x93'u32
+  wholeMemory = 0xFFFFFFFF'u32
+  segmentLimit = 0xFFFF'u32
+  mouseFinished = 0xF0 ## an interrupt of the host's own, behind the program's mouse handler
+
+  # Where the program waits for the mouse handler to change the button, without asking DOS for
+  # anything: a loop at the end of dragging, and the routine that every other such loop calls.
+  buttonWaits = [0x17E81'u32, 0x1367C]
+
+func writeDescriptor(memory: GuestMemory; segment: Segment; limit, access: uint32) =
+  ## Describe a segment in the processor's own packed form.
+  let address = descriptorTable + segment.selector
+  let large = limit > 0xFFFFF
+  let size = if large: limit div pageSize else: limit
+  let flags = if large: 0xC0'u32 else: 0x40
+  memory.write(address, (size and 0xFFFF) or (segment.base shl 16))
+  memory.write(address + 4, ((segment.base shr 16) and 0xFF) or (access shl 8) or
+                            ((flags or (size shr 16)) shl 16) or (segment.base and 0xFF000000'u32))
+
+proc prepareSegments(computer: Computer) =
+  ## Give the program the flat segments DOS/4GW gives it.
+  computer.memory.writeDescriptor(codeSegment, wholeMemory, readableCode)
+  computer.memory.writeDescriptor(dataSegment, wholeMemory, writableData)
+  computer.memory.writeDescriptor(prefixSegment, segmentLimit, writableData)
+  computer.memory.writeDescriptor(environmentSegment, segmentLimit, writableData)
+  computer.processor.useDescriptors(descriptorTable,
+                                    environmentSegment.selector + descriptorSize)
+  computer.processor[cs] = codeSegment.selector
+  for register in [ds, ss, fs, gs]: computer.processor[register] = dataSegment.selector
+  computer.processor[es] = prefixSegment.selector
+
+proc prepareProgram(computer: Computer; program: Program; arguments: string) =
+  ## Lay out what DOS leaves in memory for a starting program.
+  computer.memory.write(prefixSegment.base + 0x2C, environmentSegment.selector)
+  computer.memory.writeBytes(prefixSegment.base + 0x80,
+                             char(arguments.len + 1) & " " & arguments & "\r")
+  computer.memory.writeBytes(environmentSegment.base, "PATH=C:\\\0\0\1\0C:\\CM2.EXE\0")
+  computer.memory.writeBytes(routineReturned, "\xCC")
+  computer.memory.writeBytes(mouseReturned, "\xCD" & char(mouseFinished))
+  computer.processor[esp] = program.stack
+  computer.processor[eflags] = interruptsOn
+
+proc mapMemory(computer: Computer; program: Program) =
+  ## Show the program the three parts of memory it may use; anything else is a mistake.
+  let programEnd = (program.top div pageSize + 2) * pageSize
+  for part in [0'u32 ..< lowSize, program.base ..< programEnd, heapStart ..< memorySize]:
+    let size = part.b - part.a + 1
+    computer.processor.map(part.a, size, computer.memory.place(part.a, int(size)))
+  computer.processor.expectCode(0'u32 ..< pageSize, program.base ..< program.codeEnd)
+
+proc describePlace(computer: Computer): string =
+  ## The listing address the program is at, for messages.
+  computer.processor[eip].toListed.toHex.strip(trailing = false, chars = {'0'})
+
+template guard(computer: untyped; data: pointer; action: untyped) =
+  ## Do `action` with the `computer` that a hook was given. No exception may cross into the library
+  ## around it, so an error ends the program.
+  let computer = cast[Computer](data)
+  try: action
+  except CatchableError, Defect:
+    computer.stop(failed, getCurrentExceptionMsg() & " at " & computer.describePlace)
+
+proc serveInterrupt(engine: Engine; number: uint32; data: pointer) {.cdecl.} =
+  guard(computer, data):
+    case number
+    of 0x10: computer.serveVideo
+    of 0x16: computer.serveKeyboard
+    of 0x17: computer.servePrinter
+    of 0x21: computer.serveDos
+    of 0x31: computer.serveExtender
+    of 0x33: computer.serveMouse
+    of mouseFinished: computer.finishMouse
+    else: computer.stop(failed, "interrupt " & number.toHex(2) & " at " & computer.describePlace)
+    computer.finishAnswer
+
+proc waitForButton(engine: Engine; address: uint64; size: uint32; data: pointer) {.cdecl.} =
+  guard(computer, data):
+    computer.ask
+    computer.deliverMouse
+
+proc answerPortRead(engine: Engine; port: uint32; size: cint; data: pointer): uint32 {.cdecl.} =
+  guard(computer, data): result = computer.readPort(port)
+
+proc answerPortWrite(engine: Engine; port: uint32; size: cint; value: uint32;
+                     data: pointer) {.cdecl.} =
+  guard(computer, data): computer.writePort(port, size, value)
+
+proc addHooks(computer: Computer) =
+  ## Connect the processor to the services.
+  let data = cast[pointer](computer)
+  computer.processor.onInterrupt(data, serveInterrupt)
+  computer.processor.onPortRead(data, answerPortRead)
+  computer.processor.onPortWrite(data, answerPortWrite)
+  for place in buttonWaits: computer.processor.onCode(place.listed, data, waitForButton)
+
+proc newOriginal*(disk: Disk; clock: Clock; arguments = ""): Original =
+  ## The original, ready to start, with the program that is on the disk.
+  let path = disk.findPath(programName)
+  if path.isNone: raise newException(IOError, "there is no " & programName.toUpperAscii)
+  let program = readFile(path.get)
+  if programVersion notin program:
+    raise newException(IOError, programName.toUpperAscii &
+        " is another version; install the official patch, v" & programVersion)
+  let computer = newComputer(disk, clock)
+  result = Original(computer: computer, program: computer.memory.load(program))
+  computer.memory.removeStackChecks(result.program)
+  computer.mapMemory(result.program)
+  computer.prepareSegments
+  computer.prepareProgram(result.program, arguments)
+  computer.processor[eip] = result.program.entry
+  computer.addHooks
+  initLock(result.turn)
+  initCond(result.phaseChanged)
+
+proc run(computer: Computer): Ending =
+  ## Let the program run from where it is until something ends it.
+  computer.ending = none(Ending)
+  try:
+    computer.processor.run(computer.processor[eip], routineReturned)
+    computer.ending.get(Ending(reason: returned))
+  except ProcessorError:
+    let message = getCurrentExceptionMsg() & " at " & computer.describePlace
+    computer.ending.get(Ending(reason: failed, message: message))
+
+proc change(original: Original; phase: Phase) =
+  ## Tell the other thread about the new phase. The caller holds the turn.
+  original.phase = phase
+  original.phaseChanged.broadcast
+
+proc runThread(original: Original) {.thread.} =
+  let ending = original.computer.run
+  withLock original.turn:
+    original.computer.ending = some(ending)
+    original.change(over)
+
+proc start*(original: Original) =
+  ## Let the original run beside the caller, from its beginning.
+  original.phase = running
+  createThread(original.thread, runThread, original)
+
+proc pause*(original: Original) =
+  ## On the original's thread, when it has asked for something: wait until `resume` is called.
+  withLock original.turn:
+    original.change(paused)
+    while original.phase == paused: original.phaseChanged.wait(original.turn)
+  if original.abandoned: raise newException(Abandoned, "nobody plays any more")
+
+proc resume*(original: Original): Option[Ending] =
+  ## Let the original run, and wait until it pauses, or until it ends: then return why.
+  if original.phase == notStarted: original.start
+  withLock original.turn:
+    if original.phase == paused: original.change(running)
+    while original.phase == running: original.phaseChanged.wait(original.turn)
+    if original.phase == over: result = original.computer.ending
+
+proc close*(original: Original) =
+  ## Give up a paused original, and the memory it runs in.
+  original.abandoned = true
+  if original.phase == paused: discard original.resume
+  if original.phase == over: joinThread(original.thread)

@@ -1,0 +1,5 @@
+#!/bin/sh
+# This project's own Nim compiler, or the installed one where `tools/setup.sh` puts none.
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+if [ -x "$root/work/nim/bin/nim" ]; then exec "$root/work/nim/bin/nim" "$@"; fi
+exec nim "$@"
