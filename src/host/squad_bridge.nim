@@ -3,7 +3,7 @@
 import ../mode/squad
 import ../sim/games
 import ../ui/display
-import computer, guest_memory, layout, live_game, messages, original_backstage, processor,
+import computer, guest_memory, layout, live_game, original_backstage, processor,
     stand_ins
 
 const
@@ -31,6 +31,6 @@ proc showSquads*(computer: Computer; display: Display) =
     let team = ClubId(registers[eax] and 0xFFFF)
     let club = computer.memory.readClub(team)
     if club.continent == some(defunct):
-      computer.showNotice(club.englishLongName,
-                          "No details are available since they no longer exist!")
+      display.tell(Message(heading: club.englishLongName,
+                           text: "No details are available since they no longer exist!"))
     else: computer.showTeam(display, team, isPlaying = club.matchPhase != noMatch))

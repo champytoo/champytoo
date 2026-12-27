@@ -5,11 +5,9 @@
 
 import std/[options, strutils, times]
 import ../io/[fonts, texts]
-import ../sim/lists
-import ../ui/[bars, display]
-import ../ui/page
-import computer, controls, disk, game_fonts, guest_memory, layout, messages, photos,
-    processor, text_field
+import ../ui/[display, letters, page]
+import computer, controls, disk, game_fonts, guest_memory, layout, messages, photos, processor,
+    text_field
 
 type HostDisplay = ref object of Display
   computer: Computer
@@ -198,31 +196,22 @@ method waitForRelease(display: HostDisplay) =
   display.finish
   while display.computer.isTrue(isButtonDown): discard
 
-method tell(display: HostDisplay; message: Message) =
-  display.computer.showMessage(message)
+proc open*(display: Display; photo: Photo; letter: Letter): int =
+  ## Show a message. If it wants an answer, return the number of the target that was clicked.
+  display.show(display.lettering.messagePage(photo, letter))
+  case letter.answers
+  of pleaseWait: int(HostDisplay(display).computer.call(finishPage, noRegisters))
+  of readIt, yesOrNo: display.ask
 
-method askAbout(display: HostDisplay; message: Message; buttons: Page): int =
-  display.computer.beginMessage(message)
-  display.computer.add(buttons)
-  display.ask
+proc open(display: HostDisplay; message: Message; answers: Answers): int {.discardable.} =
+  display.open(message.photo, display.computer.memory.address(message, answers))
 
-method showBusy(display: HostDisplay; message: Message) = display.computer.showBusy(message)
+method tell(display: HostDisplay; message: Message) = display.open(message, readIt)
 
-proc confirmAbout(display: HostDisplay; message: Message; player: PlayerId): bool =
-  ## Ask a question on a page from which one can go to a player's own and come back.
-  const (yes, factfile) = (1, 2)
-  var answer = factfile
-  while answer == factfile:
-    display.computer.showQuestion(message)
-    var button = newPage(display.lettering)
-    button.addFactfile(factfile, player)
-    display.computer.add(button)
-    answer = display.ask
-  answer == yes
+method showBusy(display: HostDisplay; message: Message) = display.open(message, pleaseWait)
 
 method confirm(display: HostDisplay; message: Message): bool =
-  if message.player.isSome: display.confirmAbout(message, message.player.get)
-  else: display.computer.askYesOrNo(message)
+  display.open(message, yesOrNo).isYes
 
 method askForKey(display: HostDisplay; typed: string): TypedKey =
   display.computer.askForKey(typed)

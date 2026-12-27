@@ -1,8 +1,8 @@
 ## Going on from an autosave has to be the same as never having stopped.
 
-import std/[monotimes, options, os, tables, times]
+import std/[monotimes, os, tables, times]
 import app/autosave
-import host/[computer, current_game, disk]
+import host/[clock, computer, current_game, disk]
 import comparison, player, states, suites
 
 const
@@ -66,13 +66,16 @@ suite "autosave":
 
   test "playing on is the same with and without a new start":
     for number in [noControl, doneControl, goOnControl]: player.press(number)
-    require player.computer.restart.isNone # it is on a page of the original
     kept.save(player.original, muchLater)
+    let time = $player.computer.clock
     player.play(days = 2)
     disk.replaceWritten(otherSlot, "changed since")
     let files = player.writtenFiles
     let (other, goesOn) = startAgain()
     check goesOn
+    # A page of the port is opened again, which takes time, and the time leads to random numbers.
+    other.wait
+    other.computer.clock.continueFrom(time)
     other.play(days = 2)
     check firstDifference(player, other) == ""
     check other.writtenFiles == files

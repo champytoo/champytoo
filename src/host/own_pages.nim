@@ -27,6 +27,7 @@ import
   market_bridge,
   match_day_bridge,
   menus_bridge,
+  message_bridge,
   new_names_bridge,
   new_players_bridge,
   page_display,
@@ -56,6 +57,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.saveGames
   computer.showMenus(display, keptBugs)
   computer.showTyping(display)
+  computer.showMessages(display)
   computer.showTeamChoice(display)
   computer.showSquads(display)
   computer.showTactics(display)
