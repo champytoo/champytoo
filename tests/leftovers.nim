@@ -56,17 +56,3 @@ proc clearMarks*(memory: GuestMemory) =
   const markAt = 0x32'u32 ## in a club's record
   for number in 0 ..< memory.countClubs:
     memory.write(ClubId(number).placeOf.address + markAt, 0'i16)
-
-proc forgiveRounding*(original, port: GuestMemory) =
-  ## The original keeps more digits of a number while it works out the most that a club can pay a
-  ## player, or what it asks for him, so that the last one of the result, of about sixteen, can be
-  ## another. From week to week it builds on that. It counts as the same.
-  const (wageLimitAt, askingPriceAt, rounding) = (0x5F'u32, 0x7A'u32, 1e-14)
-  proc forgive(place: Address) =
-    let expected = original.read(place, float64)
-    if abs(port.read(place, float64) - expected) <= abs(expected) * rounding:
-      port.write(place, expected)
-  for number in 0 ..< original.countClubs:
-    forgive(ClubId(number).placeOf.address + wageLimitAt)
-  for number in 0 ..< original.countPlayers:
-    forgive(PlayerId(number).placeOf.address + askingPriceAt)

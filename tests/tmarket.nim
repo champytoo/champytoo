@@ -4,7 +4,7 @@ import std/[options, os, strutils]
 import host/[computer, fraction_calls, guest_memory, layout, live_game, live_random,
              market_bridge, original, processor]
 import io/[layouts, records, texts]
-import sim/[complaints, joining, market, random, scouts, selling, teams, wages, worth]
+import sim/[amounts, complaints, joining, market, random, scouts, selling, teams, wages, worth]
 import ui/report_texts
 import pairs, player, states, suites
 
@@ -13,7 +13,6 @@ const
   (refusalAt, reluctanceAt) = (0x80344'u32, 0x80EB0'u32)
   (complaintAt, adviceAt) = (0x8143C'u32, 0x93144'u32)
   complaintTextAt = 0x8BF5B0'u32.listed
-  tinyPart = 1e-12
   (contractAt, acceptanceAt) = (0x8CD74'u32, 0x8E8EC'u32)
   demandAt = 0xA41EA0'u32.listed
   demandSize = 0x1B
@@ -38,13 +37,8 @@ type Asking = object
   club: ClubId
   before: Random ## the generator, before anybody is asked
 
-func agrees[T](found, expected: T): bool =
-  ## The original computes with more digits, so the last ones of an amount may differ.
-  when T is float: abs(found - expected) <= abs(expected) * tinyPart
-  else: found == expected
-
 proc expect[T](asking: Asking; what: string; found, expected: T) =
-  if not found.agrees(expected):
+  if found != expected:
     raise newException(Mismatch, "$1 of player $2 for club $3: $4, not $5".format(
       what, asking.player, asking.club, found, expected))
 
@@ -202,6 +196,10 @@ suite "the transfer market":
     const portugal = 2.1
     check 15.interpolate(worthOfLevel, 1, portugal) == 27.380952380952387
     check 17.interpolate(worthOfLevel, 1, portugal) == 30.71428571428571
+
+  test "takes an amount a last digit below a round one for that":
+    check roundDown(499_999.99999999994) == 500_000
+    check roundDown(499_999.9) == 475_000
   for month in months:
     let path = stateFolder / "season" / month
     test "plans the squads of clubs as in the original in " & month:

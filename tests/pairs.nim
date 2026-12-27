@@ -222,7 +222,6 @@ proc compareEverything*(pair: Pair; scratch: seq[Part] = @[]) =
     player.computer.memory.clearUnusedDeals
     player.computer.memory.clearUnusedFlags
     player.computer.memory.clearMarks
-  forgiveRounding(pair.original.computer.memory, pair.port.computer.memory)
   let meaningless = pageScratch & savingScratch & swappedLine & pair.listPrinted & scratch
   let difference = firstDifference(pair.original, pair.port, meaningless, wholeStack = true)
   pair.close

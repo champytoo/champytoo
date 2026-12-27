@@ -6,9 +6,10 @@ const
            (2.5e7, 2.5e5), (1e8, 1e6), (5e8, 1e7), (1e9, 5e7), (5e9, 2e8), (Inf, 5e8)]
 
 func roundDown*(amount: float): float =
-  ## A little less, as a number that is easy to read.
+  ## A little less, as a number that is easy to read. This does not divide by the step: an amount a
+  ## last digit below such a number would come out a whole step lower than in the original.
   for (limit, step) in steps:
-    if amount < limit: return step * float(int(amount / step))
+    if amount < limit: return step * float(int(amount * (1 / step)))
 
 func stepFrom*(amount, step: float): float =
   ## The next such number, in the direction of a step.
