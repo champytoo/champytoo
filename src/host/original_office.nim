@@ -1,6 +1,6 @@
 ## Do behind the port's pages for dealing with players what only the original can do so far.
 
-import ../io/[layouts, records]
+import ../io/[layouts, records, texts]
 import ../mode/transfer_office
 import ../sim/[games, random]
 import computer, fixes, fraction_calls, guest_memory, layout, live_deals, live_game,
@@ -10,6 +10,7 @@ type OriginalOffice = ref object of TransferOffice
   computer: Computer
 
 const
+  firstYear = 1900
   priceLevelAt = 0x8BC5C8'u32.listed
   worthOf = 0x8B8D8'u32
   standingOf = 0x7ABDC'u32
@@ -27,6 +28,17 @@ const
   isFreeToJoinAt = 0x81E9C'u32
   answerBidAt = 0x88884'u32
   endLoanAt = 0x88454'u32
+  raiseBidAt = 0x8237C'u32
+  isBeaten = 1 ## it only makes up for what another club offers more
+  favoriteOf = 0x81F50'u32
+  rivalryOf = 0x82030'u32
+  acceptsContract = 0x8E8EC'u32
+  offerContractAt = 0x8E80C'u32
+  newClub = 1
+  givenContractAt = 0xA3BCB8'u32.listed ## what that has offered, or what a player signs
+  scoldedAt = textPlace
+  beginLoanAt = 0x8827C'u32
+  renewShortlistAt = 0x7E574'u32
   addToShortlistAt = 0x7FC1C'u32
   forFirstEleven = 1
   removeFromShortlistAt = 0x7FCB8'u32
@@ -36,16 +48,23 @@ const
   releasedClubAt = 0xA3AF48'u32.listed
   transferPlayer = 0x86FE0'u32
   withinClub = 4 ## the kind of a transfer without a fee
-  isSilent = 1
+  inExchange = 0 ## the kind for a player who is a part of the price
+  noTribunal = -1
 
 proc newTransferOffice*(computer: Computer; keptBugs: set[Bug]): TransferOffice =
   OriginalOffice(computer: computer, keepsCancelledOffers: keptCancelledOffers in keptBugs,
+                 cutsBosmanNews: cutBosmanNews in keptBugs,
                  namesWrongClub: wrongExchangeClub in keptBugs)
 
 func lowByte(answer: int32): int8 = cast[int8](answer and 0xFF)
   ## What a routine has returned that returns one byte. And below one of two bytes.
 
 func lowShort(answer: int32): int = int(cast[int16](answer and 0xFFFF))
+
+func halves(amount: float): array[2, int] =
+  ## A number with a fraction, as it is put on the stack.
+  let parts = cast[array[2, int32]](amount)
+  [int(parts[0]), int(parts[1])]
 
 func number[Id](id: Option[Id]): int =
   ## How the original writes the number of something that may be missing.
@@ -70,7 +89,12 @@ method readDeals(office: OriginalOffice): seq[Deal] = office.computer.memory.rea
 method storeDeal(office: OriginalOffice; number: int; deal: Deal) =
   office.computer.memory.writeDeal(number, deal)
 
-method dropFinishedBids(office: OriginalOffice; deal: int) =
+method readDeal(office: OriginalOffice; number: int): Deal =
+  office.computer.memory.readDeal(number)
+
+method countDeals(office: OriginalOffice): int = office.computer.memory.countDeals
+
+method dropFinishedBids(office: OriginalOffice; deal: int): bool =
   office.computer.memory.dropFinishedBids(deal)
 
 method readRandom(office: OriginalOffice): Random = office.computer.memory.readRandom
@@ -115,6 +139,31 @@ method wouldTalk(office: OriginalOffice; player: PlayerId; club: ClubId): bool =
   office.computer.call(askPlayerAt, {eax: int(player), edx: int(club), ebx: 0, ecx: 0},
                        1, 0).lowByte == 0
 
+method wouldJoin(office: OriginalOffice; player: PlayerId; club: ClubId; isLoan: bool;
+                 gain: int): bool =
+  office.computer.call(askPlayerAt, {eax: int(player), edx: int(club), ebx: gain, ecx: ord(isLoan)},
+                       0, 0).lowByte == 0
+
+method findLiking(office: OriginalOffice; player: PlayerId; club: ClubId): int =
+  let computer = office.computer
+  computer.call(favoriteOf, {eax: int(club), edx: int(player)}).lowByte +
+    computer.call(rivalryOf, {eax: int(club), edx: int(player),
+                              ebx: office.clubOf(player)}).lowByte
+
+method hasEnough(office: OriginalOffice; player: PlayerId; club: ClubId;
+                 contract: Contract): bool =
+  let wage = contract.wage.halves
+  let endYear = contract.ends.get.year - firstYear
+  office.computer.call(acceptsContract, {eax: int(player), edx: int(club)}, wage[0], wage[1],
+                       endYear, newClub).lowByte != 0
+
+proc openGivenContract(office: OriginalOffice; isWriting: bool): Record =
+  openRecord(office.computer.memory.place(givenContractAt, contractSize), contractSize, isWriting)
+
+method offerByComputer(office: OriginalOffice; player: PlayerId; club: ClubId): Contract =
+  office.computer.call(offerContractAt, {eax: int(player), edx: int(club), ebx: newClub, ecx: 0}, 0)
+  office.openGivenContract(isWriting = false).exchange(result)
+
 method askBoards(office: OriginalOffice; player: PlayerId; buyer: ClubId): BoardView =
   office.computer.memory.write(textPlace, 0'u8)
   BoardView(office.computer.call(askBoardsAt, {
@@ -126,6 +175,49 @@ method isFreeToJoin(office: OriginalOffice; player: PlayerId; club: ClubId): boo
 
 method answerBid(office: OriginalOffice; place: BidPlace; moment: BidMoment) =
   office.computer.call(answerBidAt, {eax: place.deal, edx: place.bid, ebx: ord(moment)})
+
+method raiseBid(office: OriginalOffice; place: BidPlace): bool =
+  office.computer.call(raiseBidAt, {eax: place.deal, edx: place.bid, ebx: isBeaten}).lowByte != 0
+
+method askBoards(office: OriginalOffice; place: BidPlace; hasScolded: var bool): BoardView =
+  let memory = office.computer.memory
+  let deal = memory.readDeal(place.deal)
+  let bid = deal.bids[place.bid]
+  let cash = bid.cash.halves
+  memory.write(scoldedAt, uint8(hasScolded))
+  result = BoardView(office.computer.call(askBoardsAt, {
+    eax: office.clubOf(deal.player), edx: int(bid.club), ebx: int(deal.player)},
+    cash[0], cash[1], bid.exchanges.len, place.deal, place.bid, int(scoldedAt)).lowByte)
+  hasScolded = memory.read(scoldedAt, uint8) != 0
+
+proc sign(office: OriginalOffice; player: PlayerId; contract: Option[Contract]; club, kind: int;
+          fee: float; tribunal: int; place: BidPlace; rejected: string) =
+  let computer = office.computer
+  let feeParts = fee.halves
+  var signed = contract.get
+  office.openGivenContract(isWriting = true).exchange(signed)
+  computer.memory.writeBytes(messagePlace, rejected.encode & "\0")
+  let exchangeCount = computer.memory.readDeal(place.deal).bids[place.bid].exchanges.len
+  computer.call(transferPlayer, {eax: int(player), edx: club, ebx: kind}, feeParts[0], feeParts[1],
+                tribunal, exchangeCount, place.deal, place.bid, int(messagePlace))
+
+method transfer(office: OriginalOffice; place: BidPlace; rejected: string) =
+  let deal = office.readDeal(place.deal)
+  let bid = deal.bids[place.bid]
+  office.sign(deal.player, bid.contract, int(bid.club), ord(bid.kind), bid.value,
+              ord(bid.isForced), place, rejected)
+
+method transferExchange(office: OriginalOffice; place: BidPlace; number: int; club: ClubId;
+                        rejected: string) =
+  let exchange = office.readDeal(place.deal).bids[place.bid].exchanges[number]
+  office.sign(exchange.player, exchange.contract, int(club), inExchange, exchange.worth,
+              noTribunal, place, rejected)
+
+method beginLoan(office: OriginalOffice; player: PlayerId; club: ClubId) =
+  office.computer.call(beginLoanAt, {eax: int(player), edx: int(club)})
+
+method renewShortlist(office: OriginalOffice; club: ClubId) =
+  office.computer.call(renewShortlistAt, {eax: int(club), edx: 0})
 
 method endLoan(office: OriginalOffice; player: PlayerId) =
   office.computer.call(endLoanAt, {eax: int(player)})
@@ -148,5 +240,5 @@ method release(office: OriginalOffice; player: PlayerId) =
 
 method move(office: OriginalOffice; player: PlayerId; club: ClubId) =
   office.computer.memory.writeBytes(messagePlace, "\0")
-  office.computer.call(transferPlayer, {eax: int(player), edx: int(club), ebx: withinClub,
-                                        ecx: isSilent}, 0, 0, 0, 0, 0, 0, 0, int(messagePlace))
+  office.computer.call(transferPlayer, {eax: int(player), edx: int(club), ebx: withinClub},
+                       0, 0, 0, 0, 0, 0, int(messagePlace))

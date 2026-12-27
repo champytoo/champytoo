@@ -14,6 +14,7 @@ type BarButton* = object
 
 const
   bottomBar* = area(10, 445, 621, 31)
+  factfileArea* = area(0, 57, 101, 21) ## below the title
   bottomWeights = [1, 3, 1]
   doneTarget* = 99
 
@@ -31,6 +32,11 @@ func addBar*(page: var Page; area: Area; buttons: openArray[BarButton];
   ## Buttons next to each other, as wide as their weights, or all the same.
   let columns = if weights.len > 0: area.columns(weights) else: area.columns(buttons.len)
   for i, column in columns: page.addButton(column, buttons[i])
+
+func addFactfile*(page: var Page; number: int; player: PlayerId; area = factfileArea) =
+  ## The button that leads to the page of a player and back.
+  page.addButton(area, ["Factfile"], some(number), style(tiny, white), box(gray),
+                 player = some(player))
 
 const doneButton* = barButton(some(doneTarget), @["Done"], large)
 

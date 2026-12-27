@@ -24,7 +24,6 @@ const
   firstPartTarget* = 40
   offerTarget* = 50
 
-  factfileArea = area(0, 57, 101, 21)
   contractDialog = Dialog(area: area(20, 120, 601, 270), rowCount: 11)
   labelWeights = [9, 6, 6, 6]
   partsArea = area(10, 414, 621, 31)
@@ -93,8 +92,7 @@ func contractPage*(lettering: Lettering; game: Game; view: ContractView): Page =
   result.addTitle(club.englishLongName, club.homeColors)
   result.addSubtitle(game.players[view.player].secondName & "'s Contract")
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  result.addButton(factfileArea, ["Factfile"], some(factfileTarget), style(tiny, white), box(gray),
-                   player = some(view.player))
+  result.addFactfile(factfileTarget, view.player)
   result.addPart(game, view)
   result.addBar(partsArea, ContractPart.toSeq.mapIt(partButton(it, view.part)))
   result.addBar(bottomBar, [barButton(some(offerTarget), @["Offer", "Contract"], tiny),

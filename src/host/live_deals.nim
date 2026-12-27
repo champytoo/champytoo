@@ -21,17 +21,17 @@ func `[]`(row: Row; number: int): Address = row.start.listed + Address(number * 
 func open(memory: GuestMemory; number: int; isWriting: bool): Record =
   openRecord(memory.place(dealRow[number], dealRow.size), dealRow.size, isWriting)
 
-func countDeals(memory: GuestMemory): int = int(memory.read(dealCount, int16))
+func countDeals*(memory: GuestMemory): int = int(memory.read(dealCount, int16))
 
 func bidsOf(deal: int): Row =
   Row(start: dealRow.start + Address(deal * dealRow.size + bidsAt), size: bidSize)
 
+func readDeal*(memory: GuestMemory; number: int): Deal =
+  memory.open(number, isWriting = false).exchange(result)
+
 func readDeals*(memory: GuestMemory): seq[Deal] =
   ## All that are going on, in the order in which they began.
-  for number in 0 ..< memory.countDeals:
-    var deal: Deal
-    memory.open(number, isWriting = false).exchange(deal)
-    result.add deal
+  for number in 0 ..< memory.countDeals: result.add memory.readDeal(number)
 
 proc writeDeal*(memory: GuestMemory; number: int; deal: Deal) =
   ## Store a deal that was changed, or one more.
@@ -44,10 +44,11 @@ proc closeGap(memory: GuestMemory; row: Row; number, count: int) =
   ## longer counts.
   for i in number ..< count - 1: memory.writeBytes(row[i], memory.readBytes(row[i + 1], row.size))
 
-proc dropFinishedBids*(memory: GuestMemory; deal: int) =
-  ## Take out the bids that are not active any more, and the deal too if none is left.
+proc dropFinishedBids*(memory: GuestMemory; deal: int): bool {.discardable.} =
+  ## Take out the bids that are not active any more, and the deal too if none is left. Returns
+  ## whether it is still there.
   let bidCount = dealRow[deal] + bidCountAt
-  template bids: seq[Bid] = memory.readDeals[deal].bids
+  template bids: seq[Bid] = memory.readDeal(deal).bids
   var number = 0
   while number < bids.len:
     if bids[number].state == active: inc number
@@ -57,4 +58,5 @@ proc dropFinishedBids*(memory: GuestMemory; deal: int) =
       if bids.len == 0:
         memory.closeGap(dealRow, deal, memory.countDeals)
         memory.write(dealCount, int16(memory.countDeals - 1))
-        return
+        return false
+  true

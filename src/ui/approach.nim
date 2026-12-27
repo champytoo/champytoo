@@ -19,7 +19,6 @@ const
   refuseTarget* = 5
 
   switchesArea = area(0, 57, 211, 21)
-  factfileArea = area(0, 57, 101, 21)
   waitingWeights = [1, 3, 1]
   textStyle = style(large, silver)
   oldPriceStyle = style(large, paleGray)
@@ -47,10 +46,6 @@ func addPrice(page: var Page; game: Game; view: ApproachView; first: int) =
   if view.bid.exchanges.len > 0:
     page.addTotal(offerDialog.row(first + 1 + view.bid.exchanges.len), view.bid.value)
 
-func addFactfile(page: var Page; area: Area; player: PlayerId) =
-  page.addButton(area, ["Factfile"], some(factfileTarget), style(tiny, white), box(gray),
-                 player = some(player))
-
 func addAnswers(page: var Page; view: ApproachView; isContractOver: bool) =
   ## The buttons at the bottom. Without a contract there is nothing to decide.
   let accept = barButton(some(acceptTarget), @["Accept", "Offer"], tiny)
@@ -71,8 +66,8 @@ func approachPage*(lettering: Lettering; game: Game; view: ApproachView): Page =
     let areas = switchesArea.columns(3)
     result.addSwitch(areas[0], "Exchange", exchangeTarget)
     result.addSwitch(areas[1], "Remove", removeTarget)
-    result.addFactfile(areas[2], view.player)
-  else: result.addFactfile(factfileArea, view.player)
+    result.addFactfile(factfileTarget, view.player, areas[2])
+  else: result.addFactfile(factfileTarget, view.player)
   let first = result.addDialog(offerDialog, game.explain(view))
   if view.bid.kind != onLoan and view.bid.value != 0: result.addPrice(game, view, first)
   result.addAnswers(view, player.isContractOver)

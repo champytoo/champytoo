@@ -10,6 +10,7 @@ type
   TransferOffice* = ref object of RootObj
     # Bugs of the original:
     keepsCancelledOffers*: bool ## leaving the page of a bid that is adjusted keeps the changes
+    cutsBosmanNews*: bool ## the news that a player goes for nothing does not say who and where
     namesWrongClub*: bool ## the players whom a club would exchange are said to be the other one's
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "nobody is in the transfer office")
@@ -36,8 +37,15 @@ method storeDeal*(office: TransferOffice; number: int; deal: Deal) {.base, gcsaf
   ## Keep what was changed in a deal, or one more with the next number.
   fail()
 
-method dropFinishedBids*(office: TransferOffice; deal: int) {.base, gcsafe.} =
+method readDeal*(office: TransferOffice; number: int): Deal {.base, gcsafe.} =
+  ## One of them.
+  fail()
+
+method countDeals*(office: TransferOffice): int {.base, gcsafe.} = fail()
+
+method dropFinishedBids*(office: TransferOffice; deal: int): bool {.base, gcsafe, discardable.} =
   ## Take the bids that are not active any more out of a deal, and the deal away if none is left.
+  ## Returns whether it goes on.
   fail()
 
 method readRandom*(office: TransferOffice): Random {.base, gcsafe.} =
@@ -88,6 +96,25 @@ method wouldTalk*(office: TransferOffice; player: PlayerId; club: ClubId): bool 
   ## Would a player think about joining a club?
   fail()
 
+method wouldJoin*(office: TransferOffice; player: PlayerId; club: ClubId; isLoan: bool;
+                  gain = 0): bool {.base, gcsafe.} =
+  ## The same for one who has to be won over, whom so many points speak for the club already.
+  fail()
+
+method findLiking*(office: TransferOffice; player: PlayerId; club: ClubId): int {.base, gcsafe.} =
+  ## How much more a player likes a club than its rank says, all things but the wage together.
+  fail()
+
+method hasEnough*(office: TransferOffice; player: PlayerId; club: ClubId;
+                  contract: Contract): bool {.base, gcsafe.} =
+  ## Would a player sign this contract with a new club?
+  fail()
+
+method offerByComputer*(office: TransferOffice; player: PlayerId; club: ClubId): Contract
+    {.base, gcsafe.} =
+  ## What a club that the computer leads offers a player who is to come.
+  fail()
+
 method askBoards*(office: TransferOffice; player: PlayerId; buyer: ClubId): BoardView
     {.base, gcsafe.} =
   ## What the boards say if a player goes to another club for nothing.
@@ -100,6 +127,34 @@ method isFreeToJoin*(office: TransferOffice; player: PlayerId; club: ClubId): bo
 
 method answerBid*(office: TransferOffice; place: BidPlace; moment: BidMoment) {.base, gcsafe.} =
   ## Let a club that the computer leads decide about a bid, and tell the one who made it.
+  fail()
+
+method raiseBid*(office: TransferOffice; place: BidPlace): bool {.base, gcsafe.} =
+  ## Let a club that the computer leads offer as much as the others. False if it does not want to.
+  fail()
+
+method askBoards*(office: TransferOffice; place: BidPlace; hasScolded: var bool): BoardView
+    {.base, gcsafe.} =
+  ## What the boards say about a bid that all others agree to. A board that refuses blames its
+  ## manager, but only once for each deal.
+  fail()
+
+method transfer*(office: TransferOffice; place: BidPlace; rejected: string) {.base, gcsafe.} =
+  ## Let the player join the club of a bid under his new contract, and tell the world, also which
+  ## clubs he has rejected.
+  fail()
+
+method transferExchange*(office: TransferOffice; place: BidPlace; number: int; club: ClubId;
+                         rejected: string) {.base, gcsafe.} =
+  ## The same for a player whom that club gives for him, to the club that he was with.
+  fail()
+
+method beginLoan*(office: TransferOffice; player: PlayerId; club: ClubId) {.base, gcsafe.} =
+  ## Send a player to another club for a while.
+  fail()
+
+method renewShortlist*(office: TransferOffice; club: ClubId) {.base, gcsafe.} =
+  ## Let a club that the computer leads think anew about whom it needs.
   fail()
 
 method endLoan*(office: TransferOffice; player: PlayerId) {.base, gcsafe.} =

@@ -7,11 +7,13 @@ type Bug* = enum
   lostNames = "lost-names"
   keptCancelledOffers = "kept-cancelled-offers"
   wrongExchangeClub = "wrong-exchange-club"
+  cutBosmanNews = "cut-bosman-news"
   wrongSearchAges = "wrong-search-ages"
   wrongTransferYear = "wrong-transfer-year"
 
 const
-  pageBugs* = {keptCancelledOffers, wrongExchangeClub, wrongSearchAges, wrongTransferYear}
+  pageBugs* = {keptCancelledOffers, wrongExchangeClub, cutBosmanNews, wrongSearchAges,
+               wrongTransferYear}
     ## of pages that the port has itself
 
   nameCount = 0xA06068'u32.listed

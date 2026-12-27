@@ -5,6 +5,7 @@ import ../ui/display
 import computer, guest_memory, layout, processor
 
 type Buttons = enum
+  yesOrNoLater = -2 ## the page is shown, but not waited for
   onlyDone = 1, yesOrNo = 2
 
 const
@@ -42,6 +43,10 @@ proc showMessage*(computer: Computer; message: Message) =
 proc askYesOrNo*(computer: Computer; question: Message): bool =
   ## Ask a question; true for yes.
   computer.open(question, yesOrNo)
+
+proc showQuestion*(computer: Computer; question: Message) =
+  ## Show the same, but go on at once.
+  discard computer.open(question, yesOrNoLater)
 
 proc showNotice*(computer: Computer; title, text: string) =
   ## Show a message that no team is behind.

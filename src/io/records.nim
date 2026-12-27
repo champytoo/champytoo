@@ -24,6 +24,8 @@ func openRecord*(start: pointer; size: int; isWriting: bool): Record =
   ## The record of `size` bytes at `start`, for reading or for writing.
   Record(start: cast[ptr UncheckedArray[byte]](start), size: size, isWriting: isWriting)
 
+func isForWriting*(record: Record): bool = record.isWriting
+
 func place(record: Record; offset, size: int): pointer =
   if offset < 0 or offset + size > record.size:
     raise newException(IndexDefect, "no field at " & $offset & " of a record of " & $record.size)

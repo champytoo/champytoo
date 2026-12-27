@@ -23,7 +23,7 @@ type
     wantsFortune ## it listens, but only a very large offer helps
   BoardView* = enum
     ## What the boards of both clubs say about a transfer.
-    agreed, sellerHasTooFew, buyerHasTooMany, tooLittleMoney, isInjured, noWorkPermit,
+    agreed, sellerHasTooMany, buyerHasTooMany, tooLittleMoney, isInjured, noWorkPermit,
     sellerObjects, buyerObjects
 
 func findPlace*(club: Club; player: Option[PlayerId]): Option[int] =

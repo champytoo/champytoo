@@ -143,8 +143,9 @@ proc close*(pair: Pair) =
   ## Give back the memory of both, which is much.
   for player in [pair.original, pair.port]: player.original.close
 
-proc compareEverything*(pair: Pair) =
-  ## Compare all memory. The two are of no use after it, and closed.
-  let difference = firstDifference(pair.original, pair.port, pageScratch, wholeStack = true)
+proc compareEverything*(pair: Pair; scratch: seq[Part] = @[]) =
+  ## Compare all memory but some parts. The two are of no use after it, and closed.
+  let difference = firstDifference(pair.original, pair.port, pageScratch & scratch,
+                                   wholeStack = true)
   pair.close
   expect(difference == "", "the memory differs at ", difference)

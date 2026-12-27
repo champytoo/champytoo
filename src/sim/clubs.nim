@@ -44,7 +44,9 @@ type
     confidence*: int ## of the board in its manager, up to 10000
     pastConfidence*: int ## the same at the beginning of the season
     formation*, style*: int
-    isTransferWindowOpen*: bool ## of a country: may players change clubs there now?
+    bidInterval*: int
+      ## of a country: how many days go by before a club there bids again. 0 if nobody may change
+      ## clubs now, and 1 on the last day before that.
     isReserveTeam*, isUnder21*: bool
     capacity*, seats*, following*: int
     cash*: float
@@ -69,6 +71,7 @@ type
       ## in whose place it wants each of them; the computer's clubs know that
     scouts*: array[scoutCount, Scout]
     transferRecord*: float
+    transferIncome*, transferSpending*: float ## for players
     whim*: int ## a number of its own, which some habits depend on
 
 const mostConfidence = 10000
@@ -76,6 +79,11 @@ const mostConfidence = 10000
 func changeConfidence*(club: var Club; change: int) =
   ## Let the board trust its manager more, or less.
   club.confidence = clamp(club.confidence + change, 1, mostConfidence)
+
+func isTransferWindowOpen*(country: Club): bool = country.bidInterval > 0
+  ## May players change clubs there now?
+
+func isLastTransferDay*(country: Club): bool = country.bidInterval == 1
 
 func standing*(club: Club): int =
   ## How good a club is, from 1 to 200.

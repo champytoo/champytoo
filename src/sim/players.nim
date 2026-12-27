@@ -1,7 +1,7 @@
 ## Players: what is known about each.
 
 import std/options
-import calendar, lists
+import calendar, injuries, lists
 
 type
   Position* = enum
@@ -68,6 +68,7 @@ type
     loanUse*: LoanUse
     fitness*: int ## of 100
     condition*: int ## of 10000
+    injury*: Injury ## the last one, which counts as long as `daysInjured` is not 0
     daysInjured*: int
     morale*: int
     attributes*: array[Attribute, int] ## from 1 to 20

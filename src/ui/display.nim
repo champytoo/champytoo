@@ -10,6 +10,7 @@ type
     team*: ClubId
     title*: string ## without one, the text is a single line in larger letters
     text*: string
+    player*: Option[PlayerId] ## whose page can be seen before a question is answered
   Display* = ref object of RootObj
     lettering*: Lettering
   DragRanges* = object

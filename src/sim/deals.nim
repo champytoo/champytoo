@@ -25,6 +25,7 @@ type
     player*: PlayerId
     replaces*: Option[PlayerId] ## in whose place the other club wants him
     worth*: float ## that both clubs count him for
+    contract*: Option[Contract] ## that the other club offers him, once the talks are that far
   Bid* = object
     ## What a club offers.
     club*: ClubId
@@ -36,6 +37,7 @@ type
     replaces*: Option[PlayerId] ## whose place he is to take; a person does not say
     eleven*: int ## for which one he is wanted: the first or the second
     answer*: Option[BidAnswer] ## of his club, once it has seen the bid
+    contract*: Option[Contract] ## that the player is offered, once the talks are that far
     state*: BidState
   BidMoment* = enum
     ## When a club is asked about a bid.

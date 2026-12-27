@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/[deals, games]
-import records
+import layouts, records
 
 const
   bidsAt = 0x7
@@ -16,10 +16,18 @@ func exchangeLength[T](record: Record; offset: int; items: var seq[T]) =
   record.number offset, uint8, count
   items.setLen(count)
 
+func exchangeContract(record: Record; start: int; contract: var Option[Contract]) =
+  ## The last one that was here, until there is a new one: nothing tells whether it counts yet.
+  if record.isForWriting and contract.isNone: return
+  var fields = contract.get(Contract())
+  record.exchange fields, start
+  contract = some(fields)
+
 func exchange(record: Record; start: int; exchange: var Exchange) =
   record.link start, exchange.player
   record.link start + 0x2, exchange.replaces
   record.amount start + 0x4, exchange.worth
+  record.exchangeContract start + 0xC, exchange.contract
 
 func exchange(record: Record; start: int; bid: var Bid) =
   record.link start, bid.club
@@ -34,6 +42,7 @@ func exchange(record: Record; start: int; bid: var Bid) =
   record.number start + 0x87, uint8, bid.eleven
   record.choice start + 0x88, bid.answer
   record.choice start + 0x89, bid.state
+  record.exchangeContract start + 0x8A, bid.contract
 
 func exchange*(record: Record; deal: var Deal) =
   record.link 0x0, deal.player

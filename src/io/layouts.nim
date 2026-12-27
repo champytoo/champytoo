@@ -106,6 +106,7 @@ func exchange*(record: Record; player: var Player) =
   record.flag 0xC4, player.isPriceFixed
   record.number 0xC5, int8, player.fitness
   record.number 0xC6, int16, player.condition
+  record.choice 0xC9, player.injury
   record.number 0xCB, int16, player.daysInjured
   record.exchangeAttributes player
   record.exchangeRecords player
@@ -172,7 +173,7 @@ func exchange*(record: Record; club: var Club) =
   record.number 0x3F, uint8, club.leagueStandard
   record.number 0x40, uint8, club.formation
   record.number 0x41, uint8, club.style
-  record.flag 0x43, club.isTransferWindowOpen
+  record.number 0x43, uint8, club.bidInterval
   record.flag 0x44, club.isReserveTeam
   record.number 0x45, int32, club.capacity
   record.number 0x49, int32, club.seats
@@ -192,6 +193,8 @@ func exchange*(record: Record; club: var Club) =
   for i, scout in club.scouts.mpairs:
     record.number 0x1C9 + 2 * i, uint8, scout.skill
     record.number 0x1CA + 2 * i, uint8, scout.whim
+  record.amount 0x1F3, club.transferIncome
+  record.amount 0x213, club.transferSpending
   record.amount 0x596, club.transferRecord
   record.number 0x5B9, uint8, club.whim
 

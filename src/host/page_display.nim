@@ -5,7 +5,8 @@
 
 import std/options
 import ../io/[fonts, texts]
-import ../ui/display
+import ../sim/lists
+import ../ui/[bars, display]
 import ../ui/page
 import computer, controls, disk, game_fonts, guest_memory, layout, messages, processor
 
@@ -137,7 +138,21 @@ method wasLeftHalf(display: HostDisplay): bool =
 method tell(display: HostDisplay; message: Message) =
   display.computer.showMessage(message)
 
-method confirm(display: HostDisplay; message: Message): bool = display.computer.askYesOrNo(message)
+proc confirmAbout(display: HostDisplay; message: Message; player: PlayerId): bool =
+  ## Ask a question on a page from which one can go to a player's own and come back.
+  const (yes, factfile) = (1, 2)
+  var answer = factfile
+  while answer == factfile:
+    display.computer.showQuestion(message)
+    var button = newPage(display.lettering)
+    button.addFactfile(factfile, player)
+    display.computer.add(button)
+    answer = display.ask
+  answer == yes
+
+method confirm(display: HostDisplay; message: Message): bool =
+  if message.player.isSome: display.confirmAbout(message, message.player.get)
+  else: display.computer.askYesOrNo(message)
 
 method letType(display: HostDisplay; title, prompt: string; mostLetters: int): string =
   display.computer.letType(title, prompt, mostLetters)

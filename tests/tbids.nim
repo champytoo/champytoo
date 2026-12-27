@@ -7,7 +7,6 @@ import sim/[deals, games]
 import pairs, player, states, walks
 
 const
-  barcelonaReserves = ClubId(1803)
   buyControl = 0
   loanControl = 1
 
@@ -31,7 +30,7 @@ proc close(memory: GuestMemory; team: ClubId) =
   ## Let nobody change clubs in the country of a team any more.
   let nation = memory.readClub(team).nation.get
   var country = memory.readClub(nation)
-  country.isTransferWindowOpen = false
+  country.bidInterval = 0
   memory.writeClub(nation, country)
 
 proc fillShortlist(memory: GuestMemory; count: int) =
@@ -44,12 +43,6 @@ proc useLoans(memory: GuestMemory) =
   ## Let Arsenal have had as many players on loan this season as it may.
   const (clubsAt, clubSize, loansAt) = (0x585260'u32.listed, 0x5BA, 0x124)
   memory.write(clubsAt + uint32(int(arsenal) * clubSize + loansAt), 5'u8)
-
-proc shrink(memory: GuestMemory; team: ClubId; count: int) =
-  ## Let a team have fewer players, without a thought for those who go.
-  var club = memory.readClub(team)
-  club.squadSize = count
-  memory.writeClub(team, club)
 
 proc prepareChelsea(turn: int): proc (memory: GuestMemory) =
   ## Everything that can be in the way of a transfer.
@@ -99,10 +92,11 @@ suite "a bid for a player of another club":
       openMenu(prepareChelsea(turn)).approachAll(chelsea, turn, step = 2)
 
   test "is for a player of the reserves":
-    let pair = openMenu(proc (memory: GuestMemory) = memory.shrink(barcelona, 20))
-    for i, id in pair.original.computer.memory.readClub(barcelonaReserves).squad:
-      if i mod 5 == 0 and id.isSome:
-        pair.walk(decideAboutOtherAt, {eax: int(id.get), edx: int(barcelona)}, i)
+    const count = 6
+    let pair = openMenu(proc (memory: GuestMemory) = memory.fillReserves(count))
+    let squad = pair.original.computer.memory.readClub(barcelonaReserves).squad
+    for i in 0 ..< count:
+      pair.walk(decideAboutOtherAt, {eax: int(squad[i].get), edx: int(barcelona)}, i)
     pair.compareEverything
 
   test "stays the same when a change of it is cancelled":

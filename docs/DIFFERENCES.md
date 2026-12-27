@@ -47,6 +47,10 @@ why it changed, and the setting that restores it if there is one.
   one's own club there, as if it had to give the players away.
   `--keep-bug=wrong-exchange-club` restores it.
 
+- **The news of a free transfer by the Bosman rules says who moves, and where to.** The original left
+  that sentence out, and began with the rules.
+  `--keep-bug=cut-bosman-news` restores it.
+
 - **While `Remove` is on, a click on a name in the shortlist only asks about removing him.** If another
   page had been open in between, the original showed the player's own page first.
 
