@@ -1,8 +1,8 @@
 ## The talks about players of a world.
 
-import ../mode/[bid_answers, bid_decision, deal_days, market_office, other_player, own_player]
+import ../mode/[bid_answers, bid_decision, deal_days, market_office]
 import ../sim/[bids, shopping]
-import doors, own_people
+import own_people
 
 type OwnTransferOffice = ref object of MarketOffice
   people: OwnPeople
@@ -83,12 +83,3 @@ proc letClubsShop*(people: OwnPeople) =
         people.whileOthersAct: people.decide(office, place, isForPerson))
   people.onNewMarket: people.market.shopAround(outside, people.random)
   people.showNews
-
-proc connect*(doors: Doors; people: OwnPeople) =
-  ## Let the doors lead to what persons can do about players.
-  let (office, display) = (people.newTransferOffice, people.display)
-  let house {.cursor.} = doors # which owns what follows, not the other way around
-  doors.decideAboutOwn = proc (player: PlayerId) =
-    house.whileDealing: display.decideAboutPlayer(office, player)
-  doors.decideAboutOther = proc (player: PlayerId; team: ClubId) =
-    house.whileDealing: display.decideAboutOther(office, player, team)

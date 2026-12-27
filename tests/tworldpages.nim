@@ -1,10 +1,10 @@
 ## What people decide on pages about managers and players of a world, against that in the hosted
 ## game: the same pages, and the same game afterwards.
 
-import std/[math, options, sequtils]
+import std/[options, sequtils]
 import host/[manager_career_bridge, original_backstage, processor]
 import mode/backstage
-import offices/[doors, own_backstage, own_people, own_transfer_office, team_pages]
+import offices/[doors, own_backstage, own_people, person_doors, team_pages]
 import sim/[games, squads]
 import states, suites, world_days
 from ui/player import PlayerAction
@@ -12,7 +12,7 @@ from ui/player import PlayerAction
 const
   someManagers = 97
   unusedRange = 5
-  teams = [ClubId(100), ClubId(700)]
+  teams = [ClubId(100), ClubId(700), ClubId(400)]
 
 type Meeting = object
   ## A day of several people who play.
@@ -74,9 +74,8 @@ suite "the pages of a world about managers and deals":
   test "take applications for jobs":
     let meeting = newMeeting()
     let world = meeting.days.world
-    for seed in 1 .. 20: meeting.apply(teams[seed mod teams.len], seed) # some ask twice
-    let counts = world.desks.items.mapIt(it.applications.len)
-    check counts.sum > 2
+    for seed in 1 .. 30: meeting.apply(teams[seed mod teams.len], seed) # some ask twice
+    check world.desks.items.anyIt(it.applications.len == teams.len) # in the order of the teams
     meeting.days.close
 
   test "let somebody make an offer for a player":

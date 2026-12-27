@@ -37,6 +37,8 @@ type
       ## Let the manager of this team try to get a player.
     callUp*: proc (player: PlayerId) {.gcsafe.}
       ## Let the manager of his country call him up.
+    applyForJob*: proc (person: ManagerId; team: ClubId) {.gcsafe.}
+      ## Let a person ask a team for the job of its manager.
     leave*: proc () {.gcsafe.} ## End the program.
     # What is open now:
     openCompetitions*: int ## pages of competitions, which open each other
@@ -71,6 +73,7 @@ proc newDoors*(refuse: proc (what: string) {.gcsafe.} = fail): Doors =
     decideAboutOwn: proc (player: PlayerId) = close("what to do with an own player"),
     decideAboutOther: proc (player: PlayerId; team: ClubId) = close("an offer for a player"),
     callUp: proc (player: PlayerId) = close("the call for a country"),
+    applyForJob: proc (person: ManagerId; team: ClubId) = close("an application for a job"),
     leave: proc () = close("the end of the program"))
 
 proc close*(doors: Doors) = doors[] = Doors()[]

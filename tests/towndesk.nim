@@ -5,12 +5,13 @@ import std/[deques, options, os, sequtils, strutils]
 import app/[desk, exchange, photos, window_display]
 import host/[computer, guest_memory, hosted_world, messages]
 import io/game_files
-import offices/[doors, own_backstage, own_desk]
+import offices/[doors, own_backstage, own_desk, person_doors]
 import sim/[clubs, lists, random, teams]
 import ui/[bars, display, game_fonts, letters, squad]
 import world/fixture_facts
 import world/worlds except Player
 import clickers, host_desk, states, suites
+from offices/own_people import newPeople
 from player import Player, close, computer, gameFolder, perform
 
 type Window = object
@@ -140,6 +141,7 @@ suite "the desk of a world":
     let world = window.world
     let team = world.findLedTeam
     world.game.clubs[team].manager = none(ManagerId)
+    window.doors.connect(newPeople(world, window.display))
     window.click(ord(applyButton), 1, yesTarget, doneTarget, doneTarget)
     window.doors.openSquad(team)
     check world.desks.items.mapIt(it.applications.len) == [0, 1, 0]

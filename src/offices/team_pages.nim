@@ -4,7 +4,7 @@ import std/options
 import ../mode/[backstage, manager_career, manager_menu, match_report, player, squad, tactics,
     team_choice, transfers]
 import ../sim/[games, matches, team_kinds]
-import ../ui/[board_news, display, ground_photos, match_rules, notices]
+import ../ui/[display, ground_photos, match_rules, notices]
 from ../ui/player import PlayerAction
 import ../world/guests
 import ../world/worlds except Desk
@@ -38,12 +38,8 @@ proc applyForJob(backstage: OwnBackstage; team: ClubId) =
   if world.game.humans.len == 0:
     display.tell(needsManager)
     return
-  let manager = display.chooseManager(world.game)
-  if manager.isNone or not display.confirm(world.game.askToApply(team, manager.get)): return
-  display.tell(world.game.confirmApplication(team, manager.get))
-  template applications: untyped =
-    world.desks[world.game.managers[manager.get].human.get].applications
-  if team notin applications: applications.add team
+  let person = display.chooseManager(world.game)
+  if person.isSome: backstage.doors.applyForJob(person.get, team)
 
 proc bid(backstage: OwnBackstage; player: PlayerId) =
   ## Let another club that a person leads make an offer for a player.
