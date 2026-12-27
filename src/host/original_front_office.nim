@@ -4,7 +4,7 @@ import std/options
 import ../mode/front_office
 import ../sim/[games, team_kinds]
 import ../ui/display
-import computer, guest_memory, layout, live_desk, live_game, processor, team_requests
+import computer, guest_memory, joining, layout, live_desk, live_game, processor, team_requests
 
 type OriginalFrontOffice = ref object of FrontOffice
   computer: Computer
@@ -16,7 +16,6 @@ const
   competitionPage = 0x2FC94'u32
   playerTablesPage = 0x5E120'u32
   resignation = 0x51CE4'u32
-  addingManagers = 0x4663C'u32
   saving = 0x45B48'u32
   farewell = 0x13238'u32 ## ends the program
   managerPages = 0x4FB54'u32
@@ -65,8 +64,11 @@ method openCompetition(office: OriginalFrontOffice; competition: CompetitionId) 
 method openPlayerTables(office: OriginalFrontOffice; competition: CompetitionId) =
   office.computer.call(playerTablesPage, {eax: int(competition)})
 
-method addManagers(office: OriginalFrontOffice) =
-  office.computer.call(addingManagers, noRegisters)
+method chooseVacantTeam(office: OriginalFrontOffice; number: int): Option[ClubId] =
+  office.computer.askForVacantTeam(number)
+
+method addManager(office: OriginalFrontOffice; game: Game; team: ClubId; manager: Manager) =
+  office.computer.join(game, team, manager)
 
 method resign(office: OriginalFrontOffice; team: ClubId; isRetiring: bool) =
   office.computer.call(resignation, {eax: int(team), edx: ord(isRetiring)})

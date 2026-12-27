@@ -64,6 +64,19 @@ why it changed, and the setting that restores it if there is one.
 - **While `Remove` is on, a click on a name in the shortlist only asks about removing him.** If another
   page had been open in between, the original showed the player's own page first.
 
+## New games
+
+- **`No` to losing the game in a slot just leads back to the leagues.** The original then said that the
+  hard disk was full. `--keep-bug=wrong-space-message` restores it.
+
+- **The title above the slots is `English Game`.** The original forgot the space: `EnglishGame`.
+  `--keep-bug=joined-game-title` restores it.
+
+## Managers
+
+- **Place 111 in a table is the `111th`.** The original wrote `111st`, `112nd` and `113rd`.
+  `--keep-bug=wrong-place-endings` restores it.
+
 ## Files
 
 - **The game's own folder is never changed.** Saves and everything else the original writes go to the

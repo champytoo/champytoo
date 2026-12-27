@@ -2,7 +2,7 @@
 
 import std/[math, options]
 import ../sim/[games, lineups, matches, substitutions, teams]
-import ../ui/[bars, display, names, tactics]
+import ../ui/[bars, display, names, number_words, tactics]
 import backstage
 
 type
@@ -17,9 +17,6 @@ type
     matchBefore: Match
     comingOn, goingOff: seq[string] ## the players that were exchanged
     chosenFormation: Option[int] ## with the button; another one may have the same places
-
-const numberWords = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-                     "ten", "eleven", "twelve"]
 
 func shirtRange(first: int): Slice[int] = first .. first + shirtCount - 1
   ## The targets of all shirts, from the first one on.

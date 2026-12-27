@@ -12,9 +12,12 @@ type Bug* = enum
   wrongTransferYear = "wrong-transfer-year"
   namelessMood = "nameless-mood"
   emptyCareerPage = "empty-career-page"
+  wrongSpaceMessage = "wrong-space-message"
+  joinedGameTitle = "joined-game-title"
+  wrongPlaceEndings = "wrong-place-endings"
 
 const
-  pageBugs* = {wrongSearchAges .. emptyCareerPage} ## of pages that the port has itself
+  pageBugs* = {keptCancelledOffers .. wrongPlaceEndings} ## of pages that the port has itself
 
   nameCount = 0xA06068'u32.listed
   widenNameNumber = 0x1BA6B'u32

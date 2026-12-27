@@ -32,6 +32,9 @@ const
   plain = 3'u16
   shadeColor = 64
   readTime = 0x1E404'u32 ## in milliseconds
+  finishPage = 0x14EE0'u32 ## copies it to the screen
+  isButtonDown = 0x1367C'u32
+  hasKey = 0xBE2B2'u32
   nothing = 0xFFFF ## what the routine returns if nothing was clicked
   outside = 0xFFFE ## and if something was dropped where no control is
   showPart = 0x17970'u32 ## copies it from the hidden page to the screen
@@ -145,6 +148,12 @@ method wasRightButton(display: HostDisplay): bool =
 method wasLeftHalf(display: HostDisplay): bool =
   display.computer.memory.read(clickedHalf, uint8) == leftHalf
 
+proc isTrue(computer: Computer; routine: Address): bool =
+  (computer.call(routine, noRegisters) and 0xFFFF) != 0
+
+method waitForRelease(display: HostDisplay) =
+  while display.computer.isTrue(isButtonDown): discard
+
 method tell(display: HostDisplay; message: Message) =
   display.computer.showMessage(message)
 
@@ -166,6 +175,17 @@ method confirm(display: HostDisplay; message: Message): bool =
 
 method letType(display: HostDisplay; title, prompt: string; mostLetters: int): string =
   display.computer.letType(title, prompt, mostLetters)
+
+method askForText(display: HostDisplay; request: TextRequest): Option[string] =
+  display.computer.askForText(request)
+
+method showPhoto(display: HostDisplay; photo: Photo; longest: Duration) =
+  let computer = display.computer
+  computer.openPage(photo)
+  computer.call(finishPage, noRegisters)
+  let start = computer.call(readTime, noRegisters)
+  while not computer.isTrue(isButtonDown) and not computer.isTrue(hasKey):
+    if computer.call(readTime, noRegisters) - start >= longest.inMilliseconds: return
 
 proc readLettering*(disk: Disk): Lettering =
   ## How wide the letters of the game's fonts are.

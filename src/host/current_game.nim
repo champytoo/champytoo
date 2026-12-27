@@ -5,11 +5,14 @@ import computer, guest_memory, layout, live_game
 
 const
   humanManagers = 0xA4495A'u32.listed
+  settingUpAt = 0xA44965'u32.listed
   savingDone = 0x45CEC'u32 ## in the routine that saves: every file is written
 
 proc isPlaying*(computer: Computer): bool =
-  ## Has a manager taken over a club? Before that there is nothing to lose.
-  computer.memory.read(humanManagers, uint8) > 0
+  ## Has a manager taken over a club, in a game that is ready? Before that there is little to lose,
+  ## and nothing to go on from but the logos.
+  computer.memory.read(humanManagers, uint8) > 0 and
+    computer.memory.read(settingUpAt, uint8) == 0
 
 func slotOf(fileName: string): Option[int] =
   ## The slot that a file like `pldata1.s16` belongs to, if it belongs to one.

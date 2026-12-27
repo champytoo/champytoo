@@ -6,6 +6,7 @@ import host/[clock, original, snapshot]
 import player
 
 type State* = enum
+  starting = "starting" ## in the first menu, before there is any game
   created = "created" ## at the choice of a club in a new English game
   mainMenu = "main-menu" ## in the main menu on the first day, as the manager of Arsenal
   matchDay = "match-day" ## at the choice of a team for Arsenal's first match
@@ -49,9 +50,11 @@ proc addManagers(player: Player) =
 
 proc make(state: State): Player =
   case state
-  of created:
+  of starting:
     result = newPlayer(originalPages)
     result.start
+  of created:
+    result = restore(starting, originalPages)
     for number in leaguesControls: result.press(number)
     result.typeText("Fennel")
   of mainMenu:

@@ -66,7 +66,8 @@ const
   titleColors* = Colors(text: yellow, background: darkGreen)
   subtitleArea = area(0, 75, 640, 30)
   dateArea = area(555, 0, 80, 18)
-  countMargin = 20
+  noteMargin = 20
+  noteHeight = 18
   farShadow = 4 ## of the largest letters
   arrowMargin = 6 ## above and below
   arrowWidth = 6
@@ -226,11 +227,15 @@ func addNote*(page: var Page; area: Area; text: string; background = lightGray) 
   page.addBox(area, box(background))
   page.writeCentered(area, [text], style(tiny, black).onBox(background))
 
+func addNote*(page: var Page; edge, y: int; text: string; toLeft = false) =
+  ## The same, as wide as its text needs, from an edge on.
+  let width = page.lettering.width(text, tiny) + noteMargin
+  page.addNote(area(if toLeft: edge - width else: edge, y, width, noteHeight), text)
+
 func addDate*(page: var Page; weekday: Weekday; date: Date) =
   ## Today's date.
   page.addNote(dateArea, $weekday & " " & date.shortDate)
 
 func addPageCount*(page: var Page; number, count: int) =
   ## Which one of several pages this is.
-  let text = "Page " & $number & " of " & $count
-  page.addNote(area(5, 0, page.lettering.width(text, tiny) + countMargin, 18), text)
+  page.addNote(5, 0, "Page " & $number & " of " & $count)

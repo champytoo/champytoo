@@ -1,0 +1,75 @@
+## The first pages of the program: what to begin with, which leagues, and which saved game.
+
+import std/options
+import ../sim/games
+import bars, main_menu, menu, notices, page
+
+type
+  StartItem* = enum
+    newGameItem = "New Game", restoreItem = "Restore Game", deleteItem = "Delete Game"
+    changeFolderItem = "Change Directory", bestManagersItem = "Hall Of Fame"
+  SlotNumber* = range[1..7]
+  Slot* = object
+    ## A place for a saved game.
+    name*: string
+    isUsed*: bool
+  Slots* = array[SlotNumber, Slot]
+
+const
+  startTargets*: array[StartItem, int] = [0, 4, 5, 6, 7]
+  version = "9798 v2.93 GBR"
+  (versionLeft, versionTop) = (5, 0)
+  (folderRight, folderTop) = (635, 57)
+  leaguesArea = area(156, 160, 327, 221)
+  leaguesMargin = 2
+  leaguesInOrder*: array[9, Country] = [england, italy, spain, germany, france, scotland,
+                                        netherlands, portugal, belgium] ## of their buttons
+  titleOrder = [england, scotland, italy, germany, france, spain, netherlands, belgium, portugal]
+  adjectives: array[Country, string] = ["English", "Scottish", "German", "French", "Italian",
+                                        "Spanish", "Dutch", "Belgian", "Portuguese"]
+
+func addNotes(page: var Page; folder: string) =
+  ## Which version of the game this is, and where it keeps its files.
+  page.addNote(folderRight, folderTop, folder, toLeft = true)
+  page.addNote(versionLeft, versionTop, version)
+
+func startPage*(lettering: Lettering; folder: string): Page =
+  ## What to begin with.
+  var menu = Menu(photo: managersPhoto, title: gameName, subtitle: "Options")
+  for item, number in startTargets: menu.items.add MenuItem(text: $item, number: number)
+  result = menuPage(lettering, Game(), menu,
+                    bottom = barButton(some(doneTarget), @["Quit Program"], large))
+  result.addNotes(folder)
+
+func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): Page =
+  ## The leagues that a new game can have. The target of each is its place in the list.
+  result = newPage(lettering)
+  result.addTitle(gameName)
+  result.addSubtitle("Choose Leagues to Run")
+  result.addNotes(folder)
+  result.addShade(leaguesArea)
+  for number, row in leaguesArea.inside(leaguesMargin).rows(leaguesInOrder.len):
+    let country = leaguesInOrder[number]
+    let isChosen = country in chosen
+    result.addButton(row, barButton(some(number), @[adjectives[country] & " League"], medium,
+                                    color = if isChosen: softYellow else: silver,
+                                    background = if isChosen: darkGray else: gray))
+  result.addDone
+
+func describeGame*(leagues: set[Country]; hasSpace: bool): string =
+  ## Such as `English, Scottish and Italian Game`. The original forgot the last space.
+  var names: seq[string]
+  for country in titleOrder:
+    if country in leagues: names.add adjectives[country]
+  for i, name in names:
+    if i > 0: result.add(if i == names.high: " and " else: ", ")
+    result.add name
+  result.add(if hasSpace: " Game" else: "Game")
+
+func slotsPage*(lettering: Lettering; title: string; slots: Slots; onlyUsed: bool): Page =
+  ## The places for saved games. The target of each is its number.
+  var menu = Menu(photo: anyPhoto, title: gameName, subtitle: title)
+  for number, slot in slots:
+    if slot.isUsed or not onlyUsed: menu.items.add MenuItem(text: slot.name, number: number)
+  menuPage(lettering, Game(), menu,
+           bottom = barButton(some(doneTarget), @["Cancel"], large))

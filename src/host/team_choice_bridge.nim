@@ -2,7 +2,7 @@
 
 import std/options
 import ../mode/team_choice
-import ../sim/[games, team_kinds]
+import ../sim/[games, new_managers, team_kinds]
 import ../ui/display
 import computer, guest_memory, live_game, processor, stand_ins
 
@@ -13,8 +13,6 @@ const
   clubsNumber = 0'u8
   nationalNumber = 1'u8
   noTeam = 0xFFFF'u32
-  mostManagers = 400
-  mostHumans = 16
 
 func readRequest(memory: GuestMemory; registers: Registers; game: Game): TeamRequest =
   ## What the original asks for: `eax` is the address of the kind; `edx` which teams only; and `ebx`

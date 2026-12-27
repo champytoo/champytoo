@@ -3,7 +3,7 @@
 import std/[options, strutils]
 import ../sim/[games, retirement, team_kinds, teams]
 import ../ui/[bars, display, main_menu, manager_choice, menu, names, notices]
-import front_office
+import front_office, new_managers
 
 proc chooseManager*(display: Display; game: Game): Option[ManagerId] =
   ## Let one of the people who play say who they are. A single one is not asked.

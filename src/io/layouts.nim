@@ -292,6 +292,8 @@ func exchange*(record: Record; manager: var Manager) =
   record.link 0xA, manager.favoriteClub
   record.link 0xC, manager.club
   record.link 0xE, manager.nationalTeam
+  record.link 0x10, manager.lastClub
+  record.link 0x12, manager.lastNationalTeam
   record.link 0x14, manager.player
   record.number 0x16, uint8, manager.yearsInGame
   record.exchangeHuman manager

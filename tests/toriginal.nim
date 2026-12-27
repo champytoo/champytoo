@@ -3,9 +3,8 @@
 ## The checksums are of pictures that were looked at once. With the clock that moves only when
 ## looked at, a run is the same every time, random backgrounds included.
 
-import std/unittest
 import host/[original, snapshot]
-import player
+import pairs, player, suites
 
 suite "the original":
   test "starts and opens New Game":
@@ -23,16 +22,16 @@ suite "the original":
 
     player.press(doneControl)
     check player.controlNumbers == [1, 2, 3, 4, 5, 6, 7, 99]
-    check player.pictureChecksum == 4293660035'u32
+    check player.pictureChecksum == 2858457351'u32
     player.original.close
 
   test "goes on from a snapshot as it would have without":
-    let player = newPlayer()
+    let player = newPlayer(originalOnly) # the port cannot go on in the middle of its own page
     player.start
     player.press(0)
     let path = newFolder() & "/leagues"
     player.computer.saveSnapshot(player.original.program, path)
-    let other = newPlayer()
+    let other = newPlayer(originalOnly)
     other.computer.restoreSnapshot(path)
     for someone in [player, other]:
       someone.press(0)

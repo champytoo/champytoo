@@ -2,7 +2,7 @@
 ## written back.
 
 import ../io/[layouts, records, texts]
-import ../sim/[games, new_names, transfers]
+import ../sim/[games, habits, new_names, profiles, transfers]
 import guest_memory, layout, live_competitions
 
 type
@@ -40,6 +40,7 @@ const
   closeSeasonAt = 0xA44971'u32
   settingUpAt = 0xA44965'u32
   slotAt = 0xA44977'u32
+  unknownOfManagers = 0x1C'u32 ## where in their records
   firstYear = 1900
   nationAt = 0x8'u32 ## in a player
   regionAt = 0x1E'u32 ## in a club
@@ -180,6 +181,28 @@ proc writeHuman*(memory: GuestMemory; id: HumanId; human: Human) =
   var fields = human
   memory.open(humanTable, int(id), isWriting = true).exchange(fields)
 
+proc storeNewManager*(memory: GuestMemory; id: ManagerId; manager: Manager;
+                      names: array[2, Address]) =
+  ## Keep a new person and who they are as a manager, whose names are at these places. They do not
+  ## count yet.
+  let start = managerTable.start.listed + Address(int(id) * managerTable.size)
+  for i, name in names: memory.write(start + Address(4 * i), name)
+  memory.write(start + unknownOfManagers, 0'u8)
+  memory.writeManager(id, manager)
+  let person = manager.human.get
+  var human: Human
+  memory.refresh(person, human)
+  human.manager = id
+  memory.writeHuman(person, human)
+
+proc countNewManager*(memory: GuestMemory) =
+  ## The last person who was stored counts from now on.
+  memory.write(managerTable.count.listed, int16(memory.count(managerTable) + 1))
+  memory.write(humanTable.count.listed, uint8(memory.count(humanTable) + 1))
+
+proc writePlayedLeagues*(memory: GuestMemory; leagues: set[Country]) =
+  for country, places in countries: memory.write(places.isPlayed.listed, uint8(country in leagues))
+
 proc removeHuman*(memory: GuestMemory; id: HumanId) =
   ## Put all that is known of the last person in the place of this one, and forget the last.
   let last = memory.count(humanTable) - 1
@@ -209,9 +232,6 @@ func readByte(memory: GuestMemory; listing: Address): int =
 
 func readSlot*(memory: GuestMemory): int = memory.readByte(slotAt)
   ## The number of the place where the game is saved.
-
-func countPlayers*(memory: GuestMemory): int = memory.count(playerTable)
-  ## How many there are without those who are made up for a while.
 
 func readClubId(memory: GuestMemory; listing: Address): Option[ClubId] =
   let number = memory.read(listing.listed, int16)

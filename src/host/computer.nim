@@ -115,9 +115,10 @@ proc takeStep(engine: Engine; address: uint64; size: uint32; data: pointer) {.cd
 
 proc onReaching*(computer: Computer; listing: Address; step: Step) =
   ## Do `step` each time the program gets to a listing address, before it goes on there. A step that
-  ## changes `eip` lets the program go on elsewhere.
+  ## changes `eip` lets the program go on elsewhere. It takes the place of an earlier step there.
+  let isFirst = listing.listed notin computer.steps
   computer.steps[listing.listed] = step
-  computer.processor.onCode(listing.listed, cast[pointer](computer), takeStep)
+  if isFirst: computer.processor.onCode(listing.listed, cast[pointer](computer), takeStep)
 
 proc returnFromRoutine*(computer: Computer; stackArguments = 0) =
   ## Where a routine of the program begins: go on where it was called from, as if it was done.

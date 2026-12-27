@@ -12,3 +12,9 @@ proc askForTeam*(computer: Computer; kind: var TeamKind): Option[ClubId] =
   let team = computer.call(chooseTeamAt, {eax: int(textPlace), edx: anything, ebx: anything})
   kind = TeamKind(computer.memory.read(textPlace, uint8))
   if team >= 0: some(ClubId(team)) else: none(ClubId)
+
+proc askForVacantTeam*(computer: Computer; number: int): Option[ClubId] =
+  ## Show the teams that a new person can begin at, who is the one with this number.
+  computer.memory.write(textPlace, uint8(ord(vacantTeams)))
+  let team = computer.call(chooseTeamAt, {eax: int(textPlace), edx: anything, ebx: number})
+  if team >= 0: some(ClubId(team)) else: none(ClubId)

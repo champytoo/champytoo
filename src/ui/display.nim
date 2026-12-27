@@ -14,6 +14,11 @@ type
     player*: Option[PlayerId] ## whose page can be seen before a question is answered
     isLine*: bool ## show the text as a single line in larger letters
     photo*: Photo
+  TextRequest* = object
+    ## Something for the player to type.
+    title*, prompt*: string
+    mostLetters*: int
+    text*: string ## that is there already
   Display* = ref object of RootObj
     lettering*: Lettering
   DragRanges* = object
@@ -58,6 +63,10 @@ method wasLeftHalf*(display: Display): bool {.base, gcsafe.} =
   ## Was it on the left half of its target?
   true
 
+method waitForRelease*(display: Display) {.base, gcsafe.} =
+  ## Wait until no button is held any more.
+  discard
+
 method tell*(display: Display; message: Message) {.base, gcsafe.} =
   ## Show a message until the player has read it.
   raise newException(CatchableError, "this display shows nothing")
@@ -74,3 +83,11 @@ method letType*(display: Display; title, prompt: string; mostLetters: int): stri
     {.base, gcsafe.} =
   ## Let the player type a text of up to so many letters.
   raise newException(CatchableError, "nobody is there to type")
+
+method askForText*(display: Display; request: TextRequest): Option[string] {.base, gcsafe.} =
+  ## Let the player type a text, or change one; none if they press Escape instead.
+  raise newException(CatchableError, "nobody is there to type")
+
+method showPhoto*(display: Display; photo: Photo; longest: Duration) {.base, gcsafe.} =
+  ## Show nothing but a photo, until a click, a key or the end of the time.
+  raise newException(CatchableError, "this display shows nothing")

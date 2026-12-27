@@ -8,6 +8,7 @@ type
   Manager* = object
     firstName*, secondName*: string
     nation*, favoriteClub*, club*, nationalTeam*: Option[ClubId]
+    lastClub*, lastNationalTeam*: Option[ClubId]
     player*: Option[PlayerId] ## himself, if he still plays
     yearsInGame*: int
     human*: Option[HumanId] ## the person who plays as this manager

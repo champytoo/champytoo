@@ -54,8 +54,13 @@ method openPlayerTables*(office: FrontOffice; competition: CompetitionId) {.base
   ## Show the best players of a competition.
   fail()
 
-method addManagers*(office: FrontOffice) {.base, gcsafe.} =
-  ## Let more people play.
+method chooseVacantTeam*(office: FrontOffice; number: int): Option[ClubId] {.base, gcsafe.} =
+  ## Let a new person choose a team to begin at, who is the one with this number.
+  fail()
+
+method addManager*(office: FrontOffice; game: Game; team: ClubId; manager: Manager)
+    {.base, gcsafe.} =
+  ## Let a new person lead a team, with all that this means for its manager so far.
   fail()
 
 method resign*(office: FrontOffice; team: ClubId; isRetiring: bool) {.base, gcsafe.} =

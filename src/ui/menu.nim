@@ -27,10 +27,6 @@ const
   rows = [@[1], @[2], @[2, 1], @[2, 2], @[3, 2], @[3, 3], @[4, 3], @[4, 4], @[3, 3, 3],
           @[3, 4, 3], @[4, 4, 3], @[4, 4, 4]]
 
-func numberItems*(texts: openArray[string]): seq[MenuItem] =
-  ## Items whose numbers are their places, from 0.
-  for number, text in texts: result.add MenuItem(text: text, number: number)
-
 func span(size, count: int): int =
   ## How much room buttons in a row take, with the space between them.
   count * (size + space) - space

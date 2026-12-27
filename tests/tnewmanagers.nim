@@ -1,0 +1,134 @@
+## People who join a game: the port's pages and rules against the original's.
+
+import std/[deques, options]
+import app/keyboard
+import host/[computer, guest_memory, input, layout, live_game, menus_bridge, processor,
+    team_choice_bridge]
+import sim/[new_managers, teams]
+import sim/games except Player
+import pairs, player, states, suites
+
+const
+  (yes, no) = (1, 0)
+  isMenuOpenAt = 0xA44966'u32.listed
+  settingUpAt = 0xA44965'u32.listed
+  humanCountAt = 0xA4495A'u32.listed
+  managerCountAt = 0xA3AF30'u32.listed
+  nobody = -1'i32
+  teamRecords = 0x2DE5C'u32 ## which are not looked at before a game begins
+
+type Teams = object
+  ## Some of a game that differ in what happens to them.
+  ordinary, withPlayer, taken, national: ClubId
+  nationalManager: Manager
+
+proc findTeams(player: Player): Teams =
+  let game = player.computer.memory.readGame
+  for id, club in game.clubs:
+    if club.manager.isNone or not game.isReal(id): continue
+    let manager = game.managers[club.manager.get]
+    if game.isNational(id):
+      if not club.isUnder21: (result.national, result.nationalManager) = (id, manager)
+    elif club.division.isNone: continue
+    elif manager.human.isSome: result.taken = id
+    elif manager.player.isSome: result.withPlayer = id
+    else: result.ordinary = id
+
+proc choose(player: Player; choices: seq[Option[ClubId]]) =
+  ## Choose these teams one after the other, instead of seeing the list.
+  let left = new Deque[Option[ClubId]]
+  left[] = choices.toDeque
+  player.computer.onReaching(chooseTeamAt, proc (computer: Computer) =
+    let team = left[].popFirst
+    computer.processor[eax] = cast[uint32](if team.isSome: int32(team.get) else: nobody)
+    computer.returnFromRoutine)
+
+proc openChoices(state: State; choices: seq[Option[ClubId]];
+                 prepare: proc (memory: GuestMemory) = nil): Pair =
+  ## Both where people join, who choose these teams.
+  result = newPair(state, proc (memory: GuestMemory) =
+    memory.write(isMenuOpenAt, 0'u8)
+    if prepare != nil: prepare(memory))
+  result.ignoresAnswers = true
+  for player in [result.original, result.port]: player.choose(choices)
+
+proc noteRecords(player: Player): ref int =
+  ## Count how often the records of a team are looked at.
+  let count = new int
+  player.computer.onReaching(teamRecords, proc (computer: Computer) = inc count[])
+  count
+
+proc enter(pair: Pair; text, where: string): Answer {.discardable.} =
+  ## Type a text in both.
+  pair.act(where, proc (player: Player) = player.typeText(text))
+
+proc escape(pair: Pair; where: string): Answer {.discardable.} =
+  pair.act(where, proc (player: Player) =
+    player.computer.input.pressKey(uint16(escapeKey))
+    player.wait)
+
+proc join(pair: Pair; firstName, secondName: string): Answer {.discardable.} =
+  ## Confirm the team, and type a name.
+  pair.press(yes, "first name of " & secondName)
+  pair.enter(firstName, "second name of " & secondName)
+  pair.enter(secondName, "after " & secondName)
+
+let chosen = restore(mainMenu, originalOnly).findTeams
+
+suite "new managers":
+  test "join in the middle of a game":
+    let pair = openChoices(mainMenu, @[some(chosen.taken), some(chosen.ordinary),
+      some(chosen.ordinary), some(chosen.ordinary), some(chosen.ordinary), some(chosen.withPlayer),
+      none(ClubId)])
+    let counts = [pair.original.noteRecords, pair.port.noteRecords]
+    pair.begin(addingManagersAt, noRegisters, "a team that is taken")
+    pair.press(doneControl, "a team")
+    pair.press(no, "the team again")
+    pair.press(yes, "first name")
+    pair.escape("no first name")
+    pair.press(yes, "first name")
+    pair.enter("Second", "second name")
+    pair.escape("no second name")
+    pair.join("Second", "Person")
+    require pair.join("Third", "Person").isSome
+    check counts[0][] == 2
+    check counts[1][] == 2
+    pair.compareEverything
+
+  test "join before a game begins":
+    let pair = openChoices(unattended,
+      @[none(ClubId), some(chosen.ordinary), some(chosen.withPlayer), none(ClubId)],
+      prepare = proc (memory: GuestMemory) = memory.write(settingUpAt, 1'u8))
+    let counts = [pair.original.noteRecords, pair.port.noteRecords]
+    pair.begin(addingManagersAt, noRegisters, "nobody")
+    pair.press(doneControl, "nobody, done")
+    pair.join("First", "Person")
+    require pair.join("Second", "Person").isSome
+    check counts[0][] == 0
+    check counts[1][] == 0
+    pair.compareEverything
+
+  test "cannot lead a country under any name but that of its manager":
+    let (first, second) = (chosen.nationalManager.firstName, chosen.nationalManager.secondName)
+    let choice = some(chosen.national)
+    let pair = openChoices(mainMenu, @[choice, choice, choice, none(ClubId)])
+    pair.begin(addingManagersAt, noRegisters, "a country")
+    pair.join(first, "Person")
+    pair.press(doneControl, "another first name")
+    pair.join("Second", second)
+    pair.press(doneControl, "another second name")
+    require pair.join(first, second).isSome
+    pair.compareEverything
+
+  test "are not more than there is room for":
+    for (place, count) in [(humanCountAt, mostHumans), (humanCountAt, mostHumans - 1),
+                           (managerCountAt, mostManagers - 1), (managerCountAt, mostManagers - 2)]:
+      let pair = openChoices(mainMenu, @[some(chosen.ordinary), none(ClubId)],
+        prepare = proc (memory: GuestMemory) =
+          if place == humanCountAt: memory.write(place, uint8(count))
+          else: memory.write(place, int16(count)))
+      pair.begin(addingManagersAt, noRegisters, "too many or one less")
+      if count in [mostHumans, mostManagers - 1]:
+        require pair.press(doneControl, "too many").isSome
+      else: require pair.join("Last", "Person").isSome
+      pair.compareEverything
