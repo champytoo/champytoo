@@ -23,6 +23,7 @@ type
     memoryParts: seq[tuple[address: Address, size: int]]
     cardSize: int
     writtenFiles: seq[tuple[name: string, size: int]]
+  FileFilter* = proc (name: string): bool {.gcsafe.}
   SnapshotError* = object of CatchableError
 
 const
@@ -48,7 +49,7 @@ proc describe(computer: Computer; program: Program): Header =
                                   position: file.position)
 
 proc saveSnapshot*(computer: Computer; program: Program; path: string;
-                   isWanted: proc (name: string): bool = nil) =
+                   isWanted: FileFilter = nil) =
   ## Save the computer to `path`, with the files the program has written: all, or the wanted ones.
   var header = computer.describe(program)
   var written: seq[string]
@@ -66,7 +67,9 @@ proc saveSnapshot*(computer: Computer; program: Program; path: string;
   for contents in written: file.write(contents)
 
 proc readHeader(file: File): Header =
-  result = file.readLine.parseJson.jsonTo(Header)
+  try: result = file.readLine.parseJson.jsonTo(Header)
+  except EOFError, JsonParsingError, JsonKindError, KeyError, ValueError:
+    raise newException(SnapshotError, "this is not a snapshot")
   if result.version != currentVersion or result.cardSize != sizeof(CardContents):
     raise newException(SnapshotError, "the snapshot has another version")
 
@@ -74,6 +77,20 @@ proc readExactly(file: File; size: int): string =
   result = newString(size)
   if size > 0 and file.readBuffer(addr result[0], size) != size:
     raise newException(SnapshotError, "the snapshot is not whole")
+
+proc findWritten*(path: string; isWanted: FileFilter):
+    Option[tuple[name, contents: string]] =
+  ## The first wanted file among those the program had written, in the snapshot at `path`.
+  let file = open(path)
+  defer: file.close
+  let header = file.readHeader
+  var start = file.getFilePos + header.cardSize
+  for (_, size) in header.memoryParts: start += size
+  for (name, size) in header.writtenFiles:
+    if isWanted(name):
+      file.setFilePos(start)
+      return some((name, file.readExactly(size)))
+    start += size
 
 proc reopenFiles(computer: Computer; files: seq[OpenFile]) =
   ## Open the files that were open, each at its old place.

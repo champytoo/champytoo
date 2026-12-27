@@ -13,8 +13,8 @@ const
 
 proc widenName(computer: Computer) =
   ## Look up a name by its whole number. The original takes the number as signed, so that names from
-  ## 32768 on, which every new game has, turned into other texts or none when a save was restored.
-  ## The number for "not found" stays negative.
+  ## 32768 on turned into other texts or none when a save was restored. The number for "not found"
+  ## stays negative.
   let number = computer.processor[ax]
   let isKnown = number < computer.memory.read(nameCount, uint32)
   computer.processor[edx] = if isKnown or number < 0x8000: number else: number or 0xFFFF0000'u32

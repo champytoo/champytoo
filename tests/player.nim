@@ -42,9 +42,10 @@ proc actOnRequest(player: Player) =
     let original = player.original
     original.computer.whenAnswered(proc () = original.pause)
 
-proc newPlayer*(options = OriginalOptions()): Player =
-  ## Somebody with a fresh copy of the game, always at the same time.
-  let disk = newDisk(gameFolder, newFolder())
+proc newPlayer*(options = OriginalOptions(); writtenFolder = newFolder()): Player =
+  ## Somebody who starts the game, always at the same time. With a `writtenFolder` of somebody else
+  ## they have the same saves.
+  let disk = newDisk(gameFolder, writtenFolder)
   let clock = newRepeatableClock(fromUnix(startTime))
   result = Player(original: newOriginal(disk, clock, options))
   let player {.cursor.} = result # or the two would keep each other in memory
@@ -56,10 +57,13 @@ proc wait*(player: Player) =
   if ending.isSome:
     raise newException(CatchableError, $ending.get.reason & ": " & ending.get.message)
 
-proc click*(player: Player; x, y: int; button = leftButton) =
-  ## Click at a place on the picture.
+proc queueClick(player: Player; x, y: int; button: MouseButton) =
   for buttons in [{}, {button}, {}]:
     player.script.addLast MouseState(x: x, y: y, buttons: buttons)
+
+proc click*(player: Player; x, y: int; button = leftButton) =
+  ## Click at a place on the picture.
+  player.queueClick(x, y, button)
   player.wait
 
 proc start*(player: Player) =
@@ -78,6 +82,11 @@ proc has*(player: Player; number: int): bool =
   ## Is there a control with this number?
   number in player.controlNumbers
 
+proc readControl(player: Player; number: int): Control =
+  for control in player.controls:
+    if control.number == number: return control
+  raise newException(ValueError, "no control " & $number & " here")
+
 proc computer*(player: Player): Computer = player.original.computer
 
 proc perform*(player: Player; task: proc () {.gcsafe.}) =
@@ -86,10 +95,14 @@ proc perform*(player: Player; task: proc () {.gcsafe.}) =
 
 proc press*(player: Player; number: int; button = leftButton) =
   ## Click in the middle of the control with this number.
-  let found = player.controls.filterIt(it.number == number)
-  if found.len == 0: raise newException(ValueError, "no control " & $number & " here")
-  let (x, y) = found[0].middle
+  let (x, y) = player.readControl(number).middle
   player.click(x, y, button)
+
+proc pressLast*(player: Player; number: int): Ending =
+  ## Press a control that ends the program, and return why it says that it ended.
+  let (x, y) = player.readControl(number).middle
+  player.queueClick(x, y, leftButton)
+  player.original.resume.get
 
 proc typeText*(player: Player; text: string) =
   ## Type `text` and press Enter.

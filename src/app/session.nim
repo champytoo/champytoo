@@ -3,16 +3,17 @@
 ## It runs beside the window, so that the window never waits for it.
 
 import std/[atomics, locks, monotimes, options, times]
-import ../host/[clock, computer, controls, disk, graphics_card, input, original]
-import idleness
+import ../host/[clock, computer, controls, current_game, disk, graphics_card, input, original]
+import autosave, idleness
 
 type
   MessageKind = enum
-    mouseMessage, keyMessage
+    mouseMessage, keyMessage, leaveMessage
   Message = object
     case kind: MessageKind
     of mouseMessage: mouse: MouseState
     of keyMessage: code: uint16
+    of leaveMessage: discard
   Session* = ref object
     original: Original
     messages: Channel[Message] ## from the window to the original
@@ -21,7 +22,14 @@ type
     asking, timing: Idleness
     shown: tuple[picture: Picture, palette: Palette] ## the last finished picture
     shownAt: MonoTime
+    autosave: Option[Autosave]
+    isLeaving: bool
     turn: Lock ## held to look at the shown picture or change it
+
+  SessionOptions* = object
+    original*: OriginalOptions
+    autosavePath*: string ## no autosaves without
+    resume* = true ## go on from the last autosave
 
 const
   pictureGap = initDuration(milliseconds = 4) ## between pictures; a window shows 60 to 120 a second
@@ -44,6 +52,22 @@ proc finishPicture(session: Session) =
     session.shownAt = now
     session.takePicture
 
+proc save(session: Session) =
+  ## Keep the game. A full disk is no reason to end it.
+  try: session.autosave.get.save(session.original, getMonoTime())
+  except IOError, OSError:
+    session.events.send("the autosave failed: " & getCurrentExceptionMsg())
+
+proc keepGame(session: Session) =
+  ## Autosave when it is time to, or when the player leaves.
+  let computer = session.original.computer
+  if session.autosave.isSome and
+      (session.isLeaving or session.autosave.get.isDue(computer, getMonoTime())):
+    computer.whenAnswered(proc () =
+      session.save
+      if session.isLeaving: computer.stop(left))
+  elif session.isLeaving: computer.stop(left)
+
 proc giveInput(session: Session) =
   ## The original asks for input: hand on what came from the window.
   session.finishPicture
@@ -53,6 +77,8 @@ proc giveInput(session: Session) =
     case message.kind
     of mouseMessage: session.original.computer.input.moveMouse(message.mouse)
     of keyMessage: session.original.computer.input.pressKey(message.code)
+    of leaveMessage: session.isLeaving = true
+  session.keepGame
 
 proc rest(session: Session) =
   ## The original reads the time. That is how it waits during a match, without asking for input.
@@ -61,17 +87,29 @@ proc rest(session: Session) =
     session.finishPicture
     session.timing.rest
 
-proc startSession*(disk: Disk): Session =
-  ## Start the original.
-  result = Session(original: newOriginal(disk, newPlayersClock()))
+proc useAutosave(session: Session; path: string; resume: bool): bool =
+  ## Autosave to `path` from now on, and go on from there if the player wants to `resume`.
+  let computer = session.original.computer
+  session.autosave = some(newAutosave(path, getMonoTime()))
+  computer.onSaved(proc (computer: Computer) = session.autosave.get.playerSaved = true)
+  if resume: session.autosave.get.restore(computer)
+  else:
+    session.autosave.get.setAside
+    false
+
+proc startSession*(disk: Disk; options = SessionOptions()): Session =
+  ## Start the original, or go on from its autosave.
+  result = Session(original: newOriginal(disk, newPlayersClock(), options.original))
   initLock(result.turn)
   result.messages.open
   result.events.open
-  let session {.cursor.} = result # or the two would keep each other in memory
+  let session {.cursor.} = result
+  GC_ref(session) # the original's thread uses it for as long as the app runs
   let computer = result.original.computer
   computer.onRequest = proc (computer: Computer) = session.giveInput
   computer.onTime = proc (computer: Computer) = session.rest
   computer.onEvent = proc (text: string) = session.events.send(text)
+  if options.autosavePath.len > 0: discard session.useAutosave(options.autosavePath, options.resume)
   result.original.start
 
 proc sendMouse*(session: Session; mouse: MouseState) =
@@ -81,6 +119,10 @@ proc sendMouse*(session: Session; mouse: MouseState) =
 proc sendKey*(session: Session; code: uint16) =
   ## A key was pressed: its BIOS code.
   session.messages.send Message(kind: keyMessage, code: code)
+
+proc leave*(session: Session) =
+  ## Let the original keep the game and end, as soon as it asks for input.
+  session.messages.send Message(kind: leaveMessage)
 
 proc nextEvent*(session: Session): Option[string] =
   ## The next notable thing that happened in the original, for a log.
@@ -98,6 +140,10 @@ proc controls*(session: Session): seq[Control] =
 proc ending*(session: Session): Option[Ending] =
   ## Why the original has ended, if it has.
   session.original.finalEnding
+
+proc forgetAutosave*(session: Session) =
+  ## Start at the front menu the next time.
+  if session.autosave.isSome: session.autosave.get.setAside
 
 proc look*(session: Session; picture: var Picture; palette: var Palette) =
   ## Copy the last finished picture. While the original computes for long, copy what is on its

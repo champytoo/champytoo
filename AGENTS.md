@@ -70,7 +70,8 @@ The code should be easy to follow for somebody who knows football and a little p
 ```sh
 pip3 install --user unicorn && sh tools/setup.sh     # once: the emulator and the Nim compiler, to work/
 brew install sdl3 pkg-config                         # once: the window, on a Mac
-tools/bin/nim c -r src/championship_manager.nim      # play; --verbose prints what the original asks DOS
+tools/bin/nim c -r src/championship_manager.nim      # play; --verbose prints what the original asks DOS,
+                                                     # --no-resume starts afresh
 tools/bin/nim c -r tests/toriginal.nim               # one test of the Nim version
 sh tools/check_nim.sh                                # every check of the Nim version, a few seconds
 

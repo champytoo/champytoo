@@ -7,6 +7,7 @@ from unicorn import Engine
 type
   EndReason* = enum
     returned, exited, failed
+    left ## the player closed the window
   Ending* = object
     ## Why the program stopped.
     reason*: EndReason

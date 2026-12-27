@@ -52,10 +52,10 @@ why it changed, and the setting that restores it if there is one.
   from the player's own saves. Quitting inside the game ends it as before, and the next start shows the
   front menu. `--no-resume` starts at the front menu too; what was kept is then in `autosave.old`.
 
-- **Restoring a save keeps everyone's name.** The original loses names that were added late: a new
-  game has over 37,000, and a manager or player whose first or last name is past number 32767 comes
-  back without it. That always hits a first name the player makes up. `--keep-bug=lost-names`
-  restores it.
+- **Restoring a save keeps everyone's name, however many there are.** The original loses the names past
+  number 32767: a manager or player with one comes back without it. The official game has some 31,300
+  names, so it takes a bigger database to see this.
+  `--keep-bug=lost-names` restores it.
 
 ## Window
 

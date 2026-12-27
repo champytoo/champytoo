@@ -2,7 +2,7 @@
 
 import std/[monotimes, options, os, sequtils, times, unittest]
 import app/session
-import host/[controls, disk, graphics_card, input]
+import host/[computer, controls, disk, graphics_card, input]
 import player
 
 const timeLimit = initDuration(seconds = 20)
@@ -39,3 +39,11 @@ suite "a session":
     session.look(picture[], palette)
     check picture[].deduplicate.len > 20
     check palette[picture[0]] != Color()
+
+  test "ends when the window is closed":
+    let session = startSession(newDisk(gameFolder, newFolder()),
+                               SessionOptions(autosavePath: newFolder() / "autosave"))
+    session.leave
+    let began = getMonoTime()
+    while session.ending.isNone and getMonoTime() - began < timeLimit: sleep(5)
+    check session.ending.get.reason == left

@@ -33,7 +33,9 @@ Done in Nim:
    9 s from there to the main menu, about as long as with Fennel: what is left is the original's own work.
    So speed now comes from moving that work into the port.
 
-**Next in Nim:** autosave: closing the window loses what was not saved. Then the controller, the painted
+4. Autosave (`src/app/autosave.nim`), with the rules of the Fennel version and the same commands.
+
+**Next in Nim:** the controller, then the painted
 picture, the `io/` layouts, a new recording of the season with snapshots for the tests, and the port's own
 pages and rules in the order they were made: team choice, squad, tactics, transfers, search, choice of teams.
 After that comes what "Next" at the end of the status says.
