@@ -96,3 +96,14 @@ func date*(record: Record; offset: int; value: var Option[Date]) =
   let stored = record.loadDate(offset)
   record.move(value, (if stored.day == 0: none(Date) else: some(stored)),
               record.storeDate(offset, value.get(Date(year: firstYear))))
+
+func readFields*[T](data: string; item: var T) =
+  ## Fill in all that `exchange` finds for `item` in a record that is a string of bytes.
+  mixin exchange
+  if data.len > 0: openRecord(addr data[0], data.len, isWriting = false).exchange(item)
+
+func writeFields*[T](data: var string; item: T) =
+  ## Change such a record to say what `item` does. All other bytes stay as they are.
+  mixin exchange
+  var fields = item
+  if data.len > 0: openRecord(addr data[0], data.len, isWriting = true).exchange(fields)

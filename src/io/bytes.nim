@@ -7,3 +7,9 @@ func read*(data: string; offset: int; T: typedesc[Number]): T =
   if offset < 0 or offset + sizeof(T) > data.len:
     raise newException(IndexDefect, "no number at offset " & $offset & " of " & $data.len)
   copyMem(addr result, addr data[offset], sizeof(T))
+
+func write*(data: var string; offset: int; value: Number) =
+  ## Store a number, as wide as its type.
+  if offset < 0 or offset + sizeof(value) > data.len:
+    raise newException(IndexDefect, "no number at offset " & $offset & " of " & $data.len)
+  copyMem(addr data[offset], addr value, sizeof(value))
