@@ -1,9 +1,9 @@
 ## What people decide about players, on the port's pages and the original's.
 
-import std/[options, unittest]
+import std/options
 import host/[computer, deals_bridge, guest_memory, live_game, processor]
 import sim/[contracts, games, own_players]
-import pairs, player, states
+import pairs, player, states, suites
 
 const
   arsenal = ClubId(592)
@@ -69,7 +69,7 @@ proc varyPlayers(team: ClubId): proc (memory: GuestMemory) =
     for i in 0 ..< club.squadSize:
       let id = club.squad[i].get
       var player = memory.readPlayer(id)
-      player.transferStatus = [notForSale, forSale, wantsToGo, forLoan, expiring][i mod 5]
+      player.transferStatus = [undecided, forSale, wantsToGo, forLoan, keptByClub][i mod 5]
       player.settled = 4 * i
       player.isContractOver = i mod 7 == 2
       player.hasWorkPermit = i mod 11 != 3

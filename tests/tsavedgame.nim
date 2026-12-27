@@ -1,11 +1,11 @@
 ## Read a game that the original has saved, and compare it with the game that is in its memory and
 ## with the databases.
 
-import std/[options, os, sequtils, sugar, tables, unittest]
+import std/[options, os, sequtils, sugar, tables]
 import host/[computer, disk, guest_memory, layout, live_game]
 import io/[databases, saved_games]
 import sim/games
-import player, states
+import player, states, suites
 
 const
   slot = 1

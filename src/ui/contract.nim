@@ -3,6 +3,7 @@
 import std/[options, sequtils, strutils]
 import ../sim/games
 import bars, dialog, money, months, names, page, stepper
+from player_facts import bonusTexts
 
 type
   ContractPart* = enum
@@ -31,10 +32,7 @@ const
   itemStyle = style(large, gold)
   partTexts: array[ContractPart, seq[string]] = [
     @["Basic", "Details"], @["Performance", "Bonuses"], @["Contract", "Clauses"]]
-  bonusTexts: array[Bonus, string] = [
-    "a win bonus", "a goal bonus", "a promotion bonus", "a domestic trophy bonus",
-    "a European trophy bonus"]
-  clauseTexts: array[ReleaseClause, string] = [
+  clauseTexts: array[ReleaseClause, string] = [ ## the last one is worded otherwise on his page
     "a big-club release clause", "a relegation release clause",
     "a non-promotion release clause", "a free transfer on expiry",
     "a management job release clause"]

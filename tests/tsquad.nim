@@ -1,11 +1,11 @@
 ## The port's page of a team against the original's.
 
-import std/[options, os, sequtils, unittest]
+import std/[options, os, sequtils]
 import host/[computer, guest_memory, layout, live_game, processor, snapshot]
 import sim/[clubs, lists, squads, teams]
 from sim/games import Game
 import ui/squad
-import pairs, player, states
+import pairs, player, states, suites
 
 const
   showSquad = 0x76154'u32

@@ -1,9 +1,9 @@
 ## What becomes of bids from day to day, by the port's rules and the original's.
 
-import std/[options, os, random, sequtils, strutils, unittest]
+import std/[options, os, random, sequtils, strutils]
 import host/[computer, deals_bridge, fixes, guest_memory, layout, live_deals, live_game, original]
 import sim/[deals, games, injuries, teams]
-import pairs, player, states, walks
+import pairs, player, states, suites, walks
 
 const
   otherClub = ClubId(700)
@@ -12,10 +12,6 @@ const
   daysPerTurn = 5
   mostClicks = 400
   weekdayAt = 0xA44970'u32.listed
-
-  # Time goes on whenever somebody looks at it, and the original does so once more for each
-  # transfer. Then comes the time of the last click.
-  clocks = @[(tickCounter.toListed, 4), (0xA06060'u32, 4)]
 
 type Market = object
   ## The random situations that a test begins with.
@@ -167,7 +163,7 @@ proc passMonth(month: string) =
   pair.ignoresAnswers = true
   check pair.original.computer.memory.readDeals.len > 0
   for day in 1 .. daysPerTurn: pair.begin(passDayOfDealsAt, [], month & ", day " & $day)
-  pair.compareEverything(clocks)
+  pair.compareEverything
 
 suite "deals":
   for seed in 0 .. 13:
@@ -177,13 +173,13 @@ suite "deals":
         for player in [pair.original, pair.port]:
           player.computer.memory.write(weekdayAt, uint8((seed + day) mod 7 + 1))
         pair.walk(passDayOfDealsAt, [], 100 * seed + day, most = mostClicks)
-      pair.compareEverything(clocks)
+      pair.compareEverything
 
   test "end with the club that the player likes most":
     for turn in 0 .. 2:
       let pair = openMenu(openContest(turn))
       pair.walk(passDayOfDealsAt, [], turn, most = mostClicks)
-      pair.compareEverything(clocks)
+      pair.compareEverything
 
   test "let a manager look at a player before the last word":
     const (yes, factfile) = (1, 2)
@@ -192,7 +188,7 @@ suite "deals":
     for control in [factfile, doneControl, yes, doneControl]:
       pair.press(control, "control " & $control)
     check pair.original.answer[].isSome
-    pair.compareEverything(clocks)
+    pair.compareEverything
 
   test "say who moves by the rules of the Bosman case":
     # The original began with these rules.

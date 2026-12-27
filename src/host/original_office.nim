@@ -61,11 +61,6 @@ func lowByte(answer: int32): int8 = cast[int8](answer and 0xFF)
 
 func lowShort(answer: int32): int = int(cast[int16](answer and 0xFFFF))
 
-func halves(amount: float): array[2, int] =
-  ## A number with a fraction, as it is put on the stack.
-  let parts = cast[array[2, int32]](amount)
-  [int(parts[0]), int(parts[1])]
-
 func number[Id](id: Option[Id]): int =
   ## How the original writes the number of something that may be missing.
   if id.isSome: int(id.get) else: nobody
@@ -230,6 +225,8 @@ method removeFromShortlist(office: OriginalOffice; club: ClubId; player: PlayerI
   office.computer.call(removeFromShortlistAt, {eax: int(club), edx: int(player), ebx: 0})
 
 method stopGoingOn(office: OriginalOffice) = office.computer.memory.write(isStopped, 1'u8)
+
+method noteTime(office: OriginalOffice) = office.computer.look
 
 method changeMorale(office: OriginalOffice; player: PlayerId; change: int) =
   office.computer.call(moraleOf, {eax: int(player), edx: change})

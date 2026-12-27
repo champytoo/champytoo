@@ -93,11 +93,11 @@ func bidKind(player: Player; isLoan: bool): TransferKind =
   ## What a bid for a player is.
   if isLoan: return onLoan
   case player.transferStatus
-  of notForSale, forLoan: unlisted
+  of undecided, forLoan: unlisted
   of forSale: listed
   of wantsToGo: onRequest
   of released: withoutFee
-  of expiring: contractEnding
+  of keptByClub: contractEnding
 
 proc approach(interest: Interest; isLoan: bool) =
   ## Begin talks, unless something is against it.

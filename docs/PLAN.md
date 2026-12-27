@@ -68,8 +68,12 @@ Done, each part compared with the original:
 - **Data**: the game as named types (`src/sim/games.nim`), read by `src/host/live_game.nim` with the fields of
   `src/io/layouts.nim`, 7 ms for all of it; a saved game's files and the databases (`src/io/saved_games.nim`,
   `databases.nim`), which the app does not use yet.
-- **Pages**: choice of a team, squad, tactics, transfers, search with shortlist and limits of skills.
-- **Rules**: lineups, formations, the computer's choice of a team, the names of new players.
+- **Pages**: the start with its options, leagues, slots and new managers; the main menu and those of competitions
+  and managers, manager tables, hall of fame, resigning and retiring; typing; choice of a team, squad, tactics, a
+  player with all his views, transfers, search with shortlist and limits of skills.
+- **Rules**: lineups, formations, the computer's choice of a team, the names of new players, made-up players for teams
+  that have too few, the search for a team's next match; what the database leaves out of a player, how players
+  develop, retire, train, get hurt and heal. `tests/tdays.nim` compares whole days of the game.
 
 `tests/season.nim` records a season that the original plays by itself, without a human manager: a snapshot for each
 month and the random draws of each day, in `work/states/nim/season/`. A month can be played again and compared.
@@ -79,14 +83,14 @@ month and the random draws of each day, in `work/states/nim/season/`. A month ca
 The game has 732 routines of its own, 578 KB; this is what still runs as the original's code, by what it does.
 Each part goes over whole, with its pages and its rules, in the order that suits the work.
 
-1. **Front**: start, options, choice of leagues, slots (44C94-46F38); main menu, menus of competitions and of managers,
-   credits (106F4-1270C).
+1. **The program's own course**: creating a game's data (46014), the start of a season (46B38), the loop of days (10010).
 2. **Matches**: the engine (537B4-5DAB8), the page that shows a match (1F1AC-25C9C), injuries and bans (62984-65DB0).
 3. **Fixtures**: calendar, draws, dates, postponements (3CF30-448A8).
 4. **Competitions**: tables (68750-6C334), cups and leagues (93144-9D94C), their pages (2FC94-333F4), the day itself.
 5. **Transfer market**: bids, contracts, values, the clubs' search, unhappy players (7D4A4-8D460).
-6. **People**: a player's page and attributes (5EC60, 49138), new players, retirement, managers' careers, jobs and
-   boards (46F38-51E60), national squads (4C744-4D798).
+6. **People**: retired players who come back as newcomers (4B500), the rest of the end of a season (46F38, 488AC) and of
+   the players' day (62984: bans, contracts, loans, wishes to leave, news), managers' careers, jobs and boards
+   (47E55-51E60, 4BE1C), national squads (4C744-4D798).
 7. **Clubs**: general page, records, finances (79174-7C708).
 8. **News, awards, histories** (26558-2DE5C, 5E254).
 9. **Files**: loading databases, saving and restoring (36190-3C10C).

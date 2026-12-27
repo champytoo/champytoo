@@ -1,8 +1,8 @@
 ## What the original writes with its own C library has to end up in the file.
 
-import std/[options, strutils, unittest]
+import std/[options, strutils]
 import host/[computer, disk, guest_memory, layout, processor]
-import player
+import player, suites
 
 const
   openFile = 0xBDAE8'u32 ## the library's `fopen`, `fclose` and `fwrite`

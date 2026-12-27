@@ -1,10 +1,10 @@
 ## The port's page of a team's tactics against the original's.
 
-import std/[options, os, unittest]
+import std/[options, os]
 import host/[computer, guest_memory, input, layout, live_game, live_match, processor]
 import sim/[clubs, formations, lists, matches]
 import ui/tactics
-import pairs, player, states
+import pairs, player, states, suites
 
 const
   showTacticsAt = 0x6CBDC'u32

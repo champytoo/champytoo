@@ -1,10 +1,10 @@
 ## The computer's choice of a team, and what it stands on, against the original's.
 
-import std/[options, os, random, strutils, unittest]
+import std/[options, os, random, strutils]
 import host/[computer, guest_memory, layout, live_game, live_match, original, processor]
 import host/selection_bridge
 import sim/[foreigners, games, matches, selection, suitability, teams]
-import match_maker, pairs, player, states
+import match_maker, pairs, player, states, suites
 
 const
   rateAt = 0x742B8'u32

@@ -1,10 +1,10 @@
 ## What a person does about players of other clubs, on the port's pages and the original's.
 
-import std/[options, sequtils, unittest]
+import std/[options, sequtils]
 import host/[computer, deals_bridge, fixes, guest_memory, layout, live_deals, live_game, original,
              processor]
 import sim/[deals, games]
-import pairs, player, states, walks
+import pairs, player, states, suites, walks
 
 const
   buyControl = 0

@@ -173,6 +173,11 @@ method stopGoingOn*(office: TransferOffice) {.base, gcsafe.} =
   ## Let the days not go by on their own any longer, because somebody has to act.
   fail()
 
+method noteTime*(office: TransferOffice) {.base, gcsafe.} =
+  ## The original looks at the clock here, for nothing. Where it only moves when looked at, the days
+  ## go on in the same way only if the port does so too: some chances begin with the time.
+  fail()
+
 method changeMorale*(office: TransferOffice; player: PlayerId; change: int) {.base, gcsafe.} =
   ## Something makes a player more or less happy. How much is partly chance.
   fail()

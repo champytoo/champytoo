@@ -12,6 +12,11 @@ const
   storeNumber = "\xDD\x1D" ## fstp qword, to the address that follows
   goBack = "\xC3" ## ret
 
+func halves*(number: float): array[2, int] =
+  ## A number with a fraction, as it is put on the stack.
+  let parts = cast[array[2, int32]](number)
+  [int(parts[0]), int(parts[1])]
+
 proc callForFraction*(computer: Computer; listing: Address;
                       registers: openArray[(Register, int)]): float =
   ## Call a routine by its listing address, with any registers but `ecx`.

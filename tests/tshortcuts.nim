@@ -1,9 +1,9 @@
 ## The shortcuts have to leave what the original's own loops leave: two computers do the same, one
 ## with the shortcuts, one without, and then all of their memory is compared.
 
-import std/[options, random, strutils, unittest]
+import std/[options, random, strutils]
 import host/[computer, disk, guest_memory, layout, original, processor]
-import comparison, player, states
+import comparison, player, states, suites
 
 const
   withoutShortcuts = OriginalOptions(takesShortcuts: false)

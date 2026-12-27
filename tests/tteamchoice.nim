@@ -1,8 +1,8 @@
 ## The port's page for choosing a team against the original's.
 
-import std/[options, sequtils, unittest]
+import std/[options, sequtils]
 import host/[computer, guest_memory, layout, processor, snapshot, team_choice_bridge]
-import pairs, player, states
+import pairs, player, states, suites
 
 const
   kindAt = 0x4F00000'u32 ## where the original has nothing

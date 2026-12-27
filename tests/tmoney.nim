@@ -1,11 +1,11 @@
 ## Amounts of money are written as in the original.
 
-import std/[strutils, unittest]
+import std/strutils
 import host/[computer, guest_memory, processor]
 import io/texts
 import sim/amounts
 import ui/money
-import player, states
+import player, states, suites
 
 const
   otherPound = "\u009C" ## the fonts have the sign in two places

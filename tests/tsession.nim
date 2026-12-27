@@ -1,9 +1,9 @@
 ## The original running beside the window, but without one: it has to reach New Game and come back.
 
-import std/[monotimes, options, os, sequtils, times, unittest]
+import std/[monotimes, options, os, sequtils, times]
 import app/[autosave, session]
 import host/[computer, controls, disk, drawing, game_fonts, graphics_card, input]
-import canvas, player, states
+import canvas, player, states, suites
 
 const timeLimit = initDuration(seconds = 20)
 

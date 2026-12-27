@@ -1,10 +1,10 @@
 ## Paint what the original draws, without a graphics card, and compare it with its own pixels.
 
-import std/[sequtils, unittest]
+import std/sequtils
 import app/[painter, sdl, textures]
 import host/[computer, drawing, game_fonts, graphics_card]
 import ui/areas
-import canvas, following, player, states
+import canvas, following, player, states, suites
 
 {.push header: "<SDL3/SDL.h>".}
 type SurfacePixels {.importc: "SDL_Surface".} = object

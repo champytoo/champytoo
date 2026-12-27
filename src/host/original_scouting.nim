@@ -4,7 +4,7 @@ import std/options
 import ../io/[layouts, records]
 import ../mode/scouting
 import ../sim/[games, search]
-import computer, fraction_calls, guest_memory, layout, live_game, processor
+import computer, fraction_calls, guest_memory, layout, live_game, player_questions, processor
 
 type OriginalScouting = ref object of Scouting
   computer: Computer
@@ -40,9 +40,6 @@ const
 
 proc newScouting*(computer: Computer; team: ClubId): Scouting =
   OriginalScouting(computer: computer, team: team)
-
-func lowByte(answer: int32): int8 = cast[int8](answer and 0xFF)
-  ## What a routine has returned that returns one byte.
 
 method readGame(scouting: OriginalScouting): Game =
   scouting.game = scouting.computer.memory.readGame

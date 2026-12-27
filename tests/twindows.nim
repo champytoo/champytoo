@@ -1,9 +1,9 @@
 ## Until when players may change clubs, by the port's rules and the original's.
 
-import std/[os, sequtils, unittest]
+import std/[os, sequtils]
 import host/[computer, deals_bridge, guest_memory, layout, live_game, processor]
 import sim/games
-import pairs, states
+import pairs, states, suites
 
 const
   daysAhead = 14 ## the original looks as far as that

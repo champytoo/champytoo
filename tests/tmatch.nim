@@ -1,7 +1,6 @@
 ## Pick a team and play a match from the kick-off to full time.
 
-import std/unittest
-import player, states
+import player, states, suites
 
 const
   lastPlayerControl = 45 ## on the page of ratings, and never there during play

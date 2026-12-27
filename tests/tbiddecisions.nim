@@ -1,9 +1,8 @@
 ## What a person decides about bids for their own players, on the port's pages and the original's.
 
-import std/unittest
 import host/[computer, deals_bridge, guest_memory, live_deals, live_game, processor]
 import sim/[deals, games]
-import pairs, player, walks
+import pairs, player, suites, walks
 
 proc addBids(turn: int): proc (memory: GuestMemory) =
   ## Let a club bid for each player of Arsenal, in every way.

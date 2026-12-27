@@ -128,7 +128,7 @@ proc varyPlayers*(team: ClubId; turn: int): proc (memory: GuestMemory) =
       let id = club.squad[i].get
       var player = memory.readPlayer(id)
       let kind = i + turn
-      player.transferStatus = [notForSale, forSale, wantsToGo, forLoan, expiring, forSale,
+      player.transferStatus = [undecided, forSale, wantsToGo, forLoan, keptByClub, forSale,
                                released][kind mod 7]
       player.isContractOver = kind mod 5 == 2
       player.hasWorkPermit = kind mod 11 != 3

@@ -1,12 +1,12 @@
 ## The port's search for players, and the shortlist, against the original's.
 
-import std/[options, os, sequtils, unittest]
+import std/[options, os, sequtils]
 import host/[computer, controls, guest_memory, layout, live_game, processor, search_bridge]
 import mode/[player_finder, scouting]
 import sim/games except Player
 import sim/search
 import ui/search
-import pairs, player, states
+import pairs, player, states, suites
 
 type FreeForAll = ref object of Scouting
   ## Nobody costs anything.

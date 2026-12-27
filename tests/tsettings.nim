@@ -1,8 +1,8 @@
 ## The command line, and what the app does without one.
 
-import std/unittest
 import app/settings
 import host/fixes
+import suites
 
 suite "the settings":
   test "go on from the autosave, with the port's own pages and shortcuts":

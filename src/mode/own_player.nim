@@ -121,13 +121,13 @@ proc removeFromList(office: Office) =
   elif office.confirm("Remove From List", "Remove " & office.name & " from the transfer list ?"):
     office.tell(office.surname & " Removed From List",
                 office.name & " has now been removed from the transfer list.")
-    office.change(notForSale)
+    office.change(undecided)
 
 proc makeAvailable(office: Office) =
   if office.confirm("Make Available", "Make " & office.name & " available for transfer ?"):
     office.tell(office.surname & " Made Available",
                 office.name & " has now been made available for transfer.")
-    office.change(notForSale)
+    office.change(undecided)
 
 proc offerContract(office: Office) =
   let offer = office.display.offerContract(office.rules, office.id, office.team, stayingPlayer)

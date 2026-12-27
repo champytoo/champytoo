@@ -102,6 +102,7 @@ proc letPlayerSign*(day: var DealDay): bool =
   day.store
   if day.deal.isDue(playerSigns):
     let choice = day.chooseBid
+    if choice.best.isSome or choice.rejected.len > 0: day.office.noteTime
     if choice.best.isSome: day.complete(choice.best.get, choice.rejected)
     elif choice.rejected.len > 0: day.announceRejection(choice.rejected)
   day.finish

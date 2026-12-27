@@ -1,10 +1,10 @@
 ## The window without a screen: where clicks land on the picture, what keys mean, what is drawn.
 
-import std/[os, sequtils, strutils, unittest]
+import std/[os, sequtils, strutils]
 import app/[player_action, sdl, window]
 import host/[disk, drawing, game_fonts, graphics_card, input]
 import ui/areas
-import player
+import player, suites
 
 putEnv("SDL_VIDEO_DRIVER", "dummy")
 putEnv("SDL_RENDER_DRIVER", "software")

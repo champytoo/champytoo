@@ -1,9 +1,9 @@
 ## The port's pages of transfers against the original's.
 
-import std/[options, os, unittest]
+import std/[options, os]
 import host/[computer, guest_memory, layout, processor, transfers_bridge]
 import sim/transfers
-import pairs, player, states
+import pairs, player, states, suites
 
 const
   laterMonth = seasonFolder / "1997-10" ## with more transfers, and without a manager

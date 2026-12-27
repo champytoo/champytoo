@@ -1,8 +1,7 @@
 ## Each fixed bug of the original: it is gone, and it is there when it is kept.
 
-import std/unittest
 import host/[computer, fixes, guest_memory, layout, original, processor]
-import player, states
+import player, states, suites
 
 proc nameAfterMany(player: Player): string =
   ## Add names until there are more than the original can count with 16 bits and a sign, and look up

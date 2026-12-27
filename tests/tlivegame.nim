@@ -1,9 +1,9 @@
 ## Read the game in progress from the original's memory, and write it back.
 
-import std/[monotimes, options, times, unittest]
+import std/[monotimes, options, times]
 import host/[computer, guest_memory, live_game]
 import sim/games
-import player, states
+import player, states, suites
 
 suite "the game in progress":
   test "has the players and clubs that it should":

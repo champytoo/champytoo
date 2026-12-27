@@ -19,10 +19,10 @@ func listOwnOptions*(game: Game; id: PlayerId; reservesHaveRoom: bool): seq[OwnP
   ## All that can be done now, in the order to show it.
   template player: untyped = game.players[id]
   result = case player.transferStatus
-    of notForSale: @[listForTransfer, listForLoan, freeTransfer, setAskingPrice]
+    of undecided: @[listForTransfer, listForLoan, freeTransfer, setAskingPrice]
     of forSale, wantsToGo: @[removeFromList, setAskingPrice, listForLoan, freeTransfer]
     of forLoan: @[removeFromList, listForTransfer, freeTransfer, setAskingPrice]
-    of expiring: @[makeAvailable, listForTransfer, listForLoan, freeTransfer]
+    of keptByClub: @[makeAvailable, listForTransfer, listForLoan, freeTransfer]
     of released: @[]
   result.add offerContract
   if reservesHaveRoom: result.add sendToReserves

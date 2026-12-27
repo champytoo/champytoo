@@ -4,10 +4,10 @@
 ## original saves the first two of a club's seven names in the wrong order, so that each restoring
 ## swaps them. Nothing reads those two.
 
-import std/[strutils, tables, unittest]
+import std/[strutils, tables]
 import host/[computer, disk, layout]
 import io/bytes
-import player, states
+import player, states, suites
 
 const
   saveControl = 0
