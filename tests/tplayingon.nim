@@ -59,7 +59,7 @@ proc restoreByPort(folder: string): World =
   let store = newGameStore(newFolder())
   store.put(5, "Small", importGame(
     proc (file: string): string = readFile(folder / file.nameIn(slot)),
-    readFile(gameFolder / commentaryFile), Random(), mixesUpClubs = true))
+    readFile(gameFolder / commentaryFile), Random(), mixesUpClubs = true, keepsWrongYears = true))
   store.restore(5)
 
 proc sharePlan(days: WorldDays) =

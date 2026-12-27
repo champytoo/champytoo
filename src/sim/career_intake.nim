@@ -3,7 +3,7 @@
 import std/[options, tables]
 import careers, entries, games, name_book, teams, transfers
 
-const possibleYears = 1901 .. 1997
+const lastYear = 1997 ## that a season can have begun in
 
 type
   Reader* = object
@@ -31,21 +31,17 @@ func findTeam(reader: Reader; name: string): ClubId =
   if club != reader.unknownClub: club
   else: reader.nations.findTeam(name).get(reader.unknownClub)
 
-func yearOf(spell: Spell; before: Career): int =
-  ## Three careers have a slip of the pen in the last season: 1900 or 2098.
-  if spell.year in possibleYears or before.len == 0: spell.year else: before[0].year + 1
-
 func readCareer(reader: Reader; spells: seq[Spell]): Career =
   ## The seasons with the clubs of this game. Those before the first club that has a name are lost.
   var club = none(ClubId)
   for spell in spells:
     if spell.club != "": club = some(reader.findTeam(spell.club))
     if club.isNone: continue
-    let year = if reader.keepsWrongYears: spell.year else: spell.yearOf(result)
-    var season = CareerSeason(year: year, club: club, isArrival: spell.isOnLoan)
+    var season = CareerSeason(year: spell.year, club: club, isArrival: spell.isOnLoan)
     if spell.isOnLoan: season.arrival.kind = onLoan
     season.record = PlayingRecord(games: spell.games, goals: spell.goals)
     result.insert season
+  if not reader.keepsWrongYears: result.correctYears(lastYear)
   if result.len > mostSeasons: result.setLen(mostSeasons)
 
 func findPlayer(reader: Reader; game: Game; entry: CareerEntry;

@@ -11,7 +11,7 @@ import suites
 import world/[differences, game_store, soundness]
 import world/worlds except Player
 from player import close, computer, gameFolder, newFolder
-from states import restoreFrom, seasonFolder
+from states import restoreFrom, seasonFolder, seasonsFolder
 
 const
   months = ["1997-08", "1998-02", "1998-06"] ## of a season that was recorded
@@ -19,6 +19,9 @@ const
   name = "The lads"
   indexFile = "GAMESS16.IDX"
   damaged = "This saved game is damaged."
+
+type YearsOfPlayer = tuple[name: string, before, after: seq[int]]
+  ## The latest years in a career, before and after its correction.
 
 func forgetGuests(world: World): int =
   ## Take the players who were made up for a match out of the squads, or from behind them, and count
@@ -29,17 +32,22 @@ func forgetGuests(world: World): int =
         member = none(PlayerId)
         inc result
 
+proc importFrom(computer: Computer; keepsWrongYears: bool): World =
+  ## The game that the original has saved in its slot.
+  let slot = computer.memory.readSlot
+  importGame(proc (file: string): string = computer.disk.readWritten(file.nameIn(slot)),
+             readFile(gameFolder / commentaryFile), random = Random(state: 7), mixesUpClubs = true,
+             keepsWrongYears = keepsWrongYears)
+
 proc findDifferenceInImport(month: string): string =
-  ## Save the game that the original has in its memory, and import it.
+  ## Save the game that the original has in its memory, and import it. Only the wrong years in the
+  ## careers of three players are kept here; `findChangedCareers` is about those.
   let player = restoreFrom(seasonFolder / month)
   defer: player.close
   let computer = player.computer
-  let slot = computer.memory.readSlot
-  computer.saveSlot(slot)
+  computer.saveSlot(computer.memory.readSlot)
   let whole = computer.readWorld
-  let imported = importGame(
-    proc (file: string): string = computer.disk.readWritten(file.nameIn(slot)),
-    readFile(gameFolder / commentaryFile), random = Random(state: 7), mixesUpClubs = true)
+  let imported = computer.importFrom(keepsWrongYears = true)
   if imported.findFault != "": return "the import has a fault at " & imported.findFault
   if imported.random != Random(state: 7): return "other random numbers"
   if imported.lastSave != imported.game.today: return "it was not saved today"
@@ -48,6 +56,24 @@ proc findDifferenceInImport(month: string): string =
   whole.game.offeredClub = none(ClubId)
   if whole.forgetGuests == 0: return "nobody was made up for a match"
   findDifference(whole, imported)
+
+func latestYears(world: World; id: PlayerId): seq[int] =
+  for season in world.playerAnnals[id].career: result.add season.year
+  result.setLen(min(result.len, 4))
+
+proc findChangedCareers(snapshot: string): seq[YearsOfPlayer] =
+  ## The players with other years in their careers after an import than in the original.
+  let player = restoreFrom(snapshot)
+  defer: player.close
+  let computer = player.computer
+  computer.saveSlot(computer.memory.readSlot)
+  let original = computer.importFrom(keepsWrongYears = true)
+  let imported = computer.importFrom(keepsWrongYears = false)
+  for id, somebody in original.game.players:
+    if original.playerAnnals[id].career != imported.playerAnnals[id].career:
+      result.add (somebody.secondName, original.latestYears(id), imported.latestYears(id))
+    imported.playerAnnals[id].career = original.playerAnnals[id].career
+  doAssert findDifference(original, imported) == ""
 
 func nameOf(file: string): string = file.nameIn(slot).toUpperAscii
   ## In large letters, as DOS writes it.
@@ -109,6 +135,16 @@ suite "a saved game of the original":
     for month in months:
       if not fileExists(seasonFolder / month): skip()
       else: check findDifferenceInImport(month) == ""
+
+  test "has the right year for the last season before it began":
+    for (snapshot, changed) in {
+        seasonFolder / months[0]:
+          @[("Stewart", @[2098, 1995, 1995, 1994], @[1996, 1995, 1995, 1994])],
+        {france, italy, spain}.seasonsFolder / "1998-08": # when a season has been added
+          @[("Stroppa", @[1997, 1900, 1995, 1994], @[1997, 1996, 1995, 1994]),
+            ("Visentin", @[1997, 1900, 1995, 1994], @[1997, 1996, 1995, 1994])]}:
+      if not fileExists(snapshot): skip()
+      else: check findChangedCareers(snapshot) == changed
 
 suite "the folder of the original":
   let isRecorded = fileExists(seasonFolder / months[1])

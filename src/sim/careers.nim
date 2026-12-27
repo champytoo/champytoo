@@ -23,6 +23,7 @@ type
 const
   mostSeasons* = 30 ## what came before those is forgotten
   mostRealGoals = 10 ## of a goalkeeper, in a hundred games
+  firstPossibleYear = 1901
 
 func hasExchange*(arrival: Arrival): bool = arrival.exchanges != 0
 
@@ -51,6 +52,12 @@ func noteSeason*(career: var Career; player: Player; year: int; arrival = none(A
   for i, season in career:
     if i != current and season.year == year: record = record - season.record
   career[current].record = record
+
+func correctYears*(career: var Career; lastYear: int) =
+  ## The original comes with three careers that have a slip of the pen in the last season before the
+  ## game: 1900 or 2098. It was the one after the season before it.
+  for i in countdown(career.high - 1, 0):
+    if career[i].year notin firstPossibleYear .. lastYear: career[i].year = career[i + 1].year + 1
 
 func sumSeason*(career: Career; year: int; teams: openArray[ClubId]): PlayingRecord =
   ## All that he has done for some clubs in the latest season, which has to be that of `year`.

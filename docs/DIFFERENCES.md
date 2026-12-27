@@ -40,7 +40,7 @@ why it changed, and the setting that restores it if there is one.
 - **Three more players have a past.** The game's file has a wrong year for the last season of Giovanni
   Stroppa, Alex Visentin and Simon Stewart. For the original the years of a career end where one is
   missing, so that it showed nothing of what the first two did, and Stewart's season was in 2098. Now it
-  is the one after the season before it. It takes a new game to see them.
+  is the one after the season before it. It takes a new game to see them, or one that is imported.
   `--keep-bug=wrong-career-years` restores it.
 
 - **The career has no empty last page.** In the original one came after each career that fills its pages,
