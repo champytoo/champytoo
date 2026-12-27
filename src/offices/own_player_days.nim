@@ -5,11 +5,12 @@ import ../mode/player_days
 import ../sim/[eligibility, fixtures, gatherings, permits, profiles, teams]
 import ../ui/report_texts
 import ../world/bookkeeping
-import own_people
+import doors, own_people
 
 const farAway = 50 ## days until a match; nobody looks further ahead
 
 type OwnPlayerDays = ref object of PlayerDays
+  doors: Doors
   daysToMatch: Table[ClubId, Option[int]] ## of each team, as it is asked for again and again
 
 template own(days: OwnPlayerDays): OwnPeople = OwnPeople(days.people)
@@ -65,6 +66,8 @@ method letIn(days: OwnPlayerDays) =
 method tell(days: OwnPlayerDays; place: DayPlace; report: Report; aftermath: Aftermath): bool =
   var page = days.game.write(report)
   let people = days.own
+  days.doors.isDealing = place.step == wishStep # so nobody can decide about him meanwhile
+  defer: days.doors.isDealing = false
   if report.isQuestion:
     page.player = some(place.player)
     people.whileOthersAct: result = people.display.confirm(page)
@@ -86,8 +89,9 @@ method moveToReserves(days: OwnPlayerDays; player: PlayerId) =
   days.moveSomebody:
     days.people.market.moveToReserves(player, days.own.books, days.people.random)
 
-proc letPlayersLive*(people: OwnPeople) =
+proc letPlayersLive*(people: OwnPeople; doors: Doors) =
   ## Let everybody live today.
-  let days = OwnPlayerDays(people: people, forgetsPrime: forgottenPrime in people.mistakes)
+  let days = OwnPlayerDays(people: people, doors: doors,
+                           forgetsPrime: forgottenPrime in people.mistakes)
   days.help = days.openHelp
   people.onNewMarket: days.passDay

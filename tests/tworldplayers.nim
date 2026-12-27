@@ -1,10 +1,12 @@
 ## The life of the players of a world, against that in the original.
 
-import std/os
-import countries, eventful_days, states, suites, world_days
+import std/[options, os]
+import countries, eventful_days, pairs, states, suites, world_days
 import host/[guest_memory, live_fixtures, live_game]
-import offices/[own_associations, own_people, own_player_days]
+import offices/[doors, own_associations, own_backstage, own_people, own_player_days, team_pages]
 import sim/[fixtures, games, injuries]
+from player import doneControl, has
+from sim/bugs import pageBugs
 from walks import arsenal, chelsea
 
 const
@@ -18,7 +20,36 @@ proc compareLives(path: string; daysToSee: openArray[int]; vary: proc (memory: G
   let people = newPeople(days.world, days.display, mistakes)
   for day in daysToSee:
     days.goTo(day)
-    result += days.compareStep("day " & $day, passDays, proc () = people.letPlayersLive)
+    result += days.compareStep("day " & $day, passDays, proc () = people.letPlayersLive(newDoors()))
+  days.close
+
+proc lookAtAskers(pages: Pair): int =
+  ## Whoever is asked about a player looks at his page before the answer. All else is only read.
+  ## Returns how many players asked.
+  const (yes, factfile) = (1, 2)
+  while pages.original.answer[].isNone:
+    if pages.original.has(yes) and pages.original.has(factfile):
+      inc result
+      pages.press(factfile, "the page of who asks")
+      pages.press(doneControl, "back to the question")
+    pages.press((if pages.original.has(doneControl): doneControl else: yes), "the answer")
+
+proc openPlayersFrom(doors: Doors; backstage: OwnBackstage) =
+  doors.openPlayer = proc (player: PlayerId) = backstage.showPlayer(player, pageBugs)
+
+proc compareWishes(path: string; day: int): int =
+  ## Returns how many players ask to leave.
+  let days = newWorldDays(path, varyAll)
+  let doors = newDoors()
+  let backstage = days.world.newBackstage(days.display, doors)
+  doors.openPlayersFrom(backstage)
+  days.openBy(doors)
+  days.goTo(day)
+  let people = newPeople(days.world, days.display, mistakes)
+  var count: int
+  days.compareWalk("a day with questions", passDays, proc () = people.letPlayersLive(doors),
+                   proc (pages: Pair) = count = pages.lookAtAskers)
+  result = count
   days.close
 
 proc arrangeFriendly(memory: GuestMemory) =
@@ -42,7 +73,7 @@ proc compareIll() =
   days.compareStep("the squads", nameSquads, proc () = people.letCountriesNameSquads)
   days.goTo(dayBeforeMatches)
   days.vary(giveColds)
-  days.compareStep("the day", passDays, proc () = people.letPlayersLive)
+  days.compareStep("the day", passDays, proc () = people.letPlayersLive(newDoors()))
   days.close
 
 suite "the life of the players of a world":
@@ -55,5 +86,7 @@ suite "the life of the players of a world":
     check compareLives(mainMenu.makePath, [16], proc (memory: GuestMemory) =
       memory.varyAll
       memory.arrangeFriendly) > 10
+  test "has the pages of the original when somebody asks to leave":
+    check compareWishes(mainMenu.makePath, 16) > 0
   test "is that of the original when somebody is ill at his country":
     compareIll()

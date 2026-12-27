@@ -2,7 +2,7 @@
 ## original's memory, and all that the match changes is the same. The port plays both, to compare
 ## what it plays them on; `tcourse` and `twatchedmatch` compare such matches with the original's.
 
-import std/[deques, options, os, sequtils, sets, sugar, times]
+import std/[deques, options, os, sequtils, sets, strutils, sugar, times]
 import both_backstages, match_days, states, suites
 import host/[computer, guest_memory, match_stage, report_bridge, watched_matches]
 import io/comments_file
@@ -160,6 +160,17 @@ proc film(both: Both; evening: Evening): array[2, Film] =
     film.pages = watcher.pages
     result[i] = film
 
+proc playWithoutTakers(contest: var Contest) {.gcsafe.} =
+  ## Nobody is chosen for corners and free kicks. The original then takes the wearer of a shirt 0,
+  ## whom there is not, and can crash when it tells of him.
+  contest.random = Random(state: evenings[0].luck)
+  contest.match.showing = wholeMatch
+  for side in MatchSide:
+    contest.prepare(side)
+    template club: untyped = contest.clubOf(side)
+    (club.corners, club.freeKicks) = (0, 0)
+  contest.playMatch
+
 proc addGuests(both: Both) =
   ## Let another team have players who are made up for it. They are in no exchange. The original
   ## lists such teams by their numbers, so it is one behind the others.
@@ -229,6 +240,13 @@ suite "a match on the port's own stage":
     check injured > 0
     check shootouts > 0
     check substitutions > 3
+    both.close
+
+  test "tells who takes corners when nobody was chosen for them":
+    let both = newBoth(restore(inMatch), inMatch = true)
+    let watcher = both.newWatcher
+    both.playOwn(watcher, playWithoutTakers)
+    check watcher.pages.countIt("takes the corner kick" in it or "Corner to be taken by" in it) > 0
     both.close
 
   test "hurts players for as long, and lets others take the places of those who never recover":

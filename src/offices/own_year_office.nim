@@ -79,7 +79,7 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   let people = office.people
   case step
   of clubsLiveOn: people.letClubsLive
-  of playersLiveOn: people.letPlayersLive
+  of playersLiveOn: people.letPlayersLive(office.doors)
   of boardsDecide: people.letBoardsDecide
   of nextMatchesAreTold: office.fixtures.tellNextMatches(people.display)
   of matchesAreMoved, moreMatchesAreMoved:

@@ -8,7 +8,7 @@
 ## start of each month, or each day with `steps`, in `work/beside`, and goes on with the latest one
 ## the next time.
 
-import std/[algorithm, options, os, sequtils, strutils]
+import std/[algorithm, options, os, posix, sequtils, strutils]
 import beside, created_days, pairs, world_days
 import host/[computer, guest_memory]
 import ui/pictures
@@ -33,6 +33,7 @@ proc begin(folder: string; leagues: set[Country]): Beside =
   newWorldDays(saved[^1].changeFileExt(""), created = restore(saved[^1])).goOnWithDays
 
 proc main() =
+  discard alarm(0) # the limit on how long tests may take, as three seasons take half an hour
   let folder = besideFolder / paramStr(1)
   createDir(folder)
   var leagues: set[Country]
