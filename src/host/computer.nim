@@ -1,7 +1,8 @@
 ## The PC that the original believes it runs on: its parts, and what they have in common.
 
-import std/[options, tables]
+import std/[options, strutils, tables]
 import clock, disk, graphics_card, guest_memory, input, layout, processor
+from unicorn import Engine
 
 type
   EndReason* = enum
@@ -10,6 +11,8 @@ type
     ## Why the program stopped.
     reason*: EndReason
     message*: string
+  Step* = proc (computer: Computer) {.gcsafe.}
+    ## What to do when the program gets to a place.
   Computer* = ref object
     processor*: Processor
     memory*: GuestMemory
@@ -22,9 +25,10 @@ type
     heapTop*, dosMemoryTop*: Address
     ending*: Option[Ending]
     unanswered*: CountTable[string] ## requests that nothing here answers
-    onRequest*: proc (computer: Computer) {.gcsafe.}
+    onRequest*: Step
       ## Called when the program asks for input: the moment to give it some.
-    onTime*: proc (computer: Computer) {.gcsafe.} ## called when the program reads the time
+    onTime*: Step ## called when the program reads the time
+    steps: Table[Address, Step] ## see `onReaching`
     onAnswered: proc () {.gcsafe.} ## see `whenAnswered`
     onEvent*: proc (text: string) {.gcsafe.} ## called with each notable event, for a log
 
@@ -80,3 +84,44 @@ proc allocate*(computer: Computer; size: uint32): Option[Address] =
   if size > memorySize - address: return none(Address)
   computer.heapTop = (address + size + pageSize - 1) div pageSize * pageSize
   some address
+
+proc describePlace*(computer: Computer): string =
+  ## The listing address the program is at, for messages.
+  computer.processor[eip].toListed.toHex.strip(trailing = false, chars = {'0'})
+
+template guard*(computer: untyped; data: pointer; action: untyped) =
+  ## Do `action` with the `computer` that a hook was given. No exception may cross into the library
+  ## around it, so an error ends the program.
+  let computer = cast[Computer](data)
+  try: action
+  except CatchableError, Defect:
+    computer.stop(failed, getCurrentExceptionMsg() & " at " & computer.describePlace)
+
+proc takeStep(engine: Engine; address: uint64; size: uint32; data: pointer) {.cdecl.} =
+  guard(computer, data): computer.steps[Address(address)](computer)
+
+proc onReaching*(computer: Computer; listing: Address; step: Step) =
+  ## Do `step` each time the program gets to a listing address, before it goes on there. A step that
+  ## changes `eip` lets the program go on elsewhere.
+  computer.steps[listing.listed] = step
+  computer.processor.onCode(listing.listed, cast[pointer](computer), takeStep)
+
+proc returnFromRoutine*(computer: Computer; stackArguments = 0) =
+  ## Where a routine of the program begins: go on where it was called from, as if it was done.
+  let stack = computer.processor[esp]
+  computer.processor[eip] = computer.memory.read(stack, Address)
+  computer.processor[esp] = stack + 4 * uint32(1 + stackArguments)
+
+proc call*(computer: Computer; listing: Address; registers: openArray[(Register, uint32)];
+           stackArguments: varargs[uint32]): int32 {.discardable.} =
+  ## Call one of the program's routines, from its own thread, and return what it leaves in `eax`.
+  let before = computer.processor.readRegisters
+  let stack = computer.processor[esp] - 4 * uint32(1 + stackArguments.len)
+  computer.memory.write(stack, routineReturned)
+  for i, argument in stackArguments:
+    computer.memory.write(stack + 4 * uint32(i + 1), argument)
+  computer.processor[esp] = stack
+  for (register, value) in registers: computer.processor[register] = value
+  computer.processor.run(listing.listed, routineReturned)
+  result = cast[int32](computer.processor[eax])
+  computer.processor.writeRegisters(before)

@@ -15,9 +15,10 @@ type
     carry = 0x1, zero = 0x40
   Registers* = array[10, uint32]
     ## The values of `generalRegisters`, to go on where something was interrupted.
-  Processor* = object
+  ProcessorState = object
     engine: Engine
     codeRanges: seq[Slice[Address]]
+  Processor* = ref ProcessorState
   ProcessorError* = object of CatchableError
 
 const
@@ -43,14 +44,13 @@ proc check(code: cint) =
   ## Raise the library's own message unless `code` says that all went well.
   if code != 0: raise newException(ProcessorError, $uc_strerror(code))
 
-proc `=destroy`(processor: Processor) =
+proc `=destroy`(processor: ProcessorState) =
   if pointer(processor.engine) != nil: discard uc_close(processor.engine)
   `=destroy`(processor.codeRanges)
 
-proc `=copy`(target: var Processor; source: Processor) {.error.}
-
 proc newProcessor*(): Processor =
   ## A processor without any memory yet.
+  result = Processor()
   check uc_open(x86, protectedMode, addr result.engine)
 
 proc map*(processor: Processor; address, size: Address; at: pointer) =
@@ -118,20 +118,19 @@ proc onPortWrite*(processor: Processor; data: pointer; hook: PortWriteHook) =
 proc describePage(engine: Engine; address: uint64; kind: cint; entry: ptr PageEntry;
                   data: pointer): bool {.cdecl.} =
   ## Tell Unicorn whether the page at `address` may hold code.
-  let processor = cast[ptr Processor](data)
+  let processor = cast[Processor](data)
   entry.address = address
   entry.rights = dataRights
   for codeRange in processor.codeRanges:
     if Address(address) in codeRange: entry.rights = allRights
   true
 
-proc expectCode*(processor: var Processor; ranges: varargs[Slice[Address]]) =
+proc expectCode*(processor: Processor; ranges: varargs[Slice[Address]]) =
   ## Say where the program's code is; everything else is data. Unicorn looks for changed code after
   ## every write to a page that may hold some, and such writes are six times slower.
-  ## The processor may not move in memory after this.
   processor.codeRanges = @ranges
   check uc_ctl(processor.engine, decidePages, 1.cint)
-  processor.addHook(pageHook, describePage, addr processor)
+  processor.addHook(pageHook, describePage, cast[pointer](processor))
 
 proc run*(processor: Processor; first, last: Address) =
   ## Run from `first` until `last`, or until `stop`. Raises if the program breaks.

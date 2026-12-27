@@ -55,7 +55,7 @@ The code should be easy to follow for somebody who knows football and a little p
   unless its name says it all. Other comments say why, not what.
 - `func` for all that only computes, `proc` for what acts. Rules in `src/sim/` are `func`s; what they
   need, random numbers too, is passed in.
-- `object` for data. `ref object` only for the few things with an identity, such as the computer.
+- `object` for data. `ref object` only for the few things with an identity, such as the computer and its memory.
 - `let` before `var`, `Option` instead of a special number for "none", `case` over an enum without `else`,
   so that the compiler finds what is missing when a value is added.
 - Exceptions for what should not happen, `Option` or `bool` for what may.

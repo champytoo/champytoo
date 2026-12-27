@@ -28,10 +28,14 @@ Done in Nim:
    Alt+Enter for the whole screen, F12 for a picture. The original rests when it only waits. It keeps its
    saves in a folder of its own, apart from the Fennel version's.
 
-**Next in Nim:** the shortcuts through the original's slow loops with the fix for lost names, without which a
-new game takes minutes, and autosave: closing the window loses what was not saved. Then the controller,
-the painted picture, the `io/` layouts with the snapshots of the recorded season, and the port's own pages
-and rules in the order they were made: team choice, squad, tactics, transfers, search, choice of teams.
+3. The shortcuts through the original's slow loops (`src/host/*_shortcuts.nim`), compared in all memory with
+   the loops themselves, and the fix for lost names. A new game takes about 20 s to the choice of a club and
+   9 s from there to the main menu, about as long as with Fennel: what is left is the original's own work.
+   So speed now comes from moving that work into the port.
+
+**Next in Nim:** autosave: closing the window loses what was not saved. Then the controller, the painted
+picture, the `io/` layouts, a new recording of the season with snapshots for the tests, and the port's own
+pages and rules in the order they were made: team choice, squad, tactics, transfers, search, choice of teams.
 After that comes what "Next" at the end of the status says.
 
 ## What we have (measured 2026-12-26)

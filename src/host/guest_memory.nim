@@ -3,19 +3,20 @@
 import ../io/bytes
 import layout
 
-type GuestMemory* = object
-  allocation: pointer
-  start: ptr UncheckedArray[byte]
+type
+  GuestMemoryBlock = object
+    allocation: pointer
+    start: ptr UncheckedArray[byte]
+  GuestMemory* = ref GuestMemoryBlock
 
 const alignment = 0x4000'u ## the largest page of the computers this runs on
 
-proc `=destroy`(memory: GuestMemory) =
+proc `=destroy`(memory: GuestMemoryBlock) =
   if memory.allocation != nil: deallocShared(memory.allocation)
-
-proc `=copy`(target: var GuestMemory; source: GuestMemory) {.error.}
 
 proc newGuestMemory*(): GuestMemory =
   ## Empty memory.
+  result = GuestMemory()
   result.allocation = allocShared0(memorySize.uint + alignment)
   let address = cast[uint](result.allocation)
   result.start = cast[ptr UncheckedArray[byte]]((address + alignment - 1) and not (alignment - 1))
@@ -25,6 +26,11 @@ func place*(memory: GuestMemory; address: Address; size: Natural): pointer =
   if address.int + size > memorySize.int:
     raise newException(IndexDefect, "address " & $address & " is outside of the memory")
   addr memory.start[address]
+
+func view*(memory: GuestMemory; address: Address; count: Natural;
+           T: typedesc): ptr UncheckedArray[T] =
+  ## The `count` records of type `T` at `address`, for work that goes through many of them.
+  cast[ptr UncheckedArray[T]](memory.place(address, count * sizeof(T)))
 
 func read*(memory: GuestMemory; address: Address; T: typedesc[Number]): T =
   ## The number of type `T` at `address`.

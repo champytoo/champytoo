@@ -1,6 +1,7 @@
 ## Play the original by script: press a control, type, and wait until it waits.
 
 import std/[deques, exitprocs, options, os, sequtils, tempfiles, times]
+import app/keyboard
 import host/[clock, computer, controls, disk, input, original]
 
 type
@@ -41,10 +42,11 @@ proc actOnRequest(player: Player) =
     let original = player.original
     original.computer.whenAnswered(proc () = original.pause)
 
-proc newPlayer*(): Player =
+proc newPlayer*(options = OriginalOptions()): Player =
   ## Somebody with a fresh copy of the game, always at the same time.
   let disk = newDisk(gameFolder, newFolder())
-  result = Player(original: newOriginal(disk, newRepeatableClock(fromUnix(startTime))))
+  let clock = newRepeatableClock(fromUnix(startTime))
+  result = Player(original: newOriginal(disk, clock, options))
   let player {.cursor.} = result # or the two would keep each other in memory
   result.original.computer.onRequest = proc (computer: Computer) = player.actOnRequest
 
@@ -72,9 +74,25 @@ proc controls*(player: Player): seq[Control] =
 proc controlNumbers*(player: Player): seq[int] =
   player.controls.mapIt(it.number)
 
+proc has*(player: Player; number: int): bool =
+  ## Is there a control with this number?
+  number in player.controlNumbers
+
+proc computer*(player: Player): Computer = player.original.computer
+
+proc perform*(player: Player; task: proc () {.gcsafe.}) =
+  ## Do something that calls the original's routines.
+  player.original.perform(task)
+
 proc press*(player: Player; number: int; button = leftButton) =
   ## Click in the middle of the control with this number.
   let found = player.controls.filterIt(it.number == number)
   if found.len == 0: raise newException(ValueError, "no control " & $number & " here")
   let (x, y) = found[0].middle
   player.click(x, y, button)
+
+proc typeText*(player: Player; text: string) =
+  ## Type `text` and press Enter.
+  for letter in text: player.computer.input.pressKey(uint16(letter))
+  player.computer.input.pressKey(uint16(enterKey))
+  player.wait

@@ -4,8 +4,8 @@
 ## runs at a time: the caller waits until the original calls `pause` or ends.
 
 import std/[locks, options, strutils]
-import bios, clock, computer, disk, dos, executable, extender, guest_memory, layout, mouse,
-    processor, stack_checks
+import bios, clock, computer, disk, dos, executable, extender, fixes, guest_memory, layout,
+    mouse, processor, shortcuts, stack_checks
 from unicorn import Engine
 
 type
@@ -18,7 +18,12 @@ type
     phase: Phase
     turn: Lock ## held to look at the phase or change it
     phaseChanged: Cond
+    task: proc () {.gcsafe.} ## what `perform` wants done
     abandoned: bool
+  OriginalOptions* = object
+    arguments*: string ## the command line
+    keptBugs*: set[Bug] ## those not to fix, for comparing
+    takesShortcuts* = true ## through the slowest loops, which gives the same results
   Abandoned = object of CatchableError
     ## Raised on the original's thread to end it.
 
@@ -78,18 +83,6 @@ proc mapMemory(computer: Computer; program: Program) =
     computer.processor.map(part.a, size, computer.memory.place(part.a, int(size)))
   computer.processor.expectCode(0'u32 ..< pageSize, program.base ..< program.codeEnd)
 
-proc describePlace(computer: Computer): string =
-  ## The listing address the program is at, for messages.
-  computer.processor[eip].toListed.toHex.strip(trailing = false, chars = {'0'})
-
-template guard(computer: untyped; data: pointer; action: untyped) =
-  ## Do `action` with the `computer` that a hook was given. No exception may cross into the library
-  ## around it, so an error ends the program.
-  let computer = cast[Computer](data)
-  try: action
-  except CatchableError, Defect:
-    computer.stop(failed, getCurrentExceptionMsg() & " at " & computer.describePlace)
-
 proc serveInterrupt(engine: Engine; number: uint32; data: pointer) {.cdecl.} =
   guard(computer, data):
     case number
@@ -103,10 +96,10 @@ proc serveInterrupt(engine: Engine; number: uint32; data: pointer) {.cdecl.} =
     else: computer.stop(failed, "interrupt " & number.toHex(2) & " at " & computer.describePlace)
     computer.finishAnswer
 
-proc waitForButton(engine: Engine; address: uint64; size: uint32; data: pointer) {.cdecl.} =
-  guard(computer, data):
-    computer.ask
-    computer.deliverMouse
+proc waitForButton(computer: Computer) =
+  ## The program asks for nothing here, but it does wait for the player.
+  computer.ask
+  computer.deliverMouse
 
 proc answerPortRead(engine: Engine; port: uint32; size: cint; data: pointer): uint32 {.cdecl.} =
   guard(computer, data): result = computer.readPort(port)
@@ -121,9 +114,9 @@ proc addHooks(computer: Computer) =
   computer.processor.onInterrupt(data, serveInterrupt)
   computer.processor.onPortRead(data, answerPortRead)
   computer.processor.onPortWrite(data, answerPortWrite)
-  for place in buttonWaits: computer.processor.onCode(place.listed, data, waitForButton)
+  for place in buttonWaits: computer.onReaching(place, waitForButton)
 
-proc newOriginal*(disk: Disk; clock: Clock; arguments = ""): Original =
+proc newOriginal*(disk: Disk; clock: Clock; options = OriginalOptions()): Original =
   ## The original, ready to start, with the program that is on the disk.
   let path = disk.findPath(programName)
   if path.isNone: raise newException(IOError, "there is no " & programName.toUpperAscii)
@@ -136,9 +129,11 @@ proc newOriginal*(disk: Disk; clock: Clock; arguments = ""): Original =
   computer.memory.removeStackChecks(result.program)
   computer.mapMemory(result.program)
   computer.prepareSegments
-  computer.prepareProgram(result.program, arguments)
+  computer.prepareProgram(result.program, options.arguments)
   computer.processor[eip] = result.program.entry
   computer.addHooks
+  computer.fixBugs(kept = options.keptBugs)
+  if options.takesShortcuts: computer.takeShortcuts
   initLock(result.turn)
   initCond(result.phaseChanged)
 
@@ -157,8 +152,26 @@ proc change(original: Original; phase: Phase) =
   original.phase = phase
   original.phaseChanged.broadcast
 
+proc pause*(original: Original) =
+  ## On the original's thread, when it has asked for something: wait until `resume` is called.
+  while true:
+    var task: proc () {.gcsafe.}
+    withLock original.turn:
+      if original.task == nil:
+        original.change(paused)
+        while original.phase == paused: original.phaseChanged.wait(original.turn)
+      swap(task, original.task)
+    if original.abandoned: raise newException(Abandoned, "nobody plays any more")
+    if task == nil: return
+    task()
+
 proc runThread(original: Original) {.thread.} =
-  let ending = original.computer.run
+  var ending: Ending
+  try:
+    if original.task != nil: original.pause # it comes before anything else
+    ending = original.computer.run
+  except CatchableError:
+    ending = Ending(reason: failed, message: getCurrentExceptionMsg())
   withLock original.turn:
     original.computer.ending = some(ending)
     original.change(over)
@@ -168,13 +181,6 @@ proc start*(original: Original) =
   original.phase = running
   createThread(original.thread, runThread, original)
 
-proc pause*(original: Original) =
-  ## On the original's thread, when it has asked for something: wait until `resume` is called.
-  withLock original.turn:
-    original.change(paused)
-    while original.phase == paused: original.phaseChanged.wait(original.turn)
-  if original.abandoned: raise newException(Abandoned, "nobody plays any more")
-
 proc resume*(original: Original): Option[Ending] =
   ## Let the original run, and wait until it pauses, or until it ends: then return why.
   if original.phase == notStarted: original.start
@@ -182,6 +188,13 @@ proc resume*(original: Original): Option[Ending] =
     if original.phase == paused: original.change(running)
     while original.phase == running: original.phaseChanged.wait(original.turn)
     if original.phase == over: result = original.computer.ending
+
+proc perform*(original: Original; task: proc () {.gcsafe.}) =
+  ## Let the thread of the paused or new original do `task`, which may call the original's
+  ## routines. Waits until that is done, or until the original pauses in it.
+  original.task = task
+  let ending = original.resume
+  if ending.isSome: raise newException(CatchableError, ending.get.message)
 
 proc finalEnding*(original: Original): Option[Ending] =
   ## Why the original has ended, if it has.
