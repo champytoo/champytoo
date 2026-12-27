@@ -61,7 +61,9 @@ func exchange(record: Record; i: int; team: var MatchTeam) =
   record.number 0x87B + 4 * i, int32, team.fans
 
 func exchangeIncidents(record: Record; incidents: var seq[Incident]) =
-  var count = incidents.len
+  ## The record has no room for more than 40, which only a very long shootout needs.
+  const room = 40
+  var count = min(incidents.len, room)
   record.number 0x747, uint8, count
   incidents.setLen(count)
   for i, incident in incidents.mpairs:

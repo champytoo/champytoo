@@ -1,4 +1,4 @@
-## Clubs that look for players, and talks about players, in a world and in the hosted game.
+## Clubs that look for players, and talks about players, in a world and in the original.
 
 import std/[options, os]
 import random_deals, states, suites, world_days
@@ -34,11 +34,11 @@ proc compareDeals(path: string; daysToSee: Slice[int]; seed: int;
   days.close
 
 suite "the talks of a world":
-  test "are those of the hosted game when nobody plays":
+  test "are those of the original when nobody plays":
     compareDeals(stateFolder / "seasons" / "france-italy-spain" / "1997-08", 4 .. 8, 0, nil)
-  test "are those of the hosted game with all kinds of deals":
+  test "are those of the original with all kinds of deals":
     # Not with every seed: a player's page that is opened on the way shows the game of the screen,
     # which knows nothing of new deals.
     for seed in 0 .. 2: compareDeals(mainMenu.makePath, 21 .. 23, seed, openMarket(seed, 25))
-  test "are those of the hosted game when a club has spent its money":
+  test "are those of the original when a club has spent its money":
     compareDeals(mainMenu.makePath, 21 .. 21, 0, spendMoney)

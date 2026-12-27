@@ -1,4 +1,4 @@
-## The life of the players of a world, against that in the hosted game.
+## The life of the players of a world, against that in the original.
 
 import std/os
 import countries, eventful_days, states, suites, world_days
@@ -9,7 +9,7 @@ from walks import arsenal, chelsea
 
 const
   nameSquads = 0x4C400'u32
-  mistakes = {forgottenPrime, markedExchanges, wrongDayForUnder21} ## that the hosted game keeps too
+  mistakes = {forgottenPrime, markedExchanges, wrongDayForUnder21} ## that the original has
   beforeQualifiers = Date(year: 1997, month: 8, day: 10)
   dayBeforeMatches = 19
 
@@ -46,14 +46,14 @@ proc compareIll() =
   days.close
 
 suite "the life of the players of a world":
-  test "is that of the hosted game when those may play in Europe who came late":
+  test "is that of the original when those may play in Europe who came late":
     check compareLives(findState("1998-01"), [15, 16], varyAll) > 10
-  test "is that of the hosted game while national teams play":
+  test "is that of the original while national teams play":
     check compareLives(stateFolder / "seasons" / "france-italy-spain" / "1998-06", [10],
                        varyAll) > 10
-  test "is that of the hosted game when the season begins":
+  test "is that of the original when the season begins":
     check compareLives(mainMenu.makePath, [16], proc (memory: GuestMemory) =
       memory.varyAll
       memory.arrangeFriendly) > 10
-  test "is that of the hosted game when somebody is ill at his country":
+  test "is that of the original when somebody is ill at his country":
     compareIll()

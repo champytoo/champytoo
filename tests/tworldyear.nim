@@ -1,4 +1,4 @@
-## The course of the days in a world, against that in the hosted game.
+## The course of the days in a world, against that in the original.
 
 import std/[options, os]
 import states, suites, world_days
@@ -16,7 +16,6 @@ const
   day = Date(year: 1998, month: 2, day: 28)
 
 func registers(date: Date): seq[(Register, int)] =
-  ## Where the original expects a date.
   @[(eax, date.day), (edx, date.month), (ebx, date.year - firstYear)]
 
 proc compareDays(path: string; daysOfMonth: seq[int]; prepare: proc (memory: GuestMemory) = nil) =
@@ -53,10 +52,11 @@ proc compareQuietDays(path: string; daysOfMonth: seq[int]) =
     days.goTo(day)
     let today = days.world.game.today.get
     check days.world.calendar.fixturesOn(today).len == 0
-    for (step, listing, registers) in [(matchesAreMoved, showResults, today.registers),
+    let date = today.registers
+    for (step, listing, registers) in [(matchesAreMoved, 0x44414'u32, date),
                                        (matchesArePlayed, 0x53290'u32, @[]),
                                        (tablesAreOrdered, 0x6A028'u32, @[]),
-                                       (moreMatchesAreMoved, showResults, today.registers)]:
+                                       (moreMatchesAreMoved, 0x44414'u32, date)]:
       let step = step
       days.compareStep($step & " on " & $today, listing, proc () = own.perform(step), registers)
   days.close
@@ -85,23 +85,23 @@ proc announceNothing(memory: GuestMemory) =
     memory.changeFixture(unknown)
 
 suite "the days of a world":
-  test "are those of the hosted game when nobody plays":
+  test "are those of the original when nobody plays":
     compareDays(seasonFolder / "1998-02", @[9, 28])
     compareDays(seasonFolder / "1998-05", @[30, 31])
     compareDays(seasonFolder / "1998-06", @[2, 29, 30])
 
-  test "are those of the hosted game when a person plays":
+  test "are those of the original when a person plays":
     compareDays(mainMenu.makePath, @[16, 17, 25, 31])
 
   test "need nothing about matches when there are none":
     compareQuietDays(mainMenu.makePath, @[16, 17, 25])
     compareQuietDays(seasonFolder / "1998-02", @[5, 27])
 
-  test "are those of the hosted game when somebody waits for a match":
+  test "are those of the original when somebody waits for a match":
     compareDays(seasonFolder / "1997-11", @[1, 8, 9, 19], appointTwo)
     compareDays(mainMenu.makePath, @[16], announceNothing)
 
-  test "tell of the deadlines for transfers as the hosted game does":
+  test "tell of the deadlines for transfers as the original does":
     compareShopping(seasonFolder / "1998-03", @[13, 27, 28])
 
   test "leave to others what belongs to the pages of the game":

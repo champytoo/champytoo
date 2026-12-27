@@ -1,4 +1,4 @@
-## The jobs of managers in a world, against those of the hosted game.
+## The jobs of managers in a world, against those of the original.
 
 import std/[options, os]
 import countries, states, suites, vacancies, world_days
@@ -60,7 +60,7 @@ proc compareGrudge() =
   both.close
 
 suite "the jobs of a world":
-  test "are those of the hosted game when many boards are angry":
+  test "are those of the original when many boards are angry":
     for (month, date) in {"1997-11": Date(year: 1997, month: 11, day: 20),
                           "1998-06": Date(year: 1998, month: 6, day: 30)}:
       check compareJobs(seasonFolder / month, date, @[daysOfGame, daysOfGame + 1],
@@ -68,7 +68,7 @@ suite "the jobs of a world":
         memory.displease(every = 5)
         memory.empty(every = 7)) > 10
 
-  test "are those of the hosted game when a person wants one":
+  test "are those of the original when a person wants one":
     for name in ["Liverpool", "England"]:
       let days = @[daysOfGame, daysOfGame + 1, daysOfGame + 10]
       check compareJobs(mainMenu.makePath, springDay, days, proc (memory: GuestMemory) =
@@ -79,7 +79,7 @@ suite "the jobs of a world":
         memory.leaveVacant("Liverpool")
         memory.noteAnswer(person, memory.readGame.findTeam("Liverpool"), applied), some(seed))
 
-  test "are those of the hosted game when one is for a player of a person":
+  test "are those of the original when one is for a player of a person":
     for ties in allTies:
       check compareJobs(mainMenu.makePath, springDay, @[daysOfGame],
                         proc (memory: GuestMemory) = memory.tempt(ties)) > 0
@@ -87,7 +87,7 @@ suite "the jobs of a world":
       compareJobs(mainMenu.makePath, springDay, @[daysOfGame],
                   proc (memory: GuestMemory) = memory.tempt(allTies[0]), some(seed))
 
-  test "are those of the hosted game when a person applies":
+  test "are those of the original when a person applies":
     for answer in 0 .. 3: compareApplication(answer)
 
   test "are not for somebody who had to go there lately":

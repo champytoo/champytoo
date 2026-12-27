@@ -1,0 +1,50 @@
+## What the original needs to be compared with a world while no part of the port helps it: it uses
+## bytes that it has never set, and takes new luck from the clock.
+
+import std/options
+import forgotten, pairs
+import host/[competition_info_bridge, computer, guest_memory, layout, live_game, live_random,
+             processor]
+import sim/[lists, random]
+from match_days import clearUnknowns
+from player import computer
+
+const (restartRandomAt, readClockAt) = (0x1E358'u32, 0x1E368'u32)
+
+proc keepLuck(computer: Computer) =
+  ## The original looks for names with a luck of their own, and then lets chance begin anew by the
+  ## time of day. Let it go on instead with what it was before.
+  let before = new Option[Random]
+  let isByClock = new bool
+  computer.onReaching(readClockAt, proc (computer: Computer) = isByClock[] = true)
+  computer.onReaching(restartRandomAt, proc (computer: Computer) =
+    if not isByClock[]:
+      before[] = some(computer.memory.readRandom)
+      return
+    if before[].isSome: computer.memory.writeRandom(before[].get)
+    before[] = none(Random)
+    isByClock[] = false
+    computer.returnFromRoutine)
+
+proc leaveOutUnplannedRounds(computer: Computer) =
+  ## Before the rounds of a competition are planned, their kind is a number without a name. For
+  ## that the original shows the last name of another list.
+  const (roundsAt, noRound, unnamed) = (0x676'u32, 0xFF'u8, 0'u8)
+  let changed = new Option[Address]
+  computer.onReaching(nameRoundAt, proc (computer: Computer) =
+    let id = CompetitionId(computer.processor[eax] and 0xFF)
+    let place = id.placeOf.address + roundsAt + (computer.processor[edx] and 0xFF) * 7
+    if computer.memory.read(place, uint8) == noRound:
+      computer.memory.write(place, unnamed)
+      changed[] = some(place))
+  computer.onReaching(nextTextPlace, proc (computer: Computer) =
+    if changed[].isSome: computer.memory.write(changed[].get, noRound)
+    changed[] = none(Address))
+
+proc prepareOriginal*(pages: Pair) =
+  ## Let the original go the same way as the port, wherever it goes by what it cannot know.
+  let computer = pages.original.computer
+  pages.clearUnknowns
+  pages.setForgotten
+  computer.keepLuck
+  computer.leaveOutUnplannedRounds

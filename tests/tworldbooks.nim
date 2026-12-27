@@ -1,4 +1,4 @@
-## The last day of a season for the books of a world, against the hosted game.
+## The last day of a season for the books of a world, against the original.
 
 import std/[options, os]
 import host/[best_managers, computer, guest_memory, layout, live_awards,
@@ -62,10 +62,10 @@ proc compareBooks(path: string; prepare: proc (memory: GuestMemory) = nil): int 
   days.close
 
 suite "the last day of a season in a world":
-  test "is that of the hosted game when nobody plays":
+  test "is that of the original when nobody plays":
     if findSeasonEnd().isNone: skip()
     else: compareBooks(findSeasonEnd().get)
-  test "is that of the hosted game when people play":
+  test "is that of the original when people play":
     check compareBooks(seasonFolder / "1998-06", proc (memory: GuestMemory) =
       memory.appoint(chelsea, 0)
       memory.appoint(brentford, 1)

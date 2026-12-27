@@ -1,4 +1,4 @@
-## A world's matches, put together to be compared with those of the hosted game.
+## A world's matches, put together to be compared with those of the original.
 
 import std/os
 import world_days

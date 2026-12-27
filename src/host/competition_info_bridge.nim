@@ -14,7 +14,7 @@ const
   qualifiersAt* = 0x3177C'u32
   finalsPageAt* = 0x31850'u32
   nameRoundAt* = 0x43FF4'u32
-  nextTextPlace = 0x1BE94'u32 ## where a text can be put for a while
+  nextTextPlace* = 0x1BE94'u32 ## where a text can be put for a while
 
 func readCompetition(registers: Registers): CompetitionId =
   CompetitionId(registers.readByte(eax))

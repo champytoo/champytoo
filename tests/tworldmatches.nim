@@ -1,4 +1,4 @@
-## The matches of a day in a world, against those of the hosted game: the same results, reports,
+## The matches of a day in a world, against those of the original: the same results, reports,
 ## tables, news and luck.
 
 import std/[options, os]
@@ -28,7 +28,6 @@ proc compareDays(path: string; daysOfMonth: seq[int]; hasDraws = false) =
   ## Play the matches of some days of a month and order the tables, or let the competitions go on
   ## in the morning too.
   let days = newWorldDays(path, varyTrials)
-  days.prepareMatches
   let own = days.newMatchOffice
   var matches = 0
   for day in daysOfMonth:
@@ -60,7 +59,6 @@ proc compareUnheldMatch() =
         var player = game.players[member]
         player.daysInjured = injury
         memory.writePlayer(member, player))
-  days.prepareMatches
   days.prepareNotes
   let own = days.newMatchOffice
   days.compareStep("the matches with one that is not held", proc () =
@@ -75,7 +73,6 @@ proc compareUnheldMatch() =
 proc compareNewGame(leagues: set[Country]; count: int) =
   ## Let the first days of a new game go by, but only with what is about matches.
   let days = createDays(leagues)
-  days.prepareMatches
   let own = days.newMatchOffice
   let first = days.world.game.today.get
   var (date, matches) = (first, 0)
@@ -106,29 +103,29 @@ func findWrongReport(world: World): string =
           if team.club != some(fixture.teams[side]): return $fixture
 
 suite "the matches of a world":
-  test "are those of the hosted game when nobody plays":
+  test "are those of the original when nobody plays":
     compareDays(seasonFolder / "1998-02", @[28])
     compareDays(seasonFolder / "1998-04", @[1, 12])
 
-  test "are those of the hosted game in other countries, with finals and a tournament":
+  test "are those of the original in other countries, with finals and a tournament":
     for (leagues, month, days) in [({france, italy, spain}, "1998-05", @[4]),
                                    ({netherlands, belgium, portugal}, "1998-05", @[17]),
                                    ({england, scotland, germany}, "2000-06", @[16, 17])]:
       let path = leagues.seasonsFolder / month
       if fileExists(path): compareDays(path, days)
 
-  test "are those of the hosted game when teams are paid for the next round":
+  test "are those of the original when teams are paid for the next round":
     let path = seasonsFolder({england, scotland, germany}) / "1997-12"
     if fileExists(path): compareDays(path, @[9, 10], hasDraws = true)
 
-  test "are those of the hosted game up to the final of a tournament":
+  test "are those of the original up to the final of a tournament":
     let path = seasonsFolder({france, italy, spain}) / "1998-07"
     if fileExists(path): compareDays(path, @[2, 3, 4, 5, 7, 8, 9, 11, 12], hasDraws = true)
 
-  test "are those of the hosted game when the world has created its own game":
+  test "are those of the original when the world has created its own game":
     compareNewGame({scotland, germany, france}, 16)
 
-  test "are those of the hosted game when a team has too few players":
+  test "are those of the original when a team has too few players":
     compareUnheldMatch()
 
   test "each have their own report":

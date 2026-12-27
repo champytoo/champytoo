@@ -39,7 +39,6 @@ proc newLedDays(month: string; teams: seq[ClubId]; luck: int): WorldDays =
     memory.writeRandom(Random(state: uint32(luck)))
     for person, team in teams: memory.appoint(team, person)
   result = newWorldDays(seasonFolder / month, prepare)
-  result.prepareMatches
   for computer in [result.hosted, result.screen]: computer.clock.setStep(matchStep)
 
 proc playLed*(month: string; day: int; teams: seq[ClubId]; luck = 1;

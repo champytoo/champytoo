@@ -1,6 +1,6 @@
 ## The careers of players: where the original has one in memory, and how it is kept up to date.
 
-import std/options
+import std/[options, sequtils]
 import ../io/records
 import ../io/layouts
 import ../sim/[careers, games, transfers]
@@ -21,9 +21,10 @@ func open(memory: GuestMemory; number: int; isWriting: bool): Record =
 func readSeasonYear(memory: GuestMemory): int = firstYear + int(memory.read(seasonAt, uint8))
 
 func readCareer(memory: GuestMemory): Career =
-  ## The career in memory. A season without a year ends it.
+  ## The career in memory. Behind its end all is 0, but a season can be without a year.
   for number in 0 ..< mostSeasons:
-    if memory.read(careerAt + uint32(number * seasonSize), uint8) == 0: return
+    let season = memory.readBytes(careerAt + uint32(number * seasonSize), seasonSize)
+    if season.allIt(it == '\0'): return
     result.add CareerSeason()
     memory.open(number, isWriting = false).exchange(result[^1])
 

@@ -93,7 +93,6 @@ proc playOn(days: WorldDays; lastDay: Date): int =
   ## matches there were.
   let hosted = days.hosted.newYearOffice(days.hosted.newHostDisplay)
   let own = days.newOffice
-  days.prepareMatches
   own.goOnAfterStart(isSavedGame = true)
   days.sharePlan
   while days.world.game.today.get < lastDay:

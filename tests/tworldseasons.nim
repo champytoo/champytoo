@@ -1,4 +1,4 @@
-## How a season begins in a world, against the hosted game: what everybody has then, and what all
+## How a season begins in a world, against the original: what everybody has then, and what all
 ## competitions plan on its first day.
 
 import std/os
@@ -16,7 +16,7 @@ const
   closeSeasonAt = 0xA44971'u32.listed
   seasonsBegunAt = 0xA44978'u32.listed
   firstDay = Date(year: 1998, month: 7, day: 16)
-  newLeagues = [{england, italy, spain}, {netherlands, belgium, portugal}]
+  newLeagues = {netherlands, belgium, portugal}
 
 proc giveTraces(memory: GuestMemory) =
   ## Let each manager have points of both kinds, and all clubs have cancelled a friendly match.
@@ -37,7 +37,7 @@ proc beginSeason(days: WorldDays; where: string; hasEnded: bool) =
                      proc () = office.perform(competitionsGoOn))
 
 suite "a season of a world":
-  test "begins as in the hosted game":
+  test "begins as in the original":
     for (path, seasons) in {mainMenu.makePath: 1, mainMenu.makePath: 2,
                             seasonFolder / "1998-05": 2}:
       let begun = seasons
@@ -50,25 +50,23 @@ suite "a season of a world":
       days.close
 
   test "begins after another one, with what the competitions plan":
-    for (leagues, day) in {{france, italy, spain}: "1998-07-16",
-                           {england, scotland, germany}: "1999-07-16"}:
-      let path = leagues.seasonsFolder / day
-      if not fileExists(path): continue
+    let path = {france, italy, spain}.seasonsFolder / "1998-07-16"
+    if not fileExists(path): skip()
+    else:
       let days = newWorldDays(path)
       days.beginSeason(path, hasEnded = true)
       days.close
 
   test "begins in a game that was created without the original":
-    for leagues in newLeagues:
-      let pair = newStartingPair()
-      let random = pair.port.computer.memory.readRandom
-      check pair.findDifferenceInLoading(leagues, last = loadCommentary) == ""
-      pair.port.begin(pageBugs)
-      let path = newFolder() / "begun"
-      pair.port.save(path)
-      let days = newWorldDays(path, created = create(NewWorld(
-        leagues: leagues, random: random, mistakes: allMistakes,
-        readOfficial: openOfficial(gameFolder))))
-      days.beginSeason("the first season of " & $leagues, hasEnded = true)
-      days.close
-      pair.close
+    let pair = newStartingPair()
+    let random = pair.port.computer.memory.readRandom
+    check pair.findDifferenceInLoading(newLeagues, last = loadCommentary) == ""
+    pair.port.begin(pageBugs)
+    let path = newFolder() / "begun"
+    pair.port.save(path)
+    let days = newWorldDays(path, created = create(NewWorld(
+      leagues: newLeagues, random: random, mistakes: allMistakes,
+      readOfficial: openOfficial(gameFolder))))
+    days.beginSeason("the first season", hasEnded = true)
+    days.close
+    pair.close

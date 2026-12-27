@@ -1,26 +1,22 @@
-## A step of a day, done by the original alone and by a world in the same state.
-##
-## Only to make up names, the original here follows the port: it takes them from a book that has the
-## sentences about matches too, which a world does not need, and then begins its luck anew by the
-## time of day. `tfilling` and `tsuccessors` compare that with the original.
+## A step of a day, done by the original alone, or by the hosted game, and by a world in the same
+## state.
 ##
 ## Both show their pages in a computer of their own, so that those can be compared too. The second
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[algorithm, monotimes, options, sequtils, tables, times]
 import host/[computer, disk, guest_memory, hosted_world, layout, live_desk, live_draws, live_game,
-             new_names_bridge, new_players_bridge, photos, player_bridge, processor, sentences,
-             squad_bridge, stand_ins]
+             new_players_bridge, photos, player_bridge, processor, sentences, squad_bridge,
+             stand_ins]
 import io/texts
-import forgotten, lucky_display, pairs, states
+import lucky_display, original_alone, pairs, states
 import mode/competition_office except Player
 import offices/doors
-import ui/[display]
+import ui/display
 import world/differences
 import world/worlds except Player
 from cup_days import setToday
 from eventful_days import setDay
-from match_days import clearUnknowns, leaveAloneAt
 from player import Player, close, computer, doneControl, has, perform, press
 from walks import walkOn
 
@@ -33,30 +29,19 @@ type
 
 const
   mostPages = 2000
-  restartRandomAt = 0x1E358'u32
   (notesAt, keptNotesAt, notesSize) = (0x162'u32, 0x164'u32, 2) ## of a player: is he available?
   mostSteps = 400 ## of a walk
-  mostRounds = 50 ## that the original has places for
-  roundsAt = 0x676'u32 ## of a competition
-
-proc forgetEnds(memory: GuestMemory) =
-  ## The original does not say in a new game that a competition has no rounds yet. The port does.
-  for id, competition in memory.readGame.competitions:
-    if competition.rounds.len == 0: memory.write(id.placeOf.address + roundsAt, 0'u8)
 
 proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil;
-                   created: World = nil): WorldDays =
+                   created: World = nil; hosted = originalOnly): WorldDays =
   ## Both in the state of a snapshot, which `prepare` may change. The world is read from there too,
-  ## if there is none that was `created` in the same state.
-  let pages = newPair(path, prepare)
-  pages.setForgotten
-  for player in [pages.original, pages.port]: # Every page is to wait, also when nobody plays.
-    player.computer.memory.write(leaveAloneAt, 1'u8)
-  let hosted = pages.original.computer
-  if created != nil: hosted.memory.forgetEnds
-  hosted.listNewNames
-  hosted.fillUpTeams
-  hosted.onReaching(restartRandomAt, proc (computer: Computer) = computer.returnFromRoutine)
+  ## if there is none that was `created` in the same state. The `hosted` game is the original alone,
+  ## as a mistake in what both take from the port would not show.
+  let pages = Pair(original: restoreFrom(path, hosted),
+                   port: restoreFrom(path, portToCompare))
+  if prepare != nil:
+    for player in [pages.original, pages.port]: prepare(player.computer.memory)
+  pages.prepareOriginal
   let screen = pages.port.computer
   let world = if created == nil: screen.readWorld else: created
   WorldDays(pages: pages, world: world, display: screen.newLuckyDisplay(world))
@@ -111,10 +96,6 @@ proc goTo*(days: WorldDays; day: int) =
   for player in [days.pages.original, days.pages.port]: player.computer.memory.setDay(day)
   days.world.game.today.get.day = day
   days.world.game.weekday = days.world.game.today.get.weekday
-
-proc prepareMatches*(days: WorldDays) =
-  ## Let the original know what the port takes for what it does not know.
-  days.pages.clearUnknowns
 
 proc clearSpareRecord*(memory: GuestMemory) =
   ## The original takes the skills of a new manager from the record behind the last player. What is
@@ -197,13 +178,35 @@ proc shareSpellings(hosted, own: World) =
         elif other.player.isNone and own.isNamesake(name):
           name.player = none(PlayerId)
 
-proc forgetYearless(hosted, own: World) =
-  ## For the original a career ends where a season has no year, as with three players in its files.
-  ## So the next season takes the place of that one, which a world keeps.
-  const noYear = 1900
-  for id, annals in own.playerAnnals.items.mpairs:
-    if annals.career.len > hosted.playerAnnals.items[id].career.len:
-      annals.career.keepItIf(it.year != noYear)
+func keepAsOriginal(incidents: seq[Incident]): seq[Incident] =
+  ## The original has room for 40. After that it goes on with the second one again.
+  const room = 40
+  for incident in incidents:
+    if result.len == room: result.setLen(1)
+    result.add incident
+
+proc shareIncidents(hosted, own: World) =
+  ## The port keeps all of a match with a very long shootout.
+  for number in 0 ..< min(hosted.reports.len, own.reports.len):
+    template incidents(world: World): untyped = world.reports[number].match.incidents
+    if hosted.incidents == own.incidents.keepAsOriginal: hosted.incidents = own.incidents
+
+proc shareUnplannedRounds(hosted, own: World) =
+  ## The original alone does not note where the rounds of a new competition end, nor that young
+  ## countries have one when their first match is arranged. Nobody has planned those, so they have
+  ## no date.
+  for id in own.game.competitions.ids:
+    template rounds(world: World): untyped = world.game.competitions[id].rounds
+    let common = min(hosted.rounds.len, own.rounds.len)
+    let others = hosted.rounds[common .. ^1] & own.rounds[common .. ^1]
+    if others.allIt(it.date.isNone):
+      hosted.rounds = hosted.rounds[0 ..< common] & own.rounds[common .. ^1]
+
+proc shareUnusedFlags(hosted, own: World) =
+  ## Nothing reads whether somebody has extended his contract, and the original copies it with what
+  ## it has never set.
+  for id, player in hosted.game.players.items.mpairs:
+    if id < own.game.players.len: player.hasExtended = own.game.players.items[id].hasExtended
 
 proc sortGuests(world: World) =
   ## The original does not know which team was filled up first.
@@ -217,25 +220,16 @@ proc noteFirstLosers(days: WorldDays; hosted: World) =
     if days.hosted.memory.readLosers(id)[0] == ClubId(0):
       hosted.campaigns[id].losers = days.world.campaigns[id].losers
 
-proc endRounds(days: WorldDays; hosted: World) =
-  ## In a new game nothing says where the rounds of a competition end in the original's memory, and
-  ## all places for more look like rounds.
-  for id, competition in hosted.game.competitions.items.mpairs:
-    template rounds: untyped = competition.rounds
-    let count = days.world.game.competitions[CompetitionId(id)].rounds.len
-    if rounds.len == mostRounds and count < mostRounds and
-        rounds[count .. ^1].deduplicate(isSorted = true).len == 1:
-      rounds.setLen(count)
-
 proc findDifference*(days: WorldDays): string =
   ## What is not the same in the two games now. The first is that of the hosted game.
   let hosted = days.hosted.readWorld
   hosted.plan = days.world.plan # The original has most of it where no snapshot tells.
   forgetOldContracts(hosted.deals, days.world.deals)
   shareSpellings(hosted, days.world)
-  forgetYearless(hosted, days.world)
+  shareIncidents(hosted, days.world)
+  shareUnplannedRounds(hosted, days.world)
+  shareUnusedFlags(hosted, days.world)
   days.noteFirstLosers(hosted)
-  days.endRounds(hosted)
   for world in [hosted, days.world]:
     world.shareNumbers
     world.sortGuests

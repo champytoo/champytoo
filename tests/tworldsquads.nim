@@ -1,4 +1,4 @@
-## The national squads of a world, against those of the hosted game.
+## The national squads of a world, against those of the original.
 
 import std/[options, os]
 import countries, states, suites, world_days
@@ -41,11 +41,11 @@ proc compareCallUps() =
   days.close
 
 suite "the national squads of a world":
-  test "are those of the hosted game when nobody plays":
+  test "are those of the original when nobody plays":
     discard compareSquads(seasonFolder / "1998-05", Date(year: 1998, month: 5, day: 31))
-  test "are those of the hosted game when a person leads a club":
+  test "are those of the original when a person leads a club":
     check compareSquads(mainMenu.makePath, beforeQualifiers) > 0
-  test "are those of the hosted game when a person leads a country":
+  test "are those of the original when a person leads a country":
     check compareSquads(mainMenu.makePath, beforeQualifiers, leadCountry) > 0
-  test "are those that a person calls up in the hosted game":
+  test "are those that a person calls up in the original":
     compareCallUps()

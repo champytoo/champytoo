@@ -1,4 +1,4 @@
-## Who gets the awards in a world, against the hosted game.
+## Who gets the awards in a world, against the original.
 
 import std/[options, os]
 import states, suites, world_days
@@ -62,14 +62,14 @@ proc compareFreeScorer() =
   days.close
 
 suite "the awards of a world":
-  test "are those of the hosted game when nobody plays":
+  test "are those of the original when nobody plays":
     check compareAwards(seasonFolder / spring) > 0
-  test "are those of the hosted game when people win some":
+  test "are those of the original when people win some":
     check compareAwards(seasonFolder / spring, praise) > 6
   test "name the last club of somebody who has none any more": compareFreeScorer()
   for leagues in [{england, scotland, germany}, {france, italy, spain},
                   {netherlands, belgium, portugal}]:
-    test "are those of the hosted game with " & $leagues:
+    test "are those of the original with " & $leagues:
       let path = leagues.seasonsFolder / spring
       if not fileExists(path): skip()
       else: check compareAwards(path) > 0

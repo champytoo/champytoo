@@ -1,5 +1,5 @@
-## The search for players and the shortlists of a world, against those in the hosted game. The page
-## of a club is left out, as the hosted game takes new random numbers from the clock for it.
+## The search for players and the shortlists of a world, against those in the original. The page
+## of a club is left out, as the original takes new random numbers from the clock for it.
 
 import std/[options, os]
 import host/[guest_memory, live_players, processor, search_bridge]
