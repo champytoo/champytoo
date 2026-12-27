@@ -21,7 +21,7 @@ type
   Column = enum
     ## The parts of a row of the list.
     shirtColumn, cardsColumn, nameColumn, captaincyColumn, penaltiesColumn, cornersColumn,
-    freeKicksColumn, statusColumn, goalsColumn, ratingColumn
+    freeKicksColumn, statusColumn, ratingColumn, goalsColumn
   Row = array[Column, Area]
 
 const
@@ -117,10 +117,10 @@ func addAppearance(page: var Page; appearance: Appearance; row: Row) =
   page.addCards(appearance, row[cardsColumn])
   page.writeCentered(row[statusColumn], [appearance.describeStatus],
                      style(tiny, if appearance.status == cameOn: gold else: paleGray))
-  if appearance.goals > 0:
-    page.writeCentered(row[goalsColumn], [$appearance.goals], style(small, lightCyan))
   if appearance.rating > 0:
-    page.writeCentered(row[ratingColumn], [$appearance.rating], style(tiny, softYellow))
+    page.writeCentered(row[ratingColumn], [$appearance.rating], style(small, lightCyan))
+  if appearance.goals > 0:
+    page.writeCentered(row[goalsColumn], [$appearance.goals], style(tiny, softYellow))
 
 func addList(page: var Page; game: Game; tactics: Tactics) =
   ## Everybody who has a shirt.

@@ -3,10 +3,6 @@
 import std/options
 import games, lineups, matches
 
-const
-  firstHalf = 1
-  halfTime = 45
-
 func isReplaceable(appearance: Appearance): bool =
   ## Is he on the pitch, or does he lie there injured?
   appearance.isOnPitch or appearance.status == injured
@@ -23,10 +19,6 @@ func sortOut*(team: MatchTeam; number, other: int): Option[tuple[coming, leaving
 func canSubstitute*(team: MatchTeam; competition: Competition): bool =
   ## May the team still bring somebody on?
   team.substitutions < competition.mostSubstitutions
-
-func minuteToNote(match: Match): int =
-  ## What happens after the first 45 minutes counts as the 45th.
-  if match.half == firstHalf: min(match.minute, halfTime) else: match.minute
 
 func substitute*(match: var Match; side: MatchSide; club: var Club; coming, leaving: int) =
   ## Bring one shirt on for another, who leaves him his place.

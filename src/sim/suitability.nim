@@ -179,3 +179,11 @@ func at*(ratings: Ratings; spot: Spot): int =
   let rating = if spot.isOnBench: ratings.onBench[lineOf(spot.place)]
                else: ratings.inTeam[spot.place]
   if spot.run == spot.place: rating.staying else: rating.running
+
+func rateInMatch*(player: Player; place: Place; level: int): int =
+  ## How well he plays at a place in a match, if his level is this today. The place takes something
+  ## from it unless it is his own.
+  let forLine = player.rateLine(lineOf(place))
+  let suited = level - percent + forLine div 2 + player.rateColumn(place, forLine) div 2
+  (if player.daysInjured >= longInjury: injured else: suited - player.daysInjured.injuryCost) +
+    (player.fitness - percent) div 2

@@ -20,7 +20,7 @@ type Best = object
 func consider(best: var Best; number, rating: int) =
   if best.number.isNone or rating > best.rating: best = Best(number: some(number), rating: rating)
 
-func isFromElsewhere(game: Game; team: ClubId; player: Player): bool =
+func isFromElsewhere*(game: Game; team: ClubId; player: Player): bool =
   ## Is he from another part of the world than his team? For the first team of a country the
   ## original looks this up in the wrong place, and finds region 0.
   template club: untyped = game.clubs[team]

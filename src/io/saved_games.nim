@@ -87,12 +87,13 @@ func exchange(words: var Words; person: var (Player | Manager)) =
   words.text 1, person.secondName
 
 func exchange(words: var Words; club: var Club) =
-  ## After these come its city and its stadium.
   words.text 0, club.longName
   words.text 1, club.shortName
   words.text 2, club.englishShortName
   words.text 3, club.englishLongName
   words.text 4, club.nationality
+  words.text 5, club.town
+  words.text 6, club.ground
 
 func exchange(words: var Words; competition: var Competition) =
   ## The second is the code in English, the last names a picture.

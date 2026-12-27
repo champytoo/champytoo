@@ -10,6 +10,8 @@ type Bug* = enum
   cutBosmanNews = "cut-bosman-news"
   wrongSearchAges = "wrong-search-ages"
   wrongTransferYear = "wrong-transfer-year"
+  wrongFouler = "wrong-fouler"
+  hushedCrowd = "hushed-crowd"
   namelessMood = "nameless-mood"
   emptyCareerPage = "empty-career-page"
   wrongSpaceMessage = "wrong-space-message"
@@ -17,7 +19,7 @@ type Bug* = enum
   wrongPlaceEndings = "wrong-place-endings"
 
 const
-  pageBugs* = {keptCancelledOffers .. wrongPlaceEndings} ## of pages that the port has itself
+  pageBugs* = {keptCancelledOffers .. wrongPlaceEndings} ## of what the port does itself
 
   nameCount = 0xA06068'u32.listed
   widenNameNumber = 0x1BA6B'u32

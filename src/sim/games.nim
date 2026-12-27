@@ -20,6 +20,9 @@ type
     ## A person who plays.
     manager*: ManagerId
     isOnHoliday*: bool ## the computer leads the team meanwhile
+  CompetitionArea* = enum
+    ## Where the teams of a competition are from.
+    anyArea, domestic, european, international
   Competition* = object
     code*, shortName*, name*: string
     colors*: Colors ## of its pages
@@ -27,6 +30,7 @@ type
     mostSubstitutions*: int
     foreigners*: int ## how many a team may have; 16 is any number
     otherParts*: array[2, Option[CompetitionId]] ## that belong to it, such as its last stage
+    groups*: int ## how many tables it has, 1 for a league and none for most cups
   Country* = enum
     ## Those that can have leagues.
     england, scotland, germany, france, italy, spain, netherlands, belgium, portugal

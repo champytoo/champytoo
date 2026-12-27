@@ -7,10 +7,10 @@ const
   mostWaits = 2000 ## many more than half a match takes
 
 proc finishHalf(player: Player) =
-  ## Wait for the page that comes after the half.
+  ## Wait for the page that comes after the half. An injured player asks for a change before that.
   for _ in 1 .. mostWaits:
     if player.has(lastPlayerControl): return
-    player.wait
+    if player.has(doneControl): player.press(doneControl) else: player.wait
   fail()
 
 suite "a match":

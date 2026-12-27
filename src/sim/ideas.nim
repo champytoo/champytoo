@@ -1,0 +1,175 @@
+## What the man on the ball does with it: where he plays it to and how, or whether he keeps it or
+## shoots, and whether that makes a chance.
+
+import std/options
+import contests, pitch, teams
+
+type
+  Ball* = object
+    ## Where the ball is and who has it, from one passage of play to the next.
+    side*: MatchSide ## who has it
+    zone*, opponentZone*: Zone ## the same place, as each side sees it
+    start*: Zone ## where it came from
+    holder*: Option[int] ## the shirt of the man who has it
+    passer*: Option[int] ## that of the one who had it before
+    marker*: Option[int] ## that of the last opponent who went for it where it came down
+    isMarkerInGoal*: bool ## he was the goalkeeper, when somebody last looked
+    delivery*: Delivery
+    target*: Zone ## of the delivery
+    chance*: Chance
+    restart*: Restart ## how play goes on
+    impetus*: int ## what the last duel adds to the next
+  Idea = enum
+    ## What comes to the mind of the man on the ball.
+    toDribble, toOpenUp, toSurprise, toPlayOn
+
+const
+  shootingZones = {Zone(18), Zone(19), Zone(22), Zone(23)}
+  behindTheWings = Zone(17) .. Zone(20)
+  openPlay* = {playOn, ballLost}
+
+func isHeader(delivery: Delivery): bool = delivery in {headerToFeet, headerIntoSpace, flickOn}
+
+func chooseDelivery(contest: var Contest; ball: Ball): Delivery =
+  ## How the ball goes on, as the style of the team likes it. What comes in the air is headed.
+  let isInAir = ball.restart in openPlay and ball.delivery in {highBall, flickOn}
+  let first = ord(if isInAir: headerToFeet else: passToFeet)
+  template random: untyped = contest.random
+  let style = contest.clubOf(ball.side).currentStyle
+  if style == 0 and not random.isOneIn(7): Delivery(first)
+  elif style == 1 and not random.isOneIn(4): Delivery(first + random.below(2))
+  elif style == 2 and not random.isOneIn(4): Delivery(first + 1 + random.below(2))
+  elif style == 1 and not random.isOneIn(7): Delivery(first + 2)
+  else: Delivery(first + random.below(3))
+
+func chooseColumn(contest: var Contest; column: int): int =
+  ## One not far from here.
+  let right = contest.random.below(2)
+  clamp(column + right - contest.random.below(2), 0, rowLength - 1)
+
+func chooseTarget(contest: var Contest; zone: Zone; isHeader: bool): Zone =
+  ## Where the ball goes in open play: never back, and a header not far.
+  const (lastRow, longestPass) = (5, 3)
+  if zone in Zone(17) .. high(Zone): return zoneAt(lastRow, contest.random.below(2) + 1)
+  result = zone
+  while result == zone or not isHeader and result.row - zone.row > longestPass:
+    let column = contest.chooseColumn(zone.column)
+    let row = if isHeader: min(lastRow, zone.row + contest.random.below(2))
+              else: max(zone.row, contest.random.below(lastRow + 1))
+    result = zoneAt(row, column)
+
+func playSetPiece(contest: var Contest; zone: Zone): Zone =
+  ## Where a corner or a free kick goes: to the middle, and not further than four rows.
+  const (lastRow, longestKick) = (5, 3)
+  if zone in inFrontOfGoal: return zoneAt(lastRow, contest.random.below(2) + 1)
+  result = zone
+  while result == zone or result.row - zone.row > longestKick:
+    let column = contest.random.below(2) + 1
+    result = zoneAt(max(zone.row, contest.random.below(lastRow + 1)), column)
+
+func choosePass*(contest: var Contest; ball: var Ball) =
+  ## Where the ball goes next, and how.
+  if ball.restart in {freeKick, freeKickNearGoal, cornerKick}:
+    ball.delivery = highBall
+    ball.target = contest.playSetPiece(ball.zone)
+  else:
+    ball.delivery = contest.chooseDelivery(ball)
+    if ball.zone == ownGoal:
+      let column = contest.random.below(rowLength)
+      ball.target = zoneAt(contest.random.below(2) + 2, column)
+      ball.delivery = highBall
+    else: ball.target = contest.chooseTarget(ball.zone, ball.delivery.isHeader)
+
+func findIdea(contest: var Contest; ball: Ball; player: Player): Idea =
+  ## What the player thinks of, if anything: ideas come easier late in a match.
+  template random: untyped = contest.random
+  result = toDribble
+  var best = random.below(player.attributes[dribbling] + 5)
+  let vision = random.below(player.attributes[creativity] + 3)
+  let opening = if ball.zone in behindTheWings: 4 * vision else: vision div 2
+  if opening > best: (result, best) = (toOpenUp, opening)
+  let surprise = random.below(player.attributes[flair] + 3)
+  if surprise > best: (result, best) = (toSurprise, surprise)
+  let area = contest.game.competitions[contest.match.competition.get].area
+  let strictness = if area < european: 0
+                   elif contest.clubOf(homeSide).isNational: 5
+                   else: 3
+  if random.below(max(4, 22 - 3 * contest.match.minute div 10) + strictness) > best:
+    result = toPlayOn
+
+func isGoalEmpty(contest: Contest; ball: Ball): bool =
+  not contest.team(ball.side.other).hasGoalkeeper
+
+func dribbleTo(contest: var Contest; zone: Zone): Zone =
+  ## Where somebody gets to with the ball at his feet: forward, or in the last row to the middle.
+  case zone
+  of 0 .. 20:
+    if zone mod rowLength == 1: Zone(zone + 4 + contest.random.below(2))
+    elif zone mod rowLength == 0: Zone(zone + 3 + contest.random.below(2))
+    else: Zone(zone + 3 + contest.random.below(3))
+  of 21, 22: Zone(zone + 1)
+  of 23, 24: Zone(zone - 1)
+
+func shoot(ball: var Ball; strength: var int; skill: int) =
+  ball.delivery = shot
+  strength = skill
+
+func tryFreeKick(contest: var Contest; ball: var Ball; skills: TaskSkills; strength: var int) =
+  ## Shoot at the goal with a free kick from near it?
+  let attempt = contest.random.draw(skills[surprise])
+  if contest.random.draw(strength) < 3 * attempt or contest.isGoalEmpty(ball):
+    ball.shoot(strength, skills[surprise])
+
+func tryCross(contest: var Contest; ball: var Ball; skills: TaskSkills; strength: int) =
+  ## Does a set piece make a chance?
+  let attempt = contest.random.draw(skills[openUp])
+  let placing = contest.random.draw(skills[awaitSetPiece])
+  if contest.random.draw(strength) div 2 < attempt + placing: ball.chance = goodChance
+
+func trySurprise(contest: var Contest; ball: var Ball; skills: TaskSkills;
+                 strength: var int): bool =
+  ## Shoot from far? Returns whether he does.
+  let usual = contest.random.draw(strength)
+  result = 2 * usual < contest.random.draw(skills[surprise]) or contest.isGoalEmpty(ball)
+  if result: ball.shoot(strength, skills[surprise])
+
+func tryDribble(contest: var Contest; ball: var Ball; skills: TaskSkills;
+                strength: var int): bool =
+  ## Go past the opponent, easier the nearer the goal is? Returns whether he does.
+  let usual = contest.random.draw(strength)
+  result = 3 * (6 - ball.zone.row) * usual < contest.random.draw(skills[dribblePast])
+  if not result: return
+  ball.delivery = dribble
+  strength = skills[dribblePast]
+  ball.target = contest.dribbleTo(ball.zone)
+  if ball.target in inFrontOfGoal:
+    let finish = contest.random.draw(skills[surprise])
+    if contest.random.draw(strength) < finish: ball.chance = goodChance
+
+func tryKeyPass(contest: var Contest; ball: var Ball; skills: TaskSkills; strength: var int) =
+  ## Open up the defense? It is harder than any other pass.
+  let attempt = contest.random.draw(skills[openUp])
+  if contest.random.draw(strength) < 2 * attempt: ball.chance = goodChance
+  else: strength = strength div 2
+
+func decide*(contest: var Contest; ball: var Ball; strength: var int) =
+  ## Let the man on the ball do something else than he was about to, or make a chance of it. It
+  ## changes how strong he is.
+  ball.chance = noChance
+  if ball.holder.isNone: return
+  let shirt = ball.holder.get
+  let idea = contest.findIdea(ball, contest.wearerOf(ball.side, shirt))
+  template skills: untyped = contest.skills[ball.side][shirt]
+  if ball.restart == freeKickNearGoal and ball.zone in shootingZones:
+    contest.tryFreeKick(ball, skills, strength)
+  elif ball.restart in {cornerKick, freeKickNearGoal} or
+      ball.restart == freeKick and ball.zone.third == lastThird:
+    contest.tryCross(ball, skills, strength)
+  else:
+    let isFree = ball.restart in openPlay
+    if idea == toSurprise and isFree and ball.delivery <= highBall and
+        (ball.zone in shootingZones or contest.isGoalEmpty(ball)) and
+        contest.trySurprise(ball, skills, strength): return
+    if idea == toDribble and isFree and contest.tryDribble(ball, skills, strength): return
+    if idea == toOpenUp and ball.target in inFrontOfGoal:
+      contest.tryKeyPass(ball, skills, strength)

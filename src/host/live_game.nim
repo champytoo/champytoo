@@ -78,10 +78,18 @@ const
                   divisions: @[0xA4490A'u32, 0xA4490C],
                   lowerDivision: 0xA44907)]
 
+func placeOf(table: Table; number: int): tuple[address: Address, size: int] =
+  (table.start.listed + Address(number * table.size), table.size)
+
+func placeOf*(id: PlayerId): tuple[address: Address, size: int] = playerTable.placeOf(int(id))
+  ## The stretch of memory with a player's record.
+
+func placeOf*(id: ClubId): tuple[address: Address, size: int] = clubTable.placeOf(int(id))
+
 func open(memory: GuestMemory; table: Table; number: int; isWriting: bool): Record =
   ## A record of a table.
-  let start = table.start.listed + Address(number * table.size)
-  openRecord(memory.place(start, table.size), table.size, isWriting)
+  let (start, size) = table.placeOf(number)
+  openRecord(memory.place(start, size), size, isWriting)
 
 func countClubs*(memory: GuestMemory): int = int(memory.read(clubTable.count.listed, int16))
 
@@ -138,6 +146,11 @@ func readProfile*(memory: GuestMemory; id: PlayerId): Profile =
 func readHabits*(memory: GuestMemory; id: PlayerId): Habits =
   memory.open(playerTable, int(id), isWriting = false).exchange(result)
 
+func refreshGround*(memory: GuestMemory; id: ClubId; club: var Club) =
+  ## Read where a club plays, which `refresh` leaves out like all names.
+  club.town = memory.text(clubTable, int(id), 20)
+  club.ground = memory.text(clubTable, int(id), 24)
+
 func readClub*(memory: GuestMemory; id: ClubId): Club =
   memory.refresh(id, result)
   result.shortName = memory.text(clubTable, int(id), 0)
@@ -145,6 +158,7 @@ func readClub*(memory: GuestMemory; id: ClubId): Club =
   result.englishShortName = memory.text(clubTable, int(id), 8)
   result.englishLongName = memory.text(clubTable, int(id), 12)
   result.nationality = memory.text(clubTable, int(id), 16)
+  memory.refreshGround(id, result)
 
 func readManager(memory: GuestMemory; id: ManagerId): Manager =
   memory.refresh(id, result)

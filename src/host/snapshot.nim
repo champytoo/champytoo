@@ -56,6 +56,15 @@ proc describe(computer: Computer; program: Program): Header =
       let place = generalRegisters.find(register)
       if place >= 0: result.registers[i] = computer.restart.get.registers[place]
 
+proc readAsBefore(computer: Computer; address: Address; size: int): string =
+  ## A stretch of memory, as it was before the work of the port that has to begin again.
+  result = computer.memory.readBytes(address, size)
+  if computer.restart.isNone: return
+  for (start, contents) in computer.restart.get.memory:
+    if start < address or start + uint32(contents.len) > address + uint32(size): continue
+    let offset = int(start - address)
+    result[offset ..< offset + contents.len] = contents
+
 proc saveSnapshot*(computer: Computer; program: Program; path: string;
                    isWanted: FileFilter = nil) =
   ## Save the computer to `path`, with the files the program has written: all, or the wanted ones.
@@ -69,7 +78,7 @@ proc saveSnapshot*(computer: Computer; program: Program; path: string;
   defer: file.close
   file.writeLine(header.toJson)
   for (address, size) in header.memoryParts:
-    file.write(computer.memory.readBytes(address, size))
+    file.write(computer.readAsBefore(address, size))
   if file.writeBuffer(addr computer.card.contents, header.cardSize) != header.cardSize:
     raise newException(IOError, "the snapshot could not be written")
   for contents in written: file.write(contents)

@@ -30,6 +30,7 @@ type
   Club* = object
     shortName*, longName*: string
     englishShortName*, englishLongName*: string
+    town*, ground*: string
     nationality*: string ## of its people, for a country
     nation*: Option[ClubId] ## none for a country
     continent*: Option[Continent] ## only for a country
@@ -54,7 +55,9 @@ type
     lastPosition*: int
     reserves*: Option[ClubId]
     europeanPoints*: int ## a fifth of those of the five years before
+    recentForm*: int ## how much its last ten matches moved it, from 0 to 100
     matchesPlayed*: int ## this season
+    lastWish*: int ## what the computer last wanted from a match, see `selection.nim`
     squad*: array[mostSquadPlayers, Option[PlayerId]] ## in the order last shown
     squadSize*: int
     squadQuality*: int ## worked out from its players

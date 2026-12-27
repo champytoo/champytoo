@@ -93,6 +93,8 @@ type
     season*: PlayingRecord ## for his club
     domesticSeason*, europeanSeason*: PlayingRecord ## the parts of it
     nationalSeason*: PlayingRecord ## for his country
+    discipline*: int ## points
+    bans*: array[BanKind, Ban]
     form*, nationalForm*: int
     isUnavailable*: bool ## for the team that is being chosen
     matchShirt*: int ## the number that he has in the match, or 0

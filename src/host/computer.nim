@@ -22,6 +22,8 @@ type
     ## Where the computer goes on after a snapshot from the middle of the port's own work.
     registers*: Registers
     pageCounts*: PageCounts
+    memory*: seq[tuple[address: Address, contents: string]]
+      ## what else was there, if the work changes what it began with before it is done
   Computer* = ref object
     processor*: Processor
     memory*: GuestMemory

@@ -60,3 +60,8 @@ proc refreshTeam*(partial: PartialGame; club: ClubId) =
     if member.isSome:
       partial.refresh(member.get)
       refreshNation(partial.game.players[member.get].nation)
+
+proc refreshGround*(partial: PartialGame; club: ClubId) =
+  ## A club with where it plays.
+  partial.refresh(club)
+  partial.memory.refreshGround(club, partial.game.clubs[club])

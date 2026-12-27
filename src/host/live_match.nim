@@ -1,19 +1,28 @@
 ## The match that is played, read out of the original's memory, and changes to it written back.
 
+import std/options
 import ../io/[layouts, records]
-import ../sim/[clubs, matches]
+import ../sim/[clubs, contests, match_tasks, matches]
 import guest_memory, layout
 
 const
   matchAt = 0xA42B1C'u32.listed
   matchSize = 0x887
-  appearancesAt = 0xA42B5D'u32.listed ## of the home side; the away side's follow
+  appearancesAt = 0xA42B5B'u32.listed ## of the home side; the away side's follow
   appearanceSize = 0x33
-  # What the original keeps elsewhere for each shirt: how well its wearer plays now.
-  levelsAt = 0x10E972'u32.listed
+  # What the original keeps elsewhere for each shirt: how well its wearer can play now.
+  levelsAt = 0x10E970'u32.listed
   levelSize = 0xF5
-  minuteAt = 0xA41EBC'u32.listed
+  minuteAt = 0xA41EBC'u32.listed ## first among what the page of the match has too
+  pageSize = 0xC5F
   halfAt = 0xA41EBE'u32.listed
+  injuryTimeAt = 0xA41EBF'u32.listed
+  roundsAt = 0x17337E'u32.listed
+  roundSize = 7
+  competitionSize = 0x7D4
+
+  matchPlaces* = @[(address: matchAt, size: matchSize), (levelsAt, 2 * shirtCount * levelSize),
+                   (minuteAt, pageSize)] ## all memory about nothing but the match
 
 type KeptMatch* = distinct string ## the match as it was
 
@@ -23,15 +32,41 @@ func openAppearance(memory: GuestMemory; side: MatchSide; number: int; isWriting
   let start = appearancesAt + uint32(appearanceSize * indexOf(side, number))
   openRecord(memory.place(start, appearanceSize), appearanceSize, isWriting)
 
+func openLevels(memory: GuestMemory; side: MatchSide; number: int; isWriting: bool): Record =
+  let start = levelsAt + uint32(levelSize * indexOf(side, number))
+  openRecord(memory.place(start, levelSize), levelSize, isWriting)
+
+func exchangeLevels(record: Record; appearance: var Appearance) =
+  record.number 0x0, int16, appearance.ownLevel
+  record.number 0x2, int16, appearance.level
+
+func numberOf*(task: Task): int =
+  ## The original's number of a task. It has room for eight roles in each delivery, but uses only
+  ## four.
+  const (roleCount, usedRoles, firstOther) = (8, 4, 24)
+  let i = ord(task)
+  if task < dribblePast: i div usedRoles * roleCount + i mod usedRoles else: i + firstOther
+
+func exchangeSkills(record: Record; skills: var TaskSkills; place: var Option[int]) =
+  var placeNumber = if place.isSome: place.get + 1 else: 0
+  record.number 0x4, uint8, placeNumber
+  place = if placeNumber > 0: some(placeNumber - 1) else: none(int)
+  for task, skill in skills.mpairs: record.number 0x5 + 4 * task.numberOf, int32, skill
+
 func readMatch*(memory: GuestMemory): Match =
   ## The match as it is now.
   openRecord(memory.place(matchAt, matchSize), matchSize, isWriting = false).exchange(result)
   for side, team in result.teams.mpairs:
     for number, appearance in team.appearances.mpairs:
       memory.openAppearance(side, number, isWriting = false).exchange(appearance)
-      appearance.level = memory.read(levelsAt + uint32(levelSize * indexOf(side, number)), int16)
+      memory.openLevels(side, number, isWriting = false).exchangeLevels(appearance)
+  if result.competition.isSome:
+    let start = roundsAt + uint32(int(result.competition.get) * competitionSize +
+                                  result.round * roundSize)
+    openRecord(memory.place(start, roundSize), roundSize, isWriting = false).exchange(result.rules)
   result.minute = memory.read(minuteAt, int16)
-  result.half = int(memory.read(halfAt, uint8))
+  result.period = Period(max(0, int(memory.read(halfAt, uint8)) - 1))
+  result.injuryTime = memory.read(injuryTimeAt, int8)
 
 proc writeMatch*(memory: GuestMemory; match: Match) =
   ## Store a match that was changed. The clock and how well players play cannot be.
@@ -40,6 +75,19 @@ proc writeMatch*(memory: GuestMemory; match: Match) =
   for side, team in changed.teams.mpairs:
     for number, appearance in team.appearances.mpairs:
       memory.openAppearance(side, number, isWriting = true).exchange(appearance)
+
+proc writeClock*(memory: GuestMemory; match: Match) =
+  memory.write(minuteAt, int16(match.minute))
+  memory.write(halfAt, uint8(ord(match.period) + 1))
+  memory.write(injuryTimeAt, int8(match.injuryTime))
+
+proc exchangeSkills*(memory: GuestMemory; contest: var Contest; isWriting: bool) =
+  ## Read or write how good everybody is at his tasks, and if writing also how well he plays.
+  for side, team in contest.match.teams.mpairs:
+    for number, appearance in team.appearances.mpairs:
+      let record = memory.openLevels(side, number, isWriting)
+      record.exchangeSkills(contest.skills[side][number], contest.skilledPlaces[side][number])
+      if isWriting: record.exchangeLevels(appearance)
 
 func keepMatch*(memory: GuestMemory): KeptMatch =
   ## Remember the match as it is, for `bringBack`.

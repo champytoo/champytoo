@@ -104,3 +104,17 @@ why it changed, and the setting that restores it if there is one.
   drawing could be seen. When it computes for longer than a tenth of a second, what it has drawn so far
   is shown.
 - **A busy pointer appears while the original computes.** It used to leave its arrow standing still.
+
+## Matches
+
+- **A foul counts for the player who committed it.** The original added the tackle to the player with
+  the same number on the other side. And in matches that nobody watches, no player was more careful
+  because he already had a ban coming. `--keep-bug=wrong-fouler` restores both.
+
+- **A crowd too big for its ground is loud.** If more home fans wanted to come than the ground holds,
+  as at a European final, the original's count went below zero, and the visitors played better than
+  at home. `--keep-bug=hushed-crowd` restores it.
+
+- **A game that was closed during a match goes on at its kick-off.** The match is played again from
+  the start. The original could not be closed there without losing all since the last save. This will
+  go once the port shows matches itself.

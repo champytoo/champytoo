@@ -1,0 +1,71 @@
+## Where the port plays a match: in the memory of the original, some of whose rules still count.
+
+import std/options
+import ../sim/contests
+import computer, guest_memory, live_game, live_match, live_random, partial_game, processor
+
+const
+  injureAt = 0x65420'u32
+  byChance = -1
+
+type MatchStage* = ref object of Stage
+  ## The original around a match: its memory, and the rules that are still its own.
+  computer*: Computer
+  partial: PartialGame
+
+proc attach*(stage: MatchStage; computer: Computer) =
+  ## Play in this computer's memory.
+  stage.computer = computer
+  stage.partial = computer.memory.newPartialGame
+
+iterator squadOf(contest: Contest; side: MatchSide): PlayerId =
+  ## Everybody whom the match can change.
+  for member in contest.clubOf(side).squad:
+    if member.isSome: yield member.get
+
+proc read*(stage: MatchStage; contest: var Contest) =
+  ## Get to know the match with all that its rules look at, or what the original has changed of it.
+  let memory = stage.computer.memory
+  contest.match = memory.readMatch
+  memory.exchangeSkills(contest, isWriting = false)
+  contest.random = memory.readRandom
+  swap(stage.partial.game, contest.game)
+  stage.partial.refreshFacts
+  stage.partial.refresh(contest.match.competition.get)
+  stage.partial.refreshGround(contest.match.venue)
+  for team in contest.match.teams:
+    stage.partial.refreshTeam(team.club.get)
+    stage.partial.refreshGround(team.club.get)
+    for appearance in team.appearances:
+      if appearance.wearer.isSome: stage.partial.refresh(appearance.wearer.get)
+  swap(stage.partial.game, contest.game)
+
+proc write*(stage: MatchStage; contest: var Contest) =
+  ## Show the original how the match stands.
+  let memory = stage.computer.memory
+  memory.writeMatch(contest.match)
+  memory.writeClock(contest.match)
+  memory.exchangeSkills(contest, isWriting = true)
+  memory.writeRandom(contest.random)
+  for side in MatchSide:
+    memory.writeClub(contest.team(side).club.get, contest.clubOf(side))
+    for id in contest.squadOf(side): memory.writePlayer(id, contest.game.players[id])
+
+proc rememberIn*(contest: Contest; computer: Computer) =
+  ## A game that is saved during a match begins the match again when somebody goes on with it. So
+  ## keep all that the match may change.
+  if computer.restart.isNone: return
+  var places = matchPlaces & (address: stateAt, size: sizeof(uint32))
+  for side in MatchSide:
+    places.add contest.team(side).club.get.placeOf
+    for id in contest.squadOf(side): places.add id.placeOf
+  for (address, size) in places:
+    computer.restart.get.memory.add (address, computer.memory.readBytes(address, size))
+
+method injure*(stage: MatchStage; contest: var Contest; player: PlayerId; isHead: bool) {.gcsafe.} =
+  let memory = stage.computer.memory
+  memory.writePlayer(player, contest.game.players[player])
+  memory.writeRandom(contest.random)
+  stage.computer.call(injureAt, {eax: int(player), edx: ord(isHead), ebx: byChance, ecx: 1})
+  memory.refresh(player, contest.game.players[player])
+  contest.random = memory.readRandom

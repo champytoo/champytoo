@@ -26,12 +26,12 @@ const
   boxes = [0, 3, 5, 14, 7, 12, 15, 22, 30, 29, 26, 19, 2, 28, 21, 13] ## of the players to pick
   yesControl = 1
   (managersControl, addControl) = (3, 3)
-  matchStep = initDuration(milliseconds = 50) ## the match waits by the clock, so let it run
+  matchStep* = initDuration(milliseconds = 50) ## the match waits by the clock, so let it run
 
 proc restore*(state: State; options = OriginalOptions()): Player
 
-proc playMatch(player: Player) =
-  ## Pick the team by dragging each number to the box of a player, and kick off.
+proc kickOff*(player: Player) =
+  ## Pick the team by dragging each number to the box of a player, let the match begin, and stop it.
   for i, box in boxes: player.drag(firstShirtControl + i, box)
   for number in [doneControl, doneControl, yesControl]: # past the captain's page
     player.press(number)
@@ -71,8 +71,9 @@ proc make(state: State): Player =
       let isInMenu = result.controlNumbers == mainMenuControls
       result.press(if isInMenu: goOnControl else: doneControl)
   of inMatch:
+    # By the original's own rules: with the port's a saved match begins again.
     result = restore(matchDay, originalPages)
-    result.playMatch
+    result.kickOff
   of unattended:
     result = newPlayer(OriginalOptions(arguments: "eng", showsOwnPages: false))
     result.start

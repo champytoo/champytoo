@@ -12,6 +12,10 @@ func isNational*(club: Club): bool =
 
 func isNational*(game: Game; id: ClubId): bool = game.clubs[id].isNational
 
+func countryOf*(game: Game; id: ClubId): Option[ClubId] =
+  ## Where a team is from. A national team is a country itself.
+  if game.isNational(id): some(id) else: game.clubs[id].nation
+
 func findHuman*(game: Game; id: ClubId): Option[HumanId] =
   ## The person who manages the team.
   let manager = game.clubs[id].manager
