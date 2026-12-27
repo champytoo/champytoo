@@ -2,12 +2,10 @@
 
 import std/options
 import ../sim/[beginnings, games, impression, injuring, profiles, random]
-import completion_bridge, computer, guest_memory, injuries_bridge, live_game, live_random,
-    partial_game, processor, stand_ins
+import completion_bridge, computer, guest_memory, injuries_bridge, live_game, live_moves,
+    live_random, partial_game, processor, stand_ins
 
-const
-  beginAt* = 0x4AD28'u32
-  releaseAt = 0x88528'u32
+const beginAt* = 0x4AD28'u32
 
 type Beginning* = object
   ## What else happens when a player comes into the game.
@@ -39,19 +37,20 @@ proc begin*(memory: GuestMemory; game: Game; id: PlayerId; somebody: Player; oth
   memory.writeHabits(id, habits)
   result.wayOut = game.findWayOut(player)
 
-proc leave*(computer: Computer; id: PlayerId; wayOut: ClubId) =
-  ## Let a player be without a club.
-  computer.call(releaseAt, {eax: int(id), edx: int(wayOut)})
+proc beginPlayer*(live: LiveMarket; partial: PartialGame; id: PlayerId;
+                  isNewcomer, forgetsPrime: bool) =
+  ## Decide what a player is like now. A newcomer comes for somebody who retired.
+  let memory = live.computer.memory
+  let player = partial.refreshFor(memory, id)
+  var random = memory.readRandom
+  let beginning = memory.begin(partial.game, id, player, memory.readOthers, isNewcomer,
+                               forgetsPrime, random)
+  memory.writeRandom(random)
+  if beginning.wayOut.isSome: live.release(id, beginning.wayOut.get)
 
-proc beginPlayers*(computer: Computer; forgetsPrime: bool) =
+proc beginPlayers*(live: LiveMarket; forgetsPrime: bool) =
   ## Take over from now on. `eax` is the player; `edx` says if he comes for somebody who retired.
-  let partial = computer.memory.newPartialGame
-  let memory = computer.memory
-  computer.standInFor(beginAt, proc (computer: Computer; registers: Registers): int32 =
-    let id = PlayerId(registers.readShort(eax))
-    let player = partial.refreshFor(memory, id)
-    var random = memory.readRandom
-    let beginning = memory.begin(partial.game, id, player, memory.readOthers,
-                                 isNewcomer = (registers[edx] and 0xFF) != 0, forgetsPrime, random)
-    memory.writeRandom(random)
-    if beginning.wayOut.isSome: computer.leave(id, beginning.wayOut.get))
+  let partial = live.computer.memory.newPartialGame
+  live.computer.standInFor(beginAt, proc (computer: Computer; registers: Registers): int32 =
+    live.beginPlayer(partial, PlayerId(registers.readShort(eax)),
+                     isNewcomer = (registers[edx] and 0xFF) != 0, forgetsPrime))

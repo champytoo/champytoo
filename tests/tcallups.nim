@@ -36,5 +36,5 @@ suite "calling up a player":
       pair.nameSquad(occasion.squadSize, occasion.missing)
       let members = pair.port.computer.memory.readGame.listGoodOnes
       for id in members[0 ..< shown div 2] & members[^(shown div 2) .. ^1]:
-        for action in [0, 1, 0, 2, 3]: pair.choose(id, action)
+        for action in [0, 1, 0, 2, 3, 2]: pair.choose(id, action)
       pair.compareEverything

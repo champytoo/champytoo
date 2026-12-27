@@ -2,8 +2,8 @@
 
 import std/[deques, options]
 import app/keyboard
-import host/[computer, guest_memory, input, layout, live_game, menus_bridge, processor,
-    team_choice_bridge]
+import host/[computer, guest_memory, input, layout, live_game, live_records, menus_bridge,
+    processor, team_choice_bridge]
 import sim/[new_managers, teams]
 import sim/games except Player
 import pairs, player, states, suites
@@ -15,7 +15,7 @@ const
   humanCountAt = 0xA4495A'u32.listed
   managerCountAt = 0xA3AF30'u32.listed
   nobody = -1'i32
-  teamRecords = 0x2DE5C'u32 ## which are not looked at before a game begins
+  hugeCrowd = 99_999
 
 type Teams = object
   ## Some of a game that differ in what happens to them.
@@ -33,6 +33,8 @@ proc findTeams(player: Player): Teams =
     elif manager.human.isSome: result.taken = id
     elif manager.player.isSome: result.withPlayer = id
     else: result.ordinary = id
+
+let chosen = restore(mainMenu, originalOnly).findTeams
 
 proc choose(player: Player; choices: seq[Option[ClubId]]) =
   ## Choose these teams one after the other, instead of seeing the list.
@@ -52,11 +54,18 @@ proc openChoices(state: State; choices: seq[Option[ClubId]];
   result.ignoresAnswers = true
   for player in [result.original, result.port]: player.choose(choices)
 
-proc noteRecords(player: Player): ref int =
-  ## Count how often the records of a team are looked at.
-  let count = new int
-  player.computer.onReaching(teamRecords, proc (computer: Computer) = inc count[])
-  count
+proc fillGrounds(memory: GuestMemory) =
+  ## Let two teams have had a crowd this season that nobody has noted as their biggest yet.
+  for team in [chosen.ordinary, chosen.withPlayer]:
+    var crowds = memory.readCrowds(team)
+    crowds.biggest.crowd = hugeCrowd
+    memory.writeCrowds(team, crowds)
+
+proc listRecords(pair: Pair): seq[bool] =
+  ## Whether that is noted now, for each of the two.
+  for team in [chosen.ordinary, chosen.withPlayer]:
+    let best = pair.original.computer.memory.readBest(team)
+    result.add best.records.crowds.biggest.crowd == hugeCrowd
 
 proc enter(pair: Pair; text, where: string): Answer {.discardable.} =
   ## Type a text in both.
@@ -73,14 +82,11 @@ proc join(pair: Pair; firstName, secondName: string): Answer {.discardable.} =
   pair.enter(firstName, "second name of " & secondName)
   pair.enter(secondName, "after " & secondName)
 
-let chosen = restore(mainMenu, originalOnly).findTeams
-
 suite "new managers":
   test "join in the middle of a game":
     let pair = openChoices(mainMenu, @[some(chosen.taken), some(chosen.ordinary),
       some(chosen.ordinary), some(chosen.ordinary), some(chosen.ordinary), some(chosen.withPlayer),
-      none(ClubId)])
-    let counts = [pair.original.noteRecords, pair.port.noteRecords]
+      none(ClubId)], prepare = fillGrounds)
     pair.begin(addingManagersAt, noRegisters, "a team that is taken")
     pair.press(doneControl, "a team")
     pair.press(no, "the team again")
@@ -91,21 +97,20 @@ suite "new managers":
     pair.escape("no second name")
     pair.join("Second", "Person")
     require pair.join("Third", "Person").isSome
-    check counts[0][] == 2
-    check counts[1][] == 2
+    check pair.listRecords == [true, true]
     pair.compareEverything
 
   test "join before a game begins":
     let pair = openChoices(unattended,
       @[none(ClubId), some(chosen.ordinary), some(chosen.withPlayer), none(ClubId)],
-      prepare = proc (memory: GuestMemory) = memory.write(settingUpAt, 1'u8))
-    let counts = [pair.original.noteRecords, pair.port.noteRecords]
+      prepare = proc (memory: GuestMemory) =
+        memory.write(settingUpAt, 1'u8)
+        memory.fillGrounds)
     pair.begin(addingManagersAt, noRegisters, "nobody")
     pair.press(doneControl, "nobody, done")
     pair.join("First", "Person")
     require pair.join("Second", "Person").isSome
-    check counts[0][] == 0
-    check counts[1][] == 0
+    check pair.listRecords == [false, false] # they are not looked at before a game begins
     pair.compareEverything
 
   test "cannot lead a country under any name but that of its manager":

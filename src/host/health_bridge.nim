@@ -8,12 +8,11 @@ import std/options
 import ../sim/[development, health_days, market, player_days, reports, squads, wishes]
 import ../ui/[display, report_texts]
 import computer, day_pause, fixture_list, guest_memory, health_help, layout,
-    live_game, live_people, page_display, player_questions, processor, stand_ins
+    live_game, live_moves, live_people, national_squads_bridge, page_display, player_questions,
+    processor, stand_ins
 
 const
   passDaysAt* = 0x62984'u32
-  (transferAt, releaseAt, endLoanAt) = (0x86FE0'u32, 0x88528'u32, 0x88454'u32)
-  toReserves = 4 ## a kind of transfer
   isAskingAt = 0xA4495D'u32.listed
     ## While somebody asks to leave, no page may tell who wants him or what he complains about.
   cupBarsAt = 0x8D ## of a player: whether each competition lets him play
@@ -21,11 +20,12 @@ const
   (europeanKind, tooLateForGroups) = (2, 3)
   competitionCount = 50
   europeanSpring = (month: 1, day: 15) ## when those who came too late for the groups may play
-  noTextAt = 0xE9F80'u32.listed
 
 type LiveDays = ref object
   ## The players of the game in progress. They are only brought up to date for each day.
   people: LivePeople
+  live: LiveMarket ## for those who change clubs
+  associations: Associations ## for those who are with their countries
   matches: Matches
   help: HealthHelp
   forgetsPrime: bool ## when it is judged how good somebody is
@@ -61,7 +61,8 @@ proc openHelp(days: LiveDays): HealthHelp =
     askOriginal(computer.countDaysToSeason(club, days.market.today))
   result.isAwayWithCountry = proc (player: PlayerId): bool =
     askOriginal(computer.isAwayWithCountry(player))
-  result.findDuty = proc (nation: ClubId): Option[Duty] = askOriginal(computer.findDuty(nation))
+  result.findDuty = proc (nation: ClubId): Option[Duty] =
+    askOriginal(days.associations.findDuty(nation))
   result.withdraw = proc (market: var Market; id: PlayerId; takesShirt: bool) =
     askOriginal:
       days.people.store(id)
@@ -79,22 +80,15 @@ proc letIn(days: LiveDays) =
       if int(memory.read(place, uint8)) == tooLateForGroups: memory.write(place, 0'u8)
 
 proc follow(days: LiveDays; id: PlayerId; aftermath: Aftermath) =
-  ## Do what comes after a report. The transfer market does some of it.
-  let club = days.market.player(id).club.get
+  ## Do what comes after a report. Some of it is for the transfer market.
   case aftermath
   of nothingFollows: return
   of accepts, refuses:
     days.market.takeAnswer(id, aftermath == accepts, days.random)
     return
-  of isReleased:
-    let nowhere = days.market.game.freeTransfer.get
-    days.people.computer.call(releaseAt, {eax: int(id), edx: int(nowhere)})
-  of returnsFromLoan: days.people.computer.call(endLoanAt, {eax: int(id)})
-  of joinsReserves:
-    const nothing = 0
-    let reserves = days.market.club(club).reserves.get
-    days.people.computer.call(transferAt, {eax: int(id), edx: int(reserves), ebx: toReserves},
-                       nothing, nothing, nothing, nothing, nothing, nothing, int(noTextAt))
+  of isReleased: days.live.release(id)
+  of returnsFromLoan: days.live.endLoan(id)
+  of joinsReserves: days.live.moveToReserves(id)
   days.refresh
 
 proc tell(days: LiveDays; place: DayPlace; page: Message; isQuestion: bool;
@@ -171,9 +165,10 @@ proc passDay(days: LiveDays) =
   days.swapAbilities
   days.people.storeRandom
 
-proc passDays*(computer: Computer; forgetsPrime: bool) =
+proc passDays*(live: LiveMarket; associations: Associations; forgetsPrime: bool) =
   ## Take over from now on.
-  let days = LiveDays(people: computer.newLivePeople, matches: Matches(),
-                      forgetsPrime: forgetsPrime)
+  let computer = live.computer
+  let days = LiveDays(people: computer.newLivePeople, live: live, associations: associations,
+                      matches: Matches(), forgetsPrime: forgetsPrime)
   computer.standInFor(passDaysAt, proc (computer: Computer; registers: Registers): int32 =
     days.passDay)

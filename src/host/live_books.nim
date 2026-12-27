@@ -5,17 +5,14 @@ import std/options
 import ../io/[layouts, records]
 import ../sim/[career_notes, market, moves, random]
 import ../ui/move_news
-import computer, fraction_calls, guest_memory, layout, live_game, live_random, manager_careers,
+import careers_bridge, computer, guest_memory, layout, live_game, live_random, manager_careers,
     match_names, page_display, processor
 
 const
-  loadCareerAt = 0x3C65C'u32
   saveCareerAt = 0x3C6E8'u32
-  noteSeasonAt = 0x659AC'u32
   countSeasonAt = 0x65C80'u32 ## for a club
   findEntrantAt = 0x321F0'u32
   everyCompetition = -1
-  inExchange = -1 ## in place of whether a tribunal set the fee
   eligibilitiesAt = 0x8D'u32 ## in a player's record
   contractAt = 0xA3BCB8'u32.listed ## that a player signs
   contractSize = 0x1B
@@ -33,19 +30,11 @@ func readSignedContract*(memory: GuestMemory): Contract =
   openRecord(memory.place(contractAt, contractSize), contractSize, isWriting = false)
     .exchange(result)
 
-proc openCareer(computer: Computer; id: PlayerId) =
-  computer.call(loadCareerAt, {eax: computer.memory.readSlot, edx: int(id)})
-  computer.call(noteSeasonAt, {eax: int(id), edx: 0, ebx: 0}, 0, 0, 0, 0)
-
 proc noteTeam(computer: Computer; market: var Market; id: PlayerId; team: ClubId;
               arrival: Option[Arrival]) =
   let memory = computer.memory
   memory.writePlayer(id, market.game.players[id])
-  let how = arrival.get(Arrival())
-  let origin = if how.isInExchange: inExchange else: ord(how.isByTribunal)
-  let fee = how.fee.halves
-  computer.call(noteSeasonAt, {eax: int(id), edx: ord(arrival.isSome), ebx: ord(how.kind)},
-                fee[0], fee[1], origin, how.exchanges)
+  computer.noteSeason(id, arrival)
   computer.call(countSeasonAt, {eax: int(id), edx: int(team), ebx: everyCompetition})
   memory.refresh(id, market.game.players[id])
 

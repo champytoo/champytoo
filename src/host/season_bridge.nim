@@ -4,8 +4,8 @@
 import std/options
 import ../sim/[contract_days, development, market, newcomers, shortlists]
 import ../ui/season_news
-import beginnings_bridge, completion_bridge, computer, guest_memory, layout, live_game, live_people,
-    naming, page_display, processor, stand_ins
+import beginnings_bridge, completion_bridge, computer, guest_memory, layout, live_game, live_moves,
+    live_people, naming, page_display, partial_game, processor, stand_ins
 
 const
   firstPlayerAt = 0x47244'u32 ## in a loop over all ranks, before it looks for the player
@@ -13,7 +13,6 @@ const
   shareOutAt = 0x47B9C'u32 ## before all abilities are shared out again
   playersDoneAt = 0x47E55'u32 ## where it goes on with the managers
   showProgressAt = 0x184E4'u32
-  releaseAt = 0x88528'u32
   saveCareerAt = 0x3C6E8'u32
   (careerAt, careerSize) = (0x19DB78'u32.listed, 0x2D0) ## of the player whom it is about now
   rankAt = 0x484'u32 ## from `esp`
@@ -32,7 +31,10 @@ type
     abilities, consistencies
   SeasonEnd = ref object
     people: LivePeople
+    live: LiveMarket ## for those who lose their clubs
     names: NameTable
+    partial: PartialGame ## for those who come
+    forgetsPrime: bool ## when it is judged how good somebody is
 
 template memory(ending: SeasonEnd): GuestMemory = ending.people.memory
 
@@ -63,8 +65,8 @@ proc replace(ending: SeasonEnd; id: PlayerId) =
   if manager.isSome: people.store(manager.get)
   ending.clearCareer(id)
   people.storeRandom
-  computer.call(completeAt, {eax: int(id)})
-  computer.call(beginAt, {eax: int(id), edx: 1})
+  computer.memory.complete(ending.partial, id)
+  ending.live.beginPlayer(ending.partial, id, isNewcomer = true, ending.forgetsPrime)
   people.refresh
   if ending.game.hasContract(player.club.get):
     people.market.signFirstContract(id, people.random)
@@ -105,9 +107,8 @@ proc develop(ending: SeasonEnd; id: PlayerId; rank: int) =
   people.store(id)
   if reason != staysInGame: ending.retire(id)
   elif ending.game.isGivenUp(player, development):
-    let nowhere = ending.game.freeTransfer.get
     people.storeRandom
-    people.computer.call(releaseAt, {eax: int(id), edx: int(nowhere)})
+    ending.live.release(id)
     people.refresh
 
 proc rankTheRest(ending: SeasonEnd): seq[PlayerId] =
@@ -171,8 +172,11 @@ proc shareOutAll(computer: Computer) =
     memory.writePlayer(PlayerId(id), player)
   computer.processor[eip] = playersDoneAt.listed
 
-proc endSeasons*(computer: Computer) =
+proc endSeasons*(live: LiveMarket; forgetsPrime: bool) =
   ## Take over from now on.
-  let ending = SeasonEnd(people: computer.newLivePeople)
+  let computer = live.computer
+  let ending = SeasonEnd(people: computer.newLivePeople, live: live,
+                         partial: computer.memory.newPartialGame,
+                         forgetsPrime: forgetsPrime)
   computer.standInForPart(firstPlayerAt, developedAt, proc (computer: Computer) = ending.developAll)
   computer.onReaching(shareOutAt, shareOutAll)

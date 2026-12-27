@@ -27,10 +27,11 @@ proc planSquads(live: LiveMarket) =
     live.change(proc (market: var Market; random: var Random) =
       market.planSquad(club, plan, live.outside.release, random)))
 
-proc planAllSquads(live: LiveMarket) =
+proc planAllSquads*(live: LiveMarket) =
   ## Let the clubs think about whom to sell, and then about whom to buy. The most attractive ones
   ## come first, and what they plan can change the others.
   let (computer, memory) = (live.computer, live.computer.memory)
+  live.lookAgain
   var hasPlanned: seq[bool]
   for plan in whomToSell .. whomToBuy:
     var planned = 0

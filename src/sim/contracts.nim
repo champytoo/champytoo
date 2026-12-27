@@ -35,6 +35,18 @@ func contract*(player: Player): Contract =
   Contract(wage: player.wage, joined: player.joined, ends: player.contractEnds,
            bonuses: player.bonuses, clauses: player.clauses, isOver: player.isContractOver)
 
+func replaceContract*(player: var Player; contract: Contract) =
+  ## Forget the one that he has now.
+  player.wage = contract.wage
+  player.joined = contract.joined
+  player.contractEnds = contract.ends
+  player.bonuses = contract.bonuses
+  player.clauses = contract.clauses
+  player.dueClauses = {}
+  player.isContractOver = contract.isOver
+  player.daysOutOfContract = 0
+  player.hasExtended = false
+
 func findCompensation*(player: Player; today: Date): float =
   ## What a club has to pay to end a contract now. While a game is set up, not all have an end.
   if player.contractEnds.isNone: return player.wage

@@ -27,20 +27,21 @@ func readAccident(registers: Registers): Accident =
   if isPlanned: result.days = some((area, more)) else: result.isInMatch = more != 0
   result.area = if area == 0: lowerHalf else: upperHalf
 
+proc injure*(memory: GuestMemory; partial: PartialGame; id: PlayerId; accident: Accident) =
+  ## Let a player have an accident. What has to be known for it gets into the partial game.
+  partial.refreshFacts
+  partial.refresh(id)
+  var player = partial.game.players[id]
+  partial.refresh(player.club.get)
+  partial.refreshLeader(player.club.get)
+  var random = memory.readRandom
+  let exchange = partial.game.injure(id, player, accident, memory.readOthers, random)
+  memory.writePlayer(id, player)
+  if exchange.isSome: memory.write(exchange.get)
+  memory.writeRandom(random)
+
 proc injurePlayers*(computer: Computer) =
   ## Take over from now on. `eax` is the player.
   let partial = computer.memory.newPartialGame
   computer.standInFor(injureAt, proc (computer: Computer; registers: Registers): int32 =
-    let id = PlayerId(registers.readShort(eax))
-    let memory = computer.memory
-    partial.refreshFacts
-    partial.refresh(id)
-    var player = partial.game.players[id]
-    partial.refresh(player.club.get)
-    partial.refreshLeader(player.club.get)
-    var random = memory.readRandom
-    let exchange = partial.game.injure(id, player, registers.readAccident, memory.readOthers,
-                                       random)
-    memory.writePlayer(id, player)
-    if exchange.isSome: memory.write(exchange.get)
-    memory.writeRandom(random))
+    computer.memory.injure(partial, PlayerId(registers.readShort(eax)), registers.readAccident))

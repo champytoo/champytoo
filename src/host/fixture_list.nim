@@ -1,29 +1,19 @@
 ## The matches of the season, and the competitions that a team is in, as the original finds them.
 
 import std/options
-import ../sim/[calendar, lists, matches]
-import computer, guest_memory, layout, live_fixtures, processor
+import ../sim/[calendar, fixtures, lists]
+import computer, fixtures_bridge, guest_memory, layout, partial_game, processor
 
 type
-  MatchKind = enum
-    ## The kinds of match that somebody looks for, as the original numbers them.
-    anyKind = -1, seriousKind = 0, countryKind = 1
   Search = object
     ## How to go through the days.
     isBackward: bool
-    kind: MatchKind = anyKind
-    answersDays: bool ## how many days away it is, instead of its number on that day
+    isFriendly: Option[bool] ## none for any match
+    answersDays: bool ## how many days away it is, if that is not too far
 
 const
-  findMatch = 0x40FDC'u32
   findCompetitions = 0x33B48'u32
-  anything = -1
   soon = 2 ## days
-  firstYear = 1900
-  # Places for what the routines return.
-  dayPlace = textPlace
-  monthPlace = textPlace + 1
-  yearPlace = textPlace + 2
   competitionsPlace = textPlace + 0x10
 
 func signExtend(number, bits: int): int =
@@ -31,25 +21,17 @@ func signExtend(number, bits: int): int =
   let rest = number and ((1 shl bits) - 1)
   if rest >= 1 shl (bits - 1): rest - (1 shl bits) else: rest
 
-proc search(computer: Computer; team: ClubId; date: Date; search: Search): int =
-  ## Look for a match of a team from a date on. Returns what the original does: less than 0 if there
-  ## is none. The date of the match is left in its place.
-  let memory = computer.memory
-  memory.write(dayPlace, uint8(date.day))
-  memory.write(monthPlace, uint8(date.month))
-  memory.write(yearPlace, uint8(date.year - firstYear))
-  let found = computer.call(findMatch, {eax: int(dayPlace), edx: int(monthPlace),
-                                        ebx: int(yearPlace), ecx: int(team)},
-                            anything, anything, ord(search.kind), anything, anything,
-                            if search.isBackward: -1 else: 1, ord(search.answersDays))
-  signExtend(int(found), 16)
+proc search(computer: Computer; team: ClubId; date: Date; search: Search): FixtureFound =
+  ## Look for a match of a team from a date on.
+  let partial = computer.memory.newPartialGame
+  let limit = if search.answersDays: some(mostDaysAhead) else: none(int)
+  partial.refreshFacts
+  FixtureSearch(club: some(team), isFriendly: search.isFriendly).findNext(
+    date, (if search.isBackward: backward else: forward), limit, partial.game,
+    partial.newFixtureReader(computer.memory, needsTeams = false))
 
 proc findFixture(computer: Computer; team: ClubId; date: Date; search: Search): Option[Fixture] =
-  let index = computer.search(team, date, search)
-  if index < 0: return none(Fixture)
-  template read(place: Address): int = int(computer.memory.read(place, uint8))
-  let found = Date(day: read(dayPlace), month: read(monthPlace), year: firstYear + read(yearPlace))
-  some(computer.memory.readFixtures(found)[index])
+  computer.search(team, date, search).fixture
 
 proc findNextMatch*(computer: Computer; team: ClubId; today: Date): Option[Fixture] =
   ## The first match of a team from today on.
@@ -61,17 +43,18 @@ proc findEarlierMatch*(computer: Computer; team: ClubId; date: Date): Option[Fix
 
 proc countDaysToMatch*(computer: Computer; team: ClubId; today: Date): Option[int] =
   ## The days until the next match of a team, or none if that is too far away.
-  let days = computer.search(team, today, Search(answersDays: true))
-  if days < 0: none(int) else: some(days)
+  let found = computer.search(team, today, Search(answersDays: true))
+  if found.fixture.isSome: result = some(found.days)
 
 proc countDaysToSeason*(computer: Computer; team: ClubId; today: Date): Option[int] =
   ## The days until the next match of a team that is no friendly, or none if there is none.
-  let match = computer.findFixture(team, today, Search(kind: seriousKind))
+  let match = computer.findFixture(team, today, Search(isFriendly: some(false)))
   if match.isNone: none(int) else: some(today.daysUntil(match.get.date))
 
 proc isCountryPlayingSoon*(computer: Computer; team: ClubId; today: Date): bool =
-  ## Does a national team play in the next days?
-  computer.search(team, today, Search(kind: countryKind, answersDays: true)) in 0 .. soon
+  ## Does a national team play a friendly in the next days? The original looks for no other match.
+  let found = computer.search(team, today, Search(isFriendly: some(true), answersDays: true))
+  found.fixture.isSome and found.days <= soon
 
 proc listCompetitions*(computer: Computer; team: ClubId; withTable: bool): seq[CompetitionId] =
   ## Those that a team is in, the most important one first; all, or only those with a table.

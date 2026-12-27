@@ -1,9 +1,9 @@
 ## What the rules about the health of players ask the original.
 
 import std/[options, tables]
-import ../io/texts
-import ../sim/[games, reports]
-import computer, fixture_list, guest_memory, layout, live_game, processor
+import ../sim/[games, gatherings, reports]
+import computer, fixture_list, guest_memory, layout, live_game, national_squads_bridge,
+    processor
 
 type
   Matches* = ref object
@@ -11,10 +11,6 @@ type
     days: Table[ClubId, Option[int]]
 
 const
-  describeDuty = 0x4D798'u32
-  textAt = messagePlace
-  numbersAt = textPlace
-  canReplace = 1 ## an answer; from 2 on there is no match soon enough
   (findShirt, takeShirt, leaveSquad) = (0x72834'u32, 0x72814'u32, 0x7AE80'u32)
   sentHomeAt = 0x121 ## of a nation: how many are to be called up in the place of others
 
@@ -26,14 +22,13 @@ proc countDays*(matches: Matches; computer: Computer; team: ClubId; today: Date)
   result = computer.countDaysToMatch(team, today)
   matches.days[team] = result
 
-proc findDuty*(computer: Computer; nation: ClubId): Option[Duty] =
+proc findDuty*(associations: Associations; nation: ClubId): Option[Duty] =
   ## The matches that a national team has to play soon.
-  let answer = computer.call(describeDuty, {eax: int(nation), edx: int(textAt),
-                                            ebx: int(numbersAt), ecx: int(numbersAt + 1)},
-                             int(numbersAt + 2))
-  let kind = cast[int8](answer and 0xFF)
-  if kind > canReplace: return none(Duty)
-  some(Duty(matches: computer.memory.readText(textAt).decode, canReplace: kind == canReplace))
+  associations.readCompetitions
+  let gathering = associations.findGathering(nation)
+  if gathering.task > replaceMissing: return none(Duty)
+  some(Duty(matches: associations.describe(gathering, nation),
+            canReplace: gathering.task == replaceMissing))
 
 proc sendHome*(computer: Computer; id: PlayerId; nation: ClubId; takesShirt: bool) =
   ## Take somebody out of his national team, which needs another one then.

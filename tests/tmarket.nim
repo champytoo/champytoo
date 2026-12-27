@@ -3,14 +3,16 @@
 import std/[options, os, strutils]
 import host/[computer, fraction_calls, guest_memory, layout, live_game, live_random,
              market_bridge, original, processor]
-import io/[layouts, records]
+import io/[layouts, records, texts]
 import sim/[complaints, joining, market, random, scouts, selling, teams, wages, worth]
+import ui/report_texts
 import pairs, player, states, suites
 
 const
   (worthAt, wageAt, wageLimitAt) = (0x8B8D8'u32, 0x8C1A8'u32, 0x8C6B4'u32)
   (refusalAt, reluctanceAt) = (0x80344'u32, 0x80EB0'u32)
   (complaintAt, adviceAt) = (0x8143C'u32, 0x93144'u32)
+  complaintTextAt = 0x8BF5B0'u32.listed
   tinyPart = 1e-12
   (contractAt, acceptanceAt) = (0x8CD74'u32, 0x8E8EC'u32)
   demandAt = 0xA41EA0'u32.listed
@@ -143,10 +145,15 @@ proc compareComplaint(asking: Asking) =
   ## What he complains about. It can make him less happy.
   let id = asking.player
   if not asking.live.market[asking.live.market.player(id).club.get].isReal: return
+  var complaint: Option[Complaint]
   asking.compare("the complaint",
                  (let answer = asking.ask(complaintAt, {eax: int(id), edx: 0});
                   if answer == quietAnswer: 0 else: answer),
-                 market.findComplaint(id, random).countComplaint)
+                 (complaint = market.findComplaint(id, random); complaint.countComplaint))
+  if complaint.isSome:
+    asking.expect("the words of it",
+                  asking.live.market.player(id).summarizeComplaint(complaint.get),
+                  asking.computer.memory.readText(complaintTextAt).decode)
   asking.expect("the morale", asking.live.market.player(id).morale,
                 asking.computer.memory.readPlayer(id).morale)
 

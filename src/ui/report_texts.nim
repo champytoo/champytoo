@@ -1,6 +1,6 @@
 ## The words in which a person is told about players.
 
-import std/options
+import std/[options, strutils]
 import ../sim/[complaints, games, injuries, reports, squads, teams]
 import display, names, wording
 
@@ -23,6 +23,14 @@ func describeComplaint*(player: Player; complaint: Complaint): string =
     else: "He is angry at being left out of the side"
   of wantsContract: "He is unhappy at no contract being agreed"
   of dislikesPrice: "He is unhappy that his asking price is too high"
+
+func summarizeComplaint*(player: Player; complaint: Complaint): string =
+  ## The same in short, for a page that is about him anyway.
+  const (he, heIs) = ("He ", "He is ")
+  if complaint == dislikesPrice: return "Feels his asking price is too high"
+  let sentence = player.describeComplaint(complaint)
+  let start = if sentence.startsWith(heIs): heIs.len else: he.len
+  sentence[start .. ^1].capitalizeAscii
 
 func count(matches: int): string =
   matches.spell & (if matches > 1: " matches" else: " match")

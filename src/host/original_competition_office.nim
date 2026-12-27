@@ -3,15 +3,16 @@
 import std/options
 import ../io/texts
 import ../mode/[competition_office, fixture_office]
-import ../sim/[cup_draws, grounds, random]
+import ../sim/[cup_draws, grounds, market, random]
 import ../ui/page
-import computer, fraction_calls, guest_memory, host_grounds, layout, live_draws, live_fixtures,
-    live_game, live_random, live_tables, manager_careers, original_fixture_office,
-    original_place_office, partial_game, processor
+import boards_bridge, computer, fraction_calls, guest_memory, host_grounds, layout, live_draws,
+    live_fixtures, live_game, live_moves, live_random, live_tables, manager_careers,
+    original_fixture_office, original_place_office, partial_game, processor
 
 type OriginalCompetitionOffice = ref object of CompetitionOffice
   computer: Computer
   known: PartialGame
+  live: LiveMarket ## for those who lose their clubs
 
 const
   expectedPlacesAt = 0xA6'u32 ## in a club, a byte for each competition
@@ -20,11 +21,7 @@ const
   currentPhotoAt = 0x97F400'u32.listed
   findByName = 0x1B970'u32
   (clubNames, countryNames) = (1, 2) ## the kinds of names to look for
-  releaseManagerAt = 0x52F30'u32
-  releasePlayerAt = 0x88528'u32
-  toNoClub = 0xA3AF48'u32.listed ## the club that a player without one is at
   usualWageLimit = 0x8C6B4'u32
-  standingOf = 0x7ABDC'u32
   nobody = -1
   lateEntrantsAt = 0xA44972'u32.listed
   losersAt = [0x5CB'u32, 0x5CD] ## in a competition
@@ -37,7 +34,8 @@ proc newCompetitionOffice*(computer: Computer): CompetitionOffice =
   ## An office that knows nothing yet.
   OriginalCompetitionOffice(computer: computer, fixtures: computer.newFixtureOffice,
                             places: computer.newPlaceOffice,
-                            known: computer.memory.newPartialGame)
+                            known: computer.memory.newPartialGame,
+                            live: computer.followMarket)
 
 func lowShort(answer: int32): int = int(cast[int16](answer and 0xFFFF))
 
@@ -107,7 +105,8 @@ method storeExpectedPlace(office: OriginalCompetitionOffice; team: ClubId;
   office.computer.memory.write(team.expectedPlaceAt(competition), int8(place))
 
 method findStanding(office: OriginalCompetitionOffice; team: ClubId): int =
-  office.computer.call(standingOf, {eax: int(team), edx: ord(true), ebx: 0}).lowShort
+  office.live.lookAgain
+  office.live.ask: market[team].pull
 
 method startSeason(office: OriginalCompetitionOffice; competition: CompetitionId;
                    entrants: seq[ClubId]) =
@@ -234,12 +233,10 @@ method findCountryNamed(office: OriginalCompetitionOffice; name: string): ClubId
 method releaseManager(office: OriginalCompetitionOffice; team: ClubId) =
   let memory = office.computer.memory
   let manager = memory.readClub(team).manager
-  office.computer.call(releaseManagerAt, {eax: int(team)})
   if manager.isNone: return
+  office.computer.newBoards.dismiss(team)
   let player = memory.readManager(manager.get).player
-  if player.isSome:
-    office.computer.call(releasePlayerAt, {eax: int(player.get),
-                                           edx: int(memory.read(toNoClub, int16))})
+  if player.isSome: office.live.release(player.get)
 
 method limitWage(office: OriginalCompetitionOffice; team: ClubId): float =
   office.computer.callForFraction(usualWageLimit, {eax: int(team), edx: nobody})

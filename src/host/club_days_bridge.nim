@@ -6,13 +6,12 @@ import ../sim/[calendar, club_weeks, deadlines, eligibility, games, random, squa
 import ../ui/deadline_news
 import club_records_bridge, completion_bridge, computer, followed_game, guest_memory,
     injuries_bridge, layout, live_game, live_random, live_records, live_tables,
-    page_display, processor, stand_ins
+    market_bridge, page_display, processor, stand_ins
 
 const
   passDayAt* = 0x7B000'u32
   goShoppingAt* = 0x7BB28'u32
   (deadlinesAt, deadlinesDoneAt) = (0x7BB45'u32, 0x7BE11'u32) ## a part of it, before the shopping
-  planSquads = 0x48504'u32 ## of all clubs, with a page that asks for patience
   planningDays = 25 .. 31 ## of May, on the Monday
   monthsWithoutMatches = 6 .. 8
   isToldAt = 0x32'u32 ## in a country, for this day
@@ -20,10 +19,12 @@ const
 
 type ClubDays = ref object
   ## The game, which is only brought up to date each day.
-  computer: Computer
+  live: LiveMarket
   followed: FollowedGame
   game: Game
   random: Random
+
+template computer(days: ClubDays): Computer = days.live.computer
 
 proc refresh(days: ClubDays) =
   days.followed.refresh(days.game)
@@ -88,7 +89,7 @@ proc passDay(days: ClubDays) =
     if days.game.hasUnseenMatches(id): days.makeUpMatches(id)
   computer.memory.writeRandom(days.random)
   if today.month == 5 and today.day in planningDays and days.game.weekday == monday:
-    computer.call(planSquads, {eax: 0})
+    days.live.planAllSquads
 
 proc tellDeadlines(computer: Computer; forgetsReopening: bool) =
   ## Tell every person who leads a club of the deadlines in its country, once for each country.
@@ -104,9 +105,10 @@ proc tellDeadlines(computer: Computer; forgetsReopening: bool) =
     if news.isSome: computer.showMessage(game.tellDeadline(country, news.get))
     memory.write(place, 1'i16)
 
-proc passClubDays*(computer: Computer; forgetsReopening: bool) =
+proc passClubDays*(live: LiveMarket; forgetsReopening: bool) =
   ## Take over from now on. `forgetsReopening` keeps a bug, see `findDeadlineNews`.
-  let days = ClubDays(computer: computer, followed: computer.memory.followGame)
+  let computer = live.computer
+  let days = ClubDays(live: live, followed: computer.memory.followGame)
   computer.standInFor(passDayAt, proc (computer: Computer; registers: Registers): int32 =
     days.passDay)
   computer.standInForPart(deadlinesAt, deadlinesDoneAt, proc (computer: Computer) =

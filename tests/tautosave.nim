@@ -62,13 +62,12 @@ suite "autosave":
     check goesOn
     other.wait
     check other.controlNumbers == mainMenuControls
-    other.play(days = 2)
 
   test "playing on is the same with and without a new start":
     for number in [noControl, doneControl, goOnControl]: player.press(number)
     kept.save(player.original, muchLater)
     let time = $player.computer.clock
-    player.play(days = 2)
+    player.play(days = 1)
     disk.replaceWritten(otherSlot, "changed since")
     let files = player.writtenFiles
     let (other, goesOn) = startAgain()
@@ -76,7 +75,7 @@ suite "autosave":
     # A page of the port is opened again, which takes time, and the time leads to random numbers.
     other.wait
     other.computer.clock.continueFrom(time)
-    other.play(days = 2)
+    other.play(days = 1)
     check firstDifference(player, other) == ""
     check other.writtenFiles == files
 

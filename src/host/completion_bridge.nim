@@ -10,16 +10,18 @@ proc readOthers*(memory: GuestMemory): Others =
   Others(count: memory.countPlayers,
          look: proc (id: PlayerId): Profile = memory.readProfile(id))
 
+proc complete*(memory: GuestMemory; partial: PartialGame; id: PlayerId) =
+  ## Make up what is not known of a player. What has to be known for it gets into the partial game.
+  partial.refreshFacts
+  partial.refresh(id)
+  partial.refresh(partial.game.players[id].nation.get)
+  partial.refresh(partial.game.players[id].club.get)
+  var random = memory.readRandom
+  memory.writePlayer(id, partial.game.complete(id, memory.readOthers, random))
+  memory.writeRandom(random)
+
 proc completePlayers*(computer: Computer) =
   ## Take over from now on. `eax` is the player.
   let partial = computer.memory.newPartialGame
   computer.standInFor(completeAt, proc (computer: Computer; registers: Registers): int32 =
-    let id = PlayerId(registers.readShort(eax))
-    let memory = computer.memory
-    partial.refreshFacts
-    partial.refresh(id)
-    partial.refresh(partial.game.players[id].nation.get)
-    partial.refresh(partial.game.players[id].club.get)
-    var random = memory.readRandom
-    memory.writePlayer(id, partial.game.complete(id, memory.readOthers, random))
-    memory.writeRandom(random))
+    computer.memory.complete(partial, PlayerId(registers.readShort(eax))))

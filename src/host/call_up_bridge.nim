@@ -1,18 +1,12 @@
-## The page on which a person calls up a player, in the place of the original's. The original still
-## keeps the short lists.
+## The page on which a person calls up a player, in the place of the original's.
 
 import std/options
 import ../mode/call_up
-import ../sim/[call_ups, games, gatherings]
+import ../sim/[call_ups, games, gatherings, shortlists]
 import ../ui/display
 import computer, live_game, live_random, national_squads_bridge, partial_game, processor, stand_ins
 
-const
-  callUpPageAt* = 0x4D038'u32
-  findOnShortlistAt = 0x7FEBC'u32
-  addToShortlistAt = 0x7FC1C'u32
-  removeFromShortlistAt = 0x7FCB8'u32
-  nobody = -1
+const callUpPageAt* = 0x4D038'u32
 
 type OriginalAssociation = ref object of Association
   computer: Computer
@@ -20,11 +14,6 @@ type OriginalAssociation = ref object of Association
   team: ClubId ## the country that the page is about
 
 template game(association: OriginalAssociation): untyped = association.associations.game
-
-proc findOnShortlist(association: OriginalAssociation; player: int): int =
-  ## His place, or the first free one if it is about nobody; below 0 if there is none.
-  int(cast[int8](association.computer.call(
-    findOnShortlistAt, {eax: int(association.team), edx: player}) and 0xFF))
 
 method readGame(association: OriginalAssociation; player: PlayerId): Game =
   let partial = association.associations.partial
@@ -47,20 +36,21 @@ method withdraw(association: OriginalAssociation; player: PlayerId; task: SquadT
   association.associations.store([player], [association.team])
 
 method isOnShortlist(association: OriginalAssociation; player: PlayerId): bool =
-  association.findOnShortlist(int(player)) >= 0
+  association.game.isOnShortlist(player, association.team)
 
 method hasShortlistRoom(association: OriginalAssociation; team: ClubId): bool =
-  association.findOnShortlist(nobody) >= 0
+  association.game.clubs[association.team].findFreePlace.isSome
 
 method putOnShortlist(association: OriginalAssociation; player: PlayerId) =
-  const (insteadOfNobody, importance) = (-1, 1)
-  association.computer.call(addToShortlistAt,
-    {eax: int(association.team), edx: int(player), ebx: insteadOfNobody, ecx: importance},
-    association.findOnShortlist(nobody))
+  const importance = 1
+  let place = association.game.clubs[association.team].findFreePlace
+  association.game.putOnShortlist(association.team, place.get,
+                                  ShortlistPlace(player: some(player), importance: importance))
+  association.associations.store([player], [association.team])
 
 method takeOffShortlist(association: OriginalAssociation; player: PlayerId) =
-  association.computer.call(removeFromShortlistAt,
-                            {eax: int(association.team), edx: int(player), ebx: 0})
+  association.game.dropFromShortlist(association.team, player)
+  association.associations.store([player], [association.team])
 
 proc showCallUps*(computer: Computer; display: Display; associations: Associations) =
   ## Take over the page.

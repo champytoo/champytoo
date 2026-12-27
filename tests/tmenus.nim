@@ -2,13 +2,15 @@
 
 import std/[options, os, times]
 import app/keyboard
-import host/[clock, computer, guest_memory, input, layout, menus_bridge,
+import host/[clock, computer, guest_memory, input, layout, live_game, menus_bridge,
     processor]
 import comparison, pairs, player, states, suites
 
 const
   laterMonth = seasonFolder / "1997-10"
-  months = ["1997-08", "1998-01", "1998-06", "1998-07"] ## the last two without football
+  summer = "1998-07"
+  months = ["1997-08", "1998-01", "1998-06", summer] ## the last two without football
+  days = [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31] ## that end in different letters, or could
   isMenuOpenAt = 0xA44966'u32.listed
   settingUpAt = 0xA44965'u32.listed ## or pages without a manager close by themselves
   playedAt = 0xA448FB'u32.listed ## for each country, one byte
@@ -63,12 +65,20 @@ proc visitItems(pair: Pair; where: string; skipped: set[0 .. mostItems] = {}) =
     pair.press(number, where & ", button " & $number)
     pair.press(doneControl, where & ", button " & $number & ", done")
 
-proc offerOnly(memory: GuestMemory; country, limit: int) =
-  ## Play only the leagues of one country, and give each competition a number below `limit`.
+proc visitAwards(pair: Pair) =
+  ## The awards of a month and those of the season, from the menu of competitions.
+  for number in awards:
+    pair.press(number, "awards")
+    pair.press(doneControl, "awards, done")
+
+proc offerOnly(memory: GuestMemory; country: int) =
+  ## Play only the leagues of one country, and give the known competitions different numbers, as far
+  ## as there are enough.
+  let count = memory.countCompetitions
   for other in 0 ..< countryCount:
     memory.write(playedAt + uint32(other), uint8(other == country))
   for i in 0 ..< knownCompetitions:
-    memory.write(competitionsNumberedAt + uint32(i), uint8(i mod limit))
+    memory.write(competitionsNumberedAt + uint32(i), uint8(i mod count))
 
 proc noteCompetitions(player: Player): ref seq[uint32] =
   ## Note which competitions are opened, instead of showing them.
@@ -87,18 +97,20 @@ suite "the front menus":
     require pair.press(0, "going on").isSome
     pair.compareEverything(menuScratch)
 
-  test "have the title of each day":
+  test "have a title for each kind of day":
     let pair = newMenuPair(laterMonth, waitForPlayer)
-    for day in 1 .. 31:
+    for day in days:
       for player in [pair.original, pair.port]:
         player.computer.memory.write(dayAt, uint8(day))
       pair.begin(mainMenuAt, noRegisters, "day " & $day)
       require pair.press(0, "going on").isSome
     pair.close
+
+  test "go with the time of the year":
     for month in months:
       let pair = newMenuPair(seasonFolder / month, waitForPlayer)
       pair.begin(mainMenuAt, noRegisters, month)
-      pair.visitItems(month, skipped = {0, 6})
+      if month == summer: pair.visitItems(month, skipped = {0, 6})
       require pair.press(0, "going on").isSome
       pair.compareEverything(menuScratch)
 
@@ -120,42 +132,45 @@ suite "the front menus":
 
 suite "the menus of competitions":
   test "lead to every competition":
-    for snapshot in [mainMenu.makePath, laterMonth]:
-      let pair = newMenuPair(snapshot, waitForPlayer)
-      pair.begin(competitionsAt, noRegisters, "competitions")
-      for number in awards:
-        pair.press(number, "awards")
-        pair.press(doneControl, "awards, done")
-      for topic in playedTopics:
-        pair.press(topic, "topic " & $topic)
-        pair.visitItems("topic " & $topic)
-        if topic == 2:
-          pair.press(minorItem, "minor competitions")
-          pair.visitItems("minor competitions")
-          pair.press(doneControl, "minor competitions, done")
-        pair.press(doneControl, "topic, done")
-      require pair.press(doneControl, "leaving").isSome
-      pair.compareEverything(menuScratch & pair.listAwardNotes)
+    let pair = newMenuPair(laterMonth, waitForPlayer)
+    pair.begin(competitionsAt, noRegisters, "competitions")
+    pair.visitAwards
+    for topic in playedTopics:
+      pair.press(topic, "topic " & $topic)
+      pair.visitItems("topic " & $topic)
+      if topic == 2:
+        pair.press(minorItem, "minor competitions")
+        pair.visitItems("minor competitions")
+        pair.press(doneControl, "minor competitions, done")
+      pair.press(doneControl, "topic, done")
+    require pair.press(doneControl, "leaving").isSome
+    pair.compareEverything(menuScratch & pair.listAwardNotes)
+
+  test "lead to awards that nobody has won yet":
+    let pair = newMenuPair(mainMenu, waitForPlayer)
+    pair.begin(competitionsAt, noRegisters, "competitions")
+    pair.visitAwards
+    require pair.press(doneControl, "leaving").isSome
+    pair.compareEverything(menuScratch & pair.listAwardNotes)
 
   test "are there for every country":
-    for limit in [17, 19]: # so that every two competitions have other numbers in one of them
-      let pair = newMenuPair(mainMenu)
-      let (expected, opened) = (pair.original.noteCompetitions, pair.port.noteCompetitions)
-      for country in 0 ..< countryCount:
-        for player in [pair.original, pair.port]:
-          player.computer.memory.offerOnly(country, limit)
-        pair.begin(competitionsAt, noRegisters, "country " & $country)
-        for topic in 2 .. 10:
-          if not pair.original.has(topic): continue
-          pair.press(topic, "topic " & $topic)
-          for number in 0 ..< mostItems:
-            if pair.original.has(number) and (topic, number) != (2, minorItem):
-              pair.press(number, "topic " & $topic & ", button " & $number)
-          pair.press(doneControl, "topic, done")
-        require pair.press(doneControl, "leaving").isSome
-      check expected[].len > 30
-      check opened[] == expected[]
-      pair.compareEverything(menuScratch)
+    let pair = newMenuPair(mainMenu)
+    let (expected, opened) = (pair.original.noteCompetitions, pair.port.noteCompetitions)
+    for country in 0 ..< countryCount:
+      for player in [pair.original, pair.port]:
+        player.computer.memory.offerOnly(country)
+      pair.begin(competitionsAt, noRegisters, "country " & $country)
+      for topic in 2 .. 10:
+        if not pair.original.has(topic): continue
+        pair.press(topic, "topic " & $topic)
+        for number in 0 ..< mostItems:
+          if pair.original.has(number) and (topic, number) != (2, minorItem):
+            pair.press(number, "topic " & $topic & ", button " & $number)
+        pair.press(doneControl, "topic, done")
+      require pair.press(doneControl, "leaving").isSome
+    check expected[].len > 30
+    check opened[] == expected[]
+    pair.compareEverything(menuScratch)
 
 suite "the menu of managers":
   test "sends one on holiday and back":

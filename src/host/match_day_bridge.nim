@@ -59,14 +59,14 @@ method letIn(day: HostedDay; contest: var Contest) =
   computer.memory.moveNotes(contest, notesAt, keptNotesAt)
   if contest.isShown: computer.call(pickPhoto, {eax: int(contest.match.venue)})
   computer.memory.write(photoStaysAt, 1'u8)
-  for team in contest.match.teams: computer.call(fillUpAt, {eax: int(team.club.get), edx: 1})
+  for team in contest.match.teams: computer.fillUpTeam(team.club.get, isForMatch = true)
   day.takeBack(contest)
 
 method settle(day: HostedDay; contest: var Contest) =
   day.computer.settle(day.stage, contest)
   day.computer.sitOut(day.stage, contest)
   day.handOver(contest)
-  for team in contest.match.teams: day.computer.call(sendAwayAt, {eax: int(team.club.get)})
+  for team in contest.match.teams: day.computer.sendGuestsAway(team.club.get)
   day.takeBack(contest)
 
 proc readFixture(memory: GuestMemory; place: int): Fixture =

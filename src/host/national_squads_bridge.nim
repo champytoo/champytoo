@@ -52,6 +52,12 @@ proc findGathering*(associations: Associations; team: ClubId): Gathering =
   associations.game.findGathering(team, associations.partial.newFixtureReader(
     associations.memory, needsTeams = false))
 
+proc readCompetitions*(associations: Associations) =
+  ## All that has to be known before somebody asks for the matches of a country.
+  associations.partial.refreshFacts
+  for number in 0 ..< associations.memory.countCompetitions:
+    associations.partial.refresh(CompetitionId(number))
+
 proc describe*(associations: Associations; gathering: Gathering; team: ClubId): string =
   ## What the squad is for, in words.
   for id in gathering.listOpponents(team): associations.partial.refreshWithNames(id)
@@ -84,7 +90,7 @@ proc callUpTeam(associations: Associations; matches: Matches; members: seq[Playe
   associations.store(players, [matches.team])
   associations.tell(matches.team, players, squad, tellCalledUp)
 
-proc callUp(associations: Associations; matches: Matches; squad: string) =
+proc callUp*(associations: Associations; matches: Matches; squad: string) =
   ## Let the computer call up new squads for a country: the first one, unless a person does that,
   ## and that of the players under 21 if they have a match soon.
   let country = matches.country
@@ -213,7 +219,5 @@ proc nameNationalSquads*(computer: Computer; associations: Associations) =
                                 computer.memory.readText(registers[edx]).decode))
   computer.standInFor(findGatheringAt, stackArguments = 1, standIn = proc (computer: Computer;
       registers: Registers): int32 =
-    associations.partial.refreshFacts
-    for number in 0 ..< computer.memory.countCompetitions:
-      associations.partial.refresh(CompetitionId(number))
+    associations.readCompetitions
     int32(ord(associations.writeGathering(ClubId(registers.readShort(eax)), registers))))

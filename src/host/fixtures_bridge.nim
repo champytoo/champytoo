@@ -11,7 +11,7 @@ const
   readFirstLegAt* = 0x410C8'u32
   anything = -1
   forwardStep = 1
-  mostDays = 50
+  mostDaysAhead* = 50 ## that a search looks for how far away a match is
   firstYear = 1900
   argumentCount = 7
   nothing = -1
@@ -122,7 +122,7 @@ proc findFixtures*(computer: Computer) =
     let search = request.search
     if search.isFriendly.isSome: partial.refreshFacts
     if search.competition.isSome: partial.refresh(search.competition.get)
-    let limit = if request.wantsDays: some(mostDays) else: none(int)
+    let limit = if request.wantsDays: some(mostDaysAhead) else: none(int)
     let found = search.findNext(memory.readDate(request.dateAt), request.direction, limit,
                                 partial.game, partial.readFixturesFor(memory, search))
     memory.writeDate(request.dateAt, found.date)

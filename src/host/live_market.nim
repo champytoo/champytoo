@@ -8,6 +8,7 @@ import computer, followed_game, layout, live_books, live_deals, live_fixtures,
 const
   answerBidAt = 0x88884'u32 ## for a computer's club, and tell the people whom it concerns
   askHumanAt = 0x89200'u32
+  neverSeen = -1
 
 type LiveMarket* = ref object
   ## The market of the game in progress. It is open for the whole time, and only brought up to date.
@@ -69,6 +70,10 @@ proc open*(live: LiveMarket) =
     live.market.lookAgain
   live.market.deals = memory.readDeals
   live.seenAt = turn
+
+proc lookAgain*(live: LiveMarket) =
+  ## The port has changed something in the game's memory without the program.
+  live.seenAt = neverSeen
 
 proc openLiveMarket*(computer: Computer): LiveMarket =
   ## The market now, for a look at it.

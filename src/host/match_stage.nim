@@ -2,13 +2,9 @@
 
 import std/[options, sets]
 from ../sim/availability import Notice
-import ../sim/[contests, habits]
-import computer, guest_memory, live_game, live_match, live_random, partial_game, player_questions,
-       processor
-
-const
-  injureAt = 0x65420'u32
-  byChance = -1
+import ../sim/[contests, habits, injuring]
+import computer, guest_memory, injuries_bridge, live_game, live_match, live_random,
+    partial_game, player_questions
 
 type MatchStage* = ref object of Stage
   ## The original around a match: its memory, and the rules that are still its own.
@@ -122,6 +118,7 @@ method injure*(stage: MatchStage; contest: var Contest; player: PlayerId; isHead
   let memory = stage.computer.memory
   memory.writePlayer(player, contest.game.players[player])
   memory.writeRandom(contest.random)
-  stage.computer.call(injureAt, {eax: int(player), edx: ord(isHead), ebx: byChance, ecx: 1})
+  let area = if isHead: upperHalf else: lowerHalf
+  memory.injure(stage.partial, player, Accident(area: area, isInMatch: true))
   memory.refresh(player, contest.game.players[player])
   contest.random = memory.readRandom

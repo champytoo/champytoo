@@ -119,18 +119,24 @@ proc sendAway(computer: Computer; partial: PartialGame; id: ClubId) =
     memory.write(isUsedAt + Address(int(player)), 0'u8)
   memory.writeClub(id, partial.game.clubs[id])
 
+proc fillUpTeam*(computer: Computer; id: ClubId; isForMatch: bool) =
+  ## Make up players for a team that has too few, for today's match or for a look at it.
+  let isFilled = isFilledAt + Address(int(id))
+  if computer.memory.read(isFilled, uint8) == 1: return
+  computer.fillUp(computer.memory.newPartialGame, id, isForMatch)
+  computer.memory.write(isFilled, 1'u8)
+
+proc sendGuestsAway*(computer: Computer; id: ClubId) =
+  ## Take them away again.
+  let isFilled = isFilledAt + Address(int(id))
+  if computer.memory.read(isFilled, uint8) == 0: return
+  computer.sendAway(computer.memory.newPartialGame, id)
+  computer.memory.write(isFilled, 0'u8)
+
 proc fillUpTeams*(computer: Computer) =
   ## Take over from now on. `eax` is the team; `edx` says if today's match is what it is for.
-  let partial = computer.memory.newPartialGame
   computer.standInFor(fillUpAt, proc (computer: Computer; registers: Registers): int32 =
-    let id = registers.readShort(eax)
-    let isFilled = isFilledAt + Address(id)
-    if computer.memory.read(isFilled, uint8) == 1: return
-    computer.fillUp(partial, ClubId(id), isForMatch = (registers[edx] and 0xFF) != 0)
-    computer.memory.write(isFilled, 1'u8))
+    computer.fillUpTeam(ClubId(registers.readShort(eax)),
+                        isForMatch = (registers[edx] and 0xFF) != 0))
   computer.standInFor(sendAwayAt, proc (computer: Computer; registers: Registers): int32 =
-    let id = registers.readShort(eax)
-    let isFilled = isFilledAt + Address(id)
-    if computer.memory.read(isFilled, uint8) == 0: return
-    computer.sendAway(partial, ClubId(id))
-    computer.memory.write(isFilled, 0'u8))
+    computer.sendGuestsAway(ClubId(registers.readShort(eax))))

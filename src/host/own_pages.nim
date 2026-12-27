@@ -61,6 +61,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   let display = computer.newHostDisplay
   let market = computer.followMarket
   market.books.marksExchanges = exchangeByTribunal in keptBugs
+  let associations = computer.newAssociations(display, keptBugs)
   computer.showStart(display, keptBugs)
   computer.saveGames(display)
   computer.showMenus(display, keptBugs)
@@ -85,14 +86,14 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.chooseTeams
   computer.holdMatches(display, keptBugs)
   computer.noteBestSeasons
-  computer.passClubDays(forgetsReopening = silentReopening in keptBugs)
+  market.passClubDays(forgetsReopening = silentReopening in keptBugs)
   computer.completePlayers
-  computer.beginPlayers(forgetsPrime = forgottenPrime in keptBugs)
-  computer.endSeasons
+  market.beginPlayers(forgetsPrime = forgottenPrime in keptBugs)
+  market.endSeasons(forgetsPrime = forgottenPrime in keptBugs)
   computer.beginYears
   computer.replaceManagers(keptBugs)
   computer.injurePlayers
-  computer.passDays(forgetsPrime = forgottenPrime in keptBugs)
+  market.passDays(associations, forgetsPrime = forgottenPrime in keptBugs)
   computer.noteSeasons
   computer.listNewNames
   computer.findFixtures
@@ -104,13 +105,12 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.playCups(display, keptBugs)
   computer.showTablePages(display)
   computer.fillUpTeams
-  let associations = computer.newAssociations(display, keptBugs)
   computer.nameNationalSquads(associations)
   computer.showCallUps(display, associations)
-  computer.startSeasons(display)
+  computer.startSeasons(display, associations)
   let boards = computer.newBoards
   computer.noteCareers
   computer.listenToBoards(display, boards)
   computer.commentForBoards(display, boards)
-  computer.fillJobs(display, boards, keptBugs)
+  market.fillJobs(display, boards, keptBugs)
   market.runMarket

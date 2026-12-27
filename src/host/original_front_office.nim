@@ -5,13 +5,12 @@ import ../mode/front_office
 import ../sim/[games, manager_tables, team_kinds]
 import ../ui/display
 import awards_bridge, best_managers, computer, guest_memory, joining, layout, live_desk, live_game,
-    processor, saving_bridge, team_requests
+    new_players_bridge, processor, saving_bridge, team_requests
 
 type OriginalFrontOffice = ref object of FrontOffice
   computer: Computer
 
 const
-  forgetMadeUp = 0x669CC'u32
   squadPage = 0x76154'u32
   boardPage = 0x51E60'u32
   competitionPage = 0x2FC94'u32
@@ -29,7 +28,7 @@ method untilRecalled(office: OriginalFrontOffice; action: proc () {.gcsafe.}) =
 
 method clearDesk(office: OriginalFrontOffice) =
   let computer = office.computer
-  for club in computer.memory.listClubsWithMadeUp: computer.call(forgetMadeUp, {eax: int(club)})
+  for club in computer.memory.listClubsWithMadeUp: computer.sendGuestsAway(club)
   computer.memory.clearDesk
 
 method noteTurn(office: OriginalFrontOffice) = office.computer.memory.noteTurn
