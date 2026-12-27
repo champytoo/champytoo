@@ -1,6 +1,7 @@
 ## Let a player choose among the contracts that he is offered.
 
 import std/options
+import ../sim/likings
 import ../ui/[bids, money, names, wording]
 import completion, deal_day, exchange_contracts, transfer_office
 
@@ -68,7 +69,8 @@ proc judge(day: DealDay; bid: Bid): Option[int] =
   if not isLoan and not day.office.wouldJoin(day.deal.player, bid.club, isLoan = false, gain):
     return none(int)
   some(gain + day.office.findStanding(bid.club, withFunds = true) +
-       day.office.findLiking(day.deal.player, bid.club))
+       day.game.liking(day.deal.player, bid.club) +
+       day.office.findRivalry(day.deal.player, bid.club))
 
 proc compare(day: DealDay; choice: var Choice; number: int) =
   ## Let the player think about one more bid. The first of equal ones stays the best.
@@ -102,7 +104,6 @@ proc letPlayerSign*(day: var DealDay): bool =
   day.store
   if day.deal.isDue(playerSigns):
     let choice = day.chooseBid
-    if choice.best.isSome or choice.rejected.len > 0: day.office.noteTime
     if choice.best.isSome: day.complete(choice.best.get, choice.rejected)
     elif choice.rejected.len > 0: day.announceRejection(choice.rejected)
   day.finish

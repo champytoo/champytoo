@@ -3,7 +3,7 @@
 import std/[options, os, random, sequtils, strutils]
 import host/[computer, deals_bridge, fixes, guest_memory, layout, live_deals, live_game, original]
 import sim/[deals, games, injuries, teams]
-import pairs, player, states, suites, walks
+import match_days, pairs, player, states, suites, walks
 
 const
   otherClub = ClubId(700)
@@ -163,7 +163,7 @@ proc passMonth(month: string) =
   pair.ignoresAnswers = true
   check pair.original.computer.memory.readDeals.len > 0
   for day in 1 .. daysPerTurn: pair.begin(passDayOfDealsAt, [], month & ", day " & $day)
-  pair.compareEverything
+  pair.compareEverything(timesOfDay)
 
 suite "deals":
   for seed in 0 .. 13:
@@ -173,13 +173,13 @@ suite "deals":
         for player in [pair.original, pair.port]:
           player.computer.memory.write(weekdayAt, uint8((seed + day) mod 7 + 1))
         pair.walk(passDayOfDealsAt, [], 100 * seed + day, most = mostClicks)
-      pair.compareEverything
+      pair.compareEverything(timesOfDay)
 
   test "end with the club that the player likes most":
     for turn in 0 .. 2:
       let pair = openMenu(openContest(turn))
       pair.walk(passDayOfDealsAt, [], turn, most = mostClicks)
-      pair.compareEverything
+      pair.compareEverything(timesOfDay)
 
   test "let a manager look at a player before the last word":
     const (yes, factfile) = (1, 2)
@@ -188,7 +188,7 @@ suite "deals":
     for control in [factfile, doneControl, yes, doneControl]:
       pair.press(control, "control " & $control)
     check pair.original.answer[].isSome
-    pair.compareEverything
+    pair.compareEverything(timesOfDay)
 
   test "say who moves by the rules of the Bosman case":
     # The original began with these rules.

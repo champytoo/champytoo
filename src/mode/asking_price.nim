@@ -19,7 +19,7 @@ proc choosePrice*(display: Display; office: TransferOffice; id: PlayerId): Optio
   ## The new price, which is 0 if it is to follow what the player is worth, or none.
   let game = office.readGame
   let worth = office.estimateWorth(id)
-  let step = priceStep * office.readPriceLevel
+  let step = priceStep * game.priceLevel
   var view = AskingPriceView(player: id, estimate: roundDown(worth), price: roundDown(worth),
                              limit: game.players[id].limitPrice(worth))
   display.show(askingPricePage(display.lettering, game, view))

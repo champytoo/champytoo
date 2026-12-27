@@ -53,7 +53,7 @@ proc openDeal(interest: Interest): int =
   let worth = office.estimateWorth(interest.id, some(interest.team))
   var random = office.readRandom
   result = interest.deals.len
-  office.storeDeal(result, openDeal(interest.id, worth, office.readPriceLevel, random))
+  office.storeDeal(result, openDeal(interest.id, worth, interest.game.priceLevel, random))
   office.storeRandom(random)
 
 proc putOnShortlist(interest: Interest) =

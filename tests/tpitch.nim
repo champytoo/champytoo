@@ -1,9 +1,8 @@
 ## The tables of the pitch, against those that the original works out when it starts.
 
-import std/unittest
 import host/[computer, guest_memory, layout]
 import sim/[formations, pitch]
-import player, states
+import player, states, suites
 
 const
   presencesAt = 0xA07676'u32

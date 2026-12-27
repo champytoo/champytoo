@@ -11,7 +11,6 @@ type OriginalOffice = ref object of TransferOffice
 
 const
   firstYear = 1900
-  priceLevelAt = 0x8BC5C8'u32.listed
   worthOf = 0x8B8D8'u32
   standingOf = 0x7ABDC'u32
   budgetOf = 0x7B678'u32
@@ -30,7 +29,6 @@ const
   endLoanAt = 0x88454'u32
   raiseBidAt = 0x8237C'u32
   isBeaten = 1 ## it only makes up for what another club offers more
-  favoriteOf = 0x81F50'u32
   rivalryOf = 0x82030'u32
   acceptsContract = 0x8E8EC'u32
   offerContractAt = 0x8E80C'u32
@@ -69,9 +67,6 @@ proc clubOf(office: OriginalOffice; player: PlayerId): int =
   office.computer.memory.readPlayer(player).club.number
 
 method readGame(office: OriginalOffice): Game = office.computer.memory.readGame
-
-method readPriceLevel(office: OriginalOffice): float =
-  office.computer.memory.read(priceLevelAt, float64)
 
 method storePlayer(office: OriginalOffice; id: PlayerId; player: Player) =
   office.computer.memory.writePlayer(id, player)
@@ -139,11 +134,9 @@ method wouldJoin(office: OriginalOffice; player: PlayerId; club: ClubId; isLoan:
   office.computer.call(askPlayerAt, {eax: int(player), edx: int(club), ebx: gain, ecx: ord(isLoan)},
                        0, 0).lowByte == 0
 
-method findLiking(office: OriginalOffice; player: PlayerId; club: ClubId): int =
-  let computer = office.computer
-  computer.call(favoriteOf, {eax: int(club), edx: int(player)}).lowByte +
-    computer.call(rivalryOf, {eax: int(club), edx: int(player),
-                              ebx: office.clubOf(player)}).lowByte
+method findRivalry(office: OriginalOffice; player: PlayerId; club: ClubId): int =
+  office.computer.call(rivalryOf, {eax: int(club), edx: int(player),
+                                   ebx: office.clubOf(player)}).lowByte
 
 method hasEnough(office: OriginalOffice; player: PlayerId; club: ClubId;
                  contract: Contract): bool =
@@ -225,8 +218,6 @@ method removeFromShortlist(office: OriginalOffice; club: ClubId; player: PlayerI
   office.computer.call(removeFromShortlistAt, {eax: int(club), edx: int(player), ebx: 0})
 
 method stopGoingOn(office: OriginalOffice) = office.computer.memory.write(isStopped, 1'u8)
-
-method noteTime(office: OriginalOffice) = office.computer.look
 
 method changeMorale(office: OriginalOffice; player: PlayerId; change: int) =
   office.computer.call(moraleOf, {eax: int(player), edx: change})

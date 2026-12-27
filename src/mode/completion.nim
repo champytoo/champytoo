@@ -78,8 +78,8 @@ proc pay(day: DealDay; bid: Bid; seller: ClubId) =
   ## Count the money for both clubs.
   let game = day.office.readGame
   var (selling, buying) = (game.clubs[seller], game.clubs[bid.club])
-  selling.transferIncome += bid.cash
-  buying.transferSpending += bid.cash
+  selling.accounts[playerSales] += bid.cash
+  buying.accounts[playerPurchases] += bid.cash
   day.office.storeClub(seller, selling)
   day.office.storeClub(bid.club, buying)
 

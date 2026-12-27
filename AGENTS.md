@@ -62,7 +62,8 @@ The code should be easy to follow for somebody who knows football and a little p
   `src/io/` and `src/app/`.
 - Routines of at most about 40 lines, modules of at most about 300.
 - Range, index and overflow checks stay on in every build.
-- Tests are `tests/t*.nim`, with `std/unittest`.
+- Tests are `tests/t*.nim`, with `tests/suites.nim`, which is `std/unittest` with a choice of suites. A suite's name is
+  a plain text at the start of a line: `tools/check.sh` looks for it.
 
 ## Commands
 

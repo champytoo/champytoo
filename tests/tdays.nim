@@ -3,7 +3,7 @@
 
 import std/[os, times]
 import host/[clock, computer, guest_memory, layout, original, processor]
-import pairs, player, states, suites
+import match_days, pairs, player, states, suites
 
 const
   dayAt = 0xA4496C'u32.listed
@@ -41,6 +41,7 @@ suite "days without a human manager":
       let path = stateFolder / "season" / month
       if fileExists(path):
         let pair = newPair(path)
+        pair.clearUnknowns
         for player in [pair.original, pair.port]: player.playDays(dayCount)
-        pair.compareEverything
+        pair.compareEverything(scratch = timesOfDay)
       else: skip()

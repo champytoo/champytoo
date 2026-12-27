@@ -73,7 +73,8 @@ Done, each part compared with the original:
   player with all his views, transfers, search with shortlist and limits of skills.
 - **Rules**: lineups, formations, the computer's choice of a team, the names of new players, made-up players for teams
   that have too few, the search for a team's next match; what the database leaves out of a player, how players
-  develop, retire, train, get hurt and heal. `tests/tdays.nim` compares whole days of the game.
+  develop, retire, train, get hurt and heal; the course of a match from kick-off to penalties with ratings, crowds
+  and what it leaves in the records. `tests/tdays.nim` compares whole days of the game.
 
 `tests/season.nim` records a season that the original plays by itself, without a human manager: a snapshot for each
 month and the random draws of each day, in `work/states/nim/season/`. A month can be played again and compared.
@@ -84,7 +85,8 @@ The game has 732 routines of its own, 578 KB; this is what still runs as the ori
 Each part goes over whole, with its pages and its rules, in the order that suits the work.
 
 1. **The program's own course**: creating a game's data (46014), the start of a season (46B38), the loop of days (10010).
-2. **Matches**: the engine (537B4-5DAB8), the page that shows a match (1F1AC-25C9C), injuries and bans (62984-65DB0).
+2. **Matches**: their flow and the choice of teams around the course (537B4, 6FA00, 6EFEC), the page that shows a match
+   (1F1AC-25C9C), reports, bans.
 3. **Fixtures**: calendar, draws, dates, postponements (3CF30-448A8).
 4. **Competitions**: tables (68750-6C334), cups and leagues (93144-9D94C), their pages (2FC94-333F4), the day itself.
 5. **Transfer market**: bids, contracts, values, the clubs' search, unhappy players (7D4A4-8D460).

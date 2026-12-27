@@ -1,9 +1,9 @@
 ## A whole match that somebody watches, by the port's rules but on the original's page: the same
 ## page all the time, and in the end the same memory as if the original had played it.
 
-import std/[os, unittest]
+import std/os
 import host/[clock, computer, input, live_match]
-import match_days, pairs, player, states
+import match_days, pairs, player, states, suites
 
 const
   mostSteps = 200

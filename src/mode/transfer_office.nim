@@ -19,10 +19,6 @@ method readGame*(office: TransferOffice): Game {.base, gcsafe.} =
   ## The game as it is now.
   fail()
 
-method readPriceLevel*(office: TransferOffice): float {.base, gcsafe.} =
-  ## How much dearer everything is than when the game began.
-  fail()
-
 method storePlayer*(office: TransferOffice; id: PlayerId; player: Player) {.base, gcsafe.} =
   ## Keep what was changed in a player. The same for a club below.
   fail()
@@ -101,8 +97,8 @@ method wouldJoin*(office: TransferOffice; player: PlayerId; club: ClubId; isLoan
   ## The same for one who has to be won over, whom so many points speak for the club already.
   fail()
 
-method findLiking*(office: TransferOffice; player: PlayerId; club: ClubId): int {.base, gcsafe.} =
-  ## How much more a player likes a club than its rank says, all things but the wage together.
+method findRivalry*(office: TransferOffice; player: PlayerId; club: ClubId): int {.base, gcsafe.} =
+  ## How a player likes to go from his club to this one, as far as the two are rivals.
   fail()
 
 method hasEnough*(office: TransferOffice; player: PlayerId; club: ClubId;
@@ -171,11 +167,6 @@ method removeFromShortlist*(office: TransferOffice; club: ClubId; player: Player
 
 method stopGoingOn*(office: TransferOffice) {.base, gcsafe.} =
   ## Let the days not go by on their own any longer, because somebody has to act.
-  fail()
-
-method noteTime*(office: TransferOffice) {.base, gcsafe.} =
-  ## The original looks at the clock here, for nothing. Where it only moves when looked at, the days
-  ## go on in the same way only if the port does so too: some chances begin with the time.
   fail()
 
 method changeMorale*(office: TransferOffice; player: PlayerId; change: int) {.base, gcsafe.} =

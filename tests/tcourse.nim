@@ -1,10 +1,10 @@
 ## The course of matches by the port's rules, against the original's: result, all memory, and the
 ## random draws in order.
 
-import std/[options, os, unittest]
+import std/[options, os]
 import host/[computer, fixes, original]
 import sim/matches
-import match_days, pairs, player, states
+import match_days, pairs, player, states, suites
 
 const
   withShootout = [penaltyShootout, extraTimeAndPenalties, awayGoalsAndPenalties,
@@ -34,6 +34,7 @@ proc playFinal(kept: set[Bug]): string =
 suite "the course of a match":
   test "is the original's":
     playDays("1997-08", 1 .. 9)
+    playDays("1997-11", 19 .. 19) # with a derby
     playDays("1998-05", 13 .. 13)
 
   test "is the original's whatever has to happen after a draw":

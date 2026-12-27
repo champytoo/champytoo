@@ -28,7 +28,7 @@ proc removeExchange*(office: TransferOffice; place: BidPlace; number: int) =
 
 proc changeCash(display: Display; office: TransferOffice; game: Game; view: var OfferView;
                 change: StepperChange) =
-  let cash = view.turn(change, office.readPriceLevel)
+  let cash = view.turn(change, game.priceLevel)
   if cash == view.cash: return
   view.cash = cash
   display.change(newCashPart(display.lettering, game, view))

@@ -67,7 +67,8 @@ func turnYear(view: ContractView; change: StepperChange; today: Date): int =
     of startAgain: view.demanded.ends.get.year
   clamp(chosen, today.year + 1, today.year + mostYears)
 
-proc begin(office: TransferOffice; id: PlayerId; club: ClubId; isNewClub: bool): ContractView =
+proc begin(office: TransferOffice; game: Game; id: PlayerId; club: ClubId;
+           isNewClub: bool): ContractView =
   ## What is on the page at first: all that the player wants, if the board allows that.
   let usual = roundDown(office.limitWage(club, id))
   let demanded = office.demandContract(id, club, isNewClub)
@@ -75,11 +76,10 @@ proc begin(office: TransferOffice; id: PlayerId; club: ClubId; isNewClub: bool):
   result = ContractView(player: id, club: club, isNewClub: isNewClub, demanded: demanded,
                         offered: demanded)
   result.mostWage = limitWage(usual, demanded.wage, office.countFunds(club), standing,
-                              office.readPriceLevel)
+                              game.priceLevel)
   result.offered.wage = min(demanded.wage, result.mostWage)
 
-proc change(display: Display; game: Game; view: var ContractView; number: int;
-            priceLevel: float): bool =
+proc change(display: Display; game: Game; view: var ContractView; number: int): bool =
   ## Follow a click on the buttons for the wage and the end. False if it was somewhere else.
   template showChange(stepper: Stepper; place, chosen: untyped) =
     let value = chosen
@@ -89,7 +89,7 @@ proc change(display: Display; game: Game; view: var ContractView; number: int;
   let wageChange = wageStepper.findChange(number)
   let endChange = endStepper.findChange(number)
   if wageChange.isSome:
-    showChange(wageStepper, view.offered.wage, view.turnWage(wageChange.get, priceLevel))
+    showChange(wageStepper, view.offered.wage, view.turnWage(wageChange.get, game.priceLevel))
   if endChange.isSome:
     showChange(endStepper, view.offered.ends.get.year,
                view.turnYear(endChange.get, game.today.get))
@@ -110,12 +110,11 @@ proc offerContract*(display: Display; office: TransferOffice; id: PlayerId; club
                     kind: OfferKind): Option[Contract] =
   ## What the manager of a club offers a player, or none.
   let game = office.readGame
-  let priceLevel = office.readPriceLevel
-  var view = office.begin(id, club, isNewClub = kind != stayingPlayer)
+  var view = office.begin(game, id, club, isNewClub = kind != stayingPlayer)
   while true:
     display.show(contractPage(display.lettering, game, view))
     var number = display.ask
-    while display.change(game, view, number, priceLevel) or
+    while display.change(game, view, number) or
         number == firstPartTarget + ord(view.part):
       number = display.ask
     if number == offerTarget: return some(view.offered)
