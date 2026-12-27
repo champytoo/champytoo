@@ -1,4 +1,4 @@
-## A person joins the game as the manager of a team.
+## A person joins the game as the manager of a team, or leaves one.
 ##
 ## The port knows who they are. What that does to the team, to the manager who has to leave it and
 ## to the history of both is still the original's.
@@ -6,7 +6,7 @@
 import std/options
 import ../io/texts
 import ../sim/[games, teams]
-import computer, guest_memory, layout, live_game, processor
+import computer, fraction_calls, guest_memory, layout, live_game, processor
 
 const
   addName = 0x1B704'u32 ## of one kind to all names, and return where the text is
@@ -17,7 +17,7 @@ const
   releaseManager = 0x52F30'u32
   engage = 0x52CB8'u32
   noteInCareer = 0x4EEC8'u32
-  tookOver = 0 ## what is noted
+  (tookOver, resigned) = (0, 1) ## what is noted
   noDivision = -1
 
 type NameKind = enum
@@ -28,17 +28,14 @@ proc store(computer: Computer; name: string; kind: NameKind): Address =
   computer.memory.writeBytes(textPlace, name.encode & "\0")
   cast[Address](computer.call(addName, {eax: int(textPlace), edx: ord(kind), ebx: anyNation}))
 
-func halves(number: float64): array[2, int32] = cast[array[2, int32]](number)
-  ## A number with a fraction as the original passes it on.
-
 proc noteStart(computer: Computer; game: Game; team: ClubId) =
   ## Begin the career of the new manager.
   let division = if game.isNational(team): noDivision
                  elif game.clubs[team].division.isSome: int(game.clubs[team].division.get)
                  else: noDivision
   let (club, league) = (halves(float64(int(team))), halves(float64(division)))
-  computer.call(noteInCareer, noRegisters, int(team), tookOver, int(club[0]), int(club[1]),
-                int(league[0]), int(league[1]))
+  computer.call(noteInCareer, noRegisters, int(team), tookOver, club[0], club[1], league[0],
+                league[1])
 
 proc join*(computer: Computer; game: Game; team: ClubId; manager: Manager) =
   ## Let a new person lead a team.
@@ -55,3 +52,9 @@ proc join*(computer: Computer; game: Game; team: ClubId; manager: Manager) =
   computer.call(engage, {eax: int(team), edx: int(id)})
   computer.noteStart(game, team)
   computer.memory.countNewManager
+
+proc leave*(computer: Computer; team: ClubId) =
+  ## The manager of a team has given up the job.
+  let number = halves(float64(int(team)))
+  computer.call(noteInCareer, noRegisters, int(team), resigned, number[0], number[1])
+  computer.call(releaseManager, {eax: int(team)})

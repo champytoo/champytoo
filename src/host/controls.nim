@@ -18,6 +18,7 @@ const
   activeAt = 10'u32
   draggableAt = 18'u32
   opensPlayers* = 0xA3AF82'u32.listed ## whether this page has controls that open a player's page
+  opensManagers = 0xA3AF84'u32.listed
   opensClubs = 0xA3AF86'u32.listed
   pageCountsAt = [0xA4495E'u32, 0xA44962, 0xA44963, 0xA44964] ## competition, manager, player, club
   none = -1
@@ -56,10 +57,12 @@ proc addControl*(memory: GuestMemory; target: Target) =
               else: target.box.get.color
   let start = table + uint32(target.number) * size
   for i, value in [target.area.x, target.area.y, target.area.width, target.area.height, color,
-                   ord(not target.isResting), indexOf(target.club), indexOf(target.player), none,
+                   ord(not target.isResting), indexOf(target.club), indexOf(target.player),
+                   indexOf(target.manager),
                    ord(target.isDraggable), 0]:
     memory.write(start + uint32(2 * i), int16(value))
   if target.player.isSome: memory.write(opensPlayers, 1'i16)
+  if target.manager.isSome: memory.write(opensManagers, 1'i16)
   if target.club.isSome: memory.write(opensClubs, 1'i16)
 
 func readPageCounts*(memory: GuestMemory): PageCounts =

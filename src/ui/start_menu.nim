@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import bars, main_menu, menu, notices, page
+import bars, main_menu, menu, names, notices, page
 
 type
   StartItem* = enum
@@ -61,10 +61,7 @@ func describeGame*(leagues: set[Country]; hasSpace: bool): string =
   var names: seq[string]
   for country in titleOrder:
     if country in leagues: names.add adjectives[country]
-  for i, name in names:
-    if i > 0: result.add(if i == names.high: " and " else: ", ")
-    result.add name
-  result.add(if hasSpace: " Game" else: "Game")
+  joinNames(names) & (if hasSpace: " Game" else: "Game")
 
 func slotsPage*(lettering: Lettering; title: string; slots: Slots; onlyUsed: bool): Page =
   ## The places for saved games. The target of each is its number.

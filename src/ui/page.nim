@@ -40,6 +40,7 @@ type
     box*: Option[BoxColor]
     club*: Option[ClubId] ## whose page it opens
     player*: Option[PlayerId]
+    manager*: Option[ManagerId]
     isDraggable*: bool
     isResting*: bool ## it counts only while something is dragged
   Photo* = object

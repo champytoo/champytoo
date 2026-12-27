@@ -14,6 +14,7 @@ type
     human*: Option[HumanId] ## the person who plays as this manager
     hasRetired*: bool ## a person played as this manager, but no more
     reputation*, motivation*, judgement*: int
+    points*: int ## for what they have done since the game began
     formation*, style*: int
   Human* = object
     ## A person who plays.

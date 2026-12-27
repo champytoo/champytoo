@@ -2,9 +2,10 @@
 
 import std/options
 import ../mode/front_office
-import ../sim/[games, team_kinds]
+import ../sim/[games, manager_tables, team_kinds]
 import ../ui/display
-import computer, guest_memory, joining, layout, live_desk, live_game, processor, team_requests
+import best_managers, computer, guest_memory, joining, layout, live_desk, live_game, processor,
+    team_requests
 
 type OriginalFrontOffice = ref object of FrontOffice
   computer: Computer
@@ -15,11 +16,10 @@ const
   boardPage = 0x51E60'u32
   competitionPage = 0x2FC94'u32
   playerTablesPage = 0x5E120'u32
-  resignation = 0x51CE4'u32
+  securityOf = 0x52A64'u32
+  demandsOf = 0x52B54'u32
   saving = 0x45B48'u32
   farewell = 0x13238'u32 ## ends the program
-  managerPages = 0x4FB54'u32
-  hallOfFame = 0x5041C'u32
   transferMenu = 0x12194'u32
   monthlyAwards = 0x291BC'u32
   annualAwards = 0x26558'u32
@@ -47,9 +47,6 @@ method open(office: OriginalFrontOffice; page: OfficePage) =
   case page
   of monthlyAwardsPage: computer.call(monthlyAwards, noRegisters)
   of annualAwardsPage: computer.call(annualAwards, noRegisters)
-  of overallReputationsPage, performancePointsPage, jobNewsPage:
-    computer.call(managerPages, {eax: ord(page) - ord(overallReputationsPage)})
-  of hallOfFamePage: computer.call(hallOfFame, noRegisters)
   of transfersPage: computer.call(transferMenu, noRegisters)
 
 method openSquad(office: OriginalFrontOffice; team: ClubId) =
@@ -70,8 +67,17 @@ method chooseVacantTeam(office: OriginalFrontOffice; number: int): Option[ClubId
 method addManager(office: OriginalFrontOffice; game: Game; team: ClubId; manager: Manager) =
   office.computer.join(game, team, manager)
 
-method resign(office: OriginalFrontOffice; team: ClubId; isRetiring: bool) =
-  office.computer.call(resignation, {eax: int(team), edx: ord(isRetiring)})
+method releaseManager(office: OriginalFrontOffice; team: ClubId) =
+  office.computer.leave(team)
+
+method readJob(office: OriginalFrontOffice; team: ClubId): Job =
+  ## Both numbers have 16 bits.
+  func toNumber(answer: int32): int = int(cast[int16](answer and 0xFFFF))
+  Job(security: office.computer.call(securityOf, {eax: int(team)}).toNumber,
+      demands: office.computer.call(demandsOf, {eax: int(team)}).toNumber)
+
+method readBestManagers(office: OriginalFrontOffice): seq[BestManager] =
+  office.computer.memory.readBestManagers
 
 method storeRetirement(office: OriginalFrontOffice; game: Game; free: HumanId) =
   office.computer.memory.storeRetirement(game, free)

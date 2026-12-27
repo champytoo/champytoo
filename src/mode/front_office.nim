@@ -3,16 +3,16 @@
 ## As long as the original is there, it does this.
 
 import std/options
-import ../sim/[games, team_kinds]
+import ../sim/[games, manager_tables, team_kinds]
 import ../ui/display
 
 type
   FrontOffice* = ref object of RootObj
     display*: Display
+    writesWrongPlaces*: bool ## `111st` and the like, as the original does
   OfficePage* = enum
     ## The pages that belong to no team or competition.
-    monthlyAwardsPage, annualAwardsPage, overallReputationsPage, performancePointsPage,
-    jobNewsPage, hallOfFamePage, transfersPage
+    monthlyAwardsPage, annualAwardsPage, transfersPage
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "there is nothing behind this menu")
 
@@ -63,8 +63,16 @@ method addManager*(office: FrontOffice; game: Game; team: ClubId; manager: Manag
   ## Let a new person lead a team, with all that this means for its manager so far.
   fail()
 
-method resign*(office: FrontOffice; team: ClubId; isRetiring: bool) {.base, gcsafe.} =
-  ## Let the manager of a team leave it. Unless they retire, they are asked whether they mean it.
+method releaseManager*(office: FrontOffice; team: ClubId) {.base, gcsafe.} =
+  ## The manager of a team has given up the job.
+  fail()
+
+method readJob*(office: FrontOffice; team: ClubId): Job {.base, gcsafe.} =
+  ## How well the manager of a team sits there.
+  fail()
+
+method readBestManagers*(office: FrontOffice): seq[BestManager] {.base, gcsafe.} =
+  ## The hall of fame of all games that are over.
   fail()
 
 method storeRetirement*(office: FrontOffice; game: Game; free: HumanId) {.base, gcsafe.} =

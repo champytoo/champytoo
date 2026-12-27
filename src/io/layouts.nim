@@ -44,35 +44,6 @@ func exchangeSeason(record: Record; offset: int; season: var PlayingRecord) =
   record.exchangePart offset, season
   record.number offset + 8, int8, season.discipline
 
-func exchangeContract(record: Record; player: var Player) =
-  ## What binds him to his club.
-  record.amount 0x44, player.wage
-  record.date 0x4C, player.joined
-  record.date 0x4F, player.contractEnds
-  for bonus in Bonus: record.member 0x52 + ord(bonus), bonus, player.bonuses
-  for clause in ReleaseClause: record.member 0x57 + ord(clause), clause, player.clauses
-  record.flag 0x5C, player.isContractOver
-  record.choice 0x8A, player.transferStatus
-  record.number 0x8B, int8, player.suitors
-  record.flag 0x8C, player.hasWorkPermit
-  record.link 0xBF, player.loanClub
-  record.flag 0xC2, player.isOnLoan
-
-func exchangeHealth(record: Record; player: var Player) =
-  ## What keeps him from playing, or from playing well.
-  record.number 0xC5, int8, player.fitness
-  record.number 0xC6, int16, player.condition
-  record.flag 0xC8, player.isHurtInMatch
-  record.choice 0xC9, player.injury
-  record.choice 0xCA, player.weakSpot
-  record.number 0xCB, int16, player.daysInjured
-  record.flag 0xCD, player.endsCareer
-  record.flag 0xCE, player.isInjuryKnown
-  for kind, ban in player.bans.mpairs:
-    let start = 0xCF + 9 * ord(kind)
-    record.number start + 3, int8, ban.matches
-    record.date start + 4, ban.start
-
 func exchangeTerms(record: Record; start: int; bonuses: var set[Bonus];
                    clauses: var set[ReleaseClause]) =
   ## What a contract has besides the wage.
@@ -96,6 +67,39 @@ func exchangeOffer(record: Record; player: var Player) =
     record.exchange offer, 0x5F
     player.offer = some(offer)
   else: player.offer = none(Contract)
+
+func exchangeContract(record: Record; player: var Player) =
+  ## What binds him to his club.
+  record.amount 0x44, player.wage
+  record.date 0x4C, player.joined
+  record.date 0x4F, player.contractEnds
+  record.exchangeTerms 0x52, player.bonuses, player.clauses
+  record.flag 0x5C, player.isContractOver
+  record.exchangeOffer player
+  record.amount 0x7A, player.askingPrice
+  record.amount 0x82, player.refusedOffer
+  record.choice 0x8A, player.transferStatus
+  record.number 0x8B, int8, player.suitors
+  record.flag 0x8C, player.hasWorkPermit
+  record.link 0xBF, player.loanClub
+  record.choice 0xC1, player.loanUse
+  record.flag 0xC2, player.isOnLoan
+  record.flag 0xC4, player.isPriceFixed
+
+func exchangeHealth(record: Record; player: var Player) =
+  ## What keeps him from playing, or from playing well.
+  record.number 0xC5, int8, player.fitness
+  record.number 0xC6, int16, player.condition
+  record.flag 0xC8, player.isHurtInMatch
+  record.choice 0xC9, player.injury
+  record.choice 0xCA, player.weakSpot
+  record.number 0xCB, int16, player.daysInjured
+  record.flag 0xCD, player.endsCareer
+  record.flag 0xCE, player.isInjuryKnown
+  for kind, ban in player.bans.mpairs:
+    let start = 0xCF + 9 * ord(kind)
+    record.number start + 3, int8, ban.matches
+    record.date start + 4, ban.start
 
 func exchangeBasics*(record: Record; player: var Player) =
   ## Where he is from and plays, how good he seems, and if he can play.
@@ -129,24 +133,6 @@ func exchange*(record: Record; player: var Player) =
   record.number 0x24, int16, player.clubTune
   record.number 0x26, int16, player.nationalTune
   record.flag 0x28, player.isMarked
-  record.amount 0x44, player.wage
-  record.date 0x4C, player.joined
-  record.date 0x4F, player.contractEnds
-  record.exchangeTerms 0x52, player.bonuses, player.clauses
-  record.flag 0x5C, player.isContractOver
-  record.exchangeOffer player
-  record.amount 0x7A, player.askingPrice
-  record.amount 0x82, player.refusedOffer
-  record.choice 0x8A, player.transferStatus
-  record.flag 0x8C, player.hasWorkPermit
-  record.link 0xBF, player.loanClub
-  record.choice 0xC1, player.loanUse
-  record.flag 0xC2, player.isOnLoan
-  record.flag 0xC4, player.isPriceFixed
-  record.number 0xC5, int8, player.fitness
-  record.number 0xC6, int16, player.condition
-  record.choice 0xC9, player.injury
-  record.number 0xCB, int16, player.daysInjured
   record.exchangeContract player
   record.exchangeHealth player
   record.exchangeAttributes player
@@ -179,6 +165,16 @@ func exchange*(record: Record; habits: var Habits) =
     record.number 0x13A + 2 * i, int8, place.line
     record.choice 0x13B + 2 * i, place.column
 
+func exchangeFeeOrigin*(record: Record; offset: int; arrival: var Arrival) =
+  ## Who set the fee, where -1 stands for a player who was given in exchange.
+  const (byClubs, byTribunal, inExchange) = (0, 1, -1)
+  var origin = if arrival.isInExchange: inExchange
+               elif arrival.isByTribunal: byTribunal
+               else: byClubs
+  record.number offset, int8, origin
+  arrival.isInExchange = origin == inExchange
+  arrival.isByTribunal = origin != byClubs
+
 func exchange*(record: Record; season: var CareerSeason) =
   ## A season of a career. The year is counted from 1900.
   const firstYear = 1900
@@ -189,8 +185,8 @@ func exchange*(record: Record; season: var CareerSeason) =
   record.flag 0x3, season.isArrival
   record.choice 0x4, season.arrival.kind
   record.amount 0x5, season.arrival.fee
-  record.flag 0xD, season.arrival.isByTribunal
-  record.flag 0xE, season.arrival.hasExchange
+  record.exchangeFeeOrigin 0xD, season.arrival
+  record.number 0xE, int8, season.arrival.exchanges
   record.exchangeSeason 0xF, season.record
 
 func exchangeCountry(record: Record; club: var Club) =
@@ -302,6 +298,7 @@ func exchange*(record: Record; manager: var Manager) =
   record.number 0x1B, uint8, manager.judgement
   record.number 0x1D, uint8, manager.formation
   record.number 0x1E, uint8, manager.style
+  record.number 0x1F, int32, manager.points
 
 func exchange*(record: Record; human: var Human) =
   record.link 0x0, human.manager

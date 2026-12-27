@@ -2,7 +2,7 @@
 
 import std/[options, strutils, times]
 import ../ui/[bars, display, page]
-import front_office, game_shelf, new_game, slots
+import front_office, game_shelf, manager_tables, new_game, slots
 
 const
   logos = [Photo(file: "silogo.pcx"), Photo(file: "eidos.pcx")]
@@ -69,5 +69,5 @@ proc showStart*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): boo
       isReady = result
     of deleteItem: display.deleteGame(shelf, rules.isAutomatic)
     of changeFolderItem: display.askForFolder(shelf)
-    of bestManagersItem: office.open(hallOfFamePage)
+    of bestManagersItem: office.showHallOfFame
   shelf.endStart
