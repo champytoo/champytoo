@@ -3,7 +3,7 @@
 import std/[options, strutils]
 import ../sim/[games, new_managers, teams]
 import ../ui/[display, notices, number_words]
-import front_office
+import front_office, typing
 
 const
   mostNameLetters = 20
@@ -15,13 +15,13 @@ const
                           text: "A maximum of " & numberWords[mostHumans] &
                             " people are allowed to participate in one game.")
 
-proc askForName(display: Display; number: int): Option[array[2, string]] =
+proc askForName(display: Display; game: Game; number: int): Option[array[2, string]] =
   ## The first and the second name of a new person.
   var names: array[2, string]
   for i, which in ["first", "second"]:
     let name = display.askForText(TextRequest(title: "Player #" & $number & " Name",
                                               prompt: "Please enter your " & which & " name",
-                                              mostLetters: mostNameLetters))
+                                              mostLetters: mostNameLetters), game)
     if name.isNone: return
     names[i] = name.get
   some(names)
@@ -33,7 +33,7 @@ proc letJoin(office: FrontOffice; game: Game; team: ClubId) =
   if not office.display.confirm(Message(team: team, title: "Add Manager", isLine: true,
                                         text: "Player #$1 to manage $2 ?" % [$number, teamName])):
     return
-  let names = office.display.askForName(number)
+  let names = office.display.askForName(game, number)
   if names.isNone: return
   let manager = game.newManager(team, names.get[0], names.get[1])
   if game.mayLead(team, manager.firstName, manager.secondName):

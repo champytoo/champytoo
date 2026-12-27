@@ -24,7 +24,6 @@ type
     drawings: DrawingQueue ## what it has drawn, to be painted
     shown: tuple[picture: Picture, palette: Palette] ## the last finished picture
     shownAt: MonoTime
-    typingNext: Typing ## for the next request, which only the original's thread knows of
     typing: Typing
     autosave: Option[Autosave]
     isLeaving: bool
@@ -75,7 +74,7 @@ proc keepGame(session: Session) =
 
 proc giveInput(session: Session) =
   ## The original asks for input: hand on what came from the window.
-  withLock session.turn: session.typing = move session.typingNext
+  withLock session.turn: session.typing = session.original.computer.readTyping
   session.finishPicture
   session.asking.note(getMonoTime())
   if session.asking.isIdle: session.asking.rest
@@ -113,7 +112,6 @@ proc startSession*(disk: Disk; options = SessionOptions()): Session =
   let session {.cursor.} = result
   GC_ref(session) # the original's thread uses it for as long as the app runs
   let computer = result.original.computer
-  computer.onTyping(proc (typing: Typing) = session.typingNext = typing)
   computer.onRequest = proc (computer: Computer) = session.giveInput
   computer.onTime = proc (computer: Computer) = session.rest
   computer.onEvent = proc (text: string) = session.events.send(text)

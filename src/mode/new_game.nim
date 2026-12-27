@@ -3,7 +3,7 @@
 import std/[options, setutils, strutils]
 import ../sim/[games, leagues]
 import ../ui/[bars, display, notices, number_words, start_menu]
-import front_office, game_shelf, new_managers, slots
+import front_office, game_shelf, new_managers, slots, typing
 
 type NewGameRules* = object
   isAutomatic*: bool ## nobody plays, and nobody is asked for what can be guessed

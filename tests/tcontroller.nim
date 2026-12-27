@@ -1,9 +1,9 @@
 ## Play the original with nothing but a game controller.
 
-import std/[options, unittest]
+import std/options
 import app/[controller, player_action]
 import host/[controls, computer, input, text_field]
-import player, states
+import player, states, suites
 
 type Gamepad = ref object
   ## Somebody with a controller in their hands.
@@ -16,11 +16,9 @@ const mostSteps = 12 ## more than it takes to get from any control to another
 
 proc newGamepad(player: Player): Gamepad =
   let gamepad = Gamepad(player: player, mouse: MouseState(x: 320, y: 240))
-  let typing = new Typing
   let act = player.computer.onRequest
-  player.computer.onTyping(proc (next: Typing) = typing[] = next)
   player.computer.onRequest = proc (computer: Computer) =
-    {.cast(gcsafe).}: gamepad.typing = move typing[] # the test waits meanwhile
+    {.cast(gcsafe).}: gamepad.typing = computer.readTyping # the test waits meanwhile
     act(computer)
   gamepad
 

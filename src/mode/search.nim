@@ -3,7 +3,7 @@
 import std/options
 import ../sim/[games, search]
 import ../ui/[bars, display, names, search]
-import player_finder, scouting, skill_limits
+import player_finder, scouting, skill_limits, typing
 
 type
   Step = enum
@@ -68,8 +68,8 @@ proc reset(page: var SearchPage): Step =
 
 proc letTypeWords(page: var SearchPage): Step =
   ## Look for a name among all players.
-  page.search.words = page.display.letType("Text Search", "Please enter text to search for",
-                                           mostLetters)
+  page.search.words = page.display.letType(TextRequest(title: "Text Search",
+    prompt: "Please enter text to search for", mostLetters: mostLetters), page.game)
   page.search.criteria = usualCriteria(page.search.criteria.usualPlace)
   page.search.criteria.place = anywhere
   page.search.criteria.hasWords = true

@@ -2,7 +2,7 @@
 
 import std/[options, strutils, times]
 import ../ui/[bars, display, page]
-import front_office, game_shelf, manager_tables, new_game, slots
+import front_office, game_shelf, manager_tables, new_game, slots, typing
 
 const
   logos = [Photo(file: "silogo.pcx"), Photo(file: "eidos.pcx")]

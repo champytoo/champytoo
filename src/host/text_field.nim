@@ -1,24 +1,56 @@
-## Is the player typing, and what was the last letter?
-##
-## One routine of the original takes all typed text. It asks for keys in a loop of its own.
+## The keys that the player types a text with.
 
 import std/options
-import computer, guest_memory, processor
+import ../io/texts
+import ../ui/display
+import computer, guest_memory, layout, processor
 
 type Typing* = object
   isTyping*: bool
-  lastLetter*: Option[char] ## none if there is no letter yet
+  lastLetter*: Option[char] ## none if there is no letter yet, or one that no key has
 
 const
-  asksForKey = 0x14AA7'u32
-  sizeAt = 0x50'u32 ## from `esp`; the text is at `esp` itself
+  takeKey = 0x139E8'u32 ## 0 if there is none
+  finishPage = 0x14EE0'u32 ## shows it, if it was not yet
+  hidePointer = 0x13570'u32
+  showPointer = 0x13714'u32
+  pointerShownAt = [0xADFE58'u32.listed, 0xADFE5A'u32.listed]
+  pointerAt = [0xADFE5E'u32.listed, 0xADFE60'u32.listed]
+  pressedButton = 0xF41E6'u32.listed
+  pressedLast = 0xA4497C'u32.listed
+  gaveUpTyping = 0xA44980'u32.listed ## with the Escape key
+  (backspace, enter, escape, delete) = ('\b', '\r', '\e', '\x7F')
 
-proc readTyping(computer: Computer): Typing =
-  let text = computer.processor[esp]
-  let size = computer.memory.read(text + sizeAt, uint8)
+proc readTyping*(computer: Computer): Typing =
+  ## Is the player typing, and what was the last letter?
+  if computer.typed.isNone: return
+  let text = computer.typed.get
   result.isTyping = true
-  if size > 0: result.lastLetter = some(char(computer.memory.read(text + size - 1, uint8)))
+  if text != "" and text[^1] <= '~': result.lastLetter = some(text[^1])
 
-proc onTyping*(computer: Computer; action: proc (typing: Typing) {.gcsafe.}) =
-  ## Do `action` whenever the next request for input will come from the text field.
-  computer.onReaching(asksForKey, proc (computer: Computer) = action(computer.readTyping))
+proc followMouse(computer: Computer) =
+  ## Move the pointer to where the mouse is now, and remember its button.
+  let memory = computer.memory
+  for i, place in pointerAt:
+    if memory.read(place, int16) != memory.read(pointerShownAt[i], int16):
+      computer.call(hidePointer, noRegisters)
+      computer.call(showPointer, noRegisters)
+      break
+  let button = memory.read(pressedButton, uint16)
+  if button != 0: memory.write(pressedLast, uint8(button))
+
+proc askForKey*(computer: Computer; typed: string): TypedKey =
+  ## Wait for a key that has a meaning for a text, of which so much is `typed`.
+  computer.call(finishPage, noRegisters)
+  computer.typed = some(typed)
+  defer: computer.typed = none(string)
+  while true:
+    let key = char(computer.call(takeKey, {eax: 0}) and 0xFF)
+    computer.followMouse
+    case key
+    of backspace, delete: return TypedKey(kind: takesLetter)
+    of enter: return TypedKey(kind: accepts)
+    of escape:
+      computer.memory.write(gaveUpTyping, 1'u8)
+      return TypedKey(kind: givesUp)
+    elif key >= ' ': return TypedKey(kind: addsLetter, letter: ($key).decode)

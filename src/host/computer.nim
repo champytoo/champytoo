@@ -37,6 +37,7 @@ type
     onRequest*: Step
       ## Called when the program asks for input: the moment to give it some.
     onTime*: Step ## called when the program reads the time
+    typed*: Option[string] ## the text so far, while the player is asked to type one
     steps: Table[Address, Step] ## see `onReaching`
     restart*: Option[Restart] ## while the port does the work of a routine
     canRecall: bool ## see `untilRecalled`

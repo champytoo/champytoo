@@ -19,7 +19,7 @@ const sizes: array[TextSize, SizeRules] = [
   small: SizeRules(rise: 3, height: 10, gap: 2, shadow: 2),
   medium: SizeRules(rise: 4, height: 12, gap: 2, shadow: 2),
   large: SizeRules(rise: 5, height: 14, gap: 3, shadow: 2),
-  larger: SizeRules(rise: 5, height: 14, gap: 3, shadow: 2), # not used by the port's pages yet
+  larger: SizeRules(rise: 6, height: 17, gap: 4, shadow: 2),
   subtitle: SizeRules(rise: 9, height: 17, gap: 4, shadow: 4),
   title: SizeRules(rise: 9, height: 17, gap: 4, shadow: 4)]
 

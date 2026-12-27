@@ -3,13 +3,13 @@
 ## The original's routines draw them. So its memory holds the same page as if it were its own, and
 ## all that builds on it goes on working: the pointer, the next page, the original's pixels.
 
-import std/[options, times]
+import std/[options, strutils, times]
 import ../io/[fonts, texts]
 import ../sim/lists
 import ../ui/[bars, display]
 import ../ui/page
 import computer, controls, disk, game_fonts, guest_memory, layout, messages, photos,
-    processor
+    processor, text_field
 
 type HostDisplay = ref object of Display
   computer: Computer
@@ -40,6 +40,9 @@ const
   showPart = 0x17970'u32 ## copies it from the hidden page to the screen
   keepPart = 0x1AED4'u32 ## remembers it, up to its right and bottom edge
   putPartBack = 0x1AFD4'u32
+  keptParts = 0x8BC9F0'u32.listed ## where the picture of each is, and its edges
+  keptPartSize = 12
+  giveBackMemory = 0xBE1D1'u32
   stopControls = 0x13C7C'u32
   restartControls = 0x13CAC'u32
   clickedHalf = 0xA4497E'u32.listed
@@ -100,14 +103,20 @@ method show(display: HostDisplay; page: Page) =
   display.computer.add(page)
 
 method change(display: HostDisplay; page: Page) =
+  ## Texts, and what is put back, the original shows by itself.
   let computer = display.computer
   computer.add(page)
   proc showArea(area: Area) =
     computer.call(showPart, {eax: area.x, edx: area.y, ebx: area.width,
                              ecx: area.height}, 1)
   for target in page.targets: showArea(target.area)
-  for stroke in page.strokes:
-    if stroke.kind == putBackStroke: showArea(stroke.part)
+
+method forget(display: HostDisplay; number: int) =
+  let memory = display.computer.memory
+  let place = keptParts + Address(number * keptPartSize)
+  let picture = memory.read(place, Address)
+  if picture != 0: display.computer.call(giveBackMemory, {eax: int(picture)})
+  memory.writeBytes(place, '\0'.repeat(keptPartSize))
 
 method ask(display: HostDisplay; ignored = none(int)): int =
   result = nothing
@@ -157,6 +166,8 @@ method waitForRelease(display: HostDisplay) =
 method tell(display: HostDisplay; message: Message) =
   display.computer.showMessage(message)
 
+method showBusy(display: HostDisplay; message: Message) = display.computer.showBusy(message)
+
 proc confirmAbout(display: HostDisplay; message: Message; player: PlayerId): bool =
   ## Ask a question on a page from which one can go to a player's own and come back.
   const (yes, factfile) = (1, 2)
@@ -173,11 +184,8 @@ method confirm(display: HostDisplay; message: Message): bool =
   if message.player.isSome: display.confirmAbout(message, message.player.get)
   else: display.computer.askYesOrNo(message)
 
-method letType(display: HostDisplay; title, prompt: string; mostLetters: int): string =
-  display.computer.letType(title, prompt, mostLetters)
-
-method askForText(display: HostDisplay; request: TextRequest): Option[string] =
-  display.computer.askForText(request)
+method askForKey(display: HostDisplay; typed: string): TypedKey =
+  display.computer.askForKey(typed)
 
 method showPhoto(display: HostDisplay; photo: Photo; longest: Duration) =
   let computer = display.computer

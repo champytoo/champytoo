@@ -27,16 +27,18 @@ const
   randomAt = 0xF6ED8'u32.listed
 
   # What differs because the port does not use it: the original's notes on its last box or grid, a
-  # text for the printer, the ring of texts being put together, what its C library remembers of
-  # the last file that it closed, the host's places for texts, the choices of the search for
-  # players with its list of who was found, the table of managers that was sorted last, the words
-  # of the last longer text, and a text that is written anew before each use. The controls come
-  # first; they were compared on each page.
+  # text for the printer and whether a page adds to it, the ring of texts being put together, what
+  # its C library remembers of the last file that it closed, the host's places for texts, the
+  # choices of the search for players with its list of who was found, the table of managers that
+  # was sorted last, the words of the last longer text, a text that is written anew before each
+  # use, and the contract that somebody was just offered, which is copied to where it belongs. The
+  # controls come first; they were compared on each page.
   pageScratch: seq[Part] = @[(0xA0606C'u32, 0xCE4), (0xA3AF7C'u32, 0x26), (0xA06D50'u32, 0x194),
-    (0x8BCEA0'u32, 10000), (0x8BF998'u32, 0x1F40), (0xA4497D'u32, 1), (0xF6CCE'u32, 26),
-    (textPlace.toListed, 0x100), (messagePlace.toListed, 0x600), (0x97F4B0'u32, 0x1E0),
-    (0x19E7A8'u32, 0x182B8), (0xA44F90'u32, 200 * 40), (0x8BF5B0'u32, 1000),
-    (0x19DE48'u32, 400 * 6)]
+    (0x8BCEA0'u32, 10000), (0x8BF998'u32, 0x1F40), (0xA4497B'u32, 1), (0xA4497D'u32, 1),
+    (0xF6CCE'u32, 26), (textPlace.toListed, 0x100), (messagePlace.toListed, 0x600),
+    (0x97F4B0'u32, 0x1E0), (0x19E7A8'u32, 0x182B8), (0xA44F90'u32, 200 * 40), (0x8BF5B0'u32, 1000),
+    (0x19DE48'u32, 400 * 6), (0xA3BCB8'u32, 0x1B),
+    (0xA06028'u32, 0x34)] # registers that the main loop keeps for a jump back to it
 
 proc expect(isRight: bool; words: varargs[string, `$`]) =
   if not isRight: raise newException(Mismatch, words.join)

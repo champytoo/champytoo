@@ -1,10 +1,9 @@
-## The original's pages with a message, with a question and for typing, called by the port.
+## The original's pages with a message and with a question, called by the port.
 
-import std/unittest
 import host/page_display
 import sim/lists
 import ui/display
-import player, states
+import player, states, suites
 
 const
   arsenal = ClubId(592)
@@ -34,11 +33,6 @@ proc askYesOrNo(player: Player; number: int): string =
   player.press(number)
   answer[]
 
-proc letType(player: Player; text: string): string =
-  let typed = player.open(proc (display: Display): string = display.letType("Title", "A name", 6))
-  player.typeText(text)
-  typed[]
-
 suite "messages":
   setup:
     let player = restore(mainMenu)
@@ -49,6 +43,3 @@ suite "messages":
   test "can ask for yes or no":
     check player.askYesOrNo(yesControl) == "true"
     check player.askYesOrNo(noControl) == "false"
-
-  test "can ask for a text of a limited length":
-    check player.letType("Arsenal") == "Arsena"

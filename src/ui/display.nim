@@ -19,6 +19,13 @@ type
     title*, prompt*: string
     mostLetters*: int
     text*: string ## that is there already
+  TypedKeyKind* = enum
+    addsLetter, takesLetter, accepts, givesUp
+  TypedKey* = object
+    ## What the player presses while typing.
+    case kind*: TypedKeyKind
+    of addsLetter: letter*: string
+    of takesLetter, accepts, givesUp: discard
   Display* = ref object of RootObj
     lettering*: Lettering
   DragRanges* = object
@@ -33,6 +40,10 @@ method show*(display: Display; page: Page) {.base, gcsafe.} =
 method change*(display: Display; page: Page) {.base, gcsafe.} =
   ## Draw some targets anew, and what is put back, on the page that is shown.
   raise newException(CatchableError, "this display shows nothing")
+
+method forget*(display: Display; number: int) {.base, gcsafe.} =
+  ## The area with this number needs to be remembered no longer.
+  discard
 
 method ask*(display: Display; ignored = none(int)): int {.base, gcsafe.} =
   ## Wait until a target other than the ignored one is clicked, and return its number. For one that
@@ -79,13 +90,8 @@ method confirm*(display: Display; message: Message): bool {.base, gcsafe.} =
   ## Ask a question that is answered with yes or no.
   raise newException(CatchableError, "nobody is there to answer")
 
-method letType*(display: Display; title, prompt: string; mostLetters: int): string
-    {.base, gcsafe.} =
-  ## Let the player type a text of up to so many letters.
-  raise newException(CatchableError, "nobody is there to type")
-
-method askForText*(display: Display; request: TextRequest): Option[string] {.base, gcsafe.} =
-  ## Let the player type a text, or change one; none if they press Escape instead.
+method askForKey*(display: Display; typed: string): TypedKey {.base, gcsafe.} =
+  ## Wait for the next key for a text of which so much is typed.
   raise newException(CatchableError, "nobody is there to type")
 
 method showPhoto*(display: Display; photo: Photo; longest: Duration) {.base, gcsafe.} =
