@@ -32,15 +32,24 @@ const
   titleAt = pausePlace + 0x10
   textAt = pausePlace + 0x110
 
+proc notePage*(memory: GuestMemory; page: Message) =
+  ## Remember what is shown. It is of use only together with a note about when.
+  memory.write(teamAt, int16(page.team))
+  memory.writeBytes(titleAt, page.title.encode & "\0")
+  memory.writeBytes(textAt, page.text.encode & "\0")
+
+proc readPage*(memory: GuestMemory): Message =
+  ## The page that was shown.
+  Message(team: ClubId(memory.read(teamAt, int16)), title: memory.readText(titleAt).decode,
+          text: memory.readText(textAt).decode)
+
 proc note*(memory: GuestMemory; pause: DayPause) =
   ## Let the day go on like this if the computer begins again.
   memory.write(playerAt, int16(pause.place.player))
   memory.write(stepAt, uint8(ord(pause.place.step)))
   memory.write(aftermathAt, uint8(ord(pause.aftermath)))
   memory.write(isQuestionAt, uint8(pause.isQuestion))
-  memory.write(teamAt, int16(pause.page.team))
-  memory.writeBytes(titleAt, pause.page.title.encode & "\0")
-  memory.writeBytes(textAt, pause.page.text.encode & "\0")
+  memory.notePage(pause.page)
   memory.write(pausedDayAt, memory.read(todayAt, uint32))
 
 proc forgetPause*(memory: GuestMemory) = memory.write(pausedDayAt, 0'u32)
@@ -54,6 +63,4 @@ proc readPause*(memory: GuestMemory): Option[DayPause] =
                     step: DayStep(memory.read(stepAt, uint8))),
     aftermath: Aftermath(memory.read(aftermathAt, uint8)),
     isQuestion: memory.read(isQuestionAt, uint8) != 0,
-    page: Message(team: ClubId(memory.read(teamAt, int16)),
-                  title: memory.readText(titleAt).decode,
-                  text: memory.readText(textAt).decode)))
+    page: memory.readPage))

@@ -44,6 +44,11 @@ why it changed, and the setting that restores it if there is one.
   and took whatever number was left in its memory: mostly none, but for some the most there is, and
   not the same every day. Now it is none for all of them.
 
+- **An old player who becomes a manager is as good as he was a player.** When a manager retires, a
+  former player may come for him. The original took how well he judges and motivates from the record
+  behind that of the last player, where nobody is, so that only luck decided.
+  `--keep-bug=strangers-skills` restores it.
+
 ## Tactics
 
 - **A button held while the page opens does not click there.** The original took it for a second click.
@@ -58,6 +63,10 @@ why it changed, and the setting that restores it if there is one.
   `15-24` those from 19 to 25, `20-29` up to 30 and `25-29` up to 32.
   `--keep-bug=wrong-search-ages` restores it.
 
+- **A player who was a part of the price for another one has no `T` in his career.** The original
+  wrote it behind what he was worth, as if a tribunal had set the fee. `--keep-bug=exchange-by-tribunal`
+  restores it for the transfers from then on.
+
 - **`Cancel` leaves an offer as it was.** Whoever adjusted a bid and then cancelled had changed it all
   the same in the original: the money and the exchange players, without the other club being asked.
   `--keep-bug=kept-cancelled-offers` restores it.
@@ -70,9 +79,9 @@ why it changed, and the setting that restores it if there is one.
   that sentence out, and began with the rules.
   `--keep-bug=cut-bosman-news` restores it.
 
-- **A player who was a part of the price for another one has no `T` in his career.** The original
-  wrote it behind what he was worth, as if a tribunal had set the fee. `--keep-bug=exchange-by-tribunal`
-  restores it for the transfers from then on.
+- **Managers hear in May when clubs may change players again.** The original has this news too, but
+  shows it only in Spain at New Year: on May 21st, when the ban ends everywhere, it took the day before
+  for a day without a ban already. `--keep-bug=silent-reopening` restores it.
 
 - **While `Remove` is on, a click on a name in the shortlist only asks about removing him.** If another
   page had been open in between, the original showed the player's own page first.
@@ -84,6 +93,9 @@ why it changed, and the setting that restores it if there is one.
 
 - **The title above the slots is `English Game`.** The original forgot the space: `EnglishGame`.
   `--keep-bug=joined-game-title` restores it.
+
+- **`Shortlisting` names only some of the clubs.** While the clubs plan a season, the page showed each of
+  them. Showing them now takes far longer than their planning, so every twentieth is shown.
 
 ## Managers
 
@@ -160,6 +172,10 @@ why it changed, and the setting that restores it if there is one.
 
 - **A comment goes without a trace.** After a long one the original left a thin black line at the right
   edge. `--keep-bug=comment-traces` restores it.
+
+- **Namesakes in a team can always be told apart.** Where two wear a shirt the page of tactics and the
+  comments give the whole names. The original has some family names twice in its list, took the two for
+  different ones, and showed `Hughes` for both.
 
 - **A game that was closed during a match goes on at its kick-off.** The match is played again from
   the start, and goes the same way as before unless the team is changed at other times. A game that was

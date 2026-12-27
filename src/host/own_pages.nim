@@ -5,19 +5,21 @@ import
   awards_bridge,
   beginnings_bridge,
   careers_bridge,
+  club_days_bridge,
   club_info_bridge,
   club_records_bridge,
   club_tables_bridge,
+  club_years_bridge,
   completion_bridge,
   computer,
   deals_bridge,
-  development_bridge,
   fixes,
   fixture_pages_bridge,
   fixtures_bridge,
   friendlies_bridge,
   health_bridge,
   injuries_bridge,
+  market_bridge,
   match_day_bridge,
   menus_bridge,
   new_names_bridge,
@@ -27,9 +29,11 @@ import
   report_bridge,
   schedules_bridge,
   search_bridge,
+  season_bridge,
   selection_bridge,
   squad_bridge,
   start_bridge,
+  successors_bridge,
   tactics_bridge,
   team_choice_bridge,
   transfers_bridge,
@@ -56,9 +60,13 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.giveAwards(keptBugs)
   computer.chooseTeams
   computer.holdMatches(display, keptBugs)
+  computer.noteBestSeasons
+  computer.passClubDays(forgetsReopening = silentReopening in keptBugs)
   computer.completePlayers
   computer.beginPlayers
   computer.endSeasons
+  computer.beginYears
+  computer.replaceManagers(keptBugs)
   computer.injurePlayers
   computer.passDays
   computer.noteSeasons
