@@ -2,7 +2,7 @@
 
 import std/[options, strutils]
 import ../ui/names
-import bid_decision, deal_day, transfer_office
+import bid_answers, bid_decision, deal_day, transfer_office
 
 proc askClub(day: var DealDay; bid: int; moment: BidMoment) =
   ## Let whoever leads the club decide. A bid that is refused is over.
@@ -10,7 +10,7 @@ proc askClub(day: var DealDay; bid: int; moment: BidMoment) =
     day.display.decideAboutBid(day.office, day.place(bid), moment)
     day.readAll
   else:
-    day.office.answerBid(day.place(bid), moment)
+    day.display.letClubAnswer(day.office, day.place(bid), moment)
     day.readDeal
   if day.deal.bids[bid].answer == some(refused): day.deal.bids[bid].state = dropped
   day.store

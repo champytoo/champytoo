@@ -1,6 +1,6 @@
 ## The pages on which people deal with players, in the place of the original's.
 
-import ../mode/[bid_decision, deal_days, other_player, own_player, transfer_office]
+import ../mode/[bid_answers, bid_decision, deal_days, other_player, own_player, transfer_office]
 import ../ui/display
 import ../sim/[games, transfer_windows]
 import computer, fixes, guest_memory, layout, live_game, live_market, live_office, processor,
@@ -10,6 +10,7 @@ const
   decideAboutPlayerAt* = 0x7D4A4'u32
   decideAboutOtherAt* = 0x7C708'u32
   decideAboutBidAt* = 0x89200'u32
+  answerBidAt* = 0x88884'u32
   passDayOfDealsAt* = 0x7C590'u32
   countBidIntervalAt* = 0x81A5C'u32
   isDealing = 0xA4495D'u32.listed ## whether one of these pages is open
@@ -43,7 +44,10 @@ proc showDeals*(live: LiveMarket; display: Display; keptBugs: set[Bug]) =
                                            ClubId(registers.readShort(edx)))
   takeOver(passDayOfDealsAt):
     whileDealing: display.passDayOfDeals(office)
+  func place(registers: Registers): BidPlace =
+    BidPlace(deal: registers.readShort(eax), bid: int(registers[edx] and 0xFF))
+  func moment(registers: Registers): BidMoment = BidMoment(registers[ebx] and 0xFF)
   takeOver(decideAboutBidAt):
-    display.decideAboutBid(office,
-      BidPlace(deal: registers.readShort(eax), bid: int(registers[edx] and 0xFF)),
-      BidMoment(registers[ebx] and 0xFF))
+    display.decideAboutBid(office, registers.place, registers.moment)
+  takeOver(answerBidAt):
+    display.letClubAnswer(office, registers.place, registers.moment)

@@ -2,7 +2,8 @@
 
 import std/[options, sequtils]
 import host/[guest_memory, layout, live_game, processor]
-import sim/games
+import sim/[fixtures, games]
+import sim/market as trade
 import pairs, player, states
 
 const
@@ -69,6 +70,7 @@ proc step(walk: var Walk; where: string) =
                elif walk.steps <= walk.most: choices[walk.next(choices.len)]
                elif choices.isDecision: refuseOffer
                elif doneControl in choices: doneControl
+               elif walk.steps > 2 * walk.most: choices[walk.next(choices.len)] # out of a circle
                else: choices[^1]
   let isSwitch = choice == 1 and (choices.isOffer or choices.isDecision) or
     choice == 0 and choices.allIt(it == 0 or it >= 10)
@@ -105,6 +107,14 @@ proc shrink*(memory: GuestMemory; team: ClubId; count: int) =
   var club = memory.readClub(team)
   club.squadSize = count
   memory.writeClub(team, club)
+
+const shownLast* = @[(videoWindow.toListed, 0x10000), (0xADFE58'u32, 0x120)]
+  ## The screen, and what is known of the pointer there. The original looks at the mouse each time
+  ## that it works out how good a club is. All pages are compared when they are shown.
+
+proc openTrade*(memory: GuestMemory): trade.Market =
+  ## The market of today, for a test that needs to know what somebody is worth.
+  trade.openMarket(memory.readGame, proc (date: Date; club: Option[ClubId]): seq[Fixture] = discard)
 
 proc fillReserves*(memory: GuestMemory; count: int) =
   ## Let so many of Barcelona's players be in its second team.

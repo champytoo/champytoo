@@ -3,8 +3,7 @@
 import std/[algorithm, math, options, os, random, sequtils, strutils]
 import host/[computer, deals_bridge, fixes, guest_memory, layout, live_deals, live_game,
              live_random, original]
-import sim/[deals, fixtures, games, injuries, teams, worth]
-import sim/market as trade
+import sim/[deals, games, injuries, teams, worth]
 import match_days, pairs, player, states, suites, walks
 
 const
@@ -14,9 +13,8 @@ const
   daysPerTurn = 5
   mostClicks = 400
   weekdayAt = 0xA44970'u32.listed
-  notCompared = timesOfDay & @[(videoWindow.toListed, 0x10000), (0xADFE58'u32, 0x120)]
-    ## The screen, and what is known of the pointer there. The original looks at the mouse each time
-    ## that it works out how good a club is. All pages were compared when they were shown.
+
+const notCompared = timesOfDay & shownLast
 
 type Market = object
   ## The random situations that a test begins with.
@@ -145,10 +143,9 @@ proc openSwaps(turn: int): proc (memory: GuestMemory) =
 
 proc findDearest(memory: GuestMemory; club: ClubId): seq[(float, PlayerId)] =
   ## The players of a club with what they are worth to anybody, from the dearest on.
-  let market = trade.openMarket(memory.readGame, proc (date: Date; club: Option[ClubId]):
-                                  seq[Fixture] = discard)
+  let market = memory.openTrade
   var random = memory.readRandom
-  let team = market.club(club)
+  let team = market.game.clubs[club]
   for member in team.squad[0 ..< team.squadSize]:
     let worth = market.estimateWorth(member.get, freeOnContractEnd, none(ClubId), random)
     result.add (worth, member.get)

@@ -3,7 +3,7 @@
 import std/[options, sequtils]
 import ../sim/other_players
 import ../ui/[bars, bids, display, names, player_options]
-import approach_replies, bid_decision, bidding, transfer_office
+import approach_replies, bid_answers, bid_decision, bidding, transfer_office
 
 type Interest = object
   ## The player and those around him, as they were before the last click.
@@ -44,7 +44,7 @@ proc askClub(interest: Interest; place: BidPlace; moment: BidMoment) =
   let isHuman = interest.game.isLedByHuman(interest.seller) or
     interest.game.isReservesOfHuman(interest.seller)
   if isHuman: interest.display.decideAboutBid(interest.office, place, moment)
-  else: interest.office.answerBid(place, moment)
+  else: interest.display.letClubAnswer(interest.office, place, moment)
   if interest.office.readDeals[place.deal].bids[place.bid].answer == some(refused):
     interest.setState(place, dropped)
 

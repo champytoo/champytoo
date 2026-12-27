@@ -3,14 +3,12 @@
 
 import ../mode/transfer_office
 import ../sim/[bids, boards, joining, market, moves, random, squad_planning, wages, worth]
-import computer, fixes, guest_memory, layout, live_deals, live_market, live_random,
-    processor
+import computer, fixes, guest_memory, layout, live_deals, live_market, live_random
 
 type LiveOffice = ref object of TransferOffice
   live: LiveMarket
 
 const
-  answerBidAt = 0x88884'u32
   isStopped = 0xA44961'u32.listed ## whether the days go by only when the player says so
   forFirstEleven = 1
 
@@ -97,7 +95,7 @@ method hasEnough(office: LiveOffice; player: PlayerId; club: ClubId; contract: C
   office.live.ask: market.acceptsContract(player, club, contract, forLong)
 
 method offerByComputer(office: LiveOffice; player: PlayerId; club: ClubId): Contract =
-  office.live.ask: market.offerContract(player, club, random)
+  office.live.ask: market.offerContract(player, club, forLong, random)
 
 method askBoards(office: LiveOffice; player: PlayerId; buyer: ClubId): BoardView =
   office.live.ask: market.askBoards(player, buyer, price = 0)
@@ -106,7 +104,8 @@ method isFreeToJoin(office: LiveOffice; player: PlayerId; club: ClubId): bool =
   office.live.ask: market.isReleasedFor(market.player(player), club)
 
 method answerBid(office: LiveOffice; place: BidPlace; moment: BidMoment) =
-  office.live.computer.call(answerBidAt, {eax: place.deal, edx: place.bid, ebx: ord(moment)})
+  office.live.change(proc (market: var Market; random: var Random) =
+    market.answerBid(place, moment, random))
 
 method raiseBid(office: LiveOffice; place: BidPlace): bool =
   var isRaised: bool
