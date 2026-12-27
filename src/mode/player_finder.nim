@@ -35,6 +35,12 @@ proc agrees(scouting: Scouting; game: Game; id: PlayerId; place: WantedPlace): b
   of firstLeagueScout .. worldScout: scouting.advise(place.scout.get, id).isSome
   of basedAtHome, fromEuropeanUnion, basedAbroad, homePlayersAbroad, anywhere, homePlayers: true
 
+proc canBeHad(scouting: Scouting; id: PlayerId): bool =
+  ## Would his club let him go? After a no the original asks again. That never changes the answer,
+  ## but it takes more luck, and he may get to know of it.
+  result = scouting.isAvailable(id)
+  if not result: discard scouting.isAvailable(id)
+
 proc fits(search: Search; scouting: Scouting; game: Game; id: PlayerId): bool =
   ## Is a player what the search is for? Values are partly chance, so the original's order matters.
   template player: untyped = game.players[id]
@@ -43,7 +49,7 @@ proc fits(search: Search; scouting: Scouting; game: Game; id: PlayerId): bool =
     scouting.estimateValue(id) <= highestValues[criteria.value] and
     game.isFrom(search.team, player, criteria.place) and
     scouting.agrees(game, id, criteria.place) and
-    (not criteria.onlyAvailable or scouting.isAvailable(id)) and
+    (not criteria.onlyAvailable or scouting.canBeHad(id)) and
     (not criteria.onlyFit or player.daysInjured == 0) and
     (not criteria.hasWords or game.hasName(player, search.words)) and
     player.hasSkills(player.age(game.today.get), criteria.skills)

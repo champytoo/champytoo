@@ -25,7 +25,6 @@ proc openPage[T: State | string](snapshot: T; team = arsenal; isShortlist = fals
   ## The page of a team in both.
   result = newPair(snapshot, prepare)
   result.ignoresAnswers = true
-  result.original.computer.askOnce
   result.begin(team, isShortlist)
 
 proc finish(pair: Pair) =
