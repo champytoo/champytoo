@@ -2,7 +2,7 @@
 ## it here, and ask the rules of the market.
 
 import ../mode/transfer_office
-import ../sim/[bids, boards, joining, market, moves, random, squad_planning, wages, worth]
+import ../sim/[bids, board_answers, joining, market, moves, random, squad_planning, wages, worth]
 import computer, fixes, guest_memory, layout, live_deals, live_market, live_random
 
 type LiveOffice = ref object of TransferOffice

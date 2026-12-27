@@ -49,4 +49,4 @@ suite "a bid for a player of the computer's club":
         pair.walk(answerBidAt, {eax: i, edx: 0, ebx: (i div 2 + turn) mod 3}, 1000 * turn + i)
         check pair.original.computer.memory.read(isStopped, uint8) ==
           pair.port.computer.memory.read(isStopped, uint8)
-      pair.compareEverything(shownLast)
+      pair.compareEverything(pointerScratch)

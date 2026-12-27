@@ -8,7 +8,7 @@ import std/options
 import ../sim/[lists, reports]
 import ../io/texts
 import ../ui/display
-import guest_memory, layout
+import day_stamps, guest_memory, layout
 
 type
   DayPlace* = object
@@ -22,8 +22,7 @@ type
     page*: Message
 
 const
-  todayAt = 0xA4496C'u32.listed ## the date in four bytes
-  pausedDayAt = pausePlace ## the same, or 0. A pause of another day means nothing
+  pausedDayAt = pausePlace
   playerAt = pausePlace + 4
   teamAt = pausePlace + 6
   stepAt = pausePlace + 8
@@ -50,14 +49,14 @@ proc note*(memory: GuestMemory; pause: DayPause) =
   memory.write(aftermathAt, uint8(ord(pause.aftermath)))
   memory.write(isQuestionAt, uint8(pause.isQuestion))
   memory.notePage(pause.page)
-  memory.write(pausedDayAt, memory.read(todayAt, uint32))
+  memory.stampToday(pausedDayAt)
 
-proc forgetPause*(memory: GuestMemory) = memory.write(pausedDayAt, 0'u32)
+proc forgetPause*(memory: GuestMemory) = memory.clearStamp(pausedDayAt)
   ## The day goes on, or is over.
 
 proc readPause*(memory: GuestMemory): Option[DayPause] =
   ## None if a day begins.
-  if memory.read(pausedDayAt, uint32) != memory.read(todayAt, uint32): return none(DayPause)
+  if not memory.isFromToday(pausedDayAt): return none(DayPause)
   some(DayPause(
     place: DayPlace(player: PlayerId(memory.read(playerAt, int16)),
                     step: DayStep(memory.read(stepAt, uint8))),

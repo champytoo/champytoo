@@ -12,7 +12,6 @@ const
   monthsOfDay = 13
   daysInCalendar = 365
   (pointsAt, pointYears) = (0x81'u32, 6) ## in a club: what it won in Europe, and so in older years
-  (confidenceAt, lastConfidenceAt) = (0x2C'u32, 0x30'u32)
   offeredClubAt = 0xA3AF76'u32.listed
   nobody = -1'i16
   clubsByNameAt = 0x1E8EC0'u32.listed
@@ -53,7 +52,6 @@ proc storeTeams(memory: GuestMemory; game: Game) =
     let start = id.placeOf.address
     for year in 1 ..< pointYears:
       memory.write(start + pointsAt + Address(4 * year), int32(club.europeanPoints))
-    memory.write(start + lastConfidenceAt, memory.read(start + confidenceAt, int16))
 
 proc beginTeams(memory: GuestMemory; random: var Random): Market =
   ## Set the date, let all teams be complete, and open the market.
@@ -113,5 +111,5 @@ proc beginGame*(computer: Computer; forgetsPrime: bool) =
   memory.beginClubs(market, random)
   memory.writeRandom(random)
   computer.call(planAllSquadsAt, noRegisters)
-  computer.save(silently)
+  computer.saveSilently
   memory.write(offeredClubAt, nobody)

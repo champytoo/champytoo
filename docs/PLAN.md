@@ -92,13 +92,12 @@ month and the random draws of each day, in `work/states/nim/season/`. A month ca
 The game has 732 routines of its own, 578 KB; this is what still runs as the original's code, by what it does.
 Each part goes over whole, with its pages and its rules, in the order that suits the work.
 
-1. **The program's own course**: creating a game's data (46014), the loop of days (10010).
+1. **The program's own course**: the loop of days (10010).
 2. **Matches**: the day around them (53290) and another match to play meanwhile (53520), who is kept away (67A68-67D98).
 3. **Competitions between countries**: World Cup and European Championship (94294-98140), internationals (98D34), the
    European cups (99BEC-9EE6C), and the news of their draws (433DC, 6A704). Leagues and cups within a country are done.
 4. **People**: the hall of fame's file (5041C, 507B8), 515B4, 52FB8, 48690.
 5. **Clubs** are done but for the form after a result (7A020).
-6. **Files**: loading databases, saving and restoring (36190-3C10C).
 
 ## Without the original
 
@@ -109,8 +108,8 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 1. **Display** (`src/app/`): paints a `Page` with the painter and finds what is clicked, dragged or typed.
 2. **World**: the one place that owns the state: `Game`, fixtures, tables, draws, deals, reports, careers, histories,
    records and the generator of random numbers. The offices read it and write it directly, and nothing is copied.
-3. **Saves**: a `World` in a versioned format of the port, also for the autosave, which is made between the steps of a
-   day; and the official databases read as they are.
+3. **Saves**: a `World` in a versioned format of the port, one file per game, written field by field with its names. The
+   autosave is the same, made between the steps of a day. The official databases are read as they are.
 4. **Start**: `championship_manager` runs on these three. `--original` runs the hosted game as before, until a whole
    season by both has been compared and the user has played the new one.
 

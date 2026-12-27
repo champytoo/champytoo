@@ -2,10 +2,10 @@
 
 import std/options
 import ../mode/awards as awards_mode
-import ../sim/[awards, careers, games, honors, teams]
+import ../sim/[awards, career_notes, careers, games, honors, teams]
 import ../ui/[award_news, display]
 import careers_bridge, computer, fixes, live_awards, live_game, live_records,
-    live_tables, manager_careers, messages, processor, stand_ins
+    live_tables, manager_careers, page_display, processor, stand_ins
 
 const
   annualAwardsAt* = 0x26558'u32
@@ -57,7 +57,7 @@ proc honorManagers(computer: Computer; game: var Game; country: Country; honors:
   for i, division in game.leagues[country].divisions:
     for manager in game.managers.items:
       if manager.club.isSome and manager.club.get in divisions[i].teams:
-        computer.noteInCareer(manager.club.get, pointsOfSeason, float(manager.points))
+        computer.noteInCareer(manager.club.get, earnedPoints, float(manager.points))
     let best = honors.managers[i]
     if best.isNone: continue
     computer.tell(game, game.managerNews(best.get, division))
@@ -84,7 +84,7 @@ proc giveAnnualAwards(computer: Computer; keptBugs: set[Bug]) =
     computer.writeHonors(game, country, honors, findClub)
     for i, division in game.leagues[country].divisions:
       if honors.managers[i].isSome:
-        computer.noteInCareer(game.managers[honors.managers[i].get].club.get, managerOfYear,
+        computer.noteInCareer(game.managers[honors.managers[i].get].club.get, managerOfTheYear,
                               float(int(division)))
 
 proc giveMonthlyAward(computer: Computer; game: Game; country: Country; number: int) =
@@ -95,7 +95,7 @@ proc giveMonthlyAward(computer: Computer; game: Game; country: Country; number: 
   let manager = game.managers[best.get]
   computer.memory.writeMonthlyAward(game.today.get.month, country, number,
                                     MonthlyAward(manager: best.get, club: manager.club.get))
-  computer.noteInCareer(manager.club.get, managerOfMonth, float(int(division)))
+  computer.noteInCareer(manager.club.get, managerOfTheMonth, float(int(division)))
   if manager.human.isSome: computer.showMessage(game.monthlyNews(best.get, division))
 
 proc giveMonthlyAwards(computer: Computer) =

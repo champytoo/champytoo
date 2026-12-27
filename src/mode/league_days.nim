@@ -72,7 +72,7 @@ proc payForPlaces*(office: CompetitionOffice; division: CompetitionId; isShared 
     office.game.praiseManager(team, standard * mostPoints * behind div table.lines.len)
     office.store(team)
     let (stand, sum) = (table.lines[place], table.lines[place].total)
-    office.noteInCareer(team, finishedSeason, @[int(division), place + 1, stand.played, sum.won,
+    office.noteInCareer(team, finishedLeague, @[int(division), place + 1, stand.played, sum.won,
                                                 sum.drawn, sum.lost, sum.scored, sum.conceded,
                                                 stand.points])
 

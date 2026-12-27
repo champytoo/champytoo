@@ -13,7 +13,15 @@ func placeOf*(id: ClubId): tuple[address: Address, size: int] = clubTable.placeO
 
 func placeOf*(id: ManagerId): tuple[address: Address, size: int] = managerTable.placeOf(int(id))
 
+func placeOf*(id: HumanId): tuple[address: Address, size: int] = humanTable.placeOf(int(id))
+
 func countClubs*(memory: GuestMemory): int = memory.count(clubTable)
+
+func countManagers*(memory: GuestMemory): int = memory.count(managerTable)
+
+func listHumans*(memory: GuestMemory): seq[HumanId] =
+  ## All the people who play.
+  for number in 0 ..< memory.count(humanTable): result.add HumanId(number)
 
 func refresh*(memory: GuestMemory; id: ClubId; club: var Club) =
   memory.open(clubTable, int(id), isWriting = false).exchange(club)

@@ -5,7 +5,7 @@ import std/options
 import ../sim/[contract_days, development, market, newcomers, shortlists]
 import ../ui/season_news
 import beginnings_bridge, completion_bridge, computer, guest_memory, layout, live_game, live_people,
-    messages, naming, processor, stand_ins
+    naming, page_display, processor, stand_ins
 
 const
   firstPlayerAt = 0x47244'u32 ## in a loop over all ranks, before it looks for the player

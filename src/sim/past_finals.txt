@@ -1,0 +1,550 @@
+# How competitions ended before the game begins, by their marks, the last year first. A line has the
+# year, the winner and the runner-up, with `=` between them if both have won, and `-` if nobody has.
+# Of tournaments it also has the country where they were held.
+
+WCF
+94 Brazil, Italy in USA
+90 W Germany, Argentina in Italy
+86 Argentina, W Germany in Mexico
+82 Italy, W Germany in Spain
+78 Argentina, Holland in Argentina
+74 W Germany, Holland in W Germany
+70 Brazil, Italy in Mexico
+66 England, W Germany in England
+62 Brazil, Czechoslovakia in Chile
+58 Brazil, Sweden in Sweden
+54 W Germany, Hungary in Switzerland
+50 Uruguay, Brazil in Brazil
+
+ECF
+96 Germany, Czech Republic in England
+92 Denmark, Germany in Sweden
+88 Holland, Russia in W Germany
+84 France, Spain in France
+80 W Germany, Belgium in Italy
+76 Czechoslovakia, W Germany in Yugoslavia
+72 W Germany, USSR in Belgium
+68 Italy, Yugoslavia in Italy
+64 Spain, USSR in Spain
+60 USSR, Yugoslavia in France
+
+EUC
+97 Dortmund, Juventus
+96 Juventus, Ajax
+95 Ajax, Milan
+94 Milan, Barcelona
+93 Marseille, Milan
+92 Barcelona, Sampdoria
+91 Red Star Belgrade, Marseille
+90 Milan, Benfica
+89 Milan, Steaua
+88 PSV, Benfica
+87 Porto, Bayern Munich
+86 Steaua, Barcelona
+85 Juventus, Liverpool
+
+CWC
+97 Barcelona, Paris-SG
+96 Paris-SG, Rapid Vienna
+95 Zaragoza, Arsenal
+94 Arsenal, Parma
+93 Parma, Antwerp
+92 Werder Bremen, Monaco
+91 Man Utd, Barcelona
+90 Sampdoria, Anderlecht
+89 Barcelona, Sampdoria
+88 Mechelen, Ajax
+87 Ajax, Leipzig
+86 Dinamo Kiev, Atletico Madrid
+85 Everton, Rapid Vienna
+
+UEC
+97 Schalke 04, Inter
+96 Bayern Munich, Bordeaux
+95 Parma, Juventus
+94 Inter, Salzburg
+93 Juventus, Dortmund
+92 Ajax, Torino
+91 Inter, Roma
+90 Juventus, Fiorentina
+89 Napoli, Stuttgart
+88 Leverkusen, Espanyol
+87 IFK Gothenburg, Dundee Utd
+86 Real Madrid, Cologne
+85 Real Madrid, Videoton
+
+WCC
+96 Juventus, River Plate
+95 Ajax, Gremio
+94 Velez Sarsfield, Milan
+
+ESC
+97 Juventus, Paris-SG
+96 Ajax, Zaragoza
+95 Milan, Arsenal
+
+EFC
+97 Chelsea, Middlesbrough
+96 Man Utd, Liverpool
+95 Everton, Man Utd
+94 Man Utd, Chelsea
+93 Arsenal, Sheff Wed
+92 Liverpool, Sunderland
+91 Tottenham, N.Forest
+90 Man Utd, Crystal Palace
+89 Liverpool, Everton
+88 Wimbledon, Liverpool
+87 Coventry, Tottenham
+86 Liverpool, Everton
+85 Man Utd, Everton
+84 Everton, Watford
+
+ELC
+97 Leicester, Middlesbrough
+96 Aston Villa, Leeds
+95 Liverpool, Bolton
+94 Aston Villa, Man Utd
+93 Arsenal, Sheff Wed
+92 Man Utd, N.Forest
+91 Sheff Wed, Man Utd
+90 N.Forest, Oldham
+89 N.Forest, Luton
+88 Luton, Arsenal
+87 Arsenal, Liverpool
+86 Oxford, Q.P.R.
+85 Norwich, Sunderland
+84 Liverpool, Everton
+
+EAS
+97 Carlisle, Colchester
+96 Rotherham, Shrewsbury
+95 Birmingham, Carlisle
+94 Swansea, Huddersfield
+93 Port Vale, Stockport
+92 Stoke, Stockport
+91 Birmingham, Tranmere
+90 Tranmere, Bristol R
+89 Bolton, Torquay
+88 Wolves, Burnley
+87 Mansfield, Bristol C
+86 Bristol C, Bolton
+85 Wigan, Brentford
+84 Bournemouth, Hull
+
+ECS
+96 Man Utd, Newcastle
+95 Everton, Blackburn
+94 Man Utd, Blackburn
+93 Man Utd, Arsenal
+92 Leeds, Liverpool
+91 Arsenal = Tottenham
+90 Liverpool = Man Utd
+89 Liverpool, Arsenal
+88 Liverpool, Wimbledon
+87 Everton, Coventry
+86 Everton = Liverpool
+85 Everton, Man Utd
+84 Everton, Liverpool
+83 Man Utd, Liverpool
+
+EPR
+97 Man Utd, Newcastle
+96 Man Utd, Newcastle
+95 Blackburn, Man Utd
+94 Man Utd, Blackburn
+93 Man Utd, Aston Villa
+92 Leeds, Man Utd
+91 Arsenal, Liverpool
+90 Liverpool, Aston Villa
+89 Arsenal, Liverpool
+88 Liverpool, Man Utd
+87 Everton, Liverpool
+86 Liverpool, Everton
+85 Everton, Liverpool
+84 Liverpool, Southampton
+
+ED1
+97 Bolton, Barnsley
+96 Sunderland, Derby
+95 Middlesbrough, Reading
+94 Crystal Palace, N.Forest
+93 Newcastle, West Ham
+92 Ipswich, Middlesbrough
+91 Oldham, West Ham
+90 Leeds, Sheff Utd
+89 Chelsea, Man City
+88 Millwall, Aston Villa
+87 Derby, Portsmouth
+86 Norwich, Charlton
+85 Oxford, Birmingham
+84 Chelsea, Sheff Wed
+
+ED2
+97 Bury, Stockport
+96 Swindon, Oxford
+95 Birmingham, Brentford
+94 Reading, Port Vale
+93 Stoke, Bolton
+92 Brentford, Birmingham
+91 Cambridge Utd, Southend
+90 Bristol R, Bristol C
+89 Wolves, Sheff Utd
+88 Sunderland, Brighton
+87 Bournemouth, Middlesbrough
+86 Reading, Plymouth
+85 Bradford, Millwall
+84 Oxford, Wimbledon
+
+ED3
+97 Wigan, Fulham
+96 Preston, Gillingham
+95 Carlisle, Walsall
+94 Shrewsbury, Chester
+93 Cardiff, Wrexham
+92 Burnley, Rotherham
+91 Darlington, Stockport
+90 Exeter, Grimsby
+89 Rotherham, Tranmere
+88 Wolves, Cardiff
+87 Northampton, Preston
+86 Swindon, Chester
+85 Chesterfield, Blackpool
+84 York, Doncaster
+
+IFC
+97 Vicenza, Napoli
+96 Fiorentina, Atalanta
+95 Juventus, Parma
+94 Sampdoria, Ancona
+93 Torino, Roma
+92 Parma, Juventus
+91 Roma, Sampdoria
+90 Juventus, Milan
+89 Sampdoria, Napoli
+88 Sampdoria, Torino
+87 Napoli, Atalanta
+86 Roma, Sampdoria
+85 Sampdoria, Milan
+
+ICS
+96 Fiorentina, Milan
+95 Juventus, Parma
+94 Milan, Sampdoria
+93 Milan, Torino
+92 Milan, Parma
+91 Sampdoria, Roma
+90 Napoli, Juventus
+89 Inter, Sampdoria
+88 Milan, Sampdoria
+
+ISA
+97 Juventus, Parma
+96 Milan, Juventus
+95 Juventus, Lazio
+94 Milan, Juventus
+93 Milan, Inter
+92 Milan, Juventus
+91 Sampdoria, Milan
+90 Napoli, Milan
+89 Inter, Napoli
+88 Milan, Napoli
+87 Napoli, Juventus
+86 Juventus, Roma
+85 Verona, Torino
+
+ISB
+97 Brescia, Lecce
+96 Bologna, Verona
+95 Piacenza, Udinese
+94 Fiorentina, Bari
+93 Reggiana, Cremonese
+92 Brescia, Pescara
+91 Foggia, Verona
+90 Torino, Pisa
+89 Genoa, Bari
+88 Bologna, Lecce
+87 Pescara, Pisa
+86 Ascoli, Brescia
+85 Pisa, Lecce
+
+SPC
+97 Barcelona, Betis
+96 Atletico Madrid, Barcelona
+95 Deportivo, Valencia
+94 Zaragoza, Celta
+93 Real Madrid, Zaragoza
+92 Atletico Madrid, Real Madrid
+91 Atletico Madrid, Mallorca
+90 Barcelona, Real Madrid
+89 Real Madrid, Valladolid
+88 Barcelona, Real Sociedad
+87 Real Sociedad, Atletico Madrid
+
+SSC
+96 Barcelona, Atletico Madrid
+95 Deportivo, Real Madrid
+94 Barcelona, Zaragoza
+93 Real Madrid, Barcelona
+92 Barcelona, Atletico Madrid
+91 Barcelona, Atletico Madrid
+90 Real Madrid, Barcelona
+88 Real Madrid, Barcelona
+
+SP1
+97 Real Madrid, Barcelona
+96 Atletico Madrid, Valencia
+95 Real Madrid, Deportivo
+94 Barcelona, Deportivo
+93 Barcelona, Real Madrid
+92 Barcelona, Real Madrid
+91 Barcelona, Atletico Madrid
+90 Real Madrid, Valencia
+89 Real Madrid, Barcelona
+88 Real Madrid, Real Sociedad
+87 Real Madrid, Barcelona
+
+SP2
+97 Merida, Salamanca
+96 Hercules, Logrones
+95 Merida, Rayo Vallecano
+94 Espanyol, Betis
+93 Lleida, Valladolid
+92 Celta, Rayo Vallecano
+91 Albacete, Deportivo
+90 Burgos, Betis
+89 Castellon, Rayo Vallecano
+88 Malaga, Elche
+87 Valencia, Logrones
+
+SFC
+97 Kilmarnock, Falkirk
+96 Rangers, Hearts
+95 Celtic, Airdrie
+
+SLC
+96 Rangers, Hearts
+95 Aberdeen, Dundee
+94 Raith Rovers, Celtic
+
+SCC
+96 Stranraer, St.Johnstone
+95 Stenhousemuir, Dundee Utd
+94 Airdrie, Dundee
+
+SPR
+97 Rangers, Celtic
+96 Rangers, Celtic
+95 Rangers, Motherwell
+94 Rangers, Aberdeen
+93 Rangers, Aberdeen
+92 Rangers, Hearts
+91 Rangers, Aberdeen
+90 Rangers, Aberdeen
+89 Rangers, Aberdeen
+88 Celtic, Hearts
+87 Rangers, Celtic
+
+SD1
+97 St.Johnstone, Airdrie
+96 Dunfermline, Dundee Utd
+95 Raith Rovers, Dunfermline
+
+SD2
+97 Ayr Utd, Hamilton
+96 Stirling, East Fife
+95 Morton, Dumbarton
+
+SD3
+97 Inverness C. Thistle, Forfar
+96 Livingston, Brechin
+95 Forfar, Montrose
+
+GFC
+97 Stuttgart, Cottbus
+96 Kaiserslautern, Karlsruhe
+95 Borussia MGB, Wolfsburg
+94 Werder Bremen, Essen
+93 Leverkusen, Berlin
+92 Hannover, Borussia MGB
+91 Werder Bremen, Cologne
+90 Kaiserslautern, Werder Bremen
+89 Dortmund, Werder Bremen
+88 Frankfurt, Bochum
+87 Hamburg, Stuttgart Kickers
+86 Bayern Munich, Stuttgart
+
+GD1
+97 Bayern Munich, Leverkusen
+96 Dortmund, Bayern Munich
+95 Dortmund, Werder Bremen
+94 Bayern Munich, Kaiserslautern
+93 Werder Bremen, Bayern Munich
+92 Stuttgart, Dortmund
+91 Kaiserslautern, Bayern Munich
+90 Bayern Munich, Cologne
+89 Bayern Munich, Cologne
+88 Werder Bremen, Bayern Munich
+87 Bayern Munich, Hamburg
+
+GD2
+97 Kaiserslautern, Berlin
+96 Bochum, Bielefeld
+95 Rostock, St. Pauli
+94 Bochum, Uerdingen
+93 Freiburg, Duisburg
+91 Schalke 04, Duisburg
+90 Berlin, Wattenscheid
+89 Düsseldorf, Homburg
+88 Stuttgart Kickers, St. Pauli
+87 Hannover, Karlsruhe
+
+FFC
+97 Nice, Guingamp
+96 Auxerre, Nimes
+95 Paris-SG, Strasbourg
+94 Auxerre, Montpellier
+93 Paris-SG, Nantes
+91 Monaco, Marseille
+90 Montpellier, Racing 92
+89 Marseille, Monaco
+88 Metz, Sochaux
+
+FLC
+97 Strasbourg, Bordeaux
+96 Metz, Lyon
+95 Paris-SG, Bastia
+
+FD1
+97 Monaco, Paris-SG
+96 Auxerre, Paris-SG
+95 Nantes, Lyon
+94 Paris-SG, Marseille
+93 -, Paris-SG
+92 Marseille, Monaco
+91 Marseille, Monaco
+90 Marseille, Bordeaux
+89 Marseille, Paris-SG
+88 Monaco, Bordeaux
+
+FD2
+97 Châteauroux, Toulouse
+96 Caen, Marseille
+95 Marseille, Guingamp
+94 Nice, Rennes
+93 Martigues, Angers
+92 Bordeaux, Strasbourg
+91 Le Havre, Lens
+90 Nancy, Rennes
+89 Lyon, Mulhouse
+88 Strasbourg, Sochaux
+
+HFC
+97 Roda JC, Heerenveen
+96 PSV, Sparta
+95 Feyenoord, Volendam
+94 Feyenoord, NEC
+93 Ajax, Heerenveen
+92 Feyenoord, Roda JC
+91 Feyenoord, Den Bosch
+90 PSV, Vitesse
+89 PSV, Groningen
+88 PSV, Roda JC
+
+HD1
+97 PSV, Feyenoord
+96 Ajax, PSV
+95 Ajax, PSV
+94 Ajax, PSV
+93 Feyenoord, PSV
+92 PSV, Ajax
+91 PSV, Ajax
+90 Ajax, PSV
+89 PSV, Ajax
+88 PSV, Ajax
+
+HD2
+97 MVV, Emmen
+96 AZ, Cambuur
+95 Fortuna Sittard, De Graafschap
+
+BFC
+97 Germinal Ekeren, Anderlecht
+96 Club Brugge, Cercle Brugge
+95 Club Brugge, Germinal Ekeren
+94 Anderlecht, Club Brugge
+93 Standard, Charleroi
+92 Antwerp, Mechelen
+91 Club Brugge, Mechelen
+90 RFCT Liège, Germinal Ekeren
+89 Anderlecht, Standard
+88 Anderlecht, Standard
+
+BD1
+97 Lierse, Club Brugge
+96 Club Brugge, Anderlecht
+95 Anderlecht, Standard
+94 Anderlecht, Club Brugge
+93 Anderlecht, Standard
+92 Club Brugge, Anderlecht
+91 Anderlecht, Mechelen
+90 Club Brugge, Anderlecht
+89 Mechelen, Anderlecht
+88 Club Brugge, Mechelen
+
+BD2
+97 Beveren, Westerlo
+96 Lokeren, Mouscron
+95 Waregem, Harelbeke
+94 Sint-Truiden, Aalst
+93 Seraing, Oostende
+92 Lommel, Boom
+91 Beveren, Aalst
+90 RWDM, Genk
+89 Gent, Germinal Ekeren
+88 Mechelen, Lierse
+
+PFC
+97 Boavista, Benfica
+96 Benfica, Sporting Lisbon
+95 Sporting Lisbon, Marítimo
+94 Porto, Sporting Lisbon
+93 Benfica, Boavista
+92 Boavista, Porto
+91 Porto, Beira Mar
+90 Estrela Amadora, Farense
+89 Belenenses, Benfica
+88 Porto, Vitória Guimarães
+87 Benfica, Sporting Lisbon
+
+PSC
+96 Porto, Benfica
+95 Sporting Lisbon, Porto
+94 Porto, Benfica
+93 Porto, Benfica
+92 Boavista, Porto
+91 Porto, Benfica
+90 Porto, Estrela Amadora
+89 Benfica, Belenenses
+88 Vit. Guimarães, Porto
+87 Sporting Lisbon, Benfica
+
+PD1
+97 Porto, Sporting Lisbon
+96 Porto, Benfica
+95 Porto, Sporting Lisbon
+94 Benfica, Porto
+93 Porto, Benfica
+92 Porto, Benfica
+91 Benfica, Porto
+90 Porto, Benfica
+89 Benfica, Porto
+88 Porto, Benfica
+87 Benfica, Porto
+
+PD2
+97 Campomaiorense, Varzim
+96 Rio Ave, Vit. Setúbal
+95 Leça, Campomaiorense
+94 Tirsense, Leiria
+93 Estrela Amadora, União
+92 Espinho, Belenenses

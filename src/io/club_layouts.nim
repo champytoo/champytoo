@@ -23,6 +23,7 @@ func exchangeTeam(record: Record; club: var Club) =
   ## Who plays, and how.
   for i, player in club.squad.mpairs: record.link 0xDA + 2 * i, player
   record.number 0x120, uint8, club.squadSize
+  record.number 0x121, int8, club.missing
   record.number 0x122, uint8, club.squadQuality
   record.number 0x123, int8, club.borrowed
   record.number 0x124, uint8, club.borrowedThisSeason
@@ -61,9 +62,13 @@ func exchange*(record: Record; club: var Club) =
   record.number 0x23, uint8, club.y
   record.flag 0x24, club.isInEuropeanUnion
   record.link 0x25, club.manager
+  record.link 0x27, club.lastManager
+  record.number 0x29, int8, club.monthsInCharge
   record.number 0x2A, int8, club.matchesToProve
+  record.number 0x2B, int8, club.daysVacant
   record.number 0x2C, int16, club.confidence
   record.number 0x2E, int16, club.pastConfidence
+  record.number 0x30, int16, club.trust
   record.colors 0x34, club.homeColors
   record.colors 0x38, club.awayColors
   record.number 0x3C, int8, club.reputation

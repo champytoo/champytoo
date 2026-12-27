@@ -3,8 +3,8 @@
 import ../io/texts
 import ../sim/[games, market, moves, planning_order, random, shopping, squad_planning]
 import ../ui/display
-import computer, guest_memory, layout, live_books, live_game, live_market, messages, processor,
-    stand_ins
+import computer, guest_memory, layout, live_books, live_game, live_market, page_display,
+    processor, stand_ins
 export live_market
 
 const

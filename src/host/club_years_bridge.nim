@@ -4,8 +4,8 @@
 import std/options
 import ../sim/[club_years, games, teams]
 import ../ui/[display, season_news]
-import computer, day_pause, guest_memory, layout, live_people, live_records, messages, processor,
-    stand_ins
+import computer, day_pause, guest_memory, layout, live_people, live_records, page_display,
+    processor, stand_ins
 
 const
   (firstClubAt, clubsDoneAt) = (0x47FFD'u32, 0x484C9'u32)

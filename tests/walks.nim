@@ -108,10 +108,6 @@ proc shrink*(memory: GuestMemory; team: ClubId; count: int) =
   club.squadSize = count
   memory.writeClub(team, club)
 
-const shownLast* = @[(videoWindow.toListed, 0x10000), (0xADFE58'u32, 0x120)]
-  ## The screen, and what is known of the pointer there. The original looks at the mouse each time
-  ## that it works out how good a club is. All pages are compared when they are shown.
-
 proc openTrade*(memory: GuestMemory): trade.Market =
   ## The market of today, for a test that needs to know what somebody is worth.
   trade.openMarket(memory.readGame, proc (date: Date; club: Option[ClubId]): seq[Fixture] = discard)

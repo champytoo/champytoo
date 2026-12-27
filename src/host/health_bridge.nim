@@ -1,6 +1,5 @@
 ## A day in the life of all players, in the place of the original's routine: health, bans,
-## contracts, wishes and loans. The news about it are the port's too, on the original's pages for
-## messages.
+## contracts, wishes and loans. The news about it are the port's too.
 ##
 ## A person can take as long as they want to read a page. See `day_pause` for what happens if the
 ## game is saved meanwhile.
@@ -9,7 +8,7 @@ import std/options
 import ../sim/[development, health_days, market, player_days, reports, squads, wishes]
 import ../ui/[display, report_texts]
 import computer, day_pause, fixture_list, guest_memory, health_help, layout,
-    live_game, live_people, messages, player_questions, processor, stand_ins
+    live_game, live_people, page_display, player_questions, processor, stand_ins
 
 const
   passDaysAt* = 0x62984'u32

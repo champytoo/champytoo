@@ -77,7 +77,7 @@ proc keepsRecord(keptBugs: set[Bug]): bool =
   let shelf = player.computer.newShelf(keptBugs)
   memory.write(dearestFeeAt.listed, fee)
   player.perform(proc () =
-    player.computer.save(silently)
+    player.computer.saveSilently
     memory.write(dearestFeeAt.listed, 0.0)
     shelf.restore(SlotNumber(slot)))
   result = memory.read(dearestFeeAt.listed, float64) == fee

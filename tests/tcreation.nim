@@ -2,10 +2,11 @@
 ## each step.
 
 import std/options
-import host/[computer, disk, fixes, layout, live_game, original_shelf, processor]
-import mode/game_shelf
+import host/[computer, disk, fixes, guest_memory, layout, live_game, original_competition_archive,
+    original_shelf, processor]
+import mode/[competition_info, game_shelf]
 import sim/games except Player
-import sim/teams
+import sim/[competition_past, teams]
 import creations, forgotten, pairs, states, suites
 from player import Player, close, computer, newPlayer, perform, start
 
@@ -13,6 +14,8 @@ type Loading = tuple[routine: Address, slot, mode: int]
 
 const
   slot = 1
+  stepCountAt = 0xA06EE8'u32.listed ## The original divides by it to show how far loading is.
+  stepsForNew = 0x7B'i32
   leaguesOfGames = [{england, italy, spain}, {scotland, germany, france},
                     {netherlands, belgium, portugal}]
   creation: array[LoadingStep, seq[Loading]] = [
@@ -32,13 +35,14 @@ proc findDifferentHistory(pair: Pair; step: LoadingStep): string =
     if pair.original.computer.disk.readWritten(file) != pair.port.computer.disk.readWritten(file):
       return file
 
-proc begin(shelf: GameShelf; leagues: set[Country]) =
+proc begin(computer: Computer; shelf: GameShelf; leagues: set[Country]) =
   ## All that comes before the first step.
   shelf.beginStart
   shelf.readShared
   shelf.keepLeagues(leagues)
   shelf.choose(some(SlotNumber(slot)))
   shelf.beginLoading(isNew = true)
+  computer.memory.write(stepCountAt, stepsForNew)
 
 proc create(player: Player; step: LoadingStep) =
   ## Do a step by the original's own routines.
@@ -52,14 +56,15 @@ proc findDifference(leagues: set[Country]; last: LoadingStep): string =
   pair.setForgotten
   defer: pair.close
   for player in [pair.original, pair.port]:
-    let shelf = player.computer.newShelf(pageBugs)
-    player.perform(proc () = shelf.begin(leagues))
+    let computer = player.computer
+    let shelf = computer.newShelf(pageBugs)
+    player.perform(proc () = computer.begin(shelf, leagues))
   let shelf = pair.port.computer.newShelf(pageBugs)
   for step in loadCompetitions .. last:
     pair.original.create(step)
     let next = step
     pair.port.perform(proc () = shelf.load(SlotNumber(slot), next))
-    if step == loadCompetitions: continue # which only the original can do
+    if step == loadCompetitions: continue # The original does most of it once more with the teams.
     result = pair.findDifference(hasBegun = step == beginGame)
     if result != "": return $step & ": " & result
     if step >= loadCommentary: result = pair.findDifferentHistory(step)
@@ -68,10 +73,11 @@ proc findDifference(leagues: set[Country]; last: LoadingStep): string =
 proc createWithoutBugs(leagues: set[Country]): Player =
   ## Everything up to where the game begins, as a player gets it.
   result = newPlayer()
-  let shelf = result.computer.newShelf(keptBugs = {})
+  let computer = result.computer
+  let shelf = computer.newShelf(keptBugs = {})
   result.start
   result.perform(proc () =
-    shelf.begin(leagues)
+    computer.begin(shelf, leagues)
     for step in loadCompetitions .. loadCommentary: shelf.load(SlotNumber(slot), step))
 
 suite "a new game":
@@ -95,9 +101,18 @@ proc knowsPast(player: Player; name, club: string): bool =
     if somebody.secondName == name and game.clubs[somebody.club.get].longName == club:
       return histories[historySize * int(id)] != '\0' # its year
 
+proc winnerOf(computer: Computer; name: string; year: int): string =
+  ## Who won a competition in a year.
+  let game = computer.memory.readGame
+  for id, competition in game.competitions:
+    if competition.name != name: continue
+    for final in computer.newCompetitionArchive.readFinals(id):
+      if final.year == year: return game.clubs[final.winner.get].englishLongName
+
 suite "bugs of a new game":
   test "are fixed":
-    let player = createWithoutBugs({spain})
+    let player = createWithoutBugs({spain, portugal})
     check player.computer.memory.readGame.countNewManagers > 50
     check player.knowsPast("Juninho", "Atletico Madrid")
+    check player.computer.winnerOf("Taça de Portugal", year = 1995) == "Sporting Lisbon"
     player.close

@@ -2,20 +2,15 @@
 ##
 ## As long as the original is there, it keeps all this.
 
-import ../sim/[cup_draws, games, random, tables]
+import ../sim/[career_notes, cup_draws, games, random, tables]
 import ../ui/page
 import fixture_office
 
-export games, tables
+export career_notes.CareerEvent, games, tables
 
 type
   CompetitionOffice* = ref object of RootObj
     fixtures*: FixtureOffice ## where the matches are arranged
-  CareerEvent* = enum
-    ## What is written down about a manager.
-    tookOver = 0, resigned = 1, dismissed = 2, cameThrough = 3, wentOut = 4, wonTitle = 5,
-    finishedSeason = 6, wasPromoted = 7, wasRelegated = 8, managerOfMonth = 13,
-    managerOfYear = 14, pointsOfSeason = 15
   LastFinal* = object
     winner*, second*: ClubId
   Spot* = object

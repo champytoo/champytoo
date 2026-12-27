@@ -60,7 +60,7 @@ proc winLeague*(office: CompetitionOffice; display: Display; spot: Spot; fate: F
   if above.isNone:
     let outcome = office.succeed(club, spot, title)
     office.tellBoard(display, club, outcome.confidence, "winning the title")
-    office.noteInCareer(club, wonTitle, @[int(spot.competition)])
+    office.noteInCareer(club, wonCompetition, @[int(spot.competition)])
   elif fate != goesUp:
     let outcome = office.succeed(club, spot, divisionTitle)
     office.choosePhoto(club)
@@ -156,7 +156,7 @@ proc comeThrough*(office: CompetitionOffice; display: Display; spot: Spot; fate:
   office.store(club)
   office.tellBoard(display, club, outcome.confidence,
                    "qualifying for the " & office.game.describeStage(id))
-  office.noteInCareer(club, cameThrough, @[int(id), office.game.competitions[id].currentRound])
+  office.noteInCareer(club, reachedRound, @[int(id), office.game.competitions[id].currentRound])
   office.storeFate(spot, goesUp)
 
 proc goOut*(office: CompetitionOffice; display: Display; spot: Spot; fate: Fate; places: int) =
@@ -172,5 +172,5 @@ proc goOut*(office: CompetitionOffice; display: Display; spot: Spot; fate: Fate;
   office.storeRandom(random)
   office.tellBoard(display, club, outcome.confidence,
                    "failing to qualify for the " & office.game.describeStage(id))
-  office.noteInCareer(club, wentOut, @[int(id), office.game.competitions[id].currentRound])
+  office.noteInCareer(club, leftCup, @[int(id), office.game.competitions[id].currentRound])
   office.storeFate(spot, cannotGoUp)

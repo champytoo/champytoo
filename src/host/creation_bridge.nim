@@ -3,7 +3,8 @@
 
 import std/options
 import ../io/[databases, layouts, official_databases, official_texts, records]
-import ../sim/[entries, games, manager_intake, name_book, player_intake, random, team_intake, teams]
+import ../sim/[entries, games, manager_intake, name_book, past_finals, player_intake, random,
+    team_intake, teams]
 import computer, disk, guest_memory, layout, live_game, live_name_book, live_random
 
 type KnownTeam = tuple[place: Address, name: string, holder: NameHolder]
@@ -28,7 +29,7 @@ const
     (0xA3AF54'u32, "Angola", nations), (0xA3AF5A'u32, "Brazil", nations),
     (0xA3AF52'u32, "Mozambique", nations), (0xA3AF44'u32, "Jamaica", nations),
     (0xA3AF4A'u32, "Benfica", clubs), (0xA3AF3C'u32, "FC Porto", clubs),
-    (0xA3AF5E'u32, "Sporting L", clubs), (0xA3AF56'u32, "Liverpool", clubs),
+    (0xA3AF5E'u32, "Sporting Lisbon", clubs), (0xA3AF56'u32, "Liverpool", clubs),
     (0xA3AF4C'u32, "Man Utd", clubs), (0xA3AF3E'u32, "Real Madrid", clubs),
     (0xA3AF46'u32, "Barcelona", clubs)] ## where the original keeps their numbers
 
@@ -38,10 +39,11 @@ proc readOfficial*(computer: Computer; name: string): string =
   if path.isNone: raise newException(IOError, "there is no " & name)
   readFile(path.get)
 
-proc writeKnownTeams(memory: GuestMemory; book: NameBook) =
+proc writeKnownTeams(memory: GuestMemory; book: NameBook; mixesUpClubs: bool) =
   let (clubsByName, nationsByName) = (book.index(clubs), book.index(nations))
   let unknown = clubsByName.find(unknownClub).get
-  for (place, name, holder) in knownTeams:
+  for (place, rightName, holder) in knownTeams:
+    let name = if mixesUpClubs: rightName.misname else: rightName
     let number = if holder == clubs: clubsByName.find(name).get(unknown)
                  else: nationsByName.find(name).get(-1)
     memory.write(place.listed, int16(number))
@@ -53,7 +55,7 @@ proc writeTeams(memory: GuestMemory; live: LiveBook; teams: List[ClubId, Club]) 
     memory.writeNames(live, id, team)
     memory.write(id.placeOf.address + unknownOfTeams, -1'i16)
 
-proc loadTeams*(computer: Computer) =
+proc loadTeams*(computer: Computer; mixesUpClubs: bool) =
   ## All clubs and countries.
   let memory = computer.memory
   let entries = computer.readOfficial("tmdata.db1").readDatabase.readTeams
@@ -72,7 +74,7 @@ proc loadTeams*(computer: Computer) =
     team.reserves = game.findReserves(team, clubsByName)
   computer.writeBook(live)
   memory.writeTeams(live, game.clubs)
-  memory.writeKnownTeams(live.book)
+  memory.writeKnownTeams(live.book, mixesUpClubs)
   memory.writeRandom(random)
 
 func findUnknownClub*(index: NameIndex): ClubId = index.findTeam(unknownClub).get
@@ -91,9 +93,9 @@ proc writeDearestTransfer(memory: GuestMemory; live: LiveBook; game: Game) =
   let place = memory.place(dearestTransferAt.listed, dearestTransferSize)
   openRecord(place, dearestTransferSize, isWriting = true).exchange(transfer)
 
-proc findKnownTeams*(computer: Computer) =
+proc findKnownTeams*(computer: Computer; mixesUpClubs: bool) =
   ## Note after a saved game is restored which teams are the ones that the rules know.
-  computer.memory.writeKnownTeams(computer.memory.readBook.book)
+  computer.memory.writeKnownTeams(computer.memory.readBook.book, mixesUpClubs)
 
 proc forgetDearestTransfer*(computer: Computer) =
   ## Go back to the one from before the game.

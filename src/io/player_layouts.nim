@@ -135,6 +135,7 @@ func exchange*(record: Record; player: var Player) =
   record.number 0xA, uint8, player.caps
   record.number 0xC, uint8, player.goals
   record.choice 0xD, player.callUp
+  record.number 0xE, int8, player.calledFor
   record.link 0xF, player.club
   record.link 0x11, player.manager
   record.number 0x13, int8, player.settled

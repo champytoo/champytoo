@@ -1,7 +1,7 @@
 ## Compare games that were created in different ways: the port puts names at other places, and
 ## leaves out what nobody reads.
 
-import std/[strutils, tables]
+import std/[algorithm, sequtils, strutils, tables]
 import host/[computer, disk, guest_memory, layout, live_game, live_name_book, live_names]
 import sim/games except Player
 import sim/name_book
@@ -32,6 +32,7 @@ const
   competitionRecords = Records(start: 0x172D08, size: 0x7D4, count: 0xA3AF2C, names: 4)
   sentenceRecords = Records(start: 0x1516F8, size: 4, count: 0xA3AF28, names: 1)
   (squadAt, squadSizeAt) = (0xDA, 0x120)
+  (hostAt, roundsAt, roundSize, noRound) = (0x674, 0x676, 7, '\xFF')
   (nationAt, playAt, wageLimitAt) = (0x1C, 0x40, 0x5F)
   dearestAt = [0x434, 0x44D]
   dearestNames = [0xA433AB'u32, 0xA433AF] ## as numbers
@@ -64,7 +65,7 @@ func placeOf(address: Address): int = int(address - memoryStart)
 func clear(view: var View; start, size: int) =
   for i in start ..< start + size: view.data[i] = '\0'
 
-func write(view: var View; place: int; number: int32) =
+func write(view: var View; place: int; number: int16 | int32) =
   copyMem(addr view.data[place], addr number, sizeof(number))
 
 func read(view: View; place: int; T: typedesc): T =
@@ -140,6 +141,32 @@ proc numberNames(view: var View; memory: GuestMemory; isRestored: bool) =
   view.clear(nameRecords.toListed.placeOf, count * sizeof(NameRecord))
   view.clear(namePositions.toListed.placeOf, count * sizeof(uint32))
 
+func sortCompetitionNames(view: var View) =
+  ## By the alphabet. The original names a few competitions in another order than the rest, but no
+  ## name comes before those of competitions, and nobody asks which of them was first.
+  let names = view.names
+  var count = 0
+  while names[count].holder == competitions: inc count
+  let sorted = toSeq(0 ..< count).sortedByIt((names[it].text, names[it].owner))
+  var newNumbers: Table[int, int]
+  for newNumber, number in sorted:
+    view.names[newNumber] = names[number]
+    newNumbers[number] = newNumber
+  for place in view.items(competitionRecords):
+    for i in 0 ..< competitionRecords.names:
+      let number = int(view.read(place + 4 * i, int32))
+      view.write(place + 4 * i, int32(newNumbers[number]))
+
+func completeCompetitions(view: var View) =
+  ## What the original leaves at 0, but for the port has a meaning: a mark for the end of the rounds
+  ## of a competition that has none yet, and that it is held at no certain place. The first club,
+  ## which has the number 0, is no real one.
+  for place in view.items(competitionRecords):
+    if view.read(place + hostAt, int16) == 0: view.write(place + hostAt, -1'i16)
+    let first = place + roundsAt
+    if view.data[first ..< first + roundSize] == repeat('\0', roundSize):
+      view.data[first] = noRound
+
 proc look(player: Player; hasBegun, isRestored: bool): View =
   let memory = player.computer.memory
   result = View(data: memory.readBytes(memoryStart.listed, int(memoryEnd - memoryStart)),
@@ -150,6 +177,8 @@ proc look(player: Player; hasBegun, isRestored: bool): View =
   if stack in memoryStart ..< memoryEnd:
     result.clear(stack.placeOf, int(player.original.program.stack.toListed - stack))
   result.numberNames(memory, isRestored)
+  if not isRestored: result.sortCompetitionNames
+  result.completeCompetitions
   result.forget(clubRecords, neverInClub)
   result.forget(playerRecords, neverInPlayer)
   result.forgetWithoutMonth

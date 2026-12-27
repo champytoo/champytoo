@@ -6,8 +6,10 @@ import pairs, player, states
 
 const
   printAt = 0xBE168'u32
-  # What only the original's own work leaves: the plan of the matches that it made last.
-  tableScratch = @[(0x18B470'u32, 0x708), (0xA44952'u32, 3), (0xA44959'u32, 1), (0xA4495B'u32, 1)]
+  # What only the original's own work leaves: the plan of the matches that it made last, and the
+  # pointer on the last page.
+  tableScratch = pointerScratch & @[(0x18B470'u32, 0x708), (0xA44952'u32, 3), (0xA44959'u32, 1),
+                                    (0xA4495B'u32, 1)]
 
 proc silencePrinting(computer: Computer) =
   ## The original prints notes for its makers, where nobody can see them.

@@ -1,6 +1,6 @@
 ## What becomes of bids from day to day, by the port's rules and the original's.
 
-import std/[algorithm, math, options, os, random, sequtils, strutils]
+import std/[algorithm, math, options, os, random, sequtils]
 import host/[computer, deals_bridge, fixes, guest_memory, layout, live_deals, live_game,
              live_random, original]
 import sim/[deals, games, injuries, teams, worth]
@@ -14,7 +14,7 @@ const
   mostClicks = 400
   weekdayAt = 0xA44970'u32.listed
 
-const notCompared = timesOfDay & shownLast
+const notCompared = timesOfDay & pointerScratch
 
 type Market = object
   ## The random situations that a test begins with.
@@ -200,15 +200,13 @@ proc agreeOnTransfer(name: string; seller: ClubId; value: float;
                                  ends: some(Date(day: 30, month: 6, year: today.year + 3))))
     memory.writeDeal(0, Deal(player: id, stage: playerSigns, bids: @[bid]))
 
-proc askAboutFree(keptBugs: set[Bug]): string =
-  ## What the port asks before somebody comes from Barcelona without a fee.
-  const wordsPlace = messagePlace + 0x100
-  let port = restore(mainMenu, OriginalOptions(takesShortcuts: true, showsOwnPages: true,
-                                               keptBugs: keptBugs))
-  let computer = port.computer
+proc askAboutFree(options: OriginalOptions): string =
+  ## The page that asks before somebody comes from Barcelona without a fee.
+  let player = restore(mainMenu, options)
+  let computer = player.computer
   agreeOnTransfer("Ciric", barcelona, 0, isForced = true)(computer.memory)
-  port.perform(proc () = computer.call(passDayOfDealsAt, []))
-  computer.memory.readText(wordsPlace)
+  player.perform(proc () = computer.call(passDayOfDealsAt, []))
+  computer.memory.readBytes(pageAt, pictureSize)
 
 proc letLastDayCome(memory: GuestMemory) =
   ## Let nobody change clubs after today, wherever it was still possible.
@@ -268,9 +266,12 @@ suite "deals":
     pair.compareEverything(notCompared)
 
   test "say who moves by the rules of the Bosman case":
-    # The original began with these rules.
-    check "Under the rules" notin askAboutFree({}).split('.')[0]
-    check "Under the rules" in askAboutFree({cutBosmanNews}).split('.')[0]
+    # The original left out all that comes before.
+    var whole = portToCompare
+    whole.keptBugs.excl cutBosmanNews
+    let page = askAboutFree(originalOnly)
+    check page == askAboutFree(portToCompare)
+    check page != askAboutFree(whole)
 
   for month in ["1997-08", "1997-11", "1998-03", "1998-06"]:
     test "go on in a real season, " & month:

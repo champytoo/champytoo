@@ -1,7 +1,7 @@
 ## Saving the game, in the place of the original's routines.
 
 import ../ui/[display, notices]
-import computer, guest_memory, history_files, layout, live_game, messages, processor, slot_index,
+import computer, guest_memory, history_files, layout, live_game, processor, slot_index,
     slot_storage, stand_ins
 
 const
@@ -21,38 +21,41 @@ proc noteSaved*(memory: GuestMemory) =
 
 func about(text: string): Message = Message(heading: gameName, title: "Save Game", text: text)
 
-proc isMeant(computer: Computer; occasion: Occasion): bool =
+proc isMeant(display: Display; occasion: Occasion): bool =
   ## Ask the player if need be.
   case occasion
   of silently, wanted: result = true
   of fourWeeksLater:
-    result = computer.askYesOrNo(about("It is now four weeks since you last saved the game data. " &
+    result = display.confirm(about("It is now four weeks since you last saved the game data. " &
       ">Save game now ?"))
   of beforeStatistics:
-    result = computer.askYesOrNo(about("The computer is now going to update some in-game stats. " &
+    result = display.confirm(about("The computer is now going to update some in-game stats. " &
       "This may take a few minutes depending on the speed of your computer. >Save game now ?"))
   of afterStatistics:
-    computer.showMessage(about("The in-game stats have now been updated. The computer is now " &
+    display.tell(about("The in-game stats have now been updated. The computer is now " &
       "going to save the game data."))
     result = true
 
-proc save*(computer: Computer; occasion: Occasion) =
-  ## Save the game in its slot, if the player wants to.
-  let memory = computer.memory
-  if not computer.isMeant(occasion): return
-  let slot = memory.readSlot
-  if occasion != silently:
-    computer.showBusy(Message(heading: "Accessing Hard Disk", isLine: true,
-                              text: "Saving <" & memory.readSlotName(slot) & "> data"))
+proc saveSilently*(computer: Computer) =
+  ## Save the game in its slot.
   computer.saveSlotNames
-  computer.saveSlot(slot)
-  memory.noteSaved
+  computer.saveSlot(computer.memory.readSlot)
+  computer.memory.noteSaved
   computer.pass(savedAt)
 
-proc saveGames*(computer: Computer) =
+proc save*(computer: Computer; display: Display; occasion: Occasion) =
+  ## The same with what the player is asked and told, if the player wants it.
+  if not display.isMeant(occasion): return
+  if occasion != silently:
+    let name = computer.memory.readSlotName(computer.memory.readSlot)
+    display.showBusy(Message(heading: "Accessing Hard Disk", isLine: true,
+                             text: "Saving <" & name & "> data"))
+  computer.saveSilently
+
+proc saveGames*(computer: Computer; display: Display) =
   ## Take over from now on. `al` is the occasion.
   computer.keepHistories
   computer.standInFor(saveBestManagersAt, proc (computer: Computer; registers: Registers): int32 =
     computer.saveBestManagers)
   computer.standInFor(saveAt, proc (computer: Computer; registers: Registers): int32 =
-    computer.save(Occasion(registers[eax] and 0xFF)))
+    computer.save(display, Occasion(registers[eax] and 0xFF)))

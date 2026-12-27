@@ -22,6 +22,13 @@ func refreshBasics*(memory: GuestMemory; id: PlayerId; player: var Player) =
   memory.open(playerTable, int(id), isWriting = false).exchangeBasics(player)
   player.isMadeUp = int(id) >= memory.count(playerTable)
 
+func listNationals*(memory: GuestMemory; nation: ClubId): seq[PlayerId] =
+  ## All players of a country.
+  let first = playerTable.start.listed + nationAt
+  for number in 0 ..< memory.count(playerTable):
+    if memory.read(first + Address(number * playerTable.size), int16) == int16(nation):
+      result.add PlayerId(number)
+
 func countPlayers*(memory: GuestMemory): int = memory.count(playerTable)
   ## How many there are without those who are made up for a while.
 

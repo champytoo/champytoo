@@ -172,7 +172,7 @@ proc give(shown: Pair; routine: Address; where: string): int =
   while answer.isNone:
     inc result
     answer = pair.press(doneControl, where & ", message " & $result)
-  pair.compareEverything(pair.listAwardNotes)
+  pair.compareEverything(pointerScratch & pair.listAwardNotes)
 
 suite "the giving of awards":
   test "honors the original's players and managers of the year":

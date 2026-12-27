@@ -6,7 +6,7 @@ import ../sim/[calendar, club_weeks, deadlines, eligibility, games, random, squa
 import ../ui/deadline_news
 import club_records_bridge, completion_bridge, computer, followed_game, guest_memory,
     injuries_bridge, layout, live_game, live_random, live_records, live_tables,
-    messages, processor, stand_ins
+    page_display, processor, stand_ins
 
 const
   passDayAt* = 0x7B000'u32

@@ -4,7 +4,7 @@ import std/options
 import ../io/texts
 import ../sim/[best_seasons, club_records, games, teams]
 import ../ui/record_news
-import computer, fixture_list, guest_memory, live_game, live_names, live_records, messages,
+import computer, fixture_list, guest_memory, live_game, live_names, live_records, page_display,
     processor, stand_ins
 
 const

@@ -3,21 +3,16 @@
 
 import std/options
 import ../io/[layouts, records]
-import ../sim/[market, moves, random]
+import ../sim/[career_notes, market, moves, random]
 import ../ui/move_news
-import computer, fraction_calls, guest_memory, layout, live_game, live_random, match_names,
-    messages, processor
-
-type Teller = enum
-  ## What is told in the career of a manager.
-  hasSold = 11, hasBought = 12
+import computer, fraction_calls, guest_memory, layout, live_game, live_random, manager_careers,
+    match_names, page_display, processor
 
 const
   loadCareerAt = 0x3C65C'u32
   saveCareerAt = 0x3C6E8'u32
   noteSeasonAt = 0x659AC'u32
   countSeasonAt = 0x65C80'u32 ## for a club
-  noteInCareerAt = 0x4EEC8'u32 ## of a manager
   findEntrantAt = 0x321F0'u32
   everyCompetition = -1
   inExchange = -1 ## in place of whether a tribunal set the fee
@@ -67,20 +62,18 @@ proc findCups(computer: Computer; market: Market; club: ClubId): EuropeanCups =
       result.incl number
 
 proc tellManager(computer: Computer; transfer: Transfer; names: PlayerNames; club, other: ClubId;
-                 teller: Teller) =
-  var arguments = @[int(club), ord(teller)]
-  for number in [float(names.first), float(names.second), float(other), float(ord(transfer.kind)),
-                 transfer.fee, float(ord(transfer.isByTribunal)), float(transfer.exchanges)]:
-    arguments.add number.halves
-  computer.call(noteInCareerAt, noRegisters, arguments)
+                 event: CareerEvent) =
+  computer.noteInCareer(club, event, float(names.first), float(names.second), float(other),
+                        float(ord(transfer.kind)), transfer.fee,
+                        float(ord(transfer.isByTribunal)), float(transfer.exchanges))
 
 proc tellManagers(computer: Computer; market: Market; transfer: Transfer; names: PlayerNames;
                   directions: set[Direction]) =
   let (oldClub, newClub) = (transfer.oldClub, transfer.newClub)
   if playersOut in directions and market.club(oldClub).manager.isSome:
-    computer.tellManager(transfer, names, oldClub, newClub, hasSold)
+    computer.tellManager(transfer, names, oldClub, newClub, soldPlayer)
   if playersIn in directions and market.club(newClub).manager.isSome:
-    computer.tellManager(transfer, names, newClub, oldClub, hasBought)
+    computer.tellManager(transfer, names, newClub, oldClub, signedPlayer)
 
 func openBooks*(computer: Computer): Books =
   ## All of it. The rules see only that the market changes.

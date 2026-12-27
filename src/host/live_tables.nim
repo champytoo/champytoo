@@ -10,7 +10,8 @@ const
   tableSize = 0x67B
   lineSize = 0x42
   linesAt = 8
-  (teamCountAt, matchesAt) = (2'u32, 3)
+  (isUsedAt, competitionAt, teamCountAt, matchesAt) = (0'u32, 1'u32, 2'u32, 3)
+  tableCount = 80
   newsAt = 0x67A'u32
   clearedLines = 25
   competitionsAt = 0x172D08'u32.listed
@@ -52,6 +53,18 @@ proc clearTables*(memory: GuestMemory; competition: CompetitionId) =
     let start = tablesAt + uint32(memory.findTable(competition, group) * tableSize)
     zeroMem(memory.place(start + linesAt, clearedLines * lineSize), clearedLines * lineSize)
     memory.write(start + newsAt, 0'u8)
+
+proc shareOutTables*(memory: GuestMemory; groups: openArray[int]) =
+  ## Give each competition as many empty tables as it has groups, one after the other.
+  zeroMem(memory.place(tablesAt, tableCount * tableSize), tableCount * tableSize)
+  var next = 0
+  for number, count in groups:
+    if count > 0: memory.write(CompetitionId(number).placeOf + firstTableAt, uint8(next))
+    for _ in 1 .. count:
+      let start = tablesAt + uint32(next * tableSize)
+      memory.write(start + isUsedAt, 1'u8)
+      memory.write(start + competitionAt, uint8(number))
+      inc next
 
 func readTable*(memory: GuestMemory; competition: CompetitionId; group = 0): LeagueTable =
   ## A table of a competition. Those with groups have more than one.

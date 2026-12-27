@@ -5,8 +5,8 @@ import ../mode/game_shelf
 import ../sim/games
 import ../ui/page
 import ../io/texts
-import computer, creation_bridge, first_day_bridge, fixes, guest_memory, history_files, layout,
-    live_game, pitch_tables, processor, saving_bridge, slot_index, slot_storage
+import computer, creation_bridge, first_competitions_bridge, first_day_bridge, fixes, guest_memory,
+    history_files, layout, live_game, pitch_tables, saving_bridge, slot_index, slot_storage
 
 type
   OriginalShelf = ref object of GameShelf
@@ -16,6 +16,7 @@ type
 const
   folderAt = 0x8BC578'u32.listed
   mostFolderLetters = 0x4F
+  topFolder = "C:\\"
   slotAt = 0xA44977'u32.listed
   noSlot = 99'u8
   priceLevelAt = 0x8BC5C8'u32.listed ## what money is worth now, which changes each season
@@ -24,13 +25,6 @@ const
   gameStartedAt = 0xA44960'u32.listed ## the main loop looks at these two
   dayDoneAt = 0xA4495C'u32.listed
   isNewAt = 0xA4496A'u32.listed ## some competitions are drawn otherwise in the first season
-  stepCountAt = 0xA06EE8'u32.listed ## for showing how far loading is
-  stepsDoneAt = 0xA06D50'u32.listed
-  stepsForNew = 0x7B'i32
-  stepsForSaved = 0xA'i32
-  readFolderName = 0xBF577'u32
-  createCompetitions = 0x37238'u32
-  (fresh, again) = (1, 2)
 
 proc newShelf*(computer: Computer; keptBugs: set[Bug]): GameShelf =
   OriginalShelf(computer: computer, keptBugs: keptBugs)
@@ -41,9 +35,13 @@ method beginStart(shelf: OriginalShelf) =
     memory.write(titleColorsAt[i], uint16(color))
   memory.write(settingUpAt, 1'u8)
 
+method changeFolder(shelf: OriginalShelf; folder: string) =
+  let bytes = folder.encode
+  shelf.computer.memory.writeBytes(folderAt, bytes[0 ..< min(bytes.len, mostFolderLetters)] & "\0")
+
 method readShared(shelf: OriginalShelf) =
   let computer = shelf.computer
-  computer.call(readFolderName, {eax: int(folderAt), edx: mostFolderLetters + 1})
+  shelf.changeFolder(topFolder)
   computer.memory.writePitch
   computer.restoreBestManagers
   computer.restoreSlotNames
@@ -56,10 +54,6 @@ method endStart(shelf: OriginalShelf) =
   memory.write(settingUpAt, 0'u8)
 
 method readFolder(shelf: OriginalShelf): string = shelf.computer.memory.readText(folderAt).decode
-
-method changeFolder(shelf: OriginalShelf; folder: string) =
-  let bytes = folder.encode
-  shelf.computer.memory.writeBytes(folderAt, bytes[0 ..< min(bytes.len, mostFolderLetters)] & "\0")
 
 method readSlots(shelf: OriginalShelf): Slots =
   for number, slot in result.mpairs:
@@ -77,18 +71,15 @@ method keepLeagues(shelf: OriginalShelf; leagues: set[Country]) =
   shelf.computer.memory.write(priceLevelAt, 1.0)
 
 method beginLoading(shelf: OriginalShelf; isNew: bool) =
-  let memory = shelf.computer.memory
-  memory.write(stepCountAt, if isNew: stepsForNew else: stepsForSaved)
-  if isNew: memory.write(isNewAt, 1'u8)
-  memory.write(stepsDoneAt, 0'i32)
+  if isNew: shelf.computer.memory.write(isNewAt, 1'u8)
 
 method load(shelf: OriginalShelf; slot: SlotNumber; step: LoadingStep) =
   let computer = shelf.computer
   case step
-  of loadCompetitions: computer.call(createCompetitions, {eax: 0, edx: fresh})
+  of loadCompetitions: computer.loadCompetitions
   of loadTeams:
-    computer.loadTeams
-    computer.call(createCompetitions, {eax: 0, edx: again}) # now that the teams have numbers
+    computer.loadTeams(mixesUpClubs = mixedUpClubs in shelf.keptBugs)
+    computer.loadPastFinals(mixesUpClubs = mixedUpClubs in shelf.keptBugs)
   of loadPlayers: computer.loadPlayers
   of loadManagers: computer.loadManagers(mixesUpDates = mixedUpStartDates in shelf.keptBugs)
   of loadNames: computer.loadExtraNames
@@ -103,7 +94,7 @@ method load(shelf: OriginalShelf; slot: SlotNumber; step: LoadingStep) =
 method restore(shelf: OriginalShelf; slot: SlotNumber) =
   let computer = shelf.computer
   computer.restoreSlot(slot)
-  computer.findKnownTeams
+  computer.findKnownTeams(mixesUpClubs = mixedUpClubs in shelf.keptBugs)
   if forgottenRecordTransfer in shelf.keptBugs: computer.forgetDearestTransfer
   computer.loadCommentary
 

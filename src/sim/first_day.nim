@@ -90,6 +90,7 @@ func beginTeam*(game: var Game; id: ClubId; random: var Random) =
   template club: untyped = game.clubs[id]
   club.whim = random.below(numbers)
   if club.manager.isNone: club.confidence = confidenceInNobody
+  club.trust = club.confidence
   club.pastConfidence = if club.isNational: 0 else: club.confidence
   for place in club.shortlist.mitems: place = ShortlistPlace(importance: -1)
   for scout in club.scouts.mitems:
