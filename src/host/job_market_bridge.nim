@@ -2,7 +2,7 @@
 ## for new ones, and the people who play say if they want a job.
 
 import std/options
-import ../sim/[boards, fixtures, games, job_market, random, tables, teams]
+import ../sim/[boards, career_notes, fixtures, games, job_market, random, tables, teams]
 import ../ui/[board_news, display]
 import boards_bridge, computer, fixes, fixtures_bridge, guest_memory, job_pause, layout, live_game,
     live_jobs, live_random, live_tables, manager_careers, partial_game, processor, stand_ins

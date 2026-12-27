@@ -26,12 +26,12 @@ import
   friendlies_bridge,
   health_bridge,
   injuries_bridge,
+  job_market_bridge,
+  manager_career_bridge,
+  manager_careers,
   leagues_bridge,
   market_bridge,
   match_day_bridge,
-  job_market_bridge,
-  manager_careers,
-  match_bridge,
   menus_bridge,
   message_bridge,
   national_squads_bridge,
@@ -62,8 +62,9 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   let market = computer.followMarket
   market.books.marksExchanges = exchangeByTribunal in keptBugs
   computer.showStart(display, keptBugs)
-  computer.saveGames
+  computer.saveGames(display)
   computer.showMenus(display, keptBugs)
+  computer.showManagers(display, keptBugs)
   computer.showTyping(display)
   computer.showMessages(display)
   computer.showTeamChoice(display)
@@ -103,7 +104,6 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.playCups(display)
   computer.showTablePages(display)
   computer.fillUpTeams
-  market.runMarket
   let associations = computer.newAssociations(display, keptBugs)
   computer.nameNationalSquads(associations)
   computer.showCallUps(display, associations)
@@ -113,3 +113,4 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.listenToBoards(display, boards)
   computer.commentForBoards(display, boards)
   computer.fillJobs(display, boards, keptBugs)
+  market.runMarket

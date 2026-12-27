@@ -4,13 +4,10 @@
 ## what its numbers mean depends on its kind.
 
 import std/[options, strutils]
-import ../io/bytes
-import ../sim/[games, teams]
-import computer, disk, guest_memory, layout, live_game, processor, stand_ins
-
-type JobChange* = enum
-  ## The kinds of notes about a job.
-  tookOver, resigned, dismissed
+import ../io/[bytes, texts]
+import ../sim/[career_notes, careers, games, teams, transfers]
+import computer, disk, guest_memory, layout, live_game, live_names, processor,
+    stand_ins
 
 const
   noteInCareerAt* = 0x4EEC8'u32
@@ -22,7 +19,7 @@ const
   # Where things are in a note: when it was made, and then its numbers.
   (kindAt, seasonAt, dayAt, monthAt, yearAt, numbersAt) = (2, 3, 4, 5, 6, 7)
   numberSize = 8
-  numberCounts = [2, 1, 1, 2, 2, 1, 9, 1, 1, 7, 7, 7, 7, 1, 1, 1, 1] ## of each kind
+  numberCounts: array[CareerEvent, int] = [2, 1, 1, 2, 2, 1, 9, 1, 1, 7, 7, 7, 7, 1, 1, 1, 1]
   firstYear = 1900
   # A team does not forget for so many seasons, less the better known the manager is.
   (longestGrudge, forgiven, forgivenFor) = (30, 2, 15)
@@ -37,7 +34,8 @@ proc open(computer: Computer; id: ManagerId; mode: OpenMode): DiskFile =
   result = file.get
   discard result.seek(int(id) * careerSize, fromStart)
 
-proc write(computer: Computer; id: ManagerId; team: ClubId; kind: int; numbers: seq[float]) =
+proc write(computer: Computer; id: ManagerId; team: ClubId; event: CareerEvent;
+           numbers: seq[float]) =
   ## Put a note before all others. The oldest is lost.
   var game: Game
   computer.memory.readFacts(game)
@@ -46,7 +44,7 @@ proc write(computer: Computer; id: ManagerId; team: ClubId; kind: int; numbers: 
   var career = file.read(careerSize)
   career = career[0 ..< noteSize] & career[0 ..< careerSize - noteSize]
   career.write(0, int16(team))
-  for (place, number) in {kindAt: kind, seasonAt: game.seasonsBegun, dayAt: today.day,
+  for (place, number) in {kindAt: ord(event), seasonAt: game.seasonsBegun, dayAt: today.day,
                           monthAt: today.month, yearAt: today.year - firstYear}:
     career.write(place, uint8(number))
   for i, number in numbers: career.write(numbersAt + i * numberSize, float64(number))
@@ -54,20 +52,59 @@ proc write(computer: Computer; id: ManagerId; team: ClubId; kind: int; numbers: 
   file.write(career)
   file.close
 
-proc note(computer: Computer; team: ClubId; change: JobChange; numbers: seq[float]) =
-  ## Note something about whoever manages a team now.
+proc noteInCareer*(computer: Computer; team: ClubId; event: CareerEvent; numbers: varargs[float]) =
+  ## Note something about whoever manages a team now, if anybody does.
   let manager = computer.memory.readClub(team).manager
-  if manager.isSome: computer.write(manager.get, team, ord(change), float(int(team)) & numbers)
+  if manager.isSome: computer.write(manager.get, team, event, @numbers)
 
 proc noteStart*(computer: Computer; team: ClubId) =
   ## A manager has begun at a team.
   let club = computer.memory.readClub(team)
   let division = if club.isNational or club.division.isNone: -1 else: int(club.division.get)
-  computer.note(team, tookOver, @[float(division)])
+  computer.noteInCareer(team, tookOver, float(int(team)), float(division))
 
 proc noteEnd*(computer: Computer; team: ClubId; change: range[resigned .. dismissed]) =
   ## A manager is about to go.
-  computer.note(team, change, @[])
+  computer.noteInCareer(team, change, float(int(team)))
+
+func optional[Id: AnyId](number: int; T: typedesc[Id]): Option[Id] =
+  if number >= 0: some(Id(number)) else: none(Id)
+
+func readDeal(memory: GuestMemory; numbers: seq[float]): Deal =
+  ## The names of the player are kept by their numbers.
+  func name(number: float): string = memory.readText(memory.readNameText(int(number))).decode
+  Deal(firstName: numbers[0].name, secondName: numbers[1].name, club: ClubId(int(numbers[2])),
+       arrival: Arrival(kind: TransferKind(int(numbers[3])), fee: numbers[4],
+                        isByTribunal: numbers[5] != 0, exchanges: int(numbers[6])))
+
+func readNote(memory: GuestMemory; note: string): CareerNote =
+  template part(place: int): int = int(note.read(place, uint8))
+  result = CareerNote(team: optional(int(note.read(0, int16)), ClubId), season: part(seasonAt),
+                      date: Date(day: part(dayAt), month: part(monthAt),
+                                 year: firstYear + part(yearAt)),
+                      event: CareerEvent(part(kindAt)))
+  var numbers: seq[float]
+  for i in 0 ..< numberCounts[result.event]:
+    numbers.add note.read(numbersAt + i * numberSize, float64)
+  case result.event
+  of tookOver: result.competition = optional(int(numbers[1]), CompetitionId)
+  of reachedRound, leftCup, finishedLeague:
+    result.competition = some(CompetitionId(int(numbers[0])))
+    result.number = int(numbers[1])
+  of wonCompetition, wasPromoted, wasRelegated, managerOfTheMonth, managerOfTheYear:
+    result.competition = some(CompetitionId(int(numbers[0])))
+  of soldPlayer, signedPlayer: result.deal = memory.readDeal(numbers)
+  of earnedPoints: result.number = int(numbers[0])
+  of resigned, dismissed, unusedEvent, secondUnusedEvent, thirdUnusedEvent: discard
+
+proc readCareer*(computer: Computer; id: ManagerId): seq[CareerNote] =
+  ## All that is known about a manager, the latest first.
+  let file = computer.open(id, reading)
+  let career = file.read(careerSize)
+  file.close
+  for start in countup(0, careerSize - noteSize, noteSize):
+    if career.read(start + seasonAt, uint8) != 0:
+      result.add computer.memory.readNote(career[start ..< start + noteSize])
 
 proc hasLeftLately*(computer: Computer; id: ManagerId; reputation, seasonsBegun: int;
                     team: ClubId): bool =
@@ -89,10 +126,10 @@ proc noteCareers*(computer: Computer) =
     let memory = computer.memory
     let stack = registers[esp]
     let team = ClubId(memory.read(stack + 4, int16))
-    let kind = int(memory.read(stack + 8, uint8))
+    let event = CareerEvent(memory.read(stack + 8, uint8))
     let manager = memory.readClub(team).manager
     if manager.isNone: return
     var numbers: seq[float]
-    for i in 0 ..< numberCounts[kind]:
+    for i in 0 ..< numberCounts[event]:
       numbers.add memory.read(stack + uint32(12 + numberSize * i), float64)
-    computer.write(manager.get, team, kind, numbers))
+    computer.write(manager.get, team, event, numbers))

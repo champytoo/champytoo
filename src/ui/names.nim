@@ -1,9 +1,9 @@
 ## How the names of people are written where there is little room.
 
 import std/[strutils, unicode]
-import ../sim/[awards, games, matches]
+import ../sim/[awards, career_notes, games, matches]
 
-type Named* = Player | Manager | ReportedName | Winner
+type Named* = Player | Manager | ReportedName | Winner | Deal
 
 func fullName*(person: Named): string =
   if person.firstName == "": person.secondName else: person.firstName & " " & person.secondName

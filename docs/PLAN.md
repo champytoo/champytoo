@@ -69,7 +69,8 @@ Done, each part compared with the original:
   `src/io/layouts.nim`, 7 ms for all of it; a saved game's files and the databases (`src/io/saved_games.nim`,
   `databases.nim`), which the app does not use yet.
 - **Pages**: the start with its options, leagues, slots and new managers; the main menu and those of competitions
-  and managers, manager tables, hall of fame, resigning and retiring; typing; choice of a team, squad, tactics, a
+  and managers, manager tables, hall of fame, resigning and retiring, boards, careers; typing; choice of a team,
+  squad, tactics, a
   player with all his views, transfers, bids, contracts and all else that a person does on the market, search with
   shortlist and limits of skills; the matches of a day and of a team, friendlies, the rules of a match; tables,
   and all about a competition with its draws, seeds, winners and best players; the match
@@ -78,7 +79,8 @@ Done, each part compared with the original:
 - **Rules**: lineups, formations, the computer's choice of a team, the names of new players, made-up players for teams
   that have too few, the search for a team's next match; what the database leaves out of a player, how players
   develop, retire, train, get hurt and heal; the course of a match from kick-off to penalties with ratings, crowds
-  and what it leaves in the records; who gets which award; the calendar with days, grounds, draws
+  and what it leaves in the records; who gets which award; national squads; managers' careers, jobs and boards; the start
+  of a season; the calendar with days, grounds, draws
   and the schedules of leagues; the days of the computer's clubs on the transfer market; the money of clubs.
   `tests/tdays.nim` compares whole days of the game.
 
@@ -90,16 +92,30 @@ month and the random draws of each day, in `work/states/nim/season/`. A month ca
 The game has 732 routines of its own, 578 KB; this is what still runs as the original's code, by what it does.
 Each part goes over whole, with its pages and its rules, in the order that suits the work.
 
-1. **The program's own course**: creating a game's data (46014), the start of a season (46B38), the loop of days (10010).
+1. **The program's own course**: creating a game's data (46014), the loop of days (10010).
 2. **Matches**: the day around them (53290) and another match to play meanwhile (53520), who is kept away (67A68-67D98).
 3. **Competitions between countries**: World Cup and European Championship (94294-98140), internationals (98D34), the
    European cups (99BEC-9EE6C), and the news of their draws (433DC, 6A704). Leagues and cups within a country are done.
-4. **People**: managers' careers, jobs and boards (47E55-51E60), national squads (4C744-4D798).
+4. **People**: the hall of fame's file (5041C, 507B8), 515B4, 52FB8, 48690.
 5. **Clubs** are done but for the form after a result (7A020).
 6. **Files**: loading databases, saving and restoring (36190-3C10C).
 
-Then the host goes: the port keeps the game itself, with its own versioned save format and the random state in it.
-After that come the other systems.
+## Without the original
+
+Pages (`src/ui/`), what runs them (`src/mode/`) and rules (`src/sim/`) know nothing of the original. They reach it
+through types with methods: `Display`, `Stage`, and the offices in `src/mode/` such as `Backstage`, `MatchDay` or
+`TransferOffice`. So the port stands by itself when each of them has a second version that needs no original:
+
+1. **Display** (`src/app/`): paints a `Page` with the painter and finds what is clicked, dragged or typed.
+2. **World**: the one place that owns the state: `Game`, fixtures, tables, draws, deals, reports, careers, histories,
+   records and the generator of random numbers. The offices read it and write it directly, and nothing is copied.
+3. **Saves**: a `World` in a versioned format of the port, also for the autosave, which is made between the steps of a
+   day; and the official databases read as they are.
+4. **Start**: `championship_manager` runs on these three. `--original` runs the hosted game as before, until a whole
+   season by both has been compared and the user has played the new one.
+
+After that the app has no emulator. The host moves to `tests/`, where the original stays the measure for every rule.
+Then come the other systems.
 
 ## Open questions
 

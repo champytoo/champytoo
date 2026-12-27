@@ -5,7 +5,7 @@
 
 import std/options
 import ../io/texts
-import ../sim/games
+import ../sim/[career_notes, games]
 import boards_bridge, computer, guest_memory, layout, live_game, manager_careers, processor
 
 const
