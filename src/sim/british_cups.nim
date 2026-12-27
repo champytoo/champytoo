@@ -80,6 +80,23 @@ const
       planned(final, 24, 11, extraTimeAndPenalties, 0, singleMatch, inNationalStadium),
       unused(final, replayedMatch, extraTimeAndPenalties, 0, inNationalStadium)])
 
+  windscreenShieldPlan* = CupPlan(
+    cup: windscreenShield, country: england, teams: 48, isQuiet: true, drawRule: regional,
+    divisions: @[englishSecond, englishThird, englishFirst],
+    groups: some(GroupPlan(size: 3, matches: 2, through: 2, isRegional: true)), firstKnockout: 3,
+    entries: @[Entry(round: 0, teams: 0 .. 47)],
+    singleRounds: never, lastRound: 11,
+    rounds: plannedGroups([on(24, 9), on(15, 10), on(5, 11)], limit = 3) & @[
+      planned(secondRound, 26, 11, suddenDeath, 5),
+      unused(secondRound, singleMatch, suddenDeath, 5),
+      planned(areaQuarterFinal, 7, 1, suddenDeath, 7),
+      unused(areaQuarterFinal, singleMatch, suddenDeath, 7),
+      planned(areaSemiFinal, 28, 1, suddenDeath, 9),
+      unused(areaSemiFinal, singleMatch, suddenDeath, 9),
+      planned(areaFinal, 3, 3, noDecider, 11, firstLeg),
+      planned(areaFinal, 10, 3, awayGoalsAndExtraTime, 11, secondLeg),
+      planned(final, 11, 4, suddenDeath, 0, singleMatch, inNationalStadium)])
+
   scottishChallengeCupPlan* = CupPlan(
     cup: scottishChallengeCup, country: scotland, teams: 30, isQuiet: true,
     divisions: @[scottishFirst, scottishSecond, scottishThird],

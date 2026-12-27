@@ -118,11 +118,11 @@ proc finish(office: CompetitionOffice; plan: LeaguePlan; division: CompetitionId
                              spared = {champion, goesUp, inPlayoffs})
     office.payForPlaces(division, isShared = true)
 
-proc setNothingNew*(office: CompetitionOffice; division: CompetitionId) =
-  ## There is no more to settle in a league for now.
-  var table = office.readTable(division)
+proc setNothingNew*(office: CompetitionOffice; competition: CompetitionId; group = 0) =
+  ## There is no more to settle in a table for now.
+  var table = office.readTable(competition, group)
   table.news = nothingNew
-  office.storeTable(division, 0, table)
+  office.storeTable(competition, group, table)
 
 proc settleLeague*(office: CompetitionOffice; display: Display; plan: LeaguePlan) =
   ## Look at a league after its matches.

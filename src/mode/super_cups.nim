@@ -2,7 +2,7 @@
 
 import ../sim/[cup_draws, random, super_cups]
 import ../ui/display
-import competition_office, cups
+import competition_office, cup_entrants, cups
 
 proc findTeams(office: CompetitionOffice; plan: SuperCupPlan): array[2, ClubId] =
   ## The champions and the winners of the cup, or somebody else if they are the same.

@@ -3,7 +3,7 @@
 
 import std/[options, os]
 import host/[computer, cups_bridge, guest_memory, layout, live_draws, live_game]
-import sim/[calendar, cup_draws, playoffs, random, season_days]
+import sim/[calendar, cup_draws, group_stages, playoffs, random, season_days]
 import sim/games except Player
 import filled_tables, leagues, pairs, player, states, suites
 
@@ -23,6 +23,7 @@ type Play = object
   cup: FamousCompetition
   divisions: seq[FamousCompetition]
   decider: Option[DeciderPlan]
+  isInGroups: bool ## so that the draw is all that it does
 
 func listPlays(): seq[Play] =
   for (address, plan) in playoffRoutines:
@@ -30,6 +31,8 @@ func listPlays(): seq[Play] =
   for (address, plan) in deciderRoutines:
     result.add Play(address: address, cup: plan.cup, divisions: @[plan.league],
                     decider: some(plan))
+  for (address, plan) in groupPlayoffRoutines:
+    result.add Play(address: address, cup: plan.cup, divisions: plan.divisions, isInGroups: true)
 
 proc write(memory: GuestMemory; places: openArray[Address]; date: Date) =
   for i, part in [date.day, date.month, date.year - 1900]: memory.write(places[i], uint8(part))
@@ -72,6 +75,7 @@ proc playOff(pair: Pair; play: Play; seed: int) =
   goThrough(orderTablesAt, lastLeagueDay)
   for memory in both: memory.endLeagues(play)
   goThrough(play.address, lastLeagueDay.dayAfter)
+  if play.isInGroups: return
   if both[0].readTies(cup).len == 0: raise newException(Mismatch, "nobody plays")
   var random = Random(state: uint32(seed))
   while true:
@@ -86,7 +90,8 @@ suite "playoffs":
   for (countries, cups) in [
       ({england, scotland, germany}, {englishPlayoffs, scottishPlayoffs}),
       ({france, italy, spain}, {italianChampionshipPlayoff, italianRelegationPlayoff}),
-      ({netherlands, belgium, portugal}, {portugueseChampionshipPlayoff})]:
+      ({netherlands, belgium, portugal},
+       {portugueseChampionshipPlayoff, dutchPlayoffs, belgianPlayoffs})]:
     test "end the same for " & $countries:
       let path = countries.seasonsFolder / "1997-12"
       if fileExists(path):

@@ -2,11 +2,10 @@
 ## the same days as in the original, and the same people hear of it.
 
 import std/[options, os]
-import host/[computer, cups_bridge, guest_memory, layout, live_draws, live_game, live_random,
-    live_tables]
+import host/[computer, cups_bridge, guest_memory, layout, live_draws, live_game, live_random]
 import sim/[british_cups, calendar, cup_draws, cup_plans, random, super_cups]
 import sim/games except Player
-import leagues, pairs, player, states, suites
+import filled_tables, leagues, pairs, player, states, suites
 
 const
   todayAt = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]
@@ -44,13 +43,25 @@ proc playRound(memory: GuestMemory; cup: CompetitionId; plan: CupPlan; random: v
       if plan.isQuiet or random.below(10) >= replaysInTen: tie.away.team = none(ClubId)
   memory.storeTies(cup, ties)
 
+proc sendToEurope(memory: GuestMemory; division: FamousCompetition) =
+  ## Let a club of a lower division play in a European cup, which matters to two cups in England.
+  let game = memory.readGame
+  let cup = game.famous[uefaCup]
+  memory.writeEntrants(cup, memory.readEntrants(cup) &
+                            memory.readTable(game.famous[division]).lines[0].club)
+
+proc goThrough(pair: Pair; address: Address; where: string) =
+  ## Call a routine in both, and read all pages that it shows.
+  var isOver = pair.begin(address, [], where).isSome
+  while not isOver: isOver = pair.press(doneControl, where).isSome
+
 proc playCup(pair: Pair; address: Address; plan: CupPlan; seed: int) =
   ## Run a cup on the days on which something is drawn, each time after a round is played.
   let memory = pair.original.computer.memory
   let cup = memory.readGame.famous[plan.cup]
   proc runOn(date: Date) =
     for player in [pair.original, pair.port]: player.computer.memory.setToday(date)
-    pair.begin(address, [], $plan.cup & " on " & $date)
+    pair.goThrough(address, $plan.cup & " on " & $date)
     if memory.readTies(cup) != pair.port.computer.memory.readTies(cup):
       raise newException(Mismatch, $plan.cup & " on " & $date & ": other ties")
     if memory.readRandom != pair.port.computer.memory.readRandom:
@@ -58,6 +69,14 @@ proc playCup(pair: Pair; address: Address; plan: CupPlan; seed: int) =
   let season = memory.readGame.season
   runOn(seasonStart.dateIn(season))
   if plan.start.isSome: runOn(plan.start.get.dateIn(season))
+  if plan.groups.isSome:
+    let rounds = memory.readGame.competitions[cup].rounds
+    let days = [rounds[1].date.get.nextWorkingDay,
+                memory.readGame.competitions[cup].lastMatch.get.nextWorkingDay]
+    for i, day in days:
+      for player in [pair.original, pair.port]:
+        player.computer.memory.playGroups(cup, seed + i, isOver = i == days.high)
+      runOn(day)
   var random = Random(state: uint32(seed))
   while true:
     let competition = memory.readGame.competitions[cup]
@@ -75,6 +94,9 @@ suite "domestic cups":
       let path = countries.seasonsFolder / "1998-07-16"
       if fileExists(path):
         let pair = newLeaguePair(path)
+        if england in countries:
+          for player in [pair.original, pair.port]:
+            player.computer.memory.sendToEurope(englishThird)
         for i, (address, plan) in cupRoutines:
           if plan.country in countries: pair.playCup(address, plan, seed = i + 1)
         if england in countries:
@@ -98,6 +120,6 @@ suite "domestic cups":
               for player in [pair.original, pair.port]:
                 player.computer.memory.winBoth(game.famous[plan.league],
                                                game.famous[plan.nationalCup])
-            pair.begin(address, [], $cup & (if hasDouble: " after a double" else: ""))
+            pair.goThrough(address, $cup & (if hasDouble: " after a double" else: ""))
           pair.compareLeagues
       else: skip()

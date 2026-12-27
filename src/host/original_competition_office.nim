@@ -2,7 +2,7 @@
 
 import std/options
 import ../io/texts
-import ../mode/competition_office
+import ../mode/[competition_office, fixture_office]
 import ../sim/[cup_draws, random]
 import ../ui/page
 import computer, fraction_calls, guest_memory, layout, live_draws, live_fixtures, live_game,
@@ -10,7 +10,6 @@ import computer, fraction_calls, guest_memory, layout, live_draws, live_fixtures
 
 type OriginalCompetitionOffice = ref object of CompetitionOffice
   computer: Computer
-  calendar: OriginalFixtureOffice ## the same as `fixtures`
   known: PartialGame
 
 const
@@ -28,6 +27,7 @@ const
   standingOf = 0x7ABDC'u32
   nobody = -1
   lateEntrantsAt = 0xA44972'u32.listed
+  announceGroupsAt = 0x6A704'u32
   announceTieAt = 0x433DC'u32
   keepHistoryAt = 0x327A8'u32
   printTableAt = 0x6993C'u32
@@ -35,14 +35,13 @@ const
 
 proc newCompetitionOffice*(computer: Computer): CompetitionOffice =
   ## An office that knows nothing yet.
-  let calendar = computer.newFixtureOffice
-  OriginalCompetitionOffice(computer: computer, fixtures: calendar, calendar: calendar,
+  OriginalCompetitionOffice(computer: computer, fixtures: computer.newFixtureOffice,
                             known: computer.memory.newPartialGame)
 
 func lowShort(answer: int32): int = int(cast[int16](answer and 0xFFFF))
 
 method begin(office: OriginalCompetitionOffice) =
-  office.calendar.begin
+  office.fixtures.lookAgain
   office.known.refreshFacts
   office.known.refreshCompetitions
 
@@ -70,7 +69,7 @@ method refreshGround(office: OriginalCompetitionOffice; team: ClubId) =
 
 method storeCompetition(office: OriginalCompetitionOffice; competition: CompetitionId) =
   office.computer.memory.writeCompetition(competition, office.game.competitions[competition])
-  office.calendar.begin
+  office.fixtures.lookAgain
 
 method store(office: OriginalCompetitionOffice; team: ClubId) =
   template game: untyped = office.known.game
@@ -127,7 +126,20 @@ method addEntrant(office: OriginalCompetitionOffice; competition: CompetitionId;
 method beginRound(office: OriginalCompetitionOffice; cup: CompetitionId; round: int) =
   office.computer.memory.beginRound(cup, round)
   office.known.refreshCompetitions
-  office.calendar.begin
+  office.fixtures.lookAgain
+
+method beginKnockout(office: OriginalCompetitionOffice; cup: CompetitionId; round: int;
+                     teams: seq[ClubId]) =
+  office.computer.memory.beginKnockout(cup, round, teams)
+  office.known.refreshCompetitions
+  office.fixtures.lookAgain
+
+method replaceEntrants(office: OriginalCompetitionOffice; cup: CompetitionId;
+                       teams: seq[ClubId]) =
+  office.computer.memory.writeEntrants(cup, teams)
+
+method announceGroups(office: OriginalCompetitionOffice; cup: CompetitionId) =
+  office.computer.call(announceGroupsAt, {eax: int(cup)})
 
 method endDraws(office: OriginalCompetitionOffice; cup: CompetitionId) =
   office.computer.memory.endDraws(cup)
@@ -172,11 +184,11 @@ method enterDraw(office: OriginalCompetitionOffice; competition: CompetitionId;
   office.known.refreshCompetitions
 
 method isOpen(office: OriginalCompetitionOffice; date: Date; division: CompetitionId): bool =
-  office.computer.memory.readLeagueUse(date, division) == openDay
+  office.computer.memory.readLeagueUse(date, division) == freeDay
 
 method reserveDay(office: OriginalCompetitionOffice; date: Date; division: CompetitionId;
                   isPause: bool) =
-  office.computer.memory.writeLeagueUse(date, division, if isPause: pauseDay else: takenDay)
+  office.computer.memory.writeLeagueUse(date, division, if isPause: restDay else: takenDay)
 
 method readRandom(office: OriginalCompetitionOffice): Random = office.computer.memory.readRandom
 

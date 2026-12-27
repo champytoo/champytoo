@@ -90,3 +90,10 @@ func readLastFinal*(memory: GuestMemory; competition: CompetitionId): (ClubId, C
   let start = competition.placeOf.address
   (ClubId(memory.read(start + lastWinnerAt, int16)),
    ClubId(memory.read(start + lastSecondAt, int16)))
+
+proc beginKnockout*(memory: GuestMemory; cup: CompetitionId; round: int; teams: seq[ClubId]) =
+  ## Put those who have come through their groups where teams wait to be drawn.
+  let start = cup.placeOf.address
+  for i, team in teams: memory.write(cup.cell(homeTeams, i), int16(team))
+  memory.write(start + teamCountAt, uint8(teams.len))
+  memory.write(start + roundAt, int8(round))

@@ -1,7 +1,8 @@
 ## The first day of a season in a league: who plays in it, when its rounds are, and all matches.
 
 import std/options
-import ../sim/[expectations, league_plans, league_rounds, round_robin, season_days]
+import ../sim/[draws, expectations, league_plans, league_rounds, neighbors_apart, round_robin,
+    season_days]
 import ../ui/display
 import arranging, competition_office, fixture_office
 
@@ -56,7 +57,7 @@ proc drawPlaces(office: CompetitionOffice; plan: LeaguePlan; division: Competiti
   var table = LeagueTable(matches: (clubs.len - 1) * plan.meetings, goUp: plan.goUp,
                           playToGoUp: plan.playToGoUp, playToStay: plan.playToStay,
                           goDown: plan.goDown)
-  for club in office.game.separateRivals(drawn): table.lines.add Standing(club: club)
+  for club in office.game.keepNeighborsApart(drawn): table.lines.add Standing(club: club)
   office.storeTable(division, 0, table)
 
 func planMatch(plan: LeaguePlan; season: Competition; date: Date): Arrangement =
@@ -82,21 +83,21 @@ proc arrangeMatches(office: CompetitionOffice; display: Display; plan: LeaguePla
   let table = office.readTable(division)
   let season = office.game.competitions[division]
   let matchesInRound = table.lines.len div 2
-  for i, pairing in pairAll(table.lines.len, plan.meetings):
+  for i, places in listMatches(table.lines.len, plan.meetings):
     let round = i div matchesInRound
     if round >= table.matches: break
     var wish = plan.planMatch(season, season.rounds[round].date.get)
-    let teams = [table.lines[pairing.home].club, table.lines[pairing.away].club]
+    let teams = [table.lines[places[homeSide]].club, table.lines[places[awaySide]].club]
     wish.proposal = Proposal(competition: division, round: 0, teams: teams)
     office.fixtures.arrange(display, wish)
 
-proc orderByName(office: CompetitionOffice; division: CompetitionId) =
+proc orderByName*(office: CompetitionOffice; competition: CompetitionId; group = 0) =
   ## Before the first match, a table is in the order of the alphabet.
-  var table = office.readTable(division)
+  var table = office.readTable(competition, group)
   for line in table.lines: office.refresh(line.club)
   let game = office.game
   table.orderByName(proc (club: ClubId): string = game.clubs[club].englishShortName)
-  office.storeTable(division, 0, table)
+  office.storeTable(competition, group, table)
 
 proc beginLeague*(office: CompetitionOffice; display: Display; plan: LeaguePlan) =
   ## Prepare the season of a league.

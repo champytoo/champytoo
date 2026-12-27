@@ -21,12 +21,18 @@ type
     ## Divisions that do not play on the days of some rounds.
     rounds*: Slice[int]
     divisions*: seq[FamousCompetition]
+  GroupPlan* = object
+    size*: int ## of a group
+    matches*: int ## of each team
+    through*: int ## so many go on
+    isRegional*: bool ## one half of the country is in the first groups, the other in the rest
   DrawRule* = enum
     byChance
     lowerAtHome ## in the early rounds, whoever has the lower place in the leagues plays at home
     withSeeds ## the clubs of the first division do not meet each other when most of them enter,
               ## and chance decides once more who plays at home
     asPlanned ## by the places at which teams entered, so that there is nothing to draw
+    regional ## each half of the country plays for a place in the final
   Pairing* = array[2, int] ## who is at home against whom, by their places among those left
   CupPlan* = object
     cup*: FamousCompetition
@@ -43,6 +49,8 @@ type
     drawRule*: DrawRule
     pairings*: seq[seq[Pairing]] ## for each round, if they are planned
     holders*: seq[FamousCompetition] ## whose last winners take part before anybody else
+    groups*: Option[GroupPlan] ## that the cup begins with
+    firstKnockout*: int ## the round after them
     isQuiet*: bool ## nobody is told of the draws, and nothing is ever replayed
 
 const never* = 1 .. 0
@@ -60,3 +68,8 @@ func unused*(stage = noStage; leg = singleMatch; afterDraw = noDecider; limit = 
 func roundAfter*(plan: CupPlan; round: int): int =
   ## Where the next stage begins.
   if round in plan.singleRounds: round + 1 else: round + 2
+
+func plannedGroups*(days: openArray[SeasonDay]; limit = 0): seq[PlannedRound] =
+  ## The days of the matches in groups.
+  for day in days:
+    result.add planned(groupStage, day.day, day.month, noDecider, limit)

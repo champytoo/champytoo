@@ -1,7 +1,7 @@
 ## The domestic cups by the port's rules, in the place of the original's routines.
 
 import ../mode/[competition_office, cups, playoffs, super_cups]
-import ../sim/[british_cups, continental_cups, cup_plans, playoffs, super_cups]
+import ../sim/[british_cups, continental_cups, cup_plans, group_stages, playoffs, super_cups]
 import ../ui/display
 import computer, original_competition_office, processor, stand_ins
 
@@ -10,7 +10,8 @@ const cupRoutines* = { ## where the original has each
   0xA71D0'u32: scottishChallengeCupPlan,
   0xAA61C'u32: germanCupPlan, 0xA9D34'u32: germanLeagueCupPlan, 0xAC854'u32: italianCupPlan,
   0xAFDF4'u32: frenchCupPlan, 0xB0664'u32: frenchLeagueCupPlan, 0xB2BF0'u32: spanishCupPlan,
-  0xB78F0'u32: belgianCupPlan, 0xBA9DC'u32: portugueseCupPlan}
+  0xB78F0'u32: belgianCupPlan, 0xBA9DC'u32: portugueseCupPlan,
+  0xA14A0'u32: windscreenShieldPlan, 0xB4E60'u32: dutchCupPlan}
 
 const
   leagueCupAt* = 0xA04CC'u32
@@ -21,6 +22,7 @@ const
   playoffRoutines* = {0xA2680'u32: englishPlayoffPlan, 0xA76EC'u32: scottishPlayoffPlan}
   deciderRoutines* = {0xAD0D4'u32: deciderPlans[0], 0xAD450'u32: deciderPlans[1],
                       0xBC3D4'u32: deciderPlans[2]}
+  groupPlayoffRoutines* = {0xB6CB4'u32: dutchPlayoffPlan, 0xB9790'u32: belgianPlayoffPlan}
 
 proc playCups*(computer: Computer; display: Display) =
   ## Take over from now on.
@@ -42,6 +44,11 @@ proc playCups*(computer: Computer; display: Display) =
     result = proc (computer: Computer; registers: Registers): int32 =
       office.begin
       office.holdDecider(display, plan)
+  proc playInGroups(plan: GroupPlayoffPlan): StandIn =
+    result = proc (computer: Computer; registers: Registers): int32 =
+      office.begin
+      office.holdGroupPlayoffs(display, plan)
+  for (address, plan) in groupPlayoffRoutines: computer.standInFor(address, playInGroups(plan))
   for (address, plan) in cupRoutines: computer.standInFor(address, run(plan))
   for (address, cup) in superCupRoutines: computer.standInFor(address, hold(cup))
   for (address, plan) in playoffRoutines: computer.standInFor(address, playOff(plan))

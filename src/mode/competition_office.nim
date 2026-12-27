@@ -107,6 +107,20 @@ method beginRound*(office: CompetitionOffice; cup: CompetitionId; round: int) {.
   ## Go to another round with half of the teams.
   fail()
 
+method beginKnockout*(office: CompetitionOffice; cup: CompetitionId; round: int;
+                      teams: seq[ClubId]) {.base, gcsafe.} =
+  ## Go on after the groups with those who have come through.
+  fail()
+
+method replaceEntrants*(office: CompetitionOffice; cup: CompetitionId; teams: seq[ClubId])
+    {.base, gcsafe.} =
+  ## Put those who take part in another order.
+  fail()
+
+method announceGroups*(office: CompetitionOffice; cup: CompetitionId) {.base, gcsafe.} =
+  ## Tell people who else is in their groups.
+  fail()
+
 method endDraws*(office: CompetitionOffice; cup: CompetitionId) {.base, gcsafe.} =
   ## After the final nobody is left to be drawn.
   fail()

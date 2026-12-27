@@ -2,9 +2,9 @@
 ## or is champion.
 
 import std/[options, sequtils]
-import ../sim/[calendar, cup_draws, playoffs, season_days]
+import ../sim/[calendar, cup_draws, group_stages, playoffs, season_days]
 import ../ui/display
-import competition_office, cups, endings, season_outcomes
+import competition_office, cup_entrants, cups, endings, groups, season_outcomes
 
 proc findSpot(office: CompetitionOffice; seat: Seat): Spot =
   ## The place in a table that a seat stands for.
@@ -14,9 +14,9 @@ proc findSpot(office: CompetitionOffice; seat: Seat): Spot =
 proc fateAt(office: CompetitionOffice; spot: Spot): Fate =
   office.readTable(spot.competition).lines[spot.line].fate
 
-proc haveDivisionsEnded(office: CompetitionOffice; plan: PlayoffPlan): bool =
+proc haveEnded(office: CompetitionOffice; divisions: seq[FamousCompetition]): bool =
   ## Is today the day after the last of them was over?
-  let endings = plan.divisions.mapIt(office.findEnding(office.game.famous[it]))
+  let endings = divisions.mapIt(office.findEnding(office.game.famous[it]))
   stillGoing notin endings and justEnded in endings
 
 proc delayOf(office: CompetitionOffice; plan: PlayoffPlan; round: int; team: ClubId): int =
@@ -60,7 +60,7 @@ proc holdPlayoffs*(office: CompetitionOffice; display: Display; plan: PlayoffPla
   if office.game.today.get.isOn(seasonStart):
     office.startSeason(cup, @[])
     office.planRounds(cup, plan.rounds)
-  if office.haveDivisionsEnded(plan):
+  if office.haveEnded(plan.divisions):
     let teams = plan.seats.mapIt(office.clubAt(office.findSpot(it)))
     for team in teams: office.addEntrant(cup, team)
     office.enterDraw(cup, teams)
@@ -111,3 +111,25 @@ proc holdDecider*(office: CompetitionOffice; display: Display; plan: DeciderPlan
   if office.findEnding(league) == justEnded and plan.isNeeded(office.readTable(league)):
     office.arrangeDecider(display, plan)
   elif office.findEnding(cup) == justEnded: office.settle(display, plan)
+
+proc listGroupTeams(office: CompetitionOffice; plan: GroupPlayoffPlan): seq[ClubId] =
+  ## In the Netherlands two clubs that may go down and six that may go up, in Belgium only the best
+  ## that have not gone up yet.
+  if plan.cup == dutchPlayoffs:
+    let first = office.orderClubs(netherlands, dutchFirst)
+    return first[^3 .. ^2] & office.orderClubs(netherlands, dutchSecond)[1 .. 6]
+  let table = office.readTable(office.game.famous[plan.divisions[0]])
+  for line in table.goUp ..< table.goUp + table.playToGoUp: result.add table.lines[line].club
+
+proc holdGroupPlayoffs*(office: CompetitionOffice; display: Display; plan: GroupPlayoffPlan) =
+  ## What playoffs in groups do every day. Their end is a matter of the divisions.
+  let cup = office.game.famous[plan.cup]
+  if office.game.today.get.isOn(seasonStart):
+    office.startSeason(cup, @[])
+    office.prepareGroups(cup, playoffGroup)
+  if office.haveEnded(plan.divisions):
+    let teams = office.listGroupTeams(plan)
+    for team in teams: office.addEntrant(cup, team)
+    office.planRounds(cup, plan.rounds)
+    office.enterDraw(cup, teams)
+    office.drawGroups(display, cup, playoffGroup)
