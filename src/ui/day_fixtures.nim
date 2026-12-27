@@ -62,10 +62,10 @@ func splitDay*(game: Game; fixtures: seq[Fixture]): seq[DayPart] =
       start = i
   if fixtures.len > 0: result.add start .. fixtures.high
 
-func countRoom*(game: Game; fixtures: seq[Fixture]): int =
-  ## How many rows a page is divided into. They are a little higher the more matches after the first
-  ## one say where they are, as long as all have room.
-  let others = fixtures[1 .. ^1]
+func countRoom*(game: Game; fixtures, last: seq[Fixture]): int =
+  ## How many rows a page is divided into. On all pages of a day they are a little higher the more
+  ## matches after the first one of the `last` page say where they are, as long as all have room.
+  let others = last[1 .. ^1]
   max(mostRows + others.len - game.countRows(others), game.countRows(fixtures))
 
 func findRow*(matches: seq[ListedMatch]; game: Game; wanted: int): ListedMatch =

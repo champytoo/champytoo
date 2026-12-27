@@ -102,9 +102,10 @@ proc browseDay(office: FixtureOffice; display: Display; wish: var DayWish;
   let parts = office.game.splitDay(sorted)
   var page = office.game.findPart(sorted, parts, wish)
   while true:
-    let fixtures = office.fixturesOn(wish.date, none(ClubId))[parts[page]]
+    let all = office.fixturesOn(wish.date, none(ClubId))
+    let fixtures = all[parts[page]]
     var view = DayView(date: wish.date, page: page + 1, pageCount: parts.len,
-                       rows: office.game.countRoom(fixtures),
+                       rows: office.game.countRoom(fixtures, last = all[parts[^1]]),
                        buttons: if wish.canChangeDate: dateButtons else: tableButton)
     for fixture in fixtures:
       view.part.add office.listMatch(fixture)

@@ -1,6 +1,6 @@
 ## The page of the matches of a day: pictures, controls and answers have to be the original's.
 
-import std/os
+import std/[os, sequtils]
 import host/[fixture_pages_bridge, guest_memory, live_fixtures, live_game, processor]
 import sim/[fixtures, games]
 import fixture_pairs, fixture_walks, pairs, player, states, suites
@@ -15,11 +15,19 @@ const
 func yearOf(month: int): int = (if month > 6: 1997 else: 1998)
 
 proc showSome(memory: GuestMemory; date: Date) =
-  ## Let the player want to see some of the matches of a day.
-  for i, fixture in memory.readFixtures(date):
-    if i mod 5 != 0: continue
+  ## Let the player want to see some of the matches of a day. Two of each small round are not at
+  ## home, which needs more rows, if no page is so full that the original has no room for them.
+  const (fewMatches, fullPage) = (6, 11)
+  let all = memory.readFixtures(date)
+  func roundOf(fixture: Fixture): seq[Fixture] =
+    all.filterIt((it.competition, it.round) == (fixture.competition, fixture.round))
+  let hasRoom = all.allIt(it.roundOf.len < fullPage)
+  for i, fixture in all:
+    let round = fixture.roundOf
     var shown = fixture
-    shown.isToBeShown = true
+    if i mod 5 == 0: shown.isToBeShown = true
+    if hasRoom and round.len <= fewMatches and round.find(fixture) < 2:
+      shown.ground = shown.teams[awaySide]
     memory.changeFixture(shown)
 
 suite "the matches of a day":
@@ -35,6 +43,7 @@ suite "the matches of a day":
           if count > 0 and number mod daysBetween == 0:
             let fixture = memory.readFixtures(date)[count div 2]
             let where = $date
+            for player in [pair.original, pair.port]: player.computer.memory.showSome(date)
             if pair.openDay(date, team = int(fixture.teams[awaySide])):
               for i in 1 .. 2:
                 for button in [nextDayPage, previousDayPage]: pair.press(button, where)
