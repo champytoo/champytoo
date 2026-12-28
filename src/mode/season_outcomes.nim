@@ -116,7 +116,7 @@ proc replace(office: CompetitionOffice; club: ClubId; division: CompetitionId) =
   let below = office.game.competitions[division].divisionBelow
   let other = office.chooseFromBelow(office.game.clubs[club].nation.get, below, division)
   office.refresh(other)
-  office.game.clubs[other].welcome(division, office.game.priceLevel)
+  office.game.clubs[other].welcome(division)
   office.store(other)
   office.game.clubs[other].wageLimit = office.limitWage(club)
   office.store(other)

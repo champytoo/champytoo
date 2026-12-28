@@ -95,7 +95,7 @@ func decide(market: var Market; stock: var Stock; id: PlayerId; release: Release
     return
   if not market.game.isForeigner(player, stock.club): dec stock.homePlayers
   if market.estimateWorth(id, untroubled, none(ClubId), random) <
-      market.game.priceLevel * leastWorth:
+      leastWorth:
     market.release(id, random)
   else: market.offer(stock, id, before, random)
 
@@ -103,7 +103,7 @@ func raiseMoney(market: var Market; stock: var Stock; random: var Random) =
   ## While a club needs money, let it sell the player who brings most nearly as much.
   let club = stock.club
   if not market[club].isPlayed or market.club(club).isReserveTeam: return
-  let wanted = cashWanted[market[club].tier] * market.game.priceLevel
+  let wanted = cashWanted[market[club].tier]
   while true:
     let need = wanted - market[club].funds - stock.income
     if need <= 0: return

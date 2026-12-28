@@ -91,7 +91,6 @@ type
     dearestTransfer*: FeeRecord ## in the world, since the game began
     withoutLateRounds*: seq[CompetitionId]
       ## European competitions that are over too soon for players who come during the season
-    priceLevel*: float ## what all prices are multiplied by: 1.0 in every game of the original
     famous*: array[FamousCompetition, CompetitionId]
     usualRating*: int ## of a player in a match, in hundredths
     offeredClub*: Option[ClubId]

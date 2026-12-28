@@ -10,7 +10,7 @@ type OfferKind* = enum
   stayingPlayer, boughtPlayer, exchangedPlayer
 
 const
-  leastWage = 100.0 ## before prices went up
+  leastWage = 100.0
 
   bonusExplanations: array[Bonus, tuple[title, text: string]] = [
     ("Win Bonus", "For every match won in which the player is involved, he receives a bonus."),
@@ -40,23 +40,23 @@ proc explain(display: Display; view: ContractView; number: int) =
   for clause, (title, text) in clauseExplanations:
     if number == firstClauseTarget + ord(clause): tell(title, text)
 
-func nextWage(wage, step: float): float =
-  ## The next one that is easy to name, in the direction of a step. A wage is rounded as if it were
+func nextWage(wage: float; isMore: bool): float =
+  ## The next one that is easy to name, up or down. A wage is rounded as if it were
   ## a thousand times as much.
   var exact = wage
   result = wage
   while result == wage:
-    exact += step
+    exact += (if isMore: 1.0 else: -1.0)
     result = roundDown(exact * 1000) * 0.001
 
-func turnWage(view: ContractView; change: StepperChange; priceLevel: float): float =
+func turnWage(view: ContractView; change: StepperChange): float =
   ## The wage after a click.
   let old = view.offered.wage
   let chosen = case change
-    of less: nextWage(old, -priceLevel)
-    of more: nextWage(old, priceLevel)
+    of less: nextWage(old, isMore = false)
+    of more: nextWage(old, isMore = true)
     of startAgain: view.demanded.wage
-  min(max(chosen, leastWage * priceLevel), view.mostWage)
+  min(max(chosen, leastWage), view.mostWage)
 
 func turnYear(view: ContractView; change: StepperChange; today: Date): int =
   ## The year in which the contract is to end, after a click.
@@ -75,8 +75,7 @@ proc begin(office: TransferOffice; game: Game; id: PlayerId; club: ClubId;
   let standing = office.findStanding(club, withFunds = false)
   result = ContractView(player: id, club: club, isNewClub: isNewClub, demanded: demanded,
                         offered: demanded)
-  result.mostWage = limitWage(usual, demanded.wage, office.countFunds(club), standing,
-                              game.priceLevel)
+  result.mostWage = limitWage(usual, demanded.wage, office.countFunds(club), standing)
   result.offered.wage = min(demanded.wage, result.mostWage)
 
 proc change(display: Display; game: Game; view: var ContractView; number: int): bool =
@@ -89,7 +88,7 @@ proc change(display: Display; game: Game; view: var ContractView; number: int): 
   let wageChange = wageStepper.findChange(number)
   let endChange = endStepper.findChange(number)
   if wageChange.isSome:
-    showChange(wageStepper, view.offered.wage, view.turnWage(wageChange.get, game.priceLevel))
+    showChange(wageStepper, view.offered.wage, view.turnWage(wageChange.get))
   if endChange.isSome:
     showChange(endStepper, view.offered.ends.get.year,
                view.turnYear(endChange.get, game.today.get))

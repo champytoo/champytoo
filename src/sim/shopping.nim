@@ -41,7 +41,7 @@ func findInterval(market: Market; id: ClubId): int =
   result = market.country(market[id].country).bidInterval
   if not market[id].isPlayed: return
   template club: untyped = market.game.clubs[id]
-  let spare = wrapByte(club.squadSize - market.game.competitions[club.division.get].leastSquad)
+  let spare = club.squadSize - market.game.competitions[club.division.get].leastSquad
   if spare != 0: result = result * clamp(100 + 5 * spare, 75, 125) div 100
 
 func shopsToday(market: Market; id: ClubId; random: var Random): bool =

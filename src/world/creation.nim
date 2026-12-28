@@ -20,13 +20,10 @@ type
     readOfficial*: ReadOfficial
     mistakes*: set[CreationMistake]
 
-const usualPrices = 1.0 ## the level of all prices, which the original never changes
-
 proc setUp*(wanted: NewWorld): World =
   ## A world that nobody is in.
   result = World(random: wanted.random)
   for country in wanted.leagues: result.game.leagues[country].isPlayed = true
-  result.game.priceLevel = usualPrices
   result.game.isBeingSetUp = true
   result.game.hasForeignerRule = true
 

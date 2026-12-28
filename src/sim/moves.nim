@@ -130,9 +130,9 @@ func isNews(market: Market; transfer: Transfer; broken: BrokenRecord): bool =
   const (recordFee, highFee, enormousFee, wellKnown) = (2e6, 3e6, 4e6, 170)
   template player: untyped = market.game.players[transfer.player]
   let (one, other) = (market[transfer.oldClub], market[transfer.newClub])
-  let (fee, level) = (transfer.fee, market.game.priceLevel)
-  broken != noRecord and fee >= level * recordFee and other.isPlayed or
-    fee > level * highFee and (one.isPlayed or other.isPlayed) or fee > level * enormousFee or
+  let fee = transfer.fee
+  broken != noRecord and fee >= recordFee and other.isPlayed or
+    fee > highFee and (one.isPlayed or other.isPlayed) or fee > enormousFee or
     player.nationalSeason.games + player.caps != 0 and player.reputation > wellKnown or
     one.isLedByHuman or other.isLedByHuman
 

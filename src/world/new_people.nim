@@ -31,7 +31,7 @@ proc noteDearestTransfer*(world: World) =
   let secondName = world.names.numberOf("Shearer", familyNames, nation)
   if firstName.isNone or secondName.isNone: return
   world.game.dearestTransfer = FeeRecord(
-    date: some(Date(year: 1997, month: 7, day: 26)), fee: 15_000_000 * world.game.priceLevel,
+    date: some(Date(year: 1997, month: 7, day: 26)), fee: 15_000_000,
     firstName: firstName.get, secondName: secondName.get,
     otherClub: clubsByName.findTeam("Blackburn"), newClub: clubsByName.findTeam("Newcastle"))
 

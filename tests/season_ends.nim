@@ -8,7 +8,6 @@ import eventful_days
 
 const
   isCloseSeasonAt = 0xA44971'u32.listed
-  priceLevelAt = 0x8BC5C8'u32.listed
   (crowdCountAt, crowdSumAt) = (0x3D1'u32, 0x3D2'u32)
   seasonsBegunAt = 0xA44978'u32.listed
 
@@ -19,23 +18,24 @@ func listOldest(game: Game): seq[PlayerId] =
   for id, player in game.players:
     if player.age(game.today.get) >= oldAge: result.add id
 
-proc varyClubs*(memory: OriginalMemory; priceLevel: float) =
-  ## Give clubs all sorts of names, money, grounds and crowds, players whom they want, and some of
-  ## them people as managers.
+proc varyClubs*(memory: OriginalMemory) =
+  ## Give clubs all sorts of names, money, grounds and crowds, and some of them people as managers,
+  ## who want players that will soon stop.
   var random = initRand(7)
-  memory.write(priceLevelAt, priceLevel)
   memory.write(isCloseSeasonAt, 0'u8)
   let game = memory.readGame
   var wishes = initRand(8)
   let old = game.listOldest
-  for _ in 1 .. 4: discard memory.letPeopleLead(game, random)
+  var led: seq[ClubId]
+  for _ in 1 .. 4: led.add memory.letPeopleLead(game, random)
   for id, original in game.clubs:
     var club = original
     if random.rand(1) == 0: club.reputation = random.rand(20)
     if random.rand(3) == 0: club.extraReputation = random.rand(-3 .. 3)
     club.whim = random.rand(255)
     club.ticketHolders = random.rand(1000)
-    for place in club.shortlist.mitems: place.player = some(wishes.sample(old))
+    if id in led:
+      for place in club.shortlist.mitems: place.player = some(wishes.sample(old))
     if random.rand(1) == 0: club.cash = random.rand(-1e6 .. 3e7)
     if random.rand(2) == 0: club.capacity = random.rand(1000 .. 90000)
     if random.rand(2) == 0: club.following = random.rand(60)

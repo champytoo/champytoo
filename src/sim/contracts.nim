@@ -59,15 +59,15 @@ func limitPrice*(player: Player; worth: float): float =
   let settled = 10 + max(0, player.settled) div 10
   roundDown(min(max(estimate, worth * float(settled) * 0.1), estimate * 1.9))
 
-func limitWage*(limit, demanded, funds: float; standing: int; priceLevel: float): float =
+func limitWage*(limit, demanded, funds: float; standing: int): float =
   ## The highest wage that a board allows for a player who demands one. The richer ones always allow
   ## what he wants.
-  let isRich = funds >= (richStanding - float(standing)) * fundsPerStanding * priceLevel
+  let isRich = funds >= (richStanding - float(standing)) * fundsPerStanding
   min(if isRich: max(demanded, limit) else: limit, demanded * mostTimesDemand)
 
-func limitLoss*(standing: int; priceLevel: float): float =
+func limitLoss*(standing: int): float =
   ## How much a club of this standing can lose with a player before its board minds.
-  max(float(standing) * valuePerStanding - freeValue, leastLimit) * priceLevel
+  max(float(standing) * valuePerStanding - freeValue, leastLimit)
 
 func countLostConfidence*(excess, limit: float): int =
   ## How much less a board trusts its manager who has lost so much more than the limit.
@@ -75,14 +75,13 @@ func countLostConfidence*(excess, limit: float): int =
   let kept = (lost + wrapAround div 2) mod wrapAround - wrapAround div 2
   max(kept, leastConfidenceLoss)
 
-func judgeFreeTransfer*(player: Player; worth: float; standing: int;
-                        priceLevel: float): FreeTransfer =
+func judgeFreeTransfer*(player: Player; worth: float; standing: int): FreeTransfer =
   ## What the board thinks of losing a player for nothing.
-  let limit = limitLoss(standing, priceLevel)
+  let limit = limitLoss(standing)
   let unsurprising = limit * surprisingShare
   func lose(opinion: BoardOpinion; allowed: float): FreeTransfer =
     FreeTransfer(opinion: opinion,
-                 lostConfidence: countLostConfidence((worth - allowed) / priceLevel, limit))
+                 lostConfidence: countLostConfidence(worth - allowed, limit))
   if not player.hasWorkPermit: FreeTransfer(opinion: agreed)
   elif worth > limit: lose(refused, limit)
   elif worth > unsurprising: lose(surprised, unsurprising)

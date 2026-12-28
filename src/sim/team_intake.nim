@@ -69,8 +69,6 @@ func takeIn*(entry: TeamEntry; id: ClubId; game: Game; divisions: NameIndex;
   result = entry.team
   book.shareNames(result, id)
   if result.continent.isNone and result.style == passing: result.style = purePassing
-  result.cash = result.cash * game.priceLevel
-  result.transferRecord = result.transferRecord * game.priceLevel
   result.division = divisions.findCompetition(entry.division)
   result.lastDivision = divisions.findCompetition(entry.lastDivision)
   for country, codes in lowerDivisions:

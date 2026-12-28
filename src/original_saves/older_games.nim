@@ -165,7 +165,7 @@ func takeFacts(source: var Cursor; format: SaveFormat): string =
   const beforePrices = 441
   if not format.isOld: return source.takeBytes(source.left)
   var priceLevel = newString(moneySize)
-  priceLevel.write(0, 1.0) # as in every game of version 2.93, which only sets it at the start
+  priceLevel.write(0, 1.0) # by which all prices are multiplied, in every game of version 2.93
   source.takeBytes(beforePrices) & "\0" & priceLevel & source.takeBytes(source.left)
 
 func takeCalendar(source: var Cursor; format: SaveFormat): string =

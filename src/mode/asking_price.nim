@@ -5,21 +5,20 @@ import ../sim/[amounts, contracts, games]
 import ../ui/[asking_price, bars, display, stepper]
 import transfer_office
 
-const priceStep = 1000.0 ## before prices went up; also the lowest price
+const priceStep = 1000.0 ## also the lowest price
 
-func turn(view: AskingPriceView; change: StepperChange; worth, step: float): float =
+func turn(view: AskingPriceView; change: StepperChange; worth: float): float =
   ## The price after a click.
   let chosen = case change
-    of less: stepFrom(view.price, -step)
-    of more: stepFrom(view.price, step)
+    of less: stepFrom(view.price, -priceStep)
+    of more: stepFrom(view.price, priceStep)
     of startAgain: worth
-  max(min(chosen, view.limit), step)
+  max(min(chosen, view.limit), priceStep)
 
 proc choosePrice*(display: Display; office: TransferOffice; id: PlayerId): Option[float] =
   ## The new price, which is 0 if it is to follow what the player is worth, or none.
   let game = office.readGame
   let worth = office.estimateWorth(id)
-  let step = priceStep * game.priceLevel
   var view = AskingPriceView(player: id, estimate: roundDown(worth), price: roundDown(worth),
                              limit: game.players[id].limitPrice(worth))
   display.show(askingPricePage(display.lettering, game, view))
@@ -27,7 +26,7 @@ proc choosePrice*(display: Display; office: TransferOffice; id: PlayerId): Optio
     let number = display.ask
     let change = priceStepper.findChange(number)
     if change.isSome:
-      let price = view.turn(change.get, worth, step)
+      let price = view.turn(change.get, worth)
       if price != view.price:
         view.price = price
         display.change(newPricePart(display.lettering, game, view))

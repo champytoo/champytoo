@@ -13,7 +13,7 @@ const
   firstYear = 1900
   mostReputation = 20
 
-  # What the owners fill the money of a club up to, at the prices of the first season.
+  # What the owners fill the money of a club up to.
   famous = 18 ## the reputation from which a club gets it each year
   known = 14
   (yearsForKnown, yearsForAll) = (3, 5) ## between such years, which are not the same for all clubs
@@ -44,7 +44,7 @@ func supportReserves*(game: var Game; id: ClubId) =
   template club: untyped = game.clubs[id]
   if club.reserves.isNone: return
   let reserves = club.reserves.get
-  let missing = million * game.priceLevel - game.clubs[reserves].countFunds
+  let missing = million - game.clubs[reserves].countFunds
   if club.countFunds <= missing: return
   let gift = roundDown(missing)
   if gift <= 0: return
@@ -64,7 +64,7 @@ func findGift(game: Game; id: ClubId; random: var Random): float =
         random.isOneIn(luck) and game.isPlayed(id): fundsByTier[game.findTier(id)]
     elif game.isItsYear(club, yearsForAll) and game.isPlayed(id): usualFunds
     else: return 0
-  roundDown(funds * game.priceLevel - club.countFunds)
+  roundDown(funds - club.countFunds)
 
 func receiveGift*(game: var Game; id: ClubId; random: var Random): float =
   ## Let the owners put money into a club, and return how much. A reserve team gets none.
@@ -94,10 +94,9 @@ func enlargeGround*(game: var Game; id: ClubId; crowds: Crowds;
   template club: untyped = game.clubs[id]
   if crowds.sum div max(1, crowds.matches) <= club.capacity * crowded div 100: return
   let seats = club.countWantedPlaces(id) - club.capacity
-  let price = game.priceLevel
-  let costPerSeat = float(random.below(seatPriceRange)) * price + seatPrice
-  let cost = price * standPrice * float(seats div manySeats) + float(seats) * costPerSeat
-  if club.countFunds < cost - million * price or seats <= 0: return
+  let costPerSeat = float(random.below(seatPriceRange)) + seatPrice
+  let cost = standPrice * float(seats div manySeats) + float(seats) * costPerSeat
+  if club.countFunds < cost - million or seats <= 0: return
   game.clubs[id].accounts[otherCosts] += cost
   game.clubs[id].capacity += seats
   game.clubs[id].seats += seats

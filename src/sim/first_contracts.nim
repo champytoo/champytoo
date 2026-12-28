@@ -41,7 +41,7 @@ func demandFirstContract(market: Market; id: PlayerId; club: ClubId;
 func payDemand(market: Market; club: ClubId; demand, limit: float): float =
   ## What a club pays of what a player wants: the rich ones all of it.
   const (fortune, perStanding) = (34e6, 1e5)
-  let enough = (fortune - perStanding * float(market[club].standing)) * market.game.priceLevel
+  let enough = fortune - perStanding * float(market[club].standing)
   if market[club].funds > enough: demand else: min(demand, limit)
 
 func drawArrival(player: Player; today: Date; random: var Random): Date =

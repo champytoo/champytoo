@@ -87,15 +87,14 @@ func fillGround*(contest: var Contest) =
 func takeMoney*(contest: var Contest) =
   ## Let the fans pay, each side to its own club. Matches of national teams bring clubs nothing.
   if contest.kind == international: return
-  let priceLevel = contest.game.priceLevel
   let standing = contest.clubOf(homeSide).standing
   for side in MatchSide:
     var payers = contest.team(side).fans
     if side == homeSide and contest.isAtHome and contest.kind == league:
       payers = max(0, payers - contest.clubOf(side).ticketHolders)
     contest.clubOf(side).accounts[gateReceipts] +=
-      (if contest.isAtHome: float(payers) * priceLevel * float(standing) * pricePerStanding
-       else: float(payers) * priceLevel * neutralPrice)
+      (if contest.isAtHome: float(payers) * float(standing) * pricePerStanding
+       else: float(payers) * neutralPrice)
 
 func countMatch*(contest: var Contest) =
   ## Note that both clubs have played once more. After much success a manager can have more matches

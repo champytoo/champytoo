@@ -84,9 +84,9 @@ func ageing(contest: var Contest; age: int): int =
   elif age < 24 - contest.random.below(8): contest.random.below(2)
   else: 0
 
-func expectedFor(wage, priceLevel: float; age: int): int =
+func expectedFor(wage: float; age: int): int =
   ## The reputation that a wage promises.
-  int(wage / priceLevel * float(72 - 2 * clamp(age, 30, 35)) * wageShare + wageBase)
+  int(wage * float(72 - 2 * clamp(age, 30, 35)) * wageShare + wageBase)
 
 func changeReputation(contest: var Contest; performance: Performance; judgement: int) =
   template player: untyped = contest.playerOf(performance)
@@ -100,7 +100,7 @@ func changeReputation(contest: var Contest; performance: Performance; judgement:
   let highest = min(player.ability + headroom, highestReputation)
   let lowest = max(1, player.usualLevel - headroom)
   let reputation = min(max(player.reputation + change, lowest), highest)
-  player.reputation = min(max(reputation, expectedFor(player.wage, contest.game.priceLevel, age)),
+  player.reputation = min(max(reputation, expectedFor(player.wage, age)),
                           highestReputation)
 
 func react*(contest: var Contest; performance: Performance; background: var Background) =

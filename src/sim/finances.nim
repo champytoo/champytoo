@@ -19,7 +19,7 @@ func countFunds*(club: Club): float =
   ## What a club can spend. A national team has no money.
   if club.isNational: 0.0 else: club.accounts.balance + club.cash
 
-func wealth*(club: Club; priceLevel: float): int =
+func wealth*(club: Club): int =
   ## What its money adds to the standing of a club.
-  let expected = impressiveFunds[club.standing div 10] * priceLevel
+  let expected = impressiveFunds[club.standing div 10]
   clamp(int(club.countFunds / expected), 0, mostWealth)

@@ -83,7 +83,7 @@ proc writeDearestTransfer(memory: OriginalMemory; live: StoredBook; game: Game) 
   let clubsByName = live.book.index(clubs)
   let nation = int(game.leagues[england].nations[0])
   var transfer = FeeRecord(
-    date: some(Date(year: 1997, month: 7, day: 26)), fee: 15_000_000 * game.priceLevel,
+    date: some(Date(year: 1997, month: 7, day: 26)), fee: 15_000_000,
     firstName: live.book.numberOf("Alan", firstNames, nation).get,
     secondName: live.book.numberOf("Shearer", familyNames, nation).get,
     otherClub: clubsByName.findTeam("Blackburn"),

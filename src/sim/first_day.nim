@@ -70,8 +70,8 @@ func completeTeam*(game: var Game; id: ClubId; random: var Random) =
   club.awayColors.fillColors(light, dark)
   if club.isNational:
     if club.leagueStandard notin grades: club.leagueStandard = club.reputation
-  elif game.isPlayed(id) and club.cash notin funds.a * game.priceLevel .. funds.b * game.priceLevel:
-    club.cash = funds.a * game.priceLevel
+  elif game.isPlayed(id) and club.cash notin funds.a .. funds.b:
+    club.cash = funds.a
 
 func guessRecord(game: var Game; id: ClubId) =
   ## The dearest player that a team may have bought, by how good the leagues of its country are.
@@ -134,7 +134,7 @@ func beginClub*(game: var Game; id: ClubId; table: Option[TablePlace]; keepHabit
   elif game.isReal(id):
     club.wageLimit = game.affordableWage(id, table)
     game.settleTeam(id, keepHabits, random)
-  elif game.minorTeam == some(id): club.wageLimit = minorTeamsWages * game.priceLevel
+  elif game.minorTeam == some(id): club.wageLimit = minorTeamsWages
   club.takeFormation(usualFormation)
   club.emptyShirts
   club.currentStyle = usualStyle

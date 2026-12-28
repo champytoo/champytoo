@@ -45,19 +45,18 @@ func countBudget(game: Game; club: Club; table: Option[TablePlace]): float =
     club.countFunds
   for (competition, money) in televisionMoney:
     if game.famous[competition] == division:
-      return result + game.priceLevel * money * half
+      return result + money * half
 
 func affordableWage*(game: Game; id: ClubId; table: Option[TablePlace]): float =
   ## The most that a club could pay a new player for a week.
   template club: untyped = game.clubs[id]
-  let priceLevel = game.priceLevel
   let divisor = game.priceDivisor(club.nation)
   let level = club.standing div 10
   if game.isPlayed(id):
     var missing = -game.countBudget(club, table) * (1 / weeksInYear)
     for i in 0 ..< club.squadSize: missing += game.players[club.squad[i].get].wage
     let cheap = 1 / divisor
-    result = max(usualWages[level] * priceLevel * cheap,
-                 wageBills[level] * priceLevel * cheap - missing)
-  else: result = max(usualWages[level] * priceLevel / divisor, 0)
-  result = max(min(result, priceLevel * mostWage), priceLevel * leastWage)
+    result = max(usualWages[level] * cheap,
+                 wageBills[level] * cheap - missing)
+  else: result = max(usualWages[level] / divisor, 0)
+  result = max(min(result, mostWage), leastWage)

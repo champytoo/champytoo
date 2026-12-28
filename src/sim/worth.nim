@@ -28,14 +28,14 @@ func misjudge*(market: Market; player: Player; club: Option[ClubId]): int =
   let manager = market.game.managers[market.club(club.get).manager.get]
   (player.aging - 127) * (manager.whim - 127) mod max(1, 10 - manager.judgement div 20)
 
-func interpolate*(level: int; amounts: openArray[float]; priceLevel, divisor: float): float =
+func interpolate*(level: int; amounts: openArray[float]; divisor: float): float =
   ## An amount for a level between two that a table has. The order of the steps is the original's,
   ## for the same rounding.
   let lower = level div 10
   let (share, other) = (level - 10 * lower, 10 * (lower + 1) - level)
   let cheap = 1 / divisor
-  (amounts[lower] * priceLevel * cheap * float(other) +
-   amounts[min(lower + 1, amounts.high)] * priceLevel * cheap * float(share)) * tenth
+  (amounts[lower] * cheap * float(other) +
+   amounts[min(lower + 1, amounts.high)] * cheap * float(share)) * tenth
 
 func priceCountry*(market: Market; player: Player; club: Option[ClubId]): Option[ClubId] =
   ## The country whose prices count: the buyer's, or else that where he plays.
@@ -49,7 +49,7 @@ func rateTalent(market: Market; player: Player; club: Option[ClubId]; standing: 
   let divisor = market.game.priceDivisor(market.priceCountry(player, club))
   let points = 100 + 2 * player.positions[attacker] * (player.attributes[shooting] - 10) -
                5 * player.positions[defender]
-  let talent = float(points) * level.interpolate(worthOfLevel, market.game.priceLevel, divisor) *
+  let talent = float(points) * level.interpolate(worthOfLevel, divisor) *
                percent
   (min(float(standing), 140) * 70 * (1 / 90) - 8) * talent * percent
 
@@ -65,13 +65,12 @@ func limitByAge(market: Market; player: Player; worth: float; settled, standing:
   ## The young who are too good for their club are worth more, and the old less.
   const (youngAge, regular, tooGood) = (25, 75, 20)
   let age = market.age(player)
-  let priceLevel = market.game.priceLevel
   result = worth
   if age <= youngAge and settled > regular and player.level - tooGood > standing:
-    result = min(priceLevel * 2500 + worth, float(settled * 3 div 5 - 35) * worth * tenth)
+    result = min(2500 + worth, float(settled * 3 div 5 - 35) * worth * tenth)
   let isOldAt = oldAge + (if player.positions[goalkeeper] > 0: goalkeeperYears else: 0)
   if age >= isOldAt:
-    result = min(result, worthOfAge[min(age, 40) - isOldAt] * priceLevel)
+    result = min(result, worthOfAge[min(age, 40) - isOldAt])
 
 func ageAtContractEnd*(player: Player): int =
   player.born.yearsUntil(player.contractEnds.get(Date(year: 1900)))
@@ -117,4 +116,4 @@ func estimateWorth*(market: Market; id: PlayerId; kind: WorthOf; club: Option[Cl
   worth = max(worth, 5)
   if kind != untroubled:
     worth = float(market.shareLeft(player, hasPrice)) * worth * percent
-  min(roundDown(worth * thousands), mostWorth * market.game.priceLevel)
+  min(roundDown(worth * thousands), mostWorth)

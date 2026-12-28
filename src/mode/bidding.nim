@@ -6,17 +6,16 @@ import ../ui/[bars, display, exchange, offer, stepper]
 import part_exchange, transfer_office
 
 const
-  cashStep = 1000.0 ## before prices went up, like the next one
+  cashStep = 1000.0
   mostCash = 50_000_000.0
 
-func turn(view: OfferView; change: StepperChange; priceLevel: float): float =
+func turn(view: OfferView; change: StepperChange): float =
   ## The money after a click.
-  let step = cashStep * priceLevel
   let chosen = case change
-    of less: stepFrom(view.cash, -step)
-    of more: stepFrom(view.cash, step)
+    of less: stepFrom(view.cash, -cashStep)
+    of more: stepFrom(view.cash, cashStep)
     of startAgain: view.worth - view.bid.exchangeWorth
-  max(min(chosen, roundDown(mostCash * priceLevel)), 0)
+  max(min(chosen, roundDown(mostCash)), 0)
 
 proc read(office: TransferOffice; place: BidPlace): Deal = office.readDeals[place.deal]
 
@@ -28,7 +27,7 @@ proc removeExchange*(office: TransferOffice; place: BidPlace; number: int) =
 
 proc changeCash(display: Display; office: TransferOffice; game: Game; view: var OfferView;
                 change: StepperChange) =
-  let cash = view.turn(change, game.priceLevel)
+  let cash = view.turn(change)
   if cash == view.cash: return
   view.cash = cash
   display.change(newCashPart(display.lettering, game, view))

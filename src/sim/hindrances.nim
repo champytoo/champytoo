@@ -90,8 +90,8 @@ func askBoards*(market: Market; id: PlayerId; buyer: ClubId; price: float;
   let owner = player.club.get
   template seller: untyped = market.game.clubs[owner]
   template club: untyped = market.game.clubs[buyer]
-  if wrapByte(seller.squadSize) + seller.borrowed - 1 + exchanges > mostPlayers: sellerHasTooMany
-  elif wrapByte(club.squadSize) + club.borrowed + 1 - exchanges > mostPlayers: buyerHasTooMany
+  if seller.squadSize + seller.borrowed - 1 + exchanges > mostPlayers: sellerHasTooMany
+  elif club.squadSize + club.borrowed + 1 - exchanges > mostPlayers: buyerHasTooMany
   elif price != 0 and market[buyer].funds < price: tooLittleMoney
   elif not market[buyer].isLedByHuman and player.daysInjured >= longInjury and
       not (club.isReserveTeam and seller.reserves == some(buyer)): isInjured

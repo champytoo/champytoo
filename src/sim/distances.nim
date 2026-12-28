@@ -14,6 +14,6 @@ func wrapShort*(number: int): int = floorMod(number + 0x8000, 0x10000) - 0x8000
 func findDistance*(one, other: Club): Option[int] =
   ## The distance between two clubs, if the map has both.
   if one.x == 0 or other.x == 0: return none(int)
-  let (across, along) = (wrapByte(one.x - other.x), wrapByte(one.y - other.y))
+  let (across, along) = (one.x - other.x, one.y - other.y)
   let (scale, unit) = mapScale
   some(int(sqrt(float(across * across + along * along)) * scale * unit))

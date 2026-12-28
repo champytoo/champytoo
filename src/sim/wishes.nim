@@ -31,7 +31,7 @@ func isPoor(market: Market; id: PlayerId; random: var Random): bool =
   let club = market.player(id).club.get
   let worth = market.estimateWorth(id, asked, none(ClubId), random)
   let standard = float(market.country(market[club].country).leagueStandard)
-  let enough = enoughMoney[market[club].tier] * market.game.priceLevel * standard * share
+  let enough = enoughMoney[market[club].tier] * standard * share
   market[club].funds < worth and market[club].funds < enough
 
 func isLetGo(market: Market; id: PlayerId; random: var Random): bool =

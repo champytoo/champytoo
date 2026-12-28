@@ -70,7 +70,7 @@ func findsPriceTooHigh(market: Market; id: PlayerId; random: var Random): bool =
   let price = estimate(asked) * pounds
   if price / max(1, estimate(freeOnContractEnd)) <= accepted: return false
   let wanted = estimate(asked)
-  market.game.priceLevel * leastExcess < wanted - estimate(freeOnContractEnd)
+  leastExcess < wanted - estimate(freeOnContractEnd)
 
 func think(market: var Market; id: PlayerId; random: var Random): Thought =
   ## What a player thinks of his club now. One who plays regularly keeps quiet about his price, but

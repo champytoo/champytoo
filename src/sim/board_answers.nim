@@ -11,11 +11,10 @@ type BoardAnswer* = object
 func mind(market: Market; club: ClubId; loss: float; objection: BoardView): BoardAnswer =
   ## What a board says about a price that is so much too low, or too high. The better the club is,
   ## the more it can lose.
-  let priceLevel = market.game.priceLevel
-  let limit = limitLoss(market[club].pull, priceLevel)
+  let limit = limitLoss(market[club].pull)
   if loss <= limit: return BoardAnswer(view: agreed)
   BoardAnswer(view: objection,
-              lostConfidence: countLostConfidence((loss - limit) / priceLevel, limit),
+              lostConfidence: countLostConfidence(loss - limit, limit),
               scolded: (if market[club].isLedByHuman: some(club) else: none(ClubId)))
 
 func judgePrice(market: Market; deal: Deal; bid: Bid; random: var Random): BoardAnswer =

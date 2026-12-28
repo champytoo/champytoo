@@ -72,7 +72,7 @@ func planSpending(market: Market; club: ClubId): float =
   let business = market[club]
   let size = if business.isPlayed: market.club(club).squadSize else: fullSquad
   let buys = max(1, (fullSquad - size) div 2)
-  min(max(business.funds / float(buys), market.game.priceLevel * always),
+  min(max(business.funds / float(buys), always),
       business.funds * 3 * share)
 
 func isOutOfReach(market: var Market; club: ClubId; id: PlayerId; budget: float;
@@ -135,16 +135,15 @@ func rateCost(market: Market; club: ClubId; player: Player; price: float; gain: 
   ## What the price of a player takes from what he is worth to a club: more if it is poor, and if he
   ## is hardly better than whom it has.
   const (rich, unit, lastMonths, leastPrice) = (1e7, 2e6, 4, 1.0)
-  let priceLevel = market.game.priceLevel
   let funds = market[club].funds
   var price = max(price, leastPrice)
   if market.hasFreeTransfers(market[player.club.get].country) and
       market.today.monthsUntil(player.contractEnds.get(Date(year: 1900))) < lastMonths:
     price = 0
   result = 0
-  if funds - price < priceLevel * rich:
-    result = int((11 - funds / (priceLevel * unit)) * price /
-                 (float(max(1, gain) * 100_000) * priceLevel))
+  if funds - price < rich:
+    result = int((11 - funds / unit) * price /
+                 float(max(1, gain) * 100_000))
   if player.club == market.game.freeTransfer:
     let fame = case player.callUp
       of notCalledUp: 0

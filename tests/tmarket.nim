@@ -195,8 +195,8 @@ suite "the transfer market":
     # A Mac can add a product in one step with the multiplication, which gives another last digit.
     # That has made prices differ by 1000 pounds.
     const portugal = 2.1
-    check 15.interpolate(worthOfLevel, 1, portugal) == 27.380952380952387
-    check 17.interpolate(worthOfLevel, 1, portugal) == 30.71428571428571
+    check 15.interpolate(worthOfLevel, portugal) == 27.380952380952387
+    check 17.interpolate(worthOfLevel, portugal) == 30.71428571428571
 
   test "takes an amount a last digit below a round one for that":
     check roundDown(499_999.99999999994) == 500_000

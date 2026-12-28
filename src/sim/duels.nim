@@ -1,7 +1,7 @@
 ## Who gets to the ball, how strong he is there, what it costs him, and what is counted of it.
 
 import std/options
-import contests, distances, pitch, players, skills
+import contests, pitch, players, skills
 
 type
   Call* = object
@@ -62,7 +62,7 @@ func findBonus(contest: Contest; call: Call; isSetPiece: bool): int =
   ## What helps everybody to be there: a set piece, and the pressure in front of the goal.
   let waits = isSetPiece and call.task in receivers + receiversOpponents
   (if waits: crowding else: 0) +
-    wrapShort(contest.match.pressure * (150 - distance(call.start, call.zone)) * 5)
+    contest.match.pressure * (150 - distance(call.start, call.zone)) * 5
 
 func canJoin(contest: Contest; call: Call; shirt: int; isSetPiece: bool): bool =
   ## Has a goalkeeper anything to do with this? Everybody else has.
@@ -75,13 +75,13 @@ func findPresence(contest: var Contest; call: Call; shirt, bonus: int): int =
   template player: untyped = contest.wearerOf(call.side, shirt)
   let spot = contest.clubOf(call.side).shirts[shirt]
   let (staying, running) = (presence(spot.place, call.zone), presence(spot.run, call.zone))
-  if staying == running: return wrapShort(running * player.condition div fullCondition + bonus)
+  if staying == running: return running * player.condition div fullCondition + bonus
   let sense = player.attributes[positioning] + player.attributes[offTheBall]
   let isRight = contest.random.upTo(80) < sense and
     contest.random.upTo(12500) < player.condition
   let nearest = if isRight: max(staying, running) else: min(staying, running)
-  result = wrapShort(nearest * player.condition div fullCondition + bonus)
-  if call.task in headerDuels: result = wrapShort(player.attributes[heading] * result div 10)
+  result = nearest * player.condition div fullCondition + bonus
+  if call.task in headerDuels: result = player.attributes[heading] * result div 10
 
 proc findNearest(contest: var Contest; call: Call; search: Search): Option[int] =
   ## The shirt of the man who gets there first.

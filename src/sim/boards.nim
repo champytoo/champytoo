@@ -42,7 +42,7 @@ const
 func wealthyStanding*(game: Game; team: ClubId): int =
   ## How good and well known a team is, and how rich.
   template club: untyped = game.clubs[team]
-  min(club.standing + club.wealth(game.priceLevel), bestStanding)
+  min(club.standing + club.wealth, bestStanding)
 
 func security*(game: Game; team: ClubId; overflows = false): int =
   ## How safe the job of its manager is. Success gives him more matches to prove himself. The
@@ -61,8 +61,8 @@ func security*(game: Game; team: ClubId; overflows = false): int =
 func findFinances*(game: Game; team: ClubId; lastProfit: float): Finances =
   const (comfortable, mostDebt) = ([1e7, 3e6, 5e5, 2.5e5], -5e4) # by division, from the first
   Finances(funds: game.clubs[team].countFunds, lastProfit: lastProfit,
-           comfortable: comfortable[game.findTier(team)] * game.priceLevel,
-           mostDebt: mostDebt * game.priceLevel)
+           comfortable: comfortable[game.findTier(team)],
+           mostDebt: mostDebt)
 
 func isDemanding(game: Game; team: ClubId): bool =
   ## Is it from a country where nobody waits long for success?

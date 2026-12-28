@@ -18,8 +18,7 @@ type Week* = object
   crowds*: Crowds
   matches*: int ## that each team of its division plays
 
-func sellSeasonTickets(club: var Club; tier, matches, seasonsBegun: int; priceLevel: float;
-                       random: var Random) =
+func sellSeasonTickets(club: var Club; tier, matches, seasonsBegun: int; random: var Random) =
   ## Before the season and in its first weeks, more fans pay for all matches. The happier the board,
   ## the more there are.
   let mood = clamp(max(club.confidence, club.pastConfidence), 1, mostConfidence) div 10
@@ -30,7 +29,7 @@ func sellSeasonTickets(club: var Club; tier, matches, seasonsBegun: int; priceLe
   let sold = missing * (random.below(10) + 95) div inHundreds
   club.ticketHolders += sold
   club.accounts[seasonTickets] += float(club.standing) *
-    (float(sold) * priceLevel * float(matches)) * 0.05
+    (float(sold) * float(matches)) * 0.05
 
 func expectCrowd(club: Club; crowds: Crowds): int =
   ## How many come to a match, as far as one can tell from this season.
@@ -49,15 +48,14 @@ func payWeek*(game: var Game; id: ClubId; week: Week; random: var Random) =
   ## What a club earns and pays every Sunday.
   template club: untyped = game.clubs[id]
   template accounts: untyped = game.clubs[id].accounts
-  let priceLevel = game.priceLevel
   if game.today.get.month in ticketMonths:
-    club.sellSeasonTickets(game.findTier(id), week.matches, game.seasonsBegun, priceLevel, random)
-  accounts[otherIncome] += float(club.expectCrowd(week.crowds)) * priceLevel * (1 / weeksInYear)
+    club.sellSeasonTickets(game.findTier(id), week.matches, game.seasonsBegun, random)
+  accounts[otherIncome] += float(club.expectCrowd(week.crowds)) * (1 / weeksInYear)
   for i in 0 ..< club.squadSize:
     let player = club.squad[i].get
     if not game.players[player].isContractOver: accounts[playerWages] += game.players[player].wage
   let style = club.standing + (if club.hasGoneDown: movedDown else: 0)
-  let upkeep = float(style * style * 150 div weeksInYear) * priceLevel
+  let upkeep = float(style * style * 150 div weeksInYear)
   accounts[otherCosts] += float(max(club.capacity, leastWatched)) * upkeep * 2.5e-5
 
 func closeMonth*(club: var Club; isPlayed: bool) =

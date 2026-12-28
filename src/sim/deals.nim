@@ -63,7 +63,7 @@ func dropFinishedBids*(deals: var seq[Deal]; number: int): bool =
 const
   shortestWait = 2 ## days
   mostExtraDays = 5 ## of thinking about a dear player
-  worthOfDay = 500_000.0 ## each time so much more is worth another day, before prices went up
+  worthOfDay = 500_000.0 ## each time so much more is worth another day
 
 func exchangeWorth*(bid: Bid): float =
   ## What the players are worth whom a club offers.
@@ -84,9 +84,9 @@ func highestBid*(deal: Deal): float =
   result = 0.0
   for bid in deal.bids: result = max(result, bid.value)
 
-func openDeal*(player: PlayerId; worth, priceLevel: float; random: var Random): Deal =
+func openDeal*(player: PlayerId; worth: float; random: var Random): Deal =
   ## A deal without a bid. The clubs and the player think longer the more he is worth.
-  let extraDays = int(min(worth / (worthOfDay * priceLevel), mostExtraDays))
+  let extraDays = int(min(worth / worthOfDay, mostExtraDays))
   result = Deal(player: player)
   result.waits[clubDecides] = shortestWait + random.below(2)
   result.waits[playerDecides] = shortestWait + random.below(extraDays + 1)

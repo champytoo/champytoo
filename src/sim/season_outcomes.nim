@@ -14,8 +14,8 @@ type
     prize*: float
 
 const
-  leastRaise = 100.0 ## for a week, at the prices of the first season
-  mostRaises = 3.0 ## times the wage
+  leastRaise = 100 ## for a week
+  mostRaises = 3 ## times the wage
   promotedReputation = 2
   (titlePoints, divisionPoints) = (5000, 2500) ## of a manager, times the standard of the division
   nationalPointsFactor = 4
@@ -34,16 +34,14 @@ const
 func moneyFor*(game: Game; division: CompetitionId): float =
   ## What a club gets for having played in a division, or for coming up into it.
   for famous, prize in promotionPrizes:
-    if prize > 0 and game.famous[famous] == division: return prize * game.priceLevel
+    if prize > 0 and game.famous[famous] == division: return prize
   0.0
 
-func findRaise(player: Player; standard: int; priceLevel: float): float =
+func findRaise(player: Player; standard: int): float =
   ## By how much a contract raises the wage after a success. It was meant to depend on the third
   ## power of the standard, but `standard ^ 3` flips two bits of it in the original's language, so
   ## that it is always the least.
-  let least = int(leastRaise * priceLevel)
-  let share = int(float(standard xor 3) * priceLevel)
-  roundDown(float(max(least, min(int(mostRaises) * int(player.wage), share))))
+  roundDown(float(max(leastRaise, min(mostRaises * int(player.wage), standard xor 3))))
 
 func rewardPlayers(game: var Game; id: ClubId; bonus: Bonus; standard: int) =
   ## Raise the wages of those whose contracts say so.
@@ -52,7 +50,7 @@ func rewardPlayers(game: var Game; id: ClubId; bonus: Bonus; standard: int) =
     if member.isNone: continue
     template player: untyped = game.players[member.get]
     if not player.isContractOver and bonus in player.bonuses:
-      player.wage += player.findRaise(standard, game.priceLevel)
+      player.wage += player.findRaise(standard)
 
 func moveSquad*(game: var Game; id: ClubId; change: int; random: var Random) =
   ## Change the morale of all players of a team. For those who belong to another club, as in a
@@ -141,12 +139,11 @@ func relegate*(game: var Game; id: ClubId; division: CompetitionId; random: var 
   result.confidence = -promotionConfidence * importance
   club.changeConfidence(result.confidence)
 
-func welcome*(club: var Club; division: CompetitionId; priceLevel: float) =
+func welcome*(club: var Club; division: CompetitionId) =
   ## A club from below the divisions takes the place of one that went down there.
   const cashPerReputation = 100_000
   club.division = some(division)
-  club.cash = float(cashPerReputation) * priceLevel +
-              float(club.reputation * cashPerReputation) * priceLevel
+  club.cash = float((club.reputation + 1) * cashPerReputation)
 
 func weighStage*(game: Game; competition: CompetitionId): int =
   ## How much it counts to come through a stage, in percent. Early rounds of cups count less.

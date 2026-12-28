@@ -19,20 +19,19 @@ func seenReputation(player: Player): int = player.reputation and 0xFF
   ## The reputation that counts for his wage. The original keeps it in a byte: so somebody with one
   ## below 0 seems to be a star.
 
-func findLevel(player: Player; priceLevel: float): int =
+func findLevel(player: Player): int =
   ## How good he thinks he is, by his reputation and by what he earns.
-  min(200, max(player.seenReputation, int(player.wage / priceLevel * 12 * 0.0002 + 58)))
+  min(200, max(player.seenReputation, int(player.wage * 12 * 0.0002 + 58)))
 
 func rateWage(market: Market; player: Player; club: ClubId): float =
   ## What his level is worth in the country of the club.
-  let priceLevel = market.game.priceLevel
   let divisor = market.game.priceDivisor(market[club].country)
-  let wage = player.findLevel(priceLevel).interpolate(wageOfLevel, priceLevel, divisor)
+  let wage = player.findLevel.interpolate(wageOfLevel, divisor)
   let points = 2 * player.positions[attacker] * (player.attributes[shooting] - 10) + 100
   let standard = clamp(float(market.country(market[club].country).leagueStandard), 10, 15)
   (standard * 10 - 50) * (float(points) * wage * percent) * percent
 
-func lowerForYouth(player: Player; age: int; wage, priceLevel: float): float =
+func lowerForYouth(player: Player; age: int; wage: float): float =
   ## The young and unknown ask for less.
   const (grownUp, known) = (26, 100)
   let reputation = player.seenReputation
@@ -40,7 +39,7 @@ func lowerForYouth(player: Player; age: int; wage, priceLevel: float): float =
              (if reputation > known: (reputation - known) div 5 else: 0)
   let maturity = age + fame
   if maturity >= grownUp: wage
-  else: max(wage / max(1, float(32 - maturity * 3 div 2)), wage - priceLevel * 5000)
+  else: max(wage / max(1, float(32 - maturity * 3 div 2)), wage - 5000)
 
 func countMonthsFree(player: Player; today: Date): int =
   ## How long it is since the last end of June, when contracts end.
@@ -54,22 +53,19 @@ func leastFor(market: Market; club: ClubId): float =
   let standard = if market[club].isPlayed and market.club(club).division.isSome:
                    market.game.competitions[market.club(club).division.get].standard
                  else: market.country(market[club].country).leagueStandard
-  let priceLevel = market.game.priceLevel
-  max(float(140 * standard - 800) * priceLevel, priceLevel * 200)
+  max(float(140 * standard - 800), 200)
 
 func demandWage*(market: Market; id: PlayerId; club: ClubId): float =
   ## What a player wants to earn at a club.
   template player: untyped = market.game.players[id]
   if market.areTied(club, player.club.get): return player.wage
-  let priceLevel = market.game.priceLevel
-  let least = min(max(player.wage * 0.5, priceLevel * 10_000), player.wage)
-  result = player.lowerForYouth(market.age(player), max(least, market.rateWage(player, club)),
-                                priceLevel)
+  let least = min(max(player.wage * 0.5, 10_000), player.wage)
+  result = player.lowerForYouth(market.age(player), max(least, market.rateWage(player, club)))
   if player.isContractOver:
     let months = player.countMonthsFree(market.today)
     result = max(3, float(12 - 3 * months)) * result * (1 / 12)
   elif player.club == some(club): result = max(player.wage, result)
-  result = min(max(result, market.leastFor(club)), priceLevel * mostWage)
+  result = min(max(result, market.leastFor(club)), mostWage)
 
 func countYears*(market: Market; player: Player; outlook: Outlook; whim: range[0 .. 3]): int =
   ## How long he wants a contract to last. The ambitious want a long one, and the old what they get.
@@ -151,10 +147,9 @@ func payOffer(market: Market; id: PlayerId; club: ClubId; random: var Random): f
 func limitWage*(market: Market; id: PlayerId; club: ClubId; random: var Random): float =
   ## The most that a club would pay a player for a week.
   template player: untyped = market.game.players[id]
-  let priceLevel = market.game.priceLevel
   let offer = if player.club == some(club): market.payOffer(id, club, random) else: 0.0
   let limit = max(offer, market.club(club).wageLimit)
-  max(min(limit, max(player.wage, priceLevel * mostWage)), priceLevel * leastWage)
+  max(min(limit, max(player.wage, mostWage)), leastWage)
 
 func offerContract*(market: Market; id: PlayerId; club: ClubId; outlook: Outlook;
                     random: var Random): Contract =
@@ -163,4 +158,4 @@ func offerContract*(market: Market; id: PlayerId; club: ClubId; outlook: Outlook
   let limit = roundDown(market.limitWage(id, club, random))
   result = market.demandContract(id, club, outlook)
   let enough = float(richStanding - market[club].standing) * fundsPerStanding
-  if market[club].funds <= enough * market.game.priceLevel: result.wage = min(result.wage, limit)
+  if market[club].funds <= enough: result.wage = min(result.wage, limit)

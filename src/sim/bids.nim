@@ -21,9 +21,9 @@ func asked*(player: Player): WorthOf =
 
 func openDeal(market: Market; id: PlayerId; club: ClubId; random: var Random): Deal =
   ## A deal without a bid. The clubs and the player think longer the more he is worth.
-  const (worthOfDay, mostExtraDays) = (1e6, 5.0) # before prices went up
+  const (worthOfDay, mostExtraDays) = (1e6, 5.0)
   let worth = market.estimateWorth(id, freeOnContractEnd, some(club), random)
-  let extraDays = int(min(worth / (market.game.priceLevel * worthOfDay), mostExtraDays))
+  let extraDays = int(min(worth / worthOfDay, mostExtraDays))
   result = Deal(player: id)
   result.waits[clubDecides] = 1 + random.below(3)
   result.waits[playerDecides] = 1 + random.below(extraDays + 1)

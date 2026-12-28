@@ -21,7 +21,6 @@ const
   minorTeamAt = 0xA3AF40'u32
   greatRivalsAt = [@[0xA3AF4A'u32, 0xA3AF5E, 0xA3AF3C], @[0xA3AF56'u32, 0xA3AF4C],
                    @[0xA3AF3E'u32, 0xA3AF46]]
-  priceLevelAt = 0x8BC5C8'u32
   dearestTransferAt = 0xA433A8'u32.listed
   feeRecordSize = 0x19
   withoutLateRoundsAt = [0xA44947'u32, 0xA4494B]
@@ -140,7 +139,6 @@ func readFacts*(memory: OriginalMemory; game: var Game) =
   game.waysOut = memory.readClubIds(waysOutAt)
   game.minorTeam = memory.readClubId(minorTeamAt)
   for i, places in greatRivalsAt: game.greatRivals[i] = memory.readClubIds(places)
-  game.priceLevel = memory.read(priceLevelAt.listed, float64)
   game.withoutLateRounds.setLen(0)
   for place in withoutLateRoundsAt:
     game.withoutLateRounds.add CompetitionId(memory.readByte(place))

@@ -32,7 +32,7 @@ const
 func assess(game: Game; id: ClubId): Business =
   template club: untyped = game.clubs[id]
   let known = club.squadQuality div 2 + 5 * (club.reputation + club.extraReputation)
-  let withMoney = known + club.wealth(game.priceLevel)
+  let withMoney = known + club.wealth
   Business(isReal: game.isReal(id), isPlayed: game.isPlayed(id),
            isLedByHuman: game.isLedByHuman(id), tier: game.findTier(id), standing: club.standing,
            fairStanding: club.standing(fairest.a, fairest.b),
@@ -101,7 +101,7 @@ func areRivals*(market: Market; one, other: ClubId): bool =
 func homesickness*(market: Market; player: Player; club: ClubId): int =
   ## How much he minds, below 0, that a club is far from his own. Some do not mind at all.
   let distance = market.club(player.club.get).findDistance(market.club(club))
-  if distance.isNone: 0 else: wrapByte(-(player.aging mod 100) * distance.get div 1000)
+  if distance.isNone: 0 else: -(player.aging mod 100) * distance.get div 1000
 
 func isReleasedFor*(market: Market; player: Player; buyer: ClubId): bool =
   ## Does his contract let him go to this club, because it is so much bigger?
