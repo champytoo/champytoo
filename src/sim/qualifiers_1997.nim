@@ -2,69 +2,69 @@
 ## the tables, and the matches that were left.
 
 type
-  KnownStanding* = tuple[country: string, played, won, drawn, lost, scored, conceded, points: int]
+  KnownStanding* = tuple[country: string, played, won, drawn, lost, scored, conceded: int]
   KnownMatch* = tuple[home, away: string, day, month: int]
 
 const
   tablesOf1997*: seq[seq[KnownStanding]] = @[
     @[
-      ("Denmark", 5, 4, 1, 0, 11, 2, 13),
-      ("Greece", 6, 3, 1, 2, 8, 4, 10),
-      ("Croatia", 5, 2, 3, 0, 10, 6, 9),
-      ("Bosnia", 5, 1, 0, 4, 3, 11, 3),
-      ("Slovenia", 5, 0, 1, 4, 4, 13, 1)],
+      ("Denmark", 5, 4, 1, 0, 11, 2),
+      ("Greece", 6, 3, 1, 2, 8, 4),
+      ("Croatia", 5, 2, 3, 0, 10, 6),
+      ("Bosnia", 5, 1, 0, 4, 3, 11),
+      ("Slovenia", 5, 0, 1, 4, 4, 13)],
     @[
-      ("Italy", 6, 5, 1, 0, 11, 1, 16),
-      ("England", 6, 5, 0, 1, 11, 2, 15),
-      ("Poland", 6, 2, 1, 3, 7, 9, 7),
-      ("Georgia", 5, 1, 0, 4, 3, 9, 3),
-      ("Moldova", 5, 0, 0, 5, 2, 13, 0)],
+      ("Italy", 6, 5, 1, 0, 11, 1),
+      ("England", 6, 5, 0, 1, 11, 2),
+      ("Poland", 6, 2, 1, 3, 7, 9),
+      ("Georgia", 5, 1, 0, 4, 3, 9),
+      ("Moldova", 5, 0, 0, 5, 2, 13)],
     @[
-      ("Norway", 5, 3, 2, 0, 11, 2, 11),
-      ("Hungary", 5, 2, 1, 2, 5, 5, 7),
-      ("Finland", 5, 2, 1, 2, 8, 6, 7),
-      ("Switzerland", 4, 2, 0, 2, 4, 4, 6),
-      ("Azerbaijan", 5, 1, 0, 4, 2, 13, 3)],
+      ("Norway", 5, 3, 2, 0, 11, 2),
+      ("Hungary", 5, 2, 1, 2, 5, 5),
+      ("Finland", 5, 2, 1, 2, 8, 6),
+      ("Switzerland", 4, 2, 0, 2, 4, 4),
+      ("Azerbaijan", 5, 1, 0, 4, 2, 13)],
     @[
-      ("Scotland", 8, 5, 2, 1, 9, 2, 17),
-      ("Austria", 6, 4, 1, 1, 8, 4, 13),
-      ("Sweden", 6, 4, 0, 2, 12, 7, 12),
-      ("Latvia", 7, 2, 1, 4, 9, 11, 7),
-      ("Estonia", 7, 1, 1, 5, 4, 11, 4),
-      ("Bielorussia", 6, 1, 1, 4, 3, 10, 4)],
+      ("Scotland", 8, 5, 2, 1, 9, 2),
+      ("Austria", 6, 4, 1, 1, 8, 4),
+      ("Sweden", 6, 4, 0, 2, 12, 7),
+      ("Latvia", 7, 2, 1, 4, 9, 11),
+      ("Estonia", 7, 1, 1, 5, 4, 11),
+      ("Bielorussia", 6, 1, 1, 4, 3, 10)],
     @[
-      ("Russia", 6, 4, 2, 0, 15, 2, 14),
-      ("Israel", 7, 4, 1, 2, 9, 6, 13),
-      ("Bulgaria", 5, 4, 0, 1, 14, 5, 12),
-      ("Cyprus", 6, 1, 1, 4, 5, 14, 4),
-      ("Luxembourg", 6, 0, 0, 6, 1, 17, 0)],
+      ("Russia", 6, 4, 2, 0, 15, 2),
+      ("Israel", 7, 4, 1, 2, 9, 6),
+      ("Bulgaria", 5, 4, 0, 1, 14, 5),
+      ("Cyprus", 6, 1, 1, 4, 5, 14),
+      ("Luxembourg", 6, 0, 0, 6, 1, 17)],
     @[
-      ("Spain", 8, 6, 2, 0, 21, 4, 20),
-      ("Yugoslavia", 8, 6, 1, 1, 23, 6, 19),
-      ("Slovakia", 6, 4, 0, 2, 14, 7, 12),
-      ("Czech Republic", 5, 1, 1, 3, 7, 4, 7),
-      ("Faroe Islands", 7, 2, 0, 5, 9, 24, 6),
-      ("Malta", 8, 0, 0, 8, 2, 31, 0)],
+      ("Spain", 8, 6, 2, 0, 21, 4),
+      ("Yugoslavia", 8, 6, 1, 1, 23, 6),
+      ("Slovakia", 6, 4, 0, 2, 14, 7),
+      ("Czech Republic", 5, 1, 1, 3, 7, 4),
+      ("Faroe Islands", 7, 2, 0, 5, 9, 24),
+      ("Malta", 8, 0, 0, 8, 2, 31)],
     @[
-      ("Holland", 6, 5, 0, 1, 23, 3, 15),
-      ("Belgium", 6, 5, 0, 1, 16, 6, 15),
-      ("Turkey", 5, 2, 1, 2, 10, 5, 7),
-      ("Wales", 6, 2, 1, 3, 14, 12, 7),
-      ("San Marino", 7, 0, 0, 7, 0, 37, 0)],
+      ("Holland", 6, 5, 0, 1, 23, 3),
+      ("Belgium", 6, 5, 0, 1, 16, 6),
+      ("Turkey", 5, 2, 1, 2, 10, 5),
+      ("Wales", 6, 2, 1, 3, 14, 12),
+      ("San Marino", 7, 0, 0, 7, 0, 37)],
     @[
-      ("Romania", 6, 6, 0, 0, 20, 0, 18),
-      ("Macedonia", 7, 4, 1, 2, 19, 10, 13),
-      ("Lithuania", 6, 3, 1, 2, 6, 5, 10),
-      ("Eire", 6, 3, 1, 2, 15, 4, 10),
-      ("Iceland", 6, 0, 3, 3, 1, 8, 3),
-      ("Liechtenstein", 7, 0, 0, 7, 2, 35, 0)],
+      ("Romania", 6, 6, 0, 0, 20, 0),
+      ("Macedonia", 7, 4, 1, 2, 19, 10),
+      ("Lithuania", 6, 3, 1, 2, 6, 5),
+      ("Eire", 6, 3, 1, 2, 15, 4),
+      ("Iceland", 6, 0, 3, 3, 1, 8),
+      ("Liechtenstein", 7, 0, 0, 7, 2, 35)],
     @[
-      ("Ukraine", 8, 4, 2, 2, 7, 6, 14),
-      ("Germany", 6, 3, 3, 0, 11, 4, 12),
-      ("Portugal", 7, 3, 3, 1, 7, 2, 12),
-      ("Northern Ireland", 7, 1, 4, 2, 5, 5, 7),
-      ("Armenia", 6, 0, 5, 1, 4, 8, 5),
-      ("Albania", 6, 0, 1, 5, 3, 12, 1)]]
+      ("Ukraine", 8, 4, 2, 2, 7, 6),
+      ("Germany", 6, 3, 3, 0, 11, 4),
+      ("Portugal", 7, 3, 3, 1, 7, 2),
+      ("Northern Ireland", 7, 1, 4, 2, 5, 5),
+      ("Armenia", 6, 0, 5, 1, 4, 8),
+      ("Albania", 6, 0, 1, 5, 3, 12)]]
 
   matchesOf1997*: seq[KnownMatch] = @[
     ("Bosnia", "Denmark", 20, 8), ("Croatia", "Bosnia", 6, 9), ("Slovenia", "Greece", 6, 9),
@@ -96,3 +96,8 @@ const
     ("Armenia", "Albania", 6, 9), ("Albania", "Northern Ireland", 10, 9),
     ("Germany", "Armenia", 10, 9), ("Germany", "Albania", 11, 10),
     ("Portugal", "Northern Ireland", 11, 10), ("Armenia", "Ukraine", 11, 10)]
+
+func points*(standing: KnownStanding; hasExtraPoints: bool): int =
+  ## The original gave the Czech Republic three too many, as if it had won another match.
+  3 * standing.won + standing.drawn +
+    (if hasExtraPoints and standing.country == "Czech Republic": 3 else: 0)

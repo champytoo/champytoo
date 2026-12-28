@@ -244,6 +244,10 @@ those.
   their place. The original gave the share of both clubs to one of them, and wrote it into the career of its
   manager twice. The other club got nothing. `--keep-bug=uneven-shared-title` restores it.
 
+- **The Czech Republic begins with four points.** The game starts in the middle of the qualifiers for the
+  World Cup of 1998. The Czech Republic had won one match and drawn one by then, but the original gave them 7
+  points. You only see this in a new game. `--keep-bug=extra-czech-points` restores it.
+
 ## Saved games
 
 - **When you restore a game, it still knows the dearest transfer of the world.** The original saved it, but

@@ -116,7 +116,8 @@ proc fillKnownTables(office: CompetitionOffice; cup: CompetitionId; plan: GroupP
       line.club = office.findCountryNamed(known.country)
       line.home = Balance(won: known.won, drawn: known.drawn, lost: known.lost,
                           scored: known.scored, conceded: known.conceded)
-      (line.played, line.points) = (known.played, known.points)
+      line.played = known.played
+      line.points = known.points(hasExtraPoints = extraCzechPoints in office.kept)
 
 proc beginAsKnown(office: CompetitionOffice; display: Display; plan: QualifierPlan) =
   ## Go on from where the qualifiers were in truth when the game begins.
