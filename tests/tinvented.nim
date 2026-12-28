@@ -3,7 +3,7 @@
 ##
 ## Needs nothing of the original.
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils]
 import io/official_files
 import play/doors
 import play/days/[everybody, football_year, world_year]
@@ -61,17 +61,15 @@ suite "an invented game":
     check league.lines.len == 20
     check league.lines.allIt(it.played > 3)
 
-  test "says what it misses if there is no ground for a European final":
+  test "has European finals on its largest ground if none is large enough":
     let world = create(NewWorld(leagues: {england}, random: Random(state: 1997),
                                 readOfficial: openOfficial(inventedFolder)))
     var random = Random(state: 1)
     let host = world.game.chooseHost([], leastSeats, random)
     check world.game.clubs[host].capacity >= leastSeats
-    for club in world.game.clubs.items.mitems: club.capacity = min(club.capacity, leastSeats - 1)
-    try:
-      discard world.game.chooseHost([], leastSeats, random)
-      check false
-    except ValueError as error: check "no ground for a European final" in error.msg
+    for club in world.game.clubs.items.mitems: club.capacity = min(club.capacity, leastSeats div 2)
+    world.game.clubs[host].capacity = leastSeats - 1
+    check world.game.chooseHost([], leastSeats, random) == host
 
   test "is played by somebody who looks around and leads a team in its matches":
     let game = newFolder().playLeading(names, clicks, hasPlayed, visits, inventedFolder)

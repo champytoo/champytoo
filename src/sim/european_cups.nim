@@ -136,14 +136,20 @@ func canHostFinal(game: Game; id: ClubId; taken: openArray[ClubId]; leastSeats: 
   template nation: untyped = game.clubs[team.nation.get]
   nation.developed <= goodEnough and nation.continent == some(europe)
 
+func findLargestGround(game: Game; taken: openArray[ClubId]): int =
+  ## How many places the largest ground has that a final could go to.
+  result = 0
+  for id, team in game.clubs:
+    if game.canHostFinal(id, taken, result): result = team.capacity
+
 func chooseHost*(game: Game; taken: openArray[ClubId]; leastSeats: int;
                  random: var Random): ClubId =
-  ## Choose where a final is: not in a country with one of the grounds that are taken.
-  var isThereAny = false
-  for id in game.clubs.ids: isThereAny = isThereAny or game.canHostFinal(id, taken, leastSeats)
-  if not isThereAny:
-    raise newException(ValueError, "The database has no ground for a European final: one with " &
-      $leastSeats & " places, in a well developed country of Europe where no other final is.")
+  ## Choose where a final is: not in a country with one of the grounds that are taken. If no ground
+  ## is large enough, it is the largest one, or one of the largest.
+  let largest = game.findLargestGround(taken)
+  if largest == 0:
+    raise newException(ValueError, "The database has no ground for a European final: one in a " &
+      "well developed country of Europe where no other final is.")
   while true:
     result = ClubId(random.below(game.clubs.len))
-    if game.canHostFinal(result, taken, leastSeats): return
+    if game.canHostFinal(result, taken, min(leastSeats, largest)): return

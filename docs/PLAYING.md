@@ -90,6 +90,19 @@ ChampyToo starts without them, and then shows a photo of its own. To begin a new
 `PLAYERS.DB1` and `MGDATA.DB1`. Choose `Change Directory` on the first menu and say which folder they are in. ChampyToo
 remembers the folder. If the photos of the original are there too, ChampyToo uses those. It always has its own fonts.
 
+Other databases for the same game work too, also homemade ones. They can have more teams than the original had room for.
+Before a new game begins, ChampyToo looks whether the database has what the game needs:
+
+- All three files can be read, and have all their fields.
+- The countries that the rules know by name are there: those with leagues, those in the qualifiers for the World Cup of
+  1998 and at that World Cup, and those that hold a tournament later. `Netherlands`, `Belarus` and `Ireland` are fine
+  too for what the original calls `Holland`, `Bielorussia` and `Eire`.
+- There is a club called `Minor Team`. It stands for all clubs that are not in the database.
+- The divisions of the leagues that you choose have as many clubs as in the original.
+
+If something is wrong, ChampyToo tells you what it is. It leaves out clubs, players and managers whose country is not in
+the database.
+
 ## Game options
 
 `Game Options` is on the first menu, and in a game in `Save Game & Options`. ChampyToo remembers what you choose there.

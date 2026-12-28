@@ -19,7 +19,7 @@ func isClub(game: Game; id: Option[ClubId]): bool =
 func rankInEurope(game: Game): seq[ClubId] =
   var fames: seq[tuple[reputation: int, id: ClubId]]
   for id, club in game.clubs:
-    if game.isClub(some(id)) and not club.isReserveTeam and
+    if game.isClub(some(id)) and club.nation.isSome and not club.isReserveTeam and
         game.clubs[club.nation.get].continent == some(europe):
       fames.add (int(club.reputation), id)
   fames.sortedByIt(-it.reputation).mapIt(it.id)

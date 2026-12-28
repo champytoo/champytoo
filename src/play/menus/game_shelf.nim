@@ -3,12 +3,12 @@
 import std/[options, os, sequtils]
 import ../../io/[folder_listing, game_files, official_files]
 import ../../original_saves/original_folder
-import ../../sim/football_year
+import ../../sim/[database_faults, football_year]
 import ../../ui/[start_menu, wording]
 import ../../world/[creation, game_store, landmarks, new_people, saved_games, worlds]
 import ../matches/kept_bugs
 import autosave
-export SavedGameError, start_menu
+export SavedGameError, database_faults, start_menu
 
 type
   Place* = object
@@ -55,6 +55,10 @@ proc missingFiles*(shelf: GameShelf; folder: string): seq[string] =
   ## Which files a folder lacks for a new game to be made from it.
   let files = openGameFiles(folder.expandTilde)
   neededFiles.filterIt(files.findPath(it).isNone)
+
+proc findFaults*(shelf: GameShelf; leagues: set[Country]): seq[DatabaseFault] =
+  ## Why no game with these leagues can be made from the files in the folder.
+  openOfficial(shelf.folder).findFaults(leagues)
 
 proc lookAgain(shelf: GameShelf) =
   ## Use what is in the folder now.

@@ -12,6 +12,9 @@ type
     start, recordSize: int ## of the records
     len*: int ## how many there are
 
+  DatabaseError* = object of CatchableError
+    ## A file that is no database, or not a whole one, or that lacks a field. The text says why.
+
 const
   countSize = 2
   skippedSize = 4 ## after the count; the game skips it too
@@ -28,21 +31,31 @@ func readNumber(data: string; start, size: int): Option[int] =
 
 func readDatabase*(data: string): Database =
   ## The database in the contents of a file.
-  result.data = data
+  ## Raises a `DatabaseError` if it is none, or if its end is missing.
+  func ensureLength(length: int) =
+    if data.len < length: raise newException(DatabaseError, "it is damaged, or no database")
+  result = Database(data: data)
   var at = countSize
+  ensureLength(at)
   for _ in 1 .. int(data.read(0, uint16)):
+    ensureLength(at + 1)
     let length = int(data.read(at, uint8))
+    ensureLength(at + 1 + length + columnEndSize + countSize)
     let name = data[at + 1 .. at + length]
     let size = int(data.read(at + length + 2, uint8))
     result.columns[name] = Column(start: result.recordSize, size: size)
     result.recordSize += size
     at += 1 + length + columnEndSize
-  result.len = data.readNumber(at, countSize).get
+  ensureLength(at + countSize)
+  result.len = data.readNumber(at, countSize).get(0)
   result.start = at + countSize + skippedSize
+  ensureLength(result.start + result.len * result.recordSize)
 
 func find(database: Database; row: int; field: string): Column =
   ## Where a field of a record is in the file.
   if row notin 0 ..< database.len: raise newException(IndexDefect, "no record " & $row)
+  if field notin database.columns:
+    raise newException(DatabaseError, "it has no field <" & field & ">")
   result = database.columns[field]
   result.start += database.start + row * database.recordSize
 

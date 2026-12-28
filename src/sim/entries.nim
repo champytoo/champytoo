@@ -11,7 +11,6 @@ type
     team*: Club ## all that is known but what follows
     country*: string
     division*, lastDivision*: string ## by their codes, such as `EPR`
-    isEssential*: bool ## it is in every game
   PlayerEntry* = object
     player*: Player
     country*, club*: string

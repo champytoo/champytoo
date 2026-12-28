@@ -1,23 +1,38 @@
 ## Everybody that a new game begins with, out of the official files.
 
-import std/options
+import std/[options, sequtils]
 import ../io/[databases, official_databases, official_files, official_texts]
-import ../sim/[career_intake, entries, manager_intake, player_intake, team_intake, teams]
+import ../sim/[career_intake, database_faults, entries, manager_intake, player_intake, team_intake,
+               teams]
 import landmarks, worlds
 
+proc findFaults*(readOfficial: ReadOfficial; leagues: set[Country]): seq[DatabaseFault] =
+  ## Why no game with these leagues can be made from the files.
+  result = @[]
+  template tryToRead(file: string; action: untyped) =
+    try:
+      let database {.inject.} = readOfficial(file).readDatabase
+      action
+    except DatabaseError as error:
+      result.add DatabaseFault(kind: unreadableFile, name: file, reason: error.msg)
+  tryToRead("tmdata.db1"): result.add database.readTeams.withoutStrangers.findFaults(leagues)
+  tryToRead("players.db1"): discard database.readPlayers
+  tryToRead("mgdata.db1"): discard database.readManagers
+
 proc addTeams*(world: World; readOfficial: ReadOfficial; mixesUpClubs: bool) =
-  ## All clubs and countries.
+  ## All clubs and countries. Whoever is from a country that the database does not have stays out,
+  ## and so it is with players and managers.
   template game: untyped = world.game
-  let entries = readOfficial("tmdata.db1").readDatabase.readTeams
+  let entries = readOfficial("tmdata.db1").readDatabase.readTeams.withoutStrangers
   let divisions = world.names.index(competitions)
-  let chosen = entries.chooseTeams(game.playedLeagues, world.random)
-  for place in chosen:
-    let id = ClubId(game.clubs.len)
-    game.clubs.add entries[place].takeIn(id, game, divisions, world.names)
+  entries.drawForNothing(world.random)
+  for number, entry in entries:
+    game.clubs.add entry.takeIn(ClubId(number), game, divisions, world.names)
+  world.names.addOtherNames
   let (nationsByName, clubsByName) = (world.names.index(nations), world.names.index(clubs))
-  for number, place in chosen:
+  for number, entry in entries:
     template team: untyped = game.clubs[ClubId(number)]
-    if team.continent.isNone: team.nation = nationsByName.findTeam(entries[place].country)
+    if team.continent.isNone: team.nation = nationsByName.findTeam(entry.country)
     team.reserves = game.findReserves(team, clubsByName)
     team.newest.season = noYear
     world.clubAnnals.add ClubAnnals(season: emptyPage(), best: emptyPage())
@@ -39,8 +54,9 @@ proc addPlayers*(world: World; readOfficial: ReadOfficial) =
   ## Those who matter for this game. The names of all others are kept too, for players who are made
   ## up later.
   template game: untyped = world.game
-  var entries = readOfficial("players.db1").readDatabase.readPlayers
   let (nationsByName, clubsByName) = (world.names.index(nations), world.names.index(clubs))
+  var entries = readOfficial("players.db1").readDatabase.readPlayers.filterIt(
+    nationsByName.findTeam(it.country).isSome)
   let newcomers = entries.choosePlayers(game, nationsByName, clubsByName,
                                         clubsByName.findUnknownClub, world.random)
   for entry in entries.mitems:
@@ -55,8 +71,9 @@ proc addPlayers*(world: World; readOfficial: ReadOfficial) =
 
 proc addManagers*(world: World; readOfficial: ReadOfficial; mixesUpDates: bool) =
   template game: untyped = world.game
-  var entries = readOfficial("mgdata.db1").readDatabase.readManagers
   let (nationsByName, clubsByName) = (world.names.index(nations), world.names.index(clubs))
+  var entries = readOfficial("mgdata.db1").readDatabase.readManagers.filterIt(
+    nationsByName.findTeam(it.country).isSome)
   for boss in entries.chooseManagers(game, nationsByName, clubsByName,
                                      clubsByName.findUnknownClub, world.random):
     template entry: untyped = entries[boss.place]

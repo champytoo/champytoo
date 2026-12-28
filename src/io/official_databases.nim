@@ -115,8 +115,7 @@ func readTeams*(database: Database): seq[TeamEntry] =
   for row in 0 ..< database.len:
     var entry = TeamEntry(country: database.text(row, "Nation"),
                           division: database.text(row, "Division"),
-                          lastDivision: database.text(row, "Last Division"),
-                          isEssential: database.value(row, "Essential") != 0)
+                          lastDivision: database.text(row, "Last Division"))
     entry.team.readNames(database, row)
     entry.team.readHome(database, row)
     entry.team.readTeam(database, row)

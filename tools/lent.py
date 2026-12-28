@@ -29,6 +29,7 @@ ALLOWED = {
     'src/play/whole_game.nim: start -> src/play/menus/game_shelf.nim: newShelf (seq)',
     'src/play/whole_game.nim: start -> src/play/menus/game_shelf.nim: newShelf (string)',
     'src/play/menus/game_shelf.nim: beginNew -> src/io/official_files.nim: openOfficial (string)',
+    'src/play/menus/game_shelf.nim: findFaults -> src/io/official_files.nim: openOfficial (string)',
     'src/play/menus/game_shelf.nim: importGame -> src/io/official_files.nim: openOfficial (string)',
     'src/play/menus/game_shelf.nim: readShared -> src/io/official_files.nim: openOfficial (string)',
     # The page of a report takes a copy of the match before it shows anything.

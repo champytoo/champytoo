@@ -3,7 +3,7 @@
 import std/[options, sequtils, setutils, strutils, times]
 import ../../io/texts
 import ../../sim/[games, leagues]
-import ../../ui/[bars, display, names, notices, number_words, start_menu]
+import ../../ui/[bars, database_faults, display, names, notices, number_words, start_menu]
 import ../../world/[creation, game_store]
 import ../managers/new_managers
 import ../typing
@@ -103,6 +103,10 @@ proc beginNewGame*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   while true:
     let leagues = display.chooseLeagues(folder)
     if leagues.isNone: return false
+    let faults = shelf.findFaults(leagues.get)
+    if faults.len > 0:
+      display.tell(faults.tellFaults(title, folder.readable))
+      return false
     shelf.keepLeagues(leagues.get)
     let slot = display.askForSlot(shelf, leagues.get, rules)
     shelf.store.slot = slot

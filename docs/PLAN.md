@@ -148,8 +148,7 @@ What fixed tables in memory asked for. Where a comparison needs the old way, tes
   that was out of reach would be scored, and only 67 of 100 penalties altogether, instead of 76. It stays as it is.
 - **How many come into a new game**: 9,900 of the 19,505 players in the database, and 380 of the 1,950 managers. More
   of them would change how the game plays, as would more than five bids for a player, or more than five deals of a
-  club at the same time: a question for the user. The room for 2,300 teams is enough for the official database, but
-  has to go when others can be used.
+  club at the same time: a question for the user.
 - Tidying up with it: folders within `src/sim/`, such as match, transfers and competitions, as 200 files are too many
   for one.
 
@@ -206,12 +205,11 @@ port's own rules.
 - **Colors for skills**: done, as an option that is off by default (`src/ui/player_skills.nim`).
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
-- **Other databases**: those of Championship Manager 2 and of 96/97, and people's own. `Change Directory` on the first
-  menu chooses the folder. It needs only `TMDATA.DB1`, `PLAYERS.DB1` and `MGDATA.DB1`: the program has fonts, a photo
-  and comments of its own for what is missing (`src/io/official_files.nim`). `tests/invented/` shows what one has to
-  have. Still asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997
-  (`past_finals.txt`, `beginnings.nim`, `european_cups.nim`). Countries that are missing end the game with an error,
-  and so does the first European final if Europe has no ground for 60,000.
+- **Other databases**: people's own work, with any number of teams. `src/sim/database_faults.nim` checks one before a
+  new game, and `tests/tdatabases.nim` plays some. `Change Directory` on the first menu chooses the folder. Not tried
+  yet: those of Championship Manager 2 and of 96/97, whose fields may have other names, as nobody here has them. Still
+  asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997 (`past_finals.txt`,
+  `beginnings.nim`, `european_cups.nim`).
 - **The database editor** (`CM2ED.EXE`; `EDITHELP.TXT` explains it), as a part of the port. It should also check a
   database for mistakes, which importing one needs too.
 - **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put

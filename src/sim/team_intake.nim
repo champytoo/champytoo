@@ -1,11 +1,10 @@
 ## Which teams of the database come into a new game, and how they are in it.
 
-import std/options
+import std/[options, sequtils]
 import entries, games, name_book, random, teams
 
 const
-  mostTeams = 2300 ## the official database has 2,085, so all of them come into each game
-  homes: array[Country, string] = ["England", "Scotland", "Germany", "France", "Italy", "Spain",
+  homes*: array[Country, string] = ["England", "Scotland", "Germany", "France", "Italy", "Spain",
     "Holland", "Belgium", "Portugal"] ## as the database calls them
   lowerDivisions: array[Country, seq[string]] = [@["ED1", "ED2", "ED3"], @["SD1", "SD2", "SD3"],
     @["GD2", "GNL"], @["FD2"], @["ISB", "ISC"], @["SP2", "SPN"], @["HD2"], @["BD2"],
@@ -14,36 +13,49 @@ const
   purePassing = 0
     ## Nobody can choose it, and no rule knows it. The original meant it for clubs from Spain and
     ## France, but gives it to all that pass.
+  unknownClub* = "Minor Team" ## stands for each club that is not in the game
+  standIns = [unknownClub, "Retired", "Non League", "Free Transfer", "Schoolboy"]
+    ## These are no real clubs, and may be from nowhere.
+  luckyRounds = 2
+  otherNames = {"Holland": @["Netherlands"], "Bielorussia": @["Belarus"],
+                "Eire": @["Republic Of Ireland", "Ireland"],
+                "Republic Of Ireland": @["Eire", "Ireland"]}
+    ## What other databases may call a country that the rules know by a name.
 
-type IntakeRound = enum
-  ## The database is gone through until there are enough teams.
-  thoseNeeded, someByLuck, allOthers
+func addOtherNames*(book: var NameBook) =
+  ## Let the rules find each country that has another name in this database.
+  let countries = book.index(nations)
+  for (name, others) in otherNames:
+    if countries.findTeam(name).isSome: continue
+    for other in others:
+      let country = countries.findTeam(other)
+      if country.isNone: continue
+      book.note SharedName(text: name, holder: nations, owner: int(country.get))
+      break
 
-func isNeeded(entry: TeamEntry; leagues: set[Country]): bool =
-  ## Is it in every game with these leagues? All countries are.
-  if entry.isEssential or entry.team.continent.isSome: return true
-  for country in leagues:
-    if entry.country == homes[country]: return true
-  false
+func indexCountries*(entries: seq[TeamEntry]): NameIndex =
+  ## The countries of a database, for finding them by any of their names.
+  var book = NameBook()
+  for place, entry in entries:
+    if entry.team.continent.isNone: continue
+    for name in [entry.team.longName, entry.team.shortName]:
+      discard book.share(name, nations, place)
+  book.addOtherNames
+  book.index(nations)
 
-func chooseTeams*(entries: seq[TeamEntry]; leagues: set[Country]; random: var Random): seq[int] =
-  ## The places in the database of those that come into the game, in its order.
-  var isChosen = newSeq[bool](entries.len)
-  var count = 0
-  for round in IntakeRound:
-    for place, entry in entries:
-      if count == mostTeams: break
-      let isLucky = round != thoseNeeded and random.isOneIn(3)
-      let isWanted = case round
-        of thoseNeeded: entry.isNeeded(leagues)
-        of someByLuck: isLucky
-        of allOthers: true
-      if isWanted and not isChosen[place]:
-        isChosen[place] = true
-        inc count
-  result = @[]
-  for place, isIn in isChosen:
-    if isIn: result.add place
+func hasUnknownClub*(entries: seq[TeamEntry]): bool =
+  entries.anyIt(it.team.longName == unknownClub)
+
+func withoutStrangers*(entries: seq[TeamEntry]): seq[TeamEntry] =
+  ## Leave out the clubs of countries that the database does not have.
+  let countries = entries.indexCountries
+  entries.filterIt(it.team.continent.isSome or it.team.longName in standIns or
+                   countries.findTeam(it.country).isSome)
+
+func drawForNothing*(entries: seq[TeamEntry]; random: var Random) =
+  ## The original only had room for so many teams, and drew who comes in. All did, and they do here
+  ## however many there are, but the luck of the game goes on from there.
+  for _ in 1 .. luckyRounds * entries.len: discard random.isOneIn(3)
 
 func shareNames(book: var NameBook; team: var Club; id: ClubId) =
   ## Write all its names into the book.

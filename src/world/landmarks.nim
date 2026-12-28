@@ -2,6 +2,7 @@
 
 import std/tables
 import ../sim/[games, name_book, past_finals]
+from ../sim/team_intake import unknownClub
 
 type
   Landmarks = object
@@ -11,7 +12,6 @@ type
     lowerDivision, friendlies: string ## by their marks
 
 const
-  unknownClub = "Minor Team"
   ofCountries: array[Country, Landmarks] = [
     Landmarks(nations: @["England", "Wales", "Republic Of Ireland", "Northern Ireland"],
               divisions: @[englishPremier, englishFirst, englishSecond, englishThird],
