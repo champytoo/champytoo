@@ -18,17 +18,42 @@ and ChampyToo does not read them from the player's copy either. It has these ins
 | `small.bdf` | 16 pixels | Wine | LGPL |
 | `medium.bdf` | 20 pixels | Wine | LGPL |
 | `large.bdf` | 24 pixels | Adobe's Helvetica from X.org | its own |
-| `larger.bdf` | 29 pixels | Liberation Sans, drawn at 24 pixels | OFL |
-| `subtitle.bdf` | 32 pixels | Noto Sans Medium, drawn at 25 pixels | OFL |
-| `title.bdf` | 32 pixels, bold | DejaVu Sans Bold, drawn at 23 pixels | its own |
-| `tiny-more.bdf` and three others | | Liberation Sans | OFL |
+| `larger.bdf` | 29 pixels | Adobe's Helvetica from X.org | its own |
+| `subtitle.bdf` | 32 pixels | Bigelow & Holmes' Lucida Sans from X.org | its own |
+| `title.bdf` | 32 pixels, bold | the same in bold | its own |
+| `subtitle-more.bdf` | | Noto Sans Medium | OFL |
+| `title-more.bdf` | | DejaVu Sans Bold | its own |
+| `tiny-more.bdf` and four others | | Liberation Sans | OFL |
 
-**No letter was drawn from the original, but some widths follow it.** In `large.bdf` and `larger.bdf` most letters are
-as wide as in the original's fonts, and stand at the same place within that width. A letter that needs more room is
-wider. So nearly all names fit where they did, and the gaps between letters are even. The shapes are those of Helvetica
-and Liberation Sans. The other five fonts keep the widths of their sources.
+**No file or letter was taken from the original, but the gaps between some letters follow it.** In the four larger fonts
+most letters have as much room on their left and right as in the original's. Each letter keeps its own width, so texts
+look as even as there and take about as much room. An earlier version took over the widths instead, and then the gaps
+were uneven. The three small fonts keep the gaps of their source. In `subtitle.bdf` and `title.bdf` a few digits are
+moved by a pixel, because the gaps of the original's digits are uneven. The "1" is narrower there than the other digits,
+as these fonts never write columns of numbers.
 
-**The files with `-more` in their names** have letters that the first four fonts lack. The program does not use them
+**Some letters of `large.bdf` were changed**, also with accents, to look like the original's. The "a", "e", "s" and "S"
+of the source look like blocks. Its "v", "w", "x", "y", "N", "V", "W", "X", "Y" and "Z" are so narrow that their slanted
+strokes are steep and uneven. The arms of its "k" are uneven too, and its apostrophe, hyphen, question mark and
+exclamation mark are thin or narrow. Its "4" is wider than the other digits, which would leave large gaps between those.
+The diagonal of its "2" is uneven, and its "5" is square. All of these were drawn anew with the original's in view. The
+"b", "c", "d", "g", "o", "p", "q", "C", "G", "O" and "Q" lost a few pixels in their curves. The "b", "d", "e", "o", "p",
+"q", "x", "C", "O", "S", "X" and "Z" have the same pixels as the original's since then. `tools/make_fonts.py` has the
+drawings and the rules.
+
+**The letters of `larger.bdf` are two pixels lower than those of the source**, as X.org has no Helvetica with capitals
+of 17 pixels. `tools/make_fonts.py` takes two rows out of each letter where that shows least. In `large.bdf` and
+`larger.bdf`, "Š", "Ž" and "Ÿ" are put together from plain letters and accents, because those of the source are smaller
+than its other capitals. The "2", "5" and "!" of `larger.bdf` and `subtitle.bdf`, the "0", "3", "8", "a", "æ" and "s" of
+`larger.bdf` and the "2" of `title.bdf` are drawn anew too: the diagonals were uneven, the curves square and the "!"
+thin. The "1" of `subtitle.bdf` and `title.bdf` has a slant at its top instead of a block, and the hyphen is as long as
+in the original, which has almost a dash there.
+
+**In four of the fonts the program puts one more pixel between some letters**, such as the "y" and "w" of "Haywood",
+because their slanted strokes would touch. The original does not do that. `gapAfter` in `src/io/fonts.nim` has the
+letters.
+
+**The files with `-more` in their names** have letters that the other fonts lack. The program does not use them
 yet. They are files of their own because the Open Font License asks for that: letters under it must not be passed on
 under another license, such as Wine's.
 
@@ -37,28 +62,35 @@ under another license, such as Wine's.
 So far the program only uses the letters of Windows-1252, for Western Europe. The files have more, for translations.
 "More" says that the letters are in the file with `-more` in its name:
 
-| | tiny, small, medium | large | larger, subtitle, title |
-|---|---|---|---|
-| Polish, Czech, Slovak, Hungarian, Slovene, Croatian | yes | yes | yes |
-| Turkish, Estonian, Latvian, Lithuanian | yes | yes | yes |
-| Romanian with commas below (ș, ț), Maltese, Esperanto, Welsh | more | yes | yes |
-| Greek, Russian, Ukrainian, Bulgarian, Serbian | yes | more | yes |
-| Kazakh | more | more | yes |
-| Vietnamese | more | more | yes |
-| Hebrew, Arabic, Chinese, Japanese, Korean | no | no | no |
+| | tiny, small, medium | the four larger ones |
+|---|---|---|
+| Polish, Czech, Slovak, Hungarian, Slovene, Croatian | yes | yes |
+| Turkish, Estonian, Latvian, Lithuanian | yes | yes |
+| Romanian with commas below (ș, ț), Maltese, Esperanto, Welsh | more | yes |
+| Greek, Russian, Ukrainian, Bulgarian, Serbian | yes | more |
+| Kazakh | more | more |
+| Vietnamese | more | more |
+| Hebrew, Arabic, Chinese, Japanese, Korean | no | no |
 
-Some capitals with two marks above each other, such as Ẫ, are higher than the room for a row in `large.bdf` and
-`subtitle.bdf`. The program cuts them off at the top, up to three pixels.
+Some capitals with two marks above each other, such as Ẫ, are higher than the room for a row in `large.bdf`,
+`larger.bdf` and `subtitle.bdf`. The program cuts them off at the top, up to three pixels.
 
 ### Where they are from
 
 - **Wine.** `sources/ms_sans_serif.sfd` is `fonts/ms_sans_serif.sfd` of the [Wine project](https://www.winehq.org),
   unchanged. Copyright (C) 2004 Huw D M Davies, Dmitry Timoshkov; copyright (c) 1993-2026 the Wine project authors. It
   is free software under the GNU Lesser General Public License, version 2.1 or any later version: `LGPL-2.1.txt`.
-- **X.org.** `sources/helvR14.bdf` is Adobe's Helvetica for 100 dots per inch, unchanged, from
+- **X.org.** `sources/helvR14.bdf` and `helvR18.bdf` are Adobe's Helvetica for 100 dots per inch, unchanged, from
   [X.org](https://gitlab.freedesktop.org/xorg/font/adobe-100dpi). Copyright 1984-1989, 1994 Adobe Systems
   Incorporated; copyright 1988, 1994 Digital Equipment Corporation. Everybody may use, copy, change, distribute and
   sell it, as long as the notice in `helvetica-COPYING.txt` comes along.
+- **Lucida Sans.** `sources/luRS18.bdf` is from X.org's
+  [fonts for 100 dots per inch](https://gitlab.freedesktop.org/xorg/font/bh-100dpi) and `sources/luBS24.bdf` from
+  [those for 75](https://gitlab.freedesktop.org/xorg/font/bh-75dpi), both unchanged. (c) Copyright Bigelow & Holmes
+  1986, 1985. Lucida is a registered trademark of Bigelow & Holmes. (c) Copyright 1989 Sun Microsystems, Inc. Sun
+  design patents pending in the U.S. and foreign countries. OPEN LOOK is a trademark of AT&T. Used by written permission
+  of the owners. Everybody may use them in individual and commercial software: `lucida-LEGALNOTICE.txt`. It asks for
+  these notices, and [DECISIONS.md](DECISIONS.md) says why it was taken.
 - **Liberation Sans** 2.1.5, `LiberationSans-Regular.ttf`, from
   [its own project](https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5). Copyright (c) 2010 Google
   Corporation; copyright (c) 2012 Red Hat, Inc. SIL Open Font License 1.1: `Liberation-LICENSE.txt`.
@@ -70,15 +102,16 @@ Some capitals with two marks above each other, such as Ẫ, are higher than the 
   Bitstream, Inc.; copyright (c) 2006 Tavmjong Bah; its later changes are in the public domain. Everybody may use,
   change and pass it on, with the notices in `DejaVu-LICENSE.txt`.
 
-All of these allow a changed font to be passed on as a part of free software. Three conditions matter here. A font must
-not be sold by itself. A changed Liberation font must not have "Liberation" in its name, and a changed DejaVu font
-neither "Bitstream", "Vera", "Tavmjong Bah" nor "Arev". So our files are named after their size. And a font under the
-Open Font License stays under it: these `.bdf` files are not under the license of ChampyToo.
+All of these but Lucida's say that a changed font may be passed on as a part of free software. Four conditions matter
+here. A font must not be sold by itself. A changed Liberation font must not have "Liberation" in its name, and a changed
+DejaVu font neither "Bitstream", "Vera", "Tavmjong Bah" nor "Arev". Only unchanged letters may be called "Lucida". So
+our files are named after their size. And a font under the Open Font License stays under it: these `.bdf` files are not
+under the license of ChampyToo.
 
 ### Making them
 
 `tools/make_fonts.py` writes all `.bdf` files. It needs the three `.ttf` files in one folder, and a copy of the original
-for the widths of its letters:
+for the gaps between its letters:
 
 ```sh
 python3 -m pip install pillow==13.0.0

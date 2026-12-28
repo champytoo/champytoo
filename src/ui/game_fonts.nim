@@ -16,10 +16,14 @@ const
 func readGameFonts*(): GameFonts =
   ## All of them, by size.
   result = default(GameFonts)
-  for size, font in result.mpairs: font = sources[size].readBdf(size.baseline)
+  for size, font in result.mpairs:
+    font = sources[size].readBdf(size.baseline)
+    # In the other sizes no strokes touch.
+    if size in small .. larger: font.slantGap = 1
 
 func measure*(fonts: GameFonts): Lettering =
   ## How wide the letters are.
   result = default(Lettering)
   for size, font in fonts:
-    for letter, character in font.characters: result[size][letter] = character.width
+    result[size].slantGap = font.slantGap
+    for letter, character in font.characters: result[size].widths[letter] = character.width

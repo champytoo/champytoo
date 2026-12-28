@@ -46,7 +46,9 @@ func rowsArea(area: Area): Area =
 
 func addClock(page: var Page; match: Match) =
   page.putBack(clockArea, clockPart)
-  page.writeCentered(clockArea, [$match.minute], style(title, softYellow))
+  # With equal room for all digits it does not jump sideways.
+  let digitRoom = page.lettering.width("0", title)
+  page.writeCentered(clockArea, [$match.minute], style(title, softYellow).spaced(digitRoom))
 
 func addMarks(page: var Page; left, middle, right: int) =
   ## The ends and the middle of the scale.

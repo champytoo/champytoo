@@ -82,9 +82,9 @@ keep their pixels.
 
 **Free fonts for everybody** (the user, 2026-12-28), also for players who have those of the original. The original's
 have no letters for Polish, Greek or Russian, and one set of fonts is easier to look after than two. They were chosen
-by how near they are to the original's. The two that write most names and tables also got the widths of the original's
-letters, as the pages were laid out for those. A first try without that had uneven gaps, and the user found it worse
-than the original.
+by how near they are to the original's. The two that write most names and tables also got the gaps between the letters
+of the original's. The user found two earlier versions worse than the original: one with the gaps of the sources, and
+one in which the letters had the original's widths. Both had uneven gaps.
 
 **The controller works on the original's pages**, instead of an interface of its own: the directions jump from button to
 button, and a stick moves the pointer. So there is one set of pages to make and to compare.
@@ -142,8 +142,11 @@ distributes.
 **Nothing of the original's files goes along with the game** (the user, 2026-12-28): whoever plays has a copy. Others
 may play with another database, and then ChampyToo has a photo and comments of its own (`assets/`). The original's
 fonts are no choice: they belong to Microsoft and others. A font is only taken if its own license says that it may be
-changed and passed on. X.org's Lucida is near to the original's titles, but its notice only lets people "use this
-code", so it was not taken.
+changed and passed on. X.org's Lucida is the one exception, as it is nearly the font of the original's titles. Its
+notice lets people "use this code in individual and commercial software" and says nothing about changing it or passing
+it on, except that a changed font must not have its name. Debian and Fedora both distribute it, though some in Debian
+have called it not free. The user took it because it is good enough for Debian (2026-12-28). If that should ever be a
+problem, DejaVu Sans Bold and Noto Sans Medium can write the titles, as they did before.
 
 ## Order of work
 

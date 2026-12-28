@@ -4,10 +4,9 @@
     python3 -m pip install pillow==13.0.0
     python3 tools/make_fonts.py SOURCES cm9798-official
 
-SOURCES is a folder with the three TrueType fonts that docs/ASSETS.md names. The other two sources
-are in assets/fonts/sources/. The second folder is a copy of the original: the letters of 24 and 29
-pixels get the widths that they have there, so that names and tables fit the pages. No pixel of the
-original's letters is copied.
+SOURCES is a folder with the three TrueType fonts that docs/ASSETS.md names. The other sources are
+in assets/fonts/sources/. The second folder is a copy of the original: in the four larger fonts the
+gaps around the letters are as wide as there. Its letters are only measured.
 
 Another version of Pillow, or of the FreeType within it, can draw some letters a little differently.
 """
@@ -16,14 +15,18 @@ import re
 import struct
 import sys
 import unicodedata
+from itertools import combinations
 from pathlib import Path
+from types import MappingProxyType
 from PIL import Image, ImageDraw, ImageFont
 
 TARGET = Path(__file__).parent.parent / 'assets' / 'fonts'
 WINE = 'sources/ms_sans_serif.sfd'
-HELVETICA = 'sources/helvR14.bdf'
+HELVETICA, LARGER_HELVETICA = 'sources/helvR14.bdf', 'sources/helvR18.bdf'
+LUCIDA, BOLD_LUCIDA = 'sources/luRS18.bdf', 'sources/luBS24.bdf'
 LIBERATION, NOTO, DEJAVU = 'LiberationSans-Regular.ttf', 'NotoSans-Medium.ttf', 'DejaVuSans-Bold.ttf'
 WINDOWS = {ord(letter) for letter in bytes(range(32, 256)).decode('cp1252', 'ignore')}
+DIGITS = [ord(digit) for digit in '0123456789']
 LETTERS = sorted(WINDOWS | {  # those of Latin, Greek and Cyrillic, for translations
     number for start, end in ((0x100, 0x24F), (0x259, 0x259), (0x37A, 0x3FF), (0x400, 0x52F), (0x1E00, 0x1EFF),
                               (0x2010, 0x2027), (0x2030, 0x203A), (0x20A0, 0x20BF), (0x2116, 0x2116))
@@ -40,6 +43,13 @@ LGPL-2.1.txt.''',
 Copyright 1988, 1994 Digital Equipment Corporation.
 
 For the permission to use, copy, modify, distribute and sell it see helvetica-COPYING.txt.''',
+    LUCIDA: '''(c) Copyright 1989 Sun Microsystems, Inc. Sun design patents pending in the U.S. and foreign
+countries. OPEN LOOK is a trademark of AT&T. Used by written permission of the owners.
+
+(c) Copyright Bigelow & Holmes 1986, 1985. Lucida is a registered trademark of Bigelow & Holmes.
+
+The room around the letters was changed, so this font must not have that name. For the permission to
+use it see lucida-LEGALNOTICE.txt.''',
     LIBERATION: '''Digitized data copyright (c) 2010 Google Corporation.
 Copyright (c) 2012 Red Hat, Inc.
 
@@ -54,6 +64,539 @@ Copyright (c) 2006 by Tavmjong Bah. All Rights Reserved.
 
 For the permission to use, copy, modify and distribute it see DejaVu-LICENSE.txt,
 which also has the terms of both.'''}
+NOTICES[LARGER_HELVETICA], NOTICES[BOLD_LUCIDA] = NOTICES[HELVETICA], NOTICES[LUCIDA]
+
+# Characters of the smaller Helvetica, drawn anew for ChampyToo. Its own "a", "e" and "s" look like blocks, its
+# signs are thin, and the others have slanted strokes that are steep, thin or uneven.
+DRAWINGS = {'a': '''
+..####...
+.######..
+##...###.
+......##.
+...#####.
+.####.##.
+##....##.
+##...###.
+#########
+.####..##''', 'e': '''
+...###...
+.#######.
+.##...##.
+##.....##
+#########
+#########
+##.......
+.##....##
+.#######.
+...###...''', 's': '''
+..####..
+.######.
+##....##
+###.....
+.#####..
+...####.
+......##
+##....##
+.######.
+..####..''', 'v': '''
+##.....##
+##.....##
+.##...##.
+.##...##.
+.##...##.
+..##.##..
+..##.##..
+..#####..
+...###...
+...###...''', 'w': '''
+##....##....##
+##....##....##
+##....##....##
+.##..####..##.
+.##..####..##.
+.##.##..##.##.
+..####..####..
+..####..####..
+...##....##...
+...##....##...''', 'x': '''
+##......##
+###....###
+.###..###.
+..######..
+...####...
+...####...
+..######..
+.###..###.
+###....###
+##......##''', 'y': '''
+##.....##
+##.....##
+.##...##.
+.##...##.
+.##...##.
+..##.##..
+..##.##..
+..#####..
+...###...
+...###...
+...##....
+..###....
+####.....
+###......''', 'N': '''
+###.......##
+####......##
+####......##
+##.##.....##
+##.###....##
+##..##....##
+##...##...##
+##...##...##
+##....##..##
+##....###.##
+##.....##.##
+##......####
+##......####
+##.......###''', 'V': '''
+##.......##
+##.......##
+.##.....##.
+.##.....##.
+.##.....##.
+..##...##..
+..##...##..
+..##...##..
+...##.##...
+...##.##...
+...##.##...
+....###....
+....###....
+....###....''', 'W': '''
+##......##......##
+##......##......##
+##.....####.....##
+.##....####....##.
+.##....####....##.
+.##...##..##...##.
+..##..##..##..##..
+..##..##..##..##..
+..##..##..##..##..
+...####....####...
+...####....####...
+...####....####...
+....##......##....
+....##......##....''', 'X': '''
+##..........##
+###........###
+.###......###.
+..###....###..
+...###..###...
+....######....
+.....####.....
+.....####.....
+....######....
+...###..###...
+..###....###..
+.###......###.
+###........###
+##..........##''', 'Y': '''
+##......##
+##......##
+.##....##.
+.##....##.
+..##..##..
+..##..##..
+...####...
+...####...
+....##....
+....##....
+....##....
+....##....
+....##....
+....##....''', 'Z': '''
+.###########
+.###########
+.........###
+........###.
+.......###..
+......###...
+.....###....
+....###.....
+...###......
+..###.......
+.###........
+###.........
+############
+############''', 'k': '''
+##......
+##......
+##......
+##......
+##....##
+##...##.
+##..##..
+##.##...
+####....
+####....
+##.##...
+##..##..
+##...##.
+##....##''', "'": '''
+##
+##
+##
+##''', '-': '''
+######
+######''', '?': '''
+...###...
+.#######.
+.##...##.
+##.....##
+##.....##
+......##.
+.....###.
+....###..
+....##...
+...##....
+...##....
+.........
+...##....
+...##....''', 'S': '''
+...####...
+.########.
+###....###
+##......##
+###.......
+.####.....
+..######..
+....#####.
+.......###
+........##
+##......##
+###....###
+.########.
+...####...''', '!': '''
+##
+##
+##
+##
+##
+##
+##
+##
+##
+##
+..
+..
+##
+##''', '4': '''
+.....##.
+....###.
+...####.
+...####.
+..##.##.
+.##..##.
+.##..##.
+##...##.
+########
+########
+.....##.
+.....##.
+.....##.''', '2': '''
+..####..
+.######.
+##....##
+##....##
+......##
+.....###
+....###.
+..####..
+.###....
+.##.....
+##......
+########
+########''', '5': '''
+.#######
+.#######
+.##.....
+##......
+######..
+#######.
+##...###
+......##
+......##
+##....##
+###..###
+.######.
+..####..'''}
+
+# In these fonts too the "2" has an uneven diagonal, the "5" is square, and the "!" is thin.
+# The original has a hyphen like a dash in headings.
+LARGER_DRAWINGS = {'2': '''
+...#####...
+.#########.
+.###...###.
+###.....###
+##.......##
+.........##
+........###
+.......###.
+.....#####.
+....####...
+...###.....
+..###......
+.###.......
+.##........
+##.........
+###########
+###########''', '!': '''
+##
+##
+##
+##
+##
+##
+##
+##
+##
+##
+##
+##
+##
+..
+..
+##
+##''', '5': '''
+..#########
+..#########
+..##.......
+.##........
+.##........
+.##........
+.#######...
+#########..
+##.....###.
+........###
+.........##
+.........##
+.........##
+##......###
+###....###.
+.#########.
+...#####...''', '8': '''
+....###....
+..#######..
+..##...##..
+.##.....##.
+.##.....##.
+.##.....##.
+..##...##..
+..#######..
+..#######..
+.###...###.
+.##.....##.
+##.......##
+##.......##
+###.....###
+.###...###.
+.#########.
+...#####...''', '0': '''
+....###....
+..#######..
+.###...###.
+.##.....##.
+##.......##
+##.......##
+##.......##
+##.......##
+##.......##
+##.......##
+##.......##
+##.......##
+##.......##
+.##.....##.
+.###...###.
+..#######..
+....###....''', '3': '''
+...#####...
+.#########.
+.###...###.
+###.....###
+##.......##
+.........##
+........###
+....#####..
+....#####..
+.......###.
+........###
+##.......##
+##.......##
+###.....###
+.###...###.
+.#########.
+...#####...''', 's': '''
+..######..
+.########.
+###....##.
+##........
+####......
+.#######..
+...######.
+......####
+........##
+###....###
+.########.
+..######..''', 'a': '''
+...####....
+.########..
+.##....##..
+........##.
+.......###.
+...#######.
+.######.##.
+###.....##.
+##......##.
+###...####.
+.##########
+..#####.###''', 'æ': '''
+...####....####...
+.########.#######.
+.##....####....###
+........##......##
+.......###......##
+...###############
+.#################
+###.....##........
+##......##........
+###....####....###
+.########.#######.
+..#####....####...'''}
+SUBTITLE_DRAWINGS = {'2': '''
+..######...
+##########.
+##.....###.
+........###
+........###
+........###
+........###
+.......###.
+......####.
+.....####..
+....####...
+...###.....
+..###......
+.###.......
+###........
+###........
+###########
+###########''', '!': '''
+###
+###
+###
+###
+###
+###
+###
+###
+###
+###
+.#.
+.#.
+.#.
+...
+...
+###
+###
+###''', '5': '''
+.#########
+.#########
+.##.......
+.##.......
+.##.......
+.##.......
+.##.......
+.######...
+.########.
+.....####.
+.......###
+.......###
+.......###
+.......###
+.......###
+##....###.
+#########.
+..#####...''', '-': '''
+..............
+##############
+##############''', '1': '''
+....##
+...###
+######
+######
+...###
+...###
+...###
+...###
+...###
+...###
+...###
+...###
+...###
+...###
+...###
+...###
+...###
+...###'''}
+TITLE_DRAWINGS = {'2': '''
+..########...
+###########..
+############.
+##.....######
+........#####
+........#####
+........#####
+.......#####.
+......#####..
+....#####....
+...#####.....
+.#####.......
+#####........
+#############
+#############
+#############
+#############''', '-': '''
+.............
+#############
+#############
+#############''', '1': '''
+...####
+..#####
+#######
+#######
+..#####
+..#####
+..#####
+..#####
+..#####
+..#####
+..#####
+..#####
+..#####
+..#####
+..#####
+..#####
+..#####'''}
+
+# Digits that are moved a pixel, as the gaps between them were uneven, also in the original.
+SUBTITLE_NUDGES = {'3': -1, '4': 1, '5': -1, '7': -1}
+TITLE_NUDGES = {'5': -1, '7': -1, '8': -1}
+
+# Where the curves of its other round letters lose a pixel at the top and the bottom, to look as light.
+LIGHTER = {'o': 'left right', 'c': 'left right', 'b': 'right', 'p': 'right', 'd': 'left', 'q': 'left', 'g': 'left'}
+THINNER = {'C': 'left', 'G': 'left', 'O': 'left right', 'Q': 'left right'}  # the same in their corners
+
+# Letters that X.org's Helvetica has in another, smaller shape, and one with the same accent in the right place.
+MISSHAPEN = {'\u0160': '\u010c', '\u0161': '\u010d', '\u017d': '\u010c', '\u0178': '\u00c4'}
+UNUSABLE = '\u1e66\u1e67'  # the same, but nothing else has their accents
 
 # A font is a dictionary here: for the number of each letter in Unicode, how far it is to the next
 # one, and the places (x, y) of its pixels. Row 0 is the one right below the line it stands on.
@@ -157,36 +700,130 @@ def widen_edges(font):
     return result
 
 
-def fit(font, original):
-    """Give letters the widths that they have in the original, and put them where it has them.
+def lighten(pixels, sides):
+    """Take the ends of the curves away, in the first and last row of a small letter without its stem."""
+    result = set(pixels)
+    for row in (-10, -1):
+        curve = next(({(x, row) for x in range(start, start + length)} for length in (5, 4) for start in range(12)
+                      if {(x, row) for x in range(start, start + length)} <= pixels), set())
+        if curve:
+            left, right = across(curve)
+            result -= {(end, row) for side, end in (('left', left), ('right', right)) if side in sides}
+    return result
 
-    A letter that is wider than the original's gets more room on its right. If there is any on its
-    left, a small letter takes that first.
 
-    Letters with accents that the original does not have are put where the plain ones are. All
-    others keep the gaps of the font.
+def thin_corners(pixels, sides):
+    """Take away what makes the sides of a round capital three pixels thick where its corners begin."""
+    left, right = across(pixels)
+    inner = {x for side, x in (('left', left + 2), ('right', right - 2)) if side in sides}
+    return {(x, y) for x, y in pixels if not (x in inner and y in (-10, -5))}
+
+
+def redraw(font, drawings, lighter=(), thinner=()):
+    """Put new shapes in the place of some letters, also below and above accents."""
+    result, shapes = dict(font), {}
+    for letter, drawing in drawings.items():
+        old, rows = font[ord(letter)][1], drawing.split()
+        start = (sum(across(old)) + 1 - len(rows[0])) // 2  # in the middle of the old one, below its accents
+        top = min(y for _, y in old)
+        shapes[letter] = {(start + x, top + y) for y, row in enumerate(rows) for x, dot in enumerate(row)
+                          if dot == '#'}
+    for letter in lighter:
+        shapes[letter] = lighten(font[ord(letter)][1], lighter[letter])
+    for letter in thinner:
+        shapes[letter] = thin_corners(font[ord(letter)][1], thinner[letter])
+    for number, (width, pixels) in font.items():
+        plain = unicodedata.normalize('NFD', chr(number))[0]
+        for shift in range(-3, 4) if plain in shapes else ():
+            old = {(x + shift, y) for x, y in font[ord(plain)][1]}
+            if old <= pixels:
+                result[number] = width, pixels - old | {(x + shift, y) for x, y in shapes[plain]}
+                break
+    return result
+
+
+def mend(font):
+    """Put the misshapen letters together again, from the plain letter and the accent of another one."""
+    def plain(letter):
+        return font[ord(unicodedata.normalize('NFD', letter)[0])][1]
+    result = {number: letter for number, letter in font.items() if chr(number) not in UNUSABLE}
+    for letter, model in MISSHAPEN.items():
+        top = min(y for _, y in plain(model))
+        shift = (sum(across(plain(letter))) - sum(across(plain(model)))) // 2
+        accent = {(x + shift, y) for x, y in font[ord(model)][1] if y < top}
+        result[ord(letter)] = font[ord(letter)][0], plain(letter) | accent
+    return result
+
+
+def space(font, original, nudges=MappingProxyType({}), gaps_of_one=None):
+    """Give each letter the gaps on its left and right that it has in the original.
+
+    So it keeps its own shape and width, and a text looks as even as there. Digits all have the
+    same width, for tables, but the "1" can have gaps of its own where no tables are. `nudges`
+    moves some of the digits. Letters with accents are put where the plain ones are. What the
+    original does not have keeps the gaps of the font.
     """
-    fitted = {}
+    def extent(pixels):
+        start, end = across(pixels)
+        return end - start + 1
+    digit_gap = min(original[digit][0] - extent(original[digit][1]) for digit in DIGITS)
+    digit_width = max(extent(font[digit][1]) for digit in DIGITS) + digit_gap
+    spaced, accented = {}, {}
     for number, (advance, pixels) in font.items():
-        width, known = original.get(number, (0, ()))
-        if known:
-            (left, right), (start, end) = across(known), across(pixels)
-            spare = (right - left) - (end - start)  # if the letter is narrower than the original's
-            left += max(0, spare) // 2
-            if not chr(number).isupper():  # those begin the names in a list, which has a straight edge
-                left = min(left, max(0, width - 2 - (end - start)))
-            fitted[number] = place(pixels, width, left)
-        elif number in original or not pixels:
-            fitted[number] = (width or advance), pixels
-    for number in font.keys() - fitted.keys():
-        advance, pixels = font[number]
         plain = ord(unicodedata.normalize('NFD', chr(number))[0])
-        if plain != number and plain in fitted:
-            moved = across(fitted[plain][1])[0] - across(font[plain][1])[0]
-            fitted[number] = place(pixels, fitted[plain][0], across(pixels)[0] + moved)
+        width, known = original.get(number, (0, ()))
+        if plain != number and plain in font and pixels:
+            accented[number] = plain
+        elif not known or not pixels:
+            spaced[number] = place(pixels, advance, across(pixels)[0]) if pixels else (width or advance, pixels)
+        elif gaps_of_one and number == ord('1'):
+            left, right = gaps_of_one
+            start = across(pixels)[0]
+            spaced[number] = left + extent(pixels) + right, {(x - start + left, y) for x, y in pixels}
+        elif number in DIGITS:
+            (start, end), left = across(pixels), across(known)[0]
+            left = min(left, digit_width - (end - start + 1)) + nudges.get(chr(number), 0)
+            spaced[number] = digit_width, {(x - start + left, y) for x, y in pixels}
         else:
-            fitted[number] = place(pixels, advance, across(pixels)[0])
-    return fitted
+            (left, right), (start, end) = across(known), across(pixels)
+            spaced[number] = left + end - start + width - right, {(x - start + left, y) for x, y in pixels}
+    for number, plain in accented.items():
+        moved = across(spaced[plain][1])[0] - across(font[plain][1])[0]
+        pixels = font[number][1]
+        spaced[number] = place(pixels, spaced[plain][0], across(pixels)[0] + moved)
+    return spaced
+
+
+def find_spare_rows(pixels, count, highest):
+    """The rows whose loss shows least in a letter: where its strokes go straight up."""
+    def cost(row):
+        """High where a stroke is only two or three rows thick, as horizontal ones are."""
+        total = 0
+        for x in (x for x, y in pixels if y == -row):
+            above = next(n for n in range(1, 40) if (x, -row - n) not in pixels)
+            below = next(n for n in range(1, 40) if (x, -row + n) not in pixels)
+            total += {1: 6, 2: 4, 3: 1}.get(above + below - 1, 0)
+        return total
+
+    def judge(rows):
+        """Two rows should be apart, one in each half."""
+        is_near = len(rows) == 2 and rows[1] - rows[0] < 4
+        return sum(cost(row) for row in rows) + (3 if is_near else 0), abs(2 * sum(rows) / count - highest - 2)
+    return min(combinations(range(2, highest), count), key=judge)
+
+
+def flatten(font, height, small_height):
+    """Take rows out of the letters until capitals have a height. Accents come down with their letters."""
+    result = {}
+    for number, (advance, pixels) in font.items():
+        letter = unicodedata.normalize('NFD', chr(number))[0]
+        shape = font.get(ord(letter), (advance, pixels))[1]
+        top = max((-y for _, y in shape), default=0)
+        is_digit = number in DIGITS
+        count = (top if is_digit else max(-y for _, y in font[ord('H')][1])) - height
+        rows = find_spare_rows(shape, count, top if letter.isupper() or is_digit else small_height)
+        result[number] = advance, {(x, y + sum(-y > row for row in rows)) for x, y in pixels if -y not in rows}
+    return result
 
 
 def write(name, font, source):
@@ -211,10 +848,10 @@ def write(name, font, source):
     print(f'{name}.bdf: {len(font)} letters, {rise} rows above the line and {fall} below')
 
 
-def write_both(name, font, source, others):
+def write_both(name, font, source, others, other_source=LIBERATION):
     """Write a font, and the letters that it lacks as another, as they have another license."""
     write(name, font, source)
-    write(f'{name}-more', {number: others[number] for number in others.keys() - font.keys()}, LIBERATION)
+    write(f'{name}-more', {number: others[number] for number in others.keys() - font.keys()}, other_source)
 
 
 def main():
@@ -222,11 +859,19 @@ def main():
     for name, height, size in (('tiny', 13, 12), ('small', 16, 14), ('medium', 20, 16)):
         write_both(name, read_wine(height), WINE, widen_edges(draw(sources / LIBERATION, size)))
     letters = read_original(original, 4)
-    write_both('large', fit(read_bdf(TARGET / HELVETICA), letters), HELVETICA,
-               fit(widen(draw(sources / LIBERATION, 19)), letters))
-    write('larger', fit(draw(sources / LIBERATION, 24), read_original(original, 5)), LIBERATION)
-    write('subtitle', widen_edges(draw(sources / NOTO, 25)), NOTO)
-    write('title', widen_edges(draw(sources / DEJAVU, 23)), DEJAVU)
+    large = mend(redraw(read_bdf(TARGET / HELVETICA), DRAWINGS, LIGHTER, THINNER))
+    write_both('large', space(large, letters), HELVETICA,
+               space(widen(draw(sources / LIBERATION, 19)), letters))
+    larger = flatten(mend(read_bdf(TARGET / LARGER_HELVETICA)), height=17, small_height=14)
+    larger = redraw(larger, LARGER_DRAWINGS)
+    write_both('larger', space(larger, read_original(original, 5)), LARGER_HELVETICA,
+               widen_edges(draw(sources / LIBERATION, 24)))
+    subtitle = redraw(read_bdf(TARGET / LUCIDA), SUBTITLE_DRAWINGS)
+    write_both('subtitle', space(subtitle, read_original(original, 6), SUBTITLE_NUDGES, (3, 4)), LUCIDA,
+               widen_edges(draw(sources / NOTO, 24)), NOTO)
+    title = redraw(read_bdf(TARGET / BOLD_LUCIDA), TITLE_DRAWINGS)
+    write_both('title', space(title, read_original(original, 7), TITLE_NUDGES, (3, 3)), BOLD_LUCIDA,
+               widen_edges(draw(sources / DEJAVU, 23)), DEJAVU)
 
 
 if __name__ == '__main__':

@@ -53,8 +53,8 @@ Copyright (C) 2026 Hinrik Örn Sigurðsson and the contributors.
 
 Some files in `assets/` were made by others. [Assets](docs/ASSETS.md) says where they are from:
 
-- `assets/fonts/`: fonts from Wine, X.org, Liberation, Noto and DejaVu. Each has a license of its own that lets
-  everybody change it and pass it on. The texts of these licenses are beside the fonts.
+- `assets/fonts/`: fonts from Wine, X.org, Liberation, Noto and DejaVu. Each has a license of its own. The texts of
+  these licenses are beside the fonts.
 - `assets/photos/`: a photo by W.carter, who has given up all rights to it (CC0).
 
 This does not cover the original. Championship Manager 97/98 was made by Sports Interactive and published by Eidos

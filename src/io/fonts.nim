@@ -10,6 +10,7 @@ type
     pixels*: seq[Pixel] ## those that are set, from its top left corner
   Font* = object
     height*: int
+    slantGap*: int ## more room between two letters whose slanted strokes would touch
     characters*: array[char, Character] ## without width where the font has none
   Box = object
     ## Where the pixels of a letter are: from its start, and up from the line that it stands on.
@@ -20,6 +21,11 @@ const specialLetters = [
     0x0152, 0, 0x017D, 0, 0, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC,
     0x2122, 0x0161, 0x203A, 0x0153, 0, 0x017E, 0x0178]
   ## What the bytes from 128 on stand for in Windows' fonts. All other bytes are as in Unicode.
+
+func gapAfter*(text: string; place, slantGap: int): int =
+  ## How much room there is between a letter of a text and the next one, beside that of the letter.
+  const (leaning, slanted) = ({'k', 'r', 'v' .. 'z'}, {'v' .. 'z'})
+  if place < text.high and text[place] in leaning and text[place + 1] in slanted: slantGap else: 0
 
 func toByte(number: int): int =
   ## Which byte stands for a letter; below 0 for none.

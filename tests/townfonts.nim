@@ -9,6 +9,7 @@ import suites
 
 const
   letters = {' ' .. '~', '\xA0' .. '\xFF'} ## of Western Europe
+  moreRoom = 20 ## rows
   smallFont = """STARTFONT 2.1
 STARTCHAR A
 ENCODING 65
@@ -54,11 +55,47 @@ suite "the fonts of the program":
         check character.pixels.allIt(it.x in 0 ..< character.width and it.y in 0 ..< font.height)
         check character.pixels.len > 0 or letter in {' ', '\xA0'}
 
-  test "leave a gap between the letters of names, as the rows of a squad show many":
+  test "leave a gap on both sides of letters with straight or round edges":
+    for font in fonts:
+      for letter in "BDGHIMNOQUbdehimnopqu":
+        let character = font.characters[letter]
+        let columns = character.pixels.mapIt(int(it.x))
+        check columns.min >= 1 or columns.max < character.width - 1
+
+  test "have room for the accents above their capitals":
+    # The program cuts off what is higher than a row of text. With more room it would cut nothing.
+    for size, font in fonts:
+      let roomy = readFile("assets/fonts/" & $size & ".bdf").readBdf(size.baseline + moreRoom)
+      for letter in letters:
+        check font.characters[letter].pixels.len == roomy.characters[letter].pixels.len
+
+  test "have capitals of full size below the accents of S, Z and Y":
+    func countRows(character: Character): int =
+      let rows = character.pixels.mapIt(int(it.y))
+      rows.max - rows.min + 1
     for size in [large, larger]:
-      for letter in Letters + Digits:
-        let character = fonts[size].characters[letter]
-        check character.pixels.mapIt(int(it.x)).max < character.width - 1
+      template characters: untyped = fonts[size].characters
+      for (accented, plain) in {'\x8A': 'S', '\x8E': 'Z', '\x9F': 'Y'}:
+        # The accent and the gap below it take at least three rows.
+        check characters[accented].countRows >= characters[plain].countRows + 3
+
+  test "keep letters apart whose slanted strokes would touch":
+    let lettering = fonts.measure
+    func gapIn(lettering: Lettering; text: string; size: TextSize): int =
+      result = lettering.width(text, size)
+      for letter in text: result -= lettering.width($letter, size)
+    for size in [small, medium, large, larger]:
+      check lettering.gapIn("Haywood", size) == 1
+      check lettering.gapIn("Harvey", size) == 1
+      check lettering.gapIn("Every", size) == 1
+      check lettering.gapIn("Dave Watson", size) == 0
+    check lettering.gapIn("Haywood", title) == 0
+
+  test "have digits of one width, for tables":
+    for size, font in fonts:
+      # Headings have no tables, and look better with a narrow "1".
+      let digits = if size in {subtitle, title}: Digits - {'1'} else: Digits
+      for digit in digits: check font.characters[digit].width == font.characters['0'].width
 
   test "stand on the line that the pages expect":
     for size, font in fonts:

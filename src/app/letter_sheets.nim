@@ -8,10 +8,12 @@ type LetterSheet* = object
   ## All letters of a font side by side.
   texture: Texture
   letters: array[char, Area] ## where each is; without width where the font has none
+  slantGap: int
 
 const letterPixel = 0xFFFFFFFF'u32 ## white takes any color
 
 proc newLetterSheet*(renderer: Renderer; font: Font): LetterSheet =
+  result.slantGap = font.slantGap
   var width = 0
   for letter, character in font.characters:
     result.letters[letter] = area(width, 0, character.width, font.height)
@@ -30,10 +32,10 @@ proc write*(sheet: LetterSheet; renderer: Renderer; text: string; x, y, leastRoo
   ## than `leastRoom`.
   ensure setTextureColorMod(sheet.texture, color.red, color.green, color.blue)
   var left = x
-  for letter in text:
+  for number, letter in text:
     let place = sheet.letters[letter]
     if place.width > 0:
       let source = place.toRect
       let target = area(left, y, place.width, place.height).toRect(scale)
       ensure renderTexture(renderer, sheet.texture, addr source, addr target)
-    left += max(place.width, leastRoom)
+    left += max(place.width, leastRoom) + text.gapAfter(number, sheet.slantGap)
