@@ -2,8 +2,8 @@
 ## empty that is not so in a snapshot.
 
 import std/options
-import mode/football_year
-import offices/[doors, own_people, own_season_end, own_year_office]
+import mode/[competition_office, football_year]
+import offices/[doors, own_competition_office, own_people, own_season_end, own_year_office]
 import io/game_files
 import sim/[new_managers, teams]
 import ui/game_fonts
@@ -100,3 +100,15 @@ suite "a game that a world has created":
     check letRivalRetire({}, isVacant = true) == (true, true)
     check letRivalRetire({mistakenRetirement}, isVacant = false) == (true, false)
     check letRivalRetire({mistakenRetirement}, isVacant = true) == (true, true)
+  test "keeps the winners of all years":
+    const count = 40
+    let people = begin({england})
+    let office = newCompetitionOffice(people.world, people.display, newDoors())
+    let cup = people.world.game.famous[faCup]
+    let before = people.world.campaigns[cup].finals
+    for number in 1 .. count:
+      office.keepHistory(cup, ClubId(number), ClubId(0), hasFinal = true, isShared = false)
+    let finals = people.world.campaigns[cup].finals
+    check finals.len == before.len + count
+    check finals[0].winner == some(ClubId(count))
+    check finals[^1] == before[^1]

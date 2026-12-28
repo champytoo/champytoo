@@ -13,7 +13,6 @@ type OwnCompetitionOffice = ref object of CompetitionOffice
   clubNames, countryNames: Option[NameIndex] ## made when somebody is looked for, as that takes long
 
 const
-  mostFinals = 20 ## in the history of a competition
   mostLosers = 2 ## that a cup remembers
   tournaments = {worldCup, europeanChampionship} ## with a match for the third place
   nobody = ClubId(-1)
@@ -210,7 +209,6 @@ method keepHistory(office: OwnCompetitionOffice; competition: CompetitionId;
   let host = if hasFinal: office.world.game.competitions[competition].host else: none(ClubId)
   finals.insert PastFinal(year: office.world.game.today.get.year, host: host,
                           winner: some(winner), runnerUp: some(second), isShared: isShared)
-  if finals.len > mostFinals: finals.setLen(mostFinals)
 
 method readSeason(office: OwnCompetitionOffice; team: ClubId): SeasonBook =
   office.world.readSeason(team)
