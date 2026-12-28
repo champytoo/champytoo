@@ -6,7 +6,7 @@
 import std/[options, sequtils]
 import io/official_files
 import offices/own_people
-import sim/[loan_days, reports, squad_planning, squads]
+import sim/[hindrances, loan_days, reports, squad_planning, squads]
 import ui/game_fonts
 import world/[creation, worlds]
 import invented_files, quiet_display, suites
@@ -14,6 +14,7 @@ import invented_files, quiet_display, suites
 const
   someone = PlayerId(0)
   buyer = ClubId(592)
+  tooMany = 6 ## loans
 
 proc newPeople(country: Country; kept: set[Bug]): OwnPeople =
   ## The people of a new game.
@@ -71,6 +72,16 @@ proc replacesStranger(kept: set[Bug]): bool =
   check first notin members
   people.game.clubs[club].shortlist.toSeq.anyIt(it.insteadOf == some(first))
 
+proc askForLoan(kept: set[Bug]): Hindrance =
+  ## What is in the way of a club that has borrowed more players this season than it may?
+  let people = newPeople(england, kept)
+  people.game.clubs[buyer].borrowedThisSeason = tooMany
+  people.game.players[someone].isOnLoan = false
+  people.game.players[someone].positions[goalkeeper] = 2 # whom any club may lend
+  people.game.clubs[people.game.clubs[buyer].nation.get].bidInterval = 1
+  people.onNewMarket:
+    result = people.market.findHindrance(Approach(player: someone, buyer: buyer, isLoan: true))
+
 suite "bugs about squads":
   test "do not let the reserves release whom the club would lend":
     check joinReserves({})
@@ -83,3 +94,7 @@ suite "bugs about squads":
   test "do not let a club look for somebody better than a player who has gone":
     check not replacesStranger({})
     check replacesStranger({miscountedSquads})
+
+  test "do not lift the limit of loans for those who are beyond it":
+    check askForLoan({}) == tooManyLoans
+    check askForLoan({skippedLoanLimit}) == nothingHinders

@@ -113,6 +113,10 @@ those.
   looked for somebody to replace the one who had gone, and forgot its last player instead.
   `--keep-bug=miscounted-squads` restores all three.
 
+- **A club can borrow five players in a season, and no more.** The original only asked whether a club had
+  exactly five. If it had two talks at the same time, it could come to six, and then there was no limit any
+  more. `--keep-bug=skipped-loan-limit` restores it.
+
 ## New games
 
 - **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named

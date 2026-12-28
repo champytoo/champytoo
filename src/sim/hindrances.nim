@@ -34,7 +34,7 @@ func toStanding*(hindrance: Hindrance): Standing =
 
 func findLoanHindrance(market: Market; approach: Approach): Hindrance =
   ## What the rules say against a loan. In England and Scotland nobody but a goalkeeper is lent to a
-  ## club of the same division.
+  ## club of the same division. With `skippedLoanLimit` there is no limit any more beyond it.
   const mostLoans = 5 ## in a season
   template player: untyped = market.game.players[approach.player]
   let (seller, buyer) = (market[player.club.get], market[approach.buyer])
@@ -42,7 +42,10 @@ func findLoanHindrance(market: Market; approach: Approach): Hindrance =
   if buyer.country == seller.country and seller.tier == buyer.tier and
       market.isEnglishOrScottish(seller.country) and player.positions[goalkeeper] == 0:
     return sameDivision
-  if market.club(approach.buyer).borrowedThisSeason == mostLoans: tooManyLoans else: nothingHinders
+  let borrowed = market.club(approach.buyer).borrowedThisSeason
+  let isLimit = if skippedLoanLimit in market.kept: borrowed == mostLoans
+                else: borrowed >= mostLoans
+  if isLimit: tooManyLoans else: nothingHinders
 
 func listTalks(market: Market; approach: Approach; deal: Deal): set[Hindrance] =
   ## What one deal has to do with a player, or with the place that he is to take.

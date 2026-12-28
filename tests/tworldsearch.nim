@@ -30,7 +30,7 @@ type Looking = object
 
 proc newLooking(path: string; prepare: proc (memory: OriginalMemory) = waitForPlayer): Looking =
   let days = newWorldDays(path, prepare)
-  let (doors, people) = (newDoors(), newPeople(days.world, days.display))
+  let (doors, people) = (newDoors(), newPeople(days.world, days.display, pageBugs))
   doors.connect(people, LastSearch(), keepsWrongAges = true)
   let backstage = days.world.newBackstage(days.display, doors)
   doors.openSquad = proc (team: ClubId) = backstage.showTeam(team)
