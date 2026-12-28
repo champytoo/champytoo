@@ -3,11 +3,11 @@
 ##
 ## Needs nothing of the original.
 
-import std/[options, sequtils]
+import std/[options, sequtils, strutils]
 import io/[game_files, official_files]
 import mode/football_year
 import offices/[doors, own_people, own_year_office]
-import sim/manager_tables
+import sim/[european_cups, manager_tables]
 import ui/[bars, game_fonts, letters, main_menu, squad, start_menu]
 import world/[creation, soundness]
 import invented_files, own_games, own_leaders, quiet_display, roaming, suites
@@ -22,6 +22,7 @@ const
   visits = @[ord(squadsItem), first, nameTarget, doneTarget, ord(generalButton), doneTarget,
              ord(fixturesButton), doneTarget, doneTarget, doneTarget]
   matches = 3
+  leastSeats = 50000 ## of the ground of a final
   clicksOfWalk = 30
   leaguesOfWalks = [@[0, 1, 8], @[2, 3, 4], @[5, 6, 7]] ## by their places in the list
 
@@ -59,6 +60,18 @@ suite "an invented game":
     let league = world.campaigns[world.game.famous[englishPremier]].tables[0]
     check league.lines.len == 20
     check league.lines.allIt(it.played > 3)
+
+  test "says what it misses if there is no ground for a European final":
+    let world = create(NewWorld(leagues: {england}, random: Random(state: 1997),
+                                readOfficial: openOfficial(inventedFolder)))
+    var random = Random(state: 1)
+    let host = world.game.chooseHost([], leastSeats, random)
+    check world.game.clubs[host].capacity >= leastSeats
+    for club in world.game.clubs.items.mitems: club.capacity = min(club.capacity, leastSeats - 1)
+    try:
+      discard world.game.chooseHost([], leastSeats, random)
+      check false
+    except ValueError as error: check "no ground for a European final" in error.msg
 
   test "is played by somebody who looks around and leads a team in its matches":
     let game = newFolder().playLeading(names, clicks, hasPlayed, visits, inventedFolder)

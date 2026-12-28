@@ -139,6 +139,11 @@ func canHostFinal(game: Game; id: ClubId; taken: openArray[ClubId]; leastSeats: 
 func chooseHost*(game: Game; taken: openArray[ClubId]; leastSeats: int;
                  random: var Random): ClubId =
   ## Choose where a final is: not in a country with one of the grounds that are taken.
+  var isThereAny = false
+  for id in game.clubs.ids: isThereAny = isThereAny or game.canHostFinal(id, taken, leastSeats)
+  if not isThereAny:
+    raise newException(ValueError, "The database has no ground for a European final: one with " &
+      $leastSeats & " places, in a well developed country of Europe where no other final is.")
   while true:
     result = ClubId(random.below(game.clubs.len))
     if game.canHostFinal(result, taken, leastSeats): return
