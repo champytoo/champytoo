@@ -7,13 +7,14 @@
 ## - what is to be painted goes the other way, in a queue that hands out whole pictures only;
 ## - what can be clicked, which the controller needs, goes with the picture that shows it, so that
 ##   the window never has the one without the other;
+## - what is to be heard goes through another channel;
 ## - whether a text is typed is copied here under a lock;
 ## - when the game last began to compute is one number.
 ##
 ## The game waits in the channel. So whatever the player does wakes it, also closing the window.
 
 import std/[atomics, locks, monotimes, options, os, times]
-import ../ui/[controls, draw_commands, typing]
+import ../ui/[controls, draw_commands, sounds, typing]
 import drawing_queue, player_input
 
 type
@@ -21,6 +22,7 @@ type
     ## What was drawn since the last time, up to a whole picture, and what can be clicked on it.
   Exchange* = ref object of InputSource
     inputs: Channel[PlayerInput]
+    sounds: Channel[Sound]
     drawings: DrawingQueue
     busySince: Atomic[int64] ## 0 while the game waits for the player
     turn: Lock ## held to look at the two below or change them
@@ -33,6 +35,7 @@ const glance = 4 ## milliseconds between two looks at the channel, while there i
 proc newExchange*(): Exchange =
   result = Exchange(began: getMonoTime())
   result.inputs.open
+  result.sounds.open
   result.drawings.init
   initLock(result.turn)
   result.busySince.store(result.began.ticks)
@@ -45,6 +48,14 @@ proc send*(exchange: Exchange; input: sink PlayerInput) =
 
 proc takeNews*(exchange: Exchange): News =
   withLock exchange.turn: result = (exchange.drawings.take, exchange.page)
+
+proc takeSounds*(exchange: Exchange): seq[Sound] =
+  ## What was to be heard since the last time.
+  result = @[]
+  while true:
+    var (isThere, sound) = exchange.sounds.tryRecv
+    if not isThere: return
+    result.add move(sound)
 
 proc takeDrawings*(exchange: Exchange): seq[DrawCommand] = exchange.takeNews.drawings
 
@@ -67,6 +78,8 @@ proc silence*(exchange: Exchange): Duration =
 # For the game:
 
 proc draw*(exchange: Exchange; command: sink DrawCommand) = exchange.drawings.add command
+
+proc play*(exchange: Exchange; sound: sink Sound) = exchange.sounds.send sound
 
 proc finishPicture*(exchange: Exchange) = exchange.drawings.finish
   ## All that was drawn so far makes a whole picture.

@@ -138,6 +138,12 @@ are only a few possibilities. `Add` and `Delete` are at the top left.
   at first. You can change it at any time.
 - **Speed of matches.** This is how fast a match goes that you watch, with its comments. The original has the first two
   speeds, and begins each half with `Normal`. You can change it at any time, also during a match.
+- **Crowd and referee**, and **Spoken comments.** The version for 97/98 came without them, but the two before it had
+  both. If you have a copy of Championship Manager 2, for 95/96 or 96/97, ChampyToo can play its sounds in your matches.
+  When you choose `On` for the first time, you are asked for the folder with `CM2.EXE`. It only reads the files there.
+  Both are for the normal speed: when a match goes faster, only the murmur of the crowd is left. Comments never name
+  players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments takes about a
+  quarter longer, because the text waits for the voice.
 
 ## Saved games
 

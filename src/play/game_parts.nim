@@ -7,7 +7,7 @@ import ../world/game_store
 from ../world/worlds import World
 import competitions/competition_info
 import days/[everybody, football_year, world_year]
-import matches/[kept_bugs, match_host, match_planner, team_fixtures]
+import matches/[kept_bugs, match_host, match_sounds, match_planner, team_fixtures]
 import menus/[main_menu, menus, save_questions]
 import teams/[club_info, team_pages]
 import transfers/scouting
@@ -61,6 +61,7 @@ proc newGameParts*(world: World; display: Display; doors: Doors; store: GameStor
   doors.connectCompetitions(world, display, result.menus, forgetsDutchDraw = noDutchDraw in kept)
   doors.enterHallOfFame = proc (people: seq[BestManager]) = store.enter(people)
   result.matchHost = world.newMatchHost(teamPages, lines, kept)
+  result.matchHost.useSounds(newMatchSounds(display, store))
   result.year = people.newWorldYear(doors, result.matchHost,
                                     letsBannedHolderPlay = bannedHolderPlays in kept)
 

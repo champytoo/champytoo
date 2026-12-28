@@ -215,6 +215,9 @@ databases, and the editor. The rest has no fixed order. All from the port's own 
   `beginnings.nim`, `european_cups.nim`).
 - **The database editor** is there: `src/play/menus/database_editor.nim`, `src/world/database_drafts.nim` and
   `src/io/database_fields.nim`. It has no sorting and cannot change many records at once, as the original's could.
+- **Sounds of matches**: done, as two options that are off by default. They come from a player's own copy of
+  Championship Manager 2 (`src/io/sound_files.nim`, `src/play/matches/match_sounds.nim`, `src/app/loudspeaker.nim`).
+  Nobody has listened to a whole match yet, only measured it. 14 of the 142 kinds of comments have no recording.
 - **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put
   together; plurals and genders; pages with room for longer words; comments of a match from files, as `ENG_MTCH.TXT` is
   already; and a `World` that keeps what happened, not how it was said, so that a save can change its language.

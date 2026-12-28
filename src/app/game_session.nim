@@ -4,7 +4,7 @@
 import std/[options, times]
 import ../io/game_files
 import ../sim/random
-import ../ui/[controls, display, ending, game_fonts, mouse, typing]
+import ../ui/[controls, display, ending, game_fonts, mouse, sounds, typing]
 import exchange, photos, player_input, window_display
 export ending, News
 
@@ -61,6 +61,8 @@ proc leave*(session: GameSession) = session.send(PlayerInput(kind: leaveInput))
 
 proc takeNews*(session: GameSession): News = session.exchange.takeNews
   ## What was drawn since the last time, and what can be clicked on it.
+
+proc takeSounds*(session: GameSession): seq[Sound] = session.exchange.takeSounds
 
 proc page*(session: GameSession): ShownPage = session.exchange.readPage
   ## What can be clicked now.

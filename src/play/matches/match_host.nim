@@ -12,7 +12,7 @@ import ../../ui/[display, ground_photos, team_sheet]
 import ../../world/[bookkeeping, guests, match_in_progress, match_traces, worlds]
 import ../teams/team_pages
 import ../doors
-import match_report, match_show, named_team, tactics, world_stage
+import match_report, match_show, match_sounds, named_team, tactics, world_stage
 
 type
   MatchHost* = ref object
@@ -56,6 +56,9 @@ proc useOldSpeeds*(host: MatchHost) = host.show.hasOldSpeeds = true
 
 proc useComments*(host: MatchHost; lines: seq[CommentLine]) = host.show.lines = lines
   ## These can be said about a match from now on.
+
+proc useSounds*(host: MatchHost; sounds: MatchSounds) = host.show.sounds = sounds
+  ## They go with a match that somebody watches.
 
 func isDifferentWhenWatched*(host: MatchHost): bool = host.show.changesMatch
 
@@ -184,6 +187,7 @@ proc holdMatch(host: MatchHost; contest: var Contest): bool =
   contest.judgeEfforts
   if contest.match.showing == wholeMatch and not contest.hasPerson: host.watchTeams(contest)
   contest.playThrough
+  host.show.sounds.endMatch
   if contest.hasPerson or contest.match.showing != notShown:
     host.share(contest): host.pages.showMatch(endTitle)
   host.letCount(contest)

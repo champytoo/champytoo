@@ -39,7 +39,7 @@ proc showOptions*(menus: Menus) =
     of saveItem: menus.saveAndOffer
     of creditsItem: menus.display.showCredits(menus.game)
     of choicesItem:
-      menus.display.showChoices(menus.game)
+      menus.display.showChoices(menus.store, menus.game)
       menus.store.keepPreferences(menus.display.preferences, menus.display.matchSpeed)
     of fanClubItem:
       menus.display.tell(Message(heading: gameName, title: "Official Championship Manager Fanclub",

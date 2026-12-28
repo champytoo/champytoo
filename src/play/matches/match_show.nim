@@ -7,7 +7,7 @@ import ../../sim/[contests, course, matches]
 import ../../ui/[comment_numbers, comments, display, running_match]
 import ../../world/worlds
 import ../teams/team_pages
-import match_report, tactics
+import match_report, match_sounds, tactics
 
 type
   Telling = enum
@@ -28,6 +28,7 @@ type
     hasOldSpeeds*: bool
       ## Are there only the two speeds of the original, whose page does not say which one it is?
       ## Each part of a match then begins at the normal one.
+    sounds*: MatchSounds
     chance: Random ## for the comments
     waiting: seq[Said]
     telling: Telling
@@ -95,6 +96,7 @@ proc take(show: MatchShow; key: Option[char]) =
   # If the match goes slower now, it does not have to wait for the passages that are over.
   show.minuteBegun = min(show.minuteBegun,
                          show.display.time - show.passage * passageTime div show.speedUp)
+  show.sounds.endSpeech
   show.noteSpeed
 
 proc letPass(show: MatchShow; time: Duration) =
@@ -136,7 +138,9 @@ proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
   ## Show a comment, one part after the other. Goals blink.
   let text = said.line.compose(said.comment.names)
   let parts = text.split(partMark)
+  show.sounds.speak(said.comment)
   proc draw(part: string; voice: Voice) =
+    show.sounds.makeNoise(said.comment)
     show.display.change(commentPage(show.display.lettering, match, said.comment, part, voice))
   for i, part in parts:
     if said.comment.number in goalComments and goalMark in part:
@@ -147,6 +151,7 @@ proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
     else: draw(part, normal)
     if i < parts.high: show.wait(partTime, ofMatch)
   show.wait(pauses[said.line.pause], ofMatch, isShort = said.line.pause == shortPause)
+  show.letPass(show.sounds.restOfSpeech)
 
 func choose(lines: seq[CommentLine]; comment: Comment; chance: var Random): Option[CommentLine] =
   ## One of the lines for a comment. Like the original it takes any line until one fits, and says
@@ -212,11 +217,13 @@ proc beginPart*(show: MatchShow; contest: Contest) =
     if show.hasOldSpeeds: show.display.matchSpeed = normalSpeed
     show.telling = waits
     show.waiting.setLen(0)
+    show.sounds.beginMatch(contest)
   for i, side in show.pressure.mpairs: side = if i mod 2 == 0: homeSide else: awaySide
   show.drawAll(isKickOff = true)
 
 proc beginPlay*(show: MatchShow; match: Match) =
   show.isNewPart = true
+  show.sounds.beginCrowd
   show.display.change(clockPage(show.display.lettering, match))
   show.display.change(pressurePage(show.display.lettering, match, show.pressure))
   if show.display.matchSpeed != normalSpeed and not show.hasOldSpeeds: show.noteSpeed

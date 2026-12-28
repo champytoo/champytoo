@@ -2,7 +2,8 @@
 
 import std/[monotimes, options, os, sequtils, times]
 import ../ui/[areas, controls, mouse]
-import controller, device_use, folders, game_session, keyboard, player_event, steering, window
+import controller, device_use, folders, game_session, keyboard, loudspeaker, player_event,
+       steering, window
 
 type Playing = object
   window: ref GameWindow
@@ -13,6 +14,7 @@ type Playing = object
   mouse: MouseState
   hasGlow: bool ## around what the controller has selected
   use: DeviceUse
+  speaker: Loudspeaker
 
 const
   busyAfter = initDuration(milliseconds = 250) ## without waiting, the pointer says "busy"
@@ -93,6 +95,7 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
   ## Go on until the game ends, and return why. When the player leaves it gets some time to keep
   ## what was played, unless they close the window again.
   var playing = Playing(window: window, session: session, mouse: restingMouse(), hasGlow: hasGlow)
+  defer: playing.speaker.close
   var leaveBy: Option[MonoTime]
   var lastTime = getMonoTime()
   while true:
@@ -110,4 +113,5 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
     if leaveBy.isSome and now > leaveBy.get: return Ending(reason: left)
     if session.ending.isSome: break
     playing.showNews
+    playing.speaker.play(session.takeSounds)
   session.ending.get

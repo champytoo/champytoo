@@ -1,6 +1,6 @@
 ## The app's folder with the saved games, and what belongs to no single one of them.
 
-import std/[options, os]
+import std/[options, os, strutils]
 import ../io/[hall_of_fame_file, official_files, sealed_files, stored_values]
 import ../sim/manager_tables
 import ../ui/[preferences, start_menu]
@@ -14,6 +14,7 @@ type GameStore* = ref object
   choices*: set[GameChoice] ## for the next new game
   preferences*: set[Preference]
   matchSpeed*: MatchSpeed
+  soundFolder*: string ## of the copy of Championship Manager 2 whose recordings can be heard
   hasSaved*: bool ## since somebody looked here
 
 const
@@ -24,6 +25,7 @@ const
   preferencesSignature = "ChampyToo preferences\n"
   speedFile = "match-speed"
   speedSignature = "ChampyToo match speed\n"
+  soundFile = "sound-folder"
   signature = "ChampyToo hall of fame\n"
   version = 1
 
@@ -39,11 +41,17 @@ proc keepFile[T: enum | set](path, signature: string; value: T) =
   try: replaceFile(path, seal(toStored(value), signature, version))
   except IOError, OSError: discard
 
+proc readLine(path: string): string =
+  ## The text in a file, or "" if there is none.
+  try: (if fileExists(path): readFile(path).strip else: "")
+  except IOError: ""
+
 proc newGameStore*(folder: string): GameStore =
   createDir(folder)
   GameStore(folder: folder,
             preferences: readKept[set[Preference]](folder / preferencesFile, preferencesSignature),
-            matchSpeed: readKept[MatchSpeed](folder / speedFile, speedSignature))
+            matchSpeed: readKept[MatchSpeed](folder / speedFile, speedSignature),
+            soundFolder: readLine(folder / soundFile))
 
 func unusedName(slot: SlotNumber): string = "Unused Game #" & $slot
 
@@ -89,6 +97,11 @@ proc keepPreferences*(store: GameStore; preferences: set[Preference]; speed: Mat
   if speed != store.matchSpeed:
     store.matchSpeed = speed
     keepFile(store.folder / speedFile, speedSignature, speed)
+
+proc keepSoundFolder*(store: GameStore; folder: string) =
+  store.soundFolder = folder
+  try: replaceFile(store.folder / soundFile, folder)
+  except IOError, OSError: discard
 
 proc open*(store: GameStore; readOfficial: ReadOfficial) =
   ## Read what is there.

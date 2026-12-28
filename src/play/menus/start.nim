@@ -82,7 +82,7 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
     of changeFolderItem: display.visit(display.changeFolder(shelf))
     of bestManagersItem: display.visit(menus.showHallOfFame)
     of choicesItem:
-      display.visit: shelf.store.keepChoices(display.decide(shelf.store.choices))
+      display.visit: shelf.store.keepChoices(display.decide(shelf.store))
       menus.store.keepPreferences(menus.display.preferences, menus.display.matchSpeed)
     of editItem: display.visit(display.editDatabase(shelf))
     of importItem:

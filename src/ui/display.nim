@@ -2,7 +2,7 @@
 
 import std/[options, times]
 import ../sim/[clubs, lists]
-import bars, clicks, letters, page, preferences
+import bars, clicks, letters, page, preferences, sounds
 export clicks, preferences
 
 type
@@ -127,6 +127,10 @@ method pressedKey*(display: Display): Option[char] {.base, gcsafe.} =
 method time*(display: Display): Duration {.base, gcsafe.} =
   ## The time that has passed since some moment.
   raise newException(CatchableError, "there is no clock here")
+
+method play*(display: Display; sound: Sound) {.base, gcsafe.} =
+  ## Let the player hear something. The game goes on at once.
+  discard
 
 method letPass*(display: Display; time: Duration) {.base, gcsafe.} =
   ## Go on after some time.

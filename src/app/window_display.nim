@@ -4,7 +4,7 @@
 ## page is drawn as a whole first, and handed over when the game begins to wait for the player.
 
 import std/[options, times]
-import ../ui/[areas, bars, controls, display, letters, mouse, page, typing]
+import ../ui/[areas, bars, controls, display, letters, mouse, page, sounds, typing]
 import clickables, drawing_board, exchange, grip, hands, keyboard, photos, player_input, shown_game,
        ways_back
 export PageKind, PlayerLeft
@@ -98,6 +98,8 @@ method addNote(display: WindowDisplay; page: Page; area: Area) =
   display.exchange.finishPicture
 
 method forget(display: WindowDisplay; number: int) = display.board.forget(number)
+
+method play(display: WindowDisplay; sound: Sound) = display.exchange.play(sound)
 
 method finish(display: WindowDisplay) = display.settle
 

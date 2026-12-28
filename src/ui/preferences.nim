@@ -4,6 +4,8 @@ type
   Preference* = enum
     screenFades ## The screen goes dark and comes back when another photo is behind the next page.
     skillColors ## The skills of a player are red, orange, yellow or green, from poor to good.
+    crowdSounds ## The crowd and the referee can be heard in a match.
+    spokenComments ## Somebody comments on it.
   MatchSpeed* = enum
     ## How fast a match goes that somebody watches, with its comments.
     normalSpeed = "Normal", threefoldSpeed = "3x", sixfoldSpeed = "6x", twelvefoldSpeed = "12x"

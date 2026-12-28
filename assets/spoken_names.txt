@@ -1,0 +1,941 @@
+# Which recording in the folder TEAMS of Championship Manager 2 (95/96 or 96/97) has the name of which
+# team, by the names that the databases of 95/96, 96/97 and 97/98 have for it. Of several, any one will do.
+1_fckais: 1.FC Kaiserslautern | Kaiserslautern
+aabaalbo: AaB | AAB Aalborg
+aberdee1 aberdee2 aberdeen: Aberdeen
+aberystw: Aberystwyth Town
+acmilani: AC Milan | Milan
+acireale: Acireale
+adanadem: Adana Demirspor | Demirspor
+aekathen: AEK Athens
+aeklarna: AEK Larnaca
+aellimas: AEL Limassol
+afanlido: Afan Lido Port Talbot | Afan Lido
+brnmth1 brnmth2 brnmth3: AFC Bournemouth | Bournemouth
+agfaarhu: AGF | AGF Aarhus
+aikstock: AIK Stockholm | AIK
+airdrie airdrie1 airdrie2: Airdrieonians | Airdrie
+ajauxerr: AJ Auxerre | Auxerre
+ajaxamst: Ajax Amsterdam | Ajax
+albacete: Albacete Balompie | Albacete
+albaniae: Albania
+albion albion1 albion2: Albion Rovers
+albpet: Albpetrol Patosi
+algeria: Algeria
+alloa alloa1 alloa2: Alloa
+altaytur: Altay Izmir | Altay
+altrinch: Altrincham
+amcosmos: AM Cosmos Ljubljana | Cosmos
+americac: America de Cali | America
+anconait: Ancona
+anorthos: Anorthosis Famagusta
+antalyas: Antalyaspor
+apoelnic: Apoel Nicosia
+apollonk: Apollon Kalamarias | Apollon K
+apollonl: Apollon Limassol | Apollon L
+apolonia: Apolonia Fier
+ararat: Ararat
+arbroat1 arbroat2 arbroath: Arbroath
+ardsnort: Ards
+argentin: Argentina
+arg_jnr: Argentinos Juniors
+arisbonn: Aris Bonnevoie
+arislima: Aris Limassol
+arissalo: Aris Salonika | Salonika
+armeniae: Armenia
+arsenal1: Arsenal
+ascannes: AS Cannes | Cannes
+asmonaco: AS Monaco | Monaco
+asromait: AS Roma | Roma
+asst_eti: AS Saint-Étienne | AS St.Etienne | St.Etienne
+ascoliit: Ascoli
+asmaralm: Asmaral Moscow
+aston1 aston3: Aston Villa
+atalanta: Atalanta
+athersto: Atherstone United | Atherstone Utd
+athinaik: Athinaikos
+athletic: Athletic Club de Bilbao | Athletic Bilbao
+athlonet: Athlone Town
+atletico: Atletico Junior | Atletico Madrid
+atl_min: Atletico Mineiro
+australi: Australia
+austriae: Austria
+avenirbe: Avenir Beggen
+ayrutd ayrutd1 ayrutd2: Ayr United | Ayr Utd
+azerbaij: Azerbaijan
+bahia: Bahia
+bahrain: Bahrain
+ballycla: Ballyclare Comrades
+ballymen: Ballymena United | Ballymena Utd
+banfield: Banfield
+bangorno: Bangor
+bangorci: Bangor City
+banikost: Banik Ostrava
+barbados: Barbados
+bariital: Bari
+barnet1: Barnet
+barnsly1: Barnsley
+barrow: Barrow
+barrytow: Barry Town
+basanezu: Basanez
+bathcity: Bath City
+bayer04l: Bayer 04 Leverkusen | Bay.Leverkusen
+beitarje: Beitar Jerusalem
+beitarte: Beitar Tel Aviv
+bekescsa: Bekescsaba
+belgiume: Belgium
+belgrano: Belgrano
+bellavis: Bella Vista
+bermudac: Bermuda
+beroesta: Beroe Stara Zagorz | FC Beroe
+berwick berwick1 berwick2: Berwick Rangers | Berwick
+besa_kav: Besa Kavaja
+besel_lz: Beselidhja Lezha
+besiktas: Besiktas Istanbul | Besiktas
+bielorus: Bielorussia
+birkirka: Birkirkara
+birmcit2: Birmingham City | Birmingham
+bishopau: Bishop Auckland
+bishop_s: Bishop's Stortford
+bkhacken: BK Häcken | BK Hacken | Hacken
+blackbu1 blackbu3: Blackburn Rovers | Blackburn
+blakpol3: Blackpool
+bneiyehu: BNEI Yehuda
+boavista: Boavista FC | Boavista
+boca_jnr: Boca Juniors
+bohemian: Bohemians | Bohemians Prague
+boldklub: Boldklubben Fremad | Fremad
+bolivias: Bolivia
+bolton1 bolton3: Bolton Wanderers | Bolton
+borisfen: Borisfen Borispol
+bostonun: Boston United | Boston Utd
+botafog: Botafogo | Botafogo Rio
+botevplo: Botev Plovdiv
+botswana: Botswana
+bradcit1 bradcit3: Bradford City | Bradford
+bragant: Bragantino
+brazilso: Brazil
+brechin brechin1 brechin2: Brechin City | Brechin
+breidabl: Breidablik
+brnford1: Brentford
+bresciai: Brescia
+brghton1 brghton3: Brighton & Hove Albion | Brighton
+brcit1 brcit2: Bristol City | Bristol C
+brrov3: Bristol Rovers | Bristol R
+bromsgro: Bromsgrove Rovers
+brondbyi: Brøndby | Brondby IF | Brondby
+bscjasba: BSC Jas Bardejov
+bscyoung: BSC Young Boys | Young Boys Bern
+bulgaria: Bulgaria
+burnley3: Burnley
+bursaspo: Bursaspor
+bury1 bury2 bury3: Bury
+borussia borussia: BV 09 Borussia Dortmund | Borussia MGB | Borussia Dortmund | Bor.Dortmund | Borussia Monchengladbach
+bvscdreh: BVSC | BVSC Dreher
+caerswsw: Caersws
+cagliari: Cagliari
+cambutd1 cambutd2 cambutd3: Cambridge United | Cambridge Utd
+cameroon: Cameroon
+canadaco: Canada
+cardiff1 cardiff3: Cardiff City | Cardiff
+carlutd1 carlutd3: Carlisle United | Carlisle
+carrickr: Carrick Rangers
+carshalt: Carshalton Athletic | Carshalton
+cdlogron: CD Logrones | Logrones
+ceahlaul: Ceahlaul Piatra Neamt | Ceahlaul
+centrale: Central Espanol
+cerrouru: Cerro
+cesenait: Cesena
+cfosbele: CF Belenenses | CF OS Belenenses | Belenenses
+cfestrel: CF Estrela Amadora | Amadora
+charl1 charl3: Charlton Athletic | Charlton
+chelmsfo: Chelmsford City | Chelmsford
+chelsea3: Chelsea
+cheltenh: Cheltenham Town | Cheltenham
+chemlonh: Chemlon Humenne
+chernomo: Chernomorets Odessa
+cheshamu: Chesham United | Chesham Utd
+chester2 chester4: Chester City | Chester
+chfield3: Chesterfield
+chievove: Chievo Verona | Chievoverona | Chievo
+chilesou: Chile
+china: China
+chorley: Chorley
+cibaliav: Cibalia Vinkovki | Cibalia
+cliftonv: Cliftonville
+club_brg: Club Brugge KV | Club Brugge
+cdteneri: Club Deportivo Tenerife | CD Tenerife | Tenerife
+clyde clyde1 clyde2: Clyde
+clydeba1 clydeba2 clydeban: Clydebank
+cobhramb: Cobh Ramblers
+colutd1 colutd3: Colchester United | Colchester
+colerain: Coleraine
+colombia: Colombia
+colwynba: Colwyn Bay
+comoital: Como
+connahsw: Connah's Quay Nomads | Connah's Quay
+conwyuni: Conwy United | Conwy Utd
+corby: Corby Town
+corinth: Corinthians
+corkcity: Cork City
+cosenzai: Cosenza
+costaric: Costa Rica
+covcit1 covcit2 covcit3: Coventry City | Coventry
+cowdenb1 cowdenb2 cowdenbe: Cowdenbeath
+crawley: Crawley Town | Crawley
+cremones: Cremonese
+crewe1 crewe3: Crewe Alexandra | Crewe
+cricium: Criciuma
+croatiae: Croatia
+crusader: Crusaders
+cruzazul: Cruz Azul
+cruzerio: Cruzeiro
+cryst1 cryst3: Crystal Palace
+csgreven: CS Grevenmacher | Grevenmacher
+csmaritm: CS Marítimo | CS Maritimo | Maritimo
+kv_mech: CS Mechelen | KV Mechelen | Mechelen
+cspetang: CS Petange
+csepel_k: Csepel - Kordax
+cskamosc: CSKA Moscow
+cskasofi: CSKA Sofia
+cwmbrant: Cwmbran Town
+cypruseu: Cyprus
+czechosl: Czechoslovakia
+dacdunaj: Dac Dunajska Streda
+daciauni: Dacia Unirea Braila
+dagenham: Dagenham and Redbridge | Dag. & Redbridge
+danubiou: Danubio
+darlin3: Darlington
+debrecen: Debrecen VSC | Debrecen
+defensor: Defensor Sporting
+degerfor: Degerfors IF | Degerfors
+denizlis: Denizlispor
+denmarke: Denmark
+deportiv: Deportivo Cali | Deportivo La Coruna | Dep.La Coruna
+depo_esp: Deportivo Espanol
+depo_man: Deportivo Mandiyu | Mandiyu
+derby1 derby3: Derby County | Derby
+derrycit: Derry City
+dinamobu: Dinamo Bucharest
+dinamoga: Dinamo Gazovik
+dinamoki: Dinamo Kiev
+di_minsk: Dinamo Minsk
+dinamomo: Dinamo Moscow
+dinamost: Dinamo Stavropol
+dinamotb: Dinamo Tblisi
+dinamoti: Dinamo Tirana
+distille: Distillery
+dneprdne: Dnepr Dnepretrovsk | Dnepr
+dobrudzj: Dobrudzja Dobrich | FC Dobrudzha
+doncrov2 doncrov3: Doncaster Rovers | Doncaster
+doverath: Dover Athletic | Dover
+doxagree: Doxa
+dsdordre: DS Dordrecht '90 | Dordrecht
+duklaban: Dukla Banska Bystrica | Dukla Banska
+dumbart1 dumbart2 dumbartn: Dumbarton
+dundalke: Dundalk
+dundee dundee1 dundee2: Dundee
+dundutd dundutd1 dundutd2: Dundee United | Dundee Utd
+dunferm1 dunferm2 dunferml: Dunfermline Athletic | Dunfermline
+1_fcdyna: Dynamo Dresden | 1.FC Dynamo Dresden
+eastfif1 eastfif2 eastfife: East Fife
+eaststi1 eaststi2 eaststir: East Stirlingshire | East Stirling
+ebbwvale: Ebbw Vale
+ecuadors: Ecuador
+edessaik: Edessaikos
+sc_eendr: Eendracht Aalst | SC Eendracht Aalst
+egypt: Egypt
+eintrach: Eintracht Frankfurt | Ein.Frankfurt
+ekranasp: Ekranas Panevezys | Ekranas
+elbasani: Elbasani
+electrop: Electroputere Craiova | Electro. Craiova
+emdsz_so: EMDSZ - Soproni LC | Soproni
+enfielde: Enfield
+englande: England
+epalarna: EPA Larnaca
+estoniae: Estonia
+est_dlp: Estudiantes De La Plata
+etarveli: Etar Veliko Tarnovo | Etar
+ethnikos: Ethnikos Akhnas | Ethnikos
+etofcgyo: Eto FC Gyori | Gyori
+everton1: Everton
+exeter2 exeter3: Exeter City | Exeter
+f91dudel: F91 Dudelange
+falkirk falkirk1 falkirk2: Falkirk
+fan_bob: Fandok Bobruisk
+farnboro: Farnborough Town | Farnborough
+faroeisl: Faroe Islands
+fbkkauna: FBK Kaunas
+fcaaraus: FC Aarau
+fc_admir: FC Admira Wacker | Admira Wacker
+fcargesp: FC Arges Pitesti | Arges Pitesti
+fcbalzer: FC Balzers
+fcbarcel: FC Barcelona | Barcelona
+fcbasels: FC Basel
+fcbayern: FC Bayern Munich | Bayern Munich
+fcbobybr: FC Boby Brno
+fcbrasov: FC Brasov
+1_fckoln: FC Cologne | 1.FC Koln | Koln
+croatiaz: FC Croatia Zagreb | FC Croatia
+fcdagrig: FC Dag Riga
+fcfarulc: FC Farul Constanta | Farul Constanta
+fcflorat: FC Flora Tallinn
+fcgronin: FC Groningen | Groningen
+fcilvest: FC Ilves Tampere
+fcinters: FC Inter Sibiu | Inter Sibiu
+fcjazzfi: FC Jazz
+fc_keli: FC Keli Linz | FC Linz
+1_fckosi: FC Kosice | 1.FC Kosice | Kosice
+fckuusys: FC Kuusysi Lahti
+fccopenh: FC København | FC Copenhagen
+linz_ath: FC LASK Linz | Linz Athletic Sport Klub | Lask
+fclugano: FC Lugano | Lugano
+fcluzern: FC Luzerne | Lucerne
+fcmaramu: FC Maramures Baia Mare | Maramures
+fcmartig: FC Martigues | Martigues
+fcmetzfr: FC Metz | Metz
+fcnantes: FC Nantes Atlantique | FC Nantes | Nantes
+fcneftoc: FC Neftochimik Bourgas
+fcnormat: FC Norma Tallinn
+fcoulufi: FC Oulu
+fcpetrad: FC Petra Drnovice | Petra Drnovice
+fcportop: FC Porto
+fcschaan: FC Schaan
+fcschalk: FC Schalke 04 | Schalke 04
+fcsionsw: FC Sion | Sion
+fcsochau: FC Sochaux-Montbéliard | FC Sochaux | Sochaux
+fcst_gal: FC St Gallen | FC St.Gallen | St.Gallen
+fcsvetzl: FC Svet Zlin | Svit Zlin
+fctevalt: FC Tevalte Tallinn
+fc_innsb: FC Tirol Innsbruck | FC Innsbruck Tirol
+fctirsen: FC Tirsense | Tirsense
+fctriese: FC Triesenberg
+fc_turan: FC Turan
+fctwente: FC Twente | FC Twente Enschede
+fcutrech: FC Utrecht
+fcvaduzl: FC Vaduz | Fc Vaduz
+fcvolend: FC Volendam
+fcwiltz: FC Wiltz '71 | FC Wiltz
+fczurich: FC Zurich
+fenerbah: Fenerbahce Istanbul | Fenerbahce
+ferencva: Ferencvaros
+ferroc: Ferrocarril Oeste
+feyenoor: Feyenoord Rotterdam | Feyenoord
+ffjarofi: FF Jaro | Jaro
+fflintto: Fflint Town United | Fflint Town
+fhicelan: FH
+fidelisa: Fidelis Andria | F.Andria
+finlande: Finland
+finnpafi: Finnpa
+fiorenti: Fiorentina
+fk_au_wi: FK Austria Vienna | FK Austria Wien | Austria Vienna
+fkbodogl: FK Bodø-Glimt | FK Bodo Glimt
+fkjablon: FK Jablonec Nad Nisou | Jablonec
+fkrudary: FK Rudar
+fksvarcb: FK Svarc Benesov
+fkzemuny: FK Zemun
+flamengo: Flamengo
+flamurt: Flamurtari Vlora
+floriana: Floriana
+flumin: Fluminense
+foggiait: Foggia
+forfar forfar1 forfar2: Forfar Athletic | Forfar
+framreyk: Fram Reykjavik | Fram
+franceeu: France
+prickley: Frickley Athletic | Frickley
+fulham1: Fulham
+macedoni: FYR Macedonia | Macedonia
+gajkocev: GAJ Kocevje
+galatasa: Galatasaray Istanbul | Galatasaray
+galwayun: Galway United
+gateshea: Gateshead
+gaziante: Gaziantepspor
+gdchaves: GD Chaves | Chaves
+gelezini: Gelezinis Vikas Viln
+genclerb: Genclerbirligi Ankara | Genclerbirligi
+genoa189: Genoa | Genoa 1894
+georgiae: Georgia
+germanye: Germany
+ghana: Ghana
+gigotufa: GI Gotu | GI
+gilvicen: Gil Vicente FC | Gil Vicente
+gilham2: Gillingham
+gimnasia: Gimnasia
+girondin: Girondins de Bordeaux | Girondins De Bordeaux | Bordeaux
+gkskatow: GKS Katowice | Katowice
+celtic celtic1 celtic2: Glasgow Celtic | Celtic
+rangers rangers1 rangers2: Glasgow Rangers | Rangers
+glenavon: Glenavon
+glentora: Glentoran
+gloriabi: Gloria Bistrita
+gloucest: Gloucester City
+goaheade: Go Ahead Eagles | GA Eagles
+gomselgo: Gomselmash Gomel
+gornikza: Gornik Zabrze
+grasshop: Grasshoppers Zurich | Grasshopper
+greeceeu: Greece
+morton morton1 morton2: Greenock Morton | Morton
+gremport: Gremio | Gremio Porte Alegre
+grimsby1 grimsby3: Grimsby Town | Grimsby
+guarani: Guarani
+hadjuksp: Hajduk Split | Hadjuk Split
+hakafinl: Haka
+haladasv: Haladas VSE
+halesowe: Halesowen Town | Halesowen
+halmstad: Halmstad BK | Halmstads BK | Halmstad
+hamarkam: Hamarkameratene
+hamburge: Hamburger SV | SV Hamburg | Hamburg
+hamilto1 hamilto2 hamilton: Hamilton Academicals | Hamilton
+hammarby: Hammarby
+hamrunsp: Hamrun Spartans
+hapoelbr: Hapoel Beer Sheva
+hapoelbi: Hapoel Beit Sh'an
+hapoelha: Hapoel Haifa
+hapoelir: Hapoel Irony Rishon
+hapoelpe: Hapoel Petach Tikva
+hapoelte: Hapoel Tel Aviv
+hpool1 hpool3: Hartlepool United | Hartlepool
+hearts hearts1 hearts2 hearts3: Heart Of Midlothian | Hearts
+veronait: Hellas Verona | Verona
+helsingb: Helsingborg IF | Helsingborgs IF | Helsingborg
+herefrd1 herefrd3: Hereford United | Hereford
+hiberni1 hiberni2 hiberni3 hibernia: Hibernian | Hibs
+hibernia: Hibernians
+hitgoric: Hit Gorica | Gorica
+hitchint: Hitchin Town
+hjkhelsi: HJK Helsinki
+holywell: Holywell Town
+hudfld1 hudfld3: Huddersfield Town | Huddersfield
+hullcit1: Hull City | Hull
+hungarye: Hungary
+huracan: Huracan
+hutnikkr: Hutnik Krakow
+hydeunit: Hyde United | Hyde Utd
+iaakrane: IA Akranes
+ibkkefla: IBK Keflavik
+ibvicela: IBV
+icelande: Iceland
+ifkgothe: IFK Gothenberg
+ifknorrk: IFK Norrköping | IFK Norrkoping
+ikstartn: IK Start
+ikastfsd: Ikast fS | Ikast FS | Ikast
+independ: Independiente | Independiente Santa Fe
+interbra: Inter Bratislava
+intercar: Inter Cardiff
+in_po_al: Inter Porte Alegre
+internaz: Internazionale | Inter
+caldnia1 caldnia2 caldnia3 caldnian: Inverness Caledonian Thistle | Caledonian Thistle | Caledonian
+ionikosg: Ionikos
+ipswich2 ipswich3: Ipswich Town | Ipswich
+iraklisg: Iraklis
+iraq: Iraq
+ironyash: Irony Ashdod
+israeleu: Israel
+istrapul: Istra Pula
+istragas: Istragas Jadran Dekani | Jadran
+italyeur: Italy
+ivory: Ivory Coast
+jamaicac: Jamaica
+japan: Japan
+jeunesse: Jeunesse Esch
+juventus: Juventus
+k_lierse: K. Lierse SK | K Lierse SK | Lierse
+k_sttru: K. Sint-Truidense VV | K St.Truidense W | St.Truiden
+kaa_gent: KAA Gent | Gent
+kamaznab: Kamaz Naberezhnye | Kamaz
+karlsruh: Karlsruher SC | Karlsruher
+karpatyl: Karpaty Lvov
+kavalagr: Kavala
+kayseris: Kayserispor
+kenya: Kenya
+ketterin: Kettering Town | Kettering
+kfc_germ: KFC Germinal Ekeren | Germinal Ekeren
+kfc_lomm: KFC Lommelse SK | KFC Lommel SK | Lommel
+kiklaksv: KI Klaksvik | KI
+kiddermi: Kidderminster Harriers | Kidderminster
+kilmarn1 kilmarn2 kilmarno: Kilmarnock
+kim_vite: KIM Vitebsk
+kingston: Kingstonian
+kiskoros: Kiskoros Stadler FC | Stadler FC
+kispesth: Kispest Honved FC | Honved
+kl_sp_il: Klubi Sportiv Iliria
+kl_sp_sk: Klubi Sportiv Shkumbini
+kl_sp_sq: Klubi Sportiv Shqiponia
+kl_sp_to: Klubi Sportiv Tomori
+kocaelis: Kocaelispor
+kongsvin: Kongsvinger IL | Kongsvinger
+krrekjav: KR Rekjavik | KR
+uerdinge: Krefelder FC Uerdingen | Uerdingen
+kremenkr: Kremen Kremenchuk | Kremen
+krivbass: Krivbass Krivoy Rog | Krivbass
+krlyasov: Krlya Sovetov Samara | Krlya Sovetov
+ksv_cerc: KSV Cercle Brugge | Cercle Brugge
+kupskuop: Kups Kuopio
+kuwait: Kuwait
+kv_ooste: KV Oostende | Ostend
+laci: Laci
+ladatogl: Lada Togliatti
+landskro: Landskrona Bois | Landskrona
+lanus: Lanus
+larissag: Larissa
+larnenor: Larne
+latviaeu: Latvia
+lausanne: Lausanne Sports | Lausanne
+sslazioi: Lazio | SS Lazio
+lehavrea: Le Havre AC | Le Havre
+lecceita: Lecce
+lechpozn: Lech Poznan
+leeds1 leeds3: Leeds United | Leeds
+leektown: Leek Town | Leek
+legiawar: Legia Warsaw
+leices1 leices3: Leicester City | Leicester
+leifturi: Leiftur
+lekslove: Leks Lovech | Leks
+levadiak: Levadiakos
+levskiso: Levski Sofia
+leyton1 leyton3: Leyton Orient
+liberia: Liberia
+liechten: Liechtenstein
+lilleosc: Lille OSC | Lille
+lillestr: Lillestrøm SK | Lillestrom SK | Lillestrom
+lincoln1 lincoln3: Lincoln City | Lincoln
+linfield: Linfield
+lithuani: Lithuania
+liverp3: Liverpool
+liverpoo: Liverpool U
+ljuboten: Ljuboten Tetovo
+lkslodzp: LKS Lodz
+llanelli: Llanelli AFC | Llanelli
+llansant: Llansantffraid
+lokomotg: Lokomotiv Gorna Oriahovitsa | FC Lokomotiv
+lokomoti: Lokomotiv Moscow | Lokomotiv Novgorod | Lokomotiv Kosice
+lokomotp: Lokomotiv Plovdiv
+lokomotv: Lokomotiv Sofia
+lucchese: Lucchese | Lucchese-Libertas
+luton1 luton3: Luton Town | Luton
+luxembou: Luxembourg
+sfklynno: Lyn | SFK Lyn
+lyngbyfc: Lyngby FC | Lyngby
+maccabha: Maccabi Haifa
+maccabhz: Maccabi Herzliya
+maccabin: Maccabi Netanya
+maccabip: Maccabi Petach Tikva
+maccabit: Maccabi Tel Aviv
+macclesf: Macclesfield Town | Macclesfield
+maestegp: Maesteg Park
+malmoffs: Malmö FF | Malmo FF | Malmo
+maltaeur: Malta
+mancity1 mancity3: Manchester City | Man City
+manutd1 manutd2 manutd3: Manchester United | Man Utd
+mansfld1 mansfld2 mansfld3: Mansfield Town | Mansfield
+mariborb: Maribor Branik
+marine: Marine
+marlowen: Marlow
+maurenli: Mauren
+merthyrt: Merthyr Tydfil
+metallur: Metallurg Zaporozhje | Metallurg
+mexicoco: Mexico
+mfkpriev: MFK Prievidza
+middles1 middles2 middles3: Middlesbrough
+milliona: Millionarios
+milwall1 milwall2 milwall3: Millwall
+ankaragu: MKE Ankaragücü | Ankaragucu
+moldalex: Mold Alexandra | Mold
+moldovae: Moldova
+monaghan: Monaghan United
+montanab: Montana
+montpell: Montpellier HSC | Montpellier
+montros1 montros2 montrose: Montrose
+morecomb: Morecambe
+morocco: Morocco
+motherw1 motherw2 motherwe: Motherwell
+mpmikkel: MP Mikkeli
+msvduisb: MSV Duisburg
+muramurs: Mura Murska Sobota | Mura
+mvvmaast: MVV Maastricht | MVV
+mypafinl: Mypa
+nacbreda: NAC Breda
+nacional: Nacional Medellin | Nacional Montevideo | Nacional
+nagykani: Nagykanizsai
+napoliit: Napoli
+napredak: Napredak Krusevac
+progresu: National Bucharest | Progresul Bucharest | National
+nautico: Nautico
+naxxerli: Naxxer Lions
+neasalam: NEA Salamina Famagusta | Famagusta
+necnijme: NEC Nijmegen | NEC
+neman_gr: Neman Grodno
+hollande: Netherlands | Holland
+neuchate: Neuchatel Xamax FC | Neuchatel Xamax
+newzeala: New Zealand
+newcas1 newcas2 newcas3: Newcastle United | Newcastle
+newel_ob: Newells Old Boys
+newrytow: Newry Town
+newtownw: Newtown
+nigeria: Nigeria
+nivatern: Niva Ternopol
+nivavinn: Niva Vinnitsa
+nkbelisc: NK Belisce | Belisce
+nkinkerz: NK Inker Zapresic | Inker Zapresic
+nkizolas: NK Izola | Izola
+nkkopers: NK Koper | Koper
+nkkorota: NK Korotan Suvel Prevalje | Korotan
+nkmarson: NK Marsonia | Marsonia
+nkneretv: NK Neretva | Neretva
+nkosijek: NK Osijek | Osijek
+nkrijeka: NK Rijeka | Rijeka
+nksibeni: NK Sibenik
+nksvobod: NK Svoboda
+nkzadarc: NK Zadar | Zadar
+nkzagreb: NK Zagreb | Zagreb
+northam1 northam2 northam3: Northampton Town | Northampton
+northern: Northern Ireland | N.Ireland
+northwic: Northwich Victoria | Northwich V
+norwayeu: Norway
+norwich1 norwich2 norwich3: Norwich City | Norwich
+notfor1 notfor2 notfor3: Nottingham Forest | N.Forest
+notts1 notts2 notts3: Notts County | Notts C
+naestved: Næstved | Naestved IF | Naestved
+obodense: OB Odense | Odense
+oficrete: OFI Crete
+ofkbelgr: OFK Belgrade
+ogcnicef: OGC Nice | Nice
+oldham1 oldham2 oldham3: Oldham Athletic | Oldham
+olimpiap: Olimpia Poznan
+olympiar: Olympia Riga
+olympiak: Olympiakos Nicosia | Olympiakos
+marseill: Olympique de Marseille | Marseille
+olympiqu: Olympique Lyonnais | Lyon
+omaghtow: Omagh Town
+omoniaar: Omonia Aradippou
+omoniani: Omonia Nicosia
+otelulga: Otelul Galati
+oxford1 oxford2 oxford3: Oxford United | Oxford
+padovait: Padova
+palermoi: Palermo
+palmeir: Palmeiras
+panamaco: Panama
+panathan: Panathinaikos | Panathanaikos
+panerysv: Panerys Vilnius | Paneris
+panionio: Panionios
+paoksalo: PAOK Salonika | PAOK
+paraguay: Paraguay
+paralimn: Paralimni
+parana: Parana
+parisst: Paris St.Germain FC | Paris SG
+parmaita: Parma
+parmalat: Parmalat FC
+partick partick1 partick2: Partick Thistle
+partizan: Partizan Belgrade | Partizan
+part_tir: Partizan Tirana
+paysandu: Paysandu
+pelister: Pelister Bitola
+penarolu: Penarol
+perusout: Peru
+perugiai: Perugia
+pescarai: Pescara
+pescimun: Pesci Munkas Sport Klub | PMSC Fordan
+peter1 peter2 peter3: Peterborough United | Peterborough
+petroche: Petrochemia Plock
+petrolof: Petrolofisi
+pezopori: Pezoporikas Larnaca
+piacenza: Piacenza
+pietahot: Pieta Hotspurs
+pirinbla: Pirin Blagoevgrad | Pirin
+plantnse: Platense
+plymth1 plymth2 plymth3: Plymouth Argyle | Plymouth
+pobedavi: Pobeda Vitaminka
+pogonszc: Pogon Szczecin
+polandeu: Poland
+pontepre: Ponte Preta
+portval1 portval2 portval3: Port Vale
+portadow: Portadown
+porthmad: Porthmadog
+portmth1 portmth2 portmth3: Portsmouth
+portugal: Portugal
+portuge: Portuguesa | Portugesa
+potrosni: Potrosnik Beltinci
+preston1 preston2 preston3: Preston North End | Preston
+prikarpa: Prikarpatye Ivano-Frankovsk | Prikarpatye
+primorac: Primorac Stobrec
+primorje: Primorje Ajdovscina
+progresn: Progres Niedercom
+progreso: Progreso
+psveindh: PSV Eindhoven | PSV
+publikum: Publikum Celje
+queenof queenof1 queenof2: Queen Of The South
+queensp1 queensp2 queenspa: Queen's Park
+qpr1 qpr2 qpr3: Queens Park Rangers | Q.P.R.
+r_standa: R. Standard Liege | R Standard Liege | Standard Liege
+rabataja: Rabat Ajax
+racingpl: Racing Club Avellaneda
+racingsa: Racing Club de Santander | Racing Santander
+racingcl: Racing Club Lens | Lens
+racingst: Racing Club Strasbourg | Racing Strasbourg | Strasbourg
+radbelgr: Rad Belgrade
+radnicki: Radnicki Nis
+rafyelga: RAF Yelgava
+raith raith1 raith2: Raith Rovers
+rakowpol: Rakow
+ramplaju: Rampla Juniors
+rapidbuc: Rapid Bucharest | Rapid
+rcceltas: RC Celta Vigo | RC Celta | Celta Vigo
+espanolb: RCD Espanyol | Espanol Barcelona | Espanol
+reading1 reading2 reading3: Reading
+realbeti: Real Betis Balompie | Real Betis
+realmadr: Real Madrid
+realovie: Real Oviedo
+realsoci: Real Sociedad
+realvall: Real Valladolid
+realzara: Real Zaragoza
+redboysd: Red Boys Differdange | Red Boys
+redstarb: Red Star Belgrade | Red Star
+reggiana: Reggiana
+remo: Remo
+republic: Republic Of Ireland | Eire
+rfc_sera: RFC Seraing | Seraing
+rfc_lieg: RFCT Liège | RFC Liegeois | FC Liege
+rhylwale: Rhyl
+riverpl: River Plate
+riverpla: River Plate U
+rkcholla: RKC Waalwijk | RKC
+rochdal1 rochdal2 rochdal3: Rochdale
+rodajcke: Roda JC | Roda JC Kerkrade
+romaniae: Romania
+romarmaz: Romar Mazeikiai
+ropsfinl: Rops
+rosario: Rosario Central
+rosenbor: Rosenborg BK | Rosenborg
+rosscou1 rosscou2 rosscoun: Ross County
+rother1 rother2 rother3: Rotherham United | Rotherham
+rotorvol: Rotor Volgograd
+royalant: Royal Antwerp FC | Antwerp
+rsc_char: Royal Charleroi SC | RSC Charleroi | Charleroi
+rsc_ande: RSC Anderlecht | Anderlecht
+ruchchor: Ruch Chorzow
+rudarvel: Rudar Velenje
+runcorne: Runcorn
+russiaeu: Russia
+rwd_mole: RWD Molenbeek
+sdcompos: S.D. Compostela | SD Compostela | Compostela
+salernit: Salernitana
+ucsampdo: Sampdoria | UC Sampdoria
+samsunsp: Samsunspor
+sanlrenz: San Lorenzo
+sanmarin: San Marino
+santos: Santos
+saojoao: Sao Joao
+sao_paul: Sao Paulo
+saudi: Saudi Arabia
+scbastia: SC Bastia | Bastia
+scbeiram: SC Beira Mar | Beira-Mar
+scbragap: SC Braga | Sporting Braga
+scfarens: SC Farense | Farense
+scfriebu: SC Freiburg | SC Frieburg | Frieburg
+scheeren: SC Heerenveen | SC Heerenven | Heerenven
+scsalgue: SC Salgueiros | Salgueiros
+scarb1 scarb2 scarb3: Scarborough
+scotland: Scotland
+sctolimp: SCT Olimpija Ljubljana | Olimpija
+scunth1 scunth2 scunth3: Scunthorpe United | Scunthorpe
+segestas: Segesta Sisak
+senegal: Senegal
+servette: Servette FC Geneva | Servette
+sevillaf: Sevilla CF | Sevilla FC | Sevilla
+shakhtyo: Shakhtyor Donetsk
+shamrock: Shamrock Rovers
+sheff1 sheff2 sheff3: Sheffield United | Sheff Utd
+shefwed1 shefwed2 shefwed3: Sheffield Wednesday | Sheff Wed
+shelbour: Shelbourne
+shtown1 shtown2 shtown3 shtown4 shtown5 shtown6: Shrewsbury Town | Shrewsbury
+shumenbu: Shumen
+sigmaolo: Sigma Olomouc
+silekskr: Sileks Kratova
+silkebor: Silkeborg IF | Silkeborg
+sirijusk: Sirijus Klaipeda | Sirius
+sittingb: Sittingbourne
+ksk_beve: SK Beveren | KSK Beveren | Beveren
+skbrannn: SK Brann
+skceskeb: SK Ceske Budjovice
+sknikola: SK Nikolaev
+sk_rapid: SK Rapid Vienna | SK Rapid Wien | Rapid Vienna
+sk_sturm: SK Sturm Graz
+sk_tiran: SK Tirana
+sk_vorwa: SK Vorwarts Steyr
+skzilina: SK Zilina
+skbunion: SKB Union Cheb | Union Cheb
+skontori: Skonto Riga
+skphrade: SKP Hradec Kralove
+slbenfic: SL Benfica | Benfica
+slaviapr: Slavia Prague
+slaviaso: Slavia Sofia
+sliemawa: Sliema Wanderers
+sligorov: Sligo Rovers
+slogajug: Sloga Jugomagnat
+sloughto: Slough Town | Slough
+slovakia: Slovakia
+slovanbr: Slovan Bratislava
+slovanli: Slovan Liberec
+slovenia: Slovenia
+sogndali: Sogndal IL
+southaf: South Africa | S.Africa
+southko: South Korea
+shampt1 shampt2 shampt3: Southampton
+sthend1 sthend2 sthend3: Southend United | Southend
+southpor: Southport
+spaineur: Spain
+spartapr: Sparta Prague
+spartaro: Sparta Rotterdam | Sparta
+spartakm: Spartak Moscow
+spartakp: Spartak Plovdiv
+spartaks: Spartak Subotica
+spartakt: Spartak Trnava
+spartakv: Spartak Varna | Spartak Vladikavkaz
+sporalux: Spora Luxembourg | Spora
+sportrec: Sport Recife
+sporting: Sporting Lisbon | Real Sporting de Gijon | Sporting Clube De Portugal | Sporting Gijon
+sportulc: Sportul Chisinau
+sportuls: Sportul Studentesc Bucharest | Spt. Studentesc
+st_alban: St. Albans City | St. Albans
+standrew: St.Andrews
+st_georg: St.George's
+stjohn1 stjohn2 stjohnst: St.Johnstone
+stmirre1 stmirre2 stmirren: St.Mirren
+stpatri: St.Patricks Athletic
+stpolten: St.Polten
+smcaenfr: Stade Malherbe de Caen | SM Caen | Caen
+staderen: Stade Rennais FC | Rennes
+stafford: Stafford Rangers
+stalmiel: Stal Mielec
+stalstal: Stal Stalowa Wola
+stalybri: Stalybridge Celtic | Stalybridge
+steauabu: Steaua Bucharest | Steaua
+stenhui1 stenhui2 stenhuis: Stenhousemuir
+stevenag: Stevenage Borough | Stevenage Boro'
+sterlin1 sterlin2 sterling: Stirling Albion | Stirling
+stjarnan: Stjarnan
+stock1 stock2 stock3: Stockport County | Stockport
+stoke1 stoke2 stoke3: Stoke City | Stoke
+stomilol: Stomil Olszytyn
+stranrae stranre1 stranre2: Stranraer
+stromsgo: Strømsgodset IF | Stromsgodset
+sunder1 sunder2 sunder3: Sunderland
+suttonun: Sutton United | Sutton
+sv_casin: SV Austria Salzburg | SV Casino Salzburg | Salzburg
+svwerder: SV Werder Bremen | Werder Bremen
+swans1 swans2 swans3: Swansea City | Swansea
+swedeneu: Sweden
+swifthes: Swift Hesperange
+swindon1 swindon2 swindon3: Swindon Town | Swindon
+switzerl: Switzerland
+tallcord: Talleres Cordoba
+tatranpr: Tatran Presov
+tavriasi: Tavria Simferopol | Tavria
+tekstils: Tekstilshchik | Tekstilshchik Kamyshin
+telfordu: Telford United | Telford
+tempshep: Temp Shepetovka | Temp
+teutadur: Teuta Durres
+congo: The Congo | Congo
+thoricel: Thor
+tiligult: Tiligul Tiraspol
+togo: Togo
+tolimaco: Tolima
+tonpentr: Ton Pentre
+torinoit: Torino
+torpedom: Torpedo Moscow
+torpedoz: Torpedo Zaporozhje | Torpedo
+torq1 torq2 torq3: Torquay United | Torquay
+totten1 totten2 totten3: Tottenham Hotspur | Tottenham
+tpsturku: TPS Turku
+tpvtampe: TPV Tampere
+trabzons: Trabzonspor
+tranm1 tranm2 tranm3: Tranmere Rovers | Tranmere
+trellebo: Trelleborg IF | Trelleborgs FF | Trelleborgs
+trinidad: Trinidad and Tobago | Trinidad & Tobago
+tromsoil: Tromsø IL | Tromso IL
+trowbrid: Trowbridge Town
+tsvmunic: TSV Munich 1860 | Munich 1860
+tunisia: Tunisia
+turkeyeu: Turkey
+tygodnik: Tygodnik Miliarder Pniewy | TM Pniewy
+ussfunit: U.S.S.F.
+udinesei: Udinese
+ujpestit: Ujpesti TE - Novabau | UTE - Novabau
+ukrainee: Ukraine
+unionlux: Union Luxembourg | Union
+u_a_e: United Arab Emirates | U.A.E.
+unitedst: United States
+univcluj: Universitea Cluj | Univ. Cluj
+univercv: Universitea Craiova | Univ. Craiova
+unaiolei: União Leiria | Unaio Leiria | Leiria
+cfuniaom: União Madeira | CF Uniao Madeira | Uniao
+uralmash: Uralmash Yekaterinburg | Uralmash
+uruguays: Uruguay
+utaradro: UT Arad
+vacfcsam: Vac FC Samsung | Vac FC
+valencia: Valencia CF | Valencia
+valletta: Valletta
+valurice: Valur
+vansport: Vanspor
+vardarsk: Vardar Skopje
+varteksv: Varteks Varazdin
+vasasilz: Vasas | Vasas Ilzer
+vasco_dg: Vasco da Gama | Vasco De Gama
+velezsar: Velez Sarsfield
+veneziai: Venezia
+venezuel: Venezuela
+veresriv: Veres Rivne
+vfb_modl: VFB Modling
+vfbstutt: VfB Stuttgart | VFB Stuttgart | Stuttgart
+vflbochu: VfL Bochum | VFL Bochum
+vicenzai: Vicenza
+vidusrig: Vidus Riga
+viffotba: VIF Fotball
+vikingst: Viking FK | Viking Stavanger | Viking
+viktorip: Viktoria Plzen
+viktoriz: Viktoria Zizkov
+vitessea: Vitesse Arnhem | Vitesse
+vitori: Vitoria
+vitoriag: Vitória Guimarães | Vitoria Guimaraes | Vit. Guimaraes
+vitorias: Vitória Setúbal | Vitoria Setubal | Vit. Setubal
+vilaznia: Vllaznia Shkoder
+vojvodin: Vojvodina Novi Sad
+volynlut: Volyn Lutsk
+vastrafr: Västra Frölunda IF | Vastra Frolunda IF | Vastra
+waleseur: Wales
+walls1 walls2 walls3: Walsall
+wanderer: Wanderers
+wartapoz: Warta Poznan
+watford2 watford3: Watford
+wellingu: Welling United | Welling Utd
+westbr1 westbr2 westbr3: West Bromwich Albion | W.B.A.
+westham1 westham2 westham3: West Ham United | West Ham
+witleigh: Whitley Bay
+widzewlo: Widzew Lodz
+wigan1 wigan2 wigan3: Wigan Athletic | Wigan
+willemii: Willem II Tilburg | Willem II Tillburg | Willem II
+wimble1 wimble2 wimble3: Wimbledon
+wokingen: Woking
+wolves1 wolves2 wolves3: Wolverhampton Wanderers | Wolves
+wormelda: Wormeldange
+wrex1 wrex2 wrex3: Wrexham
+wick1 wick2 wick3: Wycombe Wanderers | Wycombe
+xanthigr: Xanthi
+yeovilto: Yeovil Town | Yeovil
+york1 york2 york3: York City | York
+yugoslav: Yugoslavia
+zafririm: Zafririm Holon
+zaglebie: Zaglebie Lubin
+zaire: Zaire
+zalaeger: Zalaegerszeg
+zalgiris: Zalgiris Vilnius
+zambia: Zambia
+zaryamal: Zarya Mals Lugansk | Zarya
+zeytinbu: Zeytinburnu Istanbul | Zeytinburnu
+zhemchuz: Zhemchuzhina Sochi
+zimbabw: Zimbabwe
+zimbruch: Zimbru Chisinau
+zivilana: Zivila Naklo
+zurrieqm: Zurrieq
+orebrosk: Örebro SK | Orebro SK | Orebro
+ostersif: Öster | Osters IF | Oster
