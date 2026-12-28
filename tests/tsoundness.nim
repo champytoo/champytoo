@@ -3,8 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[options, strutils]
-import invented_files, suites
-import world/[creation, soundness, worlds]
+import invented_worlds, suites
+import world/[soundness, worlds]
 
 func findSquad(game: Game): ClubId =
   ## A club with players and a manager.
@@ -13,8 +13,7 @@ func findSquad(game: Game): ClubId =
   raise newException(KeyError, "there is no such club")
 
 suite "a sound world":
-  let world = create(NewWorld(leagues: {england}, random: Random(state: 7),
-                              readOfficial: openOfficial(inventedFolder)))
+  let world = newInventedWorld(luck = Random(state: 7))
   let division = world.game.leagues[england].divisions[0]
   let team = world.game.findSquad
 

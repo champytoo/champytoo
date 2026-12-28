@@ -1,4 +1,6 @@
 ## From numbers to named values: in a file, by chance, and one after the other.
+##
+## Needs nothing of the original.
 
 import std/options
 import io/meanings

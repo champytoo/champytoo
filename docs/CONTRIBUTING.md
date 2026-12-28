@@ -255,9 +255,11 @@ Nim copies data where other languages share it. That prevents many mistakes, but
   name as plain text at the start of a line, because `tools/check.sh` looks for it.
 - If you test what the port alone does, prefer a test that needs nothing of the original. It has the line
   `## Needs nothing of the original.` in its first comment and takes its files from `tests/invented_files.nim`. The
-  checks run these tests without the game and the emulator, on GitHub too.
-- When you change `tests/invented/`, you have to record its season again, and you need the original for that.
-  `tests/tinventedseason.nim` tells how. Never commit the folder where the original's program plays it.
+  checks run these tests without the game and the emulator, on GitHub too. `tests/invented_worlds.nim` makes a world to
+  begin with: a new game, one that persons play, or one on a later day.
+- When you change `tests/invented/`, you have to record again what the original does in that game, and you need the
+  original for that. `tests/tinventedseason.nim` and `tests/rules_beside.nim` tell how. Never commit the folder where
+  the original's program plays it.
 - [ORIGINAL.md](ORIGINAL.md) is about tests that compare with the original.
 
 ### Tools

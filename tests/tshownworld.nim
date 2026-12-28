@@ -1,20 +1,18 @@
-## The port's display with a world behind it: who sends a message, what day it is, and the pages
-## that open each other.
+## The port's display with a world behind it: the pages that open each other, and the photos behind
+## them. `tshownmessages.nim` compares with the original who sends a message.
+##
+## Needs nothing of the original.
 
-import std/[deques, options, os, sequtils, strutils]
-import app/[exchange, photos, shown_game, window_display]
-import host/[computer, hosted_world, messages]
+import std/[deques, options, sequtils, strutils]
+import app/[exchange, photos, window_display]
 import io/game_files
 import play/[doors, person_doors, shown_world]
 import play/teams/team_pages
-import original_saves/original_memory
 import sim/[clubs, lists, random, teams]
-import ui/[bars, display, game_fonts, letters, squad]
+import ui/[bars, game_fonts, letters, squad]
 import world/fixture_facts
-import world/worlds except Player
-import clickers, pairs, shown_original, states, suites
+import clickers, invented_worlds, suites
 from play/days/everybody import newPeople
-from player import Player, close, computer, gameFolder, perform
 
 type Window = object
   world: World
@@ -22,45 +20,12 @@ type Window = object
   display: WindowDisplay
   clicker: Clicker
 
-const fewPlayers = 15
+const
+  fewPlayers = 15
+  october = Date(year: 1997, month: 10, day: 1)
 
-proc findDifferentLetter(state: State): string =
-  ## Let every team and every competition send a message.
-  let player = restore(state, originalOnly)
-  defer: player.close
-  let world = player.computer.readWorld
-  let shown = world.newShownWorld(newDoors())
-  proc compare(message: Message): string =
-    let (own, original) = (shown.address(message, yesOrNo),
-                           player.computer.memory.address(message, yesOrNo))
-    if own != original: $own & " is not " & $original else: ""
-  for number in 0 ..< world.game.clubs.len:
-    if result == "": result = compare(Message(team: ClubId(number), title: "Title", text: "Text"))
-  for number in 0 ..< world.game.competitions.len:
-    if result == "":
-      result = compare(Message(competition: some(CompetitionId(number)), text: "Text"))
-  if result == "": result = compare(Message(heading: "A heading", text: "Text"))
-
-proc isUnattended(state: State; isInMenu = false): bool =
-  ## Whether the game goes on by itself, which has to be the same in both.
-  let player = restore(state, originalOnly)
-  defer: player.close
-  let own = player.computer.readWorld.newShownWorld(newDoors())
-  own.isInMenu = isInMenu
-  if isInMenu: player.computer.memory.write(isMenuOpenAt, 1'u8)
-  let original = ShownOriginal(computer: player.computer)
-  doAssert own.today == original.today
-  var expected: bool
-  let answer = addr expected
-  player.perform(proc () = answer[] = original.isUnattended)
-  result = own.isUnattended
-  doAssert result == expected, $state
-
-proc openWindow(player: Player): Window =
-  ## The port alone, with a game that was begun with the original.
-  let world = player.computer.readWorld
-  player.close
-  let (files, exchange, doors) = (openGameFiles(gameFolder), newExchange(), newDoors())
+proc openWindow(world: World): Window =
+  let (files, exchange, doors) = (openGameFiles(inventedFolder), newExchange(), newDoors())
   let clicker = newClicker(exchange)
   let display = newWindowDisplay(exchange, clicker, newPhotos(files, Random(state: 1997)),
                                  readGameFonts().measure, world.newShownWorld(doors))
@@ -102,16 +67,8 @@ proc photosDuringMatch(window: Window; ground: string): seq[string] =
   seen[]
 
 suite "a world on the display":
-  test "lets the same teams and competitions send messages":
-    check findDifferentLetter(severalManagers) == ""
-  test "knows whether the game goes on by itself":
-    check not isUnattended(severalManagers)
-    check isUnattended(unattended)
-    check not isUnattended(unattended, isInMenu = true)
-    check not isUnattended(mainMenu)
-
   test "opens the page of a player from that of the team, and goes back":
-    let window = openWindow(restore(severalManagers))
+    let window = openWindow(newSharedWorld())
     let team = window.world.findLedTeam
     window.click(nameTarget, doneTarget, doneTarget)
     window.doors.openSquad(team)
@@ -123,7 +80,7 @@ suite "a world on the display":
     check window.says(2, window.world.game.clubs[team].longName)
 
   test "sends away whoever filled up a team":
-    let window = openWindow(restore(severalManagers))
+    let window = openWindow(newSharedWorld())
     let team = window.world.findSmallTeam
     let before = window.world.game.clubs[team].squadSize
     window.click(nameTarget + fewPlayers, doneTarget, doneTarget)
@@ -133,23 +90,21 @@ suite "a world on the display":
     check window.world.game.clubs[team].squadSize == before
 
   test "shows the report of an earlier match, and then the current one again":
-    if not fileExists(seasonFolder / "1997-12"): skip()
-    else:
-      let window = openWindow(restoreFrom(seasonFolder / "1997-12"))
-      let world = window.world
-      ShownWorld(window.display.game).isInMenu = true # or no page would wait, as nobody plays
-      let (team, last) = world.findReportedTeam
-      let before = world.current
-      let report = world.reports[last - 1]
-      window.click(ord(lastMatchButton), doneTarget, doneTarget)
-      window.doors.openSquad(team)
-      for side in report.match.teams:
-        check window.says(1, world.game.clubs[side.club.get].shortName)
-      check window.says(1, report.names[awaySide][1].secondName)
-      check world.current == before
+    let window = openWindow(newWorldOn(october))
+    let world = window.world
+    ShownWorld(window.display.game).isInMenu = true # or no page would wait, as nobody plays
+    let (team, last) = world.findReportedTeam
+    let before = world.current
+    let report = world.reports[last - 1]
+    window.click(ord(lastMatchButton), doneTarget, doneTarget)
+    window.doors.openSquad(team)
+    for side in report.match.teams:
+      check window.says(1, world.game.clubs[side.club.get].shortName)
+    check window.says(1, report.names[awaySide][1].secondName)
+    check world.current == before
 
   test "keeps the ground behind all pages until the match is over":
-    let window = openWindow(restore(severalManagers))
+    let window = openWindow(newSharedWorld())
     window.doors.showPhoto(@["gen_5.pcx"])
     check window.photosDuringMatch("gen_3.pcx") == ["gen_3.pcx", "gen_3.pcx"]
     check window.display.photos.current == "gen_5.pcx"
@@ -157,7 +112,7 @@ suite "a world on the display":
     check window.display.photos.current == "gen_4.pcx"
 
   test "takes an application for a job":
-    let window = openWindow(restore(severalManagers))
+    let window = openWindow(newSharedWorld())
     let world = window.world
     let team = world.findLedTeam
     world.game.clubs[team].manager = none(ManagerId)
@@ -167,6 +122,6 @@ suite "a world on the display":
     check world.desks.items.mapIt(it.applications.len) == [0, 1, 0]
 
   test "says what the port cannot show yet":
-    let window = openWindow(restore(severalManagers))
+    let window = openWindow(newSharedWorld())
     window.click(ord(generalButton))
     expect MissingPart: window.doors.openSquad(window.world.findLedTeam)

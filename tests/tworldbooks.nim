@@ -64,13 +64,6 @@ proc compareBooks(path: string; prepare: proc (memory: OriginalMemory) = nil): i
   days.close
 
 suite "the last day of a season in a world":
-  test "rate a country by those of its clubs that played abroad":
-    let atHome = EuropeanSeason()
-    check rateCountry([atHome, EuropeanSeason(matches: 2, points: 3)]) == 3000
-    check rateCountry([EuropeanSeason(matches: 9, points: 4), atHome,
-                       EuropeanSeason(matches: 2, points: 3)]) == 3500
-    check rateCountry([atHome]) == 0
-
   test "is that of the original when nobody plays":
     if findSeasonEnd().isNone: skip()
     else: compareBooks(findSeasonEnd().get)

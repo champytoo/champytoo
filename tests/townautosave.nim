@@ -1,31 +1,47 @@
 ## A game that ends without being saved can go on from its last quiet moment, if the player chooses
 ## so. There is no original behind these games.
+##
+## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils, strutils, times]
-import sim/random
 import app/exchange
-import ui/[bars, letters, main_menu, start_menu]
-import differences, own_games, random_deals, states, suites
-from player import computer, newFolder
+import sim/[deals, random]
+import ui/[approach, bars, letters, main_menu, start_menu]
+import differences, invented_worlds, own_games, suites
+from folders import newFolder
 
 const
   slot = 1
   restoreGame = startTargets[restoreItem]
   name = "Autosave"
+  bidders = 3 ## for each player whom somebody wants
+  wanted = 7 ## players of each club
 
 proc newDealing(seed: int): World =
   ## Several persons in the main menu, and clubs that want many players, also theirs.
-  let player = restore(severalManagers)
-  openMarket(seed, count = 20)(player.computer.memory)
-  player.readWorld
+  result = newSharedWorld()
+  let (clubs, today) = (result.clubsOf(englishPremier)[0 .. bidders], result.game.today.get)
+  var random = Random(state: uint32(seed))
+  for seller in clubs:
+    for place in 0 ..< wanted:
+      let player = result.game.clubs[seller].squad[place * bidders].get
+      var deal = openDeal(player, worth = 0, random)
+      for club in clubs:
+        if club == seller: continue
+        var bid = openBid(club, unlisted, today)
+        bid.answer = some(considered)
+        bid.value = float(random.below(60) * 50_000)
+        deal.bids.add bid
+      result.deals.add deal
 
 proc newFolderWith(world: World): string =
   result = newFolder()
-  result.putGame(world, slot)
+  result.putGame(world, slot, inventedFolder)
 
 proc start(folder: string; clicks: varargs[int]): Played =
   ## Start the program, click all this and close the window.
-  folder.playUntilClosed(newAutosave(folder / "autosave", pause = DurationZero), [], clicks)
+  folder.playUntilClosed(newAutosave(folder / "autosave", pause = DurationZero), [], clicks,
+                         gameFolder = inventedFolder)
 
 proc offers(folder: string): bool =
   ## Is the autosave one of the games to choose from?
@@ -38,9 +54,10 @@ func hasMenu(clicker: Clicker): bool =
 func endsWith(all, last: seq[string]): bool =
   all.len >= last.len and all[^last.len .. ^1] == last
 
-proc checkSamePage(again, first: Played) =
-  ## Before the page there is another now, which says that a game is restored.
-  check again.clicker.texts[^1].endsWith(first.clicker.texts[^1])
+proc checkSamePage(again, first: Played; earlier = 0) =
+  ## Before the page there is another now, which says that a game is restored. The first time so
+  ## many texts were from earlier.
+  check again.clicker.texts[^1].endsWith(first.clicker.texts[^1][earlier .. ^1])
 
 suite "the autosave of the port alone":
   test "goes on in the main menu as it was left there":
@@ -55,10 +72,13 @@ suite "the autosave of the port alone":
             clicker.leave
           else:
             let numbers = clicker.exchange.readControls.mapIt(it.number)
-            clicker.click(if yesTarget in numbers: yesTarget else: doneTarget))
+            clicker.click(if doneTarget in numbers: doneTarget
+                          elif refuseTarget in numbers: refuseTarget
+                          else: yesTarget),
+      gameFolder = inventedFolder)
     check days == 1
     let again = folder.start(restoreGame, autosaveTarget)
-    again.checkSamePage(first)
+    again.checkSamePage(first, earlier = 1) # The new date is written before the menu opens.
     check again.world.game.today == first.world.game.today
     first.world.lastSave = again.world.lastSave # the four weeks begin anew with each start
     check findDifference(first.world[], again.world[]) == ""
@@ -94,5 +114,5 @@ suite "the autosave of the port alone":
     writeFile(path, kept[0 ..< kept.len div 2])
     check not folder.offers
     writeFile(path, kept)
-    folder.putGame(newDealing(5), slot)
+    folder.putGame(newDealing(5), slot, inventedFolder)
     check not folder.offers

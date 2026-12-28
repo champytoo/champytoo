@@ -1,13 +1,10 @@
 ## The pages on which the player finds a game of the original and keeps it.
 
 import std/[options, os, sequtils, strutils]
-import app/[navigation, player_event]
-import io/texts
 from play/menus/game_shelf import Place
-import other_programs, own_games, port_display, suites
+import other_programs, own_games, states, suites
 import original_saves/[original_folder, stored_games]
-import ui/[bars, controls, display, import_pages, letters, list_pages, main_menu, page,
-           start_menu]
+import ui/[bars, competition_menus, import_pages, letters, list_pages, main_menu, start_menu]
 from player import newFolder
 
 const
@@ -20,7 +17,6 @@ const
   firstRow = firstRowTarget
   chosenSlot = 3
   inOldGame = "the most that each club pays"
-  longFolder = "/a/" & "Fußball/".repeat(40) & "the end"
 
 proc play(own: string; places: seq[Place]; words: openArray[string];
           clicks: varargs[int]): Played =
@@ -41,17 +37,6 @@ proc fill(folder: string; count: int) =
   for number in 1 .. count: createDir(folder / "Folder " & align($number, 2, '0'))
   createDir(folder / ".hidden")
 
-func rowsOf(count: int): seq[FolderRow] =
-  result = @[]
-  for number in 1 .. count: result.add FolderRow(name: "Folder " & $number, note: "Folder")
-
-proc show(count: int; path = "/home"): Studio =
-  ## A display with the page of a folder on it.
-  result = newStudio()
-  result.display.show(folderPage(result.display.lettering, path, rowsOf(count),
-                                 Pages(shown: 1, count: count.countPages)))
-  result.display.finish
-
 proc copyGame(folder: string): string =
   result = newFolder()
   for file in walkFiles(folder / "*"): copyFile(file, result / file.extractFilename)
@@ -70,6 +55,17 @@ suite "the import of a game":
     check not played.says("Empty")
     check date.isSome and newGameStore(own).restore(chosenSlot).dayOf == date
     check played.world.dayOf == date
+
+  test "leads to a game that goes on from day to day":
+    const (slot, first) = (1, 0)
+    let folder = newFolder()
+    folder.putGame(restore(states.mainMenu).readWorld, slot)
+    let game = own_games.play(folder, [], startTargets[restoreItem], ord(competitionsItem),
+                           ord(internationalTopic), first, doneTarget, doneTarget, doneTarget,
+                           ord(goOnItem), ord(optionsItem), ord(saveItem), yesTarget)
+    check game.findPages("Competition Info").len > 0
+    check game.findPages("Wednesday 16th July 1997").len > 0
+    check game.findPages("Sunday 20th July 1997").len == 1
 
   test "finds a game in a folder that is typed or gone to":
     let (before, above) = (getCurrentDir(), newFolder())
@@ -122,25 +118,3 @@ suite "the import of a game":
       check first.says(inOldGame)
       let later = own.play(@[], [], startTargets[restoreItem], chosenSlot, ord(squadsItem))
       check not later.says(inOldGame)
-
-suite "the page of a folder":
-  test "can be used with a controller":
-    let studio = show(40)
-    let controls = studio.controls
-    var place = controls.filterIt(it.number == firstRow)[0]
-    for number in firstRow ..< firstRow + rowsPerPage:
-      check place.number == number
-      let next = controls.findNext(place, down)
-      require next.isSome
-      place = next.get
-    check place.number == doneTarget
-    check controls.findNext(place, toRight).get.number == nextTarget
-    check controls.findNext(place, toLeft).get.number == previousTarget
-
-  test "shows the end of a long path, whatever is in it":
-    let page = folderPage(newStudio().display.lettering, longFolder.readable, rowsOf(1),
-                          Pages(shown: 1, count: 1))
-    let shown = page.strokes.filterIt(it.kind == textStroke and it.text.endsWith("the end"))
-    require shown.len > 0
-    check shown[0].text.startsWith("...") and shown[0].textX > 0
-    check readable("Cafe\u0301 日本") == "Cafe ??"

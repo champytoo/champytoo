@@ -1,11 +1,13 @@
 ## What the port alone asks about saving the game, and how it goes on in the next season.
+##
+## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils, strutils]
 import sim/[calendar, football_year, random]
 import ui/[bars, letters, main_menu, start_menu]
 import app/exchange
-import own_games, states, suites
-from player import newFolder
+import invented_worlds, own_games, suites
+from folders import newFolder
 
 type
   Evening = object
@@ -18,6 +20,7 @@ const
   fourWeeks = 28
   goOnOrNo = noTarget ## as in the main menu, which has the same number for going on
   lastDay = Date(year: 1998, month: 7, day: 15)
+  lastMonth = Date(year: 1998, month: 7, day: 1)
 
 func daysBefore(date: Date; count: int): Date =
   result = date
@@ -25,7 +28,7 @@ func daysBefore(date: Date; count: int): Date =
 
 proc newMorning(today: Date): World =
   ## A game with several persons, on another day.
-  result = restore(severalManagers).readWorld
+  result = newSharedWorld()
   result.game.today = some(today)
   result.game.weekday = today.weekday
   result.lastSave = none(Date) # saving it writes one
@@ -40,7 +43,7 @@ proc goOn(world: World; lastSave: Date; clicks: varargs[int]): Evening =
   ## Restore the game, and click all this. The four weeks begin anew whenever the program starts, so
   ## the last time is only set then.
   let (folder, clicks) = (newFolder(), clicks.toDeque)
-  folder.putGame(world, slot)
+  folder.putGame(world, slot, inventedFolder)
   let played = folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
     proc (clicker: Clicker; world: World) =
       clicker.numbers = [startTargets[restoreItem]].toDeque
@@ -48,14 +51,15 @@ proc goOn(world: World; lastSave: Date; clicks: varargs[int]): Evening =
         world.lastSave = some(lastSave)
         clicker.decide = nil
         (clicker.numbers, clicker.leaves) = (clicks, true)
-        clicker.click(clicker.numbers.popFirst))
+        clicker.click(clicker.numbers.popFirst),
+    gameFolder = inventedFolder)
   doAssert played.wasClosed and played.clicker.numbers.len == 0, "the program ended too soon"
   Evening(pages: played.clicker.joined,
           isSaved: newGameStore(folder).restore(slot).lastSave.isSome)
 
 suite "saving a game of the port alone":
   test "is offered after four weeks without it":
-    let today = restore(severalManagers).readWorld.game.today.get
+    let today = newSharedWorld().game.today.get
     const question = "It is now four weeks since you last saved"
     for (answer, isSaved) in {yesTarget: true, noTarget: false}:
       let evening = newMorning(today).goOn(today.daysBefore(fourWeeks), ord(goOnItem), answer)
@@ -79,14 +83,15 @@ suite "saving a game of the port alone":
 
 proc goOnFrom(world: World; folder: string): Played =
   ## Leave every page until another season begins.
-  folder.putGame(world, slot)
+  folder.putGame(world, slot, inventedFolder)
   folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
     proc (clicker: Clicker; world: World) =
       clicker.numbers = [startTargets[restoreItem]].toDeque
       clicker.decide = proc (clicker: Clicker) =
         let canLeave = clicker.exchange.readControls.anyIt(it.number == doneTarget)
         if world.game.today.get.isYearStart: clicker.leave
-        else: clicker.click(if canLeave: doneTarget else: goOnOrNo))
+        else: clicker.click(if canLeave: doneTarget else: goOnOrNo),
+    gameFolder = inventedFolder)
 
 suite "the end of a season of the port alone":
   test "leads to the next season in 2026 too":
@@ -95,9 +100,6 @@ suite "the end of a season of the port alone":
     check played.world.game.season == 2026
 
   test "leads to the next season before that":
-    let summer = seasonFolder / "1998-07"
-    if not fileExists(summer): skip()
-    else:
-      let played = restoreFrom(summer).readWorld.goOnFrom(newFolder())
-      check played.wasClosed
-      check played.world.game.season == 1998
+    let played = newWorldOn(lastMonth).goOnFrom(newFolder())
+    check played.wasClosed
+    check played.world.game.season == 1998

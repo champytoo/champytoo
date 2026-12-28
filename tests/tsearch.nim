@@ -1,30 +1,35 @@
 ## What the search for players does that is not the same in the original, or cannot be compared.
+##
+## Needs nothing of the original.
 
 import std/[deques, options, sequtils]
-import host/hosted_world
 import play/days/everybody
 import play/transfers/[player_finder, scouting, search]
-import original_saves/original_memory
-import player, reader_display, states, suites
+import sim/deals
+import invented_worlds, reader_display, suites
 import ui/[bars, letters, page]
 import ui/search as search_page
-import world/worlds except Player
-from search_walks import arsenal, fillShortlist, waitForPlayer
 
 type Visitor = ref object of ReaderDisplay
   ## Somebody who takes a player off the shortlist while they look at the page of a club.
   world: World
 
-const team = ClubId(arsenal)
+const listedStep = 100 ## how far apart those on the shortlist are
 
-proc readWorld(prepare: proc (memory: OriginalMemory)): World =
-  let start = restore(matchDay)
-  prepare(start.computer.memory)
-  result = start.computer.readWorld
-  start.close
+func ownTeam(world: World): ClubId = world.clubsOf(englishPremier)[0]
+
+proc newListWorld(): World =
+  ## The first team has players from everywhere on its shortlist, one of them with an offer.
+  result = newInventedWorld()
+  let team = result.ownTeam
+  result.letJoin(team)
+  for i, place in result.game.clubs[team].shortlist.mpairs:
+    place.player = some(PlayerId((i + 1) * listedStep))
+  let bid = openBid(team, unlisted, result.game.today.get)
+  result.deals.add Deal(player: PlayerId(listedStep), bids: @[bid])
 
 proc scoutFor(display: ReaderDisplay; world: World): Scouting =
-  Scouting(people: newPeople(world, display), last: LastSearch(), team: team)
+  Scouting(people: newPeople(world, display), last: LastSearch(), team: world.ownTeam)
 
 proc countListed(page: Page): int =
   page.targets.countIt(it.number in firstClubTarget ..< firstClubTarget + playersPerPage)
@@ -33,11 +38,11 @@ method ask(visitor: Visitor; ignored: Option[int]): int =
   result = visitor.answers.popFirst
   if result != firstClubTarget: return
   let scouting = visitor.scoutFor(visitor.world)
-  scouting.takeOffShortlist(visitor.world.game.clubs[team].shortlist[0].player.get)
+  scouting.takeOffShortlist(visitor.world.game.clubs[visitor.world.ownTeam].shortlist[0].player.get)
 
 proc visitClub(): seq[int] =
   ## How many players are listed before and after the page of a club.
-  let world = readWorld(fillShortlist)
+  let world = newListWorld()
   let visitor = Visitor(lettering: newReader([]).lettering, world: world,
                         answers: [firstClubTarget, doneTarget].toDeque)
   visitor.searchPlayers(visitor.scoutFor(world), isShortlist = true, keepsWrongAges = false)
@@ -46,7 +51,7 @@ proc visitClub(): seq[int] =
 suite "the search for players":
   test "asks about removing after another page too":
     # The original forgets it then, and opens the player's page.
-    let world = readWorld(fillShortlist)
+    let world = newListWorld()
     let display = newReader([removeTarget, skillsTarget, doneTarget, firstPlayerTarget, noTarget,
                              doneTarget])
     display.searchPlayers(display.scoutFor(world), isShortlist = true, keepsWrongAges = false)
@@ -58,14 +63,14 @@ suite "the search for players":
 
   test "finds the ages on the button":
     # The original's are wrong for most of them.
-    let world = readWorld(waitForPlayer)
+    let world = newListWorld()
     let scouting = newReader([]).scoutFor(world)
     scouting.look
     for (age, youngest, oldest) in [(from15To19, 15, 19), (from15To24, 15, 24),
                                     (from20To29, 20, 29), (from25To29, 25, 29)]:
       var criteria = usualCriteria(anywhere)
       criteria.age = age
-      var found = Search(team: team, criteria: criteria).find(scouting)
+      var found = Search(team: world.ownTeam, criteria: criteria).find(scouting)
       let ages = found.list(0, found.len).mapIt(world.game.players[it].age(world.game.today.get))
       check ages.allIt(it in youngest .. oldest)
       check oldest in ages and youngest + 1 in ages

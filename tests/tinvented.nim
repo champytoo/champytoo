@@ -4,13 +4,12 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import io/official_files
 import play/doors
 import play/days/[everybody, football_year, world_year]
 import sim/[european_cups, manager_tables]
 import ui/[bars, game_fonts, letters, main_menu, squad, start_menu]
-import world/[creation, soundness]
-import invented_files, own_games, own_leaders, quiet_display, roaming, suites
+import world/soundness
+import invented_worlds, own_games, own_leaders, quiet_display, roaming, suites
 from folders import newFolder
 
 const
@@ -49,8 +48,7 @@ proc hasPlayed(clicker: Clicker; world: World): bool =
 
 suite "an invented game":
   test "goes on for two months, and every day hangs together":
-    let world = create(NewWorld(leagues: {england}, random: Random(state: 1997),
-                                readOfficial: openOfficial(inventedFolder)))
+    let world = newInventedWorld()
     check world.findFault == ""
     let year = world.beginYear
     for _ in 1 .. days:
@@ -62,8 +60,7 @@ suite "an invented game":
     check league.lines.allIt(it.played > 3)
 
   test "has European finals on its largest ground if none is large enough":
-    let world = create(NewWorld(leagues: {england}, random: Random(state: 1997),
-                                readOfficial: openOfficial(inventedFolder)))
+    let world = newInventedWorld()
     var random = Random(state: 1)
     let host = world.game.chooseHost([], leastSeats, random)
     check world.game.clubs[host].capacity >= leastSeats

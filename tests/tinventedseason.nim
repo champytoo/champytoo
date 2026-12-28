@@ -20,4 +20,4 @@ suite "a recorded season of an invented game":
     test "is played as by the original in " & replay.file.extractFilename:
       check replay.problem == ""
     test "is compared by every kind of value that it has in " & replay.file.extractFilename:
-      check replay.gone == removed
+      check replay.gone.len == 0

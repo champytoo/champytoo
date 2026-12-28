@@ -131,10 +131,15 @@ through types with methods: `Display`, `Stage`, and `FootballYear` in `src/play/
   tests that let the original's days go by. The files, folders and types have names for what they do now, and
   `docs/CONTRIBUTING.md` explains to a newcomer how a game runs.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
-  original: those with the line `## Needs nothing of the original.` run without a copy of it. Move over what only
-  reads the game's files. The original can play the invented game too: `tests/world_beside.nim` compares and records
-  it, and `tests/tinventedseason.nim` replays that. When the generator changes, its files do, and that test asks for
-  a new recording.
+  original: those with the line `## Needs nothing of the original.` run without a copy of it. Most tests that only
+  read the game's files, or run the port alone, have moved over. The original can play the invented game too, and
+  recordings of that replace it: a season (`tests/tinventedseason.nim`) and single rules
+  (`tests/tinventedrules.nim`). Three rules are recorded so far. The next ones that fit are those that change players
+  or clubs and need no page: careers, national call-ups, bans, wages and prices, moves, and what boards think. When
+  the generator changes, its files do, and these tests ask for new recordings.
+- **`tests/persons_beside.nim` cannot record a new game of the original's database right now.** It stops on the first
+  day, as a player is called `De Souza` in one of the two games and `de Souza` in the other. The recordings that are
+  there still pass.
 - A formatter. `docs/CONTRIBUTING.md` is the guide for contributors. `.github/workflows/check.yml` checks what needs no
   original, for pull requests and when somebody starts it.
 

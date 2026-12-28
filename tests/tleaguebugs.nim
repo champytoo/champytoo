@@ -4,12 +4,11 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import io/official_files
 import play/doors
 import play/competitions/[competitions_today, organizer]
 import ui/game_fonts
 import world/[calendars, creation, worlds]
-import invented_files, quiet_display, suites
+import invented_worlds, quiet_display, suites
 
 const
   (pauseBegins, pauseEnds) = (Date(year: 1997, month: 12, day: 20),
@@ -19,8 +18,7 @@ const
 
 proc beginSeason(kept: set[Bug]): World =
   ## The first day of a season in France.
-  result = create(NewWorld(leagues: {france}, random: Random(state: 1997),
-                           readOfficial: openOfficial(inventedFolder)))
+  result = newInventedWorld({france})
   let organizer = result.newOrganizer(newQuietDisplay(readGameFonts().measure), newDoors(),
                                       kept)
   organizer.playToday(organizer.display)

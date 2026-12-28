@@ -4,13 +4,12 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import io/official_files
 import play/days/everybody
 import sim/[hindrances, loan_days, missing_attributes, national_squads, profiles, reports,
             squad_planning, squads]
 import ui/game_fonts
 import world/[creation, worlds]
-import invented_files, quiet_display, suites
+import invented_worlds, quiet_display, suites
 
 const
   someone = PlayerId(0)
@@ -21,8 +20,7 @@ const
 
 proc newPeople(country: Country; kept: set[Bug]): People =
   ## The people of a new game.
-  let world = create(NewWorld(leagues: {country}, random: Random(state: 1997),
-                              readOfficial: openOfficial(inventedFolder)))
+  let world = newInventedWorld({country})
   newPeople(world, newQuietDisplay(readGameFonts().measure), kept)
 
 template game(people: People): untyped = people.world.game

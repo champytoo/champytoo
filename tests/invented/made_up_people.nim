@@ -24,6 +24,7 @@ const
   betweenFields = ["Sweeper", "Anchor", "Support"]
   sideFields = ["Right Sided", "Left Sided", "Central"]
   mostForeigners = 12 ## One player in so many is from abroad.
+  singleNames = 30 ## One in so many has only one name.
   mostSkill = 200
 
 func makePerson(maker: var NameMaker; country, club: string; ages: Slice[int]): Person =
@@ -36,7 +37,8 @@ func makePerson(maker: var NameMaker; country, club: string; ages: Slice[int]): 
 func makePlayer(maker: var NameMaker; club: Team; role: Role; countries: seq[Team]): Person =
   let country = if maker.random.isOneIn(mostForeigners): maker.random.pick(countries).name
                 else: club.home
-  result = maker.makePerson(country, club.name, ages = 17 .. 34)
+  result = maker.makePerson(country, club.name, ages = 16 .. 34)
+  if maker.random.isOneIn(singleNames): result.first = ""
   result.role = role
   result.ability = clamp(8 * club.level + 20 + maker.random.swing(25), 20, 190)
   if result.ability > 140 and maker.random.isOneIn(2):
@@ -83,23 +85,29 @@ func toDatabase*(players: seq[Person]; random: var Random): string =
 
 func toRecord(person: Person; club, nationalJob: string; level: int;
               random: var Random): seq[Field] =
+  let joined = person.joined.monthOf
   @[field("Nation", person.country), field("Favoured Club", club), field("Current Club", club),
-    field("National Job", nationalJob), field("Date Joined", person.joined.monthOf),
-    field("Date Started", person.joined.monthOf), field("Board Conf.", random.between(40, 80)),
+    field("National Job", nationalJob), field("Date Joined", if club == "": "" else: joined),
+    field("Date Started", if nationalJob == "": "" else: joined),
+    field("Board Conf.", random.between(40, 80)),
     field("Playing ?", 0), field("First Name", person.first), field("Second Name", person.family),
     field("Yrs In Game", random.between(1, 30)), field("Motivating Abil", random.between(50, 180)),
     field("Judgement", random.between(50, 180)), field("Reputation", 9 * level),
     field("Formation", "442N"), field("Style", "PASS")]
 
 func makeManagers*(maker: var NameMaker; teams: TeamList): string =
-  ## `MGDATA.DB1`: one for each club of a league and each country, and some without work.
-  const unemployed = 40
+  ## `MGDATA.DB1`: one for each club of a league and each country, and some without work. Some came
+  ## this year, and a few clubs have two, as in the original's.
+  const (unemployed, newcomers, withTwo) = (40, 8, 60) # one in so many of the last two
   var records: seq[seq[Field]]
   proc add(maker: var NameMaker; country, club, nationalJob: string; level: int) =
-    let person = maker.makePerson(country, club, ages = 38 .. 62)
+    var person = maker.makePerson(country, club, ages = 38 .. 62)
+    if maker.random.isOneIn(newcomers): person.joined = (maker.random.between(1, 6), 97)
     records.add person.toRecord(club, nationalJob, level, maker.random)
   for club in teams.clubs:
-    if club.isInLeague: maker.add(club.home, club.name, "", club.level)
+    if club.isInLeague:
+      for _ in 0 .. ord(maker.random.isOneIn(withTwo)):
+        maker.add(club.home, club.name, "", club.level)
   for country in teams.countries: maker.add(country.name, "", country.name, country.level)
   for _ in 1 .. unemployed: maker.add(maker.random.pick(teams.countries).name, "", "", 5)
   records.toDatabase(managerLayout)

@@ -4,13 +4,12 @@
 ## Needs nothing of the original.
 
 import std/options
-import io/official_files
 import play/doors
 import play/competitions/[competitions_today, league_days, organizer, season_outcomes]
 import sim/finances
 import ui/[display, game_fonts]
 import world/[creation, worlds]
-import invented_files, quiet_display, suites
+import invented_worlds, quiet_display, suites
 
 type
   League = object
@@ -25,8 +24,7 @@ const
   wins = 10
 
 proc newLeague(country: Country; division: FamousCompetition; kept: set[Bug] = {}): League =
-  let world = create(NewWorld(leagues: {country}, random: Random(state: 1997),
-                              readOfficial: openOfficial(inventedFolder)))
+  let world = newInventedWorld({country})
   let (display, doors, payments) = (newQuietDisplay(readGameFonts().measure), newDoors(),
                                     new seq[(ClubId, float)])
   doors.payForPlace = proc (team: ClubId; amount: float; competition: CompetitionId; place: int) =

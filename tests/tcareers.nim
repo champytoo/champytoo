@@ -3,8 +3,8 @@
 import std/[options, os, random]
 import host/[computer, live_game, processor]
 import original_saves/[addresses, original_memory]
-import sim/[careers, games, transfers]
-import world/[saved_games, worlds]
+import sim/[games, transfers]
+import world/worlds
 import pairs, states, suites
 
 const
@@ -57,19 +57,6 @@ proc noteSeasons(computer: Computer): seq[Note] =
                     result: memory.readBytes(careerAt, careerSize))
 
 suite "careers":
-  test "keep all seasons, however many they are, and in a saved game too":
-    const years = 1998 .. 2060
-    var player = Player(club: some(ClubId(0)))
-    var career: Career
-    for year in years:
-      player.domesticSeason.games = year mod 40
-      career.noteSeason(player, year)
-    check career.len == years.len
-    check (career[0].year, career[^1].year) == (years.b, years.a)
-    let world = World()
-    world.playerAnnals.add PlayerAnnals(career: career)
-    check readSavedGame(world.toSavedGame("long")).playerAnnals[PlayerId(0)].career == career
-
   test "get this season as in the original":
     for state in [mainMenu.makePath, seasonState]:
       if not fileExists(state): continue

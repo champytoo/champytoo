@@ -1,24 +1,20 @@
 ## Bugs of the original about competitions: they are gone, unless a player wants to keep them. There
 ## is no original behind these games.
+##
+## Needs nothing of the original.
 
 import std/[options, sequtils]
 import play/doors
 import play/days/[everybody, football_year, world_year]
 import sim/[famous_competitions, friendlies, national_friendlies, rounds]
 import ui/[competition_info, display, draw_page, game_fonts, list_pages, page]
-import world/[bookkeeping, creation]
-import quiet_display, suites
-import io/official_files
-from player import gameFolder
+import world/bookkeeping
+import invented_worlds, quiet_display, suites
 
 const
   friendlyDays = [Date(year: 1997, month: 9, day: 6), Date(year: 1998, month: 3, day: 24)]
   mostDays = 90 ## until the first round of the cup that has a page
   leastTies = 2
-
-proc newWorld(leagues: set[Country]): World =
-  create(NewWorld(leagues: leagues, random: Random(state: 1997),
-                  readOfficial: openOfficial(gameFolder)))
 
 func rate(club: Club): int = (club.developed - 1) * 30 + club.standing
   ## By this it is decided who is at home.
@@ -59,13 +55,13 @@ proc playToDutchCup(world: World; display: Display) =
 
 suite "the bugs of the original about competitions":
   test "let the wrong country be at home in a friendly match, and ask for the wrong place":
-    let world = newWorld({england})
+    let world = newInventedWorld()
     check world.countMistakes(mixesUpHosts = false) == (0, 0)
     let mistakes = world.countMistakes(mixesUpHosts = true)
     check mistakes.hosts > 0 and mistakes.answers > 0
 
   test "hide the draw of the Dutch Cup":
-    let world = newWorld({netherlands})
+    let world = newInventedWorld({netherlands})
     let display = newQuietDisplay(readGameFonts().measure)
     world.playToDutchCup(display)
     let cup = world.game.famous[dutchCup]

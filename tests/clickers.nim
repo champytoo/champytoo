@@ -3,7 +3,7 @@
 
 import std/[deques, options, random, sequtils, times]
 import app/[exchange, keyboard, player_input]
-import ui/[bars, controls, draw_commands, folder_answer, letters, mouse]
+import ui/[approach, bars, controls, draw_commands, folder_answer, letters, main_menu, mouse]
 
 type Clicker* = ref object of InputSource
   exchange*: Exchange
@@ -84,11 +84,12 @@ proc leave*(clicker: Clicker) = clicker.inputs.addLast PlayerInput(kind: leaveIn
 
 func skipNews(clicker: Clicker; next: int): Option[int] =
   ## What closes a page that was not reckoned with, and comes before the next click. How many there
-  ## are is a matter of chance. Some ask a question, and get a no.
+  ## are is a matter of chance. Some ask a question, and get a no. Offers for a player are refused.
   result = none(int)
   if not clicker.skipsNews or next < 0 or clicker.has(next): return
-  for target in [doneTarget, noTarget]:
-    if clicker.has(target): return some(target)
+  let isInMenu = clicker.has(ord(optionsItem)) # which has the same numbers as the others
+  for target in [doneTarget, refuseTarget, noTarget]:
+    if clicker.has(target) and not (isInMenu and target == refuseTarget): return some(target)
 
 proc act(clicker: Clicker) =
   ## Do the next thing.

@@ -1,14 +1,15 @@
 ## Seasons long after those that the original plays, which ended in 2026.
+##
+## Needs nothing of the original.
 
-import std/[options, os, sequtils]
-import play/doors
-import play/days/[everybody, football_year, world_year]
-import sim/manager_tables
-import ui/game_fonts
-import world/[saved_games, soundness, worlds]
-import differences, moved_years, own_games, quiet_display, states, suites
+import std/[options, sequtils]
+import play/days/[football_year, world_year]
+import sim/tournaments
+import world/[saved_games, soundness]
+import differences, invented_worlds, moved_years, suites
 
 const
+  lastMonth = Date(year: 1998, month: 7, day: 1)
   later = 32 ## years, a multiple of four: the World Cups are played in even years as before
 
 proc playMonth(year: WorldYear; world: World) =
@@ -30,19 +31,13 @@ func listWinners(world: World; year: int): seq[FamousCompetition] =
 
 suite "a season after 2026":
   test "is played to its end, and the next one begins":
-    let summer = seasonFolder / "1998-07"
-    if not fileExists(summer): skip()
-    else:
-      let world = restoreFrom(summer).readWorld
-      world.moveBy(later)
-      let first = world.game.today.get.year
-      let display = newQuietDisplay(readGameFonts().measure)
-      let doors = newDoors()
-      doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
-      let year = newPeople(world, display).newWorldYear(doors)
-      year.goOnAfterStart(isSavedGame = false)
-      while world.game.season <= first: year.playMonth(world)
-      check world.game.season == first + 1
-      let winners = world.listWinners(first + 1)
-      for name in [englishPremier, faCup, championsLeague, uefaCup]: check name in winners
-      check findDifference(readSavedGame(world.toSavedGame("later"))[], world[]) == ""
+    let world = newWorldOn(lastMonth)
+    world.moveBy(later)
+    let year = world.newYear
+    year.goOnAfterStart(isSavedGame = true)
+    let first = world.game.today.get.year
+    while world.game.season <= first: year.playMonth(world)
+    check world.game.season == first + 1
+    let winners = world.listWinners(first + 1)
+    for name in [englishPremier, faCup, championsLeague, uefaCup]: check name in winners
+    check findDifference(readSavedGame(world.toSavedGame("later"))[], world[]) == ""

@@ -4,7 +4,6 @@
 ## Needs nothing of the original.
 
 import std/options
-import io/official_files
 import play/doors
 import play/competitions/[competitions_today, league_ends, organizer, playoffs]
 import play/days/[everybody, football_year]
@@ -12,7 +11,7 @@ import play/transfers/[own_player, trade]
 import sim/[contracts, own_players, playoffs, wages]
 import ui/[asking_price, bars, game_fonts]
 import world/[creation, worlds]
-import invented_files, quiet_display, reader_display, suites
+import invented_worlds, quiet_display, reader_display, suites
 
 const
   someone = PlayerId(0)
@@ -21,8 +20,7 @@ const
   largeLoss = 60 * 100_000.0 ## that costs so much trust that 16 bits have no room for it
 
 proc newWorld(country: Country): World =
-  create(NewWorld(leagues: {country}, random: Random(state: 1997),
-                  readOfficial: openOfficial(inventedFolder)))
+  newInventedWorld({country})
 
 template player(world: World): untyped = world.game.players[someone]
 

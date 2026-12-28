@@ -1,17 +1,16 @@
 ## The first days of a game that a world has created itself. Nothing was played yet, so much is
 ## empty that is not so in a snapshot.
+##
+## Needs nothing of the original.
 
-import std/options
-import host/original_fonts
+import std/[options, sequtils]
 import play/doors
 import play/competitions/organizer
 import play/days/[everybody, football_year, season_end, world_year]
-import io/game_files
 import sim/[new_managers, teams]
 import ui/game_fonts
-import world/[creation, jobs, soundness]
-import quiet_display, suites
-from player import gameFolder
+import world/[jobs, soundness]
+import invented_worlds, quiet_display, suites
 
 const
   days = 20
@@ -20,18 +19,15 @@ const
                     {belgium, portugal}]
 
 func findTeam(game: Game): ClubId =
-  ## The first club of the first league. Nobody has entered a competition yet.
+  ## The last club of the first league. The first ones may play for a cup within these days, and
+  ## nobody names a team for that.
   let division = game.leagues[game.listPlayed[0]].divisions[0]
-  for id, club in game.clubs:
-    if club.division == some(division): return id
-  raise newException(KeyError, "there is no such club")
+  game.clubs.ids.toSeq.filterIt(game.clubs[it].division == some(division))[^1]
 
 proc begin(leagues: set[Country]): People =
-  ## A new game in which a person leads the first team of the first league.
-  let world = create(NewWorld(leagues: leagues, random: Random(state: 1997),
-                              readOfficial: openOfficial(gameFolder)))
-  let lettering = openGameFiles(gameFolder).readOriginalFonts.measure
-  result = newPeople(world, newQuietDisplay(lettering, isRead = true))
+  ## A new game in which a person leads a team of the first league.
+  let world = newInventedWorld(leagues)
+  result = newPeople(world, newQuietDisplay(readGameFonts().measure, isRead = true))
   let news = News()
   let team = world.game.findTeam
   world.join(team, world.game.newManager(team, "Ada", "Lovelace"), news)
@@ -71,7 +67,7 @@ proc playEverything(leagues: set[Country]) =
     if step notin endsOfLeagues: year.perform(people, step)
 
 proc comeAndGo(people: People; count: int) =
-  ## So many people lead the first team after each other, and stop playing.
+  ## So many people lead the same team after each other, and stop playing.
   let (world, news) = (people.world, News())
   let team = world.game.findTeam
   for number in 1 .. count:
@@ -99,7 +95,7 @@ proc letRivalRetire(kept: set[Bug]; isVacant: bool): tuple[isGone, isInCharge: b
   for id, manager in game.managers.items.mpairs:
     manager.yearsInGame = if ManagerId(id) == rival: 99 else: 0
   game.seasonsBegun = 2
-  let display = newQuietDisplay(openGameFiles(gameFolder).readOriginalFonts.measure, isRead = true)
+  let display = newQuietDisplay(readGameFonts().measure, isRead = true)
   newPeople(world, display, kept).endSeason
   (game.managers[rival].club != some(club), game.clubs[club].manager == before)
 

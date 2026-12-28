@@ -185,7 +185,7 @@ proc roam*(seed, clicks: int; leagues: openArray[int]; saved: World = nil;
   ## what was done.
   result = Roamer(seed: seed, chance: initRand(seed), folder: newFolder(),
                   gameFolder: gameFolder, clicks: clicks)
-  if saved != nil: result.folder.putGame(saved, slot)
+  if saved != nil: result.folder.putGame(saved, slot, gameFolder)
   try:
     while result.clicks > 0: result.play(leagues)
   except Exception:

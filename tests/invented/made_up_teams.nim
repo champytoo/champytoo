@@ -35,6 +35,8 @@ const
     ## Some countries need room for the 60,000 who come to the final of the Champions League.
   (developed, developing) = (1, 2)
   wellOffFrom = 8 ## the level of a country
+  alike = ["Sporting Lanterns", "Sporting Lisbon"]
+    ## The port asks for the second one by its name, and the original by the start of that.
 
 func limit(level: int): int = clamp(level, levels.a, levels.b)
 
@@ -84,6 +86,14 @@ func addUnder21(teams: var TeamList; country: Team) =
   (team.shortName, team.home, team.isUnder21) = (team.name, country.name, true)
   teams.clubs.add team
 
+func nameAlike(teams: var TeamList) =
+  ## Give the names to the first clubs of Portugal.
+  var named = 0
+  for club in teams.clubs.mitems:
+    if club.home == "Portugal" and named < alike.len:
+      (club.name, club.shortName) = (alike[named], alike[named])
+      inc named
+
 func makeTeams*(maker: var NameMaker): TeamList =
   result = TeamList()
   for name in standIns: result.clubs.add Team(name: name, shortName: name, town: name, ground: name)
@@ -100,6 +110,7 @@ func makeTeams*(maker: var NameMaker): TeamList =
       let country = maker.toTeam(names, continent, maker.random.between(3, 18))
       result.countries.add country
       result.addClubs(maker, country, clubsOverseas)
+  result.nameAlike
   for names in extinct:
     result.extinct.add Team(name: names.name, shortName: names.shortName, home: "EXTINCT",
                             region: names.region)

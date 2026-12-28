@@ -1,12 +1,13 @@
 ## Bugs of the original in the port alone: they are gone, unless a player wants to keep them.
+##
+## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils, strutils]
 import play/menus/game_shelf
-import sim/[calendar, transfers]
+import sim/[calendar, name_book, transfers]
 import ui/[bars, letters, main_menu, start_menu]
-import own_games, states, suites
-from world/creation import LoadingStep
-from player import gameFolder, newFolder
+import invented_worlds, own_games, suites
+from folders import newFolder
 
 const
   slot = 1
@@ -21,10 +22,10 @@ func has(clicker: Clicker; text: string): bool =
 proc look(world: World; clicks: openArray[int]; kept: set[Bug]): Clicker =
   ## Click all this from the first menu on, with a saved game in the first slot.
   let (folder, clicks) = (newFolder(), clicks.toDeque)
-  folder.putGame(world, slot)
+  folder.putGame(world, slot, inventedFolder)
   let played = folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
     proc (clicker: Clicker; world: World) = (clicker.numbers, clicker.leaves) = (clicks, true),
-    kept = kept)
+    kept = kept, gameFolder = inventedFolder)
   doAssert played.wasClosed and played.clicker.numbers.len == 0, "the program ended too soon"
   played.clicker
 
@@ -35,13 +36,13 @@ proc onDay(world: World; today: Date): World =
 
 proc newShelfWith(kept: set[Bug]; folder: string): tuple[world: World, shelf: GameShelf] =
   let (world, store) = (World(random: Random(state: 5)), newGameStore(folder))
-  result = (world, world.newShelf(store, gameFolder, newAutosave(""), kept = kept))
+  result = (world, world.newShelf(store, inventedFolder, newAutosave(""), kept = kept))
   result.shelf.readShared
 
 proc reopen(world: World; kept: set[Bug]): Game =
   ## The game after it was saved and restored.
   let folder = newFolder()
-  folder.putGame(world, slot)
+  folder.putGame(world, slot, inventedFolder)
   let setting = newShelfWith(kept, folder)
   setting.shelf.restore(slot)
   setting.world.game
@@ -56,7 +57,7 @@ proc countPasts(kept: set[Bug]): int =
 
 suite "the bugs of the original in the port alone":
   test "about a new game stay only if somebody keeps them":
-    let world = restore(states.mainMenu).readWorld
+    let world = newSharedWorld()
     const clicks = [startTargets[newGameItem], english, doneTarget, slot, noTarget]
     let (usual, before) = (world.look(clicks, {}), world.look(clicks, pageBugs))
     check usual.has("English Game") and not usual.has("EnglishGame")
@@ -64,14 +65,14 @@ suite "the bugs of the original in the port alone":
     check before.has("Not Enough Space") and not usual.has("Not Enough Space")
 
   test "in the lists of transfers do so too":
-    let world = restore(severalManagers).readWorld.onDay(Date(year: 1998, month: 3, day: 12))
+    let world = newSharedWorld().onDay(Date(year: 1998, month: 3, day: 12))
     let clicks = [startTargets[restoreItem], ord(transfersItem), ord(britishTransfers), nextMonth]
     let (usual, before) = (world.look(clicks, {}), world.look(clicks, {wrongTransferYear}))
     check usual.has("April '97")
     check before.has("April '98")
 
   test "in the news of a day do so too":
-    let world = restore(severalManagers).readWorld.onDay(Date(year: 1998, month: 5, day: 20))
+    let world = newSharedWorld().onDay(Date(year: 1998, month: 5, day: 20))
     let clicks = [startTargets[restoreItem], ord(goOnItem), doneTarget]
     const news = "Transfers involving clubs in England are now permitted again."
     check world.look(clicks, {}).has(news)
@@ -79,12 +80,15 @@ suite "the bugs of the original in the port alone":
 
   test "in a saved game do so too":
     ## The dearest transfer of all is forgotten, and Sporting Lisbon is taken for another club.
-    let world = restore(severalManagers).readWorld
+    let world = newInventedWorld({portugal})
+    let england = int(world.game.specialNations[theEnglish].get)
+    for (name, holder) in {"Alan": firstNames, "Shearer": familyNames}:
+      discard world.names.share(name, holder, england) # who is thought to be the dearest instead
     world.game.dearestTransfer.fee = dearest
     let (usual, before) = (world.reopen({}), world.reopen(pageBugs))
     check usual.dearestTransfer.fee == dearest and before.dearestTransfer.fee < dearest
-    check before.greatRivals == world.game.greatRivals # it comes from the hosted game with its bugs
-    check usual.greatRivals != before.greatRivals
+    check usual.greatRivals == world.game.greatRivals
+    check before.greatRivals != usual.greatRivals
 
   test "in a new game do so too":
     check countPasts({}) > countPasts({lostCareers})

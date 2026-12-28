@@ -1,15 +1,14 @@
 ## What the original does wrongly when it creates a game, and the port does not.
+##
+## Needs nothing of the original.
 
-import std/options
-import io/official_files
-import sim/[games, teams]
-import suites
-import world/[creation, worlds]
-from player import gameFolder
+import std/[options, sequtils]
+import sim/teams
+import invented_worlds, suites
 
-proc createWithoutBugs(leagues: set[Country]): World =
-  create(NewWorld(leagues: leagues, random: Random(state: 1),
-                  readOfficial: openOfficial(gameFolder)))
+const
+  lastYear = 1996 ## of a career before the game
+  mostNew = 0.3 ## of all managers
 
 func countNewManagers(game: Game): int =
   ## Of clubs, not of countries.
@@ -17,12 +16,11 @@ func countNewManagers(game: Game): int =
   for club in game.clubs.items:
     if not club.isNational and club.matchesToProve > 0: inc result
 
-func knowsPast(world: World; name, club: string): bool =
-  ## Is there a past season of somebody with only one name?
-  for id, somebody in world.game.players:
-    if somebody.secondName == name and world.game.clubs[somebody.club.get].longName == club:
-      return world.playerAnnals[id].career.len > 0
-  false
+func countPasts(world: World): int =
+  ## How many players with only one name have a past?
+  result = 0
+  for id, player in world.game.players:
+    if player.firstName == "" and world.playerAnnals[id].career.len > 0: inc result
 
 func winnerOf(world: World; name: string; year: int): string =
   ## Who won a competition in a year.
@@ -32,21 +30,27 @@ func winnerOf(world: World; name: string; year: int): string =
       if final.year == year: return world.game.clubs[final.winner.get].englishLongName
   ""
 
-func lastSeasonOf(world: World; name: string): int =
-  ## The latest year in the past of somebody.
-  for id, player in world.game.players:
-    if player.secondName == name: return world.playerAnnals[id].career[0].year
-  0
+func hasRightYears(world: World): bool =
+  ## Does every career end in the last season before the game, with one season for each year?
+  for annals in world.playerAnnals.items:
+    for i, season in annals.career:
+      if season.year != lastYear - i: return false
+  world.playerAnnals.items.anyIt(it.career.len > 0)
 
 suite "bugs of a new game":
   test "are fixed for those with only one name, and for clubs with nearly the same one":
-    let world = createWithoutBugs({spain, portugal})
-    check world.game.countNewManagers > 50
-    check world.knowsPast("Juninho", "Atletico Madrid")
-    check world.winnerOf("Taça de Portugal", year = 1995) == "Sporting Lisbon"
+    const (cup, year) = ("Taça de Portugal", 1995)
+    let world = newInventedWorld({spain, portugal})
+    check world.countPasts > 0
+    check newInventedWorld({spain, portugal}, kept = {lostCareers}).countPasts == 0
+    check world.winnerOf(cup, year) == "Sporting Lisbon"
+    let before = newInventedWorld({spain, portugal}, kept = {mixedUpClubs})
+    check before.winnerOf(cup, year) == "Sporting Lanterns"
+
   test "are fixed for the dates of managers and the years of players":
-    let world = createWithoutBugs({italy})
-    check world.game.countNewManagers > 50
-    for name in ["Stroppa", "Visentin", "Stewart"]: check world.lastSeasonOf(name) == 1996
-    for annals in world.playerAnnals.items:
-      for season in annals.career: check season.year in 1901 .. 1997
+    let world = newInventedWorld({italy})
+    let count = world.game.countNewManagers
+    check count > 0 and float(count) < mostNew * float(world.game.managers.len)
+    check newInventedWorld({italy}, kept = {mixedUpStartDates}).game.countNewManagers == 0
+    check world.hasRightYears
+    check not newInventedWorld({italy}, kept = {wrongCareerYears}).hasRightYears

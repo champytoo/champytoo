@@ -11,7 +11,8 @@ const
     ## Of each country. The original counts the comments among the names, and a list of names begins
     ## at a place by chance, up to 32767. With so many names that is the same person without them.
   careerOdds = 4 ## The past of one player in so many is known.
-  noMore = '\xFF'
+  lostYears = 10 ## In one career of so many the last year is missing.
+  (noMore, noYear) = ('\xFF', '\0')
   commentNumbers = [
     0..5, 100..107, 200..207, 300..317, 400..424, 430..470, 500..505, 550..552, 600..607,
     650..651, 700..710, 800..805, 900..911, 1000..1005, 1100..1110, 1200..1206, 1300..1300,
@@ -35,8 +36,10 @@ func toCareer(player: Person; random: var Random): string =
   ## The last five years, all at the same club.
   result = sized(player.family & "," & player.first) & player.country.sized &
     player.birthday.sized & char(player.caps) & char(player.goals)
+  let lacksYear = random.isOneIn(lostYears)
   for year in 92 .. 96:
-    result.add char(year) & player.club.sized & char(random.below(40)) & char(random.below(12))
+    result.add(if lacksYear and year == 96: noYear else: char(year))
+    result.add player.club.sized & char(random.below(40)) & char(random.below(12))
   result.add noMore
 
 func makeCareers*(players: seq[Person]; random: var Random): string =

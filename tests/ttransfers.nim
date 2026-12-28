@@ -1,17 +1,16 @@
 ## What a list of transfers shows, by the port alone. `tworldtransferlists.nim` compares the lists
 ## with the original's.
+##
+## Needs nothing of the original.
 
 import std/[options, sets, strutils]
-import host/original_fonts
-import io/game_files
 import play/transfers/transfers
 import sim/[games, transfers]
-import ui/[display, game_fonts, page]
-import player, states, suites
+import ui/[bars, display, game_fonts, page]
+import invented_worlds, suites
 
 const
   firstPlayerControl = 10
-  arsenal = ClubId(592)
   manyTexts = 1000
 
 type Reader = ref object of Display
@@ -29,7 +28,7 @@ method show(reader: Reader; page: Page) =
 
 method ask(reader: Reader; ignored: Option[int]): int =
   inc reader.asked
-  if reader.asked > 1: return doneControl
+  if reader.asked > 1: return doneTarget
   var club = reader.game.clubs[reader.team]
   club.englishLongName = club.englishLongName & "" # a text of its own, as after a visit there
   reader.game.clubs[reader.team] = club
@@ -48,11 +47,12 @@ suite "the lists of transfers":
 
 suite "a list of transfers that stays open":
   test "keeps the name of the club while the club changes":
-    let game = new Game
-    game[] = restore(matchDay).readWorld.game
-    let name = game.clubs[arsenal].englishLongName & ""
-    game.clubs[arsenal].englishLongName = name & "" # which has no more room than it needs
-    let reader = Reader(lettering: openGameFiles(gameFolder).readOriginalFonts.measure, game: game,
-                        team: arsenal)
+    let (world, game) = (newInventedWorld(), new Game)
+    let team = world.clubsOf(englishPremier)[0]
+    game[] = world.game
+    let name = game.clubs[team].englishLongName & ""
+    game.clubs[team].englishLongName = name & "" # which has no more room than it needs
+    let reader = Reader(lettering: readGameFonts().measure, game: game,
+                        team: team)
     reader.showTeamTransfers(game[], @[], reader.team)
     check reader.titles == [name].toHashSet

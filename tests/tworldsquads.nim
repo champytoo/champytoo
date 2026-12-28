@@ -6,8 +6,8 @@ import countries, known_runs, pairs, quiet_display, states, suites, world_days
 import host/[computer, hosted_world, live_game, processor]
 import play/countries/[associations, call_up]
 import play/days/everybody
-import sim/[call_ups, gatherings, national_squads, squads, teams]
-import ui/[game_fonts, national_squads]
+import sim/[gatherings, squads, teams]
+import ui/game_fonts
 import world/bookkeeping
 from player import computer, controlNumbers, doneControl
 
@@ -128,11 +128,6 @@ suite "the national squads of a world":
     compareSquads(mainMenu.makePath, [beforeQualifiers])
   comparedTest "are those that a person who leads a country names":
     compareOwnSquads()
-  test "can be larger while there is no match, but not for one":
-    let club = Club(squadSize: mostNamed)
-    check club.answerCallUp(noMatches) == canCallUp
-    check club.answerCallUp(nameSquad) == squadIsFull
-    check Game().describe(Gathering(task: noMatches), ClubId(1)) == "squad"
   test "leave the young players to clubs that need them":
     check countBusy({}) == 0
     check countBusy({wrongDayForUnder21}) > 0

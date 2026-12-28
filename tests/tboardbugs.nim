@@ -4,13 +4,12 @@
 ## Needs nothing of the original.
 
 import std/options
-import io/official_files
 import play/days/everybody
 import play/managers/jobs
 import sim/[boards, cup_outcomes]
 import ui/game_fonts
 import world/[creation, saved_games]
-import invented_files, quiet_display, suites
+import invented_worlds, quiet_display, suites
 
 const
   someClub = ClubId(592)
@@ -18,8 +17,7 @@ const
   someDays = 50 ## A board that wants another manager parts with him on one of seven.
 
 proc newWorld(): World =
-  create(NewWorld(leagues: {england}, random: Random(state: 1997),
-                  readOfficial: openOfficial(inventedFolder)))
+  newInventedWorld()
 
 proc praise(club: var Club; confidence, trust: int) =
   (club.confidence, club.pastConfidence, club.trust) = (confidence, 0, trust)

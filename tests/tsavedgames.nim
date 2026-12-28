@@ -6,8 +6,8 @@
 import std/[options, os, strutils]
 import io/[counts, packing, stored_values]
 import sim/lists
-import differences, invented_files, suites
-import world/[creation, saved_games, worlds]
+import differences, invented_worlds, suites
+import world/[saved_games, worlds]
 
 type
   Foot = enum left, right
@@ -45,8 +45,7 @@ proc refusal(data: string): string =
   ""
 
 proc newGame(): World =
-  create(NewWorld(leagues: {england}, random: Random(state: 7),
-                  readOfficial: openOfficial(inventedFolder)))
+  newInventedWorld(luck = Random(state: 7))
 
 func findOtherNumbers(one, other: NameBook): seq[SharedName] =
   ## The names that are in another place, or not to be found at all.

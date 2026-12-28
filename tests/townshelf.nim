@@ -5,7 +5,7 @@
 import std/[options, os]
 import play/menus/[autosave, game_shelf]
 import sim/manager_tables
-import differences, invented_files, suites
+import differences, invented_worlds, suites
 import world/[creation, game_store, worlds]
 from folders import newFolder
 
@@ -55,8 +55,7 @@ suite "the shelf of the port":
   test "makes the game that the leagues and the luck give":
     let setting = newSetting()
     setting.beginGame(1, "A game")
-    let world = create(NewWorld(leagues: leagues, random: Random(state: 11),
-                                readOfficial: openOfficial(inventedFolder)))
+    let world = newInventedWorld(leagues, luck = Random(state: 11))
     check findDifference(setting.world, world) == ""
     check not setting.world.game.isBeingSetUp
   test "shows a damaged game, and says why it cannot be opened":

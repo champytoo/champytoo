@@ -1,26 +1,20 @@
 ## What the original gets wrong about what players ask for, and the port does not. There is no
 ## original behind this game.
+##
+## Needs nothing of the original.
 
 import std/options
-import io/official_files
 import sim/[market, players, wages]
-import world/[creation, worlds]
-import suites
-from player import gameFolder
+import invented_worlds, suites
 
-const
-  arsenal = ClubId(592)
-  nobody = Player(reputation: -1, level: 20, potential: 60, settled: 0)
+const nobody = Player(reputation: -1, level: 20, potential: 60, settled: 0)
 
 proc openMarketOf(world: World; kept: set[Bug] = {}): Market =
   openMarket(world.game, nil, kept)
 
-proc newWorld(): World =
-  create(NewWorld(leagues: {england}, random: Random(state: 1997),
-                  readOfficial: openOfficial(gameFolder)))
-
 suite "bugs of what players ask for":
-  let world = newWorld()
+  let world = newInventedWorld()
+  let buyer = world.clubsOf(englishPremier)[0]
   template player: untyped = world.game.players[PlayerId(0)]
   proc join(member: Player; age: int) =
     ## Put a player without a club into the game.
@@ -30,10 +24,10 @@ suite "bugs of what players ask for":
 
   test "are fixed: a nobody does not ask for the wage of a star":
     join(nobody, age = 28)
-    let wage = world.openMarketOf().demandWage(PlayerId(0), arsenal)
-    let starWage = world.openMarketOf({overflowingDemands}).demandWage(PlayerId(0), arsenal)
+    let wage = world.openMarketOf().demandWage(PlayerId(0), buyer)
+    let starWage = world.openMarketOf({overflowingDemands}).demandWage(PlayerId(0), buyer)
     player.reputation = 0
-    check wage == world.openMarketOf({overflowingDemands}).demandWage(PlayerId(0), arsenal)
+    check wage == world.openMarketOf({overflowingDemands}).demandWage(PlayerId(0), buyer)
     check starWage > 10 * wage
 
   test "are fixed: whoever can only get worse does not ask for a long contract":

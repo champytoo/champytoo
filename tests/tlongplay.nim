@@ -1,14 +1,17 @@
 ## Somebody plays for weeks: the program must not take more and more memory.
+##
+## Needs nothing of the original.
 
 import std/[deques, os]
 import sim/random as luck
 import ui/[bars, main_menu, start_menu]
-import own_games, own_leaders, states, suites, walks
-from player import computer, newFolder
+import invented_worlds, own_games, own_leaders, suites
+from folders import newFolder
 
 const
   slot = 1
   restoring = [startTargets[restoreItem], slot]
+  october = Date(year: 1997, month: 10, day: 1)
   viewControl = 1 ## of the page of a team
   visits = 5 ## to a team on each day
   days = 20
@@ -31,7 +34,7 @@ proc visitTeam(clicker: Clicker) =
 proc playDays(world: World): seq[int] =
   ## Lead a team, and look at pages on each day. Returns how much memory was used on each.
   let folder = newFolder()
-  folder.putGame(world, slot)
+  folder.putGame(world, slot, inventedFolder)
   let leader = Leader()
   var used: seq[int]
   var hasVisited = false
@@ -46,13 +49,14 @@ proc playDays(world: World): seq[int] =
             return
           clicker.texts.setLen 0 # the program does not remember these
           used.add world.measureRest
-        if used.len == days: clicker.leave else: leader.lead(clicker, world))
+        if used.len == days: clicker.leave else: leader.lead(clicker, world),
+    gameFolder = inventedFolder)
   used
 
 suite "a long game":
   test "takes no more memory for what is over":
-    let player = restoreFrom(seasonFolder / "1997-12")
-    player.computer.memory.appoint(arsenal, 0)
-    let used = player.readWorld.playDays
+    let world = newWorldOn(october)
+    world.letJoin(world.clubsOf(englishPremier)[0])
+    let used = world.playDays
     check used.len == days
     check used[^1] - used[settled] < mostGrowth
