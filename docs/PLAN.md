@@ -176,8 +176,6 @@ included. Most mistakes in `docs/FIXES.md` were found by chance on the way. So:
 Step 1 is done (2026-12-28). All of these are the original's own mistakes. The effects are worked out from the code and
 have not been measured. Clear mistakes, to be fixed one after another:
 
-- **Money for the wrong Scottish division** (`promotionPrizes` in `season_outcomes.nim`, `televisionMoney` in
-  `wage_limits.nim`): the First Division gets £250,000 a club, and the Premier Division nothing.
 - **A champion without the promotion money** (`winLeague` in `src/offices/season_outcomes.nim`): if the title is certain
   first or on the same day, the prize for promotion is never paid. In Spain's second division that is every year.
 - **A shared title** (`payForPlaces` in `league_days.nim`): before a playoff for the title one club is paid twice, and

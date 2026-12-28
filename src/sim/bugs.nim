@@ -42,5 +42,6 @@ type Bug* = enum
   noSpaceForManagers = "no-space-for-managers"
   ignoredSkills = "ignored-skills"
   deadCompetitionButton = "dead-competition-button"
+  wrongScottishMoney = "wrong-scottish-money"
 
-const pageBugs* = {keptCancelledOffers .. deadCompetitionButton} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. wrongScottishMoney} ## of what the port does itself

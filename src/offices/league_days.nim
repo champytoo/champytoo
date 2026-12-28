@@ -2,8 +2,8 @@
 ## what has become certain.
 
 import std/options
-import ../sim/[league_plans, league_positions, league_verdicts, mutual_points, season_outcomes,
-    season_days, teams]
+import ../sim/[finances, league_plans, league_positions, league_verdicts, mutual_points,
+    season_outcomes, season_days, teams]
 import ../ui/[display, table_news]
 import competition_office, fixture_office, season_outcomes
 
@@ -63,7 +63,7 @@ proc payForPlaces*(office: CompetitionOffice; division: CompetitionId; isShared 
     let place = if isShared and i == 1: 0 else: i
     let behind = table.lines.len - place
     let team = table.lines[place].club
-    let amount = office.game.moneyFor(division) + float(behind) * extra
+    let amount = office.game.moneyFor(division, office.kept) + float(behind) * extra
     if amount != 0: office.doors.payForPlace(team, amount, division, place + 1)
     office.game.praiseManager(team, standard * mostPoints * behind div table.lines.len)
     let (stand, sum) = (table.lines[place], table.lines[place].total)

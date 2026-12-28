@@ -41,7 +41,7 @@ proc beginClubs(world: World; market: var Market) =
   let keepHabits: KeepHabits = proc (id: PlayerId; place: int) =
     world.playerAnnals[id].habits.settleIn(place)
   for id in game.clubs.ids: # nobody is in the table of a division yet
-    game.beginClub(id, none(TablePlace), keepHabits, world.random)
+    game.beginClub(id, none(TablePlace), keepHabits, market.kept, world.random)
   market.lookAgain
   for id in game.players.ids:
     market.signFirstContract(id, world.random)

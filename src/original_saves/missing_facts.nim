@@ -20,7 +20,7 @@ func limitWages(game: var Game) =
   ## every day.
   for id in game.clubs.ids:
     if game.isReal(id) and not game.isNational(id):
-      game.clubs[id].wageLimit = game.affordableWage(id, table = none(TablePlace))
+      game.clubs[id].wageLimit = game.affordableWage(id, table = none(TablePlace), kept = {})
 
 func addMissingFacts*(game: var Game; entries: seq[TeamEntry]) =
   ## `entries` are the teams of the database.

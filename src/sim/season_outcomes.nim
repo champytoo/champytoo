@@ -11,7 +11,6 @@ type
   Outcome* = object
     ## What the club and its manager hear of it.
     confidence*: int ## that the board has gained or lost
-    prize*: float
 
 const
   leastRaise = 100 ## for a week
@@ -22,20 +21,6 @@ const
   (titleConfidence, promotionConfidence) = (500, 250) ## times the importance of the division
   matchesForPromotion: array[Success, int] = [3, 3, 2] ## to prove himself, times the importance
   stagnation = 30 ## one of so many clubs that miss a title loses some of its name
-  promotionPrizes: array[FamousCompetition, float] = block:
-    var prizes: array[FamousCompetition, float] ## by the division that a club comes into
-    prizes[englishPremier] = 5e6
-    prizes[italianFirst] = 2e6
-    prizes[spanishFirst] = 2e6
-    prizes[germanFirst] = 1e6
-    for division in [portugueseFirst, frenchFirst, scottishFirst]: prizes[division] = 2.5e5
-    prizes
-
-func moneyFor*(game: Game; division: CompetitionId): float =
-  ## What a club gets for having played in a division, or for coming up into it.
-  for famous, prize in promotionPrizes:
-    if prize > 0 and game.famous[famous] == division: return prize
-  0.0
 
 func mostRaise*(game: Game; standard: int): int =
   ## The most that a contract adds to a wage after a success, unless that is less than the least.
@@ -108,7 +93,6 @@ func succeed*(game: var Game; id: ClubId; division: CompetitionId; success: Succ
     club.division = above
     club.reputation += promotedReputation
     if success == divisionTitle: game.praiseManager(id, divisionPoints * standard)
-    else: result.prize = game.moneyFor(above.get)
     result.confidence = promotionConfidence * importance
   club.matchesToProve += matchesForPromotion[success] * importance
   club.changeConfidence(result.confidence)

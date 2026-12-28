@@ -1,11 +1,11 @@
 ## The competitions: their tables, who takes part in them, and their draws.
 
-import ../sim/[career_notes, competition_past, competition_ranks, cup_draws, games, season_books,
-               tables]
+import ../sim/[bugs, career_notes, competition_past, competition_ranks, cup_draws, games,
+               season_books, tables]
 import ../ui/display
 import ../world/[bookkeeping, worlds]
 import doors, fixture_office
-export career_notes.CareerEvent, competition_past, doors, games, season_books, tables
+export bugs, career_notes.CareerEvent, competition_past, doors, games, season_books, tables
 
 type
   CompetitionOffice* = ref object
@@ -16,7 +16,7 @@ type
     clubNames, countryNames: Option[NameIndex]
       ## made when somebody is looked for, as that takes long
     letsBannedHolderPlay*: bool ## as the original did, see `dropBanned`
-    mixesUpHosts*: bool ## of friendly matches, as the original did, see `findOffer`
+    kept*: set[Bug] ## of the original that stay
   LastFinal* = object
     winner*, second*: ClubId
   Spot* = object
@@ -29,8 +29,9 @@ const
   tournaments = {worldCup, europeanChampionship} ## with a match for the third place
   nobody = ClubId(-1)
 
-proc newCompetitionOffice*(world: World; display: Display; doors: Doors): CompetitionOffice =
-  CompetitionOffice(world: world, display: display, doors: doors,
+proc newCompetitionOffice*(world: World; display: Display; doors: Doors;
+                           kept: set[Bug] = {}): CompetitionOffice =
+  CompetitionOffice(world: world, display: display, doors: doors, kept: kept,
                     fixtures: world.newFixtureOffice(display, doors))
 
 template game*(office: CompetitionOffice): untyped = office.world.game

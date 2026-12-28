@@ -2,7 +2,7 @@
 ## board says.
 
 import std/options
-import ../sim/[competition_ranks, season_outcomes, teams, wage_limits]
+import ../sim/[competition_ranks, finances, season_outcomes, teams, wage_limits]
 import ../ui/[display, names, table_news]
 import ../world/[bookkeeping, jobs, news]
 import chosen_entrants, competition_office
@@ -46,6 +46,12 @@ proc succeed(office: CompetitionOffice; club: ClubId; spot: Spot; success: Succe
   result = office.game.succeed(club, spot.competition, success, office.random)
   if success == title: office.disappointOthers(spot)
 
+proc payForPromotion(office: CompetitionOffice; club: ClubId; spot: Spot) =
+  ## What a club gets for the division into which it goes up.
+  let above = office.game.competitions[spot.competition].divisionAbove.get
+  let money = office.game.moneyFor(above, office.kept)
+  if money > 0: office.doors.payForPlace(club, money, spot.competition, spot.line + 1)
+
 proc winLeague*(office: CompetitionOffice; display: Display; spot: Spot; fate: Fate) =
   ## A club has won its division, and may have been promoted before.
   if fate == champion: return
@@ -69,8 +75,7 @@ proc winPromotion*(office: CompetitionOffice; display: Display; spot: Spot; fate
   office.announce(display, promotionWon, club, spot.competition)
   let above = office.game.competitions[spot.competition].divisionAbove.get
   let outcome = office.succeed(club, spot, promotion)
-  if outcome.prize > 0:
-    office.doors.payForPlace(club, outcome.prize, spot.competition, spot.line + 1)
+  office.payForPromotion(club, spot)
   office.lineOf(spot).fate = goesUp
   office.choosePhoto(club)
   office.tellBoard(display, club, outcome.confidence, "winning promotion")
@@ -110,7 +115,7 @@ proc replace(office: CompetitionOffice; club: ClubId; division: CompetitionId) =
   let other = office.chooseFromBelow(office.game.clubs[club].nation.get, below, division)
   office.game.clubs[other].welcome(division)
   office.game.clubs[other].wageLimit =
-    office.game.affordableWage(club, office.world.findStanding(club))
+    office.game.affordableWage(club, office.world.findStanding(club), office.kept)
 
 proc relegate*(office: CompetitionOffice; display: Display; spot: Spot; fate: Fate) =
   if fate == goesDown: return

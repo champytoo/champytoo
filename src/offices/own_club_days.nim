@@ -31,11 +31,11 @@ func countMatches(world: World; club: ClubId): int =
   let hasTable = division.isSome and world.campaigns[division.get].tables.len > 0
   world.campaigns[if hasTable: division.get else: firstWithTable].tables[0].matches
 
-proc keepAccounts(world: World; id: ClubId) =
+proc keepAccounts(world: World; id: ClubId; kept: set[Bug]) =
   ## The money of a club, and how good its squad is.
   template game: untyped = world.game
   let today = game.today.get
-  game.clubs[id].adjustWageLimit(game.affordableWage(id, world.findStanding(id)))
+  game.clubs[id].adjustWageLimit(game.affordableWage(id, world.findStanding(id), kept))
   if game.weekday == sunday:
     game.rateSquad(id)
     let week = Week(crowds: world.clubAnnals[id].season.records.crowds,
@@ -70,7 +70,7 @@ proc letClubsLive*(people: OwnPeople) =
   let today = game.today.get
   for id in game.clubs.ids:
     let isNational = game.isNational(id)
-    if not isNational and game.isReal(id): world.keepAccounts(id)
+    if not isNational and game.isReal(id): world.keepAccounts(id, people.kept)
     if game.isLedByHuman(id):
       let news = News()
       world.noteBest(id, news)

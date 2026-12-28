@@ -2,7 +2,7 @@
 ## each club a first team that has played together for long.
 
 import std/[options, sugar]
-import calendar, formations, games, lineups, matches, random, selection, squad_changes,
+import bugs, calendar, formations, games, lineups, matches, random, selection, squad_changes,
     swap_sorting, teams, transfer_windows, wage_limits
 
 const
@@ -125,13 +125,13 @@ func settleTeam(game: var Game; id: ClubId; keepHabits: KeepHabits; random: var 
       keepHabits(shirt.wearer.get, shirt.place)
 
 func beginClub*(game: var Game; id: ClubId; table: Option[TablePlace]; keepHabits: KeepHabits;
-                random: var Random) =
+                kept: set[Bug]; random: var Random) =
   ## Find out how good a team is and what it can pay, and let it train.
   template club: untyped = game.clubs[id]
   game.rateSquad(id)
   if club.isNational: club.bidInterval = game.countBidInterval(id, game.today.get)
   elif game.isReal(id):
-    club.wageLimit = game.affordableWage(id, table)
+    club.wageLimit = game.affordableWage(id, table, kept)
     game.settleTeam(id, keepHabits, random)
   elif game.minorTeam == some(id): club.wageLimit = minorTeamsWages
   club.takeFormation(usualFormation)

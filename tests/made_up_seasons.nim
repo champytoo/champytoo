@@ -36,9 +36,8 @@ proc newMadeUpSeason*(path: string; seed: int; hasTies = false;
   ## Go on from a snapshot.
   let days = newWorldDays(path, prepare)
   let doors = days.newPhotoDoors
-  let competitions = days.world.newCompetitionOffice(days.display, doors)
+  let competitions = days.world.newCompetitionOffice(days.display, doors, pageBugs)
   competitions.letsBannedHolderPlay = true
-  competitions.mixesUpHosts = true
   doors.connectPrizes(days.display, competitions)
   MadeUpSeason(days: days, competitions: competitions, chance: Random(state: uint32(seed)),
                hasTies: hasTies)

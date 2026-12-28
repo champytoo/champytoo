@@ -189,6 +189,11 @@ those.
   the match were on the other's ground. So those that would have to travel agreed too easily, and those at
   home not easily enough. `--keep-bug=mixed-up-hosts` restores both.
 
+- **The clubs of Scotland's Premier Division share the money of the league.** At the end of a season each club
+  gets £250,000 for having played there, and a club that goes up into it gets the same. The original paid this
+  to the First Division, and the Premier Division got nothing. Clubs also reckon with this money when they
+  offer wages. `--keep-bug=wrong-scottish-money` restores it.
+
 ## Saved games
 
 - **When you restore a game, it still knows the dearest transfer of the world.** The original saved it, but
