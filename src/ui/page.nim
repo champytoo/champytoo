@@ -2,8 +2,9 @@
 
 import std/[options, strutils, unicode]
 import ../sim/[calendar, clubs, lists]
-import areas, colors, lettering, wording
+import areas, colors, controls, lettering, wording
 export areas, colors, lettering
+export controls.Turning
 
 type
   Picture* = enum
@@ -47,6 +48,7 @@ type
     isResting*: bool ## it counts only while something is dragged
     isHint*: bool ## to point at it is enough
     repeats*: bool ## as long as the button is held
+    turning*: Option[Turning] ## of the pages, for which a controller has buttons
   Photo* = object
     ## What is behind a page. If nothing else is said, the photo of the page before stays.
     file*: string
@@ -212,6 +214,12 @@ func addButton*(page: var Page; area: Area; texts: openArray[string]; number: Op
   if number.isSome:
     page.targets.add Target(number: number.get, area: area, box: some(box), club: club,
                             player: player, repeats: repeats)
+
+func letTurn*(page: var Page; previous, next: int) =
+  ## The targets with these numbers turn the pages of the screen. A number may belong to none.
+  for target in page.targets.mitems:
+    if target.number == previous: target.turning = some(backward)
+    elif target.number == next: target.turning = some(onward)
 
 func addArrows*(page: var Page; area: Area; background: PaletteColor) =
   ## Show that a click on either half of a button leads the other way.

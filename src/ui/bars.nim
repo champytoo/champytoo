@@ -66,3 +66,4 @@ func addBottom*(page: var Page; previous, next: int) =
   ## The same between two buttons to turn the pages, which have these numbers.
   page.addBar(bottomBar, [barButton(some(previous), @["Previous", "Screen"], tiny), doneButton,
                           barButton(some(next), @["Next", "Screen"], tiny)], bottomWeights)
+  page.letTurn(previous, next)

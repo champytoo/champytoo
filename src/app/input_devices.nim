@@ -55,6 +55,8 @@ func toGamepadButton(number: uint8): Option[GamepadButton] =
   of uint8(GAMEPAD_BUTTON_EAST): some(padB)
   of uint8(GAMEPAD_BUTTON_WEST): some(padX)
   of uint8(GAMEPAD_BUTTON_START): some(padStart)
+  of uint8(GAMEPAD_BUTTON_LEFT_SHOULDER): some(padL1)
+  of uint8(GAMEPAD_BUTTON_RIGHT_SHOULDER): some(padR1)
   of uint8(GAMEPAD_BUTTON_DPAD_UP): some(padUp)
   of uint8(GAMEPAD_BUTTON_DPAD_DOWN): some(padDown)
   of uint8(GAMEPAD_BUTTON_DPAD_LEFT): some(padLeft)

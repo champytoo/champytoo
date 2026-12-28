@@ -57,6 +57,7 @@ func addButtons(page: var Page; shown: int) =
   if shown == 1: page.addBar(bottomBar, [doneButton, next], buttonWeights[1 .. 2])
   elif shown == creditsPageCount: page.addBar(bottomBar, [back, doneButton], buttonWeights[0 .. 1])
   else: page.addBar(bottomBar, [back, doneButton, next], buttonWeights)
+  page.letTurn(backTarget, nextTarget)
 
 func creditsPage*(lettering: Lettering; game: Game; gameName: string; shown: int): Page =
   ## The page with the number `shown`, from 1.

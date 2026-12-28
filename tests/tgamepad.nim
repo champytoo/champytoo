@@ -2,7 +2,7 @@
 ##
 ## Needs nothing of the original.
 
-import std/options
+import std/[options, sequtils]
 import app/[controller, keyboard, navigation, player_action]
 import ui/[controls, mouse, typing]
 import suites
@@ -41,6 +41,29 @@ suite "the buttons and the stick":
     check controls.findAt(12, 12) == some(controls[0])
     check controls.findAt(15, 12) == some(controls[1])
     check controls.findAt(50, 12).isNone
+
+suite "the shoulder buttons":
+  const pointer = MouseState(x: 5, y: 5)
+  let screen = Screen(mouse: pointer, controls: @[
+    Control(number: 1, x: 0, y: 0, width: 20, height: 20),
+    Control(number: 2, x: 100, y: 200, width: 50, height: 20, turning: some(onward))])
+
+  test "click what turns the pages, and leave the pointer where it is":
+    var controller = Controller()
+    let actions = controller.press(screen, padR1)
+    check actions.mapIt((it.mouse.x, it.mouse.y)) == [(125, 210), (125, 210), (125, 210), (5, 5)]
+    check actions.mapIt(it.mouse.buttons) == [{}, {leftButton}, {}, {}]
+    check controller.release(screen, padR1).len == 0
+
+  test "do nothing without such a button, while something is dragged or a text is typed":
+    var controller = Controller()
+    check controller.press(screen, padL1).len == 0
+    var other = screen
+    other.mouse.buttons = {leftButton}
+    check controller.press(other, padR1).len == 0
+    other = screen
+    other.typing.isTyping = true
+    check controller.press(other, padR1).len == 0
 
 suite "what a controller has selected":
   let controls = @[Control(number: 1, x: 100, y: 100, width: 50, height: 20),

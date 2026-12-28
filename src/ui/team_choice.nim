@@ -85,6 +85,8 @@ func addParts(page: var Page; game: Game; teams: seq[ClubId]; shown, count: int;
                             if isShown: softYellow else: white, if isShown: darkGray else: gray)
       weights.add 1
   page.addBar(bottomBar, buttons, weights)
+  let shownTarget = firstPageTarget + shown - 1
+  page.letTurn(shownTarget - 1, shownTarget + 1)
 
 func addList(page: var Page; game: Game; teams: seq[ClubId]; shown: int; kind: TeamKind) =
   ## The names on this page of the list, each with where the team is from.

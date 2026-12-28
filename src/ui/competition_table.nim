@@ -148,3 +148,7 @@ func tablePage*(lettering: Lettering; game: Game; parts: seq[TablePart]; shown: 
                             doneButton,
                             barButton(some(otherPartTarget), @[other, "Section"], tiny)],
                 bottomWeights)
+  # The way through all pages, which the page count follows too.
+  let isTop = part.first == 0
+  result.letTurn(previous = if isTop: previousTableTarget else: otherPartTarget,
+                 next = if isTop and not part.isWhole: otherPartTarget else: nextTableTarget)
