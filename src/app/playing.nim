@@ -2,7 +2,7 @@
 
 import std/[monotimes, options, os, sequtils, times]
 import ../ui/[areas, mouse]
-import controller, folders, game_session, navigation, player_action, window
+import controller, folders, game_session, player_action, window
 
 type Playing = object
   window: ref GameWindow
@@ -41,10 +41,8 @@ proc act(playing: var Playing; actions: seq[PlayerAction]) =
 
 func selected(playing: Playing; isBusy: bool): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
-  let screen = playing.screen
-  if not (playing.hasGlow and playing.usesController) or isBusy or screen.typing.isTyping:
-    return none(Area)
-  let control = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
+  if not (playing.hasGlow and playing.usesController) or isBusy: return none(Area)
+  let control = playing.screen.findSelected
   if control.isSome:
     some(area(control.get.x, control.get.y, control.get.width, control.get.height))
   else: none(Area)
@@ -70,6 +68,8 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
     playing.act(actions)
     playing.act(playing.controller.update(playing.screen,
                                           (now - lastTime).inMicroseconds.float / 1_000_000))
+    if playing.usesController and session.silence == DurationZero: # else the page is an old one
+      playing.act(playing.controller.rest(playing.screen))
     lastTime = now
     if actions.anyIt(it.kind == leaveAction):
       if leaveBy.isSome: return Ending(reason: left)

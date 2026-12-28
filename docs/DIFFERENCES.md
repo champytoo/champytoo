@@ -11,7 +11,8 @@ why it changed, and the setting that restores it if there is one.
   leave a page without buttons, such as the logos.
   While typing, up and down change the letter, right adds one, left deletes one, A accepts and B cancels.
 - **What the controller has selected glows.** The pointer is small, and hard to find when it jumps. The
-  glow is gone as soon as the mouse is moved. `--no-glow` leaves it out.
+  glow begins with the first direction or move of the stick. From then on something is selected on every
+  page. The glow ends when the mouse is moved. `--no-glow` leaves it out.
 
 ## Keys
 

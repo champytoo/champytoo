@@ -87,8 +87,9 @@ proc toActions*(devices: var InputDevices; event: Event): seq[PlayerAction] =
   of EVENT_KEY_DOWN: result = event.key.toAction.toSeq
   of EVENT_TEXT_INPUT: result = toActions($event.text.text)
   of EVENT_MOUSE_MOTION:
+    let before = devices.mouse
     devices.moveMouse(event.motion.x, event.motion.y)
-    result.add toMouse(devices.mouse)
+    if devices.mouse != before: result.add toMouse(devices.mouse) # a table that shakes is no move
   of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP:
     devices.moveMouse(event.button.x, event.button.y)
     devices.changeButton(event.button, isDown = event.`type` == EVENT_MOUSE_BUTTON_DOWN)

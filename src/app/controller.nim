@@ -3,6 +3,8 @@
 ## The directions jump from control to control and the left stick moves the pointer freely. A and X
 ## are the mouse buttons, so holding A while moving drags. B and Start press the screen's Done, or
 ## click where nothing can be chosen, as on the logos.
+## Something is always selected: what the pointer is on, or else what is nearest to it. The pointer
+## goes there as soon as the stick rests, also when a new page comes.
 ## While a text is typed, up and down change its last letter, right adds one, left takes one away, A
 ## accepts the text and B gives up.
 
@@ -39,9 +41,27 @@ func click(mouse: MouseState): seq[PlayerAction] =
   @[toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons + {leftButton})),
     toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons - {leftButton}))]
 
-func setButton(screen: Screen; button: MouseButton; isDown: bool): seq[PlayerAction] =
+func findSelected*(screen: Screen): Option[Control] =
+  ## What a press of A counts for. While a text is typed that is no control.
+  if screen.typing.isTyping: none(Control)
+  else: screen.controls.findNearest(screen.mouse.x, screen.mouse.y)
+
+func settle(screen: Screen): seq[PlayerAction] =
+  ## Move the pointer to what is selected, if it is not there.
+  let selected = screen.findSelected
+  if selected.isNone or screen.controls.findAt(screen.mouse.x, screen.mouse.y).isSome: @[]
+  else: @[toMouse(screen.pointAt(selected.get))]
+
+func pressDown(screen: Screen; button: MouseButton): seq[PlayerAction] =
+  ## Press a mouse button on what is selected.
+  result = screen.settle
+  var mouse = if result.len > 0: result[^1].mouse else: screen.mouse
+  mouse.buttons.incl button
+  result.add toMouse(mouse)
+
+func comeUp(screen: Screen; button: MouseButton): seq[PlayerAction] =
   var mouse = screen.mouse
-  if isDown: mouse.buttons.incl button else: mouse.buttons.excl button
+  mouse.buttons.excl button
   @[toMouse(mouse)]
 
 func replaceLetter(controller: var Controller; last: Option[char]; step: int): seq[PlayerAction] =
@@ -95,8 +115,8 @@ func press*(controller: var Controller; screen: Screen; button: GamepadButton): 
     controller.held = button.toDirection
     controller.repeatIn = firstRepeat
     controller.go(screen, controller.held.get)
-  of padA: (if isTyping: @[toKey(enterKey)] else: screen.setButton(leftButton, isDown = true))
-  of padX: screen.setButton(rightButton, isDown = true)
+  of padA: (if isTyping: @[toKey(enterKey)] else: screen.pressDown(leftButton))
+  of padX: screen.pressDown(rightButton)
   of padB: (if isTyping: @[toKey(escapeKey)] else: screen.finish)
   of padStart: (if isTyping: @[toKey(enterKey)] else: screen.finish)
 
@@ -107,19 +127,23 @@ func release*(controller: var Controller; screen: Screen;
   of padLeft, padRight, padUp, padDown:
     if controller.held == button.toDirection: controller.held = none(Direction)
     @[]
-  of padA: screen.setButton(leftButton, isDown = false)
-  of padX: screen.setButton(rightButton, isDown = false)
+  of padA: screen.comeUp(leftButton)
+  of padX: screen.comeUp(rightButton)
   of padB, padStart: @[]
 
+func push(stick: StickPosition): float = min(1.0, hypot(stick.x, stick.y))
+  ## How far a stick is from its middle.
+
 func isPlayedWith*(before: bool; actions: seq[PlayerAction]): bool =
-  ## Does the player use the controller, after they have done this? A stick that only trembles does
-  ## not count.
+  ## Does the player choose with the controller, after they have done this? It begins with a
+  ## direction or the stick, unless that only trembles, and ends when the mouse is used.
   result = before
   for action in actions:
     case action.kind
-    of gamepadPressed: result = true
+    of gamepadPressed:
+      if action.button.toDirection.isSome: result = true
     of stickMoved:
-      if hypot(action.stick.x, action.stick.y) > deadZone: result = true
+      if action.stick.push > deadZone: result = true
     of mouseAction, gamepadRemoved: result = false
     of keyAction, gamepadReleased, fullscreenAction, switchPictureAction, savePictureAction,
        leaveAction: discard
@@ -134,7 +158,7 @@ func letGo*(controller: var Controller; screen: Screen): seq[PlayerAction] =
 
 func followStick(controller: var Controller; screen: Screen; seconds: float): seq[PlayerAction] =
   ## Move the pointer the way the stick points, faster the further it is pushed.
-  let push = min(1.0, hypot(controller.stick.x, controller.stick.y))
+  let push = controller.stick.push
   if push <= deadZone: return
   let distance = stickSpeed * push * seconds
   let x = controller.unmoved.x + controller.stick.x * distance
@@ -153,3 +177,8 @@ func update*(controller: var Controller; screen: Screen; seconds: float): seq[Pl
   if controller.repeatIn <= 0:
     controller.repeatIn = nextRepeat
     result.add controller.go(screen, controller.held.get)
+
+func rest*(controller: Controller; screen: Screen): seq[PlayerAction] =
+  ## Select something on a page that waits for the player, unless they are moving the pointer or
+  ## dragging something.
+  if controller.stick.push > deadZone or screen.mouse.buttons != {}: @[] else: screen.settle

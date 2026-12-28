@@ -19,6 +19,18 @@ func gap(place, start, size: int): int =
   ## How far a place is from a stretch along one axis; 0 inside it.
   max(0, max(start - place, place - (start + size - 1)))
 
+func findNearest*(controls: seq[Control]; x, y: int): Option[Control] =
+  ## The control at a place, or else the one that is closest to it; none if there is none at all.
+  result = controls.findAt(x, y)
+  if result.isSome: return
+  var least = int.high
+  for control in controls:
+    let (aside, above) = (gap(x, control.x, control.width), gap(y, control.y, control.height))
+    let distance = aside * aside + above * above
+    if distance < least:
+      least = distance
+      result = some(control)
+
 func cost(control: Control; x, y: int; direction: Direction): Option[int] =
   ## How far away a control is in a direction, or none if it is not in that direction.
   let middle = control.middle
