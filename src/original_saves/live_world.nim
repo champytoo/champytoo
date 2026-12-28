@@ -92,6 +92,13 @@ func readGuests(memory: GuestMemory; world: World): seq[Guest] =
         result.add Guest(id: id, player: memory.readPlayer(id))
   result = result.sortedByIt(int(it.id))
 
+func readFormerGuests(memory: GuestMemory; count: int): seq[Guest] =
+  ## Those behind the `count` real players whose places nobody else has got yet.
+  for number in count ..< mostPlayers:
+    let id = PlayerId(number)
+    if not memory.isUsed(id) and memory.nameAddresses(id).family != 0:
+      result.add Guest(id: id, player: memory.readPlayer(id))
+
 proc readWorld*(memory: GuestMemory; histories: Histories): World =
   ## The game as it is now. A match that goes on is no part of it.
   result = World(game: memory.readGame, random: memory.readRandom, calendar: memory.readCalendar,
@@ -102,6 +109,7 @@ proc readWorld*(memory: GuestMemory; histories: Histories): World =
   for competition in result.game.competitions.items.mitems:
     if competition.host == some(nobody): competition.host = none(ClubId)
   result.guests = memory.readGuests(result)
+  result.formerGuests = memory.readFormerGuests(result.game.players.len)
   for id, competition in result.game.competitions:
     result.campaigns.add memory.readCampaign(id, competition)
   memory.readPast(histories, result)

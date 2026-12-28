@@ -2,15 +2,19 @@
 
 import std/[options, os]
 import countries, eventful_days, pairs, states, suites, world_days
-import offices/[doors, own_associations, own_backstage, own_people, own_player_days, team_pages]
+import host/[computer, new_players_bridge, processor]
+import offices/[doors, own_associations, own_backstage, own_people, own_player_days,
+                team_pages]
 import original_saves/[guest_memory, live_fixtures, live_game]
 import sim/[fixtures, games, injuries]
+import world/guests
 from player import doneControl, has
 from sim/bugs import pageBugs
 from walks import arsenal, chelsea
 
 const
   nameSquads = 0x4C400'u32
+  releaseAt = 0x88528'u32
   mistakes = {forgottenPrime, markedExchanges, wrongDayForUnder21} ## that the original has
   beforeQualifiers = Date(year: 1997, month: 8, day: 10)
   dayBeforeMatches = 19
@@ -76,6 +80,28 @@ proc compareIll() =
   days.compareStep("the day", passDays, proc () = people.letPlayersLive(newDoors()))
   days.close
 
+proc compareRelease() =
+  ## Let a club that had too few players release one while its page is open.
+  const (left, all) = (8, 0)
+  let days = newWorldDays(mainMenu.makePath, proc (memory: GuestMemory) =
+    var club = memory.readClub(arsenal)
+    for i in left ..< club.squadSize: club.squad[i] = none(PlayerId)
+    club.squadSize = left
+    for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
+    memory.writeClub(arsenal, club))
+  let (world, hosted) = (days.world, days.hosted)
+  let people = newPeople(world, days.display, mistakes)
+  let id = world.game.clubs[arsenal].squad[0].get
+  days.compareStep("the release", proc () =
+    hosted.call(fillUpAt, {eax: int(arsenal), edx: all})
+    hosted.call(releaseAt, {eax: int(id), edx: int(world.game.freeTransfer.get)}),
+    proc () =
+      world.fillUpTeam(arsenal)
+      people.onNewMarket:
+        people.market.release(id, people.market.game.freeTransfer.get, people.books))
+  check world.guests.len > 0
+  days.close
+
 suite "the life of the players of a world":
   test "is that of the original when those may play in Europe who came late":
     check compareLives(findState("1998-01"), [15, 16], varyAll) > 10
@@ -88,5 +114,8 @@ suite "the life of the players of a world":
       memory.arrangeFriendly) > 10
   test "has the pages of the original when somebody asks to leave":
     check compareWishes(mainMenu.makePath, 16) > 0
+  test "goes on elsewhere for one who is released while others are made up for his team":
+    compareRelease()
+
   test "is that of the original when somebody is ill at his country":
     compareIll()

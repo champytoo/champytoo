@@ -1,7 +1,7 @@
 ## The same game twice: in the memory of the original, and as a world without it. Whatever a page
 ## asks and changes has to be the same in both.
 
-import std/[deques, options]
+import std/[algorithm, deques, options]
 import host/[computer, disk, hosted_world, new_players_bridge, original_backstage]
 import mode/backstage
 import offices/[doors, own_backstage]
@@ -71,8 +71,10 @@ proc newBoth*(player: Player; inMatch = false): Both =
   result.own.mistakes = allMistakes
 
 proc forgetGuests(world: World) =
-  ## Whoever was made up for an earlier match has no page any more. The original still takes the
-  ## next one with the same number for him if the names happen to be the same.
+  ## Whoever was made up for an earlier match has a page only until somebody else gets his number,
+  ## and it does not matter who left first. The original still takes the next one with the same
+  ## number for him if the names happen to be the same.
+  world.formerGuests = world.formerGuests.sortedByIt(int(it.id))
   for report in world.reports.mitems:
     for side in report.names.mitems:
       for name in side.mitems:

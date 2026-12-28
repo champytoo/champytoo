@@ -1,7 +1,7 @@
 ## What is written down when a player moves: his career, those of managers and the transfers.
 
 import ../sim/[fee_records, market, moves, teams, wage_limits]
-import worlds
+import guest_seats, worlds
 
 type TellMove* = proc (market: var Market; news: MoveNews; random: var Random) {.
   noSideEffect, gcsafe.} ## Let people read about it.
@@ -34,13 +34,15 @@ func findStanding*(world: World; club: ClubId): Option[TablePlace] =
 
 template withMarket*(world: World; market, action: untyped) =
   ## Let rules change the `market`. They have the whole game for as long as that takes, so it is not
-  ## in its usual place.
+  ## in its usual place. A team can have guests meanwhile.
   block:
+    world.seatGuests(world.game)
     var market {.inject.} = openMarket(move world.game, world.fixturesOn)
     market.deals = move world.deals
     try: action
     finally:
       world.game = move market.game
+      world.keepGuests(world.game)
       world.deals = move market.deals
 
 func noteInCareer*(world: World; game: Game; team: ClubId; note: CareerNote) =

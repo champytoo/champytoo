@@ -7,7 +7,7 @@
 import ../mode/people
 import ../sim/moves
 import ../ui/display
-import ../world/[bookkeeping, news, worlds]
+import ../world/[bookkeeping, guest_seats, news, worlds]
 export moves, news, people, worlds
 
 type
@@ -43,6 +43,7 @@ proc newPeople*(world: World; display: Display; mistakes: set[YearMistake] = {})
 proc enterMarket*(people: OwnPeople) =
   ## Let the rules have the game. The templates below are safer.
   let world = people.world
+  world.seatGuests(world.game)
   people.market.game = move world.game
   people.market.deals = move world.deals
   people.random = world.random
@@ -50,6 +51,7 @@ proc enterMarket*(people: OwnPeople) =
 proc leaveMarket*(people: OwnPeople) =
   let world = people.world
   world.game = move people.market.game
+  world.keepGuests(world.game)
   world.deals = move people.market.deals
   world.random = people.random
 

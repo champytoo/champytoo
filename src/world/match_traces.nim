@@ -98,7 +98,7 @@ proc sitOut*(world: World; contest: var Contest) =
 
 func fileReport(world: World; match: CurrentMatch): int =
   ## Keep what is known of a match, and return the number of its report. What is only of use during
-  ## the match is left out, and so are the guests, who have no page any more.
+  ## the match is left out.
   var report = MatchReport(match: match.match, names: match.names)
   report.occasion = world.game.nameRound(match.match.competition.get, match.match.round, shortForm)
   report.match.minute = 0
@@ -106,9 +106,6 @@ func fileReport(world: World; match: CurrentMatch): int =
   report.match.injuryTime = 0
   for team in report.match.teams.mitems:
     for appearance in team.appearances.mitems: (appearance.ownLevel, appearance.level) = (0, 0)
-  for side in report.names.mitems:
-    for name in side.mitems:
-      if name.player.isSome and world.isGuest(name.player.get): name.player = none(PlayerId)
   world.reports.add report
   world.reports.len
 

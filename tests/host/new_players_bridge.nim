@@ -12,8 +12,6 @@ const
   playersAt = 0x1F3DE0'u32.listed
   playerSize = 0x168
   markAt = 0x28'u32
-  isUsedAt = 0x1EA0B8'u32.listed ## a byte for each player, also of those who are made up
-  mostPlayers = 10000
   mostNew = 40 ## for one team
   anyForeigners = 16
   freshParts = [(0x0D, 1), (0x8D, 50), (0xC9, 1), (0x102, 0x60)] ## where a new player has zeros
@@ -25,7 +23,7 @@ func recordOf(id: PlayerId): Address = playersAt + Address(int(id) * playerSize)
 func findSpareIds(memory: GuestMemory; playerCount: int): seq[PlayerId] =
   for number in playerCount ..< mostPlayers:
     if result.len == mostNew: return
-    if memory.read(isUsedAt + Address(number), uint8) == 0: result.add PlayerId(number)
+    if not memory.isUsed(PlayerId(number)): result.add PlayerId(number)
 
 proc writeNewPlayer(memory: GuestMemory; newPlayer: NewPlayer) =
   ## Copy the model, and change what is different.
@@ -40,7 +38,7 @@ proc writeNewPlayer(memory: GuestMemory; newPlayer: NewPlayer) =
   memory.write(start + levelNowAt, int16(newPlayer.ability))
   for i, name in [newPlayer.firstName, newPlayer.familyName]:
     memory.write(start + Address(4 * i), memory.readNameText(name))
-  memory.write(isUsedAt + Address(int(newPlayer.id)), 1'u8)
+  memory.markUsed(newPlayer.id, true)
   # The original wants to change this in the new player, but always does so in the first one after
   # the list of real players.
   let spare = PlayerId(memory.countPlayers).recordOf
@@ -95,7 +93,7 @@ proc sendAway(computer: Computer; partial: PartialGame; id: ClubId) =
   let memory = computer.memory
   partial.refreshTeam(id)
   for player in partial.game.sendGuestsAway(id, memory.countPlayers):
-    memory.write(isUsedAt + Address(int(player)), 0'u8)
+    memory.markUsed(player, false)
   memory.writeClub(id, partial.game.clubs[id])
 
 proc fillUpTeam*(computer: Computer; id: ClubId; isForMatch: bool) =

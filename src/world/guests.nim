@@ -3,7 +3,8 @@
 
 import std/[options, sequtils]
 import ../sim/[new_names, new_players, squad_filling, squads]
-import worlds
+import bookkeeping, guest_seats, worlds
+export guest_seats
 
 const
   mostGuests = 40 ## of one team
@@ -16,18 +17,15 @@ func isGuest*(world: World; player: PlayerId): bool = int(player) >= world.playe
   ## Guests come after all others, and have no past.
 
 func findGuest*(world: World; player: PlayerId): Guest =
-  for guest in world.guests:
+  ## Also one who is gone.
+  for guest in world.guests & world.formerGuests:
     if guest.id == player: return guest
   raise newException(KeyError, "nobody was made up with the number " & $int(player))
 
-func hasLeft*(world: World; player: PlayerId): bool =
-  ## Was he made up for a team that has only its own players again?
-  world.isGuest(player) and not world.guests.anyIt(it.id == player)
-
-func seat*(game: var Game; guest: Guest) =
-  ## Put a guest behind all others in the list of a game.
-  if game.players.len <= int(guest.id): game.players.items.setLen(int(guest.id) + 1)
-  game.players[guest.id] = guest.player
+func isForgotten*(world: World; player: PlayerId): bool =
+  ## Was he made up for a match so long ago that nothing is known of him?
+  world.isGuest(player) and
+    not (world.guests & world.formerGuests).anyIt(it.id == player)
 
 func seatPlayer*(world: World; game: var Game; player: PlayerId) =
   ## Put this player there, unless he is in the list anyway.
@@ -37,13 +35,6 @@ func seatTeam*(world: World; game: var Game; team: ClubId) =
   ## Put those there who wear the shirts of a team.
   for shirt in game.clubs[team].shirts:
     if shirt.wearer.isSome: world.seatPlayer(game, shirt.wearer.get)
-
-func keepGuests*(world: World; game: var Game; count: int) =
-  ## Note what has changed of the guests in the list of a game, and take them off it, so that
-  ## `count` players are left.
-  for guest in world.guests.mitems:
-    if int(guest.id) < game.players.len: guest.player = game.players[guest.id]
-  game.players.items.setLen(count)
 
 func toKnownName*(name: SharedName): KnownName =
   ## A name of the book, as the rules for new names want it.
@@ -66,6 +57,13 @@ func findSpareIds(world: World): seq[PlayerId] =
     if not world.guests.anyIt(int(it.id) == next): result.add PlayerId(next)
     inc next
 
+func forgetFormer(world: World; ids: seq[PlayerId]) =
+  ## Others get the numbers of these.
+  world.formerGuests.keepItIf(it.id notin ids)
+  var numbers: set[int16]
+  for id in ids: numbers.incl int16(id)
+  world.letGo(numbers)
+
 func canPlayAny(game: Game; player: PlayerId): bool = game.players[player].daysInjured == 0
 
 func fillUpTeam*(world: World; id: ClubId; canPlay: CanPlay = canPlayAny) =
@@ -80,6 +78,7 @@ func fillUpTeam*(world: World; id: ClubId; canPlay: CanPlay = canPlayAny) =
   game.players.items.setLen(int(filling.spareIds[^1]) + 1)
   game.fillSquad(filling, surroundings)
   game.fillTeam(filling, proc (player: PlayerId): bool = game.canPlay(player), surroundings)
+  world.forgetFormer(filling.newPlayers.mapIt(it.id))
   for newcomer in filling.newPlayers:
     var player = game.players[newcomer.id]
     player.firstName = surroundings.spell(newcomer.firstName)
@@ -94,6 +93,7 @@ func sendGuestsAway*(world: World; id: ClubId) =
   ## Let a team have only its own players again.
   if id notin world.filledTeams: return
   let leaving = world.game.sendGuestsAway(id, world.game.players.len)
+  world.formerGuests.add world.guests.filterIt(it.id in leaving)
   world.guests.keepItIf(it.id notin leaving)
   world.filledTeams.keepItIf(it != id)
 
@@ -104,11 +104,11 @@ func sendGuestsAway*(world: World) =
 
 func forgetGuests*(world: World) =
   ## Let nothing lead to a guest any more. When he is gone, the number that he had can still be in
-  ## or behind the squad that he was in, and on a shirt. In the reports of his matches it leads to
-  ## nobody already, as they compare the names.
+  ## or behind the squad that he was in, on a shirt, and in the reports of his matches.
   template forget(player: var Option[PlayerId]) =
     if player.isSome and world.isGuest(player.get): player = none(PlayerId)
   world.sendGuestsAway
+  world.forgetFormer(world.formerGuests.mapIt(it.id))
   for id in world.game.clubs.ids:
     discard world.game.sendGuestsAway(id, world.game.players.len)
     for member in world.game.clubs[id].squad.mitems: member.forget

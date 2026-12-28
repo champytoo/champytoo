@@ -43,7 +43,7 @@ method readReport(backstage: OwnBackstage): MatchReport =
   for side, team in match.teams:
     for shirt, appearance in team.appearances:
       result.names[side][shirt].player = none(PlayerId)
-      if appearance.wearer.isNone or world.hasLeft(appearance.wearer.get): continue
+      if appearance.wearer.isNone or world.isForgotten(appearance.wearer.get): continue
       let player = world.readPlayer(appearance.wearer.get)
       if (player.firstName, player.secondName) == (result.names[side][shirt].firstName,
                                                    result.names[side][shirt].secondName):

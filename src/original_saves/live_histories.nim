@@ -28,17 +28,14 @@ func readPastSeasons*(histories: Histories; clubs, count: int): seq[seq[SeasonBo
       bytes[number * seasonBookSize ..< (number + 1) * seasonBookSize].readFields(book)
     result.add books
 
-func withoutRest(report: MatchReport; lastShirt, playerCount: int): MatchReport =
+func withoutRest(report: MatchReport; lastShirt: int): MatchReport =
   ## The original's file does not have what is only of use during the match. Behind the last shirt
-  ## it seems to say that the first of all players wore one. Whoever was made up for the match has
-  ## no page any more, though others have had his number since.
+  ## it seems to say that the first of all players wore one.
   result = report
   for side, team in result.match.teams.mpairs:
     for shirt in lastShirt + 1 .. shirtCount:
       team.appearances[shirt].wearer = none(PlayerId)
       result.names[side][shirt] = ReportedName()
-    for name in result.names[side].mitems:
-      if name.player.isSome and int(name.player.get) >= playerCount: name.player = none(PlayerId)
     for appearance in team.appearances.mitems: (appearance.ownLevel, appearance.level) = (0, 0)
   result.match.minute = 0
   result.match.period = firstHalf
@@ -53,5 +50,5 @@ proc readReports*(memory: GuestMemory; histories: Histories): seq[MatchReport] =
     let report = memory.readReport
     let lastShirt = lineupSize +
       memory.readCompetition(report.match.competition.get).substitutes
-    result.add report.withoutRest(lastShirt, playerCount = memory.countPlayers)
+    result.add report.withoutRest(lastShirt)
   memory.bringBack(kept)

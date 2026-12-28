@@ -36,6 +36,8 @@ type
     calendar*: Calendar
     current*: CurrentMatch
     guests*: seq[Guest]
+    formerGuests*: seq[Guest]
+      ## those who are gone, until others get their numbers: reports still lead to them
     filledTeams*: seq[ClubId] ## those that the guests are for, or that needed none
     reports*: seq[MatchReport] ## A fixture has the number of its own, from 1.
     campaigns*: List[CompetitionId, Campaign]
