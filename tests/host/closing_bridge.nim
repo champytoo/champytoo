@@ -13,8 +13,6 @@ type HostedBooks = ref object of BookOffice
 const
   begunAt = 0x48699'u32
   overAt = 0x488A0'u32
-  chaptersAt: array[Chapter, Address] = [0x48708'u32, 0x487E2, 0x487FA]
-    ## where a saved game goes on, with a number in `edi`
   showProgressAt = 0x184E4'u32
   stepsPerChapter = (address: 0xA06EE8'u32.listed, value: 15'i32)
   stepsShownAt = 0xA06D50'u32.listed
@@ -30,9 +28,6 @@ method count(office: HostedBooks; chapter: Chapter): int =
   of ofPlayers: office.computer.memory.count(playerTable)
   of ofClubs: office.computer.memory.count(clubTable)
   of ofAll: 1
-
-method remember(office: HostedBooks; bookmark: Bookmark) =
-  office.computer.continueAt(chaptersAt[bookmark.chapter], edi, bookmark.number)
 
 method showProgress(office: HostedBooks; done, count: int) =
   office.computer.call(showProgressAt, {eax: done, edx: count})
@@ -73,15 +68,4 @@ proc begin(office: HostedBooks) =
 proc closeSeasons*(computer: Computer; display: Display) =
   ## Take over from now on.
   let office = HostedBooks(computer: computer, display: display)
-  proc takeOver(place: Address; action: proc () {.gcsafe.}) =
-    computer.takeOverAt(place, proc () =
-      let before = computer.processor.readRegisters
-      action()
-      computer.processor.writeRegisters(before)
-      computer.processor[eip] = overAt.listed)
-  takeOver(begunAt, proc () = office.begin)
-  proc continueFrom(chapter: Chapter; place: Address) =
-    takeOver(place, proc () =
-      let number = int(computer.processor[edi] and 0xFFFF)
-      office.goOnClosing(Bookmark(chapter: chapter, number: number)))
-  for chapter, place in chaptersAt: continueFrom(chapter, place)
+  computer.standInForPart(begunAt, overAt, proc (computer: Computer) = office.begin)

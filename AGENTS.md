@@ -69,6 +69,10 @@ The code should be easy to follow for somebody who knows football and a little p
   with `{.cursor.}` too, and so does `for id, player in` a plain `seq`. Write
   `template player: untyped = game.players[id]`. A copy is right where it is changed, or has to stay as it was: then
   `tools/copies.py`, which finds them, wants the reason.
+- Every way through a routine sets its result: an expression with both sides, or the empty value right before
+  the loop that fills it.
+- `tools/unused.py`, a part of the checks, names exported routines that nobody uses, and with `--tests` those
+  that only tests use.
 - Exceptions for what should not happen, `Option` or `bool` for what may.
 - Templates only where a routine cannot do it, no macros. No pointers or `cast` outside of `tests/host/`,
   `src/original_saves/`, `src/io/` and `src/app/`.

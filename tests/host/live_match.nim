@@ -9,7 +9,7 @@ export match_reader
 
 const
   pageSize = 0xC5F
-  matchPlaces* = @[(address: matchAt, size: matchSize), (levelsAt, 2 * shirtCount * levelSize),
+  matchPlaces = @[(address: matchAt, size: matchSize), (levelsAt, 2 * shirtCount * levelSize),
                    (minuteAt, pageSize)] ## all memory about nothing but the match
   playedAt = 0x110810'u32.listed ## the matches of today, as they ended
 
@@ -57,17 +57,12 @@ proc clearMatch*(memory: OriginalMemory) =
   ## Forget all about the match that was played before.
   for (address, size) in matchPlaces: zeroMem(memory.place(address, size), size)
 
-func matchPlacesSize*(): int =
-  result = 0
-  for (_, size) in matchPlaces: result += size
-
 func keepPlaces*(memory: OriginalMemory): string =
   ## Remember all about a match, for `bringBackPlaces`.
   result = ""
   for (address, size) in matchPlaces: result.add memory.readBytes(address, size)
 
 proc bringBackPlaces*(memory: OriginalMemory; kept: string) =
-  ## Also if there is more behind it.
   var start = 0
   for (address, size) in matchPlaces:
     memory.writeBytes(address, kept[start ..< start + size])

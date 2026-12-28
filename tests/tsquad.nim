@@ -1,7 +1,7 @@
 ## The port's page of a team against the original's.
 
 import std/[options, os, sequtils]
-import host/[computer, processor, snapshot]
+import host/[computer, processor]
 import original_saves/[addresses, game_reader, original_memory]
 import sim/[clubs, lists, squads, teams]
 from sim/games import Game
@@ -180,18 +180,3 @@ suite "the page of a team":
     for number in [squadControl, firstChoice, doneControl]:
       pair.act("holding the button on " & $number, proc (player: Player) = player.hold(number))
     pair.close
-
-  test "is shown again after going on from a snapshot of a player's page":
-    let player = restore(mainMenu)
-    for number in [squadControl, firstChoice, nameTarget]: player.press(number)
-    let path = newFolder() / "snapshot"
-    player.computer.saveSnapshot(player.original.program, path)
-    let other = newPlayer()
-    other.computer.restoreSnapshot(path)
-    other.wait
-    let pair = Pair(original: player, port: other)
-    player.press(doneControl)
-    pair.comparePages("after going on")
-    check other.computer.memory.read(openSquadsAt, uint8) == 1
-    for either in [player, other]: either.press(nameTarget)
-    pair.comparePages("the player after going on")

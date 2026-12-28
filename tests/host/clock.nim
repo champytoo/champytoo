@@ -3,9 +3,9 @@
 import std/[strutils, times]
 
 type Clock* = object
-  start: Time ## when the program started, in the player's own time zone
+  start: Time ## when the program started
   passed: Duration ## since then, at the last look
-  timePerLook: Duration ## the same each time
+  timePerLook: Duration
 
 const
   usualStep = initDuration(milliseconds = 5)
@@ -29,9 +29,8 @@ proc continueFrom*(clock: var Clock; description: string) =
   clock.start = fromUnix(numbers[0].parseBiggestInt)
   clock.passed = initDuration(nanoseconds = numbers[1].parseBiggestInt)
 
-proc look*(clock: var Clock) =
+func look*(clock: var Clock) = clock.passed += clock.timePerLook
   ## Move the clock on.
-  clock.passed += clock.timePerLook
 
 proc date*(clock: Clock): DateTime =
   ## The date and time at the last look.

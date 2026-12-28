@@ -7,14 +7,6 @@ import ../ui/[board_news, display]
 export boards, career_notes, display, games, job_market, joining, market, random
 
 type
-  JobStep* = enum
-    ## What is done for a team in a day.
-    decision, opinion
-  JobPause* = object
-    ## Where the jobs of a day stand.
-    team*: ClubId
-    step*: JobStep
-    random*: Random ## as it was before this step
   JobMarket* = ref object of RootObj
     display*: Display
     keepsSlips*: bool
@@ -121,18 +113,6 @@ method changeMorale*(market: JobMarket; player: PlayerId; by: int) {.base, gcsaf
 method stopGoingOn*(market: JobMarket) {.base, gcsafe.} =
   ## The days go by only when the player says so.
   fail()
-
-method note*(market: JobMarket; pause: JobPause) {.base, gcsafe.} =
-  ## Let the day go on like this if the computer begins again.
-  discard
-
-method readPause*(market: JobMarket): Option[JobPause] {.base, gcsafe.} =
-  ## Where the day has stopped. None if it begins.
-  none(JobPause)
-
-method forgetPause*(market: JobMarket) {.base, gcsafe.} =
-  ## The day is over.
-  discard
 
 proc draw[T](market: JobMarket; rule: proc (random: var Random): T {.gcsafe.}): T =
   ## Follow a rule that needs luck.
@@ -271,27 +251,17 @@ proc hearOpinion(market: JobMarket; team: ClubId) =
   let finances = market.game.findFinances(team, club.lastMonth.balance)
   market.display.tell(market.game.tellOpinion(team, finances, market.overflowsTrust))
 
-proc begin(market: JobMarket; team: ClubId; step: JobStep) =
-  market.note(JobPause(team: team, step: step, random: market.readRandom))
-
 proc passDay*(market: JobMarket) =
-  ## Go through all teams, clubs and countries, or the rest if the computer begins again in between.
+  ## Go through all teams, clubs and countries.
   let day = market.game.daysPlayed
   let today = market.game.today.get
   let isEndOfMonth = today.day == monthDays(today.year, today.month)
-  let pause = market.readPause.get(JobPause(random: market.readRandom))
-  market.endVisit
-  market.storeRandom(pause.random)
-  for number in int(pause.team) ..< market.countTeams:
+  for number in 0 ..< market.countTeams:
     let team = ClubId(number)
-    if team != pause.team or pause.step == decision:
-      market.begin(team, decision)
-      market.decide(team, day)
-      if isEndOfMonth: market.countMonth(team)
+    market.decide(team, day)
     if isEndOfMonth:
-      market.begin(team, opinion)
+      market.countMonth(team)
       market.hearOpinion(team)
-  market.forgetPause
 
 proc askToApply*(market: JobMarket; id: ManagerId; team: ClubId) =
   ## Let a person say that they want the job at a team.

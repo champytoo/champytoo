@@ -15,9 +15,6 @@ method count(office: OwnBooks; chapter: Chapter): int =
   of ofClubs: office.world.game.clubs.len
   of ofAll: 1
 
-method remember(office: OwnBooks; bookmark: Bookmark) = discard
-  ## Nobody can save the game before all books are closed.
-
 method showProgress(office: OwnBooks; done, count: int) = discard ## It takes no time worth telling.
 
 method closePlayer(office: OwnBooks; player: PlayerId) =

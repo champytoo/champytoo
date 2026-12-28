@@ -1,14 +1,11 @@
 ## A day in the life of all players, in the place of the original's routine.
-##
-## A person can take as long as they want to read a page. See `day_pause` for what happens if the
-## game is saved meanwhile.
 
 import std/options
 import mode/player_days
 import original_saves/[addresses, original_memory]
 import sim/squads
 import ui/report_texts
-import computer, day_pause, fixture_list, health_help, live_game, live_moves, live_people,
+import computer, fixture_list, health_help, live_game, live_moves, live_people,
     live_permits, national_squads_bridge, page_display, processor, stand_ins
 
 const
@@ -85,43 +82,23 @@ method moveToReserves(days: LiveDays; player: PlayerId) =
   days.live.moveToReserves(player)
   days.refresh
 
-proc show(days: LiveDays; pause: DayPause): bool =
-  ## Show a page, and remember meanwhile how the day goes on after it.
+method tell(days: LiveDays; place: DayPlace; report: Report): bool =
+  days.records.readNames(place.player)
+  let page = days.market.game.write(report)
   let (computer, memory) = (days.records.computer, days.memory)
-  memory.note(pause)
   result = false
-  if pause.isQuestion:
+  if report.isQuestion:
     memory.write(isAskingAt, 1'u8)
-    result = computer.askAbout(pause.place.player, pause.page)
+    result = computer.askAbout(place.player, page)
     memory.write(isAskingAt, 0'u8)
-  else: computer.showMessage(pause.page)
-  memory.forgetPause
+  else: computer.showMessage(page)
   days.refresh
 
-method tell(days: LiveDays; place: DayPlace; report: Report; aftermath: Aftermath): bool =
-  days.records.readNames(place.player)
-  days.show(DayPause(place: place, page: days.market.game.write(report),
-                     isQuestion: report.isQuestion, aftermath: aftermath))
-
-proc resume(days: LiveDays; pause: DayPause) =
-  ## Go on where the day stood when the game was saved.
-  let isAllowed = days.show(pause)
-  let player = pause.place.player
-  if pause.isQuestion:
-    days.settleAnswer(pause.place, days.market.player(player).club.get, isAllowed)
-  else: days.settle(player, pause.aftermath)
-  var next = pause.place
-  if next.step < DayStep.high: inc next.step
-  else: next = DayPlace(player: PlayerId(int(player) + 1))
-  days.goOn(next)
-
 proc begin(days: LiveDays) =
-  ## Start the day of the first player, or go on where it stood.
   days.refresh
   days.matches.forget
   days.help = days.openHelp
-  let pause = days.memory.readPause
-  if pause.isSome: days.resume(pause.get) else: days.passDay
+  days.passDay
   days.records.storeRandom
 
 proc passDays*(live: LiveMarket; associations: LiveAssociations; forgetsPrime: bool) =

@@ -1,7 +1,7 @@
 ## Days in the life of players to whom much happens, by the port's rules and the original's.
 
 import std/[options, os, random]
-import host/[computer, day_pause, live_game, processor]
+import host/[computer, live_game, processor]
 import original_saves/[addresses, original_memory]
 import sim/[games, injuries, teams]
 import forgotten, pairs, states, suites
@@ -159,13 +159,9 @@ proc comparePlayers*(pair: Pair; where: string) =
     if not pair.isSame(place, playerSize):
       raise newException(Mismatch, where & ": player " & $number & " is another")
 
-func isAsked*(pair: Pair): bool =
-  ## Is the page that is open a question?
-  let pause = pair.port.computer.memory.readPause
-  pause.isSome and pause.get.isQuestion
-
-func chooseControl*(pair: Pair; pages: int): int = (if pair.isAsked: pages mod 2 else: readOn)
+proc chooseControl(pair: Pair; pages: int): int =
   ## Read on, or answer a question in turn with no and yes.
+  if pair.port.has(readOn): readOn else: pages mod 2
 
 proc passDay(pair: Pair; where: string) =
   ## With all the news that it brings.
@@ -177,7 +173,7 @@ proc passDay(pair: Pair; where: string) =
   check answer.isSome
   pair.comparePlayers(where)
 
-proc newDayPair*(path: string; vary: proc (memory: OriginalMemory)): Pair =
+proc newDayPair(path: string; vary: proc (memory: OriginalMemory)): Pair =
   ## Both on the day of a snapshot, with players who are changed by `vary`.
   result = newPair(path, vary)
   result.ignoresAnswers = true

@@ -63,7 +63,7 @@ method letIn(days: OwnPlayerDays) =
       template own: untyped = annals.eligibilities[int(id)]
       if own == waitsForQuarterFinal: own = isFree
 
-method tell(days: OwnPlayerDays; place: DayPlace; report: Report; aftermath: Aftermath): bool =
+method tell(days: OwnPlayerDays; place: DayPlace; report: Report): bool =
   var page = days.game.write(report)
   let people = days.own
   days.doors.isDealing = place.step == wishStep # so nobody can decide about him meanwhile

@@ -1,10 +1,10 @@
 ## What a new season brings the clubs, against the original's way.
 
-import std/[options, os]
+import std/options
 import host/[computer, processor, stand_ins]
 import original_saves/[addresses, original_memory]
 import sim/games
-import eventful_days, new_starts, pairs, season_ends, suites
+import eventful_days, pairs, season_ends, suites
 from player import computer, newFolder, press
 
 const
@@ -38,28 +38,8 @@ proc compareYears(path: string; priceLevel: float) =
   pair.settleMouse
   pair.compareEverything
 
-proc compareWithNewStarts(path: string) =
-  ## The same, but the port is interrupted on each page.
-  var pair = newYears(path, 1.0)
-  let snapshot = newFolder() / "snapshot"
-  pair.begin(endSeason, noRegisters, "the new season")
-  var pages = 0
-  while true:
-    inc pages
-    pair.startAgain(snapshot)
-    pair.port.prepare
-    pair.original.press(readOn)
-    if pair.isOver(readOn): break
-    pair.comparePages("page " & $pages)
-  check pair.original.answer[].isSome
-  check pages > fewPages
-  pair.compareGames
-  pair.close
-
 suite "what a new season brings the clubs":
   test "is the original's":
     compareYears(findState("1998-06"), 1.0)
   test "is the original's when everything is dearer":
     compareYears(findState("1997-11"), 1.37)
-  test "is the same after new starts on each page":
-    compareWithNewStarts(findState("1998-06"))

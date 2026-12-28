@@ -12,12 +12,6 @@ type
     ## Raised where the port waits for a routine, when the player has gone back to an earlier page.
   Step* = proc (computer: Computer) {.gcsafe.}
     ## What to do when the program gets to a place.
-  Restart* = object
-    ## Where the computer goes on after a snapshot from the middle of the port's own work.
-    registers*: Registers
-    pageCounts*: PageCounts
-    memory*: seq[tuple[address: Address, contents: string]]
-      ## what else was there, if the work changes what it began with before it is done
   Watch* = proc (computer: Computer; display: Display): Display {.gcsafe.}
     ## Puts a display of its own in front of the one of the host.
   Computer* = ref object
@@ -38,7 +32,6 @@ type
     typed*: Option[string] ## the text so far, while the player is asked to type one
     steps: Table[Address, Step] ## see `onReaching`
     isDoneAt: Option[Address] ## where the step was done already when the program gets there next
-    restart*: Option[Restart] ## while the port does the work of a routine
     canRecall: bool ## see `untilRecalled`
     isRecalled: bool ## and now it leaves all that it was doing there
     onAnswered: proc () {.gcsafe.} ## see `whenAnswered`

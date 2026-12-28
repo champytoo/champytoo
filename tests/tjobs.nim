@@ -2,13 +2,12 @@
 ## who comes, and what the people who play say to that.
 
 import std/[options, os, sequtils, strutils]
-import host/[clock, computer, disk, job_market_bridge, job_pause, live_game, live_jobs, original,
-             processor, snapshot]
+import host/[computer, disk, job_market_bridge, live_game, original, processor]
 import original_saves/[addresses, original_memory]
 import sim/games except Player
 import sim/[bugs, teams]
 import ui/board_news
-import comparison, countries, pairs, player, states, suites, vacancies, walks
+import countries, pairs, player, states, suites, vacancies, walks
 
 const
   dayCountAt = 0xA3AF7A'u32.listed
@@ -73,30 +72,6 @@ func hasLeft(player: player.Player): bool =
     if other.manager.isSome and game.managers[other.manager.get].player == some(id) and
         other.club == some(game.findTeam("Liverpool")): return true
   false
-
-proc beginAgain(player: Player): Player =
-  ## Another computer that goes on where the game was saved with a page open.
-  let path = newFolder() / "unfinished"
-  let clock = $player.computer.clock
-  player.computer.saveSnapshot(player.original.program, path)
-  player.close
-  result = restoreFrom(path, portToCompare)
-  removeFile(path) # or all of them would fill the disk
-  result.wait
-  result.computer.clock.continueFrom(clock)
-
-proc playDay(player: Player; restarts: bool): tuple[player: Player, teams: int] =
-  ## Play up to the next menu, and perhaps begin again at the first page about each team's job.
-  result.player = player
-  var last = none(JobPause)
-  player.press(goOnControl)
-  while result.player.controlNumbers != mainMenuControls:
-    let pause = result.player.computer.memory.readJobPause
-    if pause.isSome and pause != last:
-      inc result.teams
-      last = pause
-      if restarts: result.player = result.player.beginAgain
-    result.player.press(if result.player.has(doneControl): doneControl else: yesControl)
 
 proc losesPlayer(ties: Ties; answer: int): bool =
   ## Does the tempted player go after this answer, with the bugs fixed?
@@ -182,26 +157,6 @@ suite "the jobs of managers":
       game.tellAppointment(game.findCountry, ManagerId(1), none(ClubId), keepsDirectors).text
     check announce(keepsDirectors = false).startsWith("The Football Association have")
     check announce(keepsDirectors = true).startsWith("The England directors have")
-
-  test "go on after a new start with a page open":
-    proc play(restarts: bool): tuple[player: Player, teams: int] =
-      let player = restore(mainMenu, portToCompare)
-      let memory = player.computer.memory
-      memory.leaveVacant("Liverpool")
-      memory.displease(every = 3)
-      let team = memory.readGame.findTeam("Liverpool")
-      var club = memory.readClub(team)
-      club.whim = memory.readDayCount + 1
-      memory.writeClub(team, club)
-      memory.noteAnswer(person, team, applied)
-      player.playDay(restarts)
-    let (one, count) = play(restarts = false)
-    let (other, sameCount) = play(restarts = true)
-    check count > 3
-    check sameCount == count
-    let game = one.computer.memory.readGame
-    check game.isLedByHuman(game.findTeam("Liverpool"))
-    check firstDifference(one, other) == ""
 
   test "are judged at the end of a month, after some time":
     for months in [1, 2, 119, 120]:

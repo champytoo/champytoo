@@ -1,25 +1,22 @@
 ## The matches of a day, held by the port in the place of the original's routine.
 
-import std/[options, strutils]
+import std/options
 import mode/match_day
 import original_saves/[addresses, game_reader, original_memory]
 import sim/[bugs, contests, fixtures, match_ratings]
 import ui/display
-import aftermath_bridge, computer, interrupted_match, live_fixtures, live_match, match_names,
+import aftermath_bridge, computer, live_fixtures, live_match, match_names,
     match_stage, new_players_bridge, original_backstage, photos, processor, stand_ins,
     watched_matches
 
 type HostedDay = ref object of MatchDay
   ## A match that is held in the memory of the original.
   computer: Computer
-  registers: Registers
   stage: Watched
-  before: string ## what comes back into the memory when the match is over
 
 const
   holdMatchAt = 0x537B4'u32
   rateAt = 0x1E6B0'u32
-  photoNameSize = 80
   # What the original notes about whoever wears a shirt before a match, and brings back afterwards.
   notesAt = 0x162'u32
   keptNotesAt = 0x164'u32
@@ -48,9 +45,6 @@ method begin(day: HostedDay; contest: var Contest; step: DayPart) =
   day.handOver(contest)
   if step in nameHomeByComputer .. nameAwayByPerson: day.stage.readEmployers(contest)
   if step > playThrough: day.computer.writeNameNumbers(contest)
-  if day.computer.isInside(day.registers): return
-  day.computer.note(day.registers, Interruption(step: step, before: day.before))
-  if step == playThrough: contest.rememberIn(day.computer)
 
 method letIn(day: HostedDay; contest: var Contest) =
   let computer = day.computer
@@ -95,7 +89,7 @@ proc setUp(day: HostedDay; contest: var Contest; fixture: Fixture) =
   for side in MatchSide: contest.clubOf(side).matchPhase = beforeMatch
 
 proc finish(day: HostedDay; contest: var Contest; fixture: Fixture; hasReport: bool) =
-  ## Store how the match ended, and bring back what was there before.
+  ## Store how the match ended.
   let memory = day.computer.memory
   for side in MatchSide: contest.clubOf(side).matchPhase = noMatch
   day.handOver(contest)
@@ -108,32 +102,24 @@ proc finish(day: HostedDay; contest: var Contest; fixture: Fixture; hasReport: b
   memory.storeResult(played)
   memory.moveNotes(contest, keptNotesAt, notesAt)
   memory.keepBehindPages(false)
-  let photo = day.before[^photoNameSize .. ^1]
-  memory.bringBack(KeptPhoto(photo.strip(leading = false, chars = {'\0'})))
-  memory.bringBackPlaces(day.before)
 
 proc hold(day: HostedDay; contest: var Contest; place: int) =
-  ## Hold a match of today, or go on with it.
-  let (computer, memory) = (day.computer, day.computer.memory)
+  ## Hold a match of today, and bring back what was there before.
+  let memory = day.computer.memory
   let fixture = memory.readFixture(place)
-  let interruption = computer.findInterruption(day.registers, matchPlacesSize() + photoNameSize)
-  var first = letFansIn
-  if interruption.isSome:
-    first = interruption.get.step
-    day.before = interruption.get.before
-    day.takeBack(contest)
-  else:
-    day.before = memory.keepPlaces & string(memory.keepPhoto).alignLeft(photoNameSize, '\0')
-    day.setUp(contest, fixture)
-  let isPlayed = day.holdMatch(contest, first)
+  let (before, photo) = (memory.keepPlaces, memory.keepPhoto)
+  day.setUp(contest, fixture)
+  let isPlayed = day.holdMatch(contest)
   day.finish(contest, fixture, hasReport = isPlayed)
+  memory.bringBack(photo)
+  memory.bringBackPlaces(before)
 
 proc holdMatches*(computer: Computer; display: Display; kept: set[Bug]) =
   ## Take over every match from now on. `eax` is its place among those of today.
   let stage = computer.newWatched(display, kept)
   let backstage = computer.newBackstage
   computer.standInFor(holdMatchAt, proc (computer: Computer; registers: Registers) =
-    let day = HostedDay(computer: computer, registers: registers, stage: stage, display: display,
+    let day = HostedDay(computer: computer, stage: stage, display: display,
                         backstage: backstage, callsLateCupTied: lateSigningsCupTied in kept,
                         pagesChangeLuck: watchedMatchesDiffer in kept)
     var contest = Contest(stage: stage, mistakes: kept.mistakes)

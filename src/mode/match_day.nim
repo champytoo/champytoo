@@ -9,7 +9,7 @@ import backstage, tactics
 
 type
   DayPart* = enum
-    ## The parts of a match day. When a game was closed during one, it goes on at its beginning.
+    ## The parts of a match day.
     letFansIn
     nameHomeByComputer, nameAwayByComputer ## those of computer managers come first
     nameHomeByPerson, nameAwayByPerson
@@ -24,7 +24,7 @@ type
 const endTitle = "Full Time"
 
 method begin*(day: MatchDay; contest: var Contest; step: DayPart) {.base, gcsafe.} = discard
-  ## The match goes on with this part. If the game is saved meanwhile it begins there again.
+  ## The match goes on with this part.
 
 method letIn*(day: MatchDay; contest: var Contest) {.base, gcsafe.} = discard
   ## Let the crowd come and pay, and give both teams enough players.
@@ -134,9 +134,9 @@ proc playThrough(contest: var Contest) =
   for side in MatchSide: contest.clubOf(side).takeLineup(named[ord(side)])
   contest.rateEverybody(isFinal = true)
 
-proc holdMatch*(day: MatchDay; contest: var Contest; first = letFansIn): bool =
-  ## Hold a match from this part on. Returns false if a team cannot play, and the result is made up.
-  for step in first .. high(DayPart):
+proc holdMatch*(day: MatchDay; contest: var Contest): bool =
+  ## Hold a match. Returns false if a team cannot play, and the result is made up.
+  for step in DayPart:
     day.begin(contest, step)
     case step
     of letFansIn:

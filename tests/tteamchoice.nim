@@ -2,7 +2,7 @@
 
 import std/[options, sequtils]
 import original_saves/[addresses, original_memory]
-import host/[computer, processor, snapshot, team_choice_bridge]
+import host/[computer, processor, team_choice_bridge]
 import pairs, player, states, suites
 
 const
@@ -11,7 +11,6 @@ const
   kindCount = 7
   firstKindControl = 80
   secondPageControl = 51
-  squadControl = 2 ## in the main menu
   arsenal = 592
   somePlayerNumber = 1
   countryCount = 9
@@ -85,16 +84,3 @@ suite "the choice of a team":
     leading.checkKinds("leading England")
     leading.followRequest(humanTeamsKind, nothing, nothing)
     leading.close
-
-  test "is shown again after going on from a snapshot":
-    let player = restore(mainMenu)
-    player.press(squadControl)
-    let path = newFolder() & "/snapshot"
-    player.computer.saveSnapshot(player.original.program, path)
-    let other = newPlayer()
-    other.computer.restoreSnapshot(path)
-    other.wait
-    let pair = Pair(original: player, port: other)
-    pair.comparePages("after going on")
-    for either in [player, other]: either.press(0)
-    pair.comparePages("the squad after going on")

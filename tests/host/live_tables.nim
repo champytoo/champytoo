@@ -3,7 +3,7 @@
 
 import std/options
 import io/layouts
-import original_saves/[addresses, league_table_reader, original_memory, season_reader]
+import original_saves/[league_table_reader, original_memory, season_reader]
 import sim/[games, tables, wage_limits]
 export league_table_reader
 
@@ -21,10 +21,6 @@ proc writeEntrants*(memory: OriginalMemory; competition: CompetitionId; teams: s
 
 func countGroups*(memory: OriginalMemory; competition: CompetitionId): int =
   int(memory.read(competition.startOf + groupsAt, int8))
-
-func placeOfTables*(memory: OriginalMemory; competition: CompetitionId): MemoryPlace =
-  (tablesAt + uint32(memory.findTable(competition, 0) * tableSize),
-   memory.countGroups(competition) * tableSize)
 
 proc clearTables*(memory: OriginalMemory; competition: CompetitionId) =
   ## Forget everything in the tables of a competition but their rules.

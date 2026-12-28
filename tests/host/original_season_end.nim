@@ -1,17 +1,14 @@
 ## The end of a season in the original's memory.
-##
-## If the game is saved while a page is open, it goes on with what comes after that. So everything
-## is stored before a page is shown, and what the page is about is written down.
 
 import std/options
 import mode/[season_end_clubs, season_end_managers]
-import original_saves/original_memory
+import original_saves/[addresses, original_memory]
 import ui/season_news
 import beginnings_bridge, board_comments_bridge, boards_bridge, careers_bridge, completion_bridge,
-    computer, day_pause, layout, live_game, live_moves, live_people, live_random, live_records,
-    naming, page_display, partial_game, processor, stand_ins
+    computer, live_game, live_moves, live_people, live_records, naming, page_display, partial_game,
+    processor
 
-export day_pause.readPage, live_moves.LiveMarket, season_end_clubs, season_end_managers
+export live_moves.LiveMarket, season_end_clubs, season_end_managers
 
 type
   HostedSeasonEnd* = ref object of SeasonEnd
@@ -20,7 +17,6 @@ type
     partial: PartialGame ## for those who come
     forgetsPrime: bool ## when it is judged how good somebody is
     givesOwnSkills: bool ## to a player who becomes a manager
-    registers*: Registers ## as they are for all managers
 
 const
   showProgressAt = 0x184E4'u32
@@ -30,15 +26,10 @@ const
   (managerCareerAt, managerCareerSize) = (0x9FAD40'u32.listed, 0xA9EC)
   (savePlayerCareerAt, saveManagerCareerAt) = (0x3C6E8'u32, 0x3C880'u32)
   cupBars = (start: 0x8D, count: 50) ## of a player: whether each competition lets him play
-  rankAt* = 0x484'u32 ## from `esp`: the rank of the next player
-  countsAt = 0x458'u32 ## the same, of the players in each group before
+  countsAt = 0x458'u32 ## from `esp`: how many players were in each group before
   levelsAt = 0x567DA0'u32.listed ## what each of them can do: the ability and the consistency
   groupSize = 40000'u32
   isUsedUp = -1'i16
-  nextManagerAt* = 0x47FD1'u32 ## with his number in `ebx`
-  retiringAt = pausePlace + 0x800
-    ## The number after that of the player whose page is open, or 0.
-  shownAt = pausePlace + 0x804 ## the same for the page of a club
 
 proc newSeasonEnd*(live: LiveMarket; forgetsPrime, givesOwnSkills: bool): HostedSeasonEnd =
   HostedSeasonEnd(people: live.computer.newLivePeople, live: live,
@@ -96,15 +87,8 @@ method readNames(ending: HostedSeasonEnd; player: PlayerId) = ending.own.readNam
 
 method tell(ending: HostedSeasonEnd; player: PlayerId; page: Message) =
   ending.storeRandom
-  ending.memory.write(retiringAt, uint16(int(player) + 1))
   ending.computer.showMessage(page)
-  ending.memory.write(retiringAt, 0'u16)
   ending.lookAgain
-
-proc readRetiring*(ending: HostedSeasonEnd): Option[PlayerId] =
-  ## The player whose page was open when the game was saved.
-  let number = int(ending.memory.read(retiringAt, uint16))
-  if number > 0: some(PlayerId(number - 1)) else: none(PlayerId)
 
 proc forgetNames*(ending: HostedSeasonEnd) = ending.names = none(NameTable)
   ## People may have got names since the last season.
@@ -140,16 +124,7 @@ method release(ending: HostedSeasonEnd; player: PlayerId) =
   ending.live.release(player)
   ending.lookAgain
 
-method goOnAfter(ending: HostedSeasonEnd; rank, count: int) =
-  ending.showProgress(rank, count)
-  ending.memory.write(ending.computer.processor[esp] + rankAt, int16(rank + 1))
-
 # Managers
-
-method remember(ending: HostedSeasonEnd; next: ManagerId) =
-  ending.computer.processor.writeRegisters(ending.registers)
-  ending.computer.continueAt(nextManagerAt, ebx, int(next))
-  ending.computer.remember([randomPlace, next.placeOf])
 
 method partWithManager(ending: HostedSeasonEnd; club: ClubId) =
   ending.storeRandom
@@ -180,18 +155,7 @@ method findSkills(ending: HostedSeasonEnd; player: PlayerId): Player =
 method readCrowds(ending: HostedSeasonEnd; club: ClubId): Crowds =
   ending.memory.readBook(club).crowds
 
-method tell(ending: HostedSeasonEnd; club: ClubId; about: YearPage; page: Message) =
-  let memory = ending.memory
+method tell(ending: HostedSeasonEnd; club: ClubId; page: Message) =
   ending.storeRandom
-  memory.notePage(page)
-  memory.write(shownAt, uint16(1 + 2 * int(club) + ord(about)))
   ending.computer.showMessage(page)
-  memory.write(shownAt, 0'u16)
   ending.lookAgain
-
-proc readShown*(ending: HostedSeasonEnd): Option[tuple[club: ClubId, about: YearPage]] =
-  ## The page of a club that was open when the game was saved.
-  let number = int(ending.memory.read(shownAt, uint16)) - 1
-  if number >= 0:
-    some((ClubId(number div 2), YearPage(number mod 2)))
-  else: none(tuple[club: ClubId, about: YearPage])

@@ -1,11 +1,11 @@
 ## What the end of a season does to the managers, against the original's way: who becomes known, who
 ## retires, and who comes then.
 
-import std/[options, os]
+import std/options
 import host/[computer, processor]
 import original_saves/[addresses, original_memory]
 import sim/games
-import eventful_days, match_days, new_starts, pairs, season_ends, suites
+import eventful_days, match_days, pairs, season_ends, suites
 from player import computer, newFolder, press
 
 const
@@ -40,26 +40,7 @@ proc compareYears(path: string; seasonsBegun: int) =
   pair.settleMouse
   pair.compareEverything
 
-proc compareWithNewStarts(path: string) =
-  ## The same, but the port is interrupted on each page.
-  var pair = newYears(path, seasonsBegun = 1)
-  let snapshot = newFolder() / "snapshot"
-  pair.begin(endSeason, noRegisters, "the end of the season")
-  var pages = 0
-  while true:
-    inc pages
-    pair.startAgain(snapshot)
-    pair.port.prepare
-    pair.original.press(readOn)
-    if pair.isOver(readOn): break
-    pair.comparePages("page " & $pages)
-  check pair.original.answer[].isSome
-  check pages > 1
-  pair.compareGames
-  pair.close
-
 suite "the end of a season for the managers":
   test "is the original's": compareYears(findState("1998-06"), seasonsBegun = 3)
   test "is the original's after the first season":
     compareYears(findState("1997-11"), seasonsBegun = 1)
-  test "is the same after new starts on each page": compareWithNewStarts(findState("1998-06"))

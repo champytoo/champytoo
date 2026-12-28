@@ -3,8 +3,7 @@
 import std/[options, sets]
 from sim/availability import Notice
 import sim/[contests, habits, injuring]
-import computer, injuries_bridge, live_game, live_match, live_permits, live_random, partial_game,
-    stand_ins
+import computer, injuries_bridge, live_game, live_match, live_permits, live_random, partial_game
 
 type MatchStage* = ref object of Stage
   ## The original around a match: its memory, and the rules that are still its own.
@@ -94,15 +93,6 @@ proc write*(stage: MatchStage; contest: var Contest) =
   for side in MatchSide:
     memory.writeClub(contest.team(side).club.get, contest.clubOf(side))
     for id in contest.squadOf(side): memory.writePlayer(id, contest.game.players[id])
-
-proc rememberIn*(contest: Contest; computer: Computer) =
-  ## Keep all that the course of the match may change, as a game that is saved meanwhile begins it
-  ## again.
-  var places = matchPlaces & randomPlace
-  for side in MatchSide:
-    places.add contest.team(side).club.get.placeOf
-    for id in contest.squadOf(side): places.add id.placeOf
-  computer.remember(places)
 
 method isWithCountry*(stage: MatchStage; contest: Contest; player: PlayerId): bool {.gcsafe.} =
   stage.permits.isAwayWithCountry(player)

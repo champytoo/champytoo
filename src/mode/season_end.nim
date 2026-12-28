@@ -72,10 +72,6 @@ method release*(ending: SeasonEnd; player: PlayerId) {.base, gcsafe.} =
   ## Let a player go, to look for another club.
   fail()
 
-method goOnAfter*(ending: SeasonEnd; rank, count: int) {.base, gcsafe.} =
-  ## All is done with the player of this rank among so many.
-  fail()
-
 template game*(ending: SeasonEnd): untyped = ending.people.market.game
 
 proc replace(ending: SeasonEnd; id: PlayerId) =
@@ -105,7 +101,7 @@ proc forget(ending: SeasonEnd; id: PlayerId) =
     ending.store(club)
   ending.forgetTransfers(id)
 
-proc retire*(ending: SeasonEnd; id: PlayerId) =
+proc retire(ending: SeasonEnd; id: PlayerId) =
   ## Tell the person whom it concerns about a player who stops, and put another one in his place.
   let team = ending.game.teamToTell(id)
   if team.isSome:
@@ -128,18 +124,11 @@ proc develop(ending: SeasonEnd; id: PlayerId; rank: int) =
   if reason != staysInGame: ending.retire(id)
   elif ending.game.isGivenUp(player, development): ending.release(id)
 
-proc rankTheRest*(ending: SeasonEnd): seq[PlayerId] =
-  ## All players for whom the season has not ended yet, from the best.
-  result = @[]
-  for id in ending.game.players.rankBySeason(ending.game.usualRating):
-    if not ending.game.players[id].isMarked: result.add id
-
-proc develop*(ending: SeasonEnd; ranking: seq[PlayerId]; first = 0) =
-  ## Go through these players, of whom the first one has that rank among all.
-  for number, id in ranking:
-    let rank = first + number
+proc developAll*(ending: SeasonEnd) =
+  ## Go through all players, from the best.
+  for rank, id in ending.game.players.rankBySeason(ending.game.usualRating):
     ending.develop(id, rank)
-    ending.goOnAfter(rank, ending.game.players.len)
+    ending.showProgress(rank, ending.game.players.len)
   ending.storeRandom
 
 proc review*(ending: SeasonEnd) =

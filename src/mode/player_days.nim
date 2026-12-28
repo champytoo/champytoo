@@ -31,8 +31,7 @@ method letIn*(days: PlayerDays) {.base, gcsafe.} =
   ## Let all play in Europe who came too late for the groups.
   fail()
 
-method tell*(days: PlayerDays; place: DayPlace; report: Report; aftermath: Aftermath): bool
-    {.base, gcsafe.} =
+method tell*(days: PlayerDays; place: DayPlace; report: Report): bool {.base, gcsafe.} =
   ## Let a person read a report. Returns the answer, if it is a question.
   fail()
 
@@ -62,30 +61,30 @@ proc follow(days: PlayerDays; id: PlayerId; aftermath: Aftermath) =
   of returnsFromLoan: days.endLoan(id)
   of joinsReserves: days.moveToReserves(id)
 
-proc settle*(days: PlayerDays; id: PlayerId; aftermath: Aftermath) =
+proc settle(days: PlayerDays; id: PlayerId; aftermath: Aftermath) =
   ## Let happen what follows from something that everybody knows by now.
   days.follow(id, aftermath)
   days.store(id)
 
-proc settleAnswer*(days: PlayerDays; place: DayPlace; club: ClubId; isAllowed: bool) =
+proc settleAnswer(days: PlayerDays; place: DayPlace; club: ClubId; isAllowed: bool) =
   ## Tell a player whether he may leave.
   let outcome = answer(place.player, club, isAllowed)
-  discard days.tell(place, outcome.report.get, outcome.aftermath)
+  discard days.tell(place, outcome.report.get)
   days.settle(place.player, outcome.aftermath)
 
 proc settle(days: PlayerDays; place: DayPlace; outcome: Outcome) =
   ## Tell of what has happened, and let happen what follows.
   if outcome.report.isSome:
     let report = outcome.report.get
-    let isAllowed = days.tell(place, report, outcome.aftermath)
+    let isAllowed = days.tell(place, report)
     if report.isQuestion:
       days.settleAnswer(place, report.team, isAllowed)
       return
   days.settle(place.player, outcome.aftermath)
 
-proc live(days: PlayerDays; id: PlayerId; first = DayStep.low) =
-  ## Let a player live his day, from a step on.
-  for step in first .. DayStep.high:
+proc live(days: PlayerDays; id: PlayerId) =
+  ## Let a player live his day.
+  for step in DayStep:
     if days.people.market.player(id).isIdle(step): continue
     let outcome = days.people.market.takeStep(id, step, days.help, days.forgetsPrime,
                                               days.people.random)
@@ -102,15 +101,9 @@ proc swapAbilities(days: PlayerDays) =
   swap(players[pair.get[0]].ability, players[pair.get[1]].ability)
   for id in pair.get: days.store(id)
 
-proc goOn*(days: PlayerDays; start: DayPlace) =
-  ## Let everybody live their day, from a step of somebody's on.
-  for number in int(start.player) ..< days.help.others.count:
-    let id = PlayerId(number)
-    days.live(id, if id == start.player: start.step else: DayStep.low)
-  days.swapAbilities
-
 proc passDay*(days: PlayerDays) =
-  ## The whole day.
+  ## Let everybody live their day.
   let today = days.people.market.today
   if (today.month, today.day) == europeanSpring: days.letIn
-  days.goOn(DayPlace())
+  for number in 0 ..< days.help.others.count: days.live(PlayerId(number))
+  days.swapAbilities

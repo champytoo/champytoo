@@ -26,7 +26,6 @@ type
   OriginalOptions* = object
     arguments*: string ## the command line
     keptBugs*: set[Bug] ## that the port's pages and rules are to have, for comparing
-    losesNames*: bool ## after 32767 of them, as it does by itself
     takesShortcuts* = true ## through the slowest loops, which gives the same results
     showsOwnPages* = true ## the port's instead of the original's
     watch*: Watch ## what is on them
@@ -150,7 +149,7 @@ proc newOriginal*(disk: Disk; clock: Clock; options = OriginalOptions()): Origin
   computer.addHooks(options.format)
   computer.watch = options.watch # before the port's pages, which it sees
   if isLatest:
-    if not options.losesNames: computer.keepNames
+    computer.keepNames
     if options.takesShortcuts: computer.takeShortcuts
     if options.showsOwnPages: computer.standInForAll(options.keptBugs)
   initLock(result.turn)

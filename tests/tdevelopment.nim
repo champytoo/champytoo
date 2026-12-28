@@ -1,10 +1,10 @@
 ## How the port lets the players change at the end of a season, against the original's way.
 
-import std/[options, os, random]
+import std/[options, random]
 import host/[computer, layout, live_game, processor, stand_ins]
 import original_saves/original_memory
 import sim/games
-import eventful_days, forgotten, new_starts, pairs, suites
+import eventful_days, forgotten, pairs, suites
 from player import computer, newFolder, press
 
 const
@@ -15,7 +15,7 @@ const
     ## Between these the original prints who retires, where nobody ever sees it.
   (playsEngland, playsScotland) = (0xA448FB'u32.listed, 0xA448FC'u32.listed)
   readClock = 0x1E368'u32
-  looksAt = pausePlace + 0x7F0 ## how often somebody has looked at the clock
+  looksAt = 0x2000'u32 ## how often somebody has looked at the clock
   secondsPerLook = 7919'i32
   readOn = 99
   mostPages = 300
@@ -64,27 +64,6 @@ proc newSeasonEnd(path: string; vary: proc (memory: OriginalMemory)): Pair =
   result.original.computer.onReaching(note, proc (computer: Computer) =
     computer.processor[eip] = noted.listed)
 
-proc compareWithNewStarts(path: string; vary: proc (memory: OriginalMemory)) =
-  ## The same with pages, on some of which the port is interrupted.
-  const pagesBetween = 25
-  var pair = newSeasonEnd(path, vary)
-  let snapshot = newFolder() / "snapshot"
-  pair.begin(endSeason, noRegisters, "the end of the season")
-  var pages = 0
-  while true:
-    inc pages
-    if pages mod pagesBetween == 1:
-      pair.startAgain(snapshot)
-      pair.port.setForgotten
-      pair.port.prepare
-    pair.original.press(readOn)
-    if pair.isOver(readOn): break
-    pair.comparePages("page " & $pages)
-  check pair.original.answer[].isSome
-  check pages > pagesBetween
-  pair.compareGames
-  pair.close
-
 proc compareSeasonEnd(path: string; vary: proc (memory: OriginalMemory)) =
   ## The part about players, with the news of those who have retired.
   let pair = newSeasonEnd(path, vary)
@@ -101,5 +80,5 @@ proc compareSeasonEnd(path: string; vary: proc (memory: OriginalMemory)) =
 suite "the end of a season for the players":
   test "is the original's for players of all kinds":
     compareSeasonEnd(findState("1998-06"), varyPlayers)
-  test "is the same after new starts in the middle of the news":
-    compareWithNewStarts(findState("1997-11"), varyScotland)
+  test "is the original's with the leagues of Scotland and not of England":
+    compareSeasonEnd(findState("1997-11"), varyScotland)

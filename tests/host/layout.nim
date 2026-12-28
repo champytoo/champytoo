@@ -20,8 +20,6 @@ const
   textPlace* = 0x700'u32        ## a text for the program to draw
   messagePlace* = 0x900'u32     ## the title and the words of a message
   descriptorTable* = 0x800'u32
-  pausePlace* = 0x2000'u32      ## where a day goes on after a page about a player, up to 0x2810
-  jobPausePlace* = 0x2900'u32   ## where a day goes on after a page about a manager's job
   dosMemoryStart* = 0x20000'u32
   videoWindow* = 0xA0000'u32    ## one bank of the picture
 

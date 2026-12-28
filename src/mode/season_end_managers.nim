@@ -7,10 +7,6 @@ export careers, season_end
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "nobody is there to do this")
 
-method remember*(ending: SeasonEnd; next: ManagerId) {.base, gcsafe.} =
-  ## A game that is saved from now on goes on with this manager.
-  fail()
-
 method partWithManager*(ending: SeasonEnd; club: ClubId) {.base, gcsafe.} =
   ## Tell everybody that the manager of a club retires, and leave it without one.
   fail()
@@ -72,10 +68,9 @@ proc endSeason(ending: SeasonEnd; id: ManagerId) =
   ending.store(id)
   ending.storeRandom
 
-proc endForManagers*(ending: SeasonEnd; first = ManagerId(0)) =
-  ## Go through all managers, from one of them on.
+proc endForManagers*(ending: SeasonEnd) =
+  ## Go through all managers.
   let count = ending.game.managers.len
-  for number in int(first) ..< count:
-    ending.remember(ManagerId(number))
+  for number in 0 ..< count:
     ending.endSeason(ManagerId(number))
     ending.showProgress(number, count)

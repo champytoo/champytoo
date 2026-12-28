@@ -1,68 +1,58 @@
-## Somebody plays for hours: the game must not break, nor take more and more memory.
+## Somebody plays for weeks: the program must not take more and more memory.
 
-import host/computer
-import pairs, player, states, suites
+import std/[deques, os]
+import sim/random as luck
+import ui/[bars, main_menu, start_menu]
+import own_games, own_leaders, states, suites, walks
+from player import computer, newFolder
 
 const
-  waitForClick = 0x13CE0'u32
-  smallRoutine = 0x34AA4'u32
-  manyCalls = 3_500_000 ## Unicorn's own memory for code would be full after three million
-  squadControl = 2 ## of the main menu
+  slot = 1
+  restoring = [startTargets[restoreItem], slot]
   viewControl = 1 ## of the page of a team
-  visits = 6
-  mostGrowth = 30_000_000 ## bytes, while each visit once took nineteen million
+  visits = 5 ## to a team on each day
+  days = 20
+  settled = 5 ## days after which everything has been used once
+  mostGrowth = 5_000_000 ## bytes. The copy for the autosave grows by two million.
 
-proc callOften(player: Player; seen: ref int) =
-  ## Call one of the original's routines very often within the next step of a page.
-  player.computer.onReaching(waitForClick, proc (computer: Computer) =
-    inc seen[]
-    if seen[] == 1:
-      for _ in 1 .. manyCalls: computer.call(smallRoutine, noRegisters))
+proc measureRest(world: World): int =
+  ## How many bytes are used by all but the world, which grows with its reports of matches.
+  GC_fullCollect()
+  let used = getOccupiedMem()
+  let copy = World()
+  copy[] = world[]
+  used - (getOccupiedMem() - used)
 
-proc countSteps(callsSomething: bool): int =
-  ## How often a page looks for a click, by what is done on each such occasion.
-  let player = restore(mainMenu, originalOnly)
-  let steps = new int
-  player.computer.onReaching(waitForClick, proc (computer: Computer) =
-    inc steps[]
-    if callsSomething: computer.call(smallRoutine, noRegisters))
-  player.press(squadControl)
-  player.close
-  steps[]
+proc visitTeam(clicker: Clicker) =
+  ## Look at a team from the main menu, and come back.
+  for number in [ord(squadsItem), viewControl, doneTarget, doneTarget]:
+    clicker.numbers.addLast number
 
-proc measureMemory(player: Player; used: ref int) =
-  ## Note how much memory the port uses on the original's thread, whenever it waits for the player.
-  let act = player.computer.onRequest
-  player.computer.onRequest = proc (computer: Computer) =
-    used[] = getOccupiedMem()
-    act(computer)
+proc playDays(world: World): seq[int] =
+  ## Lead a team, and look at pages on each day. Returns how much memory was used on each.
+  let folder = newFolder()
+  folder.putGame(world, slot)
+  let leader = Leader()
+  var used: seq[int]
+  var hasVisited = false
+  discard folder.playWith(newAutosave(folder / "autosave"), luck.Random(state: 1997),
+    proc (clicker: Clicker; world: World) =
+      (clicker.numbers, clicker.watchesFast) = (restoring.toDeque, true)
+      clicker.decide = proc (clicker: Clicker) =
+        if clicker.isAtMenu:
+          hasVisited = not hasVisited
+          if hasVisited:
+            for _ in 1 .. visits: clicker.visitTeam
+            return
+          clicker.texts.setLen 0 # the program does not remember these
+          used.add world.measureRest
+        if used.len == days: clicker.leave else: leader.lead(clicker, world))
+  used
 
 suite "a long game":
-  test "goes on after millions of calls from one part of it to the other":
-    let player = restore(mainMenu, originalOnly)
-    let seen = new int
-    player.callOften(seen)
-    player.press(squadControl)
-    let numbers = player.controlNumbers
-    check numbers != mainMenuControls
-    player.press(doneControl)
-    check player.controlNumbers == mainMenuControls
-    check seen[] > 1
-    player.close
-
-  test "does a step once, whether it calls something or not":
-    check countSteps(callsSomething = true) == countSteps(callsSomething = false)
-
-  test "takes no more memory for pages that were left":
-    let player = restore(mainMenu)
-    let used = new int
-    player.measureMemory(used)
-    var before: int
-    for visit in 1 .. 2 * visits:
-      if visit == visits: before = used[]
-      player.press(squadControl)
-      player.press(viewControl)
-      while player.controlNumbers != mainMenuControls: player.press(doneControl)
-    check before > 0
-    check used[] - before < mostGrowth
-    player.close
+  test "takes no more memory for what is over":
+    let player = restoreFrom(seasonFolder / "1997-12")
+    player.computer.memory.appoint(arsenal, 0)
+    let used = player.readWorld.playDays
+    check used.len == days
+    check used[^1] - used[settled] < mostGrowth

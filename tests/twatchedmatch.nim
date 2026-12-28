@@ -9,7 +9,6 @@ import ui/[match_report, tactics]
 import match_days, pairs, player, states, suites
 
 const
-  fullTime = 90
   speedStep = 5 ## when somebody presses the space bar, which lets the match go faster
   fastSteps = 10 ## for which it does so at least
   firstSubstitute = 13
@@ -65,8 +64,6 @@ proc replaceCaptain(pair: Pair) =
 proc goOn(player: Player) =
   if player.has(doneControl): player.press(doneControl) else: player.wait
 
-proc minute(player: Player): int = player.computer.memory.readMatch.minute
-
 proc timePlayed(player: Player): Duration = player.computer.clock.date - dateTime(1998, mJan, 1)
 
 proc prepare(player: Player; day, match: int; rule: Option[AfterDraw]) =
@@ -96,19 +93,6 @@ proc playAlone(month: string; day, match: int; rule: Option[AfterDraw]; kept: se
   player.close
   result = note.result
   result[isShownAt] = '\0'
-
-proc reopen(player: Player): Player =
-  ## The game of somebody who has closed it, and goes on with it.
-  let path = newFolder() / "closed"
-  player.save(path)
-  restoreFrom(path)
-
-proc checkGoesOn(player: Player) =
-  ## The page has to be the same if the game is closed and goes on.
-  let other = player.reopen
-  other.wait
-  check other.pictureChecksum == player.pictureChecksum
-  other.close
 
 suite "a match that somebody watches":
   test "goes as in the original, with a stop, a change of speed, an injury and all breaks":
@@ -147,20 +131,3 @@ suite "a match that somebody watches":
       let seen = playAlone(month, day, match, rule, pageBugs - {watchedMatchesDiffer}, true)
       let before = playAlone(month, day, match, rule, pageBugs, true)
       check unseen.hash == seen.hash and unseen.hash != before.hash
-
-  test "goes on where it was, or at the kick-off, after the game was closed":
-    let player = restore(mainMenu)
-    player.goToTeam
-    player.drag(firstShirtControl, firstSubstitute)
-    player.checkGoesOn
-    player.kickOff
-    while player.minute < 20: player.goOn
-    let during = player.reopen
-    during.computer.clock.setStep(matchStep)
-    during.wait
-    check during.minute == 1
-    during.close
-    while player.minute < fullTime or not player.has(doneControl): player.goOn
-    player.checkGoesOn
-    while player.controlNumbers != mainMenuControls: player.goOn
-    player.close

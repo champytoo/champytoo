@@ -120,7 +120,7 @@ proc findDay(name, month: string; day: int): Option[string] =
   let path = stateFolder / name & "-" & $snapshotVersion
   if fileExists(path): return some(path)
   if not fileExists(seasonFolder / month): return
-  let player = restoreFrom(seasonFolder / month, OriginalOptions(takesShortcuts: true))
+  let player = restoreFrom(seasonFolder / month, seasonOptions)
   player.playDays(day - 1)
   player.save(path)
   player.close

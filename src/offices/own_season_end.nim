@@ -40,11 +40,6 @@ method keepLevels(ending: OwnSeasonEnd; levels: Levels) = ending.levels = levels
 
 method takeLevels(ending: OwnSeasonEnd): Levels = move ending.levels
 
-method goOnAfter(ending: OwnSeasonEnd; rank, count: int) = discard
-  ## Nobody can save the game before the season has ended for all.
-
-method remember(ending: OwnSeasonEnd; next: ManagerId) = discard
-
 # Players
 
 proc tell(ending: OwnSeasonEnd; page: Message) =
@@ -123,7 +118,7 @@ method findSkills(ending: OwnSeasonEnd; player: PlayerId): Player =
 method readCrowds(ending: OwnSeasonEnd; club: ClubId): Crowds =
   ending.world.clubAnnals[club].season.records.crowds
 
-method tell(ending: OwnSeasonEnd; club: ClubId; about: YearPage; page: Message) =
+method tell(ending: OwnSeasonEnd; club: ClubId; page: Message) =
   ending.tell(page)
 
 proc endSeason*(people: OwnPeople) =
@@ -131,7 +126,7 @@ proc endSeason*(people: OwnPeople) =
   let ending = OwnSeasonEnd(people: people)
   people.onNewMarket:
     ending.review
-    ending.develop(ending.rankTheRest)
+    ending.developAll
     ending.shareOutAll
     ending.showWork("Updating Managers")
     ending.endForManagers

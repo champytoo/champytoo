@@ -4,7 +4,7 @@ import std/options
 import mode/job_days
 import original_saves/[addresses, original_memory]
 import sim/[bugs, fixtures, tables, teams]
-import boards_bridge, computer, fixtures_bridge, job_pause, live_game, live_jobs, live_moves,
+import boards_bridge, computer, fixtures_bridge, live_game, live_jobs, live_moves,
     live_random, live_tables, manager_careers, partial_game, processor, stand_ins
 
 const
@@ -17,6 +17,8 @@ const
 type LiveJobs = ref object of JobMarket
   boards: Boards
   live: LiveMarket ## for those managers who still play
+  visitor: Option[tuple[id: ManagerId, club: Option[ClubId]]]
+    ## who looks at a team that is not his, and where he really is
 
 template computer(market: LiveJobs): untyped = market.boards.computer
 
@@ -88,9 +90,21 @@ method listPeople(market: LiveJobs; team: ClubId; answer: JobAnswer): seq[HumanI
 method noteAnswer(market: LiveJobs; person: HumanId; team: ClubId; answer: JobAnswer) =
   market.memory.noteAnswer(person, team, answer)
 
-method letVisit(market: LiveJobs; id: ManagerId; team: ClubId) = market.memory.letVisit(id, team)
+proc move(memory: OriginalMemory; id: ManagerId; club: Option[ClubId]): Option[ClubId] =
+  ## Write down that a manager is at a club. Returns where he was.
+  var manager = memory.readManager(id)
+  result = manager.club
+  manager.club = club
+  memory.writeManager(id, manager)
 
-method endVisit(market: LiveJobs) = market.memory.endVisit
+method letVisit(market: LiveJobs; id: ManagerId; team: ClubId) =
+  market.visitor = some((id, market.memory.move(id, some(team))))
+
+method endVisit(market: LiveJobs) =
+  if market.visitor.isNone: return
+  let (id, club) = market.visitor.get
+  discard market.memory.move(id, club)
+  market.visitor = none(typeof(market.visitor.get))
 
 method wouldJoin(market: LiveJobs; invitation: Invitation): bool =
   market.live.wouldJoin(invitation)
@@ -104,12 +118,6 @@ method changeMorale(market: LiveJobs; player: PlayerId; by: int) =
   market.live.changeMorale(player, by)
 
 method stopGoingOn(market: LiveJobs) = market.memory.write(isStoppedAt, 1'u8)
-
-method note(market: LiveJobs; pause: JobPause) = market.memory.note(pause)
-
-method readPause(market: LiveJobs): Option[JobPause] = market.memory.readJobPause
-
-method forgetPause(market: LiveJobs) = market.memory.forgetJobPause
 
 proc fillJobs*(live: LiveMarket; display: Display; boards: Boards; keptBugs: set[Bug]) =
   ## Take over all of this.

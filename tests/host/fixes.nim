@@ -18,4 +18,4 @@ proc widenName(computer: Computer) =
   computer.processor[eip] = computer.processor[eip] + widenSize
 
 proc keepNames*(computer: Computer) = computer.onReaching(widenNameNumber, widenName)
-  ## Fix it. For a comparison that needs the original as it is there is an option.
+  ## Fix it.

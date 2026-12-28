@@ -1,7 +1,5 @@
-## The end of a season by the port's rules, in the place of the original's routine. Each part of it
-## is taken over where a saved game can go on.
+## The end of a season by the port's rules, in the place of the original's routine, part by part.
 
-import std/options
 import original_saves/[addresses, original_memory]
 import computer, market_bridge, original_season_end, processor, stand_ins
 
@@ -24,42 +22,22 @@ proc review(ending: HostedSeasonEnd; computer: Computer) =
   memory.write(stepsShown.most, steps)
   memory.write(stepsShown.count, 0'i32)
   season_end.review(ending)
-  memory.write(computer.processor[esp] + rankAt, 0'i16)
 
-proc goOnWithPlayers(ending: HostedSeasonEnd; computer: Computer) =
-  ## Go through all players, or through those who are left if the game was saved meanwhile.
+proc developPlayers(ending: HostedSeasonEnd) =
   ending.lookAgain
   ending.forgetNames
-  let retiring = ending.readRetiring
-  let ranking = ending.rankTheRest
-  var rank = int(computer.memory.read(computer.processor[esp] + rankAt, int16))
-  if retiring.isSome:
-    ending.retire(retiring.get)
-    ending.goOnAfter(rank, ending.game.players.len)
-    inc rank
-  ending.develop(ranking, first = rank)
+  ending.developAll
 
-proc goOnWithManagers(ending: HostedSeasonEnd; computer: Computer; first: ManagerId) =
-  ending.forgetNames
-  ending.registers = computer.processor.readRegisters
-  ending.endForManagers(first)
-  computer.processor.writeRegisters(ending.registers)
-  computer.processor[eip] = clubsAt.listed
-
-proc goOnWithClubs(ending: HostedSeasonEnd; computer: Computer) =
-  ## The same for the clubs.
+proc endManagers(ending: HostedSeasonEnd) =
   ending.lookAgain
-  let shown = ending.readShown
-  if shown.isNone:
-    ending.showWork("Updating Teams")
-    ending.endForClubs
-    return
-  let (id, about) = shown.get
-  ending.tell(id, about, computer.memory.readPage)
-  case about
-  of aboutGift: ending.build(id)
-  of aboutGround: ending.goOnAfter(id)
-  ending.endForClubs(first = ClubId(int(id) + 1))
+  ending.showWork("Updating Managers")
+  ending.forgetNames
+  ending.endForManagers
+
+proc endClubs(ending: HostedSeasonEnd) =
+  ending.lookAgain
+  ending.showWork("Updating Teams")
+  ending.endForClubs
 
 proc planSquads(computer: Computer) =
   computer.call(planAllSquadsAt, noRegisters)
@@ -73,17 +51,10 @@ proc endSeasons*(live: LiveMarket; forgetsPrime, givesOwnSkills: bool) =
   computer.standInForPart(reviewAt, nextPlayerAt, proc (computer: Computer) =
     ending.review(computer))
   computer.standInForPart(nextPlayerAt, shareOutAt, proc (computer: Computer) =
-    ending.goOnWithPlayers(computer))
+    ending.developPlayers)
   computer.standInForPart(shareOutAt, managersAt, proc (computer: Computer) = ending.shareOutAll)
-  computer.takeOverAt(managersAt, proc () =
-    ending.lookAgain
-    ending.showWork("Updating Managers")
-    ending.goOnWithManagers(computer, first = ManagerId(0)))
-  computer.takeOverAt(nextManagerAt, proc () =
-    ending.lookAgain
-    ending.goOnWithManagers(computer, first = ManagerId(computer.processor[ebx] and 0xFFFF)))
-  computer.standInForPart(clubsAt, plansAt, proc (computer: Computer) =
-    ending.goOnWithClubs(computer))
+  computer.standInForPart(managersAt, clubsAt, proc (computer: Computer) = ending.endManagers)
+  computer.standInForPart(clubsAt, plansAt, proc (computer: Computer) = ending.endClubs)
   computer.standInForPart(plansAt, overAt, planSquads)
   computer.standInFor(replaceManagerAt, proc (computer: Computer; registers: Registers) =
     ending.lookAgain

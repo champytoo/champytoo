@@ -8,9 +8,6 @@ export fixture_reader
 const
   firstYear = 1900
   allSheetsSize = 0x7B69C
-  calendarPlaces*: array[3, MemoryPlace] = [
-    (sheetsAt, sheetsSize), (fixturesAt, allSheetsSize), (usedSheetsAt, sizeof(int16))]
-    ## Where everything about new matches is.
   mostReports = 7000
   leagueDaysSize = 0x5140
   smallBits = 0x7F'u8

@@ -101,6 +101,11 @@ both its programs, for computers with 16 and with 8 MB. The port only reads thes
 **Checks for ranges and overflow stay on**, also in the finished game. In the test above that is 29 µs instead
 of 17, and it turns a silent wrong number into an error that says where it happened.
 
+**The compiler is as strict as helps the code.** `strictDefs` is on. `strictCaseObjects` was tried and is not: it lets
+a field of one kind of object be read only within a `case` of the same routine, so each routine for one kind of drawing
+or event would need a `case` whose other branch raises an error. Reading a wrong field raises one anyway, in every
+build.
+
 ## Speed
 
 **At least 90% of the changes of screen take less than 2 seconds, with several leagues.** Otherwise the days go by too
