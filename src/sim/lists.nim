@@ -3,6 +3,8 @@
 
 import std/hashes
 
+const mostCompetitions* = 50 ## that the books of clubs and players have places for
+
 type
   ClubId* = distinct int16
   PlayerId* = distinct int16

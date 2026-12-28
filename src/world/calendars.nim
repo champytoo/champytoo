@@ -2,7 +2,7 @@
 ## in which year a day is.
 
 import std/options
-import ../sim/[calendar, fixtures, lists, matches, season_books]
+import ../sim/[calendar, fixtures, lists, matches]
 export fixtures
 
 type

@@ -4,8 +4,6 @@
 import std/options
 import club_records, clubs, lists, rounds
 
-const mostCompetitions* = 50
-
 type
   LeagueFinish* = object
     ## How it stood in its league at the end.

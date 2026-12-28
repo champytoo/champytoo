@@ -8,7 +8,7 @@ type
     isFree, hasPlayed ## for the club where he is now
     isOutThisSeason ## he has played for another club, or came too late
     waitsForQuarterFinal, waitsForNextSeason
-  Eligibilities* = array[50, Eligibility] ## for the first competitions
+  Eligibilities* = array[mostCompetitions, Eligibility] ## for the first competitions
   EuropeanCups* = set[0 .. high(Eligibilities)] ## those in which a club takes part
 
 func isTooLateForSeason*(game: Game): bool =

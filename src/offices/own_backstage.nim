@@ -18,8 +18,6 @@ type OwnBackstage* = ref object of Backstage
   playNext*: proc () {.gcsafe.}
     ## Plays another match of today, if matches are to differ when somebody watches them.
 
-const mostCompetitions = 2 ## whose pages can be open at the same time
-
 func newBackstage*(world: World; display: Display; doors: Doors): OwnBackstage =
   OwnBackstage(world: world, display: display, doors: doors)
 
@@ -108,7 +106,6 @@ method listCompetitions(backstage: OwnBackstage; team: ClubId;
                         withTable: bool): seq[CompetitionId] =
   backstage.world.listCompetitions(team, withTable)
 
-method canOpenCompetition(backstage: OwnBackstage): bool =
-  backstage.doors.openCompetitions < mostCompetitions
+method canOpenCompetition(backstage: OwnBackstage): bool = true
 
 method canDeal(backstage: OwnBackstage): bool = not backstage.doors.isDealing

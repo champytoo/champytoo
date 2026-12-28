@@ -216,6 +216,9 @@ why it changed, and the setting that restores it if there is one.
 
 - **The history of a competition keeps all its years.** The original had room for the last twenty winners.
 
+- **The button of a competition on the page of a squad always works.** In the original it did not when
+  two pages of competitions were open already, one behind the other.
+
 - **The game goes on after 2026.** The original ended with that season: `Championship Manager 97-98 has been
   running for around 30 seasons`. It also chose no hosts for the tournaments after it. The countries that held
   them from 2002 on do so again, in the same order.
