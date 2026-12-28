@@ -2,9 +2,9 @@
 
 import std/[options, sets]
 from ../sim/availability import Notice
+import ../original_saves/[live_game, live_match, live_random]
 import ../sim/[contests, habits, injuring]
-import computer, injuries_bridge, live_game, live_match, live_permits,
-    live_random, partial_game, stand_ins
+import computer, injuries_bridge, live_permits, partial_game, stand_ins
 
 type MatchStage* = ref object of Stage
   ## The original around a match: its memory, and the rules that are still its own.

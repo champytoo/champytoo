@@ -1,7 +1,8 @@
 ## How the port makes up what is not known of a player, against the original's way.
 
 import std/[os, random, strutils]
-import host/[computer, guest_memory, layout, live_game, processor]
+import original_saves/[guest_memory, layout, live_game]
+import host/[computer, processor]
 import forgotten, pairs, states, suites
 
 const

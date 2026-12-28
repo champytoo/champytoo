@@ -1,7 +1,8 @@
 ## Games that are saved while a page is open, and go on in a new computer.
 
 import std/strutils
-import host/[computer, layout, live_game]
+import original_saves/[layout, live_game]
+import host/computer
 import pairs, player, states, suites
 
 proc startAgain*(pair: var Pair; path: string) =

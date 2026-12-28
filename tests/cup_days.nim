@@ -2,8 +2,9 @@
 ## that chance makes up.
 
 import std/options
-import host/[computer, guest_memory, layout, live_draws, live_fixtures, live_game,
-    live_random, live_tables, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout, live_draws, live_fixtures, live_game, live_random,
+                       live_tables]
 import sim/[competition_past, cup_draws, cup_plans, random, season_days]
 import sim/games except Player
 import filled_tables, pairs, player

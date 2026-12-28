@@ -5,7 +5,8 @@
 
 import std/options
 import ../mode/job_days
-import day_stamps, guest_memory, layout, live_game
+import ../original_saves/[guest_memory, layout, live_game]
+import day_stamps
 export JobPause, JobStep
 
 const

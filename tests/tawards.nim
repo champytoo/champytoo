@@ -1,7 +1,8 @@
 ## The awards of seasons and months, and who gets them, against the original's.
 
 import std/[options, os, sequtils]
-import host/[awards_bridge, computer, guest_memory, layout, live_game, live_tables]
+import host/[awards_bridge, computer]
+import original_saves/[guest_memory, layout, live_game, live_tables]
 import sim/[awards, honors, squads]
 import sim/games except Player
 

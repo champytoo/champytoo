@@ -1,10 +1,10 @@
 ## The hosted competitions beside those of a world, day after day, with results made up by chance.
 
 import std/[options, sequtils]
-import host/[computer, guest_memory, hosted_world, live_fixtures, live_game,
-             original_competition_office, page_display]
+import host/[computer, hosted_world, original_competition_office, page_display]
 import mode/[competition_office, competitions_today, fixture_office, league_days]
 import offices/[doors, own_competition_office, own_prizes]
+import original_saves/[guest_memory, live_fixtures, live_game]
 import sim/[cup_draws, playoffs, random]
 import sim/games except Player
 import ui/[display, page]

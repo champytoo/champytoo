@@ -6,10 +6,10 @@
 
 import std/options
 import ../mode/national_squads
+import ../original_saves/[guest_memory, layout, live_game, live_random]
 import ../sim/[calendar, games, season_start]
 import ../ui/[display, months]
-import computer, guest_memory, layout, live_game, live_random, national_squads_bridge, processor,
-    stand_ins
+import computer, national_squads_bridge, processor, stand_ins
 
 const
   startSeasonAt* = 0x46B38'u32

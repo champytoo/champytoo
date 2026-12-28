@@ -55,7 +55,7 @@ Done, each part compared with the original:
   its slowest loops, and what the port has taken over (`own_pages.nim`).
 - **App** (`src/app/`): the window with SDL 3. It paints what the original and the port draw at its own resolution,
   from commands (`src/host/drawing.nim`); F9 shows the original's pixels. Controller, autosave.
-- **Data**: the game as named types (`src/sim/games.nim`), read by `src/host/live_game.nim` with the fields of
+- **Data**: the game as named types (`src/sim/games.nim`), read by `src/original_saves/live_game.nim` with the fields of
   `src/io/layouts.nim`, 7 ms for all of it; a saved game's files and the databases (`src/io/saved_games.nim`,
   `databases.nim`), which the app does not use yet.
 - **Pages**: the start with its options, leagues, slots and new managers; the main menu and those of competitions
@@ -108,11 +108,12 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    Game". The hosted game still goes on from its own autosave by itself; that goes with the host.
 4. **Import** of saved games of the original, as a `World`, without the emulator: `GameShelf` lists and imports the
    games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
-   four kinds, v2.81 and v2.93, `.s16` and `.s8`: `src/host/older_games.nim` first turns the files into those of a
+   four kinds, v2.81 and v2.93, `.s16` and `.s8`: `older_games.nim` first turns the files into those of a
    `.s16` of v2.93, and says what the older ones lack. "Import Game" on the first menu leads there
    (`src/mode/game_import.nim`), not with `--original`.
-   - The readers work on a plain block of memory without a computer (`slot_storage.nim`, `history_files.nim`,
-     `live_world.nim`), so they stay when the host goes, and should move to `src/original_saves/`.
+   - The readers are in `src/original_saves/`. They put the files into a plain block of memory, as the original has it,
+     and read a `World` out of that (`live_world.nim`). They need nothing of `src/host/`, which uses them for the
+     memory of the running original, so they stay when it goes.
    - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,
      `work/cm9798-v281` or `CM9798_V281`, and leaves it out otherwise.
 5. **Start**: `championship_manager` runs the port, with nothing of the original (`own_game.nim`). `--original` runs

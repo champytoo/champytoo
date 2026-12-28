@@ -2,7 +2,7 @@
 ##
 ## Each such note has got a stamp with the day on which it was made.
 
-import guest_memory, layout
+import ../original_saves/[guest_memory, layout]
 
 const todayAt = 0xA4496C'u32.listed ## the date in four bytes
 

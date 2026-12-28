@@ -2,7 +2,8 @@
 ## leaves out what nobody reads.
 
 import std/[algorithm, sequtils, strutils, tables]
-import host/[computer, disk, guest_memory, layout, live_game, live_name_book, live_names]
+import host/[computer, disk]
+import original_saves/[guest_memory, layout, live_game, live_name_book, live_names]
 import sim/games except Player
 import sim/name_book
 import comparison, pairs

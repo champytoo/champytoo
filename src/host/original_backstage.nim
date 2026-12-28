@@ -2,11 +2,11 @@
 
 import std/options
 import ../mode/backstage
+import ../original_saves/[guest_memory, layout, live_game, live_match, live_random, match_reports]
 import ../sim/[availability, careers, chosen_teams, contests, squads, team_kinds]
 import ../ui/notices
 from ../ui/player import PlayerAction
-import careers_bridge, computer, fixture_list, guest_memory, layout, live_game, live_market,
-    live_match, live_random, match_reports, match_stage, page_display, photos,
+import careers_bridge, computer, fixture_list, live_market, match_stage, page_display, photos,
     player_questions, processor
 
 type OriginalBackstage = ref object of Backstage

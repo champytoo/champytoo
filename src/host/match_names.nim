@@ -2,8 +2,9 @@
 ## remembers somebody, such as in the reports of matches.
 
 import std/options
+import ../original_saves/[layout, live_game, live_match]
 import ../sim/contests
-import computer, layout, live_game, live_match, processor
+import computer, processor
 
 const
   numberOfName = 0x1B888'u32 ## for the address of its text, and its kind

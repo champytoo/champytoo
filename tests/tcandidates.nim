@@ -1,8 +1,9 @@
 ## Whom a board wants as its new manager, by the port's rules against the original's.
 
 import std/[options, os]
-import host/[boards_bridge, computer, fraction_calls, guest_memory, job_market_bridge, layout,
-             live_game, live_random, manager_careers, processor]
+import host/[boards_bridge, computer, fraction_calls, job_market_bridge, manager_careers,
+             processor]
+import original_saves/[guest_memory, layout, live_game, live_random]
 import sim/[career_notes, games, teams]
 import pairs, player, states, suites, walks
 

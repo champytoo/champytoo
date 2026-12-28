@@ -2,9 +2,10 @@
 ## game: the same pages, and the same game afterwards.
 
 import std/[options, sequtils]
-import host/[guest_memory, manager_career_bridge, original_backstage, processor]
+import host/[manager_career_bridge, original_backstage, processor]
 import mode/backstage
 import offices/[doors, own_backstage, own_people, person_doors, team_pages]
+import original_saves/guest_memory
 import sim/[games, squads]
 import countries, states, suites, world_days
 from ui/player import PlayerAction

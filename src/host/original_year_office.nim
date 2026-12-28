@@ -6,9 +6,10 @@
 
 import std/strutils
 import ../mode/football_year
+import ../original_saves/[guest_memory, layout, live_game]
 import ../ui/[day_notes, display]
-import computer, fixture_list, guest_memory, layout, live_calendar, live_game, led_teams,
-    new_names_bridge, page_display, photos, processor, stand_ins
+import computer, fixture_list, live_calendar, led_teams, new_names_bridge, page_display, photos,
+    processor, stand_ins
 
 type
   OriginalYearOffice = ref object of YearOffice

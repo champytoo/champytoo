@@ -6,7 +6,8 @@
 
 import std/options
 import ../mode/match_day
-import computer, guest_memory, layout, processor, stand_ins
+import ../original_saves/[guest_memory, layout]
+import computer, processor, stand_ins
 
 type Interruption* = object
   step*: DayPart

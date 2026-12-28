@@ -1,7 +1,8 @@
 ## The schedules of leagues and groups, in the place of the original's.
 
+import ../original_saves/[guest_memory, layout]
 import ../sim/[matches, neighbors_apart, round_robin]
-import computer, guest_memory, layout, partial_game, processor, stand_ins, table_places
+import computer, partial_game, processor, stand_ins, table_places
 
 const
   beginAt* = 0x44658'u32

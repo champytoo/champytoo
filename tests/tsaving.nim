@@ -3,7 +3,8 @@
 ## The restored game is saved again, and that has to give the same files.
 
 import std/[strutils, tables]
-import host/[computer, disk, layout]
+import original_saves/layout
+import host/[computer, disk]
 import io/bytes
 import player, states, suites
 

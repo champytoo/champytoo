@@ -1,7 +1,8 @@
 ## The memory services of the DOS extender, interrupt 31h (DPMI).
 
 import std/[options, strutils]
-import bios, computer, guest_memory, layout, processor
+import ../original_saves/[guest_memory, layout]
+import bios, computer, processor
 
 const unknown = 0xFFFFFFFF'u32
 

@@ -2,8 +2,9 @@
 
 import std/options
 import ../io/texts
+import ../original_saves/[guest_memory, layout, slot_names]
 import ../ui/start_menu
-import computer, disk, guest_memory, layout, slot_names
+import computer, disk
 
 const
   slotNamesFile = "gamess16.idx"

@@ -8,6 +8,7 @@ import guest_memory, layout, record_tables
 const
   clubsByNameAt = 0x1E8EC0'u32
   unknownOfManagers = 0x1C'u32 ## where in their records
+  hasMadeUpAt = 0xA0572C'u32.listed ## one byte for each club
 
 func placeOf*(id: ClubId): tuple[address: Address, size: int] = clubTable.placeOf(int(id))
 
@@ -16,6 +17,13 @@ func placeOf*(id: ManagerId): tuple[address: Address, size: int] = managerTable.
 func placeOf*(id: HumanId): tuple[address: Address, size: int] = humanTable.placeOf(int(id))
 
 func countClubs*(memory: GuestMemory): int = memory.count(clubTable)
+
+func listClubsWithMadeUp*(memory: GuestMemory): seq[ClubId] =
+  ## The clubs that players were made up for.
+  let clubCount = memory.countClubs
+  let marks = memory.view(hasMadeUpAt, clubCount, bool)
+  for number in 0 ..< clubCount:
+    if marks[number]: result.add ClubId(number)
 
 func countManagers*(memory: GuestMemory): int = memory.count(managerTable)
 

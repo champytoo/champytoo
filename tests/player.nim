@@ -3,7 +3,8 @@
 import std/[deques, exitprocs, options, os, sequtils, strutils, tempfiles, times]
 from std/posix import Pid, kill
 import app/keyboard
-import host/[clock, computer, controls, disk, graphics_card, input, original, stored_games]
+import original_saves/stored_games
+import host/[clock, computer, controls, disk, graphics_card, input, original]
 import display_twins
 
 type

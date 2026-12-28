@@ -1,7 +1,8 @@
 ## Matches arranged by the port's rules: the same day, ground and messages as in the original.
 
 import std/[options, os, random]
-import host/[arranging_bridge, computer, guest_memory, layout, live_game, processor]
+import host/[arranging_bridge, computer, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[competition_ranks, games, teams]
 import days, fixture_pairs, pairs, player, states, suites
 

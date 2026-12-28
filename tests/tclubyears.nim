@@ -1,7 +1,8 @@
 ## What a new season brings the clubs, against the original's way.
 
 import std/[options, os]
-import host/[computer, guest_memory, layout, processor, stand_ins]
+import host/[computer, processor, stand_ins]
+import original_saves/[guest_memory, layout]
 import sim/games
 import eventful_days, new_starts, pairs, season_ends, suites
 from player import computer, newFolder, press

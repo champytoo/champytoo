@@ -1,7 +1,8 @@
 ## The port's page of a player against the original's.
 
 import std/[options, os, random, sequtils]
-import host/[computer, guest_memory, layout, live_game, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[careers, games, injuries, positions, squads, teams]
 import ui/[page, player, player_skills, wording]
 import pairs, player, states, suites

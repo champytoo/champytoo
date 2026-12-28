@@ -2,8 +2,8 @@
 ## those of the original.
 
 import std/[options, sequtils]
-import host/[guest_memory, live_fixtures, live_game]
 import led_days, match_days, suites, walks
+import original_saves/[guest_memory, live_fixtures, live_game]
 import sim/[contests, matches, rounds]
 
 const (chelsea, everton) = (ClubId(620), ClubId(640))

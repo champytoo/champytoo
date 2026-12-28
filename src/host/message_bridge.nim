@@ -1,7 +1,8 @@
 ## The pages with a message or a question, in the place of the original's.
 
+import ../original_saves/layout
 import ../ui/[display, letters, page]
-import computer, layout, messages, processor, stand_ins
+import computer, messages, processor, stand_ins
 
 const
   messageAt* = 0x154A4'u32 ## heading, title, text, and which answers there are

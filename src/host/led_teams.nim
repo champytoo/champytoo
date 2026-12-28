@@ -1,8 +1,8 @@
 ## Which teams persons lead, in the memory of the original.
 
 import std/options
+import ../original_saves/[guest_memory, live_game]
 import ../sim/games
-import guest_memory, live_game
 
 const managerAt = 0x25'u32 ## of a club
 

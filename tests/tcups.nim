@@ -2,7 +2,8 @@
 ## the same days as in the original, and the same people hear of it.
 
 import std/os
-import host/[computer, cups_bridge, guest_memory, live_game, live_tables]
+import host/[computer, cups_bridge]
+import original_saves/[guest_memory, live_game, live_tables]
 import sim/[british_cups, super_cups]
 import sim/games except Player
 import cup_days, leagues, pairs, player, states, suites

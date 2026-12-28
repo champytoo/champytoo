@@ -1,7 +1,8 @@
 ## Compare all the memory of two computers that did the same thing in different ways.
 
 import std/strutils
-import host/[computer, guest_memory, layout, processor]
+import original_saves/[guest_memory, layout]
+import host/[computer, processor]
 import player
 
 type Part* = tuple[address: Address, size: int] ## of memory, by listing address

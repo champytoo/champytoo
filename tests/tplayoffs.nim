@@ -2,7 +2,8 @@
 ## original, and the same ones go up, go down or are champions.
 
 import std/[options, os, sequtils]
-import host/[computer, cups_bridge, guest_memory, layout, live_draws, live_game]
+import host/[computer, cups_bridge]
+import original_saves/[guest_memory, layout, live_draws, live_game]
 import sim/[calendar, cup_draws, group_stages, playoffs, random, season_days]
 import sim/games except Player
 import io/[game_files, official_files]

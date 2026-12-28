@@ -3,8 +3,9 @@
 import std/[options, sequtils]
 import ../io/records
 import ../io/layouts
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/[careers, games, transfers]
-import computer, guest_memory, layout, live_game, processor, stand_ins
+import computer, processor, stand_ins
 
 const
   loadHistory = 0x3C65C'u32 ## of a player, for the current slot

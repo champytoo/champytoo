@@ -2,10 +2,10 @@
 ## think of their managers, and how a manager comes and goes.
 
 import std/[options, sets]
+import ../original_saves/[layout, live_game, live_jobs, live_tables]
 import ../sim/[boards, finances, games, teams]
 import ../ui/[board_news, display]
-import computer, layout, live_game, live_jobs, live_tables, partial_game,
-    processor, stand_ins
+import computer, partial_game, processor, stand_ins
 
 const
   tellOpinionAt* = 0x51E60'u32

@@ -4,7 +4,7 @@
 import std/os
 import sim/games except Player
 import competition_offices, fixture_walks, states, suites
-from host/guest_memory import GuestMemory
+from original_saves/guest_memory import GuestMemory
 
 const stretches = [
   # Until the last matches for the places in the World Cup of 1998.

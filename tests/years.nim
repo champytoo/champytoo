@@ -1,7 +1,8 @@
 ## Going through days, months and the end of a season, in the original and the port.
 
 import std/options
-import host/[computer, guest_memory, layout, live_facts]
+import host/computer
+import original_saves/[guest_memory, layout, live_facts]
 import sim/calendar
 import days, match_days, pairs, player, states, walks
 

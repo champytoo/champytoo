@@ -2,8 +2,9 @@
 
 import std/[options, os]
 import countries, states, suites, world_days
-import host/[guest_memory, processor]
+import host/processor
 import offices/[own_associations, own_people]
+import original_saves/guest_memory
 import sim/games
 
 const

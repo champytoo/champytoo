@@ -3,9 +3,10 @@
 
 import std/[options, os]
 import created_days, match_offices, states, suites, world_days
-import host/[computer, guest_memory, hosted_world, layout, live_game, season_start_bridge]
+import host/[computer, hosted_world, season_start_bridge]
 import mode/football_year
 import offices/own_year_office
+import original_saves/[guest_memory, layout, live_game]
 import sim/contests except Player
 import sim/squads
 import world/[guests, soundness]

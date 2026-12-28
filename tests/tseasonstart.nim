@@ -1,7 +1,8 @@
 ## The start of a season by the port's rules against the original's.
 
 import std/os
-import host/[guest_memory, live_game, season_start_bridge]
+import host/season_start_bridge
+import original_saves/[guest_memory, live_game]
 import sim/games except Player
 import countries, pairs, states, suites
 

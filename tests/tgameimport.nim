@@ -2,10 +2,10 @@
 
 import std/[options, os, sequtils, strutils]
 import app/[navigation, player_action]
-import host/[original_folder, stored_games]
 import io/texts
 import mode/game_shelf
 import other_programs, own_games, port_display, suites
+import original_saves/[original_folder, stored_games]
 import ui/[bars, controls, display, import_pages, letters, list_pages, main_menu, page,
            start_menu]
 from player import newFolder

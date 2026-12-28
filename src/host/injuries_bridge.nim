@@ -1,9 +1,9 @@
 ## Injuries, in the place of the original's routine.
 
 import std/options
+import ../original_saves/[guest_memory, live_game, live_random]
 import ../sim/[games, injuring, injuries]
-import completion_bridge, computer, guest_memory, live_game, live_random, partial_game, processor,
-    stand_ins
+import completion_bridge, computer, partial_game, processor, stand_ins
 
 const
   injureAt* = 0x65420'u32

@@ -3,7 +3,8 @@
 ## The compiler put it there, to end the program with a message if it ran out of stack. It is about
 ## a tenth of the work on an ordinary day.
 
-import executable, guest_memory, layout
+import ../original_saves/[guest_memory, layout]
+import executable
 
 const
   checkStack = 0xBE238'u32.listed

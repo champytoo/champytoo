@@ -1,7 +1,8 @@
 ## Bytes that the original uses without having set them. There is then whatever was left on the
 ## stack, which the port cannot know. So that both can be compared, let there be what mostly is.
 
-import host/[computer, guest_memory, layout, processor]
+import original_saves/[guest_memory, layout]
+import host/[computer, processor]
 import pairs
 from player import Player, computer
 

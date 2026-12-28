@@ -2,8 +2,8 @@
 ## countries meet on the same days as in the original.
 
 import std/[options, os]
-import host/[computer, cups_bridge, guest_memory, live_clubs, live_game,
-    live_players]
+import host/[computer, cups_bridge]
+import original_saves/[guest_memory, live_clubs, live_game, live_players]
 import sim/[cup_draws, random, teams, tournaments]
 import sim/games except Player
 import cup_days, filled_tables, leagues, pairs, player, states, suites, walks

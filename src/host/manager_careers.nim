@@ -2,9 +2,9 @@
 
 import std/options
 import ../io/bytes
+import ../original_saves/[guest_memory, live_career_notes, live_game, stored_games]
 import ../sim/[career_notes, games, teams]
-import computer, disk, guest_memory, live_career_notes, live_game, processor, stand_ins,
-    stored_games
+import computer, disk, processor, stand_ins
 
 const
   noteInCareerAt* = 0x4EEC8'u32

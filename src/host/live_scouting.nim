@@ -3,9 +3,10 @@
 import std/options
 import ../io/[layouts, records]
 import ../mode/scouting
+import ../original_saves/[guest_memory, layout]
 import ../sim/[games, hindrances, joining, market, random, scouts, search, selling, shortlists,
                worth]
-import guest_memory, layout, live_market
+import live_market
 
 type LiveScouting = ref object of Scouting
   live: LiveMarket

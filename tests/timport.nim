@@ -2,12 +2,12 @@
 ## wrong with their files, the player is told so.
 
 import std/[options, os, strutils, times]
-import host/[computer, disk, hosted_world, imported_games, live_facts, original_folder, sentences,
-             slot_index, slot_storage, stored_games]
+import host/[computer, disk, hosted_world, slot_index, slot_storage]
 import io/official_files
 import mode/game_shelf
 import offices/[own_autosave, own_shelf]
 import suites
+import original_saves/[imported_games, live_facts, original_folder, sentences, stored_games]
 import world/[differences, game_store, soundness]
 import world/worlds except Player
 from player import close, computer, gameFolder, newFolder

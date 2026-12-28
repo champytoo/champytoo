@@ -1,8 +1,9 @@
 ## The search for a match by its date, in the place of the original's.
 
 import std/options
+import ../original_saves/[guest_memory, layout, live_fixtures]
 import ../sim/[days_ahead, fixtures, games]
-import computer, guest_memory, layout, live_fixtures, partial_game, processor, stand_ins
+import computer, partial_game, processor, stand_ins
 
 const
   findNextFixtureAt* = 0x40FDC'u32

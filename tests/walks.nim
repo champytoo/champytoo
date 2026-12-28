@@ -1,7 +1,8 @@
 ## Clicking through the pages for deals, on the port's pages and the original's.
 
 import std/[options, sequtils]
-import host/[guest_memory, layout, live_game, processor]
+import host/processor
+import original_saves/[guest_memory, layout, live_game]
 import sim/[fixtures, games]
 import sim/market as trade
 import pairs, player, states

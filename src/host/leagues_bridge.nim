@@ -1,9 +1,10 @@
 ## The leagues by the port's rules, in the place of the original's routines.
 
 import ../mode/[competition_office, league_days, league_ends, league_season, season_outcomes]
+import ../original_saves/layout
 import ../sim/league_plans
 import ../ui/display
-import computer, layout, original_competition_office, processor, stand_ins
+import computer, original_competition_office, processor, stand_ins
 
 type LeagueRoutine = tuple[address: Address, division: FamousCompetition]
 

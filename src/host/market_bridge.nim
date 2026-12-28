@@ -2,10 +2,10 @@
 
 import ../io/texts
 import ../mode/squad_plans
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/[games, market, moves, random, shopping, squad_planning]
 import ../ui/display
-import computer, guest_memory, layout, live_books, live_game, live_market, page_display,
-    processor, stand_ins
+import computer, live_books, live_market, page_display, processor, stand_ins
 export live_market
 
 const

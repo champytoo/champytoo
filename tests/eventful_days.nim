@@ -1,7 +1,8 @@
 ## Days in the life of players to whom much happens, by the port's rules and the original's.
 
 import std/[options, os, random]
-import host/[computer, day_pause, guest_memory, layout, live_game, processor]
+import host/[computer, day_pause, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[games, injuries, teams]
 import forgotten, pairs, states, suites
 import player except Player

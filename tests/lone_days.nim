@@ -1,9 +1,9 @@
 ## Days of a world that nobody plays in, done just as the original does them, with its mistakes.
 
 import std/[algorithm, options, tables]
-import host/sentences
 import mode/football_year
 import offices/[doors, own_backstage, own_match_day, own_people, own_year_office]
+import original_saves/sentences
 import sim/contests except Player
 import sim/manager_tables
 import sim/name_book

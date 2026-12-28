@@ -1,9 +1,10 @@
 ## The search for players and the shortlist, in the place of the original's.
 
 import ../mode/search
+import ../original_saves/[guest_memory, layout]
 import ../sim/lists
 import ../ui/display
-import computer, guest_memory, layout, live_market, live_scouting, processor, stand_ins
+import computer, live_market, live_scouting, processor, stand_ins
 
 const
   showSearchAt* = 0x903C0'u32 ## of the team in `eax`; with 1 in `edx`, its shortlist

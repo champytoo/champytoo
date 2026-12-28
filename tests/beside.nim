@@ -2,10 +2,11 @@
 
 import std/[options, strformat]
 import leagues, lone_days, world_days
-import host/[computer, guest_memory, history_files, layout, live_calendar, original_year_office,
-             page_display, processor, stand_ins]
+import host/[computer, history_files, live_calendar, original_year_office, page_display, processor,
+             stand_ins]
 import mode/football_year
 import offices/own_year_office
+import original_saves/[guest_memory, layout]
 import world/worlds except Player
 
 type Beside* = object

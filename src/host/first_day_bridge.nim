@@ -2,10 +2,10 @@
 ## official files do not say, and the clubs plan who is to come.
 
 import std/[options, sugar]
+import ../original_saves/[guest_memory, layout, live_fixtures, live_game, live_random, live_tables]
 import ../sim/[completion, first_contracts, first_day, fixtures, games, habits, market, moves,
                profiles, random]
-import beginnings_bridge, computer, guest_memory, layout, live_books, live_fixtures, live_game,
-    live_random, live_tables, market_bridge, saving_bridge
+import beginnings_bridge, computer, live_books, market_bridge, saving_bridge
 
 const
   calendarAt = 0x8BC5D0'u32.listed ## the weekday of each date until the next summer

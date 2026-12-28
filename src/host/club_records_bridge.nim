@@ -2,10 +2,10 @@
 
 import std/options
 import ../io/texts
+import ../original_saves/[guest_memory, live_facts, live_game, live_names, live_records]
 import ../sim/[best_seasons, club_records, games]
 import ../ui/record_news
-import computer, fixture_list, guest_memory, led_teams, live_facts, live_game, live_names,
-    live_records, page_display, processor, stand_ins
+import computer, fixture_list, led_teams, page_display, processor, stand_ins
 
 const
   noteBestAt* = 0x2DE5C'u32

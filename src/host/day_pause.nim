@@ -7,7 +7,8 @@
 import std/options
 import ../io/texts
 import ../mode/player_days
-import day_stamps, guest_memory, layout
+import ../original_saves/[guest_memory, layout]
+import day_stamps
 
 type
   DayPause* = object

@@ -1,9 +1,9 @@
 ## The matches of the season, and the competitions that a team is in, as the original finds them.
 
 import std/options
+import ../original_saves/[guest_memory, live_draws, live_fixtures, live_tables]
 import ../sim/[calendar, days_ahead, entered_competitions, fixtures, games]
-import computer, fixtures_bridge, guest_memory, live_draws, live_fixtures, live_tables,
-    partial_game, table_places
+import computer, fixtures_bridge, partial_game, table_places
 
 type
   Search = object

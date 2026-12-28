@@ -1,7 +1,8 @@
 ## Bugs of the original that are fixed while it still runs.
 
+import ../original_saves/[guest_memory, layout]
 import ../sim/bugs
-import computer, guest_memory, layout, processor
+import computer, processor
 export bugs
 
 const

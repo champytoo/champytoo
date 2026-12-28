@@ -1,7 +1,8 @@
 ## The tables of managers and the hall of fame against the original's.
 
 import std/[options, os]
-import host/[computer, controls, guest_memory, layout, live_game, menus_bridge]
+import host/[computer, controls, menus_bridge]
+import original_saves/[guest_memory, layout, live_game]
 import sim/games except Player
 import pairs, player, states, suites
 

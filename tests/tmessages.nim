@@ -1,7 +1,8 @@
 ## The pages with a message and with a question: what the port asks, and against the original's.
 
 import std/options
-import host/[guest_memory, layout, message_bridge, page_display, processor]
+import host/[message_bridge, page_display, processor]
+import original_saves/[guest_memory, layout]
 import sim/lists
 import ui/display
 import pairs, player, states, suites

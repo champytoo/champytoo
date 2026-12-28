@@ -7,7 +7,7 @@ import mode/football_year
 import offices/[doors, own_backstage, own_match_day, own_people, own_year_office, team_pages]
 import sim/contests
 import world/worlds
-from host/sentences import commentaryFile
+from original_saves/sentences import commentaryFile
 from player import gameFolder
 
 const

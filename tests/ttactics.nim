@@ -1,7 +1,8 @@
 ## The port's page of a team's tactics against the original's.
 
 import std/[options, os]
-import host/[computer, guest_memory, input, layout, live_game, live_match, processor]
+import host/[computer, input, processor]
+import original_saves/[guest_memory, layout, live_game, live_match]
 import sim/[clubs, formations, lists, matches]
 import ui/tactics
 import pairs, player, states, suites

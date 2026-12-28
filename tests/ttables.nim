@@ -2,7 +2,8 @@
 ## same about them as the original, and does the same with the clubs.
 
 import std/[options, os, strutils]
-import host/[computer, guest_memory, layout, live_game, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/games except Player
 import filled_tables, leagues, pairs, player, states, suites
 

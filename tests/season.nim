@@ -10,7 +10,8 @@
 ## The original does everything itself here, but for the shortcuts, which change no result.
 
 import std/[monotimes, os, sequtils, strformat, strutils, times]
-import host/[clock, computer, guest_memory, layout, original, processor]
+import original_saves/[guest_memory, layout]
+import host/[clock, computer, original, processor]
 import comparison, player, states
 
 type

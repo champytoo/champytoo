@@ -1,7 +1,8 @@
 ## Leagues and cups of the original beside those of the port, for tests of tables and seasons.
 
-import host/[arranging_bridge, computer, cups_bridge, fixes, guest_memory, layout, leagues_bridge,
-    live_game, page_display, processor, stand_ins]
+import host/[arranging_bridge, computer, cups_bridge, fixes, leagues_bridge, page_display,
+             processor, stand_ins]
+import original_saves/[guest_memory, layout, live_game]
 import sim/games except Player
 import comparison, pairs, player, states
 

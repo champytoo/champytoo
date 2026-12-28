@@ -7,7 +7,7 @@ import ../mode/[club_info, football_year, front_office, game_shelf, main_menu, n
                 save_questions, start, team_fixtures]
 import ../ui/display
 import ../world/game_store
-from ../host/sentences import commentaryFile
+from ../original_saves/sentences import commentaryFile
 from ../sim/manager_tables import BestManager
 from ../world/worlds import World
 import doors, kept_bugs, own_autosave, own_backstage, own_club_archive, own_competition_archive,

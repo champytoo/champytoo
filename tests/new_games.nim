@@ -2,9 +2,9 @@
 ## original.
 
 import std/options
-import host/[computer, disk, fixes, guest_memory, hosted_world, layout, live_game,
-    original_shelf, processor]
+import host/[computer, disk, fixes, hosted_world, original_shelf, processor]
 import mode/game_shelf
+import original_saves/[guest_memory, layout, live_game]
 import sim/games except Player
 import sim/lists
 import creations, forgotten, pairs, states

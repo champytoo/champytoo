@@ -1,6 +1,6 @@
 ## The original's way of writing a text in capitals, which it compares names by.
 
-import guest_memory, layout
+import ../original_saves/[guest_memory, layout]
 
 func toCapital*(letter: char): char =
   ## The capital of a to z and of the accented letters E0 to FD; any other character as it is.

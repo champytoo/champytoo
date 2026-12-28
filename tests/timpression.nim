@@ -1,7 +1,8 @@
 ## How good players seem to the port, against the original's answers.
 
 import std/[options, random, strutils]
-import host/[computer, guest_memory, layout, live_game, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[games, impression]
 import forgotten, pairs, states, suites
 from player import computer, perform

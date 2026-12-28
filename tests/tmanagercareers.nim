@@ -1,8 +1,8 @@
 ## The port's page of a manager's career against the original's.
 
 import std/[options, sequtils]
-import host/[computer, fraction_calls, guest_memory, layout, live_game, live_names,
-             manager_career_bridge, manager_careers, processor]
+import host/[computer, fraction_calls, manager_career_bridge, manager_careers, processor]
+import original_saves/[guest_memory, layout, live_game, live_names]
 import sim/games except Player
 import comparison, countries, pairs, player, states, suites, walks
 

@@ -2,10 +2,11 @@
 
 import ../mode/[competition_office, cups, european_cups, national_matches,
     national_playoffs, playoffs, qualifiers, super_cups, tournaments]
+import ../original_saves/layout
 import ../sim/[british_cups, continental_cups, cup_plans, european_cups, group_stages, playoffs,
     super_cups, tournaments]
 import ../ui/display
-import computer, fixes, layout, original_competition_office, processor, stand_ins
+import computer, fixes, original_competition_office, processor, stand_ins
 
 const cupRoutines* = { ## where the original has each
   0x9F71C'u32: faCupPlan, 0xA5E84'u32: scottishCupPlan, 0xA6824'u32: scottishLeagueCupPlan,

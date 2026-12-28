@@ -1,7 +1,8 @@
 ## What the database does not know of the players, made up in the place of the original's routine.
 
+import ../original_saves/[guest_memory, live_game, live_random]
 import ../sim/[completion, games, profiles]
-import computer, guest_memory, live_game, live_random, partial_game, processor, stand_ins
+import computer, partial_game, processor, stand_ins
 
 const completeAt* = 0x49138'u32
 

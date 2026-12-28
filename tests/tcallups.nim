@@ -1,7 +1,8 @@
 ## The page on which a person calls up a player for a country, against the original's.
 
 import std/options
-import host/[call_up_bridge, live_game, processor]
+import host/[call_up_bridge, processor]
+import original_saves/live_game
 import sim/games
 import countries, pairs, states, suites
 from player import computer, controlNumbers, doneControl

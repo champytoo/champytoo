@@ -3,10 +3,10 @@
 ## pages with the original's.
 
 import std/os
-import host/[computer, guest_memory, layout, original_competition_archive,
-             original_competition_office, page_display]
+import host/[computer, original_competition_archive, original_competition_office, page_display]
 import mode/[competition_info, competition_office, front_office]
 import offices/[doors, own_competition_archive, own_competition_office, own_front_office]
+import original_saves/[guest_memory, layout]
 import sim/games except Player
 import ui/page
 import ui/competition_info as pages

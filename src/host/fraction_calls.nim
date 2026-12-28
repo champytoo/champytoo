@@ -3,7 +3,8 @@
 ## It leaves the number in the processor's unit for these, from where a bit of machine code stores
 ## it. The code and the number are put where texts for drawing go otherwise.
 
-import computer, guest_memory, layout, processor
+import ../original_saves/[guest_memory, layout]
+import computer, processor
 
 const
   codePlace = textPlace

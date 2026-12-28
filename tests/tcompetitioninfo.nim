@@ -1,7 +1,8 @@
 ## The pages about a competition, against the original's.
 
 import std/os
-import host/[competition_info_bridge, computer, guest_memory, layout, live_game, processor]
+import host/[competition_info_bridge, computer, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/games
 import comparison, fixture_walks, pairs, player, states, suites
 from ui/competition_info import CompetitionTopic

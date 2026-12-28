@@ -3,10 +3,10 @@
 
 import std/options
 import ../io/[layouts, records]
+import ../original_saves/[guest_memory, layout, live_draws, live_game, live_random]
 import ../sim/[career_notes, market, moves, random]
 import ../ui/move_news
-import careers_bridge, computer, guest_memory, layout, live_draws, live_game, live_random,
-    manager_careers, match_names, page_display, processor
+import careers_bridge, computer, manager_careers, match_names, page_display, processor
 
 const
   saveCareerAt = 0x3C6E8'u32

@@ -3,10 +3,10 @@
 ## 2.81 makes of it on the next day.
 
 import std/[options, os, sequtils]
-import host/[original_folder, stored_games]
 import io/official_files
 import mode/game_shelf
 import other_programs, suites
+import original_saves/[original_folder, stored_games]
 import sim/[deals, teams]
 import world/worlds except Player
 from player import close, gameFolder

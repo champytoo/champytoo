@@ -1,9 +1,9 @@
 ## What a player is like when he comes into the game, in the place of the original's routine.
 
 import std/options
+import ../original_saves/[guest_memory, live_game, live_random]
 import ../sim/[beginnings, games, profiles, random]
-import completion_bridge, computer, guest_memory, injuries_bridge, live_game, live_moves,
-    live_random, partial_game, processor, stand_ins
+import completion_bridge, computer, injuries_bridge, live_moves, partial_game, processor, stand_ins
 
 const beginAt* = 0x4AD28'u32
 

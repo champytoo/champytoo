@@ -3,10 +3,10 @@
 import std/[options]
 import ../io/texts
 import ../mode/national_squads
+import ../original_saves/[guest_memory, layout, live_game, live_random]
 import ../sim/fixtures
 import ../ui/national_squads as squad_words
-import computer, fixes, fixtures_bridge, guest_memory, layout, live_game, live_random, partial_game,
-    processor, stand_ins
+import computer, fixes, fixtures_bridge, partial_game, processor, stand_ins
 
 const
   visitCountriesAt* = 0x4C400'u32 ## each day; with 1 in `eax`, only to see if somebody forgot it

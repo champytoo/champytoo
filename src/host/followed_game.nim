@@ -2,8 +2,8 @@
 ## day: only the records that the original has changed are read again.
 
 import ../io/[layouts, records]
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/games
-import guest_memory, layout, live_game
 
 type
   Followed[Id, T] = object

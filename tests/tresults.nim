@@ -1,8 +1,9 @@
 ## What follows from the result of a match: in tables and cups, for both teams, and what is said.
 
 import std/[options, os, random, sequtils, sets, strutils]
-import host/[computer, fraction_calls, guest_memory, layout, live_draws, live_game, live_match,
-    live_random, live_tables, manager_careers, processor]
+import host/[computer, fraction_calls, manager_careers, processor]
+import original_saves/[guest_memory, layout, live_draws, live_game, live_match, live_random,
+                       live_tables]
 import sim/games except Player
 import sim/[competition_ranks, matches, prizes, results, squads, team_names, teams]
 import countries, leagues, pairs, player, states, suites, walks

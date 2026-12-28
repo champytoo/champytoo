@@ -5,7 +5,8 @@
 ## makes it jump to the next name that fits. The original still takes that one, and draws whether it
 ## may come again.
 
-import computer, guest_memory, layout, processor
+import ../original_saves/[guest_memory, layout]
+import computer, processor
 
 const
   lookAtName = 0x66B7A'u32 ## in its loop: look at one name

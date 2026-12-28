@@ -1,7 +1,8 @@
 ## The DOS services the program asks for with interrupt 21h.
 
 import std/[options, os, strutils, tables, times]
-import clock, computer, disk, guest_memory, input, mouse, processor
+import ../original_saves/guest_memory
+import clock, computer, disk, input, mouse, processor
 
 type DosError = enum
   notFound = 2, badHandle = 6, outOfMemory = 8, noMoreFiles = 18

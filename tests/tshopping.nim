@@ -1,8 +1,8 @@
 ## The daily search of the computer's clubs for players, against the original's.
 
 import std/[os, sequtils]
-import host/[computer, guest_memory, layout, live_deals, live_game, live_random, market_bridge,
-             original, processor]
+import host/[computer, market_bridge, original, processor]
+import original_saves/[guest_memory, layout, live_deals, live_game, live_random]
 import sim/[bids, hindrances, market, random, teams]
 import leftovers, match_days, pairs, player, states, suites
 

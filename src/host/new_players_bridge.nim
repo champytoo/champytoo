@@ -1,9 +1,9 @@
 ## Teams with too few players, filled up in the place of the original's routine.
 
 import std/options
+import ../original_saves/[guest_memory, layout, live_game, live_match, live_names]
 import ../sim/[games, matches, new_names, new_players, permits, squad_filling, squads]
-import computer, guest_memory, layout, live_game, live_match, live_names, live_permits,
-    new_names_bridge, partial_game, processor, stand_ins
+import computer, live_permits, new_names_bridge, partial_game, processor, stand_ins
 
 const
   fillUpAt* = 0x65DB0'u32

@@ -1,8 +1,8 @@
 ## What the computer's clubs say to bids, and who is told, on the port's pages and the original's.
 
 import std/options
-import host/[computer, deals_bridge, guest_memory, layout, live_deals, live_game, live_random,
-             processor]
+import host/[computer, deals_bridge, processor]
+import original_saves/[guest_memory, layout, live_deals, live_game, live_random]
 import sim/[deals, games, worth]
 import pairs, player, suites, walks
 

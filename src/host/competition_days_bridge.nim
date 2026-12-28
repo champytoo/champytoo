@@ -2,8 +2,9 @@
 ## calls them.
 
 import std/options
+import ../original_saves/layout
 import ../sim/[competition_days, football_year, games]
-import computer, layout, live_calendar, processor, stand_ins
+import computer, live_calendar, processor, stand_ins
 
 type Routine = tuple[start, returnsTo: Address]
 

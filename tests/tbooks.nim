@@ -1,10 +1,10 @@
 ## The last day of a season for the books, and small questions about clubs, against the original.
 
 import std/[sequtils, sets]
+import original_saves/[guest_memory, layout, live_game]
 import sim/european_points
 import sim/games except Player
-import host/[best_managers, computer, disk, guest_memory, layout, live_game, led_teams,
-    processor]
+import host/[best_managers, computer, disk, led_teams, processor]
 import match_days, pairs, player, states, suites
 
 const

@@ -1,7 +1,8 @@
 ## Finding the way on the pages of the calendar, for the tests that compare them.
 
 import std/options
-import host/[computer, fixture_pages_bridge, guest_memory, layout, live_game, processor]
+import host/[computer, fixture_pages_bridge, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/games
 import pairs, player
 

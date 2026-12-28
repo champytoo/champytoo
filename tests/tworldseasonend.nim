@@ -1,7 +1,8 @@
 ## The end of a season in a world, against the hosted game.
 
 import std/[options, os]
-import host/[computer, guest_memory, processor, stand_ins]
+import original_saves/guest_memory
+import host/[computer, processor, stand_ins]
 import offices/[own_people, own_season_end]
 import season_ends, pairs, states, suites, world_days
 from walks import appoint, brentford, chelsea

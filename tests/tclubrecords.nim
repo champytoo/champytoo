@@ -1,8 +1,9 @@
 ## What clubs have to show for their seasons, against the original's memory and rules.
 
 import std/[options, os, random, sequtils, strutils]
-import host/[club_records_bridge, computer, guest_memory, layout, live_game, processor]
+import host/[club_records_bridge, computer, processor]
 import io/[club_record_layouts, records]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[club_records, games, season_books]
 import pairs, player, states, suites, walks
 

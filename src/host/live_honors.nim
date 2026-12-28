@@ -2,8 +2,9 @@
 
 import std/options
 import ../io/award_layouts
+import ../original_saves/[guest_memory, live_awards]
 import ../sim/[games, honors]
-import computer, guest_memory, live_awards, match_names
+import computer, match_names
 
 proc writeWinner(computer: Computer; place: WinnerPlace; winner: PlayerId | ManagerId;
                  club: ClubId) =

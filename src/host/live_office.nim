@@ -2,7 +2,8 @@
 ## it here, and ask the rules of the market.
 
 import ../mode/market_office
-import computer, fixes, guest_memory, layout, live_deals, live_market, live_random
+import ../original_saves/[guest_memory, layout, live_deals, live_random]
+import computer, fixes, live_market
 
 type LiveOffice = ref object of MarketOffice
   live: LiveMarket

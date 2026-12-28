@@ -4,8 +4,9 @@
 ## it to the screen. Each of these steps becomes a command, so that somebody else can draw the same.
 
 import std/[strutils, tables]
+import ../original_saves/[guest_memory, layout]
 import ../ui/[areas, draw_commands, lettering]
-import computer, graphics_card, guest_memory, layout, processor
+import computer, graphics_card, processor
 export draw_commands
 
 type

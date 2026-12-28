@@ -2,9 +2,10 @@
 
 import std/options
 import ../mode/team_choice
+import ../original_saves/[guest_memory, live_game]
 import ../sim/[games, new_managers, team_kinds]
 import ../ui/display
-import computer, guest_memory, live_game, processor, stand_ins
+import computer, processor, stand_ins
 
 const
   chooseTeamAt* = 0x753A0'u32

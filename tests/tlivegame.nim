@@ -1,7 +1,8 @@
 ## Read the game in progress from the original's memory, and write it back.
 
 import std/[monotimes, options, times]
-import host/[computer, guest_memory, live_game]
+import host/computer
+import original_saves/[guest_memory, live_game]
 import sim/games
 import player, states, suites
 

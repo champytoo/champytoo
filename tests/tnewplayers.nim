@@ -1,7 +1,8 @@
 ## New players who are not in the database, against the original's.
 
 import std/[options, strutils]
-import host/[computer, guest_memory, live_game, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, live_game]
 import sim/games
 import pairs, states, suites
 

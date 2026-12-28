@@ -1,8 +1,9 @@
 ## The program's own course from day to day, in the place of the original's main routine.
 
 import ../mode/football_year
+import ../original_saves/[guest_memory, layout]
 import ../ui/display
-import computer, guest_memory, layout, original_year_office, processor, stand_ins
+import computer, original_year_office, processor, stand_ins
 
 const
   mainBegunAt = 0x10017'u32 ## the main routine has made room for what it remembers

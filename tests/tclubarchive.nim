@@ -3,9 +3,10 @@
 ## pages and rules with the original's.
 
 import std/[options, os]
-import host/[club_info_bridge, computer, disk, guest_memory, layout, page_display]
+import host/[club_info_bridge, computer, disk, page_display]
 import mode/club_info
 import offices/[doors, own_club_archive]
+import original_saves/[guest_memory, layout]
 import ui/ground_photos
 import offices as office_pairs
 import fixture_walks, pairs, states, suites

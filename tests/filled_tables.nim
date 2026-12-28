@@ -1,7 +1,7 @@
 ## Tables with results that chance has made up, for tests.
 
 import std/[options, random, sequtils]
-import host/[guest_memory, layout, live_game, live_tables]
+import original_saves/[guest_memory, layout, live_game, live_tables]
 import sim/tables
 import sim/games except Player
 

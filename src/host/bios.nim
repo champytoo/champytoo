@@ -1,7 +1,8 @@
 ## The BIOS services the program asks for: video, keyboard and printer.
 
 import std/[options, strutils]
-import computer, graphics_card, guest_memory, input, layout, mouse, processor
+import ../original_saves/[guest_memory, layout]
+import computer, graphics_card, input, mouse, processor
 
 const
   vesaSuccess = 0x4F

@@ -1,9 +1,9 @@
 ## The transfer market, kept up to date for the port's rules, which ask and change it all day long.
 
 import std/options
+import ../original_saves/[layout, live_deals, live_fixtures, live_game, live_random]
 import ../sim/[bids, fixtures, games, market, moves, random, selling, shopping]
-import computer, followed_game, layout, live_books, live_deals, live_fixtures,
-    live_game, live_random, processor
+import computer, followed_game, live_books, processor
 
 const
   answerBidAt = 0x88884'u32 ## for a computer's club, and tell the people whom it concerns

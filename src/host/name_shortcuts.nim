@@ -6,7 +6,8 @@
 ## scratch space for those copies.
 
 import std/options
-import capitals, computer, guest_memory, layout, live_names, processor
+import ../original_saves/[guest_memory, layout, live_names]
+import capitals, computer, processor
 
 const
   linkedKinds = {3'u8, 4} ## a name of these kinds belongs to one record

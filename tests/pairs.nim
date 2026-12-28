@@ -4,8 +4,8 @@
 ## pages, the targets and the state of the random numbers have to be equal, in the end all memory.
 
 import std/[options, sequtils, strutils]
-import host/[computer, fixes, graphics_card, guest_memory, history_files, layout, original,
-             processor]
+import original_saves/[guest_memory, layout]
+import host/[computer, fixes, graphics_card, history_files, original, processor]
 import comparison, leftovers, player, states
 from sim/lists import PlayerId
 

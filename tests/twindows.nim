@@ -1,7 +1,8 @@
 ## Until when players may change clubs, by the port's rules and the original's.
 
 import std/[os, sequtils]
-import host/[computer, deals_bridge, guest_memory, layout, live_game, processor]
+import host/[computer, deals_bridge, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/games
 import pairs, states, suites
 

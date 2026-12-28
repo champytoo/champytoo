@@ -4,9 +4,10 @@
 ## pages with the original's.
 
 import std/[options, os, random, sequtils, sets]
-import host/[computer, guest_memory, live_game, live_random, original_fixture_office, page_display]
+import host/[computer, original_fixture_office, page_display]
 import mode/[arranging, day_fixtures, day_results, fixture_office, team_fixtures]
 import offices/[doors, own_competition_office, own_fixture_office, own_prizes]
+import original_saves/[guest_memory, live_game, live_random]
 import sim/[competition_ranks, grounds, teams]
 import ui/display
 import offices as office_pairs

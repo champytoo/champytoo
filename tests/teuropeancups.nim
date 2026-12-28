@@ -2,7 +2,8 @@
 ## on the same days as in the original.
 
 import std/[options, os]
-import host/[computer, cups_bridge, guest_memory, layout, live_game, live_tables, processor]
+import host/[computer, cups_bridge, processor]
+import original_saves/[guest_memory, layout, live_game, live_tables]
 import sim/european_cups
 import sim/games except Player
 import cup_days, leagues, pairs, player, states, suites, walks

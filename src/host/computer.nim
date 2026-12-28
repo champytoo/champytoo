@@ -1,8 +1,9 @@
 ## The PC that the original believes it runs on: its parts, and what they have in common.
 
 import std/[options, strutils, tables]
+import ../original_saves/[guest_memory, layout]
 import ../ui/[display, ending]
-import clock, disk, graphics_card, guest_memory, input, layout, processor
+import clock, disk, graphics_card, input, processor
 from unicorn import Engine
 export ending
 

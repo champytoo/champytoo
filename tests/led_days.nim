@@ -3,10 +3,11 @@
 
 import std/[options, os, sequtils, tables]
 import match_days, match_offices, pairs, states, match_leaders, walks, world_days
-import host/[clock, computer, guest_memory, layout, live_game, live_names, live_random]
+import host/[clock, computer]
 import mode/football_year
 from sim/name_book import familyNames
 import offices/own_year_office
+import original_saves/[guest_memory, layout, live_game, live_names, live_random]
 import sim/[contests, matches, random]
 import world/worlds except Player
 

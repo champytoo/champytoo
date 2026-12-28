@@ -1,9 +1,9 @@
 ## Saving the game, in the place of the original's routines.
 
 import ../mode/save_questions
+import ../original_saves/[guest_memory, layout, live_game]
 import ../ui/[display, notices]
-import computer, guest_memory, history_files, layout, live_game, processor, slot_index,
-    slot_storage, stand_ins
+import computer, history_files, processor, slot_index, slot_storage, stand_ins
 export save_questions
 
 const

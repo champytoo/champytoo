@@ -1,7 +1,8 @@
 ## Draw again what the original says it draws, and compare every pixel.
 
 import std/[sequtils, tables]
-import host/[computer, drawing, graphics_card, guest_memory, layout, processor]
+import original_saves/[guest_memory, layout]
+import host/[computer, drawing, graphics_card, processor]
 import canvas, following, player, states, suites
 
 const

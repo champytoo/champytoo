@@ -2,10 +2,10 @@
 
 import std/options
 import ../io/texts
+import ../original_saves/[guest_memory, layout]
 import ../sim/[finances, games, teams]
 import ../ui/[board_comments, display]
-import boards_bridge, computer, guest_memory, layout, partial_game,
-    processor, stand_ins
+import boards_bridge, computer, partial_game, processor, stand_ins
 
 const
   resultAt* = 0x528D8'u32

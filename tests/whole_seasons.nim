@@ -2,9 +2,9 @@
 ## goes up and down, what clubs may pay then, who has won, and what leagues settle on the last day.
 
 import std/options
-import host/[computer, guest_memory, hosted_world, layout, live_game, live_market, processor,
-             season_bridge]
+import host/[computer, hosted_world, live_market, processor, season_bridge]
 import mode/[competition_office, league_ends]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[days_ahead, football_year]
 import sim/games except Player
 import world/worlds except Player

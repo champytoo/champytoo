@@ -5,11 +5,11 @@
 
 import std/options
 import ../mode/player_days
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/squads
 import ../ui/report_texts
-import computer, day_pause, fixture_list, guest_memory, health_help, layout,
-    live_game, live_moves, live_people, live_permits, national_squads_bridge,
-    page_display, processor, stand_ins
+import computer, day_pause, fixture_list, health_help, live_moves, live_people, live_permits,
+    national_squads_bridge, page_display, processor, stand_ins
 
 const
   passDaysAt* = 0x62984'u32

@@ -1,6 +1,7 @@
 ## What a person decides about bids for their own players, on the port's pages and the original's.
 
-import host/[computer, deals_bridge, guest_memory, live_deals, live_game, processor]
+import host/[computer, deals_bridge, processor]
+import original_saves/[guest_memory, live_deals, live_game]
 import sim/[deals, games]
 import pairs, player, suites, walks
 

@@ -6,10 +6,10 @@
 
 import std/options
 import ../mode/day_matches
+import ../original_saves/[guest_memory, layout, live_fixtures, live_game]
 import ../sim/[games, squads, teams]
 import ../ui/[day_notes, display]
-import computer, guest_memory, layout, live_fixtures, live_game, led_teams,
-    processor, stand_ins
+import computer, led_teams, processor, stand_ins
 
 type
   HostedMatches = ref object of MatchOffice

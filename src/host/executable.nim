@@ -2,7 +2,7 @@
 
 import std/strutils
 import ../io/bytes
-import guest_memory, layout
+import ../original_saves/[guest_memory, layout]
 
 type
   Program* = object

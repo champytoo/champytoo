@@ -1,10 +1,10 @@
 ## The page of a team, in the place of the original's.
 
 import ../mode/[backstage, squad]
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/games
 import ../ui/display
-import computer, guest_memory, layout, live_game, new_players_bridge, original_backstage,
-    processor, stand_ins
+import computer, new_players_bridge, original_backstage, processor, stand_ins
 
 const
   showSquadAt* = 0x76154'u32

@@ -2,10 +2,11 @@
 
 import std/options
 import ../mode/[competition_office, match_results]
+import ../original_saves/[guest_memory, layout, live_fixtures, live_game, live_match, live_random,
+                          live_tables]
 import ../sim/[games, matches, prizes, results]
 import ../ui/display
-import computer, guest_memory, layout, live_fixtures, live_game, live_match, live_random,
-    live_tables, original_competition_office, processor, stand_ins
+import computer, original_competition_office, processor, stand_ins
 
 const
   settleAt* = 0x2401C'u32

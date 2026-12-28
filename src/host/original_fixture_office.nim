@@ -3,9 +3,9 @@
 import std/[options, sets]
 import ../io/[competition_layouts, records]
 import ../mode/fixture_office
+import ../original_saves/[guest_memory, layout, live_draws, live_fixtures, live_game, live_random]
 import ../sim/[grounds, random, teams]
-import computer, guest_memory, layout, live_draws, live_fixtures, live_game, live_random,
-    partial_game, processor, table_places
+import computer, partial_game, processor, table_places
 
 type
   Knowledge = ref object

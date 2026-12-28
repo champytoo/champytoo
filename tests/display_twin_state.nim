@@ -3,8 +3,9 @@
 
 import std/[deques, importutils, options, strutils, times]
 import app/[clickables, exchange, hands, keyboard, photos, pixel_canvas, window_display]
-import host/[computer, controls, graphics_card, guest_memory, input, layout, live_random]
+import host/[computer, controls, graphics_card, input]
 import host/photos as host_photos
+import original_saves/[guest_memory, layout, live_random]
 import sim/games
 import ui/[display, draw_commands]
 import pixel_search, scripts

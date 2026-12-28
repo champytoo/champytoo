@@ -1,7 +1,8 @@
 ## The files of the original's saved games, in the folder that it writes to.
 
 import std/options
-import computer, disk, stored_games
+import ../original_saves/stored_games
+import computer, disk
 
 proc saveSlot*(computer: Computer; slot: int) =
   ## Write all files but those with the past, which are changed while the game goes on.

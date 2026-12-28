@@ -1,7 +1,8 @@
 ## Play the matches of real days in the original and in the port, for tests that compare them.
 
 import std/[options, strutils]
-import host/[clock, computer, guest_memory, layout, live_fixtures, processor]
+import host/[clock, computer, processor]
+import original_saves/[guest_memory, layout, live_fixtures]
 import sim/[calendar, lists, matches, pitch, rounds]
 import pairs, player, states, walks
 

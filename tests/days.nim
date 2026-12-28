@@ -1,7 +1,8 @@
 ## Letting days pass without a human manager.
 
 import std/times
-import host/[clock, computer, guest_memory, layout, original, processor]
+import original_saves/[guest_memory, layout]
+import host/[clock, computer, original, processor]
 import player
 
 const

@@ -2,8 +2,9 @@
 ## of a club is left out, as the original takes new random numbers from the clock for it.
 
 import std/[options, os]
-import host/[guest_memory, live_players, processor, search_bridge]
+import host/[processor, search_bridge]
 import offices/[doors, own_backstage, own_people, own_scouting, team_pages]
+import original_saves/[guest_memory, live_players]
 import sim/search_criteria
 import pairs, search_walks, states, suites, world_days
 

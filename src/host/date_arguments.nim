@@ -1,7 +1,8 @@
 ## A date as most of the original's routines take it: the day, the month and the year in registers.
 
+import ../original_saves/guest_memory
 import ../sim/calendar
-import guest_memory, processor, stand_ins
+import processor, stand_ins
 
 const firstYear = 1900
 

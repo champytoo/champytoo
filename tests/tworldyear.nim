@@ -2,8 +2,8 @@
 
 import std/[options, os]
 import states, suites, world_days
-import host/[guest_memory, live_calendar, live_fixtures, original_year_office, page_display,
-             processor]
+import original_saves/[guest_memory, live_fixtures]
+import host/[live_calendar, original_year_office, page_display, processor]
 from walks import appoint, brentford, chelsea
 import mode/football_year
 import offices/[own_people, own_year_office]

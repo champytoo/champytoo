@@ -2,7 +2,8 @@
 ## original's.
 
 import std/[options, os]
-import host/[boards_bridge, computer, guest_memory, layout, live_game, live_jobs, processor]
+import host/[boards_bridge, computer, processor]
+import original_saves/[guest_memory, layout, live_game, live_jobs]
 import sim/[boards, games, teams]
 import countries, pairs, player, states, suites
 

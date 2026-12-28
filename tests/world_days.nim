@@ -5,13 +5,13 @@
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[monotimes, options, sequtils, tables, times]
-import host/[computer, disk, guest_memory, hosted_world, layout, live_desk, live_draws, live_game,
-             new_players_bridge, photos, player_bridge, processor, squad_bridge,
-             stand_ins]
+import host/[computer, disk, hosted_world, new_players_bridge, photos, player_bridge, processor,
+             squad_bridge, stand_ins]
 import io/texts
 import lone_days, lucky_display, original_alone, pairs, states
 import mode/competition_office except Player
 import offices/doors
+import original_saves/[guest_memory, layout, live_draws, live_game]
 import ui/display
 import world/differences
 import world/worlds except Player

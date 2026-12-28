@@ -1,7 +1,8 @@
 ## What people decide about players, on the port's pages and the original's.
 
 import std/options
-import host/[computer, deals_bridge, guest_memory, live_game, processor]
+import host/[computer, deals_bridge, processor]
+import original_saves/[guest_memory, live_game]
 import sim/[contracts, games, own_players]
 import pairs, player, states, suites
 

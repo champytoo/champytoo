@@ -2,10 +2,10 @@
 
 import std/options
 import ../mode/job_days
+import ../original_saves/[guest_memory, layout, live_game, live_jobs, live_random, live_tables]
 import ../sim/[fixtures, tables, teams]
-import boards_bridge, computer, fixes, fixtures_bridge, guest_memory, job_pause, layout, live_game,
-    live_jobs, live_moves, live_random, live_tables, manager_careers, partial_game, processor,
-    stand_ins
+import boards_bridge, computer, fixes, fixtures_bridge, job_pause, live_moves, manager_careers,
+    partial_game, processor, stand_ins
 
 const
   passDayAt* = 0x508E8'u32

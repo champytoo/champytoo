@@ -1,7 +1,8 @@
 ## The list of names for a new player, in the place of the original's.
 
+import ../original_saves/[guest_memory, layout, live_game, live_names]
 import ../sim/[games, new_names]
-import computer, guest_memory, layout, live_game, live_names, processor, stand_ins
+import computer, processor, stand_ins
 
 const
   listNamesAt = 0x66AB4'u32

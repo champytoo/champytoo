@@ -13,7 +13,8 @@
 
 import std/[algorithm, options, os, posix, sequtils, strutils]
 import beside, created_days, pairs, recordings, world_days
-import host/[computer, guest_memory]
+import host/computer
+import original_saves/guest_memory
 import ui/pictures
 import world/saved_games
 import world/worlds except Player

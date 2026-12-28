@@ -2,8 +2,9 @@
 
 import std/[options, os]
 import countries, states, suites, vacancies, world_days
-import host/[guest_memory, layout, live_game, live_jobs, manager_careers, processor]
+import host/[manager_careers, processor]
 import offices/[own_jobs, own_people]
+import original_saves/[guest_memory, layout, live_game, live_jobs]
 import sim/[career_notes, games]
 
 const

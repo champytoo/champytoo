@@ -4,11 +4,12 @@
 ## the original's.
 
 import std/[options, os, sequtils]
-import host/[computer, guest_memory, hosted_world, layout, live_game, live_jobs, live_records,
-             new_players_bridge, original_front_office, page_display, slot_index]
+import host/[computer, hosted_world, new_players_bridge, original_front_office, page_display,
+             slot_index]
 import io/official_files
 import mode/[front_office, manager_menu]
 import offices/[doors, own_front_office]
+import original_saves/[guest_memory, layout, live_game, live_jobs, live_records]
 import sim/[clubs, new_managers, team_kinds, teams]
 import ui/[main_menu, start_menu, team_choice]
 import offices as office_pairs

@@ -1,6 +1,7 @@
 ## Each fixed bug of the original: it is gone, and it is there when it is kept.
 
-import host/[computer, fixes, guest_memory, layout, original, processor]
+import original_saves/[guest_memory, layout]
+import host/[computer, fixes, original, processor]
 import player, states, suites
 
 proc nameAfterMany(player: Player): string =

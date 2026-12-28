@@ -5,8 +5,8 @@
 ## rule looks at, before each time that the original asks for the rule.
 
 import std/[options, sets]
+import ../original_saves/[guest_memory, live_game]
 import ../sim/games
-import guest_memory, live_game
 
 type PartialGame* = ref object
   memory: GuestMemory

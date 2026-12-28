@@ -2,8 +2,8 @@
 ## the next match: pictures, controls and answers have to be the original's.
 
 import std/[os, random]
-import host/[arranging_bridge, computer, fixture_pages_bridge, guest_memory, live_fixtures,
-    live_game, processor]
+import host/[arranging_bridge, computer, fixture_pages_bridge, processor]
+import original_saves/[guest_memory, live_fixtures, live_game]
 import sim/[fixtures, games]
 import fixture_pairs, fixture_walks, pairs, player, states, suites
 

@@ -1,11 +1,11 @@
 ## What the page of a team has to know about a player, from the original's memory.
 
 import std/[options, sequtils, strutils]
+import ../original_saves/[live_game, live_random]
 import ../sim/[availability, bans, complaints, games, market, matches, random,
     shortlists, squads, worth]
 import ../ui/report_texts
-import careers_bridge, computer, live_game, live_market, live_permits,
-    live_random
+import careers_bridge, computer, live_market, live_permits
 
 proc readNews*(live: LiveMarket; team: ClubId; player: PlayerId;
                nextMatch: Option[Fixture]): PlayerNews =

@@ -2,9 +2,9 @@
 
 import std/[hashes, options, os, sequtils, strutils]
 import mode/football_year except Player
+import original_saves/[guest_memory, layout, live_facts, live_game]
 import sim/team_names
-import host/[competition_days_bridge, computer, graphics_card, guest_memory, layout, live_facts,
-    live_game, processor, stand_ins]
+import host/[competition_days_bridge, computer, graphics_card, processor, stand_ins]
 import leagues, match_days, pairs, player, states, suites, walks, years
 
 const

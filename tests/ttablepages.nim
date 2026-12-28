@@ -1,6 +1,7 @@
 ## The pages of tables against the original's, with every view and button.
 
-import host/[computer, guest_memory, live_game, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, live_game]
 import sim/games except Player
 import filled_tables, pairs, player, states, suites
 

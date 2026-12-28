@@ -1,7 +1,7 @@
 ## Deals about players as they never were, to see what becomes of them.
 
 import std/[options, random, sequtils]
-import host/[guest_memory, live_deals, live_game]
+import original_saves/[guest_memory, live_deals, live_game]
 import sim/[deals, finances, games, injuries]
 import walks
 

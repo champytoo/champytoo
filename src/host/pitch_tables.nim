@@ -1,7 +1,7 @@
 ## The numbers about the pitch that the original's matches look up, put into its memory.
 
+import ../original_saves/[guest_memory, layout]
 import ../sim/[formations, pitch]
-import guest_memory, layout
 
 const
   presencesAt = 0xA07676'u32

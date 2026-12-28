@@ -1,7 +1,8 @@
 ## Who comes for a manager that has retired, by the port against the original.
 
 import std/random
-import host/[computer, guest_memory, live_game, original, processor]
+import host/[computer, original, processor]
+import original_saves/[guest_memory, live_game]
 import sim/[games, players]
 import eventful_days, forgotten, pairs, player, states, suites
 

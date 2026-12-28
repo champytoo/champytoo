@@ -2,7 +2,7 @@
 
 import std/options
 import ../mode/fixture_office
-import guest_memory, layout, live_game
+import ../original_saves/[guest_memory, layout, live_game]
 
 const
   tablesAt = 0x152698'u32.listed

@@ -3,11 +3,11 @@
 import std/options
 import ../io/texts
 import ../mode/[arranging, fixture_office, news]
+import ../original_saves/[guest_memory, host_grounds, layout, live_fixtures, live_game]
 import ../sim/[fixtures, games, grounds]
 import ../ui/display
 import ../ui/match_news
-import computer, date_arguments, guest_memory, host_grounds, layout, live_fixtures, live_game,
-    original_fixture_office, processor, stand_ins
+import computer, date_arguments, original_fixture_office, processor, stand_ins
 
 const
   arrangeAt* = 0x411B8'u32

@@ -1,9 +1,10 @@
 ## The page of what a manager has done, in the place of the original's.
 
 import ../mode/manager_career
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/lists
 import ../ui/display
-import computer, fixes, guest_memory, layout, live_game, manager_careers, processor, stand_ins
+import computer, fixes, manager_careers, processor, stand_ins
 
 const
   showCareerAt* = 0x4DF34'u32

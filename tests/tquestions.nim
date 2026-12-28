@@ -2,10 +2,11 @@
 ## original's routines for them.
 
 import std/[options, os, sequtils, strutils]
-import host/[careers_bridge, computer, fixture_list, fraction_calls, guest_memory,
-    layout, live_deals, live_draws, live_fixtures, live_game, live_tables, photos, processor,
-    table_places]
+import host/[careers_bridge, computer, fixture_list, fraction_calls, photos, processor,
+             table_places]
 import io/texts
+import original_saves/[guest_memory, layout, live_deals, live_draws, live_fixtures, live_game,
+                       live_tables]
 import sim/[deals, finances, fixtures, games, shortlists, squad_changes]
 import eventful_days, pairs, player, states, suites
 

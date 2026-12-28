@@ -1,8 +1,9 @@
 ## The search for a match by its date, against the original's.
 
 import std/[os, random, strutils]
-import host/[computer, guest_memory, live_game, processor]
+import host/[computer, processor]
 import host/fixtures_bridge
+import original_saves/[guest_memory, live_game]
 import sim/games
 import pairs, states, suites
 

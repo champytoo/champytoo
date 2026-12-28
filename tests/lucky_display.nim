@@ -2,7 +2,8 @@
 ## of the game, which are the world's then.
 
 import std/[options, times]
-import host/[computer, live_random, page_display]
+import host/[computer, page_display]
+import original_saves/live_random
 import ui/[display, letters, page]
 import world/worlds
 

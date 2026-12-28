@@ -1,7 +1,8 @@
 ## How the port lets the players change at the end of a season, against the original's way.
 
 import std/[options, os, random]
-import host/[computer, guest_memory, layout, live_game, processor, stand_ins]
+import host/[computer, processor, stand_ins]
+import original_saves/[guest_memory, layout, live_game]
 import sim/games
 import eventful_days, forgotten, new_starts, pairs, suites
 from player import computer, newFolder, press

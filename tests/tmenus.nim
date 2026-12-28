@@ -2,8 +2,8 @@
 
 import std/[options, os, times]
 import app/keyboard
-import host/[clock, computer, guest_memory, input, layout, live_game, menus_bridge,
-    processor]
+import original_saves/[guest_memory, layout, live_game]
+import host/[clock, computer, input, menus_bridge, processor]
 import comparison, pairs, player, states, suites
 
 const

@@ -1,7 +1,8 @@
 ## The port's page for choosing a team against the original's.
 
 import std/[options, sequtils]
-import host/[computer, guest_memory, layout, processor, snapshot, team_choice_bridge]
+import original_saves/[guest_memory, layout]
+import host/[computer, processor, snapshot, team_choice_bridge]
 import pairs, player, states, suites
 
 const

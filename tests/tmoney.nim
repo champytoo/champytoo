@@ -1,8 +1,9 @@
 ## Amounts of money are written as in the original.
 
 import std/strutils
-import host/[computer, guest_memory, processor]
+import host/[computer, processor]
 import io/texts
+import original_saves/guest_memory
 import sim/amounts
 import ui/money
 import player, states, suites

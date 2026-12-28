@@ -1,8 +1,9 @@
 ## Whether players are there for a match, by the port's rules and the memory of the original.
 
 import std/options
+import ../original_saves/[guest_memory, live_fixtures, live_game, live_records, live_tables]
 import ../sim/[availability, bans, fixtures, games, permits]
-import guest_memory, live_fixtures, live_game, live_records, live_tables, partial_game
+import partial_game
 
 type Permits* = ref object
   memory: GuestMemory

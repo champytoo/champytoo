@@ -1,8 +1,8 @@
 ## Whether players are there for a match, and the matches that are played during another one.
 
 import std/[options, os, sequtils]
-import host/[computer, guest_memory, layout, live_fixtures, live_game, processor,
-    record_tables]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout, live_fixtures, live_game, record_tables]
 import sim/[competition_ranks, fixtures, games, squads, teams]
 import match_days, pairs, player, states, suites, walks
 

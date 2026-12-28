@@ -3,7 +3,7 @@
 import std/[algorithm, options]
 import ../sim/squads
 import ../world/worlds
-import guest_memory, host_grounds, layout, live_awards, live_career_notes, live_deals, live_desk,
+import guest_memory, host_grounds, layout, live_awards, live_career_notes, live_deals,
     live_draws, live_european_points, live_fixtures, live_game, live_histories, live_random,
     live_records, live_tables, live_winners, sentences, stored_games
 from live_jobs import JobAnswer, listPeople

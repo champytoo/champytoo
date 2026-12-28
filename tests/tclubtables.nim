@@ -1,7 +1,8 @@
 ## The tables of clubs, against the original's.
 
 import std/os
-import host/[club_tables_bridge, computer, live_game, processor]
+import host/[club_tables_bridge, computer, processor]
+import original_saves/live_game
 import sim/games
 import comparison, pairs, player, states, suites
 

@@ -2,9 +2,10 @@
 
 import ../io/texts
 import ../mode/competition_info
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/[bugs, games]
 import ../ui/[display, round_names]
-import computer, guest_memory, layout, live_game, original_competition_archive, processor, stand_ins
+import computer, original_competition_archive, processor, stand_ins
 
 const
   competitionPageAt* = 0x2FC94'u32

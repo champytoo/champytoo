@@ -1,7 +1,8 @@
 ## The port's page of a team against the original's.
 
 import std/[options, os, sequtils]
-import host/[computer, guest_memory, layout, live_game, processor, snapshot]
+import host/[computer, processor, snapshot]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[clubs, lists, squads, teams]
 from sim/games import Game
 import ui/squad

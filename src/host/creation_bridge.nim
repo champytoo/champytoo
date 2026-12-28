@@ -3,10 +3,11 @@
 
 import std/options
 import ../io/[databases, layouts, official_databases, official_texts, records]
+import ../original_saves/[guest_memory, layout, live_game, live_name_book, live_random]
 import ../sim/[entries, games, manager_intake, name_book, past_finals, player_intake, random,
     team_intake, teams]
 import ../world/landmarks
-import computer, disk, guest_memory, layout, live_game, live_name_book, live_random
+import computer, disk
 export findUnknownClub
 
 type KnownTeam = tuple[place: Address, name: string, holder: NameHolder]

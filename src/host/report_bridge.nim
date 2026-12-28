@@ -2,9 +2,10 @@
 
 import ../io/texts
 import ../mode/match_report
+import ../original_saves/[guest_memory, live_match]
 import ../sim/matches
 import ../ui/display
-import computer, guest_memory, live_match, original_backstage, photos, processor, stand_ins
+import computer, original_backstage, photos, processor, stand_ins
 
 const showReportAt = 0x20868'u32
 

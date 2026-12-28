@@ -1,9 +1,9 @@
 ## The pages about what clubs and countries have done, against the original's.
 
 import std/[options, os, sequtils, strutils]
-import host/[club_info_bridge, computer, guest_memory, layout, live_game, live_records, processor,
-             stand_ins]
+import host/[club_info_bridge, computer, processor, stand_ins]
 import io/[club_record_layouts, records]
+import original_saves/[guest_memory, layout, live_game, live_records]
 import sim/[club_history, club_records, season_books]
 import ui/record_texts
 import sim/games except Player

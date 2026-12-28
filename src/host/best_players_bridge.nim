@@ -1,10 +1,10 @@
 ## The tables of best players, in the place of the original's.
 
 import ../mode/[best_players as pages, front_office]
+import ../original_saves/[guest_memory, live_game, live_records, live_tables]
 import ../sim/[best_players, careers, games]
 import ../ui/display
-import careers_bridge, computer, fixes, guest_memory, live_game, live_records, live_tables,
-    original_front_office, processor, stand_ins
+import careers_bridge, computer, fixes, original_front_office, processor, stand_ins
 
 const
   playerTablesAt* = 0x5E120'u32

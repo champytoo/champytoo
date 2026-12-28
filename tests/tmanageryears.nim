@@ -2,7 +2,8 @@
 ## retires, and who comes then.
 
 import std/[options, os]
-import host/[computer, guest_memory, layout, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout]
 import sim/games
 import eventful_days, match_days, new_starts, pairs, season_ends, suites
 from player import computer, newFolder, press

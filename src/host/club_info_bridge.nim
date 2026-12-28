@@ -1,10 +1,10 @@
 ## The pages about what clubs have done, in the place of the original's.
 
 import ../mode/club_info
+import ../original_saves/[guest_memory, layout, live_game, live_records, live_tables]
 import ../sim/[club_history, games]
 import ../ui/display
-import club_records_bridge, computer, fixes, guest_memory, layout, live_game, live_records,
-    live_tables, photos, processor, stand_ins
+import club_records_bridge, computer, fixes, photos, processor, stand_ins
 
 type OriginalArchive = ref object of ClubArchive
   computer: Computer

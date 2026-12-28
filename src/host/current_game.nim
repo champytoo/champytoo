@@ -1,7 +1,8 @@
 ## What the app has to know about the game that is being played.
 
 import std/[options, strutils]
-import computer, guest_memory, layout, live_game, saving_bridge
+import ../original_saves/[guest_memory, layout, live_game]
+import computer, saving_bridge
 
 const
   humanManagers = 0xA4495A'u32.listed

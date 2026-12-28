@@ -1,7 +1,7 @@
 ## The date and what goes with it, in the memory of the original.
 
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/[football_year, games]
-import guest_memory, layout, live_game
 
 const
   firstYear* = 1900 ## that years are counted from

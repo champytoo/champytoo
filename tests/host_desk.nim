@@ -3,7 +3,8 @@
 
 import std/options
 import app/desk
-import host/[computer, guest_memory, layout, live_facts, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout, live_facts]
 import sim/games
 
 type HostDesk* = ref object of Desk

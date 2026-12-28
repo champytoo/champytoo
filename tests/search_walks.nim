@@ -1,6 +1,7 @@
 ## Clicking through the search for players and the shortlist, on two pages that are compared.
 
-import host/[computer, controls, guest_memory, layout]
+import host/[computer, controls]
+import original_saves/[guest_memory, layout]
 import sim/search_criteria
 import ui/search
 import pairs, player

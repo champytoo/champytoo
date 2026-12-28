@@ -5,8 +5,9 @@
 
 import ../io/texts
 import ../mode/typing
+import ../original_saves/[guest_memory, layout, live_game]
 import ../ui/display
-import computer, guest_memory, layout, live_game, processor, stand_ins
+import computer, processor, stand_ins
 
 const typingAt* = 0x1482C'u32 ## title, prompt, most letters, and on the stack what is there
 

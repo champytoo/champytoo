@@ -1,7 +1,8 @@
 ## The end of a season, against the original's main routine.
 
 import std/[options, os]
-import host/[computer, disk, guest_memory, layout, original, processor, snapshot, stand_ins]
+import original_saves/[guest_memory, layout]
+import host/[computer, disk, original, processor, snapshot, stand_ins]
 import comparison, days, leagues, match_days, pairs, player, states, suites, years
 
 const

@@ -2,8 +2,9 @@
 ## schedules of leagues, friendly matches, and what is on a day.
 
 import std/[options, os, random, sequtils]
-import host/[arranging_bridge, computer, fixtures_bridge, friendlies_bridge, guest_memory,
-    layout, live_game, processor, schedules_bridge, table_places]
+import host/[arranging_bridge, computer, fixtures_bridge, friendlies_bridge, processor,
+             schedules_bridge, table_places]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[games, home_grounds, teams]
 import fixture_pairs, pairs, states, suites
 

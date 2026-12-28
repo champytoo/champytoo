@@ -5,8 +5,9 @@
 
 import std/[locks, options, strutils]
 import ../mode/game_shelf
-import bios, clock, computer, disk, dos, executable, extender, fixes, guest_memory, layout,
-    mouse, own_pages, processor, shortcuts, stack_checks, stored_games
+import ../original_saves/[guest_memory, layout, stored_games]
+import bios, clock, computer, disk, dos, executable, extender, fixes, mouse, own_pages, processor,
+    shortcuts, stack_checks
 from unicorn import Engine
 
 type

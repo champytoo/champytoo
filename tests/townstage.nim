@@ -4,10 +4,11 @@
 
 import std/[deques, options, os, sequtils, sets, strutils, sugar, times]
 import both_backstages, match_days, states, suites
-import host/[computer, guest_memory, match_stage, report_bridge, watched_matches]
+import host/[computer, match_stage, report_bridge, watched_matches]
 import io/comments_file
 import mode/match_show
 import offices/[own_stage, team_pages]
+import original_saves/guest_memory
 import sim/[availability, contests, course, match_ratings, obstacles, squads, team_sheets]
 import ui/[bars, display, letters, match_report, page, tactics]
 import world/[match_in_progress, worlds]

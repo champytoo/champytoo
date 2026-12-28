@@ -1,23 +1,16 @@
 ## What the original remembers around its front menu.
 
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/games
-import controls, guest_memory, layout, live_game
+import controls
 
 const
-  hasMadeUpAt = 0xA0572C'u32.listed ## one byte for each club
   isMenuOpenAt = 0xA44966'u32.listed
   offeredClubAt = 0xA3AF76'u32.listed
   openPagesAt = 0xA4495D'u32.listed ## of one more kind than `readPageCounts` tells of
   today = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]
   lastTurn = [0xA4496B'u32.listed, 0xA44969'u32.listed, 0xA4496D'u32.listed]
   nobody = -1'i16
-
-func listClubsWithMadeUp*(memory: GuestMemory): seq[ClubId] =
-  ## The clubs that players were made up for.
-  let clubCount = memory.countClubs
-  let marks = memory.view(hasMadeUpAt, clubCount, bool)
-  for number in 0 ..< clubCount:
-    if marks[number]: result.add ClubId(number)
 
 proc clearDesk*(memory: GuestMemory) =
   ## The front menu opens: no other page is open, and no club waits for its new manager.

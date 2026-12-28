@@ -1,7 +1,8 @@
 ## The tables of best players, against the original's.
 
 import std/os
-import host/[best_players_bridge, computer, guest_memory, live_game, processor]
+import host/[best_players_bridge, computer, processor]
+import original_saves/[guest_memory, live_game]
 import sim/games
 import comparison, fixture_walks, pairs, player, states, suites
 

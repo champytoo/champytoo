@@ -1,6 +1,7 @@
 ## The tables of the pitch, against those that the original works out when it starts.
 
-import host/[computer, guest_memory, layout]
+import host/computer
+import original_saves/[guest_memory, layout]
 import sim/[formations, pitch]
 import player, states, suites
 

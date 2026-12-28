@@ -1,9 +1,10 @@
 ## Everybody in the game in progress, for rules about players that change them one after the other.
 
 import ../mode/people
+import ../original_saves/[guest_memory, live_game, live_random]
 import ../sim/profiles
 export people
-import computer, followed_game, guest_memory, live_game, live_random
+import computer, followed_game
 
 type LivePeople* = ref object of People
   ## They are only brought up to date from time to time, and have no names in the market. What the

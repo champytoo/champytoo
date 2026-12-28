@@ -2,7 +2,8 @@
 
 import std/options
 import app/keyboard
-import host/[computer, guest_memory, input, layout, processor, typing_bridge]
+import host/[computer, input, processor, typing_bridge]
+import original_saves/[guest_memory, layout]
 import ui/display
 import pairs, player, states, suites
 

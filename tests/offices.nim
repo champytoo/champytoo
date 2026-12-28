@@ -8,8 +8,9 @@
 ## computer is nothing but a display: all else that its office does is in its world.
 
 import std/options
-import host/[computer, guest_memory, hosted_world, layout, processor]
+import host/[computer, hosted_world, processor]
 import pairs
+import original_saves/[guest_memory, layout]
 import world/differences
 import world/worlds except Player
 from player import Player, close, computer, perform

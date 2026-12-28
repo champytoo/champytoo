@@ -2,9 +2,10 @@
 
 import std/options
 import ../io/texts
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/lists
 import ../ui/[ground_photos, page]
-import computer, disk, guest_memory, layout, live_game, processor
+import computer, disk, processor
 
 const
   openOn = 0x14D48'u32 ## with the name of a file; with none, it chooses a photo by chance

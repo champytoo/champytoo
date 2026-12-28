@@ -3,8 +3,8 @@
 ## Every screen fills in one table of areas, and one routine compares the mouse with it.
 
 import std/options
+import ../original_saves/[guest_memory, layout]
 import ../ui/[controls, page]
-import guest_memory, layout
 export controls
 
 const

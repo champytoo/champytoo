@@ -2,7 +2,8 @@
 ## is taken over where a saved game can go on.
 
 import std/options
-import computer, guest_memory, layout, market_bridge, original_season_end, processor, stand_ins
+import ../original_saves/[guest_memory, layout]
+import computer, market_bridge, original_season_end, processor, stand_ins
 
 const
   reviewAt = 0x46F44'u32

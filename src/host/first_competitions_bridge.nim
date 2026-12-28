@@ -2,9 +2,10 @@
 
 import std/[options, sequtils, tables]
 import ../io/texts
+import ../original_saves/[guest_memory, layout, live_competitions, live_facts, live_game,
+                          live_name_book, live_tables]
 import ../sim/[games, name_book, official_competitions, past_finals]
-import computer, creation_bridge, guest_memory, layout, live_competitions, live_facts, live_game,
-    live_name_book, live_tables
+import computer, creation_bridge
 
 const
   competitionCount = 0xA3AF2C'u32.listed

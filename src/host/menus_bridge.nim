@@ -3,9 +3,10 @@
 import std/options
 import ../mode/[competition_menus, main_menu, manager_menu, new_managers,
     options as options_menu]
+import ../original_saves/[layout, live_game]
 import ../sim/lists
 import ../ui/display
-import computer, fixes, layout, live_game, original_front_office, processor, stand_ins
+import computer, fixes, original_front_office, processor, stand_ins
 
 const
   mainMenuAt* = 0x106F4'u32

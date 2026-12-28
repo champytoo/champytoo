@@ -2,8 +2,8 @@
 
 import std/[deques, options]
 import app/keyboard
-import host/[computer, guest_memory, input, layout, live_game, live_records, menus_bridge,
-    processor, team_choice_bridge]
+import host/[computer, input, menus_bridge, processor, team_choice_bridge]
+import original_saves/[guest_memory, layout, live_game, live_records]
 import sim/[new_managers, teams]
 import sim/games except Player
 import pairs, player, states, suites

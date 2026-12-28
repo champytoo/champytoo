@@ -2,12 +2,13 @@
 ## restored the same slot.
 
 import std/[options, os, sequtils]
-import host/[computer, disk, guest_memory, imported_games, layout, live_calendar, live_clubs,
-             live_facts, live_game, live_players, live_random, original, original_year_office,
-             page_display, processor, sentences, slot_storage, stored_games]
+import host/[computer, disk, live_calendar, original, original_year_office, page_display,
+             processor, slot_storage]
 import mode/football_year
 import offices/[own_backstage, own_match_day, own_people, own_year_office]
 import creations, other_programs, states, suites, world_days
+import original_saves/[guest_memory, imported_games, layout, live_clubs, live_facts, live_game,
+                       live_players, live_random, sentences, stored_games]
 import sim/contests
 import world/game_store
 import world/worlds except Player

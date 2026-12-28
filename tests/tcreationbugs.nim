@@ -1,9 +1,9 @@
 ## What the original does wrongly when it creates a game, and the port does not.
 
 import std/options
-import host/[computer, disk, live_game, live_random, original_competition_archive,
-    original_shelf]
+import host/[computer, disk, original_competition_archive, original_shelf]
 import mode/[competition_info, game_shelf]
+import original_saves/[live_game, live_random]
 import sim/games except Player
 import sim/[competition_past, teams]
 import new_games, suites

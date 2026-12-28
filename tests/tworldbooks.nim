@@ -1,10 +1,10 @@
 ## The last day of a season for the books of a world, against the original.
 
 import std/[options, os]
-import host/[best_managers, computer, guest_memory, layout, live_awards,
-             live_game, processor, stand_ins]
+import host/[best_managers, computer, processor, stand_ins]
 import io/award_layouts
 import offices/[doors, own_books]
+import original_saves/[guest_memory, layout, live_awards, live_game]
 import sim/[european_points, manager_tables, teams]
 import sim/games except Player
 import world/game_store

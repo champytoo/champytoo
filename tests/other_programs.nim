@@ -5,9 +5,9 @@
 ## `work/cm9798-v281` is a folder with it.
 
 import std/[os, sequtils, strutils, times]
-import host/[clock, computer, disk, fixes, guest_memory, layout, original, processor, snapshot,
-             stored_games]
+import host/[clock, computer, disk, fixes, original, processor, snapshot]
 import mode/game_shelf
+import original_saves/[guest_memory, layout, stored_games]
 import ui/controls
 import player, states
 

@@ -2,8 +2,8 @@
 ## of 64 KB, one bank at a time.
 
 import std/locks
+import ../original_saves/[guest_memory, layout]
 import ../ui/pictures
-import guest_memory, layout
 export pictures
 
 const

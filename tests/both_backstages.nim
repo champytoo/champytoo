@@ -2,10 +2,10 @@
 ## asks and changes has to be the same in both.
 
 import std/[deques, options]
-import host/[computer, disk, hosted_world, live_game, live_match, live_name_book, live_random,
-    new_players_bridge, original_backstage]
+import host/[computer, disk, hosted_world, new_players_bridge, original_backstage]
 import mode/backstage
 import offices/[doors, own_backstage]
+import original_saves/[live_game, live_match, live_name_book, live_random]
 import sim/contests except Player
 import sim/games except Player
 import ui/[display, game_fonts, letters, page]

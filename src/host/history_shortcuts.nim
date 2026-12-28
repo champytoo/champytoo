@@ -5,7 +5,8 @@
 ## still decides itself which of them is meant.
 
 import std/tables
-import capitals, computer, guest_memory, layout, processor
+import ../original_saves/[guest_memory, layout]
+import capitals, computer, processor
 
 const
   loadHistory = 0x3C10C'u32 ## the routine that reads the file

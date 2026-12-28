@@ -1,9 +1,10 @@
 ## The page of a player, in the place of the original's.
 
 import ../mode/player
+import ../original_saves/[guest_memory, layout]
 import ../sim/lists
 import ../ui/display
-import computer, fixes, guest_memory, layout, original_backstage, processor, stand_ins
+import computer, fixes, original_backstage, processor, stand_ins
 
 const
   showPlayerAt* = 0x5EC60'u32

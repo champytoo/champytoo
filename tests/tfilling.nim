@@ -1,8 +1,9 @@
 ## Players who are made up for teams that have too few, against the original's.
 
 import std/[os, random, strutils]
-import host/[computer, guest_memory, layout, live_game, live_match, processor]
+import host/[computer, processor]
 import host/new_players_bridge
+import original_saves/[guest_memory, layout, live_game, live_match]
 import sim/[games, matches, teams]
 import match_maker, pairs, states, suites
 

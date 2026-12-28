@@ -2,11 +2,11 @@
 
 import std/[options, strutils]
 import ../mode/match_day
+import ../original_saves/[guest_memory, layout, live_fixtures, live_game, live_match]
 import ../sim/[contests, fixtures, match_ratings]
 import ../ui/display
-import aftermath_bridge, computer, fixes, guest_memory, interrupted_match, layout, live_fixtures,
-       live_game, live_match, match_names, match_stage, new_players_bridge, original_backstage,
-       photos, processor, stand_ins, watched_matches
+import aftermath_bridge, computer, fixes, interrupted_match, match_names, match_stage,
+    new_players_bridge, original_backstage, photos, processor, stand_ins, watched_matches
 
 type HostedDay = ref object of MatchDay
   ## A match that is held in the memory of the original.

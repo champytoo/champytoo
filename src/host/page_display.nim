@@ -5,10 +5,10 @@
 
 import std/[options, strutils, times]
 import ../io/texts
+import ../original_saves/[guest_memory, layout]
 import ../sim/lists
 import ../ui/[display, game_fonts, letters, page]
-import computer, controls, disk, guest_memory, layout, messages, photos, processor,
-    text_field
+import computer, controls, disk, messages, photos, processor, text_field
 
 type HostDisplay = ref object of Display
   computer: Computer

@@ -2,9 +2,9 @@
 
 import std/[options, strutils]
 import ../io/texts
+import ../original_saves/[guest_memory, layout, live_game]
 import ../sim/games
 import ../ui/[display, letters, page, senders]
-import guest_memory, layout, live_game
 
 const
   oldPound = "\u009C" ## as DOS wrote it; amounts have it that the original writes itself

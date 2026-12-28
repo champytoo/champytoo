@@ -1,8 +1,8 @@
 ## The original's hall of fame.
 
 import ../io/hall_of_fame_file
+import ../original_saves/[guest_memory, layout]
 import ../sim/manager_tables
-import guest_memory, layout
 
 const
   start = 0x1CF4E8'u32.listed

@@ -2,10 +2,10 @@
 ## their conversion, has to show the same as they do.
 
 import std/[os, random, sequtils, strutils, tables]
-import host/[older_games, original_folder, stored_games]
 import io/official_files
 import mode/game_shelf
 import other_programs, suites
+import original_saves/[older_games, original_folder, stored_games]
 import sim/teams
 import world/soundness
 import world/worlds except Player

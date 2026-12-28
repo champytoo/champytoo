@@ -2,8 +2,8 @@
 
 import std/[options, os]
 import random_deals, states, suites, world_days
-import host/[guest_memory, layout]
 import offices/[own_club_days, own_people, own_transfer_office]
+import original_saves/[guest_memory, layout]
 import world/worlds
 
 const

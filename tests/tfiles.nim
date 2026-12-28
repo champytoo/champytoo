@@ -1,7 +1,8 @@
 ## What the original writes with its own C library has to end up in the file.
 
 import std/[options, strutils]
-import host/[computer, disk, guest_memory, layout, processor]
+import original_saves/[guest_memory, layout]
+import host/[computer, disk, processor]
 import player, suites
 
 const

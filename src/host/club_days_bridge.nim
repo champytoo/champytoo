@@ -2,10 +2,10 @@
 
 import std/options
 import ../mode/club_days
+import ../original_saves/[guest_memory, layout, live_game, live_random, live_records, live_tables]
 import ../sim/eligibility
 import ../ui/deadline_news
-import club_records_bridge, completion_bridge, computer, followed_game, guest_memory,
-    injuries_bridge, layout, live_game, live_random, live_records, live_tables,
+import club_records_bridge, completion_bridge, computer, followed_game, injuries_bridge,
     market_bridge, page_display, processor, stand_ins
 
 const

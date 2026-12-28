@@ -1,8 +1,8 @@
 ## How somebody who comes into the game gets a name of his country.
 
+import ../original_saves/[guest_memory, layout, live_game, live_names, live_random]
 import ../sim/[market, new_names, new_players]
-import computer, guest_memory, layout, live_game, live_names, live_people, live_random,
-    new_names_bridge
+import computer, live_people, new_names_bridge
 
 type NameTable* = object
   ## All names, and where in the world each country is. To read them takes a while.

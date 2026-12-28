@@ -1,7 +1,8 @@
 ## A match from the naming of the teams to its report, against the original's.
 
 import std/[options, sets, strutils]
-import host/[computer, guest_memory, layout, live_fixtures, live_game, live_match, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout, live_fixtures, live_game, live_match]
 import sim/[contests, fixtures, lists, obstacles, players, shirt_colors]
 import ui/[display, team_sheet]
 import match_days, pairs, player, states, suites, walks

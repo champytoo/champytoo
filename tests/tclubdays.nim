@@ -1,7 +1,8 @@
 ## What the days bring to clubs, against the original.
 
 import std/[options, os]
-import host/[club_days_bridge, computer, guest_memory, layout, live_game, processor]
+import host/[club_days_bridge, computer, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[deadlines, games]
 import match_days, pairs, player, states, suites, walks
 

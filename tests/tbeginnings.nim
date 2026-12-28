@@ -1,7 +1,8 @@
 ## How players come into the game and get hurt by the port's rules, against the original's.
 
 import std/[os, random]
-import host/[computer, guest_memory, layout, live_game, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[games, injuries]
 import forgotten, pairs, states, suites
 

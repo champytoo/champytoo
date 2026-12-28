@@ -1,10 +1,10 @@
 ## The pages on which people deal with players, in the place of the original's.
 
 import ../mode/[bid_answers, bid_decision, deal_days, other_player, own_player, transfer_office]
+import ../original_saves/[guest_memory, layout, live_game]
 import ../ui/display
 import ../sim/[games, transfer_windows]
-import computer, fixes, guest_memory, layout, live_game, live_market, live_office, processor,
-    stand_ins
+import computer, fixes, live_market, live_office, processor, stand_ins
 
 const
   decideAboutPlayerAt* = 0x7D4A4'u32

@@ -1,7 +1,8 @@
 ## How the port writes down the season of a player, against the original's way.
 
 import std/[options, os, random]
-import host/[computer, guest_memory, layout, live_game, processor]
+import host/[computer, processor]
+import original_saves/[guest_memory, layout, live_game]
 import sim/[games, transfers]
 import pairs, states, suites
 
