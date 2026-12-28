@@ -29,7 +29,7 @@ func flank(profile: Profile): Fit = max(profile.sides[leftSide], profile.sides[r
   ## How well he plays on the outside, on either side.
 
 func profile*(game: Game; id: PlayerId): Profile =
-  let player = game.players[id]
+  template player: untyped = game.players[id]
   Profile(nation: player.nation, ability: player.ability, potential: player.potential,
           born: player.born, positions: player.positions, sides: player.sides,
           attributes: player.attributes, morale: player.morale,

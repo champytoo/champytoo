@@ -19,6 +19,8 @@ type
     ## All names, in the order in which they came.
     names*: seq[SharedName]
     numbers: Table[string, int] ## of each name, by a text that no other name has
+    firstNumbers: Table[string, int]
+      ## The same without the country of a person, for the first who had the name.
   NameIndex* = object
     ## Whom the names of one kind belong to, for finding somebody who is only known by a name.
     entries: seq[tuple[name: string, owner: int]] ## in capitals, and in the order of the alphabet
@@ -34,14 +36,17 @@ func toCapitals*(text: string): string =
   for i in 1 ..< result.len:
     if result[i - 1] == '\xC3' and result[i] in accented: result[i] = char(ord(result[i]) - 0x20)
 
+func keyOf(text: string; holder: NameHolder; owner = ""): string =
+  $ord(holder) & " " & owner & " " & text.toCapitals
+
 func keyOf(name: SharedName): string =
   ## Two people have to come from the same country to share a name.
-  $ord(name.holder) & " " & (if name.holder in people: $name.owner else: "") & " " &
-    name.text.toCapitals
+  keyOf(name.text, name.holder, if name.holder in people: $name.owner else: "")
 
 func note*(book: var NameBook; name: SharedName) =
   ## Write a name into the book that is not there yet.
   book.numbers[name.keyOf] = book.names.len
+  discard book.firstNumbers.hasKeyOrPut(keyOf(name.text, name.holder), book.names.len)
   book.names.add name
 
 func numberOf*(book: NameBook; text: string; holder: NameHolder; owner = 0): Option[int] =
@@ -63,10 +68,8 @@ func share*(book: var NameBook; text: string; holder: NameHolder; owner: int): s
 
 func findAny*(book: NameBook; text: string; holder: NameHolder): Option[int] =
   ## Where a name is in the book for the first time, whichever country its owner is from.
-  let wanted = text.toCapitals
-  for number, name in book.names:
-    if name.holder == holder and name.text.len == wanted.len and name.text.toCapitals == wanted:
-      return some(number)
+  let key = keyOf(text, holder)
+  if key in book.firstNumbers: some(book.firstNumbers[key]) else: none(int)
 
 func shareAny*(book: var NameBook; text: string; holder: NameHolder): string =
   ## Give a name to a person who is from no country. It can be one that somebody from any country

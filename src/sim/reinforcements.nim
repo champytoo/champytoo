@@ -1,5 +1,6 @@
 ## Which players a computer's club looks for, to play better or because it has nobody for a place.
 
+import std/sequtils
 import foreigners, formations, joining, market, random, scouts, selling, shortlists, skills
 import suitability, teams, wages, worth
 
@@ -8,9 +9,13 @@ type
     ## What a player has to be able to do, weighed.
     lines: array[Line, int]
     sides: array[Side, int]
+  Candidate = object
+    id: PlayerId
+    level: int ## how good the club thinks he is, less what else speaks against him
   Search = object
     ## What a club has found so far.
     club: ClubId
+    candidates: seq[Candidate] ## who can still be chosen
     found: int
     foreigners: int ## in the club, or on their way
     fromElsewhere: int ## players from another part of the world in the club
@@ -87,22 +92,13 @@ func isOutOfReach(market: var Market; club: ClubId; id: PlayerId; budget: float;
     return true
   market.findReluctance(Invitation(player: id, buyer: club, isLoan: isLoan)).isSome
 
-func markOthers(market: var Market; club: ClubId; random: var Random) =
-  ## Mark everybody who is not to be looked at.
+func listCandidates(market: var Market; club: ClubId; random: var Random): seq[Candidate] =
+  ## The players whom a club can have, not rated yet. All others get a mark.
   let budget = market.planSpending(club)
   for id in market.game.players.ids:
-    market.game.players[id].isMarked = market.isOutOfReach(club, id, budget, random)
-
-func startSearch(market: Market; club: ClubId): Search =
-  const (smallSquad, playersPerForeigner) = (20, 5)
-  result.club = club
-  let team = market.club(club)
-  for i in 0 ..< team.squadSize:
-    let player = market.player(team.squad[i].get)
-    if market.game.isFromElsewhere(club, player): inc result.fromElsewhere
-    if market.game.isForeigner(player, club): inc result.foreigners
-  if not market[club].isPlayed and team.squadSize < smallSquad:
-    result.foreigners += (smallSquad - team.squadSize) div playersPerForeigner
+    let isOut = market.isOutOfReach(club, id, budget, random)
+    market.game.players[id].isMarked = isOut
+    if not isOut: result.add Candidate(id: id)
 
 func countDrawbacks(market: Market; search: Search; player: Player): int =
   ## What speaks against a player besides his level: that he may not feel at home, and that he keeps
@@ -116,6 +112,20 @@ func countDrawbacks(market: Market; search: Search; player: Player): int =
     result += 5 * (search.fromElsewhere - fewFromElsewhere)
   if player.nation != country and not market.club(player.nation.get).isInEuropeanUnion:
     result += strange
+
+func startSearch(market: var Market; club: ClubId; random: var Random): Search =
+  const (smallSquad, playersPerForeigner) = (20, 5)
+  result = Search(club: club, candidates: market.listCandidates(club, random))
+  template team: untyped = market.game.clubs[club]
+  for i in 0 ..< team.squadSize:
+    let player = market.player(team.squad[i].get)
+    if market.game.isFromElsewhere(club, player): inc result.fromElsewhere
+    if market.game.isForeigner(player, club): inc result.foreigners
+  if not market[club].isPlayed and team.squadSize < smallSquad:
+    result.foreigners += (smallSquad - team.squadSize) div playersPerForeigner
+  for candidate in result.candidates.mitems:
+    template player: untyped = market.game.players[candidate.id]
+    candidate.level = market.judgeLevel(club, player) - market.countDrawbacks(result, player)
 
 func rateCost(market: Market; club: ClubId; player: Player; price: float; gain: int): int =
   ## What the price of a player takes from what he is worth to a club: more if it is poor, and if he
@@ -145,12 +155,11 @@ func findBest(market: Market; search: Search; need: Need; least: int; random: va
   let club = search.club
   let mostAbove = 50 - market[club].standing div 10
   var best = 0
-  for id, player in market.game.players:
-    if player.isMarked or
-        search.foreigners >= mostForeigners and market.game.isForeigner(player, club):
-      continue
-    let level = market.judgeLevel(club, player) - market.countDrawbacks(search, player)
+  for candidate in search.candidates:
+    let (id, level) = (candidate.id, candidate.level)
+    template player: untyped = market.game.players[id]
     if least != 0 and (level <= least or market[club].fairStanding - level > mostAbove) or
+        search.foreigners >= mostForeigners and market.game.isForeigner(player, club) or
         player.rateSkill(need) < enoughSkill:
       continue
     let price = market.estimateWorth(id, asked, some(club), random)
@@ -166,6 +175,7 @@ func add(market: var Market; search: var Search; id: PlayerId; insteadOf: Option
   market.game.putOnShortlist(club, search.found, ShortlistPlace(
     player: some(id), insteadOf: insteadOf, importance: importance))
   market.game.players[id].isMarked = true
+  search.candidates.keepItIf(it.id != id)
   inc search.found
   if market.game.isForeigner(market.player(id), club): inc search.foreigners
   # The original works out what he is worth now, for nothing but the random number that it may take.
@@ -203,17 +213,18 @@ func improveSquad(market: var Market; search: var Search; squad: seq[PlayerId];
       let best = market.findBest(search, player.needLike, player.level, random)
       if best.isSome: market.add(search, best.get, some(squad[i]), group, random)
 
-func findTalent(market: Market; club: ClubId): Option[PlayerId] =
+func findTalent(market: Market; search: Search): Option[PlayerId] =
   ## The most promising young player whom a scout recommends.
   const grownUp = 25
   var best = 0
-  for id, player in market.game.players:
-    if player.isMarked or player.transferStatus == forLoan or market.age(player) >= grownUp:
-      continue
-    let promise = market.judgeLevel(club, player) + player.potential
+  for candidate in search.candidates:
+    let id = candidate.id
+    template player: untyped = market.game.players[id]
+    if player.transferStatus == forLoan or market.age(player) >= grownUp: continue
+    let promise = market.judgeLevel(search.club, player) + player.potential
     if result.isSome and promise <= best: continue
     for scout in 0 ..< scoutCount:
-      if market.askScout(club, scout, id).isSome:
+      if market.askScout(search.club, scout, id).isSome:
         result = some(id)
         best = promise
         break
@@ -223,11 +234,10 @@ func findReinforcements*(market: var Market; club: ClubId; squad: seq[PlayerId];
   ## Make the list of players whom a club wants. Its squad has to be in the order in which the club
   ## would choose them. Afterwards everybody is marked whom it did not look at or has chosen.
   market.game.clearShortlist(club)
-  market.markOthers(club, random)
-  var search = market.startSearch(club)
+  var search = market.startSearch(club, random)
   market.fillFormation(search, squad, random)
   market.improveSquad(search, squad, random)
   while market[club].isPlayed and search.found < mostFound:
-    let talent = market.findTalent(club)
+    let talent = market.findTalent(search)
     if talent.isNone: return
     market.add(search, talent.get, none(PlayerId), 2, random)

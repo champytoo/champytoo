@@ -49,7 +49,7 @@ method takeBack(day: OwnMatchDay; contest: var Contest) = day.world.lend(contest
 
 proc note(day: OwnMatchDay; game: Game; id: PlayerId) =
   if day.world.isGuest(id): return
-  let player {.cursor.} = game.players[id]
+  template player: untyped = game.players[id]
   day.before[id] = Standing(isUnavailable: player.isUnavailable, matchShirt: player.matchShirt)
 
 proc noteStandings(day: OwnMatchDay; contest: Contest) =

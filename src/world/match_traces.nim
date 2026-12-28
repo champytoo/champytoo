@@ -83,7 +83,7 @@ func settle*(world: World; contest: var Contest) =
 func isMember(game: Game; team: ClubId; player: PlayerId): bool =
   ## Can somebody play for a team? For a country these are all of its people, and nobody belongs to
   ## a team of players under 21 alone.
-  let member {.cursor.} = game.players[player]
+  template member: untyped = game.players[player]
   if game.isNational(team): member.nation == some(team)
   elif member.isOnLoan: member.loanClub == some(team)
   else: member.club == some(team)

@@ -11,5 +11,5 @@ func priceDivisor*(game: Game; country: Option[ClubId]): float =
   if country.isNone: return float(dearest)
   for (league, divisor) in divisors:
     if country == some(game.leagues[league].nations[0]): return divisor
-  let team {.cursor.} = game.clubs[country.get]
+  template team: untyped = game.clubs[country.get]
   float(dearest - team.reputation div (2 * max(1, team.developed)))

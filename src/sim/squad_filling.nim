@@ -7,6 +7,7 @@ type
   Filling* = object
     ## The work on one team. The changes are also made in the game that it is done with.
     club*: ClubId
+    models: seq[PlayerId] ## for new ones, as far as they are not used
     choice: Option[NameChoice] ## once somebody new is needed, as it takes long to find
     spareIds*: seq[PlayerId] ## numbers that no player has, for new ones
     newPlayers*: seq[NewPlayer]
@@ -56,31 +57,31 @@ func addBorrowed(game: var Game; id: ClubId; playerCount: int) =
     if game.players[player].isOnLoan and game.players[player].loanClub == some(id):
       game.addToSquad(id, player)
 
-func markUnlike(game: var Game; id: ClubId; playerCount: int) =
-  ## Mark players who are too good or too weak to be a model for one of this team.
+func listModels(game: var Game; id: ClubId; playerCount: int): seq[PlayerId] =
+  ## The players who can be a model for one of this team. Those who are too good or too weak get a
+  ## mark.
   let standing = max(usualStanding, game.clubs[id].standing(lowestStanding, highestStanding))
   let best = standing + (if game.isNational(id): tooGoodForCountry else: 0)
   var left = playerCount - modelsToKeep
   for number in 0 ..< playerCount:
     template player: untyped = game.players[PlayerId(number)]
     player.isMarked = left > 0 and player.usualLevel notin standing - tooWeak .. best
-    if player.isMarked: dec left
+    if player.isMarked: dec left else: result.add PlayerId(number)
 
 func isBetter(player, other: Player; need: Need): bool =
   ## Is he the better model? For a young player that is the weaker one.
   if need.isYoung: player.usualLevel < other.usualLevel
   else: player.usualLevel > other.usualLevel
 
-func findModel(game: Game; need: Need; nation: ClubId; surroundings: Surroundings):
-    Option[PlayerId] =
+func findModel(game: Game; models: seq[PlayerId]; need: Need; nation: ClubId;
+               homes: seq[Home]): Option[PlayerId] =
   ## The best model for a new player, from as near to his country as there is one.
   var nearest: array[Kinship, Option[PlayerId]]
-  for number in 0 ..< surroundings.playerCount:
-    let id = PlayerId(number)
+  for id in models:
     template player: untyped = game.players[id]
-    if player.isMarked or need.isYoung and player.daysInjured != 0: continue
+    if need.isYoung and player.daysInjured != 0: continue
     if player.rateSkill(need.place) < ownSkill: continue
-    let kinship = max(sameRegion, surroundings.homes.findKinship(player.nation.get, nation))
+    let kinship = max(sameRegion, homes.findKinship(player.nation.get, nation))
     let best = nearest[kinship]
     if best.isNone or player.isBetter(game.players[best.get], need): nearest[kinship] = some(id)
   for best in nearest:
@@ -96,7 +97,7 @@ func chooseNames(game: Game; surroundings: Surroundings; id: ClubId): NameChoice
 
 func addNewPlayer(game: var Game; filling: var Filling; need: Need; surroundings: Surroundings) =
   ## Make up a player and add him to the team.
-  let model = game.findModel(need, game.homeOf(filling.club), surroundings)
+  let model = game.findModel(filling.models, need, game.homeOf(filling.club), surroundings.homes)
   inc filling.attempts
   if model.isNone: return
   let id = filling.spareIds[filling.newPlayers.len]
@@ -108,6 +109,7 @@ func addNewPlayer(game: var Game; filling: var Filling; need: Need; surroundings
   newPlayer.change(player)
   game.players[id] = player
   game.players[model.get].isMarked = true
+  filling.models.delete(filling.models.find(model.get))
   game.addToSquad(filling.club, id)
 
 func findMember(game: Game; id: ClubId; need: Need; isTaken: openArray[bool]): Option[int] =
@@ -130,7 +132,7 @@ func fillSquad*(game: var Game; filling: var Filling; surroundings: Surroundings
   ## Give a team enough players for a squad, unless it is in a division that is played.
   let id = filling.club
   game.addBorrowed(id, surroundings.playerCount)
-  game.markUnlike(id, surroundings.playerCount)
+  filling.models = game.listModels(id, surroundings.playerCount)
   if game.isPlayed(id): return
   let enough = if game.isNational(id): nationalSquadSize else: squadSize
   var isTaken: array[mostSquadPlayers, bool]

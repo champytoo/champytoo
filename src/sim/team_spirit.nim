@@ -46,7 +46,7 @@ type Spirit = object
 
 func addManager(contest: Contest; side: MatchSide; spirit: var Spirit) =
   ## A computer manager of a team in a league that is played adds something himself.
-  let club {.cursor.} = contest.clubOf(side)
+  template club: untyped = contest.clubOf(side)
   if club.manager.isSome and contest.game.isPlayed(contest.team(side).club.get) and
       not contest.isLedByHuman(side):
     spirit.total.value += contest.game.managers[club.manager.get].motivation div 2

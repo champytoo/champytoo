@@ -30,7 +30,7 @@ const
   fairest = 30 .. 170
 
 func assess(game: Game; id: ClubId): Business =
-  let club {.cursor.} = game.clubs[id]
+  template club: untyped = game.clubs[id]
   let known = club.squadQuality div 2 + 5 * (club.reputation + club.extraReputation)
   let withMoney = known + club.wealth(game.priceLevel)
   Business(isReal: game.isReal(id), isPlayed: game.isPlayed(id),

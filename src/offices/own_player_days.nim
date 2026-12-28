@@ -34,7 +34,7 @@ func countDaysToSeason(days: OwnPlayerDays; club: ClubId): Option[int] =
   if found.fixture.isSome: result = some(found.days)
 
 func isAwayWithCountry(days: OwnPlayerDays; id: PlayerId): bool =
-  let player {.cursor.} = days.game.players[id]
+  template player: untyped = days.game.players[id]
   let under21 = if player.callUp == inUnder21Team: days.game.findUnder21(player.nation.get)
                 else: none(ClubId)
   days.game.isAwayWithCountry(id, under21, days.own.world.fixturesOn)

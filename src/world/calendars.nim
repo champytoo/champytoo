@@ -1,7 +1,7 @@
 ## The matches of a season, day by day. The calendar has room for one season, so it does not matter
 ## in which year a day is.
 
-import std/[options, sequtils]
+import std/options
 import ../sim/[calendar, fixtures, lists, matches, season_books]
 export fixtures
 
@@ -16,8 +16,9 @@ template at(calendar: Calendar; date: Date): untyped = calendar.days[date.month]
 
 func fixturesOn*(calendar: Calendar; date: Date; club = none(ClubId)): seq[Fixture] =
   ## The matches of a day, all or those of one club.
-  if club.isNone: calendar.at(date).fixtures
-  else: calendar.at(date).fixtures.filterIt(club.get in it.teams)
+  if club.isNone: return calendar.at(date).fixtures
+  for fixture in calendar.at(date).fixtures:
+    if club.get in fixture.teams: result.add fixture
 
 func isEmpty*(calendar: Calendar): bool =
   ## Is there no match, as before the first season has begun?

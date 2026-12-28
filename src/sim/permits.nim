@@ -39,7 +39,7 @@ func isAwayWithCountry*(game: Game; id: PlayerId; under21: Option[ClubId];
                         fixturesOn: FixturesOn): bool =
   ## Has his country called him for a match in the next days? For a friendly one he does not leave
   ## a club that needs him now, unless it is for the team under 21, which is given then.
-  let player = game.players[id]
+  template player: untyped = game.players[id]
   let team = under21.get(player.nation.get)
   if some(id) notin game.clubs[team].squad[0 ..< game.clubs[team].squadSize]: return false
   template playsSoon(team: ClubId; friendly: Option[bool]): bool =
@@ -54,7 +54,7 @@ func canStandIn*(game: Game; id: PlayerId; team: ClubId; match: Match; cupBar: O
   ## Can a player of a team play in a match, for all that is known when nobody was named yet? A
   ## team with too few of those gets others for the match.
   const anyForeigners = 16
-  let player {.cursor.} = game.players[id]
+  template player: untyped = game.players[id]
   let competition = match.competition.get
   let isGuest = player.isOnLoan and player.loanClub == some(team) and not game.isNational(team)
   let opponent = match.teams[match.findSide(team).get.other].club

@@ -42,7 +42,7 @@ const
 
 func findSetPieceTaker(contest: Contest; call: Call): Option[int] =
   ## Who takes a corner, or a free kick from where one is like it.
-  let club {.cursor.} = contest.clubOf(call.side)
+  template club: untyped = contest.clubOf(call.side)
   let shirt = case call.restart
               of cornerKick: club.corners
               of freeKickNearGoal: (if call.zone.isCentral: club.freeKicks else: club.corners)
@@ -72,7 +72,7 @@ func canJoin(contest: Contest; call: Call; shirt: int; isSetPiece: bool): bool =
 func findPresence(contest: var Contest; call: Call; shirt, bonus: int): int =
   ## How likely a man is where the ball is. If he runs around it depends on how well he reads the
   ## game, and on whether he still can.
-  let player {.cursor.} = contest.wearerOf(call.side, shirt)
+  template player: untyped = contest.wearerOf(call.side, shirt)
   let spot = contest.clubOf(call.side).shirts[shirt]
   let (staying, running) = (presence(spot.place, call.zone), presence(spot.run, call.zone))
   if staying == running: return wrapShort(running * player.condition div fullCondition + bonus)
