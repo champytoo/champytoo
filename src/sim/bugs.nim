@@ -59,5 +59,6 @@ type Bug* = enum
   leaningLeft = "leaning-left"
   anderlechtBan = "anderlecht-ban"
   staminaByExperience = "stamina-by-experience"
+  blamelessKeepers = "blameless-keepers"
 
-const pageBugs* = {keptCancelledOffers .. staminaByExperience} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. blamelessKeepers} ## of what the port does itself

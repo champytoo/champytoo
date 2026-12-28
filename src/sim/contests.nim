@@ -16,6 +16,7 @@ type
     ratedOnce ## whoever went off is rated when somebody looks, and then never again
     leaningLeft ## the left-back is mostly at the own goal, and runs from the left are longer
     staminaByExperience ## the young have little of it, and the old as much as ever
+    blamelessKeepers ## no goalkeeper is marked down for letting in a weak shot
   Contest* = object
     game*: Game
     match*: Match

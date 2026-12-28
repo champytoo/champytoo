@@ -161,6 +161,11 @@ those.
   lasted as long as ever. Now players of 34 or older end a match with about 75% of their condition, not 78%.
   `--keep-bug=stamina-by-experience` restores it.
 
+- ●●○ **Goalkeepers are marked down when a weak shot goes in.** That was the plan in the original too, but it compared
+  the shot with a number that was ten times too large. So no shot was ever weak. A goalkeeper even got better
+  ratings the more goals he let in, because he also had more shots to save.
+  `--keep-bug=blameless-keepers` restores it.
+
 ## Managers
 
 - ●●○ **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.

@@ -4,8 +4,10 @@
 ## Needs nothing of the original.
 
 import std/[math, options, sequtils]
-import sim/[contests, players, skills]
+import sim/[contests, pitch, players, shots, skills]
 import made_up_contests, suites
+
+const tries = 1000
 
 proc findCondition(age: int; mistakes: set[OldMistake]): int =
   ## The condition of a whole team after a match, if all are of one age and have much stamina.
@@ -18,9 +20,22 @@ proc findCondition(age: int; mistakes: set[OldMistake]): int =
   contest.playToEnd
   team.mapIt(contest.game.players[it].condition).sum
 
+proc countBlame(mistakes: set[OldMistake]): int =
+  ## What counts against the goalkeeper after many shots, besides those that he has saved.
+  var contest = newContest(mistakes)
+  for _ in 1 .. tries:
+    discard contest.shoot(Shot(side: homeSide, shirt: lineupSize, attempt: fromAfar,
+                               zone: centerSpot, restart: playOn))
+  check contest.team(homeSide).goals > 0
+  let tally = contest.team(awaySide).appearances[contest.findGoalkeeper(awaySide)].tallies[saves]
+  tally.tried - contest.team(homeSide).appearances[lineupSize].tallies[Deed.shots].done
+
 suite "the balance of matches":
   test "tires the old more and the young less":
     const (young, grownUp, old) = (18, 26, 38)
     check findCondition(old, {}) < findCondition(grownUp, {})
     check findCondition(old, {}) < findCondition(old, {staminaByExperience})
     check findCondition(young, {}) > findCondition(young, {staminaByExperience})
+
+  test "blames the goalkeeper for a weak shot that goes in":
+    check countBlame({}) > countBlame({blamelessKeepers})

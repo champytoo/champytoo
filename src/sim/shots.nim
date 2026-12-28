@@ -25,6 +25,9 @@ const
   atTheSpot = {penaltyKick, shootoutPenalty}
   spread = 10 ## a shot is weighed in tenths against the goalkeeper
 
+func neededPower(shot: Shot): int = shot.difficulty + 200
+  ## What it takes to hit the goal.
+
 func findGoalkeeper*(contest: Contest; side: MatchSide): int =
   ## The shirt of who stands in goal, or of who is nearest to it.
   var most = low(int)
@@ -174,9 +177,20 @@ func countGoal(contest: var Contest; shot: Shot) =
   inc team.appearances[shot.shirt].goals
   if shot.isAssist: inc team.appearances[shot.passer.get].assists
 
+func blameKeeper(contest: var Contest; shot: Shot; aim: Aim) =
+  ## A weak shot counts against the goalkeeper if it goes in. The original compares a number that is
+  ## ten times too large, so that no shot is weak.
+  const (veryWeak, weak) = (5, 100)
+  if blamelessKeepers in contest.mistakes: return
+  let strength = aim.power - shot.neededPower
+  contest.team(shot.side.other).appearances[aim.keeper].tallies[saves].tried +=
+    (if strength <= veryWeak: 2 elif strength < weak: 1 else: 0)
+
 proc score(contest: var Contest; shot: Shot; aim: Aim; margin: int): Restart =
   if shot.restart == shootoutPenalty: inc contest.team(shot.side).score.shootout
-  else: contest.countGoal(shot)
+  else:
+    contest.countGoal(shot)
+    contest.blameKeeper(shot, aim)
   contest.report(Event(kind: goalScored, side: shot.side, shirt: aim.keeper, height: aim.height,
                        finish: shot.judgeFinish(margin), restart: shot.restart))
   contest.noteIncident(shot.side, shot.shirt, case shot.restart
@@ -191,7 +205,7 @@ proc shoot*(contest: var Contest; shot: Shot): Restart =
   ## Shoot at the goal, and return how play goes on. After an answer of `playOn` the ball is loose
   ## in front of the goal; a penalty may have to be taken again.
   let aim = contest.takeAim(shot)
-  let needed = shot.difficulty + 200
+  let needed = shot.neededPower
   if aim.power < needed: return contest.miss(shot, aim, needed - aim.power)
   contest.countKick(shot, isOnTarget = true)
   if aim.power < aim.blocking and aim.blocker.isSome:
