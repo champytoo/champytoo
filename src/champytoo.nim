@@ -19,9 +19,7 @@ const title = "ChampyToo"
 proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
   ## Play the game that the files in a folder belong to.
   let folder = savedGamesFolder()
-  var places = @[Place(name: "Your Copy Of The Game", folder: gameFolder)]
-  if dirExists(oldGamesFolder()):
-    places.insert Place(name: "Earlier Games In This App", folder: oldGamesFolder())
+  let places = @[Place(name: "Your Copy Of The Game", folder: gameFolder)]
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let session = startSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
     display.newOwnGame(gameFolder, folder, luck,
@@ -37,7 +35,6 @@ proc howToAddGame(): string =
 
 proc main() =
   let settings = readSettings(commandLineParams())
-  bringFormerGames()
   let game = findGame()
   if game.isNone: raise newException(IOError, howToAddGame())
   let window = new GameWindow

@@ -30,11 +30,6 @@ func seal*(contents, signature: string; version: int): string =
 func fail(problem: SealProblem) {.noreturn.} =
   raise (ref SealError)(msg: "a file is no good: " & $problem, problem: problem)
 
-func versionOf*(data, signature: string): int =
-  ## The version of a file whose seal has been opened.
-  var cursor = Cursor(data: data, at: signature.len)
-  cursor.takeCount
-
 func openSeal*(data, signature: string; version: int): string =
   ## The contents, if they are whole and of no later version.
   if data.len < signature.len or data[0 ..< signature.len] != signature: fail(noSuchFile)

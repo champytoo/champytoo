@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/[options, os, strutils]
-import io/[counts, packing, sealed_files, stored_values]
+import io/[counts, packing, stored_values]
 import sim/lists
 import differences, invented_files, suites
 import world/[creation, saved_games, worlds]
@@ -72,11 +72,6 @@ suite "values in a file":
     check pack(song).len < song.len div 100
     for text in ["", "a", song, song & "x", "\0".repeat(50)]: check unpack(pack(text)) == text
     expect StoredError: discard unpack(pack(song)[0 .. ^9])
-  test "can still be packed as they once were":
-    const steps = "\12" & "\3one" & "\6\3" & "\3two" # as many bytes in all, new, the same, back
-    check unpackSteps(steps) == "oneoneonetwo"
-    for wrong in ["\12\3one\6\4\3two", "\13\3one\6\3\3two", "\12\3one"]:
-      expect StoredError: discard unpackSteps(wrong)
 
 suite "a saved game of the port":
   let world = newGame()
@@ -85,16 +80,6 @@ suite "a saved game of the port":
 
   test "is the same game again":
     check findDifference(world, readSavedGame(saved)) == ""
-  test "can be from before the way of packing changed":
-    let data = toStored(world[])
-    var contents: string
-    for part in [toStored(SaveTitle(name: "Old")), data]: # the world as a single step of new bytes
-      contents.putCount part.len
-      if part == data: contents.putCount part.len
-      contents.add part
-    let old = seal(contents, saved[0 .. saved.find('\n')], version = 1)
-    check readTitle(old).name == "Old"
-    check findDifference(world, readSavedGame(old)) == ""
   test "finds everybody's names":
     check findOtherNumbers(world.names, readSavedGame(saved).names).len == 0
   test "says what it is":

@@ -16,7 +16,6 @@ suite "the settings":
     let settings = readSettings(@["--no-glow", "--keep-bug=" & $wrongFouler])
     check not settings.hasGlow
     check settings.keptBugs == {wrongFouler}
-    check readSettings(@["--port"]).hasGlow
     check readSettings(@["--light-mixing=0.5"]).lightMixing == 0.5
     expect ValueError: discard readSettings(@["--light-mixing=2"])
     expect ValueError: discard readSettings(@["--resume"])

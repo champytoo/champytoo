@@ -124,8 +124,8 @@ nothing changes by itself. These are used:
 
 ## Name and license
 
-**ChampyToo**, in names of files and packages `champytoo` (the user, 2026-12-28). Saved games still begin with the old
-name, so that they can be opened, and the pages of the game say what the original's say.
+**ChampyToo**, in names of files and packages `champytoo` (the user, 2026-12-28). The pages of the game say what the
+original's say.
 
 **The GNU General Public License, version 3 or later** (the user, 2026-12-28), as what protects the freedom of players
 most: whoever passes on a changed version has to give its source. With a permission for app stores, whose terms

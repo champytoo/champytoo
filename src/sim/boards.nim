@@ -61,7 +61,7 @@ func security*(game: Game; team: ClubId; overflows = false): int =
 
 func mendTrials*(game: var Game) =
   ## The original counts at most 127 matches in which a manager can prove himself, and goes on below
-  ## 0, as did the port once: 130 were -126. Make them what they should be in a saved game.
+  ## 0: 130 are -126. Make them what they should be in one of its saved games.
   const byteValues = 256
   for club in game.clubs.items.mitems:
     if club.matchesToProve < 0: club.matchesToProve += byteValues

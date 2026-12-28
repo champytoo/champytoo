@@ -20,7 +20,6 @@ proc readSettings*(arguments: seq[string]): Settings =
   result = Settings() # or the options would not start with their own defaults
   for argument in arguments:
     if argument == "--no-glow": result.hasGlow = false
-    elif argument == "--port": discard # what this asked for is the usual way now
     elif argument.startsWith("--light-mixing="):
       result.lightMixing = readStrength(argument.split('=')[1])
     elif argument.startsWith("--keep-bug="):

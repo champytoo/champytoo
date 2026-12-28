@@ -29,8 +29,8 @@ type
     world*: World ## as it was then; none before there is a game
 
 const
-  signature = "Championship Manager 97/98 game in progress\n"
-  version = 2
+  signature = "ChampyToo game in progress\n"
+  version = 1
 
 proc newAutosave*(path: string; pause = initDuration(seconds = 2);
                   interval = initDuration(minutes = 5)): Autosave =

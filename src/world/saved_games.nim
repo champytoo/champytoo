@@ -6,7 +6,6 @@
 import std/options
 import ../io/[counts, packing, sealed_files, stored_values]
 import ../mode/game_shelf
-from ../sim/boards import mendTrials
 import worlds
 export SavedGameError
 
@@ -17,9 +16,8 @@ type SaveTitle* = object
   leagues*: set[Country] ## that are played
 
 const
-  signature = "Championship Manager 97/98 saved game\n"
-  version = 2
-  versionWithSteps = 1 ## in which the world was packed another way
+  signature = "ChampyToo saved game\n"
+  version = 1
   complaints: array[SealProblem, string] = ["This is not a saved game.",
     "This game was saved by a later version of the program.", "This saved game is damaged."]
   cannotWrite = "The game could not be saved. Perhaps the disk is full, or nobody may write to " &
@@ -59,10 +57,7 @@ func readSavedGame*(data: string): World =
   explain:
     var contents = Cursor(data: data.openSeal(signature, version))
     discard contents.takeBytes(contents.takeCount)
-    let packed = contents.takeBytes(contents.left)
-    let isOld = data.versionOf(signature) == versionWithSteps
-    readStored(if isOld: unpackSteps(packed) else: unpack(packed), result[])
-  result.game.mendTrials
+    readStored(unpack(contents.takeBytes(contents.left)), result[])
 
 proc save*(world: World; name, path: string) =
   ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was

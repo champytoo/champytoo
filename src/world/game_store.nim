@@ -15,7 +15,7 @@ type GameStore* = ref object
 
 const
   hallFile = "hall-of-fame"
-  signature = "Championship Manager 97/98 hall of fame\n"
+  signature = "ChampyToo hall of fame\n"
   version = 1
 
 proc newGameStore*(folder: string): GameStore =
