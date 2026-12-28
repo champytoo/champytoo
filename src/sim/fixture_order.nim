@@ -8,10 +8,12 @@ type FindGroup* = proc (team: ClubId; competition: CompetitionId): Option[int]
   ## The number of the table that a team is in.
 
 func findSection(game: Game; fixture: Fixture; findGroup: FindGroup): int =
-  ## What keeps matches of the same round apart: the division of a playoff, or the group.
+  ## What keeps matches of the same round apart: the division of a playoff, or the group of a cup.
+  ## Leagues with groups, such as the Dutch playoffs for promotion, are not kept apart.
   let id = fixture.competition
   let home = fixture.teams[homeSide]
-  if game.isPlayoff(id, fixture.round) and game.competitions[id].kind == domesticCup:
+  if game.competitions[id].kind == league: 0
+  elif game.isPlayoff(id, fixture.round) and game.competitions[id].kind == domesticCup:
     if game.clubs[home].division.isSome: int(game.clubs[home].division.get) else: -1
   elif game.isInTable(id, fixture.round): findGroup(home, id).get(-1)
   else: 0
