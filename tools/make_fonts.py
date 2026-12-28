@@ -66,6 +66,99 @@ For the permission to use, copy, modify and distribute it see DejaVu-LICENSE.txt
 which also has the terms of both.'''}
 NOTICES[LARGER_HELVETICA], NOTICES[BOLD_LUCIDA] = NOTICES[HELVETICA], NOTICES[LUCIDA]
 
+# In the two smallest fonts of Wine the "6" and the "9" have a straight slanted stroke. In the original it is a hook.
+# In the larger one of them the round capitals are narrow or square, and the legs of the "R" begin low.
+TINY_DRAWINGS = {'6': '''
+.###.
+#...#
+#....
+#....
+####.
+#...#
+#...#
+#...#
+.###.''', '9': '''
+.###.
+#...#
+#...#
+#...#
+.####
+....#
+....#
+#...#
+.###.'''}
+SMALL_DRAWINGS = {'6': '''
+.###.
+#...#
+#....
+#....
+#.##.
+##..#
+#...#
+#...#
+#...#
+.###.''', '9': '''
+.###.
+#...#
+#...#
+#...#
+#..##
+.##.#
+....#
+....#
+#...#
+.###.''', 'C': '''
+...####..
+..#....#.
+.#......#
+.#.......
+.#.......
+.#.......
+.#.......
+.#......#
+..#....#.
+...####..''', 'G': '''
+..####..
+.#....#.
+#......#
+#.......
+#.......
+#....###
+#......#
+#......#
+.#....##
+..####.#''', 'P': '''
+######..
+#.....#.
+#......#
+#......#
+#.....#.
+######..
+#.......
+#.......
+#.......
+#.......''', 'R': '''
+.######...
+.#.....#..
+.#......#.
+.#......#.
+.#.....#..
+.#######..
+.#......#.
+.#......#.
+.#......#.
+.#.......#''', 'S': '''
+.#####.
+#.....#
+#.....#
+#......
+.###...
+....##.
+......#
+#.....#
+#.....#
+.#####.'''}
+
 # Characters of the smaller Helvetica, drawn anew for ChampyToo. Its own "a", "e" and "s" look like blocks, its
 # signs are thin, and the others have slanted strokes that are steep, thin or uneven.
 DRAWINGS = {'a': '''
@@ -856,8 +949,9 @@ def write_both(name, font, source, others, other_source=LIBERATION):
 
 def main():
     sources, original = Path(sys.argv[1]), Path(sys.argv[2])
-    for name, height, size in (('tiny', 13, 12), ('small', 16, 14), ('medium', 20, 16)):
-        write_both(name, read_wine(height), WINE, widen_edges(draw(sources / LIBERATION, size)))
+    for name, height, size, drawings in (('tiny', 13, 12, TINY_DRAWINGS), ('small', 16, 14, SMALL_DRAWINGS),
+                                         ('medium', 20, 16, {})):
+        write_both(name, redraw(read_wine(height), drawings), WINE, widen_edges(draw(sources / LIBERATION, size)))
     letters = read_original(original, 4)
     large = mend(redraw(read_bdf(TARGET / HELVETICA), DRAWINGS, LIGHTER, THINNER))
     write_both('large', space(large, letters), HELVETICA,
