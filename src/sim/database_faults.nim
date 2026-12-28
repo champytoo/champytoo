@@ -6,7 +6,7 @@ import entries, european_cups, famous_competitions, games, name_book, qualifiers
 
 type
   FaultKind* = enum
-    unreadableFile, lacksCountry, lacksUnknownClub, wrongClubCount
+    unreadableFile, lacksCountry, wrongClubCount
   DatabaseFault* = object
     kind*: FaultKind
     name*: string ## of the file, of the country, or the code of a division
@@ -46,7 +46,6 @@ func findFaults*(entries: seq[TeamEntry]; leagues: set[Country]): seq[DatabaseFa
   for name in listNeededCountries():
     if countries.findTeam(name).isNone:
       result.add DatabaseFault(kind: lacksCountry, name: name)
-  if not entries.hasUnknownClub: result.add DatabaseFault(kind: lacksUnknownClub)
   for country in leagues:
     let home = countries.findTeam(homes[country])
     if home.isNone: continue

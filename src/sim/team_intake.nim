@@ -43,8 +43,14 @@ func indexCountries*(entries: seq[TeamEntry]): NameIndex =
   book.addOtherNames
   book.index(nations)
 
-func hasUnknownClub*(entries: seq[TeamEntry]): bool =
-  entries.anyIt(it.team.longName == unknownClub)
+func withStandIns*(entries: seq[TeamEntry]): seq[TeamEntry] =
+  ## Add the clubs that are none, as far as a database is without them.
+  result = entries
+  for name in standIns:
+    if entries.anyIt(it.team.longName == name): continue
+    result.add TeamEntry(team: Club(
+      longName: name, shortName: name, englishLongName: name, englishShortName: name,
+      nationality: name, town: name, ground: name, reputation: 1, formation: -1, style: -1))
 
 func withoutStrangers*(entries: seq[TeamEntry]): seq[TeamEntry] =
   ## Leave out the clubs of countries that the database does not have.

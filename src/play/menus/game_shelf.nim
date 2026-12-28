@@ -1,6 +1,6 @@
 ## The saved games, and what it takes to begin a new one or to go on with one of them.
 
-import std/[options, os, sequtils]
+import std/[options, os]
 import ../../io/[folder_listing, game_files, official_files]
 import ../../original_saves/original_folder
 import ../../sim/[database_faults, football_year]
@@ -53,8 +53,7 @@ proc endStart*(shelf: GameShelf) = shelf.world.endSetUp
 
 proc missingFiles*(shelf: GameShelf; folder: string): seq[string] =
   ## Which files a folder lacks for a new game to be made from it.
-  let files = openGameFiles(folder.expandTilde)
-  neededFiles.filterIt(files.findPath(it).isNone)
+  openGameFiles(folder.expandTilde).missingFiles
 
 proc findFaults*(shelf: GameShelf; leagues: set[Country]): seq[DatabaseFault] =
   ## Why no game with these leagues can be made from the files in the folder.

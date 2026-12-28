@@ -1,6 +1,6 @@
 ## The game's databases, `.DB1` files: a header that names every field, and then the records.
 
-import std/[options, strutils, tables]
+import std/[options, sets, strutils, tables]
 import bytes, texts
 
 type
@@ -8,16 +8,18 @@ type
     start, size: int ## in each record
   Database* = object
     columns: Table[string, Column] ## by the name that the file gives a field
+    emptyTexts, zeros: HashSet[string] ## fields without a column
     data: string
     start, recordSize: int ## of the records
     len*: int ## how many there are
+    isOlder*: bool ## Is it from before 1997/98?
 
   DatabaseError* = object of CatchableError
     ## A file that is no database, or not a whole one, or that lacks a field. The text says why.
 
 const
   countSize = 2
-  skippedSize = 4 ## after the count; the game skips it too
+  skippedSize = 4 ## after the count, unless the file is older; the game skips it too
   columnEndSize = 4 ## after a name: whether it is a text, its size, and two bytes more
   digitValues = 128
   notSet = 0xFF ## the last digit, after zeros
@@ -48,8 +50,29 @@ func readDatabase*(data: string): Database =
     at += 1 + length + columnEndSize
   ensureLength(at + countSize)
   result.len = data.readNumber(at, countSize).get(0)
-  result.start = at + countSize + skippedSize
+  result.start = at + countSize
+  result.isOlder = data.len == result.start + result.len * result.recordSize
+  if not result.isOlder: result.start += skippedSize
   ensureLength(result.start + result.len * result.recordSize)
+
+func joinDatabases*(one, other: string): string =
+  ## The contents of a file with the records of two older files that have the same fields.
+  let (first, second) = (one.readDatabase, other.readDatabase)
+  if not first.isOlder or not second.isOlder or first.columns != second.columns:
+    raise newException(DatabaseError, "its two parts do not have the same fields")
+  let count = first.len + second.len
+  one[0 ..< first.start - countSize] & char(count div digitValues) & char(count mod digitValues) &
+    one[first.start .. ^1] & other[second.start .. ^1]
+
+func rename*(database: var Database; field, name: string) =
+  ## Call a field something else, if the database has it and nothing else is called that.
+  if field in database.columns and name notin database.columns:
+    database.columns[name] = database.columns[field]
+
+func supply*(database: var Database; field: string; isText: bool) =
+  ## Say that no record has anything in a field that the database lacks.
+  if field in database.columns: return
+  if isText: database.emptyTexts.incl field else: database.zeros.incl field
 
 func find(database: Database; row: int; field: string): Column =
   ## Where a field of a record is in the file.
@@ -61,6 +84,7 @@ func find(database: Database; row: int; field: string): Column =
 
 func text*(database: Database; row: int; field: string): string =
   ## A text field of one record. It is filled up to a fixed width.
+  if field in database.emptyTexts: return ""
   let place = database.find(row, field)
   var last = place.start
   while last < place.start + place.size and database.data[last] != '\0': inc last
@@ -68,5 +92,6 @@ func text*(database: Database; row: int; field: string): string =
 
 func number*(database: Database; row: int; field: string): Option[int] =
   ## A number field of one record, or none if it is not set.
+  if field in database.zeros: return some(0)
   let place = database.find(row, field)
   database.data.readNumber(place.start, place.size)

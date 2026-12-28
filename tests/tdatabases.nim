@@ -90,11 +90,10 @@ suite "mistakes in a database":
     check faults.kinds == @[unreadableFile]
     check "it has no field" in faults[0].reason
 
-  test "are countries that the rules know, and the club of all without one":
+  test "are countries that the rules know":
     let faults = withTeams(proc (teams: var TeamList) =
-      teams.countries.keepItIf(it.name != "Brazil")
-      teams.clubs.keepItIf(it.name != "Minor Team")).findFaults({england})
-    check faults.kinds == @[lacksCountry, lacksUnknownClub]
+      teams.countries.keepItIf(it.name != "Brazil")).findFaults({england})
+    check faults.kinds == @[lacksCountry]
     check faults[0].name == "Brazil"
 
   test "are wrong numbers of clubs in the leagues that are chosen":

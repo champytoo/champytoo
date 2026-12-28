@@ -59,8 +59,10 @@ func toBytes(field: Field; size: int): string =
   of numberField: field.number.digitsOf(size)
   of textField: field.text.alignLeft(size, '\0')
 
-func toDatabase*(records: seq[seq[Field]]; layout: seq[string]): string =
-  ## The contents of a file.
+func toDatabase*(records: seq[seq[Field]]; layout: seq[string]; isOlder = false;
+                 part = 0 .. int.high): string =
+  ## The contents of a file, for 1997/98 or for the season before. It has only a part of the
+  ## records, but room for all their texts.
   let records = toSeq(records.pairs).mapIt(it[1].complete(it[0], layout))
   let sizes = toSeq(0 .. layout.high).mapIt(records.size(it))
   result = '\0'.repeat(sizeof(uint16))
@@ -68,6 +70,8 @@ func toDatabase*(records: seq[seq[Field]]; layout: seq[string]): string =
   for column, field in records[0]:
     result.add char(field.name.len) & field.name & char(ord(field.kind)) & char(sizes[column]) &
       "\0\0"
-  result.add records.len.digitsOf(countDigits) & skipped
-  for record in records:
+  let written = records[part.a .. min(part.b, records.high)]
+  result.add written.len.digitsOf(countDigits)
+  if not isOlder: result.add skipped
+  for record in written:
     for column, field in record: result.add field.toBytes(sizes[column])

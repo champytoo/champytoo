@@ -23,6 +23,8 @@ const
     "CENTRAL AMERICA", "EASTERN EUROPE", "FRANCE", "GERMANY", "ITALY", "LOW COUNTRIES",
     "MIDDLE EAST", "NORTH AFRICA", "NORTH AMERICA", "NORTHERN EUROPE", "OCEANIA", "RUSSIA",
     "SCANDINAVIA", "SOUTH AFRICA", "SOUTH AMERICA", "SOUTHERN EUROPE", "SPAIN"]
+  olderRegions = {"BRITAIN": "GREAT BRITAIN", "SCANDANAVIA": "SCANDINAVIA"}.toTable
+    ## as they are written in the databases for 1996/97
   unknown = -1
   byteValues = 256
   positionFields: array[Position, string] = ["Goalkeeper", "Sweeper", "Defence", "Anchor",
@@ -33,7 +35,8 @@ const
     "Influence", "Inj Prone", "Adaptability", "Off the ball", "Pace", "Passing", "Positioning",
     "Set Pieces", "Shooting", "Stamina", "Strength", "Tackling", "Technique"]
   firstYear = 1900
-  thisYear = 1997 ## in which the ages in the database are right
+  (thisYear, olderYear) = (1997, 1994)
+    ## in which the ages in the database are right, or most of those in one for 1996/97
 
 func leadingNumber(text: string): int = discard text.parseInt(result)
   ## The number that a text begins with, or 0.
@@ -71,7 +74,8 @@ func readHome(team: var Club; database: Database; row: int) =
   for continent, name in continents:
     if place == name: team.continent = some(continent)
   if team.continent.isNone: return
-  team.region = regions.find(database.text(row, "Region").toUpperAscii)
+  let region = database.text(row, "Region").toUpperAscii
+  team.region = regions.find(olderRegions.getOrDefault(region, region))
   team.developed = database.value(row, "Developed")
 
 func readNames(team: var Club; database: Database; row: int) =
@@ -125,7 +129,9 @@ func readBirth(database: Database; row: int): Date =
   ## If only the age is known, then only the year.
   let age = database.value(row, "Age")
   database.text(row, "Date of Birth").toDate.get(
-    Date(year: if age != 0: thisYear - age else: firstYear))
+    Date(year: if age == 0: firstYear
+               elif database.isOlder: olderYear - age
+               else: thisYear - age))
 
 func readPlayer(player: var Player; database: Database; row: int) =
   template read(field: string): int = database.value(row, field)

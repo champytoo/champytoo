@@ -1,13 +1,12 @@
 ## Where the player's copy of the game is, and where the app keeps its own files.
 
-import std/[options, os]
-import ../io/game_files
+import std/os
+import ../io/[game_files, official_files]
 import sdl
 
 const
   appName = "champytoo"
   gameName = "cm9798-official"
-  playerFile = "players.db1" ## which every copy of the game has
   rememberedName = "game-folder" ## of the file that says where the player has their copy
 
 proc saveFolder*(): string =
@@ -26,7 +25,8 @@ proc savedGamesFolder*(): string =
   let named = namedFolder().normalizedPath.lastPathPart
   saveFolder() / (if named in ["", gameName]: "port" else: "port-" & named)
 
-proc hasGame(folder: string): bool = openGameFiles(folder).findPath(playerFile).isSome
+proc hasGame(folder: string): bool = playerFile notin openGameFiles(folder).missingFiles
+  ## Every copy of the game has the players.
 
 proc remember*(folder: string; ownFolder = saveFolder()) =
   ## Look for the game in this folder first from the next start on, unless `CM9798` names one.

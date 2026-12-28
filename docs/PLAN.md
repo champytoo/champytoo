@@ -205,13 +205,11 @@ port's own rules.
 - **Colors for skills**: done, as an option that is off by default (`src/ui/player_skills.nim`).
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
-- **Other databases**: people's own work, with any number of teams. `src/sim/database_faults.nim` checks one before a
-  new game, and `tests/tdatabases.nim` plays some. `Change Directory` on the first menu chooses the folder. **Next
-  step**: those of the 96/97 version. Its files have the same format, but no four empty bytes before the records, fewer
-  fields under partly other names, one name for each club, and the players in two files (`PLDATA1.DB1`, `PLDATA2.DB1`).
-  Only England and Scotland have all their clubs. Then those of the version for 95/96, once the user has found it. Still
-  asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997 (`past_finals.txt`,
-  `beginnings.nim`, `european_cups.nim`).
+- **Other databases**: people's own work, with any number of teams, and those of the 96/97 version
+  (`src/io/older_databases.nim`). `src/sim/database_faults.nim` checks one before a new game. `tests/tdatabases.nim` and
+  `tests/tolderdatabase.nim` play some. `Change Directory` on the first menu chooses the folder. Those of the version
+  for 95/96 have not been tried: the user looks for a copy. Still asked for by name, and left out if missing: rivals,
+  photos, who was hurt or won something in 1997 (`past_finals.txt`, `beginnings.nim`, `european_cups.nim`).
 - **The database editor** (`CM2ED.EXE`; `EDITHELP.TXT` explains it), as a part of the port. It should also check a
   database for mistakes, which importing one needs too.
 - **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put

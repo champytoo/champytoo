@@ -11,8 +11,6 @@ func describe(fault: DatabaseFault): string =
   of unreadableFile:
     "The file " & fault.name.toUpperAscii & " cannot be read: " & fault.reason & "."
   of lacksCountry: "There is no country called <" & fault.name & ">."
-  of lacksUnknownClub:
-    "There is no club called <Minor Team>. It stands for all clubs that are not in the database."
   of wrongClubCount:
     "The division <" & fault.name & "> has " & $fault.clubs & " clubs, and needs " &
       $fault.neededClubs & "."

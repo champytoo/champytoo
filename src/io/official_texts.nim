@@ -57,14 +57,15 @@ func readSpells(cursor: var Cursor): seq[Spell] =
     result.add Spell(year: firstYear + year, club: club, isOnLoan: isOnLoan, games: games,
                      goals: cursor.readByte)
 
-func readCareers*(data: string): seq[CareerEntry] =
-  ## All of `PLHIST98.BIN`.
+func readCareers*(data: string; hasCaps = true): seq[CareerEntry] =
+  ## All of `PLHIST98.BIN`, or of `PLHIST.BIN`, which does not say how often players were capped.
   var cursor = Cursor(data: data, at: sizeof(int16))
   result = @[]
   for _ in 1 .. int(data.read(0, int16)):
     var entry = CareerEntry(name: cursor.readText, country: cursor.readText,
                             born: cursor.readText.toDate)
-    entry.caps = cursor.readByte
-    entry.goals = cursor.readByte
+    if hasCaps:
+      entry.caps = cursor.readByte
+      entry.goals = cursor.readByte
     entry.spells = cursor.readSpells
     result.add entry

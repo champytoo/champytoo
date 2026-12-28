@@ -97,8 +97,11 @@ Before a new game begins, ChampyToo looks whether the database has what the game
 - The countries that the rules know by name are there: those with leagues, those in the qualifiers for the World Cup of
   1998 and at that World Cup, and those that hold a tournament later. `Netherlands`, `Belarus` and `Ireland` are fine
   too for what the original calls `Holland`, `Bielorussia` and `Eire`.
-- There is a club called `Minor Team`. It stands for all clubs that are not in the database.
 - The divisions of the leagues that you choose have as many clubs as in the original.
+
+The files of the version for 1996/97 work too: `TMDATA.DB1`, `PLDATA1.DB1`, `PLDATA2.DB1` and `MGDATA.DB1`. Only the
+leagues of England and Scotland have all their clubs there. The game still begins in the summer of 1997, but with the
+clubs, players and managers of the season before.
 
 If something is wrong, ChampyToo tells you what it is. It leaves out clubs, players and managers whose country is not in
 the database.

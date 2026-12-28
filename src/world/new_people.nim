@@ -1,7 +1,7 @@
 ## Everybody that a new game begins with, out of the official files.
 
 import std/[options, sequtils]
-import ../io/[databases, official_databases, official_files, official_texts]
+import ../io/[databases, older_databases, official_databases, official_files, official_texts]
 import ../sim/[career_intake, database_faults, entries, manager_intake, player_intake, team_intake,
                teams]
 import landmarks, worlds
@@ -11,19 +11,19 @@ proc findFaults*(readOfficial: ReadOfficial; leagues: set[Country]): seq[Databas
   result = @[]
   template tryToRead(file: string; action: untyped) =
     try:
-      let database {.inject.} = readOfficial(file).readDatabase
+      let database {.inject.} = readOfficial(file).readAnyDatabase
       action
     except DatabaseError as error:
       result.add DatabaseFault(kind: unreadableFile, name: file, reason: error.msg)
-  tryToRead("tmdata.db1"): result.add database.readTeams.withoutStrangers.findFaults(leagues)
-  tryToRead("players.db1"): discard database.readPlayers
-  tryToRead("mgdata.db1"): discard database.readManagers
+  tryToRead(teamFile): result.add database.readTeams.withoutStrangers.findFaults(leagues)
+  tryToRead(playerFile): discard database.readPlayers
+  tryToRead(managerFile): discard database.readManagers
 
 proc addTeams*(world: World; readOfficial: ReadOfficial; mixesUpClubs: bool) =
   ## All clubs and countries. Whoever is from a country that the database does not have stays out,
   ## and so it is with players and managers.
   template game: untyped = world.game
-  let entries = readOfficial("tmdata.db1").readDatabase.readTeams.withoutStrangers
+  let entries = readOfficial(teamFile).readAnyDatabase.readTeams.withoutStrangers.withStandIns
   let divisions = world.names.index(competitions)
   entries.drawForNothing(world.random)
   for number, entry in entries:
@@ -55,7 +55,7 @@ proc addPlayers*(world: World; readOfficial: ReadOfficial) =
   ## up later.
   template game: untyped = world.game
   let (nationsByName, clubsByName) = (world.names.index(nations), world.names.index(clubs))
-  var entries = readOfficial("players.db1").readDatabase.readPlayers.filterIt(
+  var entries = readOfficial(playerFile).readAnyDatabase.readPlayers.filterIt(
     nationsByName.findTeam(it.country).isSome)
   let newcomers = entries.choosePlayers(game, nationsByName, clubsByName,
                                         clubsByName.findUnknownClub, world.random)
@@ -72,7 +72,7 @@ proc addPlayers*(world: World; readOfficial: ReadOfficial) =
 proc addManagers*(world: World; readOfficial: ReadOfficial; mixesUpDates: bool) =
   template game: untyped = world.game
   let (nationsByName, clubsByName) = (world.names.index(nations), world.names.index(clubs))
-  var entries = readOfficial("mgdata.db1").readDatabase.readManagers.filterIt(
+  var entries = readOfficial(managerFile).readAnyDatabase.readManagers.filterIt(
     nationsByName.findTeam(it.country).isSome)
   for boss in entries.chooseManagers(game, nationsByName, clubsByName,
                                      clubsByName.findUnknownClub, world.random):
@@ -100,6 +100,7 @@ proc addCareers*(world: World; readOfficial: ReadOfficial;
   var reader = world.game.newReader(world.names.index(nations), clubsByName,
                                     clubsByName.findUnknownClub, losesSingleNames,
                                     keepsWrongYears)
-  for entry in readOfficial("plhist98.bin").readCareers:
+  for entry in readOfficial(careerFile).readCareers &
+      readOfficial(olderCareerFile).readCareers(hasCaps = false):
     let found = reader.take(world.game, entry)
     if found.isSome: world.playerAnnals[found.get.id].career = found.get.career
