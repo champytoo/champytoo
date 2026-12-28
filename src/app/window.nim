@@ -4,7 +4,8 @@
 
 import std/[math, options]
 import ../ui/[areas, draw_commands, game_fonts, mouse, pictures]
-import glow, input_devices, painter, pixel_canvas, player_action, sdl, textures
+import glow, input_devices, painter, pixel_canvas, player_action, sdl, shrinking,
+       textures
 
 type
   GameWindow* = object
@@ -12,6 +13,7 @@ type
     renderer: Renderer
     devices: InputDevices
     painter: Painter
+    shrinker: Shrinker ## of what is painted, to the size of the window
     canvas: PixelCanvas ## the same pictures with the original's own pixels
     pixels: Texture ## what is on its screen
     showsPixels: bool ## and not what is painted
@@ -31,9 +33,10 @@ proc `=copy`(target: var GameWindow; source: GameWindow) {.error.}
 proc openRenderer(window: var GameWindow; title: string) =
   ## Show an empty window that can be drawn in.
   ensure init(INIT_VIDEO or INIT_GAMEPAD)
-  ensure createWindowAndRenderer(cstring(title), startWidth, startHeight,
-                                WINDOW_RESIZABLE or WINDOW_HIGH_PIXEL_DENSITY, window.window,
-                                window.renderer)
+  window.window = createWindow(cstring(title), startWidth, startHeight,
+                               WINDOW_RESIZABLE or WINDOW_HIGH_PIXEL_DENSITY)
+  ensure window.window != nil
+  window.renderer = window.window.newProgramRenderer
   ensure setWindowMinimumSize(window.window, smallestWidth, smallestHeight)
   ensure setRenderLogicalPresentation(window.renderer, pictureWidth, pictureHeight,
                                        LOGICAL_PRESENTATION_LETTERBOX)
@@ -45,10 +48,11 @@ proc bestScale(window: GameWindow): int =
   ensure getRenderOutputSize(window.renderer, width, height)
   max(1, ceil(min(width / pictureWidth, height / pictureHeight)).int)
 
-proc open*(window: var GameWindow; title: string; fonts: GameFonts) =
+proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing: Strength = 1) =
   ## Show the window, with nothing in it yet.
   window.openRenderer(title)
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
+  window.shrinker = newShrinker(window.renderer, lightMixing)
   window.canvas = newPixelCanvas(fonts)
   window.pixels = newTexture(window.renderer, pictureWidth, pictureHeight, TEXTUREACCESS_STREAMING)
   discard setCursor(createSystemCursor(SYSTEM_CURSOR_WAIT))
@@ -56,6 +60,7 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts) =
   ensure startTextInput(window.window)
 
 proc close*(window: var GameWindow) =
+  window.shrinker.close
   destroyRenderer(window.renderer) # and its textures
   destroyWindow(window.window)
   sdl.quit()
@@ -103,10 +108,7 @@ proc draw(window: GameWindow) =
     window.fillPixels
     ensure renderTexture(window.renderer, window.pixels, nil, nil)
   else:
-    let screen = window.painter.screen
-    ensure setTextureScaleMode(screen, SCALEMODE_LINEAR)
-    ensure renderTexture(window.renderer, screen, nil, nil)
-    ensure setTextureScaleMode(screen, SCALEMODE_PIXELART)
+    window.shrinker.draw(window.painter.screen)
   if window.selected.isSome: window.renderer.paintGlow(window.selected.get)
   if window.pointer.isSome:
     let (x, y) = window.devices.exactPlace(window.pointer.get)

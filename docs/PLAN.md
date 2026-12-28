@@ -171,12 +171,10 @@ Once the port runs without the original, in no fixed order. All from the port's 
 - **A choice of fonts.** The game's own have the letters of Windows-1252: Western Europe with Iceland, but no Polish,
   Czech, Turkish, Greek or Russian. They stay the default; a language they cannot write needs another one. `Lettering`
   and the painter know characters of one byte today, and would have to know all of Unicode.
-- **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck. The painter paints at the next whole step
-  and makes that smaller, which is right, but mixes the colors as they are stored. So light letters on a dark page lose
-  about a tenth of their light, unevenly. Mixed as light, nothing is lost. That takes a small shader for the last step,
-  the same way as for the look of a CRT below, so this comes first. SDL's `SDL_COLORSPACE_SRGB_LINEAR` is no way around
-  it: only its renderers for Metal and Direct3D have it, and a trial with Metal gave wrong colors. Edges look a little
-  softer then. So make it a number how far the colors are mixed as light, and let the user compare on the device.
+- **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck: `src/app/shrinking.nim` mixes colors as
+  light, on Macs. For Linux and the Steam Deck its program has to be compiled for Vulkan (SPIR-V), which belongs to the
+  other systems below; until then colors are mixed by their numbers there. The user wants to compare on the device
+  how far they should be mixed as light (`--light-mixing=0` to `1`): with less, edges are a little sharper.
 - **The look of a CRT monitor**, as an option, as good as in dosbox-staging since 0.83. Its manual explains all of it
   under "Rendering". What it takes:
   - A shader for the beam and the phosphors, on the original's own pixels (`PixelCanvas`), not on what the painter draws

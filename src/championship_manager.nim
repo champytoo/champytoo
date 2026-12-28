@@ -1,9 +1,10 @@
 ## Championship Manager 97/98: the window, and the game that is played in it.
 ##
-##     championship_manager [--no-glow] [--keep-bug=NAME]
+##     championship_manager [--no-glow] [--light-mixing=0.5] [--keep-bug=NAME]
 ##
-## `--no-glow` shows no light around what a controller has selected. The names of bugs are in
-## `sim/bugs.nim`.
+## `--no-glow` shows no light around what a controller has selected. `--light-mixing` is from 0
+## to 1: with less, edges are sharper but light letters lose some of their light, at window sizes
+## between whole steps. The names of bugs are in `sim/bugs.nim`.
 
 import std/[options, os, times]
 import app/[folders, game_session, playing, settings, window, window_display]
@@ -35,7 +36,7 @@ proc main() =
         "Put your copy of Championship Manager 97/98, with the official patch (v2.93), in\n" &
         saveFolder() / "cm9798-official")
   let window = new GameWindow
-  window[].open(title, openGameFiles(game.get).readGameFonts)
+  window[].open(title, openGameFiles(game.get).readGameFonts, settings.lightMixing)
   let ending = window.play(game.get, settings)
   window[].close
   if ending.reason == failed: raise newException(CatchableError, ending.message)

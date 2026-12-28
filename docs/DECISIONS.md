@@ -71,6 +71,9 @@ The port uses `nim-lang/sdl3`, which Nim's own makers look after, with the names
 
 Only `src/app/` knows SDL, so it can be replaced.
 
+It draws with SDL's "gpu" renderer where there is one, since that takes programs for the graphics card (shaders). The
+first makes a picture smaller without losing light (`src/app/shrinking.nim`); the look of a CRT will need them too.
+
 ## How it looks
 
 **Always 4:3, with the game's own pixel fonts.** The pages were laid out by hand for 640x480, and the fonts are a large

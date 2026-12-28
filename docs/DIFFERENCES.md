@@ -226,7 +226,8 @@ why it changed, and the setting that restores it if there is one.
   resolution: photos are smoothed, slanted lines are straight, and text keeps the game's own pixel
   fonts. Pages no longer fade in and out. F9 changes between this and the original's own pixels.
 - **The picture is scaled to the window, always 4:3.** F11 or Alt+Enter fills the screen, and F12
-  saves a picture.
+  saves a picture. On a Mac, sizes between whole steps keep the light of thin letters;
+  `--light-mixing=0` to `1` says how far.
 - **A page appears when it is finished.** The original drew straight onto the screen, so that its
   drawing could be seen. When it computes for longer than a tenth of a second, what it has drawn so far
   is shown.
