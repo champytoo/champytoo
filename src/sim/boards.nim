@@ -2,7 +2,7 @@
 ## changes when a manager comes or goes.
 
 import std/options
-import competition_ranks, finances, games, lineups, shortlists, tables, teams
+import competition_ranks, distances, finances, games, lineups, shortlists, tables, teams
 
 type
   Finances* = object
@@ -44,12 +44,15 @@ func wealthyStanding*(game: Game; team: ClubId): int =
   min(club.standing + club.wealth(game.priceLevel), bestStanding)
 
 func security*(game: Game; team: ClubId): int =
-  ## How safe the job of its manager is.
+  ## How safe the job of its manager is. Success gives him more matches to prove himself, and with
+  ## many of them the original has no room for the result: an association may then want to part with
+  ## just the one who did best.
   let club = game.clubs[team]
   let trial = if club.isNational: countryTrial else: clubTrial
   result = max(club.confidence, club.pastConfidence)
   if result < club.trust:
-    result = (result * (trial - club.matchesToProve) + club.trust * club.matchesToProve) div trial
+    let proven = trial - club.matchesToProve
+    result = wrapShort((result * proven + club.trust * club.matchesToProve) div trial)
   if not club.isNational and club.manager.isSome:
     result = max(result, game.managers[club.manager.get].reputation * confidencePerReputation)
 

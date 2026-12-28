@@ -1,7 +1,7 @@
 ## Who gets to the ball, how strong he is there, what it costs him, and what is counted of it.
 
 import std/options
-import contests, pitch, players, skills
+import contests, distances, pitch, players, skills
 
 type
   Call* = object
@@ -39,10 +39,6 @@ const
   crowding = 8000 ## at a set piece everybody waits for the ball
   fullCondition = 10000
   evenStrength: array[Third, int] = [85, 80, 35] ## of the line of a team in each third
-
-func wrapShort(number: int): int =
-  ## The original keeps this in 16 bits: whoever would have the most gets less than nothing.
-  ((number + 0x8000) and 0xFFFF) - 0x8000
 
 func findSetPieceTaker(contest: Contest; call: Call): Option[int] =
   ## Who takes a corner, or a free kick from where one is like it.

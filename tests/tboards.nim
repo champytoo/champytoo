@@ -3,7 +3,7 @@
 
 import std/[options, os]
 import host/[boards_bridge, computer, guest_memory, layout, live_game, live_jobs, processor]
-import sim/[games, teams]
+import sim/[boards, games, teams]
 import countries, pairs, player, states, suites
 
 const
@@ -69,6 +69,19 @@ suite "the boards of clubs and countries":
       let pair = newPair(seasonFolder / month, upset)
       pair.doBoth(judgeAll)
       pair.close
+
+  test "are never content with a country's manager who has too many matches left to prove himself":
+    let pair = newPair(seasonFolder / "1998-05", upset)
+    let computer = pair.original.computer
+    let game = computer.memory.readGame
+    var overflows = 0
+    for id, club in game.clubs:
+      if club.manager.isNone: continue
+      let security = int(cast[int16](computer.call(rules[0], {eax: int(id)}) and 0xFFFF))
+      check game.security(id) == security
+      if security < 0: inc overflows
+    check overflows > 0
+    pair.close
 
   test "take managers on and dismiss them as in the original":
     for state in [mainMenu.makePath, seasonFolder / "1998-01", seasonFolder / "1998-05"]:
