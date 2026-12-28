@@ -23,7 +23,6 @@ const
   currentPhotoAt = 0x97F400'u32.listed
   findByName = 0x1B970'u32
   (clubNames, countryNames) = (1, 2) ## the kinds of names to look for
-  nobody = -1
   lateEntrantsAt = 0xA44972'u32.listed
   internationalsAt = 0x11C'u32 ## in a player: eight bytes of matches, goals and the like
   printTableAt = 0x6993C'u32

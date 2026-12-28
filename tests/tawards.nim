@@ -19,7 +19,6 @@ const
   seasonAt = 0xA44975'u32.listed
   todaysMonthAt = 0xA4496E'u32.listed
   monthlyAt = 0x10E070'u32.listed
-  settingUpAt = 0xA44965'u32.listed
   nameCount = 20000
   views = 8
   nextCountry = 8

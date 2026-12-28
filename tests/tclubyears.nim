@@ -11,7 +11,6 @@ const
   endSeason = 0x46F38'u32
   (begun, clubsBegin) = (0x46F44'u32, 0x47FE5'u32) ## all before it is about players and managers
   planAllSquads = 0x48504'u32
-  costsAt = 0x21B'u32 ## of a club
   readOn = 99
   (fewPages, mostPages) = (5, 300)
 

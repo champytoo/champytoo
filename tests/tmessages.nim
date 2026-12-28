@@ -66,7 +66,7 @@ proc compare(state: State; listing: Address; title, text: string; answers: int) 
 
 suite "messages":
   setup:
-    let player = restore(mainMenu)
+    let player {.used.} = restore(mainMenu)
 
   test "are shown until they were read":
     for title in ["Title", ""]: player.tell(title)

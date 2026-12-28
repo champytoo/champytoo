@@ -9,7 +9,6 @@ const
   mostWage = 50_000.0
   leastWage = 100.0
   percent = 0.01
-  tenth = 0.1
   settledAtHome = 75 ## who has played as much with his team asks for the terms of one who stays
 
 type Outlook* = enum

@@ -22,7 +22,7 @@ const
   youngMatches = 5
   lastMonth = 6 ## see `tarranging.nim`
   (seasonButton, homeButton, cancelButton, nextPage) = (5, 1, 3, 7)
-  (opponentName, matchReport, offeredMatch, daysOnPage) = (10, 30, 50, 15)
+  (opponentName, offeredMatch, daysOnPage) = (10, 50, 15)
   (viewTable, toBeShown, reportOfDay) = (2, 30, 50)
   yes = 1
 

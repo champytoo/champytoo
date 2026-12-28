@@ -54,10 +54,11 @@ func inspect(fixture: Fixture; world: World): string =
 
 func findFault[T](thing: T; world: World): string =
   ## What is wrong with something in a world, and where in it. Empty if nothing is.
-  template examine(name: string; part: untyped) =
+  # Which of these it takes depends on the type.
+  template examine(name: string; part: untyped) {.used.} =
     let fault = findFault(part, world)
     if fault != "": return name & fault
-  template require(fault: string) =
+  template require(fault: string) {.used.} =
     if fault != "": return fault
   result = ""
   when T is ClubId: result = thing.inspect(world.game.clubs.len)

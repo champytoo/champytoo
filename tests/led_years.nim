@@ -2,7 +2,7 @@
 ## original alone. After each step they have to see the same pages, and after each day the games
 ## have to be the same.
 
-import std/[options, os, strformat]
+import std/[options, strformat]
 import host/[clock, computer, controls, live_calendar, manager_career_bridge,
              original_year_office, page_display, processor, slot_index, stand_ins]
 import io/[comments_file, official_files]
@@ -12,7 +12,7 @@ import offices/[own_offices, own_year_office, team_pages]
 import offices/doors
 import original_saves/[guest_memory, layout, live_game, live_random]
 import sim/[bugs, random]
-import world/[game_store, saved_games]
+import world/game_store
 import world/worlds except Player
 from original_saves/sentences import commentaryFile
 from mode/game_shelf import SlotNumber
@@ -127,12 +127,5 @@ proc today*(year: LedYear): Date = year.days.world.game.today.get
 
 func trail*(year: LedYear): seq[string] = year.walk.trail
   ## What was done in the last step.
-
-proc keep*(year: LedYear; folder: string) =
-  ## Store both games, to go on with them another time.
-  createDir(folder)
-  let path = folder / year.today.nameOf
-  year.days.save(path)
-  year.days.world.save("led", path & ".save")
 
 proc close*(year: LedYear) = year.days.close

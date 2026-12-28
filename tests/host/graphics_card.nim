@@ -52,8 +52,6 @@ func toPalette*(levels: PaletteLevels): Palette =
     color = Color(red: scale(levels[3 * i]), green: scale(levels[3 * i + 1]),
                   blue: scale(levels[3 * i + 2]))
 
-func readPalette*(card: GraphicsCard): Palette = card.contents.palette.toPalette
-
 func choosePaletteEntry*(card: var GraphicsCard; index: uint8) =
   ## The next levels are for this color and those after it.
   card.contents.paletteAt = 3 * index.int32

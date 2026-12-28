@@ -62,12 +62,6 @@ proc doBoth*(contest: Contest; where: string; hosted, own: proc () {.gcsafe.}) =
     inc contest.pagesRead
     answer = contest.offices.pages.press(doneControl, where)
 
-proc doBoth*(contest: Contest; where: string; work: Work) =
-  ## The same if both do it in the same way.
-  contest.doBoth(where, own = proc () = work(contest.own, contest.second), hosted = proc () =
-    contest.hosted.begin
-    work(contest.hosted, contest.first))
-
 proc compare*(contest: Contest; where: string) =
   ## The two games are the same now, their luck too.
   let difference = findDifference(contest.offices.hosted.readWorld, contest.offices.world)
@@ -87,7 +81,6 @@ proc noteLoser(contest: Contest; cup: CompetitionId; team: ClubId) =
 
 func note(line: var Standing; side: MatchSide; own, others, pointsPerWin: int) =
   ## A team has played one more match.
-  template balance: untyped = (if side == homeSide: line.home else: line.away)
   var result = Balance(scored: own, conceded: others)
   if own > others: result.won = 1
   elif own == others: result.drawn = 1

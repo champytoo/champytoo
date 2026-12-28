@@ -16,9 +16,12 @@ switch("passC", "-ffp-contract=off") # else a Mac rounds sums of products differ
 # The compiler keeps the style: names as they were declared, nothing unused.
 switch("styleCheck", "error")
 switch("hint", "all:off")
+switch("hint", "XDeclaredButNotUsed:on")
+switch("hintAsError", "XDeclaredButNotUsed")
 switch("warningAsError", "UnusedImport")
 switch("warningAsError", "UnreachableCode")
 switch("warningAsError", "ProveInit")
+switch("warningAsError", "HoleEnumConv") # a number that may be none of an enum's values
 switch("warningAsError", "CycleCreated") # nobody would free what refers to itself
 
 # Every way through a routine has to set its result.

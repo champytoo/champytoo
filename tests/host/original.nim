@@ -221,12 +221,6 @@ proc perform*(original: Original; task: proc () {.gcsafe.}) =
   let ending = original.resume
   if ending.isSome: raise newException(CatchableError, ending.get.message)
 
-proc finalEnding*(original: Original): Option[Ending] =
-  ## Why the original has ended, if it has.
-  result = none(Ending)
-  withLock original.turn:
-    if original.phase == over: result = original.computer.ending
-
 proc close*(original: Original) =
   ## Give up a paused original, and the memory it runs in.
   if original.abandoned: return

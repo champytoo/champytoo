@@ -12,7 +12,8 @@ const longestRun = 30 * 60
 let chosen = commandLineParams()
 
 # A mistake can also lead to a loop without an end, and has to fail then.
-onSignal(SIGALRM): quit "FAILED: no end after " & $longestRun & " seconds"
+signal(SIGALRM, proc (number: cint) {.noconv.} =
+  quit "FAILED: no end after " & $longestRun & " seconds")
 discard alarm(cint(longestRun))
 
 proc isChosen*(name: string): bool = chosen.len == 0 or name & "::" in chosen

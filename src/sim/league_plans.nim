@@ -110,8 +110,3 @@ func planFor*(division: FamousCompetition; season: int): LeaguePlan =
       result.first = on(2, 9)
       result.last = if division == italianFirst: on(7, 6) else: on(14, 6)
   else: discard
-
-func plannedLeagues*(): seq[FamousCompetition] =
-  ## All leagues that are played match by match.
-  result = @[]
-  for plan in plans: result.add plan.division

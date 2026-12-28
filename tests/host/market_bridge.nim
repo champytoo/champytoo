@@ -71,8 +71,8 @@ proc movePlayers(live: LiveMarket) =
     live.computer.standInFor(listing, stackArguments = count,
                              standIn = proc (computer {.inject.}: Computer;
                                              registers {.inject.}: Registers) =
-      let (player {.inject.}, club {.inject.}) = (PlayerId(registers.readShort(eax)),
-                                                  ClubId(registers.readShort(edx)))
+      let (player {.inject, used.}, club {.inject, used.}) = (PlayerId(registers.readShort(eax)),
+                                                              ClubId(registers.readShort(edx)))
       live.change(proc (market {.inject.}: var Market; random {.inject.}: var Random) = action))
   takeOver(transferAt, 7):
     market.transfer(computer.readMove(registers, market), live.books, random)

@@ -1,6 +1,7 @@
 #!/bin/sh
-# Every check: the app, the tests, some at the same time, copies of the whole game, and the length of
-# lines. One program has all tests, as compiling them one by one takes many times longer.
+# Every check: the app, the tests, some at the same time, copies of the whole game, routines that
+# nobody uses, and the length of lines. One program has all tests, as compiling them one by one takes
+# many times longer.
 #     sh tools/check.sh [HOW-MANY-AT-A-TIME]
 cd "$(dirname "$0")/.."
 results=$(mktemp -d)
@@ -24,6 +25,8 @@ wait
   grep -q "\[OK\]\|\[SKIPPED\]" "$result.txt" || touch "$result.failed"' check || touch "$results/run.failed"
 [ -e "$results/all_tests.failed" ] || python3 tools/copies.py > "$results/copies.txt" 2>&1 ||
   touch "$results/copies.failed"
+[ -e "$results/app.failed" ] || [ -e "$results/all_tests.failed" ] ||
+  python3 tools/unused.py > "$results/unused.txt" 2>&1 || touch "$results/unused.failed"
 awk 'length > 100 { print FILENAME ":" FNR ": longer than 100"; bad = 1 } END { exit bad }' \
     $(find src tests -name '*.nim') > "$results/lines.txt" || touch "$results/lines.failed"
 sed -n 's/^suite "\(.*\)":$/\1/p' tests/t*.nim | sort | uniq -d | sed 's/$/: the name of two suites/' \

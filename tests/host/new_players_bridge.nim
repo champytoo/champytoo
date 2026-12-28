@@ -13,7 +13,6 @@ const
   playerSize = 0x168
   markAt = 0x28'u32
   mostNew = 40 ## for one team
-  anyForeigners = 16
   freshParts = [(0x0D, 1), (0x8D, 50), (0xC9, 1), (0x102, 0x60)] ## where a new player has zeros
   levelNowAt = 0x22'u32
   (askingPriceAt, unknownC4At) = (0x7A'u32, 0xC4'u32)

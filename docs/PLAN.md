@@ -125,8 +125,7 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 
 Once the branches under way are merged, in one pass that changes no behavior:
 
-- `strictCaseObjects` (about 160 places), and `HoleEnumConv` as an error (none today).
-- Unused code: `XDeclaredButNotUsed` as an error, and a script for exported routines that nobody uses.
+- `strictCaseObjects` (about 160 places).
 - The lengths of routines (40 lines) and modules (300), which nothing checks today.
 
 Once the emulator is gone:

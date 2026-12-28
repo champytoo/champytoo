@@ -15,7 +15,7 @@ func findDifference*[T](one, other: T): string =
   template compare(name: string; mine, others: untyped) =
     let difference = findDifference(mine, others)
     if difference != "": return name & difference
-  template compareItems(mine, others: untyped) =
+  template compareItems(mine, others: untyped) {.used.} = # by some types only
     if mine.len != others.len: return ".len" & describe(mine.len, others.len)
     for place, item in mine: compare("[" & $place & "]", item, others[place])
   when T is NameBook: compare(".names", one.names, other.names)

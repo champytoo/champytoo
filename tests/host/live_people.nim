@@ -28,10 +28,6 @@ proc refresh*(people: LivePeople) =
   people.followed.refresh(game)
   people.market = openMarket(game, nil)
 
-proc refresh*(people: LivePeople; market: var Market) =
-  ## The same in the middle of a rule, which goes on with its own random numbers.
-  people.followed.refresh(market.game)
-
 proc store*(people: LivePeople; id: PlayerId) =
   people.followed.storePlayer(people.market.game, id)
 

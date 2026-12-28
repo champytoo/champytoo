@@ -23,8 +23,6 @@ const
   legNames: array[Leg, string] = ["", " Replay", " First Leg", " Second Leg"]
   shortLegNames: array[Leg, string] = ["", " Rep", ", L1", ", L2"]
 
-func name*(stage: RoundStage): string = names[stage]
-
 func name*(round: CompetitionRound; form: NameForm): string =
   ## The name of a round without its competition; empty for one of a league.
   case form
