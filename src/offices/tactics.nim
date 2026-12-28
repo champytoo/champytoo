@@ -2,8 +2,10 @@
 
 import std/[math, options]
 import ../sim/[games, lineups, matches, substitutions, teams]
-import ../ui/[bars, display, names, number_words, tactics]
-import backstage
+import ../ui/[bars, display, match_rules, names, number_words, tactics]
+import ../world/fixture_facts
+import ../world/worlds except Desk
+import own_backstage
 
 type
   TacticsRequest* = object
@@ -25,16 +27,16 @@ func shirtRange(first: int): Slice[int] = first .. first + shirtCount - 1
 
 func placeRange(): Slice[int] = placeTarget .. placeTarget + lastPlace
 
-proc prepare(backstage: Backstage; game: Game; session: Session): Tactics =
+proc prepare(backstage: OwnBackstage; game: Game; session: Session): Tactics =
   ## All that the page shows.
-  let (request, match) = (session.request, backstage.readMatch)
+  let (request, match) = (session.request, backstage.world.current.match)
   let substitutes =
     if match.competition.isSome: game.competitions[match.competition.get].substitutes else: 0
   result = Tactics(team: request.team, side: request.side, isShootout: request.isShootout,
                    isOurs: game.isLedByHuman(request.team), match: match,
                    lineup: newLineup(game.clubs[request.team], substitutes,
                                      match.teams[request.side].appearances),
-                   nextMatch: backstage.findNextMatch(request.team, game.today.get))
+                   nextMatch: backstage.world.findNextMatch(request.team, game.today.get))
   result.formation = session.formation
   if result.formation.isNone: result.formation = result.lineup.findFormation
 
@@ -108,13 +110,11 @@ proc drag(display: Display; game: Game; tactics: var Tactics; session: var Sessi
     true
   else: display.bringOn(game, tactics, session, picked)
 
-proc undo(backstage: Backstage; session: var Session) =
+proc undo(backstage: OwnBackstage; session: var Session) =
   ## Bring back what the page began with.
   let team = session.request.team
-  var club = backstage.readGame(team).clubs[team]
-  club.takeLineup(session.clubBefore)
-  backstage.storeClub(team, club)
-  backstage.storeMatch(session.matchBefore)
+  backstage.world.game.clubs[team].takeLineup(session.clubBefore)
+  backstage.world.current.match = session.matchBefore
   session = Session(request: session.request, clubBefore: session.clubBefore,
                     matchBefore: session.matchBefore)
 
@@ -122,61 +122,64 @@ proc turn(display: Display; choice, count: int): int =
   ## The next of so many choices, or the one before it if the left half was clicked.
   floorMod(choice + (if display.wasLeftHalf: -1 else: 1), count)
 
-proc useButton(display: Display; backstage: Backstage; game: Game; tactics: var Tactics;
-               session: var Session; number: int): bool =
+proc showRules(backstage: OwnBackstage; fixture: Fixture) =
+  ## Show how a match is decided.
+  let rules = backstage.world.game.describeRules(fixture.competition, fixture.round)
+  backstage.display.tell(Message(competition: some(fixture.competition), title: "Match Rules",
+                                 text: rules))
+
+proc useButton(backstage: OwnBackstage; game: Game; tactics: var Tactics; session: var Session;
+               number: int): bool =
   ## Do what a click on one of the buttons means. True if that changes something to store.
   template club: untyped = tactics.lineup.club
   case number
   of formationTarget:
-    let formation = display.turn(tactics.formation.get(-1), allFormations.len)
+    let formation = backstage.display.turn(tactics.formation.get(-1), allFormations.len)
     tactics.lineup.useFormation(formation, game.players)
     session.formation = some(formation)
     return true
   of styleTarget:
-    club.currentStyle = 1 + display.turn(club.currentStyle - 1, styles.len)
+    club.currentStyle = 1 + backstage.display.turn(club.currentStyle - 1, styles.len)
     return true
   of undoTarget: backstage.undo(session)
-  of rulesTarget: backstage.openRules(tactics.nextMatch.get)
+  of rulesTarget: backstage.showRules(tactics.nextMatch.get)
   else: discard # the button to leave, or a name, whose page has been shown already
   false
 
-proc waitForChange(display: Display; backstage: Backstage; game: Game; tactics: var Tactics;
-                   session: var Session): int =
+proc waitForChange(backstage: OwnBackstage; game: Game; tactics: var Tactics; session: var Session):
+    int =
   ## Wait until something was clicked or dragged so that the page has to be shown again. Returns the
   ## number of the target.
+  let display = backstage.display
   while true:
     result = display.ask
     let isDragged = display.isDraggable(result)
     let hasChanged = if isDragged: display.drag(game, tactics, session, result)
-                     else: display.useButton(backstage, game, tactics, session, result)
+                     else: backstage.useButton(game, tactics, session, result)
     if hasChanged:
-      backstage.storeClub(tactics.team, tactics.lineup.club)
-      if tactics.lineup.appearances.isSome: backstage.storeMatch(tactics.match)
+      backstage.world.game.clubs[tactics.team] = tactics.lineup.club
+      if tactics.lineup.appearances.isSome: backstage.world.current.match = tactics.match
     if hasChanged or not isDragged: return
 
-proc confirmSubstitutions(display: Display; backstage: Backstage; session: var Session) =
+proc confirmSubstitutions(backstage: OwnBackstage; session: var Session) =
   ## Ask whether the players shall really be exchanged, and if not bring everything back.
   if session.comingOn.len == 0: return
   let question = "You have chosen to bring on " & session.comingOn.joinNames & " to replace " &
     session.goingOff.joinNames & ". Complete the substitution ?"
-  if not display.confirm(Message(team: session.request.team, title: "Confirm Substitution",
-                                 text: question)):
-    backstage.undo(session)
+  let message = Message(team: session.request.team, title: "Confirm Substitution", text: question)
+  if not backstage.display.confirm(message): backstage.undo(session)
 
-proc showTactics*(display: Display; backstage: Backstage; request: TacticsRequest) =
+proc showTactics*(backstage: OwnBackstage; request: TacticsRequest) =
   ## Show the page of a team's tactics.
-  let team = request.team
-  var game = backstage.readGame(team)
-  var session = Session(request: request, clubBefore: game.clubs[team],
-                        matchBefore: backstage.readMatch)
-  if game.isLedByHuman(team):
-    game.clubs[team].nameTakers(request.isShootout)
-    backstage.storeClub(team, game.clubs[team])
+  let (world, display, team) = (backstage.world, backstage.display, request.team)
+  var session = Session(request: request, clubBefore: world.game.clubs[team],
+                        matchBefore: world.current.match)
+  if world.game.isLedByHuman(team): world.game.clubs[team].nameTakers(request.isShootout)
   var number = -1
   while number != doneTarget:
     let now = backstage.readGame(team)
     var tactics = backstage.prepare(now, session)
     session.formation = tactics.formation
     display.show(tacticsPage(display.lettering, now, tactics))
-    number = display.waitForChange(backstage, now, tactics, session)
-  display.confirmSubstitutions(backstage, session)
+    number = backstage.waitForChange(now, tactics, session)
+  backstage.confirmSubstitutions(session)

@@ -5,14 +5,6 @@ import original_saves/[fixture_reader, league_table_reader, original_memory]
 import sim/[calendar, days_ahead, entered_competitions, fixtures, games]
 import computer, fixtures_bridge, live_draws, partial_game, table_places
 
-proc findNextMatch*(computer: Computer; team: ClubId; today: Date): Option[Fixture] =
-  ## The first match of a team from today on.
-  let partial = computer.memory.newPartialGame
-  partial.refreshFacts
-  let search = FixtureSearch(club: some(team))
-  search.findNext(today, forward, none(int), partial.game,
-                  partial.newFixtureReader(computer.memory, needsTeams = false)).fixture
-
 template lookAhead(computer: Computer; needsTeams: bool; question: untyped): untyped =
   ## Ask a rule about the calendar of the `game`, which it finds with `fixturesOn`.
   let partial = computer.memory.newPartialGame

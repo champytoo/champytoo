@@ -1,34 +1,50 @@
-## Whole matches that somebody watches, against the original's: the same page all the time, and in
-## the end the same memory. Watching does not change how a match goes.
+## Whole matches that somebody watches in a world, against the original's: the same page all the
+## time, and in the end the same game. Watching does not change how a match goes.
 
-import std/[hashes, options, os, times]
-import host/[clock, computer, graphics_card, input, original, processor]
-import original_saves/[addresses, game_reader, match_reader, original_memory]
-import sim/[bugs, clubs, matches, rounds]
+import std/[hashes, options, os, sequtils, strutils, times]
+import host/[clock, computer, live_game, graphics_card, input, processor]
+import io/[comments_file, official_files]
+import mode/football_year except Player
+import offices/[doors, own_offices, own_year_office]
+import original_saves/[addresses, fixture_reader, original_memory]
+import sim/clubs except Player
+import sim/[bugs, lists, matches, random, rounds]
 import ui/[match_report, tactics]
-import known_runs, match_days, pairs, player, states, suites
+import differences, known_runs, match_days, match_offices, pairs, player, quick_watcher, states,
+    suites, walks, watched_days, world_days
+from host/hosted_world import readWorld
+from world/game_store import newGameStore
+from world/worlds import World
 
 const
   speedStep = 5 ## when somebody presses the space bar, which lets the match go faster
   fastSteps = 10 ## for which it does so at least
   firstSubstitute = 13
+  teamPages = 2
   readTimeAt = 0x1E404'u32
-  isShownAt = 0x22
   otherCode = 0x10000'u32.listed .. 0x5422B'u32.listed
   beforeComment = 0x5DC6A'u32.listed
-  watched = [("1997-08", 9, 4, none(AfterDraw)), ("1997-11", 4, 0, some(penaltyShootout)),
-             ("1997-11", 4, 1, some(suddenDeath)), ("1998-05", 13, 0, none(AfterDraw))]
 
-type Film = ref object
-  ## Every page of a match, noted when its own code, not that of other pages, looks at the time.
-  last: string
-  pages: seq[Hash]
+type
+  Watched = tuple[month: string, day, match: int, rule: Option[AfterDraw]]
+    ## One of the matches of a day, with another rule for a draw if there is one.
+  Film = ref object
+    ## Every page of a match, noted when its own code, not that of other pages, looks at the time.
+    last: string
+    pages: seq[Hash]
 
-proc film(player: Player): Film =
+const watched: array[4, Watched] = [
+  ("1997-08", 9, 4, none(AfterDraw)), ("1997-11", 4, 0, some(penaltyShootout)),
+  ("1997-11", 4, 1, some(suddenDeath)), ("1998-05", 13, 0, none(AfterDraw))]
+
+proc film(computer: Computer; match: int): Film =
+  ## The original also looks at the time in the matches after this one.
   let film = Film()
-  player.computer.onReaching(readTimeAt, proc (computer: Computer) =
+  computer.onReaching(readTimeAt, proc (computer: Computer) =
     let caller = computer.memory.read(computer.processor[esp], Address)
     if caller in otherCode or caller == beforeComment: return
+    let memory = computer.memory
+    if memory.readFixtures(memory.readToday.get)[match].isPlayed: return
     if not equalMem(computer.memory.place(pageAt, sizeof(Picture)), film.last.cstring,
                     film.last.len) or film.last == "":
       film.last = computer.memory.readBytes(pageAt, sizeof(Picture))
@@ -50,10 +66,8 @@ proc lookAround(pair: Pair) =
   pair.press(tacticsTargets[awaySide], "their tactics")
   pair.press(doneControl, "back from their tactics")
 
-proc replaceCaptain(pair: Pair) =
+proc replaceCaptain(pair: Pair; captain: int) =
   ## Bring on a substitute for the captain, so that somebody else has to become it.
-  let memory = pair.original.computer.memory
-  let captain = memory.readClub(memory.readMatch.teams[homeSide].club.get).captain
   pair.press(tacticsTargets[homeSide], "our tactics")
   pair.act("the substitution", proc (player: Player) =
     player.drag(shirtTarget + captain - 1, shirtTarget + firstSubstitute - 1))
@@ -61,75 +75,118 @@ proc replaceCaptain(pair: Pair) =
                            (doneControl, "the new captain")]:
     pair.press(control, where)
 
-proc goOn(player: Player) =
-  if player.has(doneControl): player.press(doneControl) else: player.wait
-
 proc timePlayed(player: Player): Duration = player.computer.clock.date - dateTime(1998, mJan, 1)
 
-proc prepare(player: Player; day, match: int; rule: Option[AfterDraw]) =
-  ## Get ready for a match of some day that is watched, with this rule for a draw if there is one.
-  let memory = player.computer.memory
-  if rule.isSome: memory.setRule(day, match, rule.get)
-  memory.setWatched(day, match)
-  memory.write(dayAt, uint8(day))
-  memory.write(leaveAloneAt, 1'u8)
-  player.computer.clock.setStep(matchStep)
+proc lendFromArsenal(memory: OriginalMemory) =
+  ## Let somebody in the first of the other matches belong to a club that a person leads. Then it is
+  ## of interest, and is not played while another one is watched.
+  for fixture in memory.readFixtures(firstMatchDay):
+    if arsenal in fixture.teams: continue
+    let id = memory.readClub(fixture.teams[homeSide]).squad[0].get
+    var player = memory.readPlayer(id)
+    player.club = some(arsenal)
+    memory.writePlayer(id, player)
+    return
 
-proc prepare(pair: Pair; day, match: int; rule: Option[AfterDraw]): seq[Film] =
-  result = @[]
-  for player in pair.players:
-    player.prepare(day, match, rule)
-    result.add player.film
-
-proc playAlone(month: string; day, match: int; rule: Option[AfterDraw]; kept: set[Bug];
-               isWatched: bool): string =
-  ## Play a match in the port only, and return how it went, but for whether it was watched.
-  let player = restoreFrom(seasonFolder / month, OriginalOptions(keptBugs: kept))
-  player.stopTime
-  if isWatched: player.prepare(day, match, rule)
-  let note = new Note
-  player.perform(proc () = note[] = player.computer.playMatch(day, match, rule))
-  while note.what == "": player.goOn
-  player.close
-  result = note.result
-  result[isShownAt] = '\0'
-
-suite "a match that somebody watches":
-  comparedTest "goes as in the original, with a stop, a change of speed, an injury and all breaks":
-    var pair = newPair(matchDay)
-    pair.ignoresAnswers = true
-    pair.goToFirstDay
-    let match = pair.original.computer.memory.findArsenalsMatch
-    pair.begin(playMatchAt, {eax: match.place}, "the choice of the team")
-    pair.act("the kick-off", proc (player: Player) = player.kickOff)
-    pair.lookAround
-    pair.replaceCaptain
+proc playInParts() =
+  ## A match with a stop, a change of speed, an injury and all breaks.
+  let days = newWatchedDays(mainMenu.makePath)
+  let own = days.newMatchOffice(differsWhenWatched = true)
+  days.goTo(firstMatchDay)
+  days.vary(proc (memory: OriginalMemory) =
+    memory.healArsenal
+    memory.lendFromArsenal)
+  days.prepareNotes
+  days.compareWalk("the matches", playMatchesAt, proc () = own.perform(matchesArePlayed),
+                   proc (pages: Pair) =
+    pages.act("the kick-off", proc (player: Player) = player.kickOff)
+    pages.lookAround
+    pages.replaceCaptain(days.world.game.clubs[arsenal].captain)
     var step = 1
-    var fast = newSeq[Duration](pair.players.len)
-    while not pair.goOn(step):
-      for i, player in pair.players:
+    var fast = newSeq[Duration](pages.players.len)
+    while not pages.goOn(step):
+      for i, player in pages.players:
         if step == speedStep: fast[i] -= player.timePlayed
         elif step == speedStep + fastSteps: fast[i] += player.timePlayed
       inc step
     check abs((fast[^1] - fast[0]).inMilliseconds) < fast[0].inMilliseconds div 20
-    note(int(fast[^1].inMilliseconds))
-    pair.compareEverything(scratch = timesOfDay)
+    note(int(fast[^1].inMilliseconds)))
+  days.close
+
+proc comparePages(watched: Watched) =
+  ## Watch a match in both.
+  let (month, day, match, rule) = watched
+  let days = newWatchedDays(seasonFolder / month)
+  let own = days.newMatchOffice(differsWhenWatched = true)
+  days.goTo(day)
+  days.vary(proc (memory: OriginalMemory) =
+    if rule.isSome: memory.setRule(day, match, rule.get)
+    memory.setWatched(day, match))
+  days.prepareNotes
+  let where = month & ", match " & $match
+  var films: seq[Film]
+  for computer in (if isAlone(): @[days.screen] else: @[days.hosted, days.screen]):
+    films.add computer.film(match)
+  days.compareWalk(where, playMatchesAt, proc () = own.perform(matchesArePlayed),
+                   proc (pages: Pair) = pages.watchToEnd(where))
+  check films[^1].pages.len > 300
+  check films[0].pages == films[^1].pages
+  for page in films[^1].pages: note(page)
+  days.close
+
+proc playAlone(watched: Watched; isWatched: bool; kept: set[Bug] = {};
+               drawsNumbers = false; key = none(char)): tuple[world: World, watcher: QuickWatcher] =
+  ## Play a match as the port does, without the original. Returns how the world is afterwards, but
+  ## not whether the match was watched. Something on the pages of the teams, which come first, can
+  ## draw numbers, and a key can be pressed.
+  let (month, day, match, rule) = watched
+  let player = restoreFrom(seasonFolder / month)
+  if rule.isSome: player.computer.memory.setRule(day, match, rule.get)
+  player.computer.memory.write(dayAt, uint8(day))
+  result = (player.computer.readWorld, newQuickWatcher())
+  player.close
+  let world = result.world
+  let watcher {.cursor.} = result.watcher
+  watcher.key = key
+  if drawsNumbers:
+    watcher.atPage = proc () =
+      if watcher.pages.len <= teamPages: discard world.random.below(2)
+  let today = world.game.today.get
+  template fixtures: untyped = world.calendar.days[today.month][today.day].fixtures
+  fixtures = @[fixtures[match]] # as one that is watched would be played before the others
+  template fixture: untyped = fixtures[0]
+  (fixture.place, fixture.isToBeShown) = (0, isWatched)
+  let lines = readFile(gameFolder / commentaryFile).readComments
+  world.newOffices(result.watcher, newDoors(), newGameStore(newFolder()), lines, kept).perform(
+    matchesArePlayed)
+  check fixture.isPlayed
+  fixture.isToBeShown = false
+  world.reports[fixture.report.get - 1].match.showing = notShown
+
+suite "a match that somebody watches":
+  comparedTest "goes as in the original, with a stop, a change of speed, an injury and all breaks":
+    playInParts()
 
   comparedTest "is said and shown the same all the time, in league and cup":
-    for (month, day, match, rule) in watched:
-      var pair = newPair(seasonFolder / month)
-      pair.ignoresAnswers = true
-      pair.clearUnknowns
-      let films = pair.prepare(day, match, rule)
-      let where = month & ", match " & $match
-      if pair.begin(playMatchAt, {eax: match}, where).isNone: pair.watchToEnd(where)
-      check films[0].pages == films[^1].pages
-      for page in films[^1].pages: note(page)
-      pair.compareEverything(scratch = timesOfDay)
+    for match in watched: match.comparePages
 
   test "goes the same way when nobody watches, unless that is to stay as it was":
-    for (month, day, match, rule) in watched[0 .. 1]:
-      let unseen = playAlone(month, day, match, rule, pageBugs - {watchedMatchesDiffer}, false)
-      let seen = playAlone(month, day, match, rule, pageBugs - {watchedMatchesDiffer}, true)
-      let before = playAlone(month, day, match, rule, pageBugs, true)
-      check unseen.hash == seen.hash and unseen.hash != before.hash
+    for match in watched[0 .. 1]:
+      let unseen = match.playAlone(isWatched = false).world
+      check findDifference(unseen[], match.playAlone(isWatched = true).world[]) == ""
+      check findDifference(unseen[], match.playAlone(isWatched = true,
+                                                     drawsNumbers = true).world[]) == ""
+      let before = match.playAlone(isWatched = true, kept = {watchedMatchesDiffer}).world
+      check findDifference(unseen[], before[]) != ""
+
+  test "stops once when somebody presses a key":
+    func countStops(watcher: QuickWatcher): int = watcher.pages.countIt(" min" in it)
+    check watched[0].playAlone(isWatched = true).watcher.countStops == 0
+    check watched[0].playAlone(isWatched = true, key = some('x')).watcher.countStops == 1
+
+  test "leaves no traces of its comments, unless they are to stay":
+    let usual = watched[0].playAlone(isWatched = true)
+    let before = watched[0].playAlone(isWatched = true, kept = {commentTraces})
+    check usual.watcher.pages.len == before.watcher.pages.len
+    check usual.watcher.pages != before.watcher.pages
+    check findDifference(usual.world[], before.world[]) == ""

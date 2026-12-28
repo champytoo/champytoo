@@ -5,7 +5,7 @@ import led_days, match_days, suites, match_leaders, walks
 import original_saves/original_memory
 import sim/[contests]
 
-const (england, saudiArabia) = (ClubId(755), ClubId(754))
+const (england, denmark) = (ClubId(755), ClubId(754))
 
 suite "a world's matches with people":
   test "are those of the original for a club":
@@ -17,5 +17,5 @@ suite "a world's matches with people":
     let led = playLed("1998-06", day, @[england], luck = 11,
                       proc (memory: OriginalMemory) = memory.setWatched(day, watched))
     check led.matches.len == 2
-    check led.matches.anyIt(it.isMatchOf(england, saudiArabia))
+    check led.matches.anyIt(it.isMatchOf(england, denmark))
     check led.seen >= {teamNamed, questionAsked, playerReplaced, reportSeen}

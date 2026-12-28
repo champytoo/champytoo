@@ -1,7 +1,7 @@
 ## Who can play in the match that a world is about to hold.
 
 import std/options
-import mode/match_show
+import offices/match_show
 import offices/own_stage
 import sim/[contests, foreigners, obstacles, squads]
 import world/[match_in_progress, worlds]

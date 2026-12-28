@@ -2,7 +2,7 @@
 
 import std/options
 import host/[computer, controls, layout, processor]
-import known_runs, led_years, lucky_display, mended_slips, pairs, player, world_days
+import known_runs, led_years, mended_slips, pairs, player, watched_days, world_days
 import offices/[doors, front_office, main_menu, own_offices]
 import original_saves/[addresses, original_memory]
 import sim/lists
@@ -44,9 +44,7 @@ proc newMenuDays*(path: string; prepare: proc (memory: OriginalMemory) = nil;
     memory.write(isMenuOpenAt, 0'u8)
     if prepare != nil: prepare(memory))
   if not isAlone(): days.hosted.mendSlips
-  if watch != nil:
-    days.screen.watch = watch
-    days.display = days.screen.newLuckyDisplay(days.world)
+  if watch != nil: days.showOn(watch)
   result = MenuDays(days: days, offices: days.openOffices)
   days.letEscape(result.offices.doors)
 

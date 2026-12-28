@@ -1,10 +1,9 @@
 ## The names of people as numbers in the original's list of all names. So it keeps them wherever it
 ## remembers somebody, such as in the reports of matches.
 
-import std/options
 import original_saves/[addresses, game_reader]
 import sim/contests
-import computer, live_match, processor
+import computer, processor
 
 const
   numberOfName = 0x1B888'u32 ## for the address of its text, and its kind
@@ -18,12 +17,3 @@ proc findNameNumbers*(computer: Computer; player: PlayerId): NameNumbers =
     int32(cast[int16](computer.call(numberOfName, {eax: int(text), edx: kind}) and 0xFFFF))
   let names = computer.memory.nameAddresses(player)
   (numberOf(names.first, firstNameKind), numberOf(names.family, familyNameKind))
-
-proc writeNameNumbers*(computer: Computer; contest: Contest) =
-  ## Note who wears each shirt, so that a report knows it when he is long gone.
-  for side, team in contest.match.teams:
-    for shirt in 1 .. contest.lastShirt:
-      let wearer = team.appearances[shirt].wearer
-      if wearer.isNone: continue
-      let (first, family) = computer.findNameNumbers(wearer.get)
-      computer.memory.writeNames(side, shirt, first, family)

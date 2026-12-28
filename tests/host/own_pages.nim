@@ -10,20 +10,17 @@ import
   club_questions_bridge,
   completion_bridge,
   computer,
-  day_matches_bridge,
   fixtures_bridge,
   history_files,
   injuries_bridge,
   manager_career_bridge,
   manager_careers,
   market_bridge,
-  match_day_bridge,
   message_bridge,
   new_names_bridge,
   new_players_bridge,
   page_display,
   permits_bridge,
-  report_bridge,
   selection_bridge,
   team_choice_bridge,
   typing_bridge,
@@ -34,7 +31,6 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   ## follow the port's rules.
   let display = computer.newHostDisplay
   computer.runYears(display)
-  computer.runMatchDays(display)
   computer.answerAboutClubs
   computer.permitPlayers
   let market = computer.followMarket
@@ -44,9 +40,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showTyping(display)
   computer.showMessages(display)
   computer.showTeamChoice(display)
-  computer.showReports(display)
   computer.chooseTeams
-  computer.holdMatches(display, keptBugs)
   computer.completePlayers
   market.beginPlayers(misjudge(forgottenPrime in keptBugs, ignoredSkills in keptBugs))
   computer.injurePlayers

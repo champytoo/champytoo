@@ -88,9 +88,9 @@ passed.
 ## Without the original
 
 Pages (`src/ui/`), what runs them (`src/mode/`) and rules (`src/sim/`) know nothing of the original. They reach it
-through types with methods: `Display`, `Stage`, and the offices in `src/mode/` such as `Backstage`, `MatchDay` or
-`TransferOffice`. Offices without such a second version are in `src/offices/`, such as `CompetitionOffice`. So the port
-stands by itself when each of them has a version that needs no original:
+through types with methods: `Display`, `Stage`, and `YearOffice` in `src/mode/`. All else that holds a page and the
+world together is in `src/offices/`, in one version, such as `CompetitionOffice` or the match day. So the port stands by
+itself when each of them needs no original:
 
 1. **Display** (`src/app/window_display.nim`): done, and compared with every page and click of the tests. A game of the
    port runs in it by `startSession`; what it asks about the game goes through a `Desk`.
@@ -127,12 +127,11 @@ stands by itself when each of them has a version that needs no original:
   emulator stays a tool for recording. In a `comparedTest` (`tests/known_runs.nim`) the original plays only if the
   port does something that was not held against it before; what was is noted in `work/compared/`. The slowest tests
   are such ones; the others still play the original each time. `COMPARE_ALL=1` compares all again.
-- **One version of each office.** Many offices in `src/mode/` still have a second version in `tests/host/`, and
-  methods that do nothing in the app. Only matches still do, with their reports and tactics (`MatchDay` in
-  `src/mode/match_day.nim`, and `Backstage`). Write that office directly on the world too, such as
-  `transfer_office.nim`: put about ten mistakes into it and the rules behind it, one at a time, and write a test of
-  the world for those that nothing finds any more. Then remove the bridges. When that is done, give what is left in
-  `src/offices/` names for what it does. "Office" and `own_` say nothing to a newcomer.
+- **One version of each office**: done. Matches were the last, with their reports and tactics. `tests/tmatchday.nim`,
+  `tests/twatchedmatch.nim`, `tests/tworldstage.nim` and `tests/tcourse.nim` hold them against the original. Only
+  `YearOffice`, which goes from step to step, still has a second version in `tests/host/`, for tests that let the
+  original's days go by. Next, give what is in `src/offices/` names for what it does. "Office" and `own_` say nothing to
+  a newcomer.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
   original: those with the line `## Needs nothing of the original.` run without a copy of it. Move over what only
   reads the game's files. The original can play the invented game too: `tests/world_beside.nim` compares and records
@@ -162,8 +161,8 @@ Pages of fixed pixels in 256 colors stay until fonts and translations need more,
 
 ## Review of the rules (agreed with the user, 2026-12-28)
 
-Next, as soon as each office has one version. The comparisons show that the port does what the original does, mistakes
-included. Most mistakes in `docs/FIXES.md` were found by chance on the way. So:
+Next. The comparisons show that the port does what the original does, mistakes included. Most mistakes in
+`docs/FIXES.md` were found by chance on the way. So:
 
 1. Read all rules in `src/sim/` and `src/world/`, one area at a time, and ask whether they make sense: matches,
    transfers, wages and money, boards and jobs, competitions, training and aging. Look for values that nothing uses,

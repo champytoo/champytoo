@@ -17,5 +17,5 @@ proc readCurrentMatch*(computer: Computer): CurrentMatch =
   ## The match that is played now.
   var contest: Contest
   contest.match = computer.memory.readMatch
-  computer.memory.exchangeSkills(contest, isWriting = false)
+  computer.memory.readSkills(contest)
   CurrentMatch(match: contest.match, skills: contest.skills, skilledPlaces: contest.skilledPlaces)

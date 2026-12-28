@@ -8,7 +8,6 @@ export fixture_reader
 const
   firstYear = 1900
   allSheetsSize = 0x7B69C
-  mostReports = 7000
   leagueDaysSize = 0x5140
   smallBits = 0x7F'u8
   goalBits = 0x1F'u8
@@ -66,12 +65,6 @@ proc storeResult*(memory: OriginalMemory; fixture: Fixture) =
   record.decisionAndShown.store decisionBits, ord(fixture.decision)
   record.isPlayed.store flagBits, int(fixture.isPlayed)
   record.report.store reportBits, fixture.report.get(0)
-
-proc countReport*(memory: OriginalMemory): int =
-  ## The number for the report of one more match.
-  result = memory.countReports + 1
-  if result > mostReports: raise newException(ValueError, "there are too many reports of matches")
-  memory.write(reportCountAt, int16(result))
 
 proc clearCalendar*(memory: OriginalMemory) =
   ## Make room for the matches of a new season.

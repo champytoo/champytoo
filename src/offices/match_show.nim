@@ -5,7 +5,8 @@ import std/[options, strutils, times]
 import ../io/comments_file
 import ../sim/[contests, course, matches]
 import ../ui/[comment_numbers, comments, display, running_match]
-import backstage, match_report, tactics
+import ../world/worlds except Desk
+import match_report, own_backstage, tactics
 
 type
   Telling = enum
@@ -16,10 +17,12 @@ type
   Said = tuple[comment: Comment, line: CommentLine]
   MatchShow* = ref object
     display*: Display
-    backstage*: Backstage
+    backstage*: OwnBackstage
     lines*: seq[CommentLine] ## all that can be said
     changesMatch*: bool
       ## Do the comments take their random numbers from the match, and are others played meanwhile?
+    playNext*: proc () {.gcsafe.}
+      ## Plays another match of today that nobody watches, if there is one left.
     leavesTraces*: bool ## of comments that are over
     hasOldSpeeds*: bool
       ## Are there only the two speeds of the original, whose page does not say which one it is?
@@ -52,7 +55,7 @@ const
 
 proc drawAll(show: MatchShow; isKickOff = false) =
   ## Show the page as the match stands now.
-  let game = show.backstage.readGame(show.backstage.readMatch.teams[homeSide].club.get)
+  let game = show.backstage.readGame(show.backstage.world.current.match.teams[homeSide].club.get)
   show.backstage.ratePlayers
   let report = show.backstage.readReport
   template lettering: untyped = show.display.lettering
@@ -115,10 +118,17 @@ func compose(line: CommentLine; names: seq[string]): string =
     if i > 0 and i <= names.len: result.add names[i - 1]
     result.add part
 
+proc playAnother(show: MatchShow; ofMatch: var Random) =
+  ## Play a match that nobody watches. This one goes on with the luck that it leaves.
+  let world = show.backstage.world
+  world.random = ofMatch
+  show.playNext()
+  ofMatch = world.random
+
 proc wait(show: MatchShow; time: Duration; ofMatch: var Random; isShort = false) =
   ## Leave a comment on the page. The original plays another match meanwhile if there is time.
   let isUnhurried = show.display.matchSpeed == normalSpeed
-  if show.changesMatch and isUnhurried and not isShort: show.backstage.playAnother(ofMatch)
+  if show.changesMatch and isUnhurried and not isShort: show.playAnother(ofMatch)
   show.letPass(time)
 
 proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
@@ -237,7 +247,7 @@ proc beginShootout*(show: MatchShow) = show.drawAll(isKickOff = true)
 proc showStop(show: MatchShow; title: string) =
   ## Show the ratings and all else about the match until somebody wants to go on.
   show.backstage.ratePlayers
-  show.backstage.openCurrentReport(title)
+  show.backstage.showMatch(title)
 
 proc isStopped(show: MatchShow): bool =
   ## Wait until the passage has taken its time. Returns whether somebody stops the match.
@@ -268,9 +278,9 @@ proc takeBreak*(show: MatchShow; match: Match) =
 
 proc askForChange*(show: MatchShow; side: MatchSide) =
   show.backstage.ratePlayers
-  show.display.changeTeam(show.backstage, side)
+  show.backstage.changeTeam(side)
   show.drawAll
 
 proc askForPenaltyTakers*(show: MatchShow; match: Match; side: MatchSide) =
-  show.display.showTactics(show.backstage, TacticsRequest(team: match.teams[side].club.get,
-                                                          side: side, isShootout: true))
+  show.backstage.showTactics(TacticsRequest(team: match.teams[side].club.get, side: side,
+                                            isShootout: true))

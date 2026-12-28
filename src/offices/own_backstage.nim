@@ -1,15 +1,13 @@
-## What goes on behind the pages of a match and of tactics, straight from the world, and what those
-## of teams and players have in common. What these pages lead to is in `team_pages.nim`.
+## What goes on behind the pages of a match, of tactics, of teams and of players.
 
 import std/options
-import ../mode/backstage
 import ../sim/[chosen_teams, contests, match_ratings]
 import ../ui/[display, round_names]
-import ../world/[fixture_facts, guests, match_in_progress, player_facts]
+import ../world/[guests, match_in_progress, player_facts]
 import ../world/worlds except Desk
 import doors
 
-type OwnBackstage* = ref object of Backstage
+type OwnBackstage* = ref object
   world*: World
   display*: Display
   doors*: Doors
@@ -17,22 +15,20 @@ type OwnBackstage* = ref object of Backstage
   ignoresShirtClicks*: bool ## the same: numbers of shirts are only dragged
   overflowsDemands*: bool ## the same: a few players ask for too much
   hasDeadButton*: bool ## the same: nothing leads to a third page of a competition behind others
-  playNext*: proc () {.gcsafe.}
-    ## Plays another match of today, if matches are to differ when somebody watches them.
 
 const mostWithDeadButton = 2 ## pages of competitions that can be open at the same time
 
 func newBackstage*(world: World; display: Display; doors: Doors): OwnBackstage =
   OwnBackstage(world: world, display: display, doors: doors)
 
-method readGame(backstage: OwnBackstage; team: ClubId): Game =
+proc readGame*(backstage: OwnBackstage; team: ClubId): Game =
+  ## The game as it is now, with the players who are made up for this team.
   result = backstage.world.game
   backstage.world.seatTeam(result, team)
 
-method readMatch(backstage: OwnBackstage): Match = backstage.world.current.match
-
-method readReport(backstage: OwnBackstage): MatchReport =
-  ## Those who have left the game since then have no page any more.
+proc readReport*(backstage: OwnBackstage): MatchReport =
+  ## The match that is played, with all that is said about it. Those who have left the game since
+  ## then have no page any more.
   let (world, match) = (backstage.world, backstage.world.current.match)
   result = MatchReport(match: match, names: world.current.names)
   result.occasion = world.game.nameRound(match.competition.get, match.round, shortForm)
@@ -45,30 +41,19 @@ method readReport(backstage: OwnBackstage): MatchReport =
                                                    result.names[side][shirt].secondName):
         result.names[side][shirt].player = appearance.wearer
 
-method settleChange(backstage: OwnBackstage; side: MatchSide): Option[Player] =
+proc settleChange*(backstage: OwnBackstage; side: MatchSide): Option[Player] =
+  ## Work out what a change of a team means for the match. If the captain does not play any more
+  ## somebody else becomes it, and is returned.
   result = none(Player)
   backstage.world.withContest(Stage(), backstage.mistakes, contest):
     let captain = contest.ensureCaptain(side)
     contest.judgeChange(side)
     if captain.isSome: result = some(contest.game.players[captain.get])
 
-method ratePlayers(backstage: OwnBackstage) =
+proc ratePlayers*(backstage: OwnBackstage) =
+  ## Work out how good everybody in the match was so far.
   backstage.world.withContest(Stage(), backstage.mistakes, contest):
     contest.rateEverybody(isFinal = false)
-
-method playAnother(backstage: OwnBackstage; random: var Random) =
-  let world = backstage.world
-  world.random = random
-  backstage.playNext()
-  random = world.random
-
-method storeMatch(backstage: OwnBackstage; match: Match) = backstage.world.current.match = match
-
-method storeClub(backstage: OwnBackstage; team: ClubId; club: Club) =
-  backstage.world.game.clubs[team] = club
-
-method findNextMatch(backstage: OwnBackstage; team: ClubId; today: Date): Option[Fixture] =
-  backstage.world.findNextMatch(team, today)
 
 proc canOpenCompetition*(backstage: OwnBackstage): bool =
   ## Is there room for one more page of a competition?

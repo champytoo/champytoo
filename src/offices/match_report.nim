@@ -2,20 +2,20 @@
 
 import std/options
 import ../sim/[games, matches, teams]
-import ../ui/[bars, display, hints, match_report, names, player_counts]
-import backstage, tactics
+import ../ui/[bars, display, ground_photos, hints, match_report, names, player_counts]
+import doors, own_backstage, tactics
 
 const noCaptainTitle = "Captain"
 
-proc changeTeam*(display: Display; backstage: Backstage; side: MatchSide) =
+proc changeTeam*(backstage: OwnBackstage; side: MatchSide) =
   ## Let a person change their team during a match. It cannot go on without a captain.
-  let team = backstage.readMatch.teams[side].club.get
-  display.showTactics(backstage, TacticsRequest(team: team, side: side))
+  let team = backstage.world.current.match.teams[side].club.get
+  backstage.showTactics(TacticsRequest(team: team, side: side))
   let captain = backstage.settleChange(side)
   if captain.isSome:
-    display.tell(Message(team: team, title: noCaptainTitle,
-      text: "You have not selected a team captain, so " & captain.get.fullName &
-        " has been set as captain."))
+    let text = "You have not selected a team captain, so " & captain.get.fullName &
+      " has been set as captain."
+    backstage.display.tell(Message(team: team, title: noCaptainTitle, text: text))
 
 proc waitForChoice(display: Display; view: ReportView): int =
   ## Explain the headings that the pointer is on, until something else is clicked.
@@ -34,17 +34,17 @@ proc waitForChoice(display: Display; view: ReportView): int =
       chosen = target
   chosen.get
 
-proc openTactics(display: Display; backstage: Backstage; game: Game; match: Match;
-                 side: MatchSide) =
+proc openTactics(backstage: OwnBackstage; game: Game; match: Match; side: MatchSide) =
   ## Show the tactics of a team during the match. Only a person may change them.
   let team = match.teams[side].club.get
   if game.isLedByHuman(team):
-    display.changeTeam(backstage, side)
+    backstage.changeTeam(side)
     backstage.ratePlayers
-  else: display.showTactics(backstage, TacticsRequest(team: team, side: side))
+  else: backstage.showTactics(TacticsRequest(team: team, side: side))
 
-proc showReport*(display: Display; backstage: Backstage; title: string) =
+proc showReport(backstage: OwnBackstage; title: string) =
   ## Show the match that is remembered now. The title says which part of it is over.
+  let display = backstage.display
   var view = ratingsView
   while true:
     let report = backstage.readReport
@@ -57,4 +57,10 @@ proc showReport*(display: Display; backstage: Backstage; title: string) =
     else:
       for side, target in tacticsTargets:
         if choice == target:
-          display.visit: display.openTactics(backstage, game, report.match, side)
+          display.visit: backstage.openTactics(game, report.match, side)
+
+proc showMatch*(backstage: OwnBackstage; title: string) =
+  ## The same with the ground behind it.
+  let world = backstage.world
+  let ground = world.game.clubs[world.current.match.venue]
+  backstage.doors.showOnPhoto(@(ground.groundPhotos), proc () = backstage.showReport(title))

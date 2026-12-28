@@ -1,17 +1,16 @@
-## Play the matches of real days in the original and in the port, for tests that compare them.
+## What tests need that let the original play the matches of real days.
 
-import std/[options, strutils]
+import std/options
 import host/[clock, computer, layout, processor]
-import original_saves/[fixture_reader, original_memory]
-import sim/[calendar, lists, matches, pitch, rounds]
-import pairs, player, states, walks
+import original_saves/original_memory
+import sim/[calendar, lists, pitch, rounds]
+import pairs, player, states
 
 const
   timesOfDay* = @[(0x46C'u32.toListed, 4), (0xA06060'u32, 4)]
     ## Times that a computer notes. The original looks at the clock in every match, the port only if
     ## somebody watches.
 
-  playMatchAt* = 0x537B4'u32
   timeRead = 0x1E3C2'u32 ## the end of a routine that tells the time of day
   sameTime = 40000'u32
   dashesAt = 0xEC5C4'u32.listed
@@ -24,9 +23,6 @@ const
   daySize = 0x695
   countAt = 0x693
   fixtureSize = 0xE
-  matchesAt = 0x110810'u32.listed
-  matchSize = 0x887
-  randomAt = 0xF6ED8'u32.listed
   notPlayed = 3
   watchedAt = 0xA
   isWatched = 0x10'u8
@@ -141,18 +137,19 @@ proc holdClockAside(computer: Computer) =
     time.reset)
 
 proc clearUnknowns*(pair: Pair) =
-  ## Where the original reads what it does not know, let it know what the port takes.
-  for player in pair.players: player.stopTime
-  if pair.isAlone: return
-  let original = pair.original.computer
-  original.onReaching(courseBegun, noteStart)
-  original.onReaching(shotBegun, noteBlock)
-  original.onReaching(changeBegun, notePlaces)
-  original.onReaching(levelsBegun, noteLeader)
-  original.onReaching(wearerFound, skipNobody)
-  original.onReaching(distanceForPass, notePassDistance)
-  original.onReaching(distanceForTackle, noteTackleDistance)
-  original.holdClockAside
+  ## Where the original reads what it does not know, let it know what the port takes. The matches in
+  ## both computers are played by the original itself.
+  for player in pair.players:
+    let computer = player.computer
+    player.stopTime
+    computer.onReaching(courseBegun, noteStart)
+    computer.onReaching(shotBegun, noteBlock)
+    computer.onReaching(changeBegun, notePlaces)
+    computer.onReaching(levelsBegun, noteLeader)
+    computer.onReaching(wearerFound, skipNobody)
+    computer.onReaching(distanceForPass, notePassDistance)
+    computer.onReaching(distanceForTackle, noteTackleDistance)
+    computer.holdClockAside
 
 func findDay*(memory: OriginalMemory; day: int): Address =
   ## Where the matches of a day of this month are, or 0 if there are none.
@@ -189,16 +186,6 @@ proc setRule*(memory: OriginalMemory; day, match: int; rule: AfterDraw) =
   let round = memory.read(fixture + 1, uint8) and 0x7F
   memory.setRule(CompetitionId(competition), int(round), rule)
 
-proc playMatch*(computer: Computer; day, match: int; rule = none(AfterDraw)): Note =
-  ## Play a match, whatever day it is, and note how it went.
-  let memory = computer.memory
-  if rule.isSome: memory.setRule(day, match, rule.get)
-  memory.write(dayAt, uint8(day))
-  computer.call(playMatchAt, {eax: match})
-  Note(what: "match $1 of day $2".format(match, day),
-       result: memory.readBytes(matchesAt + uint32(match * matchSize), matchSize) &
-         memory.readBytes(randomAt, 4))
-
 proc watchToEnd*(pair: Pair; where: string) =
   ## Go on with a match that a page is open of, leave every page at once, and say yes to all.
   const (mostSteps, question) = (300, [0, yesControl])
@@ -210,17 +197,3 @@ proc watchToEnd*(pair: Pair; where: string) =
     hasEnded = if pair.original.has(doneControl): pair.press(doneControl, now).isSome
                elif pair.original.controlNumbers == question: pair.press(yesControl, now).isSome
                else: pair.act(now, proc (player: Player) = player.wait).isSome
-
-func findArsenalsMatch*(memory: OriginalMemory): Fixture =
-  ## The match of a person's team on the first day of the season.
-  memory.readFixtures(firstMatchDay, some(arsenal))[0]
-
-proc goToFirstDay*(pair: Pair) =
-  ## Get ready for the matches of that day, from the main menu.
-  pair.clearUnknowns
-  for player in pair.players:
-    let memory = player.computer.memory
-    memory.write(leaveAloneAt, 1'u8)
-    memory.write(dayAt, uint8(firstMatchDay.day))
-    memory.write(monthAt, uint8(firstMatchDay.month))
-    player.computer.clock.setStep(matchStep)

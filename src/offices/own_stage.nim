@@ -5,10 +5,10 @@
 ## as the pages, gets the game back for as long as that takes.
 
 import std/options
-import ../mode/match_show
 import ../sim/[availability, contests, habits, injuring, profiles]
 import ../ui/comments
 import ../world/[guests, match_in_progress, player_facts, worlds]
+import match_show
 
 type OwnStage* = ref object of Stage
   world: World

@@ -15,8 +15,8 @@ from pathlib import Path
 CACHE = Path(__file__).resolve().parent.parent / 'work/nimcache'
 BIG = {'Game', 'Market', 'World'}
 ALLOWED = {
-    # They read a game to keep it.
-    'src/offices/own_backstage.nim: readGame', 'src/offices/own_match_day.nim: readGame',
+    # It reads a game to keep it.
+    'src/offices/own_backstage.nim: readGame',
     # Only for a player who is in no list yet: he gets a place in the copy.
     'src/offices/player.nim: draw',
 }

@@ -13,19 +13,6 @@ proc writeCompetition*(memory: OriginalMemory; id: CompetitionId; competition: C
   var fields = competition
   memory.open(competitionTable, int(id), isWriting = true).exchange(fields)
 
-func addMadeUpPlayer*(memory: OriginalMemory; game: var Game; id: PlayerId) =
-  ## Put a player behind all others in the list, unless he is in it anyway.
-  if int(id) < memory.countPlayers: return
-  if game.players.len <= int(id): game.players.items.setLen(int(id) + 1)
-  game.players[id] = memory.readPlayer(id)
-
-func addMadeUpPlayers*(memory: OriginalMemory; game: var Game; team: ClubId) =
-  ## Put those who are made up for a team behind all others in the list, if they wear its shirts.
-  let count = game.players.len
-  for shirt in game.clubs[team].shirts:
-    if shirt.wearer.isSome and int(shirt.wearer.get) >= count:
-      memory.addMadeUpPlayer(game, shirt.wearer.get)
-
 proc addTransfer*(memory: OriginalMemory; transfer: Transfer; weekday: Weekday) =
   ## Put a transfer behind the others. No test gets as far as there is room for.
   const mostTransfers = 4000

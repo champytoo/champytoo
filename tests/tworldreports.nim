@@ -3,8 +3,7 @@
 import std/[options, os]
 import known_runs, pairs, player, states, suites, visits, walks, world_days
 import host/[computer, controls, input, layout, live_facts, processor]
-import mode/backstage
-import offices/doors
+import offices/[doors, match_report, own_backstage]
 import original_saves/original_memory
 import sim/[clubs, matches]
 import ui/[match_report, player_counts, tactics]
@@ -79,7 +78,7 @@ proc stopMatch(visit: TeamVisit; title: string; walk: proc (pages: Pair)) =
     discard days.hosted.call(showReportAt, {eax: int(textPlace)}),
     proc () =
       backstage.ratePlayers
-      backstage.openCurrentReport(title), walk)
+      backstage.showMatch(title), walk)
 
 suite "the page about a match in a world":
   for month in ["1998-03", "1998-06"]:

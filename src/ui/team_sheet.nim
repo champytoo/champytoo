@@ -8,8 +8,8 @@ const banWords: array[BanKind, string] = ["domestic", "European", "international
 
 func playersWanted(contest: Contest): string = spell(contest.lastShirt)
 
-func competitionName(contest: Contest; game: Game): string =
-  game.competitions[contest.match.competition.get].name
+func competitionName(contest: Contest): string =
+  contest.game.competitions[contest.match.competition.get].name
 
 func suspensionText(contest: Contest; name: string; player: Player): string =
   let kind = contest.game.competitions[contest.match.competition.get].banKind
@@ -17,10 +17,11 @@ func suspensionText(contest: Contest; name: string; player: Player): string =
   name & " is currently suspended from " & banWords[kind] & " competition for " & spell(count) &
     " match" & (if count == 1: "" else: "es") & "."
 
-func describeObstacle*(contest: Contest; game: Game; side: MatchSide; shirt: int;
-                       obstacle: Obstacle; saysTooLate = true): Message =
+func describeObstacle*(contest: Contest; side: MatchSide; shirt: int; obstacle: Obstacle;
+                       saysTooLate = true): Message =
   ## Why the wearer of a shirt cannot play. The original says of whoever was signed too late that
-  ## he is cup tied. `game` has all names.
+  ## he is cup tied.
+  template game: untyped = contest.game
   let team = contest.team(side).club.get
   let player {.cursor.} = game.players[game.clubs[team].shirts[shirt].wearer.get]
   let (name, short) = (player.fullName, player.secondName)
@@ -54,10 +55,11 @@ func describeObstacle*(contest: Contest; game: Game; side: MatchSide; shirt: int
   let ending = if known == lacksPermit: "" else: " You have selected him at No. " & $shirt & "."
   Message(team: team, title: title, text: text & ending)
 
-func describeCount*(contest: Contest; game: Game; team: ClubId; count: int): Message =
+func describeCount*(contest: Contest; side: MatchSide; count: int): Message =
   ## That not every shirt has a wearer.
+  let team = contest.team(side).club.get
   let allowed = "You are allowed to select " & contest.playersWanted &
-    " players in the match day squad for " & contest.competitionName(game) & " matches."
+    " players in the match day squad for " & contest.competitionName & " matches."
   if count == 0:
     Message(team: team, title: "No Players Selected",
             text: allowed & " You have not selected any.")
@@ -65,12 +67,12 @@ func describeCount*(contest: Contest; game: Game; team: ClubId; count: int): Mes
     Message(team: team, title: "Too Few Players",
             text: allowed & " You have selected only " & spell(count) & ".")
 
-func describeForeigners*(contest: Contest; game: Game; team: ClubId; count: int): Message =
+func describeForeigners*(contest: Contest; side: MatchSide; count: int): Message =
   ## That there are more from outside of the EC than the competition allows.
-  let allowed = game.competitions[contest.match.competition.get].foreigners
-  Message(team: team, title: "Too many Ineligible Players",
+  let allowed = contest.game.competitions[contest.match.competition.get].foreigners
+  Message(team: contest.team(side).club.get, title: "Too many Ineligible Players",
           text: "A maximum of " & spell(allowed) & " non-EC players may be selected in the match " &
-            "day squad for " & contest.competitionName(game) & " matches. You have selected " &
+            "day squad for " & contest.competitionName & " matches. You have selected " &
             spell(count) & ".")
 
 func captainNews*(team: ClubId; captain: Player): Message =
@@ -89,10 +91,11 @@ func tell(game: Game; players: seq[PlayerId]; deed: string): string =
   names.joinNames & (if deed.startsWith("was"): " " elif names.len > 1: " were " else: " was ") &
     deed
 
-func describeGuests*(contest: Contest; game: Game; side: MatchSide; guests: Guests): Message =
+func describeGuests*(contest: Contest; side: MatchSide; guests: Guests): Message =
   ## Who of the player's own men was named by this team, and the question whether to see more.
   const deeds: array[Naming, string] = [
     "was named as captain", "named in the starting eleven", "named on the subs bench"]
+  template game: untyped = contest.game
   var parts: seq[string]
   for role, players in guests:
     if players.len > 0: parts.add game.tell(players, deeds[role])

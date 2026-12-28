@@ -1,12 +1,12 @@
 ## Show the page of a team until the player leaves it.
 
 import std/[options, sequtils]
-import ../mode/[manager_choice, tactics, transfers]
+import ../mode/[manager_choice, transfers]
 import ../sim/[availability, games, lineups, matches, named_values, squads, teams]
 import ../ui/[bars, display, ground_photos, notices, squad]
 import ../world/[fixture_facts, player_facts]
 import ../world/worlds except Desk
-import doors, own_backstage
+import doors, own_backstage, tactics
 
 const
   duringDragging = DragRanges(stopped: shirtTarget .. doneTarget) # nothing is dropped there
@@ -155,7 +155,7 @@ proc follow(backstage: OwnBackstage; squad: Squad; button: SquadButton) =
   of generalButton: doors.openClubInfo(team)
   of relatedButton: backstage.showRelated(team)
   of reservesButton: doors.openSquad(backstage.world.game.clubs[team].reserves.get)
-  of tacticsButton: backstage.display.showTactics(backstage, TacticsRequest(team: team))
+  of tacticsButton: backstage.showTactics(TacticsRequest(team: team))
   of competitionButton: doors.openCompetition(squad.competition.get)
   of meetingButton:
     backstage.showReport(team, some(squad.nextMatch.get.opponentOf(team)),

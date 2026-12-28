@@ -2,9 +2,8 @@
 ## same pages all the time, the same luck, and the same game afterwards.
 
 import std/[options, os, sequtils]
-import known_runs, match_days, match_leaders, match_offices, mended_slips, pairs, states, walks,
-    world_days
-import host/[clock, computer, live_random]
+import match_leaders, match_offices, pairs, states, walks, watched_days, world_days
+import host/live_random
 import original_saves/original_memory
 import mode/football_year
 import offices/own_year_office
@@ -17,14 +16,9 @@ type Led* = object
   matches*: seq[Match] ## of those who lead a team, or that were watched
 
 proc newLedDays(month: string; teams: seq[ClubId]; luck: int): WorldDays =
-  proc prepare(memory: OriginalMemory) =
-    memory.lengthenDash
-    memory.shareFamilyNames
+  newWatchedDays(seasonFolder / month, proc (memory: OriginalMemory) =
     memory.writeRandom(Random(state: uint32(luck)))
-    for person, team in teams: memory.appoint(team, person)
-  result = newWorldDays(seasonFolder / month, prepare)
-  if not isAlone(): result.hosted.tellNamesakesApart
-  for computer in [result.hosted, result.screen]: computer.clock.setStep(matchStep)
+    for person, team in teams: memory.appoint(team, person))
 
 proc playLed*(month: string; day: int; teams: seq[ClubId]; luck = 1;
              change: proc (memory: OriginalMemory) = nil): Led =

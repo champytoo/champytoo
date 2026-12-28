@@ -33,8 +33,6 @@ ALLOWED = {
     'src/offices/game_shelf.nim: readShared -> src/io/official_files.nim: openOfficial (string)',
     # The page of a report takes a copy of the match before it shows anything.
     'src/offices/day_fixtures.nim: openReport -> openReport (seq_)',
-    # The matches of a day stay as they are until all of them are settled.
-    'src/offices/own_matches.nim: settle -> src/offices/match_results.nim: settle (Match)',
     # It only asks whether a player is injured.
     'src/world/guests.nim: colonanonymous_ -> canPlay_1 (seq_)',
 }

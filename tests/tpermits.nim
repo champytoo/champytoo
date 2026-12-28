@@ -1,26 +1,14 @@
-## Whether players are there for a match, and the matches that are played during another one.
+## Whether players are there for a match.
 
 import std/[options, os, sequtils]
 import host/[computer, live_game, processor]
 import original_saves/[addresses, fixture_reader, original_memory, record_tables]
 import sim/[competition_ranks, fixtures, games, named_values, squads, teams]
-import match_days, pairs, player, states, suites, walks
+import match_days, pairs, states, suites
 
 const
   (isAway, findCupBar, findBan) = (0x67D98'u32, 0x67B28'u32, 0x67A68'u32)
-  playAnother = 0x53520'u32
-  gamesMeanwhile = 4
   eligibilitiesAt = 0x8D ## of a player, a byte for each competition
-
-func countPlayed(memory: OriginalMemory): int =
-  memory.readFixtures(firstMatchDay).countIt(it.isPlayed)
-
-proc lendFromArsenal(memory: OriginalMemory; team: ClubId) =
-  ## Let somebody of the team belong to a club that a person leads.
-  let id = memory.readClub(team).squad[0].get
-  var player = memory.readPlayer(id)
-  player.club = some(arsenal)
-  memory.writePlayer(id, player)
 
 proc vary(memory: OriginalMemory; id: PlayerId; number: int) =
   ## Let there be players of each kind: called up or not, banned now or later.
@@ -100,22 +88,3 @@ suite "players for a match":
       pair.doBoth(askAboutCups)
       pair.compareEverything
     else: skip()
-
-suite "matches that are played meanwhile":
-  test "are those that nobody wants to see":
-    let pair = newPair(mainMenu)
-    pair.goToFirstDay
-    let ofNoInterest = pair.original.computer.memory.readFixtures(firstMatchDay).filterIt(
-      arsenal notin it.teams)
-    let first = ofNoInterest[0]
-    for player in [pair.original, pair.port]:
-      player.computer.memory.lendFromArsenal(first.teams[homeSide])
-    pair.doBoth(proc (computer: Computer): seq[Note] =
-      result = @[]
-      for number in 1 .. gamesMeanwhile:
-        computer.call(playAnother, noRegisters)
-        let played = computer.memory.countPlayed
-        result.add Note(what: "match " & $number, result: $played))
-    check pair.port.computer.memory.countPlayed == gamesMeanwhile
-    check not pair.port.computer.memory.readFixtures(firstMatchDay)[first.place].isPlayed
-    pair.compareEverything(scratch = timesOfDay)

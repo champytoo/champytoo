@@ -4,6 +4,7 @@
 ##
 ## With COMPARE_DISPLAYS set, `player.nim` does that in all other tests too.
 
+import std/options
 import app/keyboard
 import host/[computer, input, original, page_display]
 import mode/typing
@@ -13,6 +14,7 @@ import following, player, states, suites, display_twins
 const
   wanderSteps = 30
   waits = 60 ## for the player during a match
+  mostSteps = 1000 ## up to the end of a day
   lastPlayer = 45 ## on the page of ratings
   (somebody, somewhere) = (playerTarget + 2, placeTarget + 13)
   fastKey = uint16(' ')
@@ -50,6 +52,13 @@ proc watchMatch(player: Player) =
   for _ in 1 .. waits:
     if player.has(doneControl): player.press(doneControl) else: player.wait
 
+proc finishMatches(player: Player) =
+  ## Leave every page until all matches of the day are over.
+  for _ in 1 .. mostSteps:
+    if player.answer[].isSome: return
+    if player.has(doneControl): player.press(doneControl) else: player.wait
+  raise newException(CatchableError, "the matches do not end")
+
 proc typeSomething(player: Player) =
   player.perform(proc () = discard player.computer.newHostDisplay.letType(request))
   for letter in "Goal": player.computer.input.pressKey(uint16(letter))
@@ -65,14 +74,14 @@ suite "both displays":
       follower.close
 
   test "drag the same players and show the same match":
-    let (player, twin) = restoreTwin(mainMenu)
-    player.goToTeam
-    player.kickOff
-    player.watchMatch
-    check twin.pageCount > 20
-    check twin.changeCount > 100
-    check twin.noteCount > 0
-    player.close
+    let follower = followMatchDay()
+    follower.player.kickOff
+    follower.player.watchMatch
+    follower.player.finishMatches
+    check follower.twin.pageCount > 20
+    check follower.twin.changeCount > 100
+    check follower.twin.noteCount > 0
+    follower.close
 
   test "let a button look the same while it is held":
     for (menu, number) in [(1, 0), (2, doneControl), (3, 0)]:
@@ -84,12 +93,12 @@ suite "both displays":
 
   test "show the same outline of what is dragged":
     for place in [(635, 475), (2, 3)]:
-      let (player, twin) = restoreTwin(matchDay)
-      player.kickOff
-      player.openTactics
-      player.holdAt(somebody, (400, 300), place)
-      twin.compareDragged
-      player.close
+      let follower = followMatchDay()
+      follower.player.kickOff
+      follower.player.openTactics
+      follower.player.holdAt(somebody, (400, 300), place)
+      follower.twin.compareDragged
+      follower.close
 
   test "take the same text":
     let (player, twin) = restoreTwin(mainMenu)

@@ -1,115 +1,155 @@
-## A match from the naming of the teams to its report, against the original's.
+## The naming of the teams on a match day in a world, against the original's.
 
-import std/[options, sets, strutils]
-import host/[computer, layout, live_game, live_match, processor]
+import std/[options, os, sets, strutils, tables]
+import host/[computer, live_game, live_match, processor]
 import original_saves/[fixture_reader, original_memory]
-import sim/[contests, fixtures, lists, obstacles, players, shirt_colors]
-import ui/[display, team_sheet]
-import match_days, pairs, player, states, suites, walks
+import mode/football_year
+import io/[comments_file, official_files]
+import offices/[doors, own_offices, own_year_office]
+import sim/[bugs, eligibility, lineups, lists, shirt_colors, squads, team_sheets]
+import sim/contests except Player
+import ui/wording
+import known_runs, lucky_display, match_days, match_offices, pairs, quick_watcher, states, suites,
+    walks, watched_days, world_days
+import world/calendars
+import world/worlds except Player
+from host/hosted_world import readWorld
+from player import close, computer, controlNumbers, doneControl, gameFolder, has, newFolder
+from world/game_store import newGameStore
 
 const
   chooseColorsAt = 0x5A990'u32
-  photoStaysAt = 0xA44981'u32
-  isFilledAt = 0xA0572C'u32.listed ## a byte for each team
-  england = ClubId(755)
+  (england, algeria) = (ClubId(755), ClubId(5))
   noControl = 0
   colorStep = 7 ## of all combinations
+  (seasonMonth, resultDay, seenMatch) = ("1997-11", 4, 2)
+  (guestMonth, guestDay) = ("1998-02", 28) ## when Barcelona does not play
 
-  # While a match goes on that nobody watches, only the original moves the arrow on the last page:
-  # the part of the picture that the graphics card's window shows, and what is behind the arrow.
-  arrowScratch = @[(videoWindow.toListed, 0x10000), (0xADFEE5'u32, 0x81)]
+type Trouble = proc (game: var Game; opponent: ClubId) {.nimcall, gcsafe.}
+  ## Something that is wrong with a team.
 
-type
-  Footballer = players.Player
-  Trouble = proc (memory: OriginalMemory; club: var Club) {.nimcall.}
-    ## Something that is wrong with a team.
-
-func findOther(memory: OriginalMemory): Fixture =
-  ## The first match of that day in which nobody plays.
-  for fixture in memory.readFixtures(firstMatchDay):
-    if arsenal notin fixture.teams: return fixture
-  raise newException(KeyError, "there is no such match")
-
-proc nameTeam(memory: OriginalMemory; club: var Club; count: int) =
+proc nameTeam(game: var Game; count: int) =
   ## Name the first players of the squad for as many shirts.
+  template club: untyped = game.clubs[arsenal]
   club.continent = none(Continent)
   club.nation = some(england)
   club.emptyShirts
   club.takeFormation(0)
-  for shirt in 1 .. count: club.shirts[shirt].wearer = club.squad[shirt - 1]
   for shirt in 1 .. count:
-    let id = club.shirts[shirt].wearer.get
-    var player = memory.readPlayer(id)
+    club.shirts[shirt].wearer = club.squad[shirt - 1]
+    template player: untyped = game.players[club.squad[shirt - 1].get]
+    player.nation = some(england)
     player.daysInjured = 0
     player.hasWorkPermit = true
     player.bans.reset
     player.isOnLoan = false
     player.club = some(arsenal)
-    memory.writePlayer(id, player)
 
-proc change(memory: OriginalMemory; club: Club; shirt: int; change: proc (player: var Footballer)) =
-  let id = club.shirts[shirt].wearer.get
-  var player = memory.readPlayer(id)
-  player.change
-  memory.writePlayer(id, player)
+proc nobody(game: var Game; opponent: ClubId) = game.nameTeam(0)
 
-proc nobody(memory: OriginalMemory; club: var Club) = memory.nameTeam(club, 0)
+proc tooFew(game: var Game; opponent: ClubId) = game.nameTeam(fewestPlayers - 1)
 
-proc tooFew(memory: OriginalMemory; club: var Club) = memory.nameTeam(club, 5)
-
-proc notAll(memory: OriginalMemory; club: var Club) =
+proc notAll(game: var Game; opponent: ClubId) =
   ## Enough to play, but some shirts are free. Nobody has made anybody captain.
-  memory.nameTeam(club, 9)
-  club.isCaptainChosen = false
+  game.nameTeam(fewestPlayers)
+  game.clubs[arsenal].isCaptainChosen = false
 
-proc manyCannotPlay(memory: OriginalMemory; club: var Club) =
+proc manyCannotPlay(game: var Game; opponent: ClubId) =
   ## Everything about players themselves that can keep them from the match.
-  memory.nameTeam(club, 13)
-  let opponent = memory.findArsenalsMatch.teams[awaySide]
-  let other = if opponent == arsenal: memory.findArsenalsMatch.teams[homeSide] else: opponent
-  memory.change(club, 1) do (player: var Footballer):
-    player.isOnLoan = true
-    player.loanClub = some(other)
-  memory.change(club, 2) do (player: var Footballer): player.daysInjured = 12
-  memory.change(club, 3) do (player: var Footballer): player.hasWorkPermit = false
-  memory.change(club, 4) do (player: var Footballer): player.bans[domesticBan] = Ban(matches: 1)
-  memory.change(club, 5) do (player: var Footballer): player.bans[domesticBan] = Ban(matches: 3)
-  memory.change(club, 6) do (player: var Footballer):
-    player.isOnLoan = true
-    player.loanClub = some(arsenal)
-    player.club = some(other)
+  game.nameTeam(13)
+  template wearer(shirt: int): untyped = game.players[game.clubs[arsenal].shirts[shirt].wearer.get]
+  (wearer(1).isOnLoan, wearer(1).loanClub) = (true, some(opponent))
+  wearer(2).daysInjured = 12
+  wearer(3).hasWorkPermit = false
+  wearer(4).bans[domesticBan] = Ban(matches: 1)
+  wearer(5).bans[domesticBan] = Ban(matches: 3)
+  (wearer(6).isOnLoan, wearer(6).loanClub, wearer(6).club) = (true, some(arsenal), some(opponent))
+  wearer(13).daysInjured = 3
 
-proc likeCountry(memory: OriginalMemory; club: var Club) =
+proc likeCountry(game: var Game; opponent: ClubId) =
   ## The club is a national team, and everybody plays for his own club today.
-  memory.nameTeam(club, 12)
-  club.continent = some(europe)
+  game.nameTeam(12)
+  game.clubs[arsenal].continent = some(europe)
 
-const troubles: array[5, Trouble] = [nobody, tooFew, likeCountry, manyCannotPlay, notAll]
+proc tooForeign(game: var Game; opponent: ClubId) =
+  ## Everybody can play, but there is one more from far away than the league allows.
+  game.nameTeam(13)
+  let allowed = game.competitions[game.clubs[arsenal].division.get].foreigners
+  for shirt in 1 .. allowed + 1:
+    game.players[game.clubs[arsenal].shirts[shirt].wearer.get].nation = some(algeria)
 
-proc loseMany(memory: OriginalMemory; team: ClubId) =
-  ## Injure nearly everybody, and let nobody be made up for them.
-  for i, id in memory.readClub(team).squad:
-    if id.isNone or i < 5: continue
-    var player = memory.readPlayer(id.get)
-    player.daysInjured = 100
-    memory.writePlayer(id.get, player)
-  memory.write(isFilledAt + uint32(team), 1'u8)
+const troubles: array[6, Trouble] = [nobody, tooFew, likeCountry, manyCannotPlay, tooForeign,
+                                     notAll]
 
-proc sellHalf(memory: OriginalMemory; team: ClubId) =
-  ## Let every other player of a team belong to Arsenal.
-  for i, id in memory.readClub(team).squad:
-    if id.isNone or i mod 2 == 0: continue
-    var player = memory.readPlayer(id.get)
-    player.club = some(arsenal)
-    memory.writePlayer(id.get, player)
+proc cause(days: WorldDays; trouble: Trouble) =
+  ## Do it in both while the page of the team is open.
+  let teams = days.world.current.match.teams
+  let opponent = teams[days.world.current.match.findSide(arsenal).get.other].club.get
+  trouble(days.world.game, opponent)
+  if isAlone(): return
+  let memory = days.hosted.memory
+  var game = memory.readGame
+  trouble(game, opponent)
+  memory.writeClub(arsenal, game.clubs[arsenal])
+  for id in game.clubs[arsenal].squadPlayers:
+    if int(id) < game.players.len: memory.writePlayer(id, game.players[id])
 
-proc answer(pair: Pair; control: int; where: string): int {.discardable.} =
-  ## Leave page after page in this way, up to the page of the team.
+proc answer(pages: Pair; control: int; where: string): int =
+  ## Leave page after page in this way, up to the page of the team. Returns how many there were.
   result = 0
-  while not pair.original.has(firstShirtControl):
+  while not pages.original.has(firstShirtControl):
     inc result
-    let number = if pair.original.has(control): control else: doneControl
-    if pair.press(number, where & ", page " & $result).isSome: return
+    let number = if pages.original.has(control): control else: doneControl
+    pages.press(number, where & ", page " & $result)
+
+proc nameBadly(days: WorldDays; pages: Pair) =
+  ## Name one team after the other that has something wrong with it.
+  for i, trouble in troubles:
+    let where = "trouble " & $i
+    days.cause(trouble)
+    pages.press(doneControl, where)
+    check pages.answer(noControl, where) > 0
+  for title in ["No Players Selected", "Too Few Players", "Too many Ineligible Players", "Captain"]:
+    check days.display.titles[title] > 0
+  pages.press(doneControl, "the last time")
+  pages.watchToEnd("the match")
+
+proc nameBadly() =
+  let days = newWatchedDays(mainMenu.makePath)
+  let own = days.newMatchOffice(differsWhenWatched = true)
+  days.goTo(firstMatchDay)
+  days.prepareNotes
+  days.compareWalk("the matches", playMatchesAt, proc () = own.perform(matchesArePlayed),
+                   proc (pages: Pair) = days.nameBadly(pages))
+  days.close
+
+proc sellHalf(memory: OriginalMemory; buyer: ClubId) =
+  ## Let every other player of the teams in the first match of today belong to somebody else.
+  for team in memory.readFixtures(memory.readToday.get)[0].teams:
+    for i, id in memory.readClub(team).squad:
+      if id.isNone or i mod 2 == 0: continue
+      var player = memory.readPlayer(id.get)
+      player.club = some(buyer)
+      memory.writePlayer(id.get, player)
+
+proc tellOfGuests(wantsReport: bool): tuple[questions, reports: int] =
+  ## Let a person hear of their players in both teams of a match.
+  const title = "Team Named"
+  let days = newWatchedDays(seasonFolder / guestMonth, proc (memory: OriginalMemory) =
+    memory.appoint(barcelona, 0))
+  let own = days.newMatchOffice(differsWhenWatched = true)
+  days.goTo(guestDay)
+  days.vary(proc (memory: OriginalMemory) = memory.sellHalf(barcelona))
+  days.prepareNotes
+  var reports = 0
+  days.compareWalk("the matches", playMatchesAt, proc () = own.perform(matchesArePlayed),
+                   proc (pages: Pair) =
+    while pages.original.answer[].isNone:
+      let isQuestion = not pages.original.has(doneControl)
+      if not isQuestion and pages.original.controlNumbers.len > 1: inc reports # or it is news
+      pages.press((if isQuestion: ord(wantsReport) else: doneControl), "their players"))
+  result = (days.display.titles[title], reports)
+  days.close
 
 proc compareColors(computer: Computer) {.gcsafe.} =
   ## Many combinations of the clubs that have different colors, in a league and in the Champions
@@ -133,66 +173,62 @@ proc compareColors(computer: Computer) {.gcsafe.} =
       if contest.match.teams[side].colors != expected.teams[side].colors:
         raise newException(Mismatch, "other colors for $1".format(contest.match.teams[side]))
 
+proc tellResults(month: string; day: int) =
+  ## Play the matches of a day in a world alone, and look at the notes about them. One is watched
+  ## before the others.
+  let player = restoreFrom(seasonFolder / month)
+  player.computer.memory.write(dayAt, uint8(day))
+  let (world, watcher) = (player.computer.readWorld, newQuickWatcher())
+  player.close
+  let today = world.game.today.get
+  world.calendar.days[today.month][today.day].fixtures[seenMatch].isToBeShown = true
+  world.newMatchOffice(watcher, newDoors()).perform(matchesArePlayed)
+  let matches = world.calendar.fixturesOn(today)
+  var expected: seq[string] = @[]
+  for i, match in matches:
+    let (home, away) = (match.teams[homeSide], match.teams[awaySide])
+    expected.add world.game.clubs[home].shortName & " " & $match.goals[homeSide] & " " &
+      world.game.clubs[away].shortName & " " & $match.goals[awaySide]
+    expected.add today.shortDate & " / " & $((i + 1) * 100 div matches.len) & "%"
+  check matches.len > 3
+  check watcher.notes == expected
+
+proc nameTooLate(kept: set[Bug]): QuickWatcher =
+  ## Let a person name somebody who was signed too late, and hear of it. Then he may play.
+  let player = restore(mainMenu)
+  let (world, doors) = (player.computer.readWorld, newDoors())
+  player.close
+  (world.game.today, world.game.weekday) = (some(firstMatchDay), firstMatchDay.weekday)
+  let house {.cursor.} = world
+  var visits = 0
+  doors.openSquad = proc (team: ClubId) =
+    inc visits
+    house.game.nameTeam(13)
+    let latest = house.game.clubs[arsenal].shirts[1].wearer.get
+    let league = house.game.clubs[arsenal].division.get
+    house.playerAnnals[latest].eligibilities[int(league)] =
+      if visits == 1: waitsForNextSeason else: isFree
+  result = newQuickWatcher()
+  let lines = readFile(gameFolder / commentaryFile).readComments
+  world.newOffices(result, doors, newGameStore(newFolder()), lines, kept).perform(matchesArePlayed)
+  check visits == 2
+
 suite "a match day":
-  test "tells a person what is wrong with their team":
-    var pair = newPair(mainMenu)
-    pair.ignoresAnswers = true
-    pair.goToFirstDay
-    let match = pair.original.computer.memory.findArsenalsMatch
-    pair.begin(playMatchAt, {eax: match.place}, "the team")
-    for i, trouble in troubles:
-      let now = "trouble " & $i
-      pair.act(now, proc (player: player.Player) =
-        let memory = player.computer.memory
-        var club = memory.readClub(arsenal)
-        trouble(memory, club)
-        memory.writeClub(arsenal, club))
-      pair.press(doneControl, now)
-      check pair.answer(noControl, now) > 0
-    pair.press(doneControl, "the last time")
-    pair.watchToEnd("the match")
-    pair.compareEverything(scratch = timesOfDay)
+  comparedTest "tells a person what is wrong with their team":
+    nameBadly()
 
-  test "tells a person whose players another team has named":
-    for control in [noControl, yesControl]:
-      var pair = newPair(mainMenu)
-      pair.ignoresAnswers = true
-      pair.goToFirstDay
-      let match = pair.original.computer.memory.findOther
-      for player in [pair.original, pair.port]:
-        for team in match.teams: player.computer.memory.sellHalf(team)
-      var hasEnded = pair.begin(playMatchAt, {eax: match.place}, "the match").isSome
-      var pages = 0
-      while not hasEnded:
-        inc pages
-        let isReport = pair.original.has(doneControl)
-        if isReport: check control == yesControl
-        let number = if isReport: doneControl else: control
-        hasEnded = pair.press(number, "page " & $pages).isSome
-      check pages == 2 # who wants the report of the match is not asked again
-      pair.compareEverything(scratch = timesOfDay & arrowScratch)
+  comparedTest "tells a person whose players another team has named":
+    check tellOfGuests(wantsReport = false) == (questions: 2, reports: 0)
+    check tellOfGuests(wantsReport = true) == (questions: 1, reports: 1) # they are not asked again
 
-  test "has a result even if a team has nobody to play":
-    let pair = newPair(mainMenu)
-    pair.goToFirstDay
-    let match = pair.original.computer.memory.findOther
-    for player in [pair.original, pair.port]: player.computer.memory.loseMany(match.teams[awaySide])
-    pair.doBoth(proc (computer: Computer): seq[Note] =
-      @[computer.playMatch(firstMatchDay.day, match.place)])
-    # Here the original forgets to let later pages have photos of their own.
-    pair.compareEverything(scratch = timesOfDay & @[(photoStaysAt, 1)])
+  test "tells each result, and how much of the day is over":
+    tellResults(seasonMonth, resultDay)
 
   test "lets the teams wear different colors":
     let player = restore(matchDay, originalOnly)
     player.inComputer(compareColors)
 
   test "says who was signed too late, unless that is to stay as it was":
-    let player = restore(matchDay)
-    let memory = player.computer.memory
-    var contest = Contest(game: memory.readGame, match: memory.readMatch)
-    let side = contest.match.findSide(arsenal).get
-    contest.clubOf(side).shirts[1].wearer = contest.clubOf(side).squad[0]
-    for (saysTooLate, ending) in [(true, "Ineligible"), (false, "Cup Tied")]:
-      let message = contest.describeObstacle(contest.game, side, 1, movedTooLate, saysTooLate)
-      check message.title.endsWith(ending)
-    player.close
+    let (usual, before) = (nameTooLate({}), nameTooLate({lateSigningsCupTied}))
+    check usual.hasRead(" Ineligible") and not usual.hasRead(" Cup Tied")
+    check before.hasRead(" Cup Tied") and not before.hasRead(" Ineligible")
