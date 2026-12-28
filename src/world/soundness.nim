@@ -64,7 +64,7 @@ func findFault[T](thing: T; world: World): string =
     if thing.isSome: examine("", thing.get)
   elif T is List: examine("", thing.items)
   elif T is seq | array:
-    for place, item in thing: examine("[" & $place & "]", item)
+    for place in low(thing) .. high(thing): examine("[" & $place & "]", thing[place])
   elif T is object | tuple:
     when T is Club | Competition | Standing: require(thing.inspectSelf)
     when T is Fixture: require(thing.inspect(world))

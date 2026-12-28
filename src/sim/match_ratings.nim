@@ -62,7 +62,7 @@ func judgeExtra(appearance: Appearance): int =
 
 func rate(contest: var Contest; side: MatchSide; shirt: int) =
   template appearance: untyped = contest.team(side).appearances[shirt]
-  let player {.cursor.} = contest.wearerOf(side, shirt)
+  template player: untyped = contest.wearerOf(side, shirt)
   let grading = contest.findGrading(side, player, contest.match.minutesPlayed(appearance))
   appearance.ratingPoints = appearance.judgeUsual(grading) + appearance.judgeExtra + 450 -
     (if player.judgesGoalkeeper: 500 else: 0)
@@ -84,7 +84,7 @@ func isBetter(appearance, best: Appearance): bool =
 
 func countForStanding(contest: Contest; side: MatchSide; shirt: int): int =
   ## What somebody adds to how good a team was, for the minutes that he played.
-  let player {.cursor.} = contest.wearerOf(side, shirt)
+  template player: untyped = contest.wearerOf(side, shirt)
   let reputation = if player.isMadeUp: contest.clubOf(side).standing else: player.reputation
   let minutes = contest.match.minutesPlayed(contest.team(side).appearances[shirt])
   minutes * reputation div max(90, contest.match.minute)
@@ -95,7 +95,7 @@ func rateTeam(contest: var Contest; side: MatchSide; isFinal: bool; best: var Op
     template appearance: untyped = contest.team(side).appearances[shirt]
     appearance.wearer = contest.clubOf(side).shirts[shirt].wearer
     if appearance.wearer.isNone: continue
-    let player {.cursor.} = contest.wearerOf(side, shirt)
+    template player: untyped = contest.wearerOf(side, shirt)
     if contest.isRatedNow(appearance):
       if isFinal: standing += contest.countForStanding(side, shirt)
       contest.rate(side, shirt)

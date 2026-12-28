@@ -118,7 +118,7 @@ func startSearch(market: var Market; club: ClubId; random: var Random): Search =
   result = Search(club: club, candidates: market.listCandidates(club, random))
   template team: untyped = market.game.clubs[club]
   for i in 0 ..< team.squadSize:
-    let player = market.player(team.squad[i].get)
+    template player: untyped = market.game.players[team.squad[i].get]
     if market.game.isFromElsewhere(club, player): inc result.fromElsewhere
     if market.game.isForeigner(player, club): inc result.foreigners
   if not market[club].isPlayed and team.squadSize < smallSquad:
@@ -209,7 +209,7 @@ func improveSquad(market: var Market; search: var Search; squad: seq[PlayerId];
     for i in countdown(group * groupSize - 1, (group - 1) * groupSize):
       if search.found >= mostFound: return
       if i >= squad.len: continue
-      let player = market.player(squad[i])
+      template player: untyped = market.game.players[squad[i]]
       let best = market.findBest(search, player.needLike, player.level, random)
       if best.isSome: market.add(search, best.get, some(squad[i]), group, random)
 

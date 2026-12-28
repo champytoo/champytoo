@@ -73,7 +73,7 @@ func drawClubAbility(game: Game; id: ClubId; random: var Random): int =
 
 func drawAbility(game: Game; id: ClubId; random: var Random): int =
   ## How good a new player of a team is.
-  let club = game.clubs[id]
+  template club: untyped = game.clubs[id]
   if not club.isNational: game.drawClubAbility(id, random)
   elif club.isUnder21: club.standing - random.below(120)
   else: club.standing
@@ -90,7 +90,8 @@ func homeOf*(game: Game; id: ClubId): ClubId =
 func makeUp*(game: Game; id, model: PlayerId; club: ClubId; isYoung: bool; choice: NameChoice;
              names: openArray[KnownName]; spell: Spelling): NewPlayer =
   ## A new player for a team. The same team always gets the same one from the same model.
-  let (team, player) = (game.clubs[club], game.players[model])
+  template team: untyped = game.clubs[club]
+  template player: untyped = game.players[model]
   var random = Random(state: uint32(team.whim * whimWorth + player.aging))
   result = NewPlayer(id: id, model: model, nation: game.homeOf(club), club: club)
   (result.firstName, result.familyName) = choice.drawNames(names, spell, random)

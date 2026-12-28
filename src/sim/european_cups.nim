@@ -128,12 +128,12 @@ func canHostFinal(game: Game; id: ClubId; taken: openArray[ClubId]; leastSeats: 
   ## Is it a good ground in a good country of Europe that no other final goes to? A national team
   ## has a ground too.
   const goodEnough = 1
-  let team = game.clubs[id]
+  template team: untyped = game.clubs[id]
   if team.capacity < leastSeats or team.developed > goodEnough or not game.isReal(id): return false
   for other in taken:
     if team.isFromSamePlace(game.clubs[other]): return false
   if team.continent.isSome: return team.continent.get == europe
-  let nation = game.clubs[team.nation.get]
+  template nation: untyped = game.clubs[team.nation.get]
   nation.developed <= goodEnough and nation.continent == some(europe)
 
 func chooseHost*(game: Game; taken: openArray[ClubId]; leastSeats: int;

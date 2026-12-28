@@ -53,7 +53,7 @@ func isNeighbor(game: Game; team: ClubId; former: Option[ClubId]): bool =
 
 func mayPlayAt(game: Game; team: ClubId): bool =
   ## Can its manager be one of its players? Not in Italy, and not if there is no room.
-  let club = game.clubs[team]
+  template club: untyped = game.clubs[team]
   club.squadSize + club.borrowed != fullSquad and
     (club.nation.isNone or club.nation.get notin game.leagues[italy].nations)
 
@@ -95,7 +95,7 @@ func likingForPlace(game: Game; team: ClubId; manager: Manager; present: Option[
 
 func likingOfPlayer(game: Game; id: PlayerId; present: Option[ClubId]): int =
   ## A good player would rather go on playing where he is.
-  let player = game.players[id]
+  template player: untyped = game.players[id]
   if player.callUp != notCalledUp or player.nationalSeason.games != 0 or
       game.clubs[player.club.get].standing < player.reputation: -noPlace
   elif present.isSome: -lowerPlace
@@ -155,7 +155,7 @@ func chooseManager*(game: Game; vacancy: Vacancy; inquiries: Inquiries;
 
 func looksForManager*(game: Game; team: ClubId; day: int): bool =
   ## Does a team without a manager ask somebody today?
-  let club = game.clubs[team]
+  template club: untyped = game.clubs[team]
   club.daysVacant >= daysToLook and club.whim mod vacancyRhythm == day mod vacancyRhythm
 
 func findPresent*(game: Game; id: ManagerId; team: ClubId): Option[ClubId] =

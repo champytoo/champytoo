@@ -17,7 +17,7 @@ func valueOf(game: Game; kind: ClubTableKind; competitor: Competitor): int =
   ## 0 if there is nothing to go by yet.
   case kind
   of byForm:
-    let club = game.clubs[competitor.club]
+    template club: untyped = game.clubs[competitor.club]
     if club.homeForm[0] >= 0: club.recentForm else: 0
   of byCrowds:
     if competitor.crowds.matches == 0: 0 else: competitor.crowds.sum div competitor.crowds.matches

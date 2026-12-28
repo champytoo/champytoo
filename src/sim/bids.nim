@@ -116,7 +116,7 @@ func answerBid*(market: var Market; place: BidPlace; moment: BidMoment; random: 
 
 func concernsHuman(market: Market; deal: Deal): bool =
   ## Does a person have to hear of what happens?
-  let player = market.player(deal.player)
+  template player: untyped = market.game.players[deal.player]
   let club = player.club.get
   market.game.isWantedByHuman(deal) or market[club].isLedByHuman or
     market.game.isReservesOfHuman(club) or

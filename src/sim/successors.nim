@@ -72,7 +72,7 @@ func takeOver*(game: var Game; id: ManagerId; player: PlayerId; career: Career; 
   ## Let a player become a manager. His skills are those of `skilled`, which is himself.
   const luck = 120
   template manager: untyped = game.managers[id]
-  let former = game.players[player]
+  template former: untyped = game.players[player]
   let favorite = game.findFavoriteClub(career)
   if favorite.isSome: manager.favoriteClub = favorite
   manager.player = some(player)

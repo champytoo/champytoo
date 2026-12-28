@@ -58,10 +58,10 @@ func countFrom(intake: Intake; nation: ClubId): int =
 
 func isKnownAbroad(game: Game; candidate: Candidate; intake: Intake): bool =
   ## Is he worth having although nothing is played where he is from? Of small countries a few are.
-  let club = game.clubs[candidate.club]
-  let country = if club.nation.isSome: game.clubs[club.nation.get] else: Club()
-  country.continent == some(europe) and club.reputation >= 15 or
-    club.nation.isSome and country.region == greatBritain and candidate.worth > 110 or
+  template club: untyped = game.clubs[candidate.club]
+  template country: untyped = game.clubs[club.nation.get]
+  club.nation.isSome and (country.continent == some(europe) and club.reputation >= 15 or
+                          country.region == greatBritain and candidate.worth > 110) or
     intake.countFrom(candidate.nation) < 30
 
 func isWanted(game: Game; candidate: Candidate; round: range[1 .. 4]; intake: Intake;

@@ -85,7 +85,7 @@ func findFoul(contest: var Contest; tackle: Tackle; situation: Situation): Foul 
 
 func isUnlucky(contest: var Contest; tackle: Tackle; limit: int): bool =
   ## Does the man with the ball hurt himself? Some do more often than others.
-  let player {.cursor.} = contest.wearerOf(tackle.side, tackle.shirt)
+  template player: untyped = contest.wearerOf(tackle.side, tackle.shirt)
   player.daysInjured == 0 and
     contest.random.upTo(1000 - 40 * player.attributes[injuryProneness]) <= limit
 

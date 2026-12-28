@@ -39,7 +39,7 @@ func findInterval(market: Market; id: ClubId): int =
   ## In how many days a club looks for players once: more often if it has too few.
   result = market.country(market[id].country).bidInterval
   if not market[id].isPlayed: return
-  let club = market.club(id)
+  template club: untyped = market.game.clubs[id]
   let spare = wrapByte(club.squadSize - market.game.competitions[club.division.get].leastSquad)
   if spare != 0: result = result * clamp(100 + 5 * spare, 75, 125) div 100
 
@@ -48,7 +48,7 @@ func shopsToday(market: Market; id: ClubId; random: var Random): bool =
   const (shortestInterval, dice, tooFewPlayers) = (3, 15, 16)
   let interval = market.findInterval(id)
   let days = max(interval, shortestInterval)
-  let club = market.club(id)
+  template club: untyped = market.game.clubs[id]
   market.game.daysPlayed mod days == club.whim mod days or random.below(dice) > interval or
     market[id].isPlayed and club.squadSize < tooFewPlayers
 

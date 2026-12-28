@@ -56,7 +56,7 @@ func takeStock(market: var Market; club: ClubId; random: var Random): Stock =
 
 func canSpare(market: Market; stock: Stock; player: Player): bool =
   ## Would the club have enough without him?
-  let club = market.club(stock.club)
+  template club: untyped = market.game.clubs[stock.club]
   if market.isPlayerManager(player, stock.club): false
   elif market[stock.club].isPlayed and
       stock.players <= market.game.competitions[club.division.get].leastSquad: false
@@ -122,7 +122,7 @@ func offerPlayers*(market: var Market; club: ClubId; squad: seq[PlayerId];
   ## would choose them.
   var stock = market.takeStock(club, random)
   for i in countdown(squad.high, 0):
-    let player = market.player(squad[i])
+    template player: untyped = market.game.players[squad[i]]
     let isSettled = case player.transferStatus
       of undecided, forSale, forLoan: false
       of wantsToGo: player.isContractOver

@@ -33,7 +33,7 @@ func rankManagers*(game: Game; kind: range[byReputation .. byPoints]): seq[Table
 
 func isInNews(game: Game; id: ClubId): bool =
   ## Can its job be in the news?
-  let club = game.clubs[id]
+  template club: untyped = game.clubs[id]
   game.isPlayed(id) and not club.isReserveTeam and not club.isUnder21
 
 func rankJobs*(game: Game; overflows = false): seq[TableRow] =

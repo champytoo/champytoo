@@ -65,7 +65,8 @@ The code should be easy to follow for somebody who knows football and a little p
   one a template or give it what it needs; `tools/copies.py`, a part of the checks, names those that copy.
 - In `src/sim/` and `src/world/`, do not copy a player or a club only to read it. `let player = game.players[id]` does,
   with `{.cursor.}` too, and so does `for id, player in` a plain `seq`. Write
-  `template player: untyped = game.players[id]`. A copy is right where it is changed, or has to stay as it was.
+  `template player: untyped = game.players[id]`. A copy is right where it is changed, or has to stay as it was: then
+  `tools/copies.py`, which finds them, wants the reason.
 - Exceptions for what should not happen, `Option` or `bool` for what may.
 - Templates only where a routine cannot do it, no macros. No pointers or `cast` outside of `src/host/`,
   `src/io/` and `src/app/`.

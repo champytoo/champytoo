@@ -13,7 +13,7 @@ func shirtOf(contest: Contest; side: MatchSide; player: PlayerId): Option[int] =
 proc isFree(contest: var Contest; side: MatchSide; id: PlayerId): bool =
   ## Could the club have let him play?
   let competition {.cursor.} = contest.game.competitions[contest.match.competition.get]
-  let player = contest.game.players[id]
+  template player: untyped = contest.game.players[id]
   player.daysInjured == 0 and
     (contest.isFriendly or
      player.bans[competition.banKind].state(contest.game.today.get) != bannedNow) and

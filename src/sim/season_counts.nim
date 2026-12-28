@@ -84,7 +84,7 @@ func banForCards(contest: var Contest; performance: Performance; kind: BanKind; 
 
 func payBonuses(contest: var Contest; performance: Performance) =
   ## A contract that has run out pays none.
-  let player {.cursor.} = contest.playerOf(performance)
+  template player: untyped = contest.playerOf(performance)
   if player.isContractOver: return
   template bonuses: untyped = contest.clubOf(performance.side).accounts[playerBonuses]
   let hasWon = contest.team(performance.side).goals > contest.team(performance.side.other).goals
