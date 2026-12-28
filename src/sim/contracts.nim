@@ -1,7 +1,7 @@
 ## What clubs pay their players, and what it takes to let one go.
 
 import std/math
-import amounts, games
+import amounts, distances, games
 
 const
   daysPerWeek = 7
@@ -20,7 +20,6 @@ const
   surprisingShare = 0.2 ## of the limit
   confidencePerLimit = 1200.0 ## lost for each time that the limit is lost
   leastConfidenceLoss = 1000
-  wrapAround = 65536 ## the game keeps the loss in 16 bits
 
 type
   BoardOpinion* = enum
@@ -69,19 +68,20 @@ func limitLoss*(standing: int): float =
   ## How much a club of this standing can lose with a player before its board minds.
   max(float(standing) * valuePerStanding - freeValue, leastLimit)
 
-func countLostConfidence*(excess, limit: float): int =
-  ## How much less a board trusts its manager who has lost so much more than the limit.
+func countLostConfidence*(excess, limit: float; overflows: bool): int =
+  ## How much less a board trusts its manager who has lost so much more than the limit. If the
+  ## number `overflows`, the largest losses cost as little as small ones.
   let lost = int(excess * confidencePerLimit / limit)
-  let kept = (lost + wrapAround div 2) mod wrapAround - wrapAround div 2
-  max(kept, leastConfidenceLoss)
+  max(if overflows: wrapShort(lost) else: lost, leastConfidenceLoss)
 
-func judgeFreeTransfer*(player: Player; worth: float; standing: int): FreeTransfer =
-  ## What the board thinks of losing a player for nothing.
+func judgeFreeTransfer*(player: Player; worth: float; standing: int;
+                        overflows: bool): FreeTransfer =
+  ## What the board thinks of losing a player for nothing. For `overflows` see above.
   let limit = limitLoss(standing)
   let unsurprising = limit * surprisingShare
   func lose(opinion: BoardOpinion; allowed: float): FreeTransfer =
     FreeTransfer(opinion: opinion,
-                 lostConfidence: countLostConfidence(worth - allowed, limit))
+                 lostConfidence: countLostConfidence(worth - allowed, limit, overflows))
   if not player.hasWorkPermit: FreeTransfer(opinion: agreed)
   elif worth > limit: lose(refused, limit)
   elif worth > unsurprising: lose(surprised, unsurprising)

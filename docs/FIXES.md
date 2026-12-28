@@ -127,7 +127,8 @@ those.
 - **When managers have a lot of success, they do not lose the job for it.** Each success makes a board more
   patient. If there was a lot of it, the original could not count that far. The board of a club was then less
   content with the manager than before, and that of a country could be furious and part with the one who had
-  won most. `--keep-bug=overflowing-trust` restores both.
+  won most. The same happened after a very bad deal: when a club lost an enormous sum with a player, its board
+  could mind less than after a smaller loss. `--keep-bug=overflowing-trust` restores all three.
 
 - **When another club wants your player as its player-manager, you keep him with `Yes`.** The question is
   `Refuse the approach ?`, but in the original he went if you said `Yes`, and stayed if you said `No`. Some

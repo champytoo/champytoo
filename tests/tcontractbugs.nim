@@ -17,6 +17,7 @@ const
   someone = PlayerId(0)
   buyer = ClubId(592)
   leavers = {nonPromotionRelease}
+  largeLoss = 60 * 100_000.0 ## that costs so much trust that 16 bits have no room for it
 
 proc newWorld(country: Country): World =
   create(NewWorld(leagues: {country}, random: Random(state: 1997),
@@ -92,6 +93,10 @@ suite "contracts and prices":
     check not isReleased(age = 364, {})
     check isReleased(age = 366, {})
     check isReleased(age = 364, {earlyRelease})
+
+  test "cost a board all its trust after a very large loss":
+    check countLostConfidence(largeLoss, limit = 100_000, overflows = false) > mostConfidence
+    check countLostConfidence(largeLoss, limit = 100_000, overflows = true) < mostConfidence
 
   test "let a price follow what the player is worth again":
     for kept in [set[Bug]({}), {stuckPrice}]:

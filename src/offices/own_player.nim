@@ -77,7 +77,8 @@ proc releaseForNothing(office: Office): bool =
   if not office.confirmRelease: return false
   let worth = office.rules.estimateWorth(office.id)
   let decision = judgeFreeTransfer(office.player, worth,
-                                   office.rules.findStanding(office.team, withFunds = true))
+                                   office.rules.findStanding(office.team, withFunds = true),
+                                   overflows = overflowingTrust in office.rules.kept)
   if decision.opinion == refused:
     office.tell(office.name & " in Free Transfer veto !", "The Board have refused to sanction " &
                 "the release of " & office.name & " on a Free Transfer.")

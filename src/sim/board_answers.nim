@@ -14,7 +14,8 @@ func mind(market: Market; club: ClubId; loss: float; objection: BoardView): Boar
   let limit = limitLoss(market[club].pull)
   if loss <= limit: return BoardAnswer(view: agreed)
   BoardAnswer(view: objection,
-              lostConfidence: countLostConfidence(loss - limit, limit),
+              lostConfidence: countLostConfidence(loss - limit, limit,
+                                                  overflowingTrust in market.kept),
               scolded: (if market[club].isLedByHuman: some(club) else: none(ClubId)))
 
 func judgePrice(market: Market; deal: Deal; bid: Bid; random: var Random): BoardAnswer =
