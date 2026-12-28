@@ -29,7 +29,7 @@ proc join*(computer: Computer; game: Game; team: ClubId; manager: Manager) =
   if before.isSome and game.managers[before.get].player.isSome:
     computer.followMarket.release(game.managers[before.get].player.get)
   let boards = computer.newBoards
-  if before.isSome: boards.dismiss(team)
+  boards.dismiss(team)
   boards.engage(team, id)
   computer.noteStart(team)
   computer.memory.countNewManager

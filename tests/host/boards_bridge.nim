@@ -36,12 +36,12 @@ proc storeManager(boards: Boards; id: ManagerId) =
   boards.memory.writeManager(id, boards.game.managers[id])
 
 proc dismiss*(boards: Boards; team: ClubId) =
-  ## Take the job from the manager of a team.
+  ## Take the job from the manager of a team, if it has one.
   boards.partial.refreshLedClub(team)
-  let id = boards.game.clubs[team].manager.get
+  let id = boards.game.clubs[team].manager
   boards.game.dismiss(team)
   boards.memory.writeClub(team, boards.game.clubs[team])
-  boards.storeManager(id)
+  if id.isSome: boards.storeManager(id.get)
 
 proc listInvolved(club: Club): HashSet[PlayerId] =
   ## Whom the plans of a manager were about.

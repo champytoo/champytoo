@@ -45,7 +45,11 @@ why it changed, and the setting that restores it if there is one.
 
 - **The career has no empty last page.** In the original one came after each career that fills its pages,
   such as one of twelve seasons, with nothing but the total.
-  `--keep-bug=empty-career-page` restores it.
+  After one of thirty, the most there can be, such as Peter Fox's, there were several: the original
+  counted on in whatever lay behind it. `--keep-bug=empty-career-page` restores it.
+
+- **The page of a player shows at once how he takes the news.** If he was put on the transfer list from
+  there, the original showed his morale from before until the page was opened again.
 
 - **Players between 27 and 30 are judged by what they show.** How good a player seems to other clubs
   includes how much better known he is about to be. For these ages the original forgot to say how much,
@@ -141,6 +145,10 @@ why it changed, and the setting that restores it if there is one.
   always showed the one for clubs: `The England directors have appointed`.
   `--keep-bug=directors-of-country` restores it.
 
+- **Somebody who joins the game begins afresh.** After somebody else had left it, the original gave the
+  next one who joined their place in the list with all that was in it: what they had looked for in the
+  search, and, if they had been on holiday, that too, so that the computer led the new team.
+
 ## National squads
 
 - **A club keeps its young players if it has a match within two days of the one of the under 21 team.**
@@ -175,6 +183,10 @@ why it changed, and the setting that restores it if there is one.
 - **A draw is not said to be for a round that it has nothing to do with.** When the groups of the
   European Championship qualifiers are drawn, their rounds have no names yet. The original then spoke of
   the "Euro Championship Qualifying Series Area Final, L2 draw".
+
+- **The way of a country through its qualifiers begins at its first place.** The places after matches
+  before the game began are not known. The original drew a line to the first known one from wherever it
+  had drawn last, such as from the edge of the page, and gave the way the color of that.
 
 - **The Dutch Cup has a `Draw` button too.** The main cup of each other country had one in the original.
   `--keep-bug=no-dutch-draw` restores it.

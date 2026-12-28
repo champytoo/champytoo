@@ -99,15 +99,16 @@ func mayJudge*(game: Game; team: ClubId; outlook: Outlook): bool =
     month >= firstMonth or month <= 2 or not outlook.hasMatches
 
 func dismiss*(game: var Game; team: ClubId) =
-  ## Its manager has to go, or wants to.
+  ## Its manager has to go, or wants to. If it has none, nobody was there last from now on.
   template club: untyped = game.clubs[team]
-  let id = club.manager.get
-  if game.isNational(team):
-    game.managers[id].nationalTeam = none(ClubId)
-    game.managers[id].lastNationalTeam = some(team)
-  else:
-    game.managers[id].club = none(ClubId)
-    game.managers[id].lastClub = some(team)
+  if club.manager.isSome:
+    template manager: untyped = game.managers[club.manager.get]
+    if game.isNational(team):
+      manager.nationalTeam = none(ClubId)
+      manager.lastNationalTeam = some(team)
+    else:
+      manager.club = none(ClubId)
+      manager.lastClub = some(team)
   club.lastManager = club.manager
   club.manager = none(ManagerId)
   club.daysVacant = 0

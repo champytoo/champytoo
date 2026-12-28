@@ -15,6 +15,8 @@ const
   humanCountAt = 0xA4495A'u32.listed
   managerCountAt = 0xA3AF30'u32.listed
   nobody = -1'i32
+  managerSize = 0x27
+  beforeManagers = 0x1EFDB0'u32 - managerSize
   hugeCrowd = 99_999
 
 type Teams = object
@@ -99,6 +101,21 @@ suite "new managers":
     require pair.join("Third", "Person").isSome
     check pair.listRecords == [true, true]
     pair.compareEverything
+
+  test "join a team that has had no manager for some days":
+    # Who was there before is forgotten then, and the days are not counted any more. The original
+    # also takes the job from the manager before the first one of the list, who does not exist.
+    let pair = openChoices(mainMenu, @[some(chosen.ordinary), none(ClubId)],
+      prepare = proc (memory: GuestMemory) =
+        var club = memory.readClub(chosen.ordinary)
+        var manager = memory.readManager(club.manager.get)
+        manager.club = none(ClubId)
+        memory.writeManager(club.manager.get, manager)
+        (club.lastManager, club.manager, club.daysVacant) = (club.manager, none(ManagerId), 3)
+        memory.writeClub(chosen.ordinary, club))
+    pair.begin(addingManagersAt, noRegisters, "a team")
+    require pair.join("Second", "Person").isSome
+    pair.compareEverything(@[(beforeManagers, managerSize)])
 
   test "join before a game begins":
     let pair = openChoices(unattended,

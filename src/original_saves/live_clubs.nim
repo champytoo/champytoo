@@ -86,6 +86,7 @@ proc storeNewManager*(memory: GuestMemory; id: ManagerId; manager: Manager;
   var human: Human
   memory.refresh(person, human)
   human.manager = id
+  human.isOnHoliday = false # whoever had the number before may have been
   memory.writeHuman(person, human)
 
 proc countNewManager*(memory: GuestMemory) =

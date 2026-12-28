@@ -25,8 +25,9 @@ proc offerHoliday(office: FrontOffice; game: Game; team: ClubId) =
   let isAway = game.humans[human].isOnHoliday
   let question = if isAway: "Return from your holiday and resume control ?"
                  else: "Go away on holiday and leave the computer in control until you return ?"
-  if office.display.confirm(Message(heading: game.managers[manager].fullName,
-                                    title: "Manager Holiday", text: question)):
+  let name = game.managers[manager].fullName
+  let heading = if name == "": " " else: name # without any, it would be from a team
+  if office.display.confirm(Message(heading: heading, title: "Manager Holiday", text: question)):
     office.storeHoliday(human, not isAway)
 
 proc offerRetirement(office: FrontOffice; game: Game) =

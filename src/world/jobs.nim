@@ -71,7 +71,7 @@ proc join*(world: World; team: ClubId; manager: Manager; news: News) =
   if before.isSome:
     let player = world.game.managers[before.get].player
     if player.isSome: world.releasePlayer(player.get, news)
-    world.dismiss(team)
+  world.dismiss(team)
   world.engage(team, id)
   world.noteStart(team)
 
