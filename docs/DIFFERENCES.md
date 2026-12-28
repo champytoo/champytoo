@@ -22,9 +22,8 @@ why it changed, and the setting that restores it if there is one.
 
 ## Keys
 
-- **`*` and `&` do nothing.** In the original `*` ended the game at once, without saving, even while
-  typing a name, and `&` wrote a file into the game's folder. Both look like leftovers from
-  development.
+- **`*` ends the game, and the last quiet moment is kept.** The original ended at once without saving, even
+  while typing a name. Now `*` is a letter there, and so is `&`, which wrote a file into the game's folder.
 
 - **`Print` does nothing.** On league tables and some other pages the original printed on a printer.
   There is none now, and like the original without one, the game just goes on.

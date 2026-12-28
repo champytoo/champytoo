@@ -2,7 +2,7 @@
 
 import std/[monotimes, options, os, sequtils, times]
 import ../ui/[areas, mouse]
-import controller, folders, game_session, player_action, window
+import controller, folders, game_session, keyboard, player_action, window
 
 type Playing = object
   window: ref GameWindow
@@ -19,6 +19,13 @@ const
 proc screen(playing: Playing): Screen =
   ## What the controller works with now.
   Screen(controls: playing.session.controls, mouse: playing.mouse, typing: playing.session.typing)
+
+proc nextActions(playing: Playing): seq[PlayerAction] =
+  ## What the player does. One key means the same as closing the window.
+  result = playing.window[].nextActions
+  for action in result.mitems:
+    if action.kind == keyAction and action.code.isLeaving(playing.session.typing.isTyping):
+      action = PlayerAction(kind: leaveAction)
 
 proc act(playing: var Playing; actions: seq[PlayerAction]) =
   ## Do what the player asks. Most of what a controller asks for is done with mouse and keys.
@@ -63,7 +70,7 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
   var lastTime = getMonoTime()
   while true:
     let now = getMonoTime()
-    let actions = window[].nextActions
+    let actions = playing.nextActions
     playing.usesController = playing.usesController.isPlayedWith(actions)
     playing.act(actions)
     playing.act(playing.controller.update(playing.screen,
