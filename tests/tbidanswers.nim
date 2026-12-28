@@ -1,10 +1,11 @@
 ## What the computer's clubs say to bids, and who is told, on the port's pages and the original's.
 
-import std/options
+import std/[algorithm, options]
 import host/[computer, deals_bridge, live_deals, live_game, processor]
 import original_saves/[addresses, original_memory, random_reader]
 import sim/[deals, games, named_values, worth]
-import pairs, player, suites, walks
+import ui/[bars, call_up, letters, player]
+import pairs, person_story, player, suites, walks
 
 const
   seller = brentford
@@ -40,6 +41,19 @@ proc addBids(turn: int): proc (memory: OriginalMemory) =
       memory.writeDeal(i, Deal(player: id, waits: [2, 3, 4], bids: @[bid]))
     memory.writeClub(arsenal, team)
 
+proc wantForCountry(deal: int): proc (memory: OriginalMemory) =
+  ## Let the player of a deal be only on the shortlist of a country that a person leads.
+  result = proc (memory: OriginalMemory) =
+    addBids(0)(memory)
+    let id = memory.readDeals[deal].player
+    let country = memory.readPlayer(id).nation.get
+    var (club, team) = (memory.readClub(arsenal), memory.readClub(country))
+    for place in club.shortlist.mitems: place.player = none(PlayerId)
+    team.shortlist[0] = ShortlistPlace(player: some(id), importance: 1)
+    memory.writeClub(arsenal, club)
+    memory.writeClub(country, team)
+    memory.giveCountry(country, club.manager.get)
+
 suite "a bid for a player of the computer's club":
   for turn in 0 .. 5:
     test "is answered as in the original, " & $turn:
@@ -50,3 +64,15 @@ suite "a bid for a player of the computer's club":
         check pair.original.computer.memory.read(isStopped, uint8) ==
           pair.port.computer.memory.read(isStopped, uint8)
       pair.compareEverything(pointerScratch)
+
+  test "is told by the name of the country again, if its person takes interest again":
+    const (wanted, factfile) = (1, 0)
+    let pair = openMenu(wantForCountry(wanted))
+    pair.begin(answerBidAt, {eax: wanted, edx: 0, ebx: 0}, "the news")
+    for (action, answer) in [(takeOffShortlist, yesTarget), (addToShortlist, doneTarget)]:
+      pair.press(factfile, $action & ", the player")
+      pair.press(ord(PlayerAction.callUp), $action & ", what can be done")
+      for number in [ord(action), answer]: pair.press(number, $action)
+      while pair.original.controlNumbers.sorted != @[factfile, doneTarget]:
+        pair.press(doneTarget, $action & ", back")
+    pair.press(doneTarget, "read")

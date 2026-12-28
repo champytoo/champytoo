@@ -71,8 +71,9 @@ proc openPage(associations: Associations; id: PlayerId): CallUpPage =
   ## What the page is about, with the next matches of his country as they are now.
   let team = associations.game.players[id].nation.get
   let gathering = associations.game.findGathering(team, associations.fixturesOn)
+  let squad = associations.describe(gathering, team) # nothing, if no match is near
   CallUpPage(associations: associations, player: id, task: gathering.task,
-             subject: Subject(team: team, squad: associations.describe(gathering, team)))
+             subject: Subject(team: team, squad: if squad == "": "squad" else: squad))
 
 proc showCallUp*(associations: Associations; id: PlayerId) =
   ## Let the person who leads the country of a player call him up, or put him on its short list,

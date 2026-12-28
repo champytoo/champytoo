@@ -39,7 +39,7 @@ func describeOther(day: DealDay; bid: Bid; moment: BidMoment): string =
 
 proc tellOthers(day: var DealDay; title, text: string) =
   ## Tell the person who is interested in the player. On the player's own page they can lose their
-  ## interest; what they had begun to read they still see to its end.
+  ## interest and find it again; what they had begun to read they still see to its end.
   var message = Message(title: title, text: text)
   const factfileTarget = 0
   var buttons = newPage(day.display.lettering)
@@ -47,8 +47,8 @@ proc tellOthers(day: var DealDay; title, text: string) =
   var isRead = false
   while not isRead:
     let listener = day.listener
+    message.heading = if listener.isSome: "" else: gameName
     if listener.isSome: message.team = listener.get
-    else: message.heading = gameName
     isRead = day.display.askAbout(message, buttons) != factfileTarget
     day.readAll
 

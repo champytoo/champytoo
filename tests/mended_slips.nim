@@ -1,9 +1,10 @@
 ## Slips of the original that the port does not have and that no setting brings back. Without them
 ## the original can be compared with it as a whole.
 
-import std/[options, sequtils, tables]
+import std/[options, sequtils, strutils, tables]
 import host/[computer, live_game, live_names, processor, team_choice_bridge]
 from io/history_layouts import mostSeasons
+import io/texts
 import original_saves/[addresses, club_reader, match_reader, original_memory]
 import sim/[games, matches, new_managers]
 from sim/name_book import familyNames, toCapitals
@@ -171,6 +172,36 @@ proc takeOneCountryForOne*(hosted: Computer) =
     if computer.memory.readGame.clubs.items.anyIt(it.englishLongName == opponents):
       computer.processor[eax] = 0)
 
+proc listOneCountryAsOne*(hosted: Computer) =
+  ## Whoever is added to a list comes behind an `and`, and the one before that becomes a comma, even
+  ## the one in a name: `Trinidad, Tobago and Bulgaria`.
+  const
+    addToListAt = 0x1DCA0'u32
+    (link, linkOfName) = (" and ", "\1")
+  var names: seq[string]
+  hosted.onReaching(addToListAt, proc (computer: Computer) =
+    let (memory, processor) = (computer.memory, computer.processor)
+    if names.len == 0:
+      names = memory.readGame.clubs.items.mapIt(it.englishLongName).filterIt(link in it)
+    let list = Address(processor[eax])
+    var text = memory.readText(list)
+    if names.allIt(it notin text): return
+    for name in names: text = text.replace(name, name.replace(link, linkOfName))
+    let last = text.find(link)
+    if last >= 0: text[last ..< last + link.len] = ", "
+    let longer = text & link & memory.readText(Address(processor[edx]))
+    memory.writeBytes(list, longer.replace(linkOfName, link).encode & '\0')
+    computer.returnFromRoutine)
+
+proc nameSquadWithoutMatches*(hosted: Computer) =
+  ## If no match of a country is near, the original has no words for what its squad is for, but asks
+  ## whether somebody is to be withdrawn from whatever its memory held there.
+  const (findGatheringAt, callUpPageAt, callUpPageSize) = (0x4D798'u32, 0x4D038'u32, 1885'u32)
+  hosted.onReaching(findGatheringAt, proc (computer: Computer) =
+    let caller = computer.memory.read(Address(computer.processor[esp]), Address)
+    if caller - callUpPageAt.listed < callUpPageSize:
+      computer.memory.writeBytes(Address(computer.processor[edx]), "squad\0"))
+
 proc findCornerTaker*(hosted: Computer) =
   ## Until a person names somebody, shirt 0 takes the corners of a team in a new game. The original
   ## finds that one on the pitch if the home team's No. 16 has come on, whose record is before
@@ -191,4 +222,6 @@ proc mendSlips*(hosted: Computer) =
   hosted.knowAllAbsences
   hosted.findCornerTaker
   hosted.takeOneCountryForOne
+  hosted.listOneCountryAsOne
+  hosted.nameSquadWithoutMatches
   hosted.refreshMoods
