@@ -1,13 +1,11 @@
 ## Whole days of a world beside the same ones of the original alone, step by step. Nobody plays.
 
 import std/[options, strformat]
-import leagues, world_days
+import leagues, lone_days, world_days
 import host/[computer, guest_memory, history_files, layout, live_calendar, original_year_office,
              page_display, processor, stand_ins]
 import mode/football_year
-import offices/[doors, own_backstage, own_match_day, own_people, own_year_office]
-import sim/contests except Player
-import sim/manager_tables
+import offices/own_year_office
 import world/worlds except Player
 
 type Beside* = object
@@ -28,14 +26,7 @@ proc prepare(days: WorldDays): Beside =
   days.hosted.keepHistories
   days.hosted.standInFor(showProgressAt, proc (computer: Computer; registers: Registers): int32 =
     0)
-  let (world, display, doors) = (days.world, days.display, days.newPhotoDoors)
-  doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
-  let backstage = world.newBackstage(display, doors)
-  backstage.mistakes = {low(OldMistake) .. high(OldMistake)}
-  let day = world.newMatchDay(display, backstage, doors, mistakes = backstage.mistakes,
-                              callsLateCupTied = true)
-  let people = newPeople(world, display, {low(YearMistake) .. high(YearMistake)})
-  Beside(days: days, own: people.newYearOffice(doors, day),
+  Beside(days: days, own: newOldOffice(days.world, days.display, days.newPhotoDoors),
          hosted: days.hosted.newYearOffice(days.hosted.newHostDisplay))
 
 proc beginGame*(days: WorldDays): Beside =
@@ -51,8 +42,10 @@ proc goOnWithDays*(days: WorldDays): Beside =
 
 func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
 
-proc playDay*(beside: Beside; seesSteps: bool) =
-  ## Do each step in both, until the next day begins.
+proc playDay*(beside: Beside; seesSteps = false;
+              compared: proc () = nil) =
+  ## Do each step in both, until the next day begins. Once they turned out to be the same this day,
+  ## `compared` is called.
   let days = beside.days
   let today = days.world.game.today.get
   days.prepareNotes
@@ -67,7 +60,8 @@ proc playDay*(beside: Beside; seesSteps: bool) =
         discard days.hosted.call(routine.start, routine.registers)
         if step == matchesArePlayed: days.sendGuestsAway,
         proc () = beside.own.perform(step))
-      if seesSteps or step == talksGoOn: days.compareWorlds(where)
+      if seesSteps or step == comparedAfter: days.compareWorlds(where)
+      if step == comparedAfter and compared != nil: compared()
     beside.own.goOn(step)
   beside.hosted.turnPage(today)
   days.screen.memory.beginDay(today.dayAfter) # which its pages tell

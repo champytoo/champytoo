@@ -116,7 +116,9 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,
      `work/cm9798-v281` or `CM9798_V281`, and leaves it out otherwise.
 5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished (`own_game.nim`).
-   Whole seasons that nobody plays are compared by hand with `tests/world_beside.nim`. When it is complete,
+   Whole seasons that nobody plays have been the same as in the original alone, compared by `tests/world_beside.nim`.
+   It records them, so `tests/trecordings.nim` holds the port against them in seconds, without the original. After a
+   change that brings a rule closer to the original, record them again. When all is complete,
    `championship_manager` runs on these. `--original` runs the hosted game as before, until whole seasons have been
    compared and the user has played the new one.
 
@@ -135,6 +137,10 @@ Once the emulator is gone:
 
 - `AnyEnumConv` as an error. First one helper each for the button that was clicked, the next choice of a list, and a
   choice by chance between values that are named (not `Foul(4 + random.below(2))`), with the same random draws.
+- **Recordings in place of the original** wherever a test compares with it, as `tests/trecordings.nim` does. The
+  emulator stays a tool for recording. What a test still reads are the game's own files: for checks on GitHub, try a
+  small invented database, recorded once with the original playing it. Let a renamed kind of value fail a recording,
+  which now passes over it.
 - Checks on GitHub of all that needs no files of the original; a formatter; a guide for contributors with an example.
 
 ## Limits of the original to drop
@@ -170,6 +176,22 @@ Once the port runs without the original, in no fixed order. All from the port's 
 - **A choice of fonts.** The game's own have the letters of Windows-1252: Western Europe with Iceland, but no Polish,
   Czech, Turkish, Greek or Russian. They stay the default; a language they cannot write needs another one. `Lettering`
   and the painter know characters of one byte today, and would have to know all of Unicode.
+- **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck. The painter paints at the next whole step
+  and makes that smaller, which is right, but mixes the colors as they are stored. So light letters on a dark page lose
+  about a tenth of their light, unevenly. Mixed as light, nothing is lost. That takes a small shader for the last step,
+  the same way as for the look of a CRT below, so this comes first. SDL's `SDL_COLORSPACE_SRGB_LINEAR` is no way around
+  it: only its renderers for Metal and Direct3D have it, and a trial with Metal gave wrong colors. Edges look a little
+  softer then. So make it a number how far the colors are mixed as light, and let the user compare on the device.
+- **The look of a CRT monitor**, as an option, as good as in dosbox-staging since 0.83. Its manual explains all of it
+  under "Rendering". What it takes:
+  - A shader for the beam and the phosphors, on the original's own pixels (`PixelCanvas`), not on what the painter draws
+    in the window's resolution. The game's 640x480 is not drawn twice as 320x200 is, so the lines are fine.
+  - The colors of a monitor of the time: P22 phosphors, 7800 K and its gamma for VGA.
+  - Whole or half steps in height, at which the lines stay even: 2 times on a screen with 1080 lines, 3 with 1440, 4.5
+    with 2160. The width may be anything. Below 3 times there is less to see, and a simpler shader is better.
+  - `crt-hyllian`, `vga-1080p` and `image-adjustments` of dosbox-staging are under the MIT license; `sharp` and
+    `integer-upscale` are under the GPL. SDL's own renderer can use shaders since 3.4 (`SDL_CreateGPURenderState`), but
+    they have to be compiled for each kind of graphics card.
 
 ## Other systems
 
@@ -184,6 +206,9 @@ Not before the implementation is complete (the user, 2026-12-27). For Linux and 
 - Unicorn is GPLv2, which matters if a hosted build is ever distributed. Game files never are.
 - In friendlies between countries each opponent is asked as if it were at home when it is away, and the other way
   round: kept as in the original.
+- Success gives a manager more matches before the board judges him. Beyond 127 the count turns negative in the original,
+  so that he is less safe instead (`security` in `boards.nim`). This is a clear mistake. How often it matters in a
+  career should be known before it is fixed with a setting.
 - Two mistakes that change the balance of the game if they are fixed, so they stay until the user decides:
   - The game keeps a number for how good each player is now, by which clubs buy, players choose clubs and wages are set
     (`src/sim/impression.nim`). Stamina never counts for it, and neither do passing, tackling and creativity of pure

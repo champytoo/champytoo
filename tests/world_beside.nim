@@ -7,15 +7,20 @@
 ## after each of its steps, and the program ends with the first difference. It keeps both at the
 ## start of each month, or each day with `steps`, in `work/beside`, and goes on with the latest one
 ## the next time.
+##
+## Without `steps`, the days on which both were the same are recorded in `tests/recordings`. With
+## these `tests/trecordings.nim` plays the seasons again in seconds, without the original.
 
 import std/[algorithm, options, os, posix, sequtils, strutils]
-import beside, created_days, pairs, world_days
+import beside, created_days, pairs, recordings, world_days
 import host/[computer, guest_memory]
 import ui/pictures
 import world/saved_games
 import world/worlds except Player
 
-const besideFolder = currentSourcePath.parentDir.parentDir / "work" / "beside"
+const
+  besideFolder = currentSourcePath.parentDir.parentDir / "work" / "beside"
+  luck = Random(state: 1997) ## of every new game
 
 proc keepPages(days: WorldDays; folder: string) =
   ## Store what each of them shows, a byte for each point, to see what differs.
@@ -29,8 +34,14 @@ proc keep(days: WorldDays; folder: string) =
 
 proc begin(folder: string; leagues: set[Country]): Beside =
   let saved = toSeq(walkFiles(folder / "*.save")).sorted
-  if saved.len == 0: return createDays(leagues).beginGame
+  if saved.len == 0: return createDays(leagues, some(luck)).beginGame
   newWorldDays(saved[^1].changeFileExt(""), created = restore(saved[^1])).goOnWithDays
+
+proc openRecording(path: string; leagues: set[Country]; today: Option[Date]): Recording =
+  ## What there is until today.
+  if not fileExists(path): return newRecording(leagues, luck)
+  result = readRecording(path)
+  result.cutAt(today.get)
 
 proc main() =
   discard alarm(0) # the limit on how long tests may take, as three seasons take half an hour
@@ -39,15 +50,20 @@ proc main() =
   var leagues: set[Country]
   for name in paramStr(1).split('-'): leagues.incl parseEnum[Country](name)
   let beside = begin(folder, leagues)
+  let world = beside.days.world
+  let path = recordingFolder / paramStr(1)
+  var recording = openRecording(path, leagues, world.game.today)
   let seesSteps = paramCount() > 2
   for number in 1 .. (if paramCount() > 1: parseInt(paramStr(2)) else: 31):
-    try: beside.playDay(seesSteps)
+    try: beside.playDay(seesSteps, proc () = recording.add(world))
     except Mismatch:
       beside.days.keepPages(folder)
       raise
-    let today = beside.days.world.game.today.get
+    let today = world.game.today.get
     echo today.nameOf
     if seesSteps or today.day == 1: beside.days.keep(folder)
+    if today.day == 1 and not seesSteps: recording.write(path)
+  if not seesSteps: recording.write(path)
   beside.days.close
 
 main()

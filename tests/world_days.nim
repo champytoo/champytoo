@@ -4,12 +4,12 @@
 ## Both show their pages in a computer of their own, so that those can be compared too. The second
 ## computer is nothing but a screen: all else is in the world.
 
-import std/[algorithm, monotimes, options, sequtils, tables, times]
+import std/[monotimes, options, sequtils, tables, times]
 import host/[computer, disk, guest_memory, hosted_world, layout, live_desk, live_draws, live_game,
-             new_players_bridge, photos, player_bridge, processor, sentences, squad_bridge,
+             new_players_bridge, photos, player_bridge, processor, squad_bridge,
              stand_ins]
 import io/texts
-import lucky_display, original_alone, pairs, states
+import lone_days, lucky_display, original_alone, pairs, states
 import mode/competition_office except Player
 import offices/doors
 import ui/display
@@ -138,15 +138,6 @@ proc forgetOldContracts(hosted, own: var seq[Deal]) =
       for i in 0 ..< min(hosted.bid.exchanges.len, own.bid.exchanges.len):
         if own.bid.exchanges[i].contract.isNone: hosted.bid.exchanges[i].contract = none(Contract)
 
-proc shareNumbers(world: World) =
-  ## A name that people of several countries have is in the book for each of them. Which of these a
-  ## record refers to makes no difference, and the original takes any.
-  var first: Table[(NameHolder, string), int]
-  var numbers: seq[int]
-  for number, name in world.names.names:
-    numbers.add first.mgetOrPut((name.holder, name.text.toCapitals), number)
-  world.renumberNames(numbers)
-
 func isNamesake(world: World; name: ReportedName): bool =
   ## Is there somebody else by now with the number and the name of a player in a report, who has
   ## left? The original takes him for the same one.
@@ -208,11 +199,6 @@ proc shareUnusedFlags(hosted, own: World) =
   for id, player in hosted.game.players.items.mpairs:
     if id < own.game.players.len: player.hasExtended = own.game.players.items[id].hasExtended
 
-proc sortGuests(world: World) =
-  ## The original does not know which team was filled up first.
-  world.filledTeams.sort(proc (one, other: ClubId): int = cmp(int(one), int(other)))
-  world.guests.sort(proc (one, other: Guest): int = cmp(int(one.id), int(other.id)))
-
 proc noteFirstLosers(days: WorldDays; hosted: World) =
   ## Until the first semi-finals ever the original remembers nobody who has lost a match.
   for name in [worldCup, europeanChampionship]:
@@ -230,9 +216,7 @@ proc findDifference*(days: WorldDays): string =
   shareUnplannedRounds(hosted, days.world)
   shareUnusedFlags(hosted, days.world)
   days.noteFirstLosers(hosted)
-  for world in [hosted, days.world]:
-    world.shareNumbers
-    world.sortGuests
+  for world in [hosted, days.world]: world.putInOrder
   findDifference(hosted, days.world)
 
 proc compareWorlds*(days: WorldDays; where: string) =

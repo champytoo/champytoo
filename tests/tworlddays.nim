@@ -9,7 +9,7 @@ const count = 2 ## days; for more, and for those of a new game, see `world_besid
 proc playDays(beside: Beside) =
   for day in 1 .. count:
     checkpoint beside.days.world.game.today.get.nameOf
-    beside.playDay(seesSteps = false)
+    beside.playDay
   beside.days.close
 
 suite "whole days of a world":

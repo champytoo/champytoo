@@ -18,6 +18,8 @@ A pass is one coherent piece of work, small enough to describe in one commit.
 
 - The commit title says what changed for the player or the code. The body says why, what was checked,
   and what is still missing or untested.
+- `main` only gets what has passed every check. On a branch that is merged later, run the tests of what changed, and
+  `tests/trecordings.nim` if a rule did: then one full check covers all branches that are merged together.
 - If a pass has to stop early, commit the part that works and passes, and say in the body what is left.
 - Look at `git status` before committing: no game files, saves, memory snapshots or screenshots.
 - Never force-push or rewrite pushed commits. If the push is rejected, fetch and look before merging.
@@ -61,6 +63,9 @@ The code should be easy to follow for somebody who knows football and a little p
   so that the compiler finds what is missing when a value is added.
 - Do not copy the whole game: a routine within a routine that uses it takes a copy along each time. Make the inner
   one a template or give it what it needs; `tools/copies.py`, a part of the checks, names those that copy.
+- In `src/sim/` and `src/world/`, do not copy a player or a club only to read it. `let player = game.players[id]` does,
+  with `{.cursor.}` too, and so does `for id, player in` a plain `seq`. Write
+  `template player: untyped = game.players[id]`. A copy is right where it is changed, or has to stay as it was.
 - Exceptions for what should not happen, `Option` or `bool` for what may.
 - Templates only where a routine cannot do it, no macros. No pointers or `cast` outside of `src/host/`,
   `src/io/` and `src/app/`.
@@ -79,6 +84,8 @@ tools/bin/nim c -r src/championship_manager.nim      # play; --verbose prints wh
 tools/bin/nim c -r tests/toriginal.nim               # one test
 sh tools/check.sh                                    # every check, one to two minutes
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do
+tools/bin/nim c -r tests/trecordings.nim             # the port alone against recorded seasons, one minute
+tools/bin/nim c -r tests/world_beside.nim england 31 # record more of them, beside the original
 tools/bin/nim c -r tests/season.nim                  # record a season without a player, about 15 minutes
 
 # The original:
