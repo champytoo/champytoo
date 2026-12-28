@@ -7,10 +7,13 @@ import ../ui/areas
 import sdl
 
 const
-  light = FColor(r: 1, g: 0.95, b: 0.55, a: 0.95)
+  light = FColor(r: 1, g: 0.84, b: 0.38, a: 0.95)
   shadow = FColor(r: 0, g: 0, b: 0, a: 0.75)
-  (lightWidth, shadowWidth) = (6.0, 11.0) ## in the original's pixels
-  rim = 1.5 ## where the light is still full
+  # How far they reach, in the original's pixels:
+  rim = 0.7 ## where the light is still full
+  dimWidth = 2.4 ## where it has become dim
+  (lightWidth, shadowWidth) = (5.5, 8.0)
+  dimness = 0.42 ## what is left of the light there
   steps = 6 ## of each round corner
 
 func outline(area: Area; distance: float): seq[FPoint] =
@@ -23,7 +26,9 @@ func outline(area: Area; distance: float): seq[FPoint] =
       let angle = (i.float + step / steps) * PI / 2
       result.add FPoint(x: x + distance * cos(angle), y: y + distance * sin(angle))
 
-func faded(color: FColor): FColor = FColor(r: color.r, g: color.g, b: color.b)
+func faded(color: FColor; rest = 0.0): FColor =
+  ## The same color with only a part of its strength.
+  FColor(r: color.r, g: color.g, b: color.b, a: color.a * rest)
 
 proc paintBand(renderer: Renderer; area: Area; start, finish: float;
                startColor, finishColor: FColor) =
@@ -40,8 +45,11 @@ proc paintBand(renderer: Renderer; area: Area; start, finish: float;
 
 proc paintGlow*(renderer: Renderer; area: Area) =
   ## Paint it in the window, at a place of the original's picture. The area itself stays as it is.
+  ## The light fades quickly at first and then slowly, as real light does.
+  let dimLight = light.faded(dimness)
   ensure setRenderDrawBlendMode(renderer, BLENDMODE_BLEND)
-  renderer.paintBand(area, 0, shadowWidth, shadow, shadow.faded)
+  renderer.paintBand(area, rim, shadowWidth, shadow, shadow.faded)
   renderer.paintBand(area, 0, rim, light, light)
-  renderer.paintBand(area, rim, lightWidth, light, light.faded)
+  renderer.paintBand(area, rim, dimWidth, light, dimLight)
+  renderer.paintBand(area, dimWidth, lightWidth, dimLight, light.faded)
   ensure setRenderDrawBlendMode(renderer, BLENDMODE_NONE)

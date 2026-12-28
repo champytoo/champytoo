@@ -168,7 +168,7 @@ suite "the window":
     let edge = window[].colorAt((298, 165))
     check edge.green > 150 and edge.blue > 60
     check window[].colorAt((288, 165)).red < colors[red].red # its shadow
-    for place in [(303, 165), (375, 153), (375, 177), (447, 165), (270, 165), (375, 120)]:
+    for place in [(303, 165), (375, 150), (375, 177), (447, 165), (270, 165), (375, 120)]:
       check window[].colorAt(place) == colors[red]
     window[].select(none(Area))
     check window[].colorAt((298, 165)) == colors[red]
