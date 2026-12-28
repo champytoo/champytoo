@@ -46,10 +46,13 @@ func note(visits: var Visits; place: Place) =
     visits.visits.add Visit(screen: visits.screen)
   visits.visits[^1].place = place
 
+func isNew*(visits: Visits; page: ShownPage): bool = page.number != visits.page
+  ## Has nobody looked at this page yet?
+
 func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place] =
   ## Where the pointer has to go on this page, if it is a new one.
   result = none(Place)
-  if page.number != visits.page:
+  if visits.isNew(page):
     let screen = page.opening.screen
     let isSame = screen != "" and screen == visits.screen
     (visits.page, visits.screen) = (page.number, screen)

@@ -98,8 +98,18 @@ suite "a game of the port's own":
   test "hands over whole pictures":
     let session = start()
     session.waitForMenu
-    check session.takeDrawings.countIt(it.kind == showCommand) == 1
-    check session.takeDrawings.len == 0
+    check session.takeNews.drawings.countIt(it.kind == showCommand) == 1
+    check session.takeNews.drawings.len == 0
+    session.leave
+    check session.endsAs(left)
+
+  test "hands over a picture together with what can be clicked on it":
+    let session = start()
+    var news = session.takeNews
+    check session.becomes(proc (): bool =
+      if news.drawings.len == 0: news = session.takeNews
+      news.drawings.len > 0)
+    check news.page.controls.len == failButton + 1
     session.leave
     check session.endsAs(left)
 

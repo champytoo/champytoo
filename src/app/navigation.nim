@@ -56,9 +56,23 @@ func findNext*(controls: seq[Control]; x, y: int; direction: Direction): Option[
       lowest = cost.get
       result = some(control)
 
+func isSameSize(one, other: Control): bool =
+  ## Areas that are split into rows differ by a pixel.
+  abs(one.width - other.width) <= 1 and abs(one.height - other.height) <= 1
+
 func isInColumn(one, other: Control): bool =
-  ## Do they look like rows of the same list? Areas that are split into rows differ by a pixel.
-  one.x == other.x and one.width == other.width and abs(one.height - other.height) <= 1
+  ## Do they look like rows of the same list?
+  one.x == other.x and one.width == other.width and one.isSameSize(other)
+
+func findAgain*(controls: seq[Control]; before: Control): Option[Control] =
+  ## What is where a control was on another page. If nothing is, because the list is shorter here,
+  ## that is the last entry of the list.
+  let (x, y) = before.middle
+  result = controls.findAt(x, y)
+  if result.isSome: return
+  for control in controls:
+    if control.isSameSize(before): result = some(control)
+  if result.isNone: result = controls.findNearest(x, y)
 
 func findEnd*(controls: seq[Control]; start: Control; direction: Direction): Control =
   ## The last row up or down, in the column of a list that has the start in it.

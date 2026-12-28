@@ -131,7 +131,8 @@ proc draw(window: GameWindow) =
     ensure renderTexture(window.renderer, window.pixels, nil, nil)
   else:
     window.shrinker.draw(window.painter.screen)
-  if window.selected.isSome: window.renderer.paintGlow(window.selected.get)
+  if window.selected.isSome and not window.fading.isGoingDark:
+    window.renderer.paintGlow(window.selected.get)
   if window.pointer.isSome:
     let (x, y) = window.devices.exactPlace(window.pointer.get)
     window.painter.drawPointer(x, y)

@@ -65,6 +65,65 @@ suite "the shoulder buttons":
     other.typing.isTyping = true
     check controller.press(other, padR1).len == 0
 
+suite "a page that a shoulder button leads to":
+  const
+    (pageButtons, leftList, rightList) = (90, 100, 200) # numbers
+    (listTop, rowHeight, listLength) = (100, 20, 5)
+
+  func page(number, rowsLeft, rowsRight: int; name = "teams"): ShownPage =
+    ## Two columns of teams with buttons below to turn the pages.
+    result = ShownPage(number: number, opening: Opening(screen: name, start: some(leftList)))
+    for (first, x, count) in [(leftList, 0, rowsLeft), (rightList, 300, rowsRight)]:
+      for row in 0 ..< count:
+        result.controls.add Control(number: first + row, x: x, y: listTop + row * rowHeight,
+                                    width: 300, height: rowHeight)
+    for i, turning in [backward, onward]:
+      result.controls.add Control(number: pageButtons + i, x: 200 + 100 * i, y: 210, width: 100,
+                                  height: 30, turning: some(turning))
+
+  proc show(controller: var Controller; screen: var Screen; page: ShownPage): int =
+    ## The number of what is selected when the page is there.
+    screen.page = page
+    for action in controller.rest(screen): screen.mouse = action.mouse
+    controller.findSelected(screen).get.number
+
+  proc push(controller: var Controller; screen: var Screen; button: GamepadButton) =
+    for action in controller.press(screen, button): screen.mouse = action.mouse
+
+  test "has the same row selected, or the last while there is no such row":
+    var (controller, screen) = (Controller(), Screen())
+    check controller.show(screen, page(1, listLength, listLength)) == leftList
+    for button in [padRight, padDown, padDown, padDown]: controller.push(screen, button)
+    controller.push(screen, padR1)
+    check controller.show(screen, page(2, listLength, listLength)) == rightList + 3
+    controller.push(screen, padR1)
+    check controller.show(screen, page(3, listLength, 2)) == rightList + 1
+    controller.push(screen, padR1)
+    check controller.show(screen, page(4, 3, 0)) == leftList + 2
+    controller.push(screen, padL1)
+    check controller.show(screen, page(5, listLength, listLength)) == rightList + 3
+    for button in [padL2, padR1]: controller.push(screen, button)
+    check controller.show(screen, page(6, 3, 0)) == leftList + 2 # and not the nearest
+
+  test "has the new row selected, if the player has gone to another":
+    var (controller, screen) = (Controller(), Screen())
+    discard controller.show(screen, page(1, listLength, listLength))
+    for button in [padDown, padDown, padR1]: controller.push(screen, button)
+    check controller.show(screen, page(2, 1, 0)) == leftList
+    controller.push(screen, padR1)
+    check controller.show(screen, page(3, listLength, 0)) == leftList + 2
+    for button in [padUp, padL1]: controller.push(screen, button)
+    check controller.show(screen, page(4, listLength, 0)) == leftList + 1
+
+  test "has the same row selected if it has another name, but other new pages begin anew":
+    var (controller, screen) = (Controller(), Screen())
+    discard controller.show(screen, page(1, listLength, 0, "one table"))
+    for button in [padDown, padR1]: controller.push(screen, button)
+    check controller.show(screen, page(2, listLength, 0, "another table")) == leftList + 1
+    controller.push(screen, padA)
+    screen.mouse.buttons = {}
+    check controller.show(screen, page(3, listLength, 0, "a team")) == leftList
+
 suite "the triggers":
   func row(number, x, y: int; height = 20): Control =
     Control(number: number, x: x, y: y, width: 90, height: height)
@@ -172,6 +231,16 @@ suite "where a controller begins on a new page":
     check player.selected == 99
     player.see("list", start = some(7)) # which cannot be clicked now
     check player.selected == 99
+
+  test "is so at once, also while A is still down from the page before":
+    var player: Player
+    player.see("list", some(1))
+    for action in player.controller.press(player.screen, padA): player.screen.mouse = action.mouse
+    player.see("question", some(2))
+    check player.selected == 2
+    check player.screen.mouse.buttons == {leftButton} # until A comes up
+    player.screen.mouse.y = 300 # now it is dragged
+    check player.controller.rest(player.screen).len == 0
 
   test "is where the player is already, if it is the same screen":
     var player: Player

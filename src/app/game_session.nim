@@ -4,9 +4,9 @@
 import std/[options, times]
 import ../io/game_files
 import ../sim/random
-import ../ui/[controls, display, draw_commands, ending, folder_answer, game_fonts, mouse, typing]
+import ../ui/[controls, display, ending, folder_answer, game_fonts, mouse, typing]
 import exchange, photos, player_input, window_display
-export ending
+export ending, News
 
 type
   Game* = proc (display: WindowDisplay) {.gcsafe.}
@@ -66,8 +66,8 @@ proc sendFolder*(session: GameSession; answer: FolderAnswer) =
 proc leave*(session: GameSession) = session.send(PlayerInput(kind: leaveInput))
   ## Let the game be kept and end, as soon as it waits for the player.
 
-proc takeDrawings*(session: GameSession): seq[DrawCommand] = session.exchange.takeDrawings
-  ## What was drawn since the last time, up to a whole picture.
+proc takeNews*(session: GameSession): News = session.exchange.takeNews
+  ## What was drawn since the last time, and what can be clicked on it.
 
 proc page*(session: GameSession): ShownPage = session.exchange.readPage
   ## What can be clicked now.

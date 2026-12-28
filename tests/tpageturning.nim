@@ -3,10 +3,10 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils]
-import app/exchange
+import app/[clickables, controller, exchange, player_action]
 import sim/[games, random, table_parts, tables, team_kinds]
-import ui/[bars, club_info, competition_table, credits, game_fonts, letters, main_menu, page, squad,
-           start_menu, team_choice]
+import ui/[bars, club_info, competition_table, controls, credits, game_fonts, letters, main_menu,
+           page, squad, start_menu, team_choice]
 import invented_files, own_games, own_leaders, suites
 from folders import newFolder
 
@@ -84,6 +84,29 @@ suite "the way through the pages of a screen":
     check way(1) == (none(int), some(firstPageTarget + 1))
     check way(2) == (some(firstPageTarget), some(firstPageTarget + 2))
     check way(3) == (some(firstPageTarget + 1), none(int))
+
+  test "leaves the same team of the list selected, or the last one of a shorter page":
+    const (teamsOnLast, chosen) = (18, teamsPerPage - 5) # in the third column, and the last has two
+    var game = Game()
+    for number in 1 .. teamsPerPage + teamsOnLast:
+      game.clubs.add Club(englishShortName: "Town " & $number)
+    let teams = toSeq(game.clubs.ids)
+    var (controller, screen) = (Controller(), Screen())
+    proc show(shown: int): int =
+      ## The number of what is selected.
+      let page = teamChoicePage(lettering, game, TeamRequest(kind: humanTeams), teams, shown)
+      var clickables = Clickables()
+      for target in page.targets: clickables.add target
+      screen.page = ShownPage(number: screen.page.number + 1, opening: page.findOpening,
+                              controls: clickables.listControls(OpenPages.default))
+      for action in controller.rest(screen): screen.mouse = action.mouse
+      controller.findSelected(screen).get.number
+    check show(1) == 0
+    let row = screen.page.controls.filterIt(it.number == chosen)[0].middle
+    (screen.mouse.x, screen.mouse.y) = (row.x, row.y)
+    for (button, shown, selected) in [(padR1, 2, teamsOnLast - 1), (padL1, 1, chosen)]:
+      for action in controller.press(screen, button): screen.mouse = action.mouse
+      check show(shown) == selected
 
   test "goes through the credits":
     check creditsPage(lettering, Game(), "", 1).findWay == (none(int), some(nextTarget))

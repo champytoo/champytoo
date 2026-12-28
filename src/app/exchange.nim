@@ -5,8 +5,9 @@
 ##
 ## - what the player does goes through a channel, from the window to the game;
 ## - what is to be painted goes the other way, in a queue that hands out whole pictures only;
-## - what can be clicked and whether a text is typed, which the controller needs, is copied here
-##   each time that the game begins to wait, under a lock, and so is the question for a folder;
+## - what can be clicked, which the controller needs, goes with the picture that shows it, so that
+##   the window never has the one without the other;
+## - whether a text is typed is copied here under a lock, and so is the question for a folder;
 ## - when the game last began to compute is one number.
 ##
 ## The game waits in the channel. So whatever the player does wakes it, also closing the window.
@@ -15,15 +16,18 @@ import std/[atomics, locks, monotimes, options, os, times]
 import ../ui/[controls, draw_commands, typing]
 import drawing_queue, player_input
 
-type Exchange* = ref object of InputSource
-  inputs: Channel[PlayerInput]
-  drawings: DrawingQueue
-  busySince: Atomic[int64] ## 0 while the game waits for the player
-  turn: Lock ## held to look at the three below or change them
-  page: ShownPage
-  typing: Typing
-  question: Option[string] ## the game wants a folder, and the dialog for it begins in this one
-  began: MonoTime
+type
+  News* = tuple[drawings: seq[DrawCommand], page: ShownPage]
+    ## What was drawn since the last time, up to a whole picture, and what can be clicked on it.
+  Exchange* = ref object of InputSource
+    inputs: Channel[PlayerInput]
+    drawings: DrawingQueue
+    busySince: Atomic[int64] ## 0 while the game waits for the player
+    turn: Lock ## held to look at the three below or change them
+    page: ShownPage
+    typing: Typing
+    question: Option[string] ## the game wants a folder, and the dialog for it begins in this one
+    began: MonoTime
 
 const glance = 4 ## milliseconds between two looks at the channel, while there is a hurry
 
@@ -40,8 +44,10 @@ proc send*(exchange: Exchange; input: sink PlayerInput) =
   ## The player has done something.
   exchange.inputs.send input
 
-proc takeDrawings*(exchange: Exchange): seq[DrawCommand] = exchange.drawings.take
-  ## What was drawn since the last time, up to a whole picture.
+proc takeNews*(exchange: Exchange): News =
+  withLock exchange.turn: result = (exchange.drawings.take, exchange.page)
+
+proc takeDrawings*(exchange: Exchange): seq[DrawCommand] = exchange.takeNews.drawings
 
 proc readControls*(exchange: Exchange): seq[Control] =
   ## What can be clicked now.
@@ -72,8 +78,11 @@ proc draw*(exchange: Exchange; command: sink DrawCommand) = exchange.drawings.ad
 proc finishPicture*(exchange: Exchange) = exchange.drawings.finish
   ## All that was drawn so far makes a whole picture.
 
-proc tellPage*(exchange: Exchange; page: sink ShownPage) =
-  withLock exchange.turn: exchange.page = page
+proc finishPicture*(exchange: Exchange; page: sink ShownPage) =
+  ## The same, with what can be clicked on it.
+  withLock exchange.turn:
+    exchange.page = page
+    exchange.drawings.finish
 
 proc tellTyping*(exchange: Exchange; typing: Typing) =
   withLock exchange.turn: exchange.typing = typing

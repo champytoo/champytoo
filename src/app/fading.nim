@@ -16,6 +16,9 @@ const fadeTime* = 0.15 ## seconds, down and up again
 
 func isOn*(fading: Fading): bool = fading.darkness > 0 or fading.waiting.len > 0
 
+func isGoingDark*(fading: Fading): bool = fading.waiting.len > 0
+  ## Is the picture before still shown?
+
 func takeReady*(fading: var Fading; commands: sink seq[DrawCommand]): seq[DrawCommand] =
   ## What of these new commands, and of those from before, can be painted now.
   if fading.waiting.len == 0 and commands.allIt(it.kind != fadeCommand): return commands

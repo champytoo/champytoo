@@ -3,7 +3,8 @@
 ## The directions jump from control to control and the left stick moves the pointer freely. A and X
 ## are the mouse buttons, so holding A while moving drags. B and Start press the screen's Done, or
 ## click where nothing can be chosen, as on the logos. L1 and R1 turn the pages of a screen that has
-## several. In a list L2 and R2 go to the top and the bottom of a column.
+## several, and the same row stays selected. In a list L2 and R2 go to the top and the bottom of a
+## column.
 ##
 ## With the directions something is always selected: what the pointer is on, or else what is nearest
 ## to it. On a new screen the pointer goes to the place to begin at, which `visits.nim` finds. It
@@ -29,6 +30,12 @@ type
     unmoved: tuple[x, y: float] ## parts of a pixel that the stick has still to move the pointer
     typesCapitals: bool
     visits: Visits
+    turned: TurnedPage
+  TurnedPage = object
+    ## The page before L1 or R1 was pressed.
+    isLeft: bool ## The next new page is the one that it was turned to.
+    selected: Option[Control]
+    pointer: Place ## Where that is on the page now. It is still selected if the pointer is there.
 
 const
   firstRepeat = 0.35 ## seconds that a direction is held before it repeats
@@ -106,11 +113,16 @@ func finish(screen: Screen): seq[PlayerAction] =
   let mouse = screen.pointAt(done.get)
   @[toMouse(mouse)] & click(mouse)
 
-func turnPage(screen: Screen; turning: Turning): seq[PlayerAction] =
+func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerAction] =
   ## Click the button that turns the pages, if there is one, and let the pointer be where it was.
   if screen.typing.isTyping or screen.mouse.buttons != {}: return @[]
   for control in screen.controls:
     if control.turning == some(turning):
+      let pointer = (screen.mouse.x, screen.mouse.y)
+      if controller.turned.selected.isNone or controller.turned.pointer != pointer:
+        controller.turned.selected = controller.findSelected(screen)
+        controller.turned.pointer = pointer
+      controller.turned.isLeft = true
       let mouse = screen.pointAt(control)
       return @[toMouse(mouse)] & click(mouse) & toMouse(screen.mouse)
   @[]
@@ -132,6 +144,7 @@ func toDirection(button: GamepadButton): Option[Direction] =
 func press*(controller: var Controller; screen: Screen; button: GamepadButton): seq[PlayerAction] =
   ## What a button that went down does.
   let isTyping = screen.typing.isTyping
+  controller.turned.isLeft = false
   case button
   of padLeft, padRight, padUp, padDown:
     controller.held = button.toDirection
@@ -140,8 +153,8 @@ func press*(controller: var Controller; screen: Screen; button: GamepadButton): 
     controller.go(screen, controller.held.get)
   of padA: (if isTyping: @[toKey(enterKey)] else: controller.pressDown(screen, leftButton))
   of padX: controller.pressDown(screen, rightButton)
-  of padL1: screen.turnPage(backward)
-  of padR1: screen.turnPage(onward)
+  of padL1: controller.turnPage(screen, backward)
+  of padR1: controller.turnPage(screen, onward)
   of padL2: controller.goToEnd(screen, up)
   of padR2: controller.goToEnd(screen, down)
   of padB: (if isTyping: @[toKey(escapeKey)] else: screen.finish)
@@ -205,11 +218,23 @@ func update*(controller: var Controller; screen: Screen; seconds: float): seq[Pl
     controller.repeatIn = nextRepeat
     result.add controller.go(screen, controller.held.get)
 
+func findOnTurned(controller: var Controller; screen: Screen): Option[Place] =
+  ## Where the pointer has to go on a page that L1 or R1 has led to, to stay on the same thing.
+  controller.turned.isLeft = false
+  if controller.turned.selected.isNone: return none(Place)
+  let control = screen.controls.findAgain(controller.turned.selected.get)
+  if control.isNone: return none(Place)
+  controller.turned.pointer = control.get.middle
+  some(controller.turned.pointer)
+
 func rest*(controller: var Controller; screen: Screen; isUsed = true): seq[PlayerAction] =
-  ## Select something on a page that waits for the player, unless they are dragging something. Where
-  ## they are is remembered also when it is the mouse that is used, and not the controller.
-  if screen.mouse.buttons != {}: return @[]
-  let place = controller.visits.lookAt(screen.page, (screen.mouse.x, screen.mouse.y))
+  ## Select something on a page that waits for the player, unless they are dragging something. On a
+  ## new page a button that is down does not matter, as it was pressed on the one before. Where they
+  ## are is remembered also when it is the mouse that is used, and not the controller.
+  let isNew = controller.visits.isNew(screen.page)
+  if screen.mouse.buttons != {} and not isNew: return @[]
+  var place = controller.visits.lookAt(screen.page, (screen.mouse.x, screen.mouse.y))
+  if isNew and controller.turned.isLeft: place = controller.findOnTurned(screen)
   if not isUsed or screen.typing.isTyping: @[]
   elif place.isNone or controller.movesFreely: controller.settle(screen)
-  else: @[toMouse(MouseState(x: place.get.x, y: place.get.y))]
+  else: @[toMouse(MouseState(x: place.get.x, y: place.get.y, buttons: screen.mouse.buttons))]

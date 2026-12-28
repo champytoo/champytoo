@@ -162,10 +162,12 @@ Pages of fixed pixels in 256 colors stay until fonts and translations need more,
 
 ## Wanted later (the user, 2026-12-27)
 
-Once the port runs without the original, in no fixed order. All from the port's own rules.
+After the stricter checks and the tidying above. The user agreed on the first ones, in this order (2026-12-28): backups,
+colors for skills, other databases, and the editor, which builds on those. The rest has no fixed order. All from the
+port's own rules.
 
 - **Backups** of saved games.
-- **Colors for skills**, good to bad, as an option.
+- **Colors for skills**, good to bad, as an option that is off by default.
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
 - **Other databases**: those of Championship Manager 2 and of 96/97, and people's own. `Change Directory` on the first

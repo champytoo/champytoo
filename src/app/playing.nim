@@ -1,12 +1,13 @@
 ## The window and the game beside it, until one of them ends.
 
 import std/[monotimes, options, os, sequtils, times]
-import ../ui/[areas, mouse]
+import ../ui/[areas, controls, mouse]
 import controller, folders, game_session, keyboard, player_action, window
 
 type Playing = object
   window: ref GameWindow
   session: GameSession
+  page: ShownPage ## which the player sees
   controller: Controller
   mouse: MouseState
   hasGlow: bool ## around what the controller has selected
@@ -18,7 +19,7 @@ const
 
 proc screen(playing: Playing): Screen =
   ## What the controller works with now.
-  Screen(page: playing.session.page, mouse: playing.mouse, typing: playing.session.typing)
+  Screen(page: playing.page, mouse: playing.mouse, typing: playing.session.typing)
 
 proc nextActions(playing: Playing): seq[PlayerAction] =
   ## What the player does. One key means the same as closing the window.
@@ -55,9 +56,15 @@ func selected(playing: Playing; isBusy: bool): Option[Area] =
     some(area(control.get.x, control.get.y, control.get.width, control.get.height))
   else: none(Area)
 
-proc showNews(playing: Playing) =
-  ## Show what the game has drawn since the last time.
-  playing.window[].paint(playing.session.takeDrawings)
+proc showNews(playing: var Playing) =
+  ## Show what the game has drawn since the last time. On a new page the right thing is selected
+  ## before the player sees it.
+  let news = playing.session.takeNews
+  let isNew = news.page.number != playing.page.number
+  playing.page = news.page
+  playing.window[].paint(news.drawings)
+  if isNew or playing.session.silence == DurationZero: # else the page is an old one
+    playing.act(playing.controller.rest(playing.screen, playing.usesController))
   let isBusy = playing.session.silence > busyAfter
   playing.window[].select(playing.selected(isBusy))
   playing.window[].showPointer(playing.mouse, isBusy)
@@ -79,8 +86,6 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
     let seconds = (now - lastTime).inMicroseconds.float / 1_000_000
     playing.window[].letPass(seconds)
     playing.act(playing.controller.update(playing.screen, seconds))
-    if session.silence == DurationZero: # else the page is an old one
-      playing.act(playing.controller.rest(playing.screen, playing.usesController))
     lastTime = now
     if actions.anyIt(it.kind == leaveAction):
       if leaveBy.isSome: return Ending(reason: left)

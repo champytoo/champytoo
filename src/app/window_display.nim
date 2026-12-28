@@ -62,7 +62,7 @@ proc settle(display: WindowDisplay) =
   ## The game begins to wait: let the page be seen as it is now.
   if display.shownAt.isNone: display.shownAt = some(display.hands.time)
   display.board.finish
-  display.exchange.tellPage(ShownPage(
+  display.exchange.finishPicture(ShownPage(
     number: display.pageCount, opening: display.opening,
     controls: display.clickables.listControls(display.openPages)))
 
@@ -95,6 +95,7 @@ method addNote(display: WindowDisplay; page: Page; area: Area) =
   ## The game goes on computing, so the note has to be seen before it waits again.
   display.board.add(page.strokes)
   display.board.finish
+  display.exchange.finishPicture
 
 method forget(display: WindowDisplay; number: int) = display.board.forget(number)
 

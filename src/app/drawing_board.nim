@@ -77,10 +77,10 @@ proc drag*(board: var DrawingBoard; outline: Option[Area]) =
   board.hasNews = true
 
 proc finish*(board: var DrawingBoard) =
-  ## Hand the page to the window as it is now, if there is anything new.
+  ## Bring the page to the screen as it is now, if there is anything new. The window gets it when
+  ## the exchange is told that the picture is finished.
   if not board.hasNews: return
   board.draw DrawCommand(kind: showCommand, canvas: shownScreen)
   if board.outline.isSome:
     for line in outline(board.outline.get, board.isOdd): board.draw line
-  board.exchange.finishPicture
   board.hasNews = false
