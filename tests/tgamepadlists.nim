@@ -126,6 +126,13 @@ suite "the directions in a list":
     other.page.controls.add Control(number: 5, x: 200, y: 130, width: 40, height: 30)
     check other.walk(10, rightCommand, rightCommand) == [20, 5]
 
+  test "lead to the next entry also if that is narrower":
+    var uneven = lonely
+    for control in uneven.page.controls.mitems:
+      control.isEntry = true
+      if control.number == 11: control.width -= 40
+    check uneven.walk(10, downCommand, downCommand, upCommand) == [11, 12, 11]
+
   test "lead to the next column also from a row that it does not have":
     check screen.walk(12, rightCommand) == [21]
 

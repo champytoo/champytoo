@@ -7,7 +7,7 @@ import app/exchange
 import offices/own_autosave
 import sim/football_year
 import ui/[bars, controls, letters, main_menu, squad, start_menu]
-import differences, own_games, suites
+import differences, directions, own_games, suites
 from folders import gameFolder, newFolder
 from sim/random as luck import nil
 
@@ -25,6 +25,7 @@ type
     untilClosed: int ## clicks before the window is closed
     trail: seq[string] ## what was done
     page: seq[string] ## the last one that said anything
+    walked: int ## the number of the page on which the directions were checked last
     kept: World ## what the next start has to go on with, if that begins in the main menu
     world*: World ## as it is now
 
@@ -101,10 +102,18 @@ proc nameTeam(roamer: Roamer; clicker: Clicker; controls: seq[int]) =
   roamer.trail.add "names " & $roamer.missing
   roamer.missing = @[]
 
+proc checkDirections(roamer: Roamer; page: ShownPage) =
+  ## Somebody with a controller has to find their way on each page too.
+  if page.number == roamer.walked: return
+  roamer.walked = page.number
+  let lost = page.findLost
+  doAssert lost.len == 0, "with a controller, " & lost.join("; ")
+
 proc act(roamer: Roamer; clicker: Clicker; world: World) =
   ## Look at the page, and do something.
   let (page, isTyping) = (clicker.texts[^1], clicker.exchange.readTyping.isTyping)
   let controls = clicker.exchange.readControls
+  roamer.checkDirections(clicker.exchange.readPage)
   if page.len > 0: roamer.page = page # not every click changes something
   roamer.checkStart
   if "No Participants" in page: roamer.needsClub = true

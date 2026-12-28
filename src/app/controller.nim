@@ -99,7 +99,7 @@ func findNext(screen: Screen; direction: Direction): Option[Control] =
   let here = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
   if here.isSome and screen.controls.isInList(here.get):
     some(screen.controls.findNextInList(here.get, direction))
-  else: screen.controls.findNext(screen.mouse.x, screen.mouse.y, direction)
+  else: screen.controls.findNext(here.get(Control(x: screen.mouse.x, y: screen.mouse.y)), direction)
 
 func go(controller: var Controller; screen: Screen; direction: Direction): seq[PlayerEvent] =
   ## Do what a direction means now.

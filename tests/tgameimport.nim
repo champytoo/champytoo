@@ -130,13 +130,12 @@ suite "the page of a folder":
     var place = controls.filterIt(it.number == firstRow)[0]
     for number in firstRow ..< firstRow + rowsPerPage:
       check place.number == number
-      let next = controls.findNext(place.middle.x, place.middle.y, down)
+      let next = controls.findNext(place, down)
       require next.isSome
       place = next.get
     check place.number == doneTarget
-    let last = controls.filterIt(it.number == firstRow + rowsPerPage - 1)[0].middle
-    check controls.findNext(last.x, last.y, toRight).get.number == nextTarget
-    check controls.findNext(last.x, last.y, toLeft).get.number == previousTarget
+    check controls.findNext(place, toRight).get.number == nextTarget
+    check controls.findNext(place, toLeft).get.number == previousTarget
 
   test "shows the end of a long path, whatever is in it":
     let page = folderPage(newStudio().display.lettering, longFolder.readable, rowsOf(1),

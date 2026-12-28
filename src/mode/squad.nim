@@ -1,7 +1,7 @@
 ## Show the page of a team until the player leaves it.
 
 import std/options
-import ../sim/[availability, games, matches, named_values, squads, teams]
+import ../sim/[availability, games, lineups, matches, named_values, squads, teams]
 import ../ui/[bars, display, squad]
 import backstage
 
@@ -55,14 +55,16 @@ func findMember(squad: Squad; target: int): Option[PlayerId] =
   let place = target - (if target >= nameTarget: nameTarget else: shirtBoxTarget)
   if place < squad.members.len: some(squad.members[place].id) else: none(PlayerId)
 
-func clickShirt(club: var Club; player: PlayerId; isClearing: bool): bool =
-  ## Take the number of a player away, or give him the lowest free one if he has none. True if that
-  ## changed anything.
+func clickShirt(club: var Club; player: PlayerId; isRight: bool): bool =
+  ## Give a player without a number the lowest free one, with the right button that of a substitute.
+  ## That button also takes a number away. True if that changed anything.
   let number = club.findShirt(player)
-  let free = club.findFreeShirt
-  result = if isClearing: number.isSome else: number.isNone and free.isSome
-  if result and isClearing: club.shirts[number.get].wearer = none(PlayerId)
-  elif result: club.giveShirt(free.get, player)
+  if number.isSome:
+    if isRight: club.shirts[number.get].wearer = none(PlayerId)
+    return isRight
+  let free = club.findFreeShirt(first = if isRight: lineupSize + 1 else: 1)
+  if free.isSome: club.giveShirt(free.get, player)
+  free.isSome
 
 func moveShirt(club: var Club; squad: Squad; picked: int; target: Option[int]): bool =
   ## Do what dragging one target onto another means. True if that changed anything. A number that is

@@ -72,5 +72,14 @@ suite "a right click on a number":
     let after = @[some(1), none(int), none(int), none(int)]
     check before.clickNumbers([three], rightButton) == after
 
-  test "does nothing for a player without one, nor among all numbers":
-    check before.clickNumbers([two, shirtTarget + 2], rightButton) == before
+  test "gives a player without one the lowest free one of a substitute":
+    let after = @[some(1), some(12), some(3), some(13)]
+    check before.clickNumbers([two, four], rightButton) == after
+    check before.clickNumbers([two, two], rightButton) == before
+
+  test "does nothing if all of the substitutes are taken":
+    let full = toSeq(2 .. shirtCount).mapIt(some(it)) & none(int)
+    check full.clickNumbers([shirtCount - 1], rightButton) == full
+
+  test "does nothing among all numbers":
+    check before.clickNumbers([shirtTarget + 2], rightButton) == before

@@ -80,8 +80,9 @@ menu. If you have used the left stick last, the pointer stays where it is.
 ## Numbers of the shirts
 
 On the page of your squad you can drag a number to a player, as in the original. When a player has no number, you can
-also click the box in front of his name. Then he gets the lowest number that is free. **Alternate Action** on the box,
-such as a right click, takes his number away.
+also click the box in front of his name. Then he gets the lowest number that is free. With **Alternate Action**, such as
+a right click, he gets the lowest free number of a substitute, from 12 on. When a player has a number, **Alternate
+Action** on the box takes it away.
 
 ## The files of the original
 

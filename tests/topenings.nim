@@ -66,6 +66,14 @@ suite "what a controller selects":
     for (number, _) in tour: expected.add number
     check selected == expected
 
+  test "goes along the buttons above a squad, and not down to the players":
+    let squad = pages[2]
+    let buttons = squad.controls.filterIt(it.y == squad.controls.find(ord(topicButton)).get.y)
+    check buttons.len >= 4
+    for i, button in buttons:
+      check squad.press(button, rightCommand) == buttons[min(i + 1, buttons.high)]
+      check squad.press(button, leftCommand) == buttons[max(i - 1, 0)]
+
   test "stays in the row of a squad for who goes to the left or right":
     let squad = pages[2]
     let boxes = squad.controls.filterIt(it.number in shirtBoxTarget ..< nameTarget)

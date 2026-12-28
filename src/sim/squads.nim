@@ -98,10 +98,10 @@ func findShirt*(club: Club; player: PlayerId): Option[int] =
     if shirt.wearer == some(player): return some(int(number))
   none(int)
 
-func findFreeShirt*(club: Club): Option[int] =
-  ## The lowest number that nobody wears.
+func findFreeShirt*(club: Club; first = 1): Option[int] =
+  ## The lowest number that nobody wears, from the first one on that will do.
   for number, shirt in club.shirts:
-    if shirt.wearer.isNone: return some(int(number))
+    if number >= first and shirt.wearer.isNone: return some(int(number))
   none(int)
 
 func hasPlayer*(club: Club; player: PlayerId): bool =
