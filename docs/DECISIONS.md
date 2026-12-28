@@ -72,13 +72,26 @@ The port uses `nim-lang/sdl3`, which Nim's own makers look after, with the names
 Only `src/app/` knows SDL, so it can be replaced.
 
 It draws with SDL's "gpu" renderer where there is one, since that takes programs for the graphics card (shaders). The
-first makes a picture smaller without losing light (`src/app/shrinking.nim`); the look of a CRT will need them too.
+first makes a picture smaller without losing light (`src/app/shrinking.nim`), and the second gives it the look of a CRT
+(`src/app/monitor.nim`).
+
+**These programs are written once, in HLSL, and compiled for all systems** with `tools/compile_shaders.sh`: Metal for
+Macs, SPIR-V for Vulkan, and DXIL for Windows, where SDL prefers Direct3D 12. The results are in the repository
+(`src/app/shaders/`), so nobody needs a compiler for them to build the game.
 
 ## How it looks
 
 **Always 4:3, with fonts of fixed pixels.** The pages were laid out by hand for 640x480, and the fonts are a large part
 of how the game feels. The window can have any size: lines and boxes are drawn sharp at its resolution, and the fonts
 keep their pixels.
+
+**The look of a CRT is one option, `Off` or `On`, with a program of our own.** Those of dosbox-staging were the model.
+Ours is made for 640x480 only. It counts light, so that lines and phosphors do not make the picture darker.
+
+- With 1,080 lines the picture is twice as large and not a little more, or the lines would be uneven. With 800, as on a
+  Steam Deck, no size has even lines. Then the picture is as high as the screen, and every other row of the screen is a
+  little darker. That is not where the original's lines are, but it is even, and the letters stay sharp.
+- White is that of 7000 K, although dosbox-staging takes 7800 K. The bluer white is, the less light is left of it.
 
 **Free fonts for everybody** (the user, 2026-12-28), also for players who have those of the original. The original's
 have no letters for Polish, Greek or Russian, and one set of fonts is easier to look after than two. They were chosen

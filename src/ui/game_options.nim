@@ -35,7 +35,11 @@ const
       explanation: "They can be heard in matches at normal speed. " & neededGame),
     spokenComments: OptionText(
       name: "Spoken comments", values: [off, on],
-      explanation: "Somebody comments on matches at normal speed. " & neededGame)]
+      explanation: "Somebody comments on matches at normal speed. " & neededGame),
+    crtLook: OptionText(
+      name: "Look of a CRT", values: [off, on],
+      explanation: "The picture has the lines, the soft edges and the colors of a monitor of " &
+        "1997, if the graphics card can do that.")]
   speedText = OptionText(
     name: "Speed of matches",
     explanation: "Matches that you watch go so fast. The space bar changes it during one, or " &

@@ -154,6 +154,10 @@ as with three.
   Both are for the normal speed: when a match goes faster, only the murmur of the crowd is left. Comments never name
   players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments takes about a
   quarter longer, because the text waits for the voice.
+- **Look of a CRT.** If this is `On`, the picture looks as on a monitor of 1997: it has fine lines, soft edges and that
+  monitor's colors. The picture can be a little smaller than the window, so that all lines are even. The look is
+  strongest if the window has at least 1,440 pixels from top to bottom. It is `Off` at first, and you can change it at
+  any time. F9 shows the picture without it, for comparison. If your graphics card cannot do it, nothing changes.
 
 ## Saved games
 
@@ -174,9 +178,10 @@ Write options after the name of the program, for example `work/bin/champytoo --n
 | Option | |
 |---|---|
 | `--no-glow` | nothing glows around what the controller has selected |
-| `--light-mixing=0.5` | for Macs, from 0 to 1; if it is lower, edges are sharper, but thin light letters get darker |
+| `--light-mixing=0.5` | from 0 to 1; if it is lower, edges are sharper, but thin light letters get darker |
 | `--keep-bug=NAME` | brings back a mistake of the original; you can give it several times |
 
-`--light-mixing` only matters if the picture is not exactly two, three or more times as large as the original's.
+`--light-mixing` only matters if the picture is not exactly two, three or more times as large as the original's. It does
+nothing with the look of a CRT.
 
 [FIXES.md](FIXES.md) describes the mistakes that ChampyToo has fixed, and has their names.

@@ -84,6 +84,7 @@ proc showNews(playing: var Playing) =
   let isNew = news.page.number != playing.page.number
   playing.page = news.page
   playing.window[].paint(news.drawings)
+  playing.window[].useCrtLook(news.page.hasCrtLook)
   if isNew or playing.session.silence == DurationZero: # else the page is an old one
     playing.act(playing.controller.rest(playing.screen, playing.use.isController))
   let isBusy = playing.session.silence > busyAfter

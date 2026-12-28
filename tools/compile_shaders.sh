@@ -22,7 +22,7 @@ END
 docker run --rm --platform linux/amd64 -v "$PWD/src/app/shaders:/shaders" -w /shaders \
     champytoo-shaders sh -e -c '
   export LD_LIBRARY_PATH=/dxc/lib
-  for source in shrink; do
+  for source in shrink monitor; do
     /dxc/bin/dxc -T ps_6_0 -E main -O3 -Wno-ignored-attributes -Fo $source.dxil $source.hlsl
     /dxc/bin/dxc -T ps_6_0 -E main -O3 -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout \
         -Fo $source.spv $source.hlsl

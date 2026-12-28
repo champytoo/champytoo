@@ -6,6 +6,7 @@ type
     skillColors ## The skills of a player are red, orange, yellow or green, from poor to good.
     crowdSounds ## The crowd and the referee can be heard in a match.
     spokenComments ## Somebody comments on it.
+    crtLook ## The picture looks as on a monitor of 1997, if the graphics card can do that.
   MatchSpeed* = enum
     ## How fast a match goes that somebody watches, with its comments.
     normalSpeed = "Normal", threefoldSpeed = "3x", sixfoldSpeed = "6x", twelvefoldSpeed = "12x"

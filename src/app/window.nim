@@ -1,11 +1,12 @@
 ## The window: it shows the picture as large as fits, always 4:3, and tells what the player does.
 ##
-## It shows what the painter paints, or each pixel as the original had it.
+## It shows what the painter paints, or each pixel as the original had it, or those pixels as on a
+## monitor of the time.
 
 import std/[math, options]
 import ../ui/[areas, draw_commands, game_fonts, mouse, pictures]
-import fading, glow, graphics_programs, input_devices, painter, pixel_canvas, player_event, sdl,
-       shrinking, textures
+import fading, glow, graphics_programs, input_devices, monitor, painter, pixel_canvas,
+       player_event, sdl, shrinking, textures
 
 type
   GameWindow* = object
@@ -17,6 +18,8 @@ type
     canvas: PixelCanvas ## the same pictures with the original's own pixels
     pixels: Texture ## what is on its screen
     showsPixels: bool ## and not what is painted
+    monitor: Monitor
+    hasCrtLook: bool ## Does the player want the monitor? It shows the same pixels.
     pointer: Option[MouseState] ## none while the game computes
     selected: Option[Area] ## what glows
     fading: Fading
@@ -32,6 +35,11 @@ const
 
 proc `=copy`(target: var GameWindow; source: GameWindow) {.error.}
 
+proc fitPicture(renderer: Renderer) =
+  ## Whatever is drawn in the window has places on the picture, which is as large as fits.
+  ensure setRenderLogicalPresentation(renderer, pictureWidth, pictureHeight,
+                                      LOGICAL_PRESENTATION_LETTERBOX)
+
 proc openRenderer(window: var GameWindow; title: string) =
   ## Show an empty window that can be drawn in.
   ensure init(INIT_VIDEO or INIT_GAMEPAD)
@@ -40,21 +48,25 @@ proc openRenderer(window: var GameWindow; title: string) =
   ensure window.window != nil
   window.renderer = window.window.newProgramRenderer
   ensure setWindowMinimumSize(window.window, smallestWidth, smallestHeight)
-  ensure setRenderLogicalPresentation(window.renderer, pictureWidth, pictureHeight,
-                                       LOGICAL_PRESENTATION_LETTERBOX)
+  window.renderer.fitPicture
   discard setRenderVSync(window.renderer, 1) # without it the picture only tears
+
+proc size(window: GameWindow): WindowSize =
+  ## In its own pixels.
+  var width, height: cint
+  ensure getRenderOutputSize(window.renderer, width, height)
+  (width.int, height.int)
 
 proc bestScale(window: GameWindow): int =
   ## How many pixels to paint for each of the original's.
-  var width, height: cint
-  ensure getRenderOutputSize(window.renderer, width, height)
-  max(1, ceil(min(width / pictureWidth, height / pictureHeight)).int)
+  max(1, ceil(window.size.fittingScale).int)
 
 proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing: Strength = 1) =
   ## Show the window, with nothing in it yet.
   window.openRenderer(title)
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
   window.shrinker = newShrinker(window.renderer, lightMixing)
+  window.monitor = newMonitor(window.renderer)
   window.canvas = newPixelCanvas(fonts)
   window.pixels = newTexture(window.renderer, pictureWidth, pictureHeight, TEXTUREACCESS_STREAMING)
   window.waitCursor = createSystemCursor(SYSTEM_CURSOR_WAIT)
@@ -64,6 +76,7 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing:
 
 proc close*(window: var GameWindow) =
   window.shrinker.close
+  window.monitor.close
   destroyRenderer(window.renderer) # and its textures
   destroyWindow(window.window)
   sdl.quit()
@@ -96,6 +109,16 @@ proc switchPicture*(window: var GameWindow) =
   window.showsPixels = not window.showsPixels
   window.hasNews = true
 
+proc useCrtLook*(window: var GameWindow; isWanted: bool) =
+  ## Show the picture as on a monitor of the time, if the graphics card can do that.
+  if isWanted == window.hasCrtLook: return
+  window.hasCrtLook = isWanted
+  window.hasNews = true
+
+func isOnMonitor(window: GameWindow): bool =
+  ## Whoever switches to the original's own pixels sees them as they are.
+  window.hasCrtLook and window.monitor.works and not window.showsPixels
+
 proc showPointer*(window: var GameWindow; mouse: MouseState; busy: bool) =
   ## The game does not see the pointer move while it computes, so show another meanwhile.
   let pointer = if busy: none(MouseState) else: some(mouse)
@@ -120,11 +143,14 @@ proc darken(renderer: Renderer; darkness: float) =
   ensure renderFillRect(renderer, addr all)
   ensure setRenderDrawBlendMode(renderer, BLENDMODE_NONE)
 
-proc draw(window: GameWindow) =
-  ## Draw what the window shows, behind the scenes.
-  ensure setRenderDrawColor(window.renderer, 0, 0, 0, uint8.high)
-  ensure renderClear(window.renderer)
-  if window.showsPixels:
+proc clear(renderer: Renderer) =
+  ensure setRenderDrawColor(renderer, 0, 0, 0, uint8.high)
+  ensure renderClear(renderer)
+
+proc drawPicture(window: GameWindow) =
+  ## Draw the picture with all that lies on it. On the monitor the pointer has whole pixels too.
+  window.renderer.clear
+  if window.showsPixels or window.isOnMonitor:
     window.fillPixels
     ensure renderTexture(window.renderer, window.pixels, nil, nil)
   else:
@@ -133,8 +159,22 @@ proc draw(window: GameWindow) =
     window.renderer.paintGlow(window.selected.get)
   if window.pointer.isSome:
     let (x, y) = window.devices.exactPlace(window.pointer.get)
-    window.painter.drawPointer(x, y)
+    if window.isOnMonitor: window.painter.drawPointer(floor(x), floor(y))
+    else: window.painter.drawPointer(x, y)
   window.renderer.darken(window.fading.darkness)
+
+proc draw(window: GameWindow) =
+  ## Draw what the window shows, behind the scenes.
+  if not window.isOnMonitor:
+    window.drawPicture
+    return
+  window.monitor.begin
+  window.drawPicture
+  window.monitor.finish
+  window.renderer.clear
+  ensure setRenderLogicalPresentation(window.renderer, 0, 0, LOGICAL_PRESENTATION_DISABLED)
+  window.monitor.show(window.size)
+  window.renderer.fitPicture
 
 proc refresh*(window: var GameWindow) =
   ## Show what is new, if anything is.
@@ -157,6 +197,18 @@ proc savePicture*(window: GameWindow; path: string) =
   defer: destroySurface(surface)
   ensure savePNG(surface, cstring(path))
 
+proc findPlace(window: GameWindow; event: var Event) =
+  ## Give an event of the mouse its place on the picture.
+  discard convertEventToRenderCoordinates(window.renderer, event)
+  if not window.isOnMonitor: return
+  template toMonitor(place: untyped) =
+    let (x, y) = window.size.placeOnMonitor(place.x, place.y)
+    (place.x, place.y) = (cfloat(x), cfloat(y))
+  case event.`type`
+  of EVENT_MOUSE_MOTION: toMonitor(event.motion)
+  of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP: toMonitor(event.button)
+  else: discard
+
 proc nextEvents*(window: var GameWindow): seq[PlayerEvent] =
   ## What the player has done since the last time. Waits a moment if that is nothing.
   var event: Event
@@ -164,7 +216,7 @@ proc nextEvents*(window: var GameWindow): seq[PlayerEvent] =
   result = @[]
   while isThere:
     if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST: window.hasNews = true
-    discard convertEventToRenderCoordinates(window.renderer, event)
+    window.findPlace(event)
     let events = window.devices.toPlayerEvents(event)
     if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels
     result.add events

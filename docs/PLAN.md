@@ -227,19 +227,12 @@ databases, and the editor. The rest has no fixed order. All from the port's own 
   typing. The files of the original's databases only have the letters of Windows-1252, and the database editor says so.
   A controller types the letters of English. `docs/ASSETS.md` lists the languages that the fonts can write.
 - **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck: `src/app/shrinking.nim` mixes colors as
-  light, on Macs. For Linux and the Steam Deck its program has to be compiled for Vulkan (SPIR-V), which belongs to the
-  other systems below; until then colors are mixed by their numbers there. The user wants to compare on the device
-  how far they should be mixed as light (`--light-mixing=0` to `1`): with less, edges are a little sharper.
-- **The look of a CRT monitor**, as an option, as good as in dosbox-staging since 0.83. Its manual explains all of it
-  under "Rendering". What it takes:
-  - A shader for the beam and the phosphors, on the original's own pixels (`PixelCanvas`), not on what the painter draws
-    in the window's resolution. The game's 640x480 is not drawn twice as 320x200 is, so the lines are fine.
-  - The colors of a monitor of the time: P22 phosphors, 7800 K and its gamma for VGA.
-  - Whole or half steps in height, at which the lines stay even: 2 times on a screen with 1080 lines, 3 with 1440, 4.5
-    with 2160. The width may be anything. Below 3 times there is less to see, and a simpler shader is better.
-  - `crt-hyllian`, `vga-1080p` and `image-adjustments` of dosbox-staging are under the MIT license; `sharp` and
-    `integer-upscale` are under the GPL. SDL's own renderer can use shaders since 3.4 (`SDL_CreateGPURenderState`), but
-    they have to be compiled for each kind of graphics card.
+  light. The user wants to compare on the device how far (`--light-mixing=0` to `1`): with less, edges are a little
+  sharper.
+- **The look of a CRT monitor**: done, as an option that is off by default (`src/app/monitor.nim`,
+  `src/app/shaders/monitor.hlsl`). It was tried on a Mac, and on Linux with Vulkan but without a graphics card. Nobody
+  has seen it yet on a Steam Deck, on Windows or with another graphics card. The strength of the lines and dots, and
+  the white of 7000 K, are for the user to judge.
 
 ## Other systems
 

@@ -19,6 +19,9 @@ const
   shrinkProgram* = CompiledProgram(metal: staticRead("shaders/shrink.metal"),
                                    vulkan: staticRead("shaders/shrink.spv"),
                                    direct3D: staticRead("shaders/shrink.dxil"))
+  monitorProgram* = CompiledProgram(metal: staticRead("shaders/monitor.metal"),
+                                    vulkan: staticRead("shaders/monitor.spv"),
+                                    direct3D: staticRead("shaders/monitor.dxil"))
 
 proc newProgramRenderer*(window: Window): Renderer =
   ## A renderer that can use such programs, or else the usual one. The player's own choice, in

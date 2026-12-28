@@ -3,6 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, os]
+import app/exchange
 import sim/[games, random, season_outcomes]
 import ui/[bars, display, game_options, letters, main_menu, start_menu]
 import world/[game_store, saved_games]
@@ -87,6 +88,18 @@ suite "the preferences of a player":
     check second.display.preferences == {skillColors}
     check second.display.matchSpeed == threefoldSpeed
     check newGameStore(folder).preferences == {skillColors}
+
+  test "tell the window at once whether it is to look like a CRT, and also after the next start":
+    let folder = newFolder()
+    proc hasCrtLook(clicks: varargs[int]): bool =
+      ## When this was clicked, and then the window closed.
+      let played = folder.playUntilClosed(newAutosave(folder / "autosave"), [], clicks,
+                                          gameFolder = inventedFolder)
+      played.clicker.exchange.readPage.hasCrtLook
+    const crt = firstPreferenceTarget + ord(crtLook)
+    check hasCrtLook(optionsPage, crt)
+    check hasCrtLook(optionsPage)
+    check not hasCrtLook(optionsPage, crt)
 
   test "are as usual if their file is damaged":
     let folder = newFolder()
