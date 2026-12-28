@@ -36,6 +36,8 @@ func chooseDelivery(contest: var Contest; ball: Ball): Delivery =
   let (short, forward, lofted) = if isInAir: (headerToFeet, headerIntoSpace, flickOn)
                                else: (passToFeet, passIntoSpace, highBall)
   template random: untyped = contest.random
+  # The last test was surely meant for the third style, with long balls. It stays, because that
+  # style would be worse than the others then: see docs/PLAN.md.
   let style = contest.clubOf(ball.side).currentStyle
   if style == 0 and not random.isOneIn(7): short
   elif style == 1 and not random.isOneIn(4): random.pick(short .. forward)

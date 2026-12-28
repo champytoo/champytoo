@@ -154,9 +154,8 @@ proc changeTeam(contest: var Contest; side: MatchSide; wish: Wish) =
   let formation = contest.clubOf(side).currentFormation
   let order = Order(club: contest.team(side).club.get, side: side, wish: wish, isDuringMatch: true)
   var event = Event(kind: teamChanged, side: side)
-  let chosen = contest.game.chooseTeam(contest.match, order, contest.random,
-                                       strangersAtHome in contest.mistakes)
-  contest.follow(side, chosen, event)
+  contest.follow(side, contest.game.chooseTeam(contest.match, order, contest.random,
+                                               strangersAtHome in contest.mistakes), event)
   event.change = case cmp(contest.clubOf(side).currentFormation, formation)
                  of low(int) .. -1: moreDefensive
                  of 0: sameFormation

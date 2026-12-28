@@ -178,6 +178,11 @@ those.
   suffers. For the first teams of countries the original looked up the home in the wrong place, and always found
   Asia. So everybody but the Asians was a stranger in his own team. `--keep-bug=strangers-at-home` restores it.
 
+- ●○○ **Very rich clubs do not like a player more because he costs more.** A price counts less for a club that has more
+  money. When a club had more than about £22 million, the original went too far, and a high price became an
+  advantage. This is rare, and we saw no effect on the transfers of four seasons.
+  `--keep-bug=tempting-prices` restores it.
+
 ## Managers
 
 - ●●○ **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.

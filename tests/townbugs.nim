@@ -75,8 +75,9 @@ suite "the bugs of the original in the port alone":
     let world = newSharedWorld().onDay(Date(year: 1998, month: 5, day: 20))
     let clicks = [startTargets[restoreItem], ord(goOnItem), doneTarget]
     const news = "Transfers involving clubs in England are now permitted again."
-    check world.look(clicks, {}).has(news)
-    check not world.look(clicks, {silentReopening}).has(news)
+    const calm = {reversedPatience} # Otherwise somebody complains that day, and wants an answer.
+    check world.look(clicks, calm).has(news)
+    check not world.look(clicks, calm + {silentReopening}).has(news)
 
   test "in a saved game do so too":
     ## The dearest transfer of all is forgotten, and Sporting Lisbon is taken for another club.

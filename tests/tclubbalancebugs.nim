@@ -3,8 +3,8 @@
 ##
 ## Needs nothing of the original.
 
-import std/options
-import sim/[bugs, complaints, job_market, market]
+import std/[options, sequtils]
+import sim/[bugs, complaints, job_market, market, reinforcements, squads]
 import world/worlds
 import made_up_contests, suites
 
@@ -38,6 +38,27 @@ proc findsManager(kept: set[Bug]): bool =
     wouldPlay: proc (player: PlayerId; liking: int): bool = true)
   game.chooseManager(Vacancy(team: country), nothing, random, kept) == some(someone)
 
+proc countExpensive(kept: set[Bug]): int =
+  ## How many expensive players do the clubs of the Premier League want, if all of them are rich,
+  ## and every other player has such a price?
+  const (funds, price) = (3e7, 2.2e7)
+  let world = newWorld()
+  template game: untyped = world.game
+  for id in game.players.ids:
+    game.players[id].isPriceFixed = int(id) mod 2 == 1
+    if game.players[id].isPriceFixed: game.players[id].askingPrice = price
+  let clubs = game.clubs.ids.toSeq.filterIt(
+    game.clubs[it].division == some(game.famous[englishPremier]))
+  for id in clubs: game.clubs[id].cash = funds
+  var market = openMarket(world.game, nil, kept)
+  var random = Random(state: 1)
+  result = 0
+  for id in clubs:
+    let squad = market.club(id).squadPlayers.toSeq
+    market.findReinforcements(id, squad, random)
+    for wanted in market.club(id).shortlist:
+      if wanted.player.isSome and market.player(wanted.player.get).isPriceFixed: inc result
+
 suite "the balance between clubs and people":
   test "makes a player whom others want less patient":
     const many = 3
@@ -47,3 +68,6 @@ suite "the balance between clubs and people":
   test "brings managers to the country that they like":
     check findsManager({})
     check not findsManager({reluctantManagers})
+
+  test "keeps a rich club from liking a price for being high":
+    check 4 * countExpensive({}) < 3 * countExpensive({temptingPrices})

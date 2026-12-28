@@ -1,4 +1,5 @@
-## The way from the start of the program to a game, in a world and in the original.
+## The way from the start of the program to a game, in a world and in the original. The port chooses
+## a folder on pages of its own, which `tfolderpages.nim` tests.
 
 import std/[options, os]
 import app/keyboard
@@ -153,8 +154,6 @@ suite "the start of the program in a world":
       for item in [restoreItem, deleteItem]:
         pages.press(item, "no saved games")
         pages.press(doneControl, "no saved games, done")
-      pages.press(changeFolderItem, "folder")
-      pages.escape("the same folder")
       pages.press(newGameItem, "leagues")
       pages.press(doneControl, "too few leagues")
       pages.press(doneControl, "too few leagues, done")

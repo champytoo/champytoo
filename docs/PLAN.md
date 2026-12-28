@@ -174,15 +174,14 @@ Next. The comparisons show that the port does what the original does, mistakes i
 3. Sort what turns up. A clear mistake is fixed, with an entry in `docs/FIXES.md`. What may have been meant stays, and
    is listed here. What changes the balance is a question for the user, with numbers from before and after.
 
-Step 1 is done (2026-12-28). All of these are the original's own mistakes. The effects are worked out from the code and
-have not been measured. The clear mistakes are fixed, and `docs/FIXES.md` has them. These are clear mistakes too, but
-they change the balance of every game. For the user, with numbers from before and after:
+Step 1 is done (2026-12-28), and `docs/FIXES.md` has the mistakes that are fixed. Seven of them change the balance of
+every game. The user decided on them after seeing numbers from before and after. Step 2 is next.
 
-- **The style `Long Ball`** (`chooseDelivery` in `ideas.nim`): the last test, for mostly long balls, asks for the
-  passing style (1), where 3 was surely meant. So a third of the balls are long for `Long Ball`, and with the fix it is
-  90%. `Passing` then has 8% of them and not 23%. `Direct` stays at 46%. Style 0, with 90% short passes, is one that no
-  team can choose (`purePassing` in `team_intake.nim`).
-- **Very rich clubs like a high price** (`rateCost` in `reinforcements.nim`): above £22 million it is an advantage.
+One clear mistake stays, as the user decided. **The style `Long Ball`** (`chooseDelivery` in `ideas.nim`) should mostly
+play long balls, but the last test asks for the passing style (1), where 3 was surely meant. So it plays an even mix.
+With the fix 90% of the balls are high, and the style is worse than the others for every squad that was tried. That
+includes tall players who pass well, against opponents who cannot head the ball: 1.43 points per match, where `Passing`
+and `Direct` have 1.50, and the even mix has 1.56. To make it worth playing, the rules for matches would have to change.
 
 Perhaps meant so, and left as they are:
 

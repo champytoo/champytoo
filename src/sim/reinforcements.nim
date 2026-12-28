@@ -1,7 +1,7 @@
 ## Which players a computer's club looks for, to play better or because it has nobody for a place.
 
 import std/sequtils
-import foreigners, formations, joining, market, random, scouts, selling, shortlists, skills
+import bugs, foreigners, formations, joining, market, random, scouts, selling, shortlists, skills
 import suitability, teams, wages, worth
 
 type
@@ -133,7 +133,8 @@ func startSearch(market: var Market; club: ClubId; random: var Random): Search =
 
 func rateCost(market: Market; club: ClubId; player: Player; price: float; gain: int): int =
   ## What the price of a player takes from what he is worth to a club: more if it is poor, and if he
-  ## is hardly better than whom it has.
+  ## is hardly better than whom it has. With `temptingPrices` a club with very much money likes a
+  ## player the more, the more he costs.
   const (rich, unit, lastMonths, leastPrice) = (1e7, 2e6, 4, 1.0)
   let funds = market[club].funds
   var price = max(price, leastPrice)
@@ -144,6 +145,7 @@ func rateCost(market: Market; club: ClubId; player: Player; price: float; gain: 
   if funds - price < rich:
     result = int((11 - funds / unit) * price /
                  float(max(1, gain) * 100_000))
+    if temptingPrices notin market.kept: result = max(0, result)
   if player.club == market.game.freeTransfer:
     let fame = case player.callUp
       of notCalledUp: 0

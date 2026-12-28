@@ -3,7 +3,7 @@
 
 import std/[deques, options, os, sequtils]
 import app/exchange
-import sim/[clubs, squads, teams]
+import sim/[clubs, squads, substitutions, teams]
 import ui/[bars, letters, main_menu as front_menu, report_frame, squad, tactics]
 import able_players, own_games
 from folders import gameFolder
@@ -53,8 +53,10 @@ proc nameTeam(clicker: Clicker; world: World; team: ClubId): bool =
   true
 
 proc changeTeam(clicker: Clicker; world: World; side: MatchSide): bool =
-  ## Bring on a substitute if nobody was replaced yet.
-  if world.current.match.teams[side].substitutions > 0: return false
+  ## Bring on a substitute if nobody was replaced yet. That is not possible if one of the two is not
+  ## there any more.
+  template ours: untyped = world.current.match.teams[side]
+  if ours.substitutions > 0 or ours.sortOut(leaves, comes).isNone: return false
   if clicker.has(formationTarget):
     clicker.drag(tactics.shirtTarget + leaves - 1, tactics.shirtTarget + comes - 1)
   elif clicker.has(tacticsTargets[side]): clicker.click(tacticsTargets[side])
