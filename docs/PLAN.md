@@ -55,9 +55,8 @@ Done, each part compared with the original:
   through its slowest loops, and the port's pages and rules in place of its own (`own_pages.nim`).
 - **App** (`src/app/`): the window with SDL 3. It paints what the port draws at its own resolution, from commands;
   F9 shows the original's pixels. Controller. The game has a thread of its own (`game_session.nim`).
-- **Data**: the game as named types (`src/sim/games.nim`), read by `src/original_saves/game_reader.nim` with the
-  fields of `src/io/layouts.nim`, 7 ms for all of it; a saved game's files and the databases (`src/io/saved_games.nim`,
-  `databases.nim`), which the app does not use yet.
+- **Data**: the game as named types (`src/sim/games.nim`); saved games of the original (`src/original_saves/`); the
+  databases (`src/io/official_databases.nim`).
 - **Pages**: the start with its options, leagues, slots and new managers; the main menu and those of competitions
   and managers, manager tables, hall of fame, resigning and retiring, boards, careers; typing; choice of a team,
   squad, tactics, a
@@ -137,7 +136,7 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
   reads the game's files. The original can play the invented game too: `tests/world_beside.nim` compares and records
   it, and `tests/tinventedseason.nim` replays that. When the generator changes, its files do, and that test asks for
   a new recording.
-- A formatter. `CONTRIBUTING.md` is the guide for contributors. `.github/workflows/check.yml` checks what needs no
+- A formatter. `docs/CONTRIBUTING.md` is the guide for contributors. `.github/workflows/check.yml` checks what needs no
   original, for pull requests and when somebody starts it.
 
 ## Limits of the original to drop

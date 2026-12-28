@@ -24,7 +24,7 @@ another. The game could be played, and compared, at every step.
 take snapshots and repeat a run exactly. DOSBox would have given a whole computer to look at from outside.
 
 **Bugs are fixed, with a way back.** The rules are matched first. A bug fix comes after that as a setting with a name,
-which is on for the player and off for comparisons. `DIFFERENCES.md` lists what a player can notice.
+which is on for the player and off for comparisons. `docs/FIXES.md` lists those that matter for the game.
 Only clear bugs count (decided 2026-12-27): what the makers may have meant stays. So a game that goes on during a
 holiday is saved in the player's slot, and shows no results of that person's division.
 

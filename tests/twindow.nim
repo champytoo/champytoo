@@ -98,12 +98,12 @@ suite "the window":
     check states == [MouseState(x: 320, y: 240), MouseState(x: 638, y: 478, buttons: {leftButton}),
                      MouseState(x: 639, y: 0)]
 
-  test "keys reach the original by the codes it knows":
+  test "keys reach the game by the codes that the original knows":
     pushKey(SDLK_RETURN)
     pushText("a*Z")
     pushKey(SDLK_F11)
     let actions = window[].nextActions
-    check actions.filterIt(it.kind == keyAction).mapIt(it.code) == [0x1C0D'u16, 0x61, 0x5A]
+    check actions.filterIt(it.kind == keyAction).mapIt(it.code) == [0x1C0D'u16, 0x61, 0x2A, 0x5A]
     check actions.countIt(it.kind == fullscreenAction) == 1
 
   test "a game controller is understood":

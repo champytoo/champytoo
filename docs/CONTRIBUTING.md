@@ -1,0 +1,243 @@
+# Contributing
+
+Welcome! You should be able to follow this code if you know football and have programmed a little. You do not have to
+know Nim: it reads much like Python, and this project uses little of it. You do not have to own the original either. If
+a part is hard to follow, that is worth an issue of its own.
+
+The first half of this page leads you from a clone to a change of your own. The second half, from "Guidelines" on, is
+for looking things up.
+
+## What you need
+
+- A Mac with one of Apple's own processors. The game was not made for other systems yet.
+- [Homebrew](https://brew.sh), Git and Python 3.
+- You only need your own copy of the original if you want to compare something with it. [ORIGINAL.md](ORIGINAL.md) is
+  about that.
+
+## From a clone to a running game
+
+```sh
+git clone https://github.com/champytoo/champytoo.git
+cd champytoo
+brew install sdl3 pkg-config         # the window, and what finds it
+sh tools/setup.sh                    # the Nim compiler and two libraries
+```
+
+The setup puts everything into `work/`, and nothing anywhere else. When you build something, it goes there too. The
+setup may say "without unicorn: no test can run the original". That is fine.
+
+Run a first test. It takes some seconds:
+
+```sh
+tools/bin/nim c -r tests/tbans.nim
+```
+
+It lists four things about bans, each with `[OK]`. Now make an invented game, with made-up clubs and people, and play
+it. The game takes up to a minute to compile the first time:
+
+```sh
+tools/bin/nim c -r tests/invent.nim work/invented
+CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
+```
+
+`CM9798` names the folder of the game to play. Without it, the program looks for your copy of the original.
+
+## Where things are
+
+| Folder | |
+|---|---|
+| `src/sim/` | the rules: who is banned, what a player is worth, how a match goes |
+| `src/ui/` | what is on each page, as a list of texts, boxes and buttons |
+| `src/mode/` | what happens page after page, and day after day |
+| `src/world/` | the whole state of a game, and saving it |
+| `src/offices/` | connects those: gives rules and pages what they need of the world |
+| `src/app/` | the window, mouse, keyboard and controller; only this folder calls SDL |
+| `src/io/`, `src/original_saves/` | the files of the original, and its saved games |
+| `assets/` | fonts, a photo and comments, for when the original's are missing; see [ASSETS.md](ASSETS.md) |
+| `tests/` | tests; `tests/host/` runs the original beside the port, `tests/invented/` writes an invented game |
+| `tools/` | the setup, the checks, and what looks into the original |
+| `work/` | all that is built or downloaded; it can be made again and is never committed |
+
+A rule never draws, and a page never decides. Rules are `func`s: they cannot change anything but what they are given,
+and random numbers are given to them too. So a match ends the same whether somebody watches it or not.
+
+## From the screen to the code
+
+You see something in the game and want to know where it comes from.
+
+1. **Search for its text.** `git grep -n 'Suspended for' src` leads to `src/ui/player_facts.nim`. Many texts are put
+   together from pieces, so search for a part without names and numbers.
+2. **Or look for the page by its name.** `src/ui/squad.nim` says what is on the page of a squad, and
+   `src/mode/squad.nim` what a click there does. Many pages have such a pair.
+3. **Go on to the rule.** The page gets its values from somewhere. Follow their names into `src/sim/`.
+4. **Find its tests.** `git grep -l bans tests` names those that have to do with bans.
+
+## One rule, from the card to the page
+
+A player gets his 21st disciplinary point in November. He misses three matches, but not at once: the ban begins two
+weeks later. Where is that?
+
+1. **How many matches?** `missedForPoints` in `src/sim/season_counts.nim`:
+
+   ```nim
+   if reaches(21): (if isBefore(12, season): 3 elif isBefore(3): 2 elif isBefore(5): 1 else: 0)
+   ```
+
+   He misses three matches if it happens before December. Later in the season he misses fewer.
+2. **From when?** `ban` in `src/sim/bans.nim` adds the matches, and lets a ban at home begin after `daysOfGrace`, which
+   is 14 days. The same module says whether somebody is banned today: `notBanned`, `bannedLater` or `bannedNow`.
+3. **Who asks?** `obstacles.nim` asks when a team is picked, and `fouls.nim` asks when a player thinks of his next
+   tackle. Search for `.state(` to find the others.
+4. **What does his manager hear?** `src/sim/ban_reports.nim` decides that there is news, and on which day.
+   `src/ui/report_texts.nim` has the words.
+5. **What is on his page?** `describeBan` in `src/ui/player_facts.nim`: "Suspended for three matches starting ...".
+6. **What tests it?** `tests/tbans.nim` tests this rule alone.
+
+Try it. Let a ban begin after seven days: change `daysOfGrace` in `bans.nim`, and run two tests.
+
+```sh
+tools/bin/nim c -r tests/tbans.nim
+tools/bin/nim c -r tests/tinventedseason.nim
+```
+
+The first one fails at the line about two weeks. The second plays a whole season and compares each day with what the
+original did. It names the day and the value:
+
+```
+1997-08-09: 1 kinds of values differ: .game.players.items[].bans.domesticBan.start.day
+```
+
+So you can change code without fear: if a rule is no longer the original's, you hear of it.
+
+## Make a change
+
+1. Look at [what is welcome](#what-is-welcome).
+2. Write the change, and a test that fails if the change is missing.
+3. Run that test and `tests/tinventedseason.nim`, as above.
+4. Play the part of the game that you changed.
+5. Run all checks with `sh tools/check.sh`. Without a copy of the original it runs the tests that need none, and looks
+   at the style. With a copy it runs them all.
+6. Open a pull request. GitHub runs the tests that need no original again.
+
+The title of a commit says what changed for the player or the code. Its body says why, what was checked, and what is
+still missing or untested.
+
+## What is welcome
+
+- **A rule that differs from the original** is a bug of the port. Say what you did and what happened; a saved game
+  helps.
+- **A bug of the original** is fixed if it is clearly one. If the makers may have meant something, it stays, even if it
+  is odd. The next section says how to fix a bug.
+- **If the mouse or typing works in an odd way,** change it to what people expect today. This needs no setting.
+- **Something new** is best discussed first. [PLAN.md](PLAN.md) lists what is wanted, and [DECISIONS.md](DECISIONS.md)
+  has the reasons for how things are.
+
+The program has to start without a copy of the original. If a file may be missing, add a stand-in for it in
+`src/io/official_files.nim`. `tests/tmissingfiles.nim` plays without such files.
+
+Nothing in this repository may come from the game's own files: no databases, pictures, fonts or saved games. The same
+goes for the work of other people, such as community patches, unless they contribute it themselves.
+
+What you contribute stays yours, and comes under the license of the project: the GNU General Public License, version 3
+or any later version, with the [permission for app stores](../LICENSE-EXCEPTION.md).
+
+### Fixing a bug of the original
+
+Match the original first, then add the fix as a setting with a name in `src/sim/bugs.nim`. The fix is on for the player.
+It is off when a test compares the port with the original, because the test would find a difference otherwise.
+
+[FIXES.md](FIXES.md) gets a short entry if the bug changed the rules, the balance or the course of a game, or if it told
+the player something false. The entry says what the player sees now, what the original did, why it changed, and the
+setting that brings the bug back, if there is one.
+
+If a fix only changes how a page looks, it needs no entry there. Add its setting to the list in [PLAYING.md](PLAYING.md)
+instead. When you add a key or an option, describe it in PLAYING.md too.
+
+## Guidelines
+
+The code should be easy to follow for somebody who knows football and a little programming. The rules below serve that,
+or prevent mistakes that really happened. The compiler and `tools/check.sh` find many of them for you, so there is no
+need to learn them by heart.
+
+### Names and modules
+
+- Name things for what the player sees, in whole words.
+- Follow Nim's own style guide (NEP 1): `PascalCase` types, `camelCase` for the rest, two spaces, lines of at most 100.
+  `config.nims` makes the compiler refuse other spellings and unused imports.
+- Each module has one job. Every module starts with a `##` comment on its job, and every exported routine has one on
+  what it does, unless its name says it all. Other comments say why, not what.
+- Record a fact once, in the module or tool that uses it.
+- Routines have at most 40 lines, modules at most 300. `tools/lengths.py` names longer ones. A plain list may be an
+  exception there, with its reason.
+- `tools/unused.py` names exported routines that nobody uses, and with `--tests` those that only tests use.
+
+### Data
+
+- The code is written fresh, not translated. The original decides what happens; the port chooses its own modules, data
+  and names.
+- Use plain objects with named fields, and enums instead of small numbers.
+- `object` is for data. `ref object` is only for the few things with an identity, such as the computer and its memory.
+- Use `Option` instead of a special number for "none".
+- Do not write `Color(number)`, because it says nothing about what happens. Use `after`, `turned`, `numbered` and
+  `random.pick`, `clicked` for a button, and `meaning` for a number in a file.
+- Range, index and overflow checks stay on in every build.
+
+### Routines
+
+- Use `func` if a routine only computes, and `proc` if it does something. Rules in `src/sim/` are `func`s, and what they
+  need is passed in.
+- Prefer `let` to `var`.
+- Write `case` over an enum without `else`. When somebody adds a value, the compiler then finds what is missing.
+- Every way through a routine sets its result: an expression with both sides, or the empty value right before the loop
+  that fills it.
+- Raise exceptions for what should not happen. Return an `Option` or a `bool` for what may happen.
+- Use templates only where a routine cannot do it, and do not use macros.
+- Do not use pointers or `cast` outside of `tests/host/`, `src/original_saves/`, `src/io/` and `src/app/`.
+
+### Copies
+
+Nim copies data where other languages share it. That prevents many mistakes, but a copy of the whole game takes time.
+`tools/copies.py` and `tools/lent.py` find the following cases. If one of them names your code, this is what to do.
+
+- **Do not copy the whole game.** If a routine within another routine uses the game, it takes a copy along each time.
+  Make the inner one a template, or give it only what it needs.
+- **Do not copy a player or a club only to read it,** in `src/sim/` and `src/world/`. `let player = game.players[id]`
+  makes a copy, even with `{.cursor.}`. `for id, player in` a plain `seq` makes one too. Write
+  `template player: untyped = game.players[id]` instead. A copy is right if you change it, or if it has to stay as it
+  was. Then `tools/copies.py` wants the reason.
+- **A routine only borrows what you give it.** Some routines can change the world before they end, for example a page
+  that leads to others. Then there can suddenly be other text where a name was. Let such a routine take texts, lists and
+  objects as `sink`, or name them with `let` before the call.
+
+### Tests
+
+- Tests are `tests/t*.nim`, with `tests/suites.nim`, which is `std/unittest` with a choice of suites. Write a suite's
+  name as plain text at the start of a line, because `tools/check.sh` looks for it.
+- If you test what the port alone does, prefer a test that needs nothing of the original. It has the line
+  `## Needs nothing of the original.` in its first comment and takes its files from `tests/invented_files.nim`. The
+  checks run these tests without the game and the emulator, on GitHub too.
+- When you change `tests/invented/`, you have to record its season again, and you need the original for that.
+  `tests/tinventedseason.nim` tells how. Never commit the folder where the original's program plays it.
+- [ORIGINAL.md](ORIGINAL.md) is about tests that compare with the original.
+
+### Tools
+
+Write a new tool only when an existing one cannot answer the question.
+
+## Commands
+
+```sh
+tools/bin/nim c -r src/champytoo.nim                 # play
+tools/bin/nim c -r tests/tbans.nim                   # one test
+tools/bin/nim c -r tests/invent.nim work/invented    # an invented game: CM9798=work/invented plays it
+sh tools/check.sh                                    # every check, one to two minutes with the original
+python3 tools/lengths.py                             # routines and modules that are too long
+python3 tools/copies.py                              # after a check: what copies the whole game, and what to do
+python3 tools/lent.py                                # after a check: what may be gone before it is used
+python3 tools/unused.py                              # after a check: what nobody uses
+```
+
+The last three look at what `tools/check.sh` compiled with a copy of the original. Without one, write
+`python3 tools/copies.py free_tests`, and the same for `lent.py`. `unused.py` needs the original's tests.
+
+The commands for the original are in [ORIGINAL.md](ORIGINAL.md#commands).

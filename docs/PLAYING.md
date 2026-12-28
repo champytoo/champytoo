@@ -1,0 +1,81 @@
+# Playing ChampyToo
+
+The [README](../README.md) says how to start the game. This page has what the manual of the original cannot tell you.
+
+## Keys
+
+| Key | |
+|---|---|
+| `*` | ends the game, and keeps it for `Restore Game`; when you type a text, it is a letter like any other |
+| F9 | changes between the sharper picture and the original's own pixels |
+| F11, Alt+Enter | changes between the whole screen and a window |
+| F12 | saves a picture of the game |
+
+When you hold down a `-` or `+` button on a page, it goes on counting. `Print` does nothing, since there is no printer.
+
+## Controller
+
+| On the controller | On a page | While you type |
+|---|---|---|
+| directions | jump from button to button | up and down change the letter, right adds one, left deletes one |
+| left stick | moves the pointer | |
+| A | left mouse button; hold it and move to drag | accepts the text |
+| X | right mouse button | |
+| B | presses `Done` | cancels |
+| Start | presses `Done` | accepts the text |
+
+If a page has no buttons, such as the logos, you can also go on with B or Start. When you select something with the
+controller, it glows until you move the mouse.
+
+## The files of the original
+
+ChampyToo starts without them, and then uses fonts and a photo of its own. To begin a new game you need `TMDATA.DB1`,
+`PLAYERS.DB1` and `MGDATA.DB1`. Choose `Change Directory` on the first menu and say which folder they are in. ChampyToo
+remembers the folder. If the fonts and photos of the original are there too, ChampyToo uses those.
+
+## Game options
+
+Choose `Game Options` on the first menu to decide how new games are to be. ChampyToo remembers your choice. When a game
+has begun, you cannot change it there any more. You can still see what was decided, on the same page in
+`Save Game & Options`.
+
+- **Pay rises after success.** Some contracts promise a rise for a trophy or a promotion. With `Small` it is always £100
+  a week, as in the original. With `Full` it depends on the standard of the competition. It can be up to £8,000 a week
+  for the Champions League, but never more than three times the wage. Then success is expensive, and the game is harder.
+
+## Saved games
+
+ChampyToo never writes into the folder with your copy of the original. On a Mac, saved games and pictures go to
+`~/Library/Application Support/champytoo`.
+
+- **Autosave.** The game is also kept every five minutes, after each save and when the program ends. `Restore Game`
+  offers this copy beside your own saves, unless you have saved something else in its slot since then. You go on from
+  the last main menu or the last step of a day. So if you were in the middle of a match, you play it again.
+- **Games of the original.** Choose `Import Game` on the first menu to go on with a saved game of version 2.81 or 2.93.
+  ChampyToo looks in your copy of the original, or in any other folder that you name, and only reads the files. Version
+  2.81 did not record the most that each club pays a player, so these records begin anew.
+
+## Options
+
+Write options after the name of the program, for example `work/bin/champytoo --no-glow`.
+
+| Option | |
+|---|---|
+| `--no-glow` | nothing glows around what the controller has selected |
+| `--light-mixing=0.5` | for Macs, from 0 to 1; if it is lower, edges are sharper, but thin light letters get darker |
+| `--keep-bug=NAME` | brings back a mistake of the original; you can give it several times |
+
+`--light-mixing` only matters if the picture is not exactly two, three or more times as large as the original's.
+
+[FIXES.md](FIXES.md) has the names of all mistakes that matter for the game. These others only change what a page shows:
+
+| Name | What it brings back |
+|---|---|
+| `nameless-mood` | a player's own page shows `-` for the worst form and morale, not `Very Poor` and `Very Low` |
+| `empty-career-page` | an empty page comes after a career that fills its pages |
+| `wrong-place-endings` | places in a table are written `111st`, `112nd` and `113rd` |
+| `dead-competition-button` | a competition's button on a squad's page does not work when two competitions are open |
+| `no-dutch-draw` | the Dutch Cup has no `Draw` button |
+| `comment-traces` | after a long comment on a match, a thin black line stays at the right edge |
+| `joined-game-title` | the title above the slots is `EnglishGame`, without the space |
+| `wrong-space-message` | when you answer `No` to losing the game in a slot, the game says that the hard disk is full |

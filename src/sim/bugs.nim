@@ -1,7 +1,8 @@
 ## The bugs of the original that the port does not have, unless a player wants them back.
 
 type Bug* = enum
-  ## By these names a player or a test can ask to keep one. `docs/DIFFERENCES.md` describes them.
+  ## By these names a player or a test can ask to keep one. `docs/FIXES.md` and
+  ## `docs/PLAYING.md` describe them.
   keptCancelledOffers = "kept-cancelled-offers"
   wrongExchangeClub = "wrong-exchange-club"
   cutBosmanNews = "cut-bosman-news"

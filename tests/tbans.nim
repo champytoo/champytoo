@@ -1,4 +1,5 @@
-## How long a player is banned, and from when. `CONTRIBUTING.md` follows this rule through the code.
+## How long a player is banned, and from when. `docs/CONTRIBUTING.md` follows this
+## rule through the code.
 ##
 ## Needs nothing of the original.
 

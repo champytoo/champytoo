@@ -1,0 +1,232 @@
+# Fixes
+
+ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
+mistake or a limit of the original that changed the rules, the balance or the course of a game, or that told the player
+something false. It says what happens now and what the original did. Many have a setting that brings the mistake back:
+
+```sh
+work/bin/champytoo --keep-bug=wrong-fouler --keep-bug=lost-careers
+```
+
+If the makers may have meant something, it stays as it was, even if it is odd. This list leaves out changes to
+how the game looks and how you control it. [PLAYING.md](PLAYING.md) has what a player needs to know about
+those.
+
+## Players
+
+- **Juninho has a past.** The original did not find the careers of players with a single name, such as his or
+  Paulinho Santos's, although it has them. You only see them in a new game. `--keep-bug=lost-careers` restores
+  it.
+
+- **Three more players have a past.** The game's file has a wrong year for the last season of Giovanni
+  Stroppa, Alex Visentin and Simon Stewart. The original stops reading a career when a year is missing. So it
+  showed nothing of what the first two did, and Stewart's season was in 2098. Now the last season follows the
+  one before it. You only see this in a new game, or in one that you import. `--keep-bug=wrong-career-years`
+  restores it.
+
+- **There are words for every length of an injury.** When somebody was out for exactly 285 days, the original
+  said whatever it had said last, such as `will be out for Sharpe`. Now it is `about nine months`.
+
+- **A player's career stays his own.** If you opened other players from the page of his options and came back
+  to his career, the original showed you the career of the last one.
+
+- **A career keeps all its seasons.** The original had room for thirty. When somebody played for longer, it
+  forgot his first ones, and his total was too low. Ray Wilkins already begins with thirty.
+
+- **Players between 27 and 30 are judged by what they show.** If a player is about to be better known, he
+  seems better to other clubs. For these ages the original forgot to say by how much, and took whatever number
+  was left in its memory. Mostly that was nothing, but some got the most there is, and it was not the same
+  every day. Now it is nothing for all of them.
+
+- **All skills count for how good a player seems.** The game keeps a number for that. Prices, wages and the
+  clubs that want a player depend on it. The original skipped each skill that can lower the number as much
+  as raise it. So stamina never counted, and pace counted for few. Passing, tackling, creativity and
+  positioning did not count for midfielders. Now David Beckham seems better than before, and Claudio Reyna
+  seems worse. `--keep-bug=ignored-skills` restores it.
+
+- **An old player who becomes a manager is as good as he was a player.** When a manager retires, a former
+  player may come for him. Then the game looks up how well he judges and motivates. The original looked behind
+  the last player in its list, where nobody is, so only luck decided. `--keep-bug=strangers-skills` restores
+  it.
+
+## Transfers
+
+- **`Month >>` shows the right year.** The lists hold the last twelve months, so after this month come those
+  of last year. The original showed them with this year, as if they were still to come.
+  `--keep-bug=wrong-transfer-year` restores it.
+
+- **When you search for an age, you find players of that age.** In the original `Age 15-19 yrs` found players
+  up to 21, `15-24` found those from 19 to 25, `20-29` those up to 30 and `25-29` those up to 32.
+  `--keep-bug=wrong-search-ages` restores it.
+
+- **When a player is a part of the price for another one, his career shows no `T`.** The original wrote a `T`
+  behind his value, as if a tribunal had set the fee. `--keep-bug=exchange-by-tribunal` restores it for the
+  transfers from then on.
+
+- **`Cancel` leaves an offer as it was.** When you adjusted a bid and then cancelled, the original changed the
+  money and the exchange players all the same, and did not ask the other club.
+  `--keep-bug=kept-cancelled-offers` restores it.
+
+- **When a club lists players whom it would exchange, you read the name of that club.** The original wrote the
+  name of your own club there, as if you had to give the players away. `--keep-bug=wrong-exchange-club`
+  restores it.
+
+- **When a player moves for free by the Bosman rules, the news says who he is and where he goes.** The
+  original left that sentence out, and began with the rules. `--keep-bug=cut-bosman-news` restores it.
+
+- **Managers hear in May when clubs may change players again.** The original has this news too, but only shows
+  it in Spain at New Year. The ban ends everywhere on May 21st, but the original thought that it was over the
+  day before. `--keep-bug=silent-reopening` restores it.
+
+- **When nobody knows a player any more, he does not ask for the wage of a star.** A player without a club is
+  forgotten a little more each week. When nothing was left of his reputation, the original could not count
+  further down, and took him for one of the best in the world: he asked for a fortune, and hardly a club would
+  have him. In the same way some young players with no future asked for a long contract, although such players
+  want a short one. `--keep-bug=overflowing-demands` restores both.
+
+- **Clubs know what a player of 27 to 30 is worth to them.** When a club looks for players, it adds something
+  for a young one and takes something off for an old one. For the years between (to 32 for goalkeepers) the
+  original forgot to set the number, and used whatever was left in memory. Now it falls evenly from one to the
+  other. `--keep-bug=forgotten-prime` leaves the age of these players out.
+
+## New games
+
+- **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named
+  Sporting Lamego, a small club, instead of Sporting Lisbon, and Emden instead of the Stuttgart Kickers. It
+  wrote `Minor Team` for Wolfsburg, Marítimo and once Vitória Guimarães. Lamego was also the great rival of
+  Benfica and Porto. You only see the right winners in a new game, but the rivals are also right in an old
+  one. `--keep-bug=mixed-up-clubs` restores it.
+
+## Balance
+
+- **You can have pay rises after a success that are as large as they were meant.** Some contracts promise a
+  rise for a trophy or a promotion. It was meant to depend on the standard of the competition, up to £8,000 a
+  week for the Champions League. Because of a slip in the original it was £100 every time. The game is
+  balanced for that, so it stays by default. If you want full rises in a new game, choose them in
+  `Game Options` on the first menu.
+
+## Managers
+
+- **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.
+  But the original looked for the day when he took over a country's team. So a new game treated all managers
+  of clubs as if they had been there for a long time. `--keep-bug=mixed-up-start-dates` restores it.
+
+- **When managers have a lot of success, they do not lose the job for it.** Each success makes a board more
+  patient. If there was a lot of it, the original could not count that far. The board of a club was then less
+  content with the manager than before, and that of a country could be furious and part with the one who had
+  won most. `--keep-bug=overflowing-trust` restores both.
+
+- **When another club wants your player as its player-manager, you keep him with `Yes`.** The question is
+  `Refuse the approach ?`, but in the original he went if you said `Yes`, and stayed if you said `No`. Some
+  players have a clause that lets them leave to become a manager. If the club had insisted on keeping such a
+  player, the original asked the same question, but he always went. `--keep-bug=wrong-approach` restores it.
+
+- **When a country gets a manager, its Football Association appoints him.** The original had that news, but
+  always showed the news for clubs: `The England directors have appointed`. `--keep-bug=directors-of-country`
+  restores it.
+
+- **Any number of people can join over the years.** The original had room for 400 managers and begins with 380
+  of its own. Managers who retire keep their place, so after 19 people it said
+  `There is no space to add any more managers`. There is still a limit of sixteen people who play at the same
+  time. `--keep-bug=no-space-for-managers` restores it.
+
+- **Nobody loses the job because somebody else retires.** The database has two managers for some clubs, such
+  as Neville Southall and Chris Kamara at Stoke City. Only the first one leads the team. When the other one
+  retired, the original took the job from whoever led the team by then, and wrote that they had retired from
+  football. That could even happen to you. `--keep-bug=mistaken-retirement` restores it.
+
+- **A manager's career keeps all its events.** The original had room for 500, and forgot the first ones.
+
+- **When people join the game, they begin afresh.** If somebody else had left before, the original gave the
+  new person their place in the list, with all that was in it. So the search still had what the other one had
+  looked for. If the other one had been on holiday, the computer led the new team.
+
+## National squads
+
+- **A club keeps its young players if it has a match within two days of the one of the under 21 team.** When
+  the original looked for the match of a club, it began where its search for the last club had ended. So it
+  looked at later and later days, and called up players whose clubs needed them.
+  `--keep-bug=wrong-day-for-under-21` restores it.
+
+## Awards and records
+
+- **The Fair Play Award goes to a fair club.** The original gave it to the club whose players had the
+  most disciplinary points. `--keep-bug=foul-play-award` restores it.
+
+- **One good evening does not make a European Footballer Of The Year.** If a player has fewer than eight
+  matches in Europe or for his country, only a part of his average rating there should count. The original
+  counted all of it, and did not count his matches in the league. `--keep-bug=rare-european-matches` restores
+  it.
+
+- **When a country sets a record in July, you see the right year.** A World Cup goes on into the July after
+  the season began. If a country had its biggest win, its biggest defeat or the most goals in a match then,
+  its page showed a year that was one too early. `--keep-bug=forgotten-july` restores it.
+
+## Competitions
+
+- **Anderlecht do not play in Europe in 1998.** They are banned, and the game says so. Yet if they had
+  just won the Cup Winners' Cup or the UEFA Cup, the original let them defend it, and left out another
+  club instead. If they had won the Champions League, it looked for that other club forever, and the
+  game stood still. `--keep-bug=banned-holder-plays` restores the first of these.
+
+- **When there is a draw, the news does not name a wrong round.** When the groups of the European Championship
+  qualifiers are drawn, their rounds have no names yet. The original then spoke of the "Euro Championship
+  Qualifying Series Area Final, L2 draw".
+
+- **The history of a competition keeps all its years.** The original only had room for the last twenty
+  winners.
+
+- **The game goes on after 2026.** The original ended with that season: `Championship Manager 97-98 has been
+  running for around 30 seasons`. It also chose no hosts for the tournaments after it. The countries that held
+  them from 2002 on do so again, in the same order.
+
+- **Above friendly matches you read `Fixtures` or `Results`.** Friendly matches have no rounds. But the
+  original took a name from another list, and wrote `Area Final, L2 Results` above those of clubs.
+
+- **Friendly matches between countries are played where they should be.** A country looks at many others,
+  and works out for each who would be at home. The original then took what it had worked out for the last
+  one it looked at, not for the one it had chosen. It also asked each country whether it wants to play as if
+  the match were on the other's ground. So those that would have to travel agreed too easily, and those at
+  home not easily enough. `--keep-bug=mixed-up-hosts` restores both.
+
+## Saved games
+
+- **When you restore a game, it still knows the dearest transfer of the world.** The original saved it, but
+  after restoring it was always Alan Shearer's again. So the news called a transfer a world record when it was
+  not one. `--keep-bug=forgotten-record-transfer` restores it.
+
+## Matches
+
+- **A foul counts for the player who committed it.** The original added the tackle to the player with the same
+  number on the other side. And when players had a ban coming, they should have been more careful, but in
+  matches that nobody watches they were not. `--keep-bug=wrong-fouler` restores both.
+
+- **When more fans want to come than the ground holds, they are loud.** With too many home fans, as at a
+  European final, the original's count went below zero, and the visitors played better than they do at home.
+  `--keep-bug=hushed-crowd` restores it.
+
+- **A match goes the same way whether somebody watches it or not.** In the original each comment on the page
+  changed the luck of the match, and the game played another match of the day while you read it. So you could
+  change who scored when you hurried the comments with the space bar. When somebody looked at the ratings,
+  players who had gone off kept theirs from that moment. Now the comments have a luck of their own, the other
+  matches come afterwards, and everybody is rated anew each time. `--keep-bug=watched-matches-differ` restores
+  all that.
+
+- **When you signed a player too late for a competition, the game says so.** If he joined after its deadline,
+  he cannot play in it. The original has a message for that, but when you named him, it said that he was cup
+  tied. `--keep-bug=late-signings-cup-tied` restores it.
+
+- **Somebody always takes a corner.** In a new game you may not have chosen anybody for corners. If you played
+  away and the No. 16 of the home team had come on, the original could then find nobody, and the same corner
+  was taken over and over again.
+
+- **When a shoot-out is long, the report still has the whole match.** The original has room for 40 incidents.
+  When there were more, it wrote over the first ones, so goals of the match were missing. This happened with 6
+  goals and 35 penalties in the shoot-out, for example.
+
+## Without the original
+
+This is different because the port runs without the original. It has no setting.
+
+- **When you click a player in an old report, you never get a namesake.** After a player has left the game,
+  somebody else gets his number. If that one had the same name too, the original opened his page.
