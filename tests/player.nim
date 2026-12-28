@@ -65,14 +65,18 @@ proc click*(player: Player; x, y: int; button = leftButton) =
   player.queueClick(x, y, button)
   player.wait
 
-proc start*(player: Player) =
-  ## Start the original, and leave the logos with a click, up to the front menu.
-  player.wait
-  player.click(320, 240)
-
 proc controls*(player: Player): seq[Control] =
   ## What can be clicked now.
   player.original.computer.memory.readControls
+
+proc leaveLogos*(player: Player) =
+  ## Click the original's logos away. The port has none.
+  if player.controls.len == 0: player.click(320, 240)
+
+proc start*(player: Player) =
+  ## Start the program, up to the first menu.
+  player.wait
+  player.leaveLogos
 
 proc controlNumbers*(player: Player): seq[int] =
   player.controls.mapIt(it.number)

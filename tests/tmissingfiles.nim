@@ -25,7 +25,6 @@ const
     550..552, 600..607, 650..651, 700..710, 800..805, 900..911, 1000..1005, 1100..1103,
     1200..1208, 1300..1300, 1400..1400, 1500..1500, 1600..1600, 1700..1700, 1800..1800,
     1900..1900, 2000..2000] ## the numbers of all comments in the original's file that it uses
-  logos = ["silogo.pcx", "eidos.pcx"]
 
 proc hasPlayed(clicker: Clicker; world: World): bool =
   let team = world.findLed
@@ -57,11 +56,6 @@ suite "a game with only some of the files":
     game.checkPlayed
     check game.display.photos.current == ""
     check game.display.photos.loadPitch == drawPitch()
-
-  test "is played without the logos":
-    let game = playWithout(proc (file: string): bool = file in logos)
-    game.checkPlayed
-    check game.display.photos.current.startsWith("GEN_")
 
   test "is played without comments on the matches, in the program's own words":
     let game = playWithout(proc (file: string): bool = file == "eng_mtch.txt")

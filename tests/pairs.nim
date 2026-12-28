@@ -179,7 +179,7 @@ proc compareAnswers(pair: Pair; answers: seq[Answer]; where: string): Answer =
     pair.port.computer.memory.note(randomAt, 4)
   first
 
-proc begin(player: Player; listing: Address; registers: seq[(Register, int)];
+proc begin*(player: Player; listing: Address; registers: seq[(Register, int)];
            stackArguments: seq[int]) =
   ## Call a routine up to where it waits or returns.
   let answer = new Answer

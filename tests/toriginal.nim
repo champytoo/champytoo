@@ -11,18 +11,18 @@ suite "the original":
     let player = newPlayer()
     player.start
     check player.controlNumbers == [0, 4, 5, 6, 7, 99]
-    check player.pictureChecksum == 3935125724'u32
+    check player.pictureChecksum == 612326691'u32
 
     player.press(0)
     check player.controlNumbers == [0, 1, 2, 3, 4, 5, 6, 7, 8, 99]
-    check player.pictureChecksum == 3587642019'u32
+    check player.pictureChecksum == 3097013167'u32
 
     player.press(0) # choose England
-    check player.pictureChecksum == 854815778'u32
+    check player.pictureChecksum == 364186926'u32
 
     player.press(doneControl)
     check player.controlNumbers == [1, 2, 3, 4, 5, 6, 7, 99]
-    check player.pictureChecksum == 2769355604'u32
+    check player.pictureChecksum == 3311330002'u32
     player.close
 
   test "goes on from a snapshot as it would have without":

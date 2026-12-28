@@ -194,7 +194,3 @@ method askForKey*(display: Display; typed: string): TypedKey {.base, gcsafe.} =
 method askForFolder*(display: Display; start: string): FolderAnswer {.base, gcsafe.} =
   ## Let the player choose a folder in a dialog of the system, which begins in one.
   FolderAnswer(kind: noDialog)
-
-method showPhoto*(display: Display; photo: Photo; longest: Duration) {.base, gcsafe.} =
-  ## Show nothing but a photo, until a click, a key or the end of the time.
-  raise newException(CatchableError, "this display shows nothing")

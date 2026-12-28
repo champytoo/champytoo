@@ -62,8 +62,6 @@ method waitForRelease(display: ReplayDisplay) = discard
 
 method letPass(display: ReplayDisplay; time: Duration) = discard
 
-method showPhoto(display: ReplayDisplay; photo: Photo; longest: Duration) = discard
-
 method ask(display: ReplayDisplay; ignored: Option[int]): int = display.takeClick.get
 
 method askFor(display: ReplayDisplay; patience: Option[Duration]): Option[int] = display.takeClick

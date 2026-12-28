@@ -22,7 +22,6 @@ type
 const
   unusedPlace = '\x10' ## of the palette: such pixels have the color before it
   ending = ".pcx"
-  logoName = "silogo" ## which keeps the colors of its file
   usualPhotos = Photo(series: "GEN_", count: 48)
   tournamentPhotos = Photo(series: "INT_", count: 49)
   pitchFile = "pitch.gfx"
@@ -30,14 +29,14 @@ const
     ## behind the pages as long as there is none of the game's
   blockHead = 6 ## a picture of the game's own begins with its width, height and depth
 
-func readPhoto(data: string; isFaded: bool): PhotoPicture =
+func readPhoto(data: string): PhotoPicture =
   let photo = data.readPcx
   PhotoPicture(picture: PixelPicture(area: area(0, 0, photo.width, photo.height),
                                      pixels: photo.pixels.replace(unusedPlace, unusedPlace.pred)),
-               palette: photo.colors.paletteOf(isFaded))
+               palette: photo.colors.paletteOf)
 
 proc newPhotos*(files: GameFiles; chance: Random): Photos =
-  Photos(files: files, chance: chance, shown: ownPhoto.readPhoto(isFaded = true))
+  Photos(files: files, chance: chance, shown: ownPhoto.readPhoto)
 
 proc has*(photos: Photos; photo: Photo): bool = photos.files.findPath(photo.file).isSome
   ## Is there such a file?
@@ -48,7 +47,7 @@ proc useFiles*(photos: Photos; files: GameFiles) =
   photos.loaded = ""
   if files.findPath(photos.current).isNone:
     photos.current = ""
-    photos.shown = ownPhoto.readPhoto(isFaded = true)
+    photos.shown = ownPhoto.readPhoto
 
 func isTournamentTime(today: Date): bool =
   ## Is it the summer of a World Cup or a European Championship?
@@ -72,7 +71,7 @@ proc load*(photos: Photos): PhotoPicture =
   ## The current photo. It is only read when it is another one than last time.
   let path = photos.files.findPath(photos.current)
   if photos.loaded != photos.current and path.isSome:
-    photos.shown = readFile(path.get).readPhoto(logoName notin photos.current.toLowerAscii)
+    photos.shown = readFile(path.get).readPhoto
     photos.loaded = photos.current
   photos.shown
 

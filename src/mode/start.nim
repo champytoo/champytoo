@@ -2,13 +2,10 @@
 
 import std/[options, strutils, times]
 import ../io/texts
-import ../ui/[bars, display, notices, page]
+import ../ui/[bars, display, notices]
 import front_office, game_import, game_options, game_shelf, manager_tables, new_game, slots, typing
 
-const
-  logos = [Photo(file: "silogo.pcx"), Photo(file: "eidos.pcx")]
-  logoTime = initDuration(seconds = 15)
-  patience = initDuration(seconds = 5) ## when nobody plays
+const patience = initDuration(seconds = 5) ## when nobody plays
 
 proc chooseStart(display: Display; shelf: GameShelf; isAutomatic: bool): Option[StartItem] =
   ## What to begin with; none to leave the program. When nobody plays the page opens anew now and
@@ -60,11 +57,10 @@ proc askForFolder(display: Display; shelf: GameShelf) =
                              text: missing.describeMissing(folder)))
 
 proc showStart*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): bool =
-  ## Show the logos and the first menu, until there is a game to play. True if it is one that was
-  ## saved.
+  ## Show the first menu until there is a game to play. True if it is one that was saved. The logos
+  ## of the original's makers do not come before it, as they have not made this program.
   let display = office.display
   shelf.beginStart
-  for logo in logos: display.showPhoto(logo, logoTime)
   shelf.readShared
   var isReady = false
   result = false

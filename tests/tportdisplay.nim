@@ -154,11 +154,7 @@ suite "the port's display":
     check studio.display.askFor(some(5 * second)) == some(4)
     check studio.display.time == 6 * second
     studio.display.letPass(3 * second)
-    studio.display.showPhoto(Photo(file: "gen_2.pcx"), second)
-    check studio.display.time == 10 * second
-    studio.script.press(uint16(' '), pause = second div 2)
-    studio.display.showPhoto(Photo(file: "gen_2.pcx"), second)
-    check studio.display.time == 10 * second + second div 2
+    check studio.display.time == 9 * second
 
   test "opens the page of a name before it answers, but not too many":
     let desk = CountingDesk()

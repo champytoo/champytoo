@@ -39,7 +39,6 @@ const
   readTime = 0x1E404'u32 ## in milliseconds
   finishPage = 0x14EE0'u32 ## copies it to the screen
   isButtonDown = 0x1367C'u32
-  hasKey = 0xBE2B2'u32
   readKey = 0x139E8'u32
   nothing = 0xFFFF ## what the routine returns if nothing was clicked
   outside = 0xFFFE ## and if something was dropped where no control is
@@ -214,14 +213,6 @@ method isTold(display: HostDisplay; message: Message): bool =
 
 method askForKey(display: HostDisplay; typed: string): TypedKey =
   display.computer.askForKey(typed)
-
-method showPhoto(display: HostDisplay; photo: Photo; longest: Duration) =
-  let computer = display.computer
-  computer.openPage(photo)
-  computer.call(finishPage, noRegisters)
-  let start = display.time
-  while not computer.isTrue(isButtonDown) and not computer.isTrue(hasKey):
-    if display.time - start >= longest: return
 
 proc newHostDisplay*(computer: Computer): Display =
   ## A display that the original draws.

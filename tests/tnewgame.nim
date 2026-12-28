@@ -7,7 +7,7 @@ import sim/random
 import forgotten, known_runs, match_days, pairs, player, states, suites
 
 const
-  (newGame, firstSlot, firstTeam, yes) = (0, 1, 0, 1)
+  (newGame, firstSlot, firstTeam, yes, bestManagers) = (0, 1, 0, 1, 7)
   mostPages = 150 ## more than those days show
 
 type Act = proc (where: string; action: proc (player: Player))
@@ -52,9 +52,11 @@ suite "a new game beside the original":
       player.stopTime # which every match of the original looks at
       player.computer.clearLeftovers
     for player in pair.players: player.start
-    # The original draws lots for its logos.
+    # The original draws lots for its logos, so both choose the photo behind the menu once more.
     for player in pair.players: player.computer.memory.writeRandom(Random(state: 7))
     let act: Act = proc (where: string; action: proc (player: Player)) = pair.act(where, action)
+    act("the first menu again", proc (player: Player) =
+      for number in [bestManagers, doneControl]: player.press(number))
     act.begin([0])
     act.goOn(pair.original, days = 6) # after that comes a team sheet
     pair.close

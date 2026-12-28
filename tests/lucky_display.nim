@@ -116,9 +116,6 @@ method letPass(display: LuckyDisplay; time: Duration) =
   display.passLuck
   display.shown.letPass(time)
 
-method showPhoto(display: LuckyDisplay; photo: Photo; longest: Duration) =
-  display.shown.showPhoto(photo, longest)
-
 method address(display: LuckyDisplay; message: Message; answers: Answers): Letter =
   (display.lastTitle, display.lastText) = (message.title, message.text)
   display.titles.inc message.title

@@ -162,13 +162,33 @@ What fixed tables in memory asked for. Where a comparison needs the old way, tes
 
 Pages of fixed pixels in 256 colors stay until fonts and translations need more, see below.
 
+## Review of the rules (agreed with the user, 2026-12-28)
+
+Next, as soon as each office has one version. The comparisons show that the port does what the original does, mistakes
+included. Most mistakes in `docs/FIXES.md` were found by chance on the way. So:
+
+1. Read all rules in `src/sim/` and `src/world/`, one area at a time, and ask whether they make sense: matches,
+   transfers, wages and money, boards and jobs, competitions, training and aging. Look for values that nothing uses,
+   sides that are swapped, missing cases, wrong units, and numbers that do not fit where they are kept.
+2. Let 10 to 20 seasons pass without a manager, and look at goals, wages, the money of clubs, ages, skills and who wins.
+   That shows what no single line does, such as money or talent that slowly runs out.
+3. Sort what turns up. A clear mistake is fixed, with an entry in `docs/FIXES.md`. What may have been meant stays, and
+   is listed here. What changes the balance is a question for the user, with numbers from before and after.
+
+The code already mentions some that nobody has looked into. What they do to a game is not known yet:
+
+- `wages.nim`, `payOffer`: the day of the week is taken for the day of the month.
+- `wage_limits.nim`, `televisionMoney`: the Scottish Premier Division is missing.
+- `offers.nim`: when a club reckons which players it will lose, a foreigner who leaves is taken off the number of
+  players from its own country.
+- `squad_planning.nim`, `planSquad`: after a club has released a player, its plans leave out the last ones and not him.
+
 ## Wanted later (the user, 2026-12-27)
 
-After the stricter checks and the tidying above. The user agreed on the first ones, in this order (2026-12-28): backups,
-colors for skills, other databases, and the editor, which builds on those. The rest has no fixed order. All from the
+After the review and the tidying above. The user agreed on the first ones, in this order (2026-12-28): colors
+for skills, other databases, and the editor, which builds on those. The rest has no fixed order. All from the
 port's own rules.
 
-- **Backups** of saved games.
 - **Colors for skills**, good to bad, as an option that is off by default.
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.

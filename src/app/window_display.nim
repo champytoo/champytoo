@@ -145,17 +145,6 @@ method letPass(display: WindowDisplay; time: Duration) =
 method findKeyWithin(display: WindowDisplay; time: Duration): KeyWait =
   display.whileWaiting: result = display.hands.findKeyWithin(time)
 
-method showPhoto(display: WindowDisplay; photo: Photo; longest: Duration) =
-  if not display.photos.has(photo): return
-  display.begin(photo)
-  display.settle
-  let ending = display.time + longest
-  while display.hands.held == {} and display.hands.takeKey.isNone:
-    let rest = ending - display.time
-    if rest <= DurationZero: return
-    if not display.hands.hasMoved: display.wait(some(rest))
-    display.hands.moveOn
-
 # What is clicked
 
 proc isHeldFor(display: WindowDisplay; button: Target; time: Duration): bool =

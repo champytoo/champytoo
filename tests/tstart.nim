@@ -13,6 +13,7 @@ const
   printOnConsole = 0xBE168'u32
   slotFiles = ["gndata", "pldata"] ## two of those that a saved game has
   tooManyLeagues = [0, 1, 2, 3]
+  pageOpened = @[(0xA06060'u32, 4)] ## the time when that was: only the original has shown logos
   neighbours = [[0, 5, 1], [1, 3, 4], [4, 2, 6], [6, 8, 7]] ## in the title of a game
 
 proc openStart(prepare: proc (player: Player) = nil; automatic = 0): Pair =
@@ -24,8 +25,9 @@ proc openStart(prepare: proc (player: Player) = nil; automatic = 0): Pair =
     player.computer.onReaching(printOnConsole, proc (computer: Computer) =
       computer.returnFromRoutine)
     if prepare != nil: prepare(player)
-  result.begin(startAt, {eax: automatic}, "the first logo")
-  discard result.act("the first menu", proc (player: Player) = player.click(320, 240))
+  discard result.act("the first menu", proc (player: Player) =
+    player.begin(startAt, @{eax: automatic}, @[])
+    player.leaveLogos)
 
 proc enter(pair: Pair; text, where: string): Answer {.discardable.} =
   ## Type a text in both.
@@ -105,7 +107,7 @@ suite "the first menu":
     pair.press(1, "name")
     pair.escape("no name")
     pair.press(doneControl, "leaving the leagues")
-    pair.compareEverything
+    pair.compareEverything(scratch = pageOpened)
 
   comparedTest "loads and deletes saved games":
     let saved = restore(mainMenu)

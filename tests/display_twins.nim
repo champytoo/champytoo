@@ -199,10 +199,6 @@ method askForKey(twin: Twin; typed: string): TypedKey =
   expect(result.kind == other.kind and (result.kind != addsLetter or result.letter == other.letter),
          "takes a key for ", other, ", not ", result)
 
-method showPhoto(twin: Twin; photo: Photo; longest: Duration) =
-  twin.showBoth(photo, twin.host.showPhoto(photo, longest), twin.window.showPhoto(photo, longest))
-  twin.comparePage("a photo")
-
 proc newTwin(computer: Computer; host: Display): Twin =
   let (script, exchange, files) = (newScript(), newExchange(), computer.disk.game)
   let photos = newPhotos(files, Random(state: photoSeed))

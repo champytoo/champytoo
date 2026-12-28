@@ -37,12 +37,11 @@ func fade(color: FullColor): FullColor =
   func level(value: int): int = value * 31 div 63 + 16
   (color.red.level, color.green.level, color.blue.level)
 
-func paletteOf*(photo: string; isFaded = true): Palette =
+func paletteOf*(photo: string): Palette =
   ## The colors of a page on a photo with these: red, green and blue of each of its places.
   result = commonPalette()
   for place in 0 ..< photoColors:
-    var color: FullColor = (int(photo[3 * place]), int(photo[3 * place + 1]),
-                            int(photo[3 * place + 2]))
-    if isFaded: color = color.fade
+    let color = fade((int(photo[3 * place]), int(photo[3 * place + 1]),
+                      int(photo[3 * place + 2])))
     result[place] = color.toShown
     result[photoColors + place] = color.scale(3, 5).toShown

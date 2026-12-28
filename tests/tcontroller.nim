@@ -4,7 +4,7 @@ import std/options
 import app/[controller, player_event]
 import host/[computer, input, text_field]
 import ui/controls
-import player, states, suites
+import pairs, player, states, suites
 
 type Gamepad = ref object
   ## Somebody with a controller in their hands.
@@ -68,8 +68,8 @@ proc pictureWithoutPointer(player: Player): uint32 =
   player.pictureChecksum
 
 suite "a game controller":
-  test "leaves the logos, which have no control":
-    let gamepad = newGamepad(newPlayer())
+  test "leaves the logos of the original, which have no control":
+    let gamepad = newGamepad(newPlayer(originalOnly))
     gamepad.player.wait
     check gamepad.player.controls.len == 0
     gamepad.tap(backCommand)
