@@ -9,9 +9,9 @@ import ../sim/[calendar, career_notes, careers, lists, transfers]
 import name_table, original_memory
 
 const
-  noteCount = 500
+  mostNotes* = 500
   noteSize* = 0x57
-  careerSize* = noteCount * noteSize
+  careerSize* = mostNotes * noteSize
   # Where things are in a note: when it was made, and then its numbers.
   (kindAt*, seasonAt*, dayAt*, monthAt*, yearAt*, numbersAt*) = (2, 3, 4, 5, 6, 7)
   numberSize* = 8

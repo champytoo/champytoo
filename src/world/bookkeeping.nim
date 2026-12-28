@@ -6,9 +6,7 @@ import guest_seats, worlds
 type TellMove* = proc (market: var Market; news: MoveNews; random: var Random) {.
   noSideEffect, gcsafe.} ## Let people read about it.
 
-const
-  mostNotes = 500 ## in the career of a manager; what came before those is forgotten
-  mostTransfers = 4000
+const mostTransfers = 4000
 
 func fixturesOn*(world: World): FixturesOn =
   ## The matches of a day, for the rules that ask for them.
@@ -54,8 +52,6 @@ func noteInCareer*(world: World; game: Game; team: ClubId; note: CareerNote) =
   dated.date = game.today.get
   dated.season = game.seasonsBegun
   world.managerNotes[manager.get].insert dated
-  if world.managerNotes[manager.get].len > mostNotes:
-    world.managerNotes[manager.get].setLen(mostNotes)
 
 func noteSeason*(career: var Career; game: Game; player: Player; arrival = none(Arrival)) =
   ## Write down what a player has done where he is, if that is a real club.

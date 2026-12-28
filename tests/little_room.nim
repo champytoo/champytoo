@@ -1,6 +1,7 @@
 ## What the original has too little room for, so that the port knows better.
 
 import io/history_layouts
+import original_saves/career_note_reader
 import sim/distances
 import world/worlds
 
@@ -9,3 +10,4 @@ proc squeeze*(world: World) =
   for club in world.game.clubs.items.mitems: club.matchesToProve = wrapByte(club.matchesToProve)
   for annals in world.playerAnnals.items.mitems:
     annals.career.setLen(min(annals.career.len, mostSeasons))
+  for notes in world.managerNotes.items.mitems: notes.setLen(min(notes.len, mostNotes))

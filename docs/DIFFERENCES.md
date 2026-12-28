@@ -165,6 +165,8 @@ why it changed, and the setting that restores it if there is one.
   retired, the original took the job from whoever led it by then, and wrote that they had retired from
   football. It could be a person who plays. `--keep-bug=mistaken-retirement` restores it.
 
+- **A manager's career keeps all its events.** The original had room for 500, and forgot the first ones.
+
 - **Somebody who joins the game begins afresh.** After somebody else had left it, the original gave the
   next one who joined their place in the list with all that was in it: what they had looked for in the
   search, and, if they had been on holiday, that too, so that the computer led the new team.

@@ -110,7 +110,7 @@ suite "the books of a world":
     except ValueError: discard
     check world.game.players.len == 1
     check world.game.players[PlayerId(0)].wage == 900
-  test "have the latest of a manager first":
+  test "have the latest of a manager first, and forget nothing":
     let world = World()
     world.game.clubs.add Club()
     world.game.clubs.add Club(manager: some(ManagerId(0)))
@@ -120,6 +120,6 @@ suite "the books of a world":
       world.game.seasonsBegun = season
       world.noteInCareer(world.game, arsenal, CareerNote(event: soldPlayer))
     let notes = world.managerNotes[ManagerId(0)]
-    check notes.len == 500
-    check (notes[0].season, notes[^1].season) == (502, 3)
+    check notes.len == 502
+    check (notes[0].season, notes[^1].season) == (502, 1)
     check (notes[0].team, notes[0].date) == (some(arsenal), tuesday)
