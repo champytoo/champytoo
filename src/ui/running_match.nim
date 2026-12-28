@@ -120,14 +120,14 @@ func speedPage*(lettering: Lettering; speed: MatchSpeed; isOverOther: bool): Pag
   ## A note of how fast the match goes from now on. It can be over another one, or over the page,
   ## which comes back after it.
   result = newPage(lettering)
-  if not isOverOther: result.keep(speedArea, speedPart)
+  if not isOverOther: result.keep(speedArea.coveredByBox, speedPart)
   result.addBox(speedArea, box(darkBlue))
   result.writeCentered(speedArea, [$speed & " speed"], style(medium, softYellow).onBox(darkBlue))
 
 func withoutSpeed*(lettering: Lettering): Page =
   ## What changes when that note goes.
   result = newPage(lettering)
-  result.putBack(speedArea, speedPart)
+  result.putBack(speedArea.coveredByBox, speedPart)
 
 func pressurePage*(lettering: Lettering; match: Match; pressure: Pressure): Page =
   ## What changes when a side comes near the other's goal.

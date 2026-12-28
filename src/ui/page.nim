@@ -145,13 +145,16 @@ func putBack*(page: var Page; area: Area; number: int) =
   ## Let the area with this number look as it was remembered, to write something else on it.
   page.strokes.add Stroke(kind: putBackStroke, part: area, number: number)
 
+func coveredByBox*(area: Area): Area = area(area.x, area.y, area.width + 1, area.height)
+  ## All that a box in this area is drawn on, as the black line at its right edge is outside.
+
 func addBox*(page: var Page; area: Area; box: BoxColor) =
   ## A raised box: black around it, light from the top left, and a shadow two pixels wide.
   let (left, top) = (area.x + 1, area.y + 1)
   let (right, bottom) = (area.x + area.width - 1, area.y + area.height - 2)
   let edges = if box.isGlass: glassEdges else: box.color
   let (light, shadow) = (edges.lighten(2), edges.darken(2))
-  if box.isGlass: page.addShade(area(area.x, area.y, area.width + 1, area.height))
+  if box.isGlass: page.addShade(area.coveredByBox)
   else: page.strokes.add Stroke(kind: fillStroke, area: area(left, top, right - left + 1,
                                                        bottom - top + 1), color: box.color)
   page.addLine(left, bottom, left, top, light)

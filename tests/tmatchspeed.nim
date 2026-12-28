@@ -7,7 +7,7 @@ import app/[exchange, photos, window_display]
 import io/[comments_file, game_files]
 import play/matches/match_show
 import sim/[contests, course, random]
-import ui/[comments, display, draw_commands, game_fonts]
+import ui/[comments, display, draw_commands, game_fonts, page, running_match]
 import invented_files, scripts, suites
 
 const
@@ -59,6 +59,16 @@ suite "the speed of a match":
       check name in watcher.texts
       check abs(watcher.playMinute - usualMinute div speedUps[speed]) <= tolerance
       check name notin watcher.texts
+
+  test "leaves nothing of its note behind":
+    let lettering = readGameFonts().measure
+    let (note, after) = (lettering.speedPage(threefoldSpeed, isOverOther = false),
+                         lettering.withoutSpeed)
+    let restored = after.strokes[0].part
+    check note.strokes[0].part == restored
+    for stroke in note.strokes:
+      if stroke.kind != lineStroke: continue
+      check restored.covers(stroke.x, stroke.y) and restored.covers(stroke.toX, stroke.toY)
 
   test "is at first what it was in the match before, and the page says so if it is not the usual":
     let watcher = newWatcher(sixfoldSpeed)

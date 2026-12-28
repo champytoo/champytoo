@@ -23,5 +23,6 @@ func hintPage*(lettering: Lettering; title, text: string; isFirst: bool): Page =
                        style(small, white))
 
 func endOfHint*(lettering: Lettering): Page =
+  ## As in the original, the black line at the right edge of the box stays.
   result = newPage(lettering)
   result.putBack(hintArea(), behindHint)
