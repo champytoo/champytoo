@@ -1,6 +1,7 @@
 #!/bin/sh
 # Every check: the app, the tests, some at the same time, copies of the whole game, texts that may be
-# gone before they are used, routines that nobody uses, and the length of routines, modules and lines.
+# gone before they are used, routines that nobody uses, and the length of routines, modules and lines,
+# and whether all is formatted.
 # One program has all tests, as compiling them one by one takes many times longer.
 #     sh tools/check.sh [HOW-MANY-AT-A-TIME]
 #
@@ -78,7 +79,9 @@ else
   run $free
 fi
 wait
-look lengths
+look lengths &
+look format --check
+wait
 awk 'length > 100 { print FILENAME ":" FNR ": longer than 100"; bad = 1 } END { exit bad }' \
     $(find src tests -name '*.nim') > "$results/lines.txt" || touch "$results/lines.failed"
 sed -n 's/^suite "\(.*\)":$/\1/p' $all | sort | uniq -d | sed 's/$/: the name of two suites/' \

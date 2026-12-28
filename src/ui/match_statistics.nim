@@ -23,7 +23,7 @@ func share(match: Match; zones: Slice[int]): int =
     all += tried + match.teams[awaySide].zonesTried[zone.seenByOpponent]
   if all == 0: evenShare else: own * 100 div all
 
-func listNumbers(match: Match): seq[tuple[name: string, numbers: array[MatchSide, string]]] =
+func listNumbers(match: Match): seq[tuple[name: string; numbers: array[MatchSide, string]]] =
   ## All rows of the page.
   template both(count: untyped): array[MatchSide, string] =
     var numbers: array[MatchSide, string]

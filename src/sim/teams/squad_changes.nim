@@ -42,11 +42,11 @@ func rateSquad*(game: var Game; id: ClubId) =
   const (counted, base, best) = (16, 26, 255)
   if id in game.standIns or game.clubs[id].continent == some(defunct): return
   template club: untyped = game.clubs[id]
-  var ranking: seq[tuple[player: PlayerId, reputation: int]]
+  var ranking: seq[tuple[player: PlayerId; reputation: int]]
   for i in 0 ..< club.squadSize:
     let player = club.squad[i].get
     ranking.add (player, game.players[player].reputation)
-  ranking.sortBySwapping(proc (one, other: tuple[player: PlayerId, reputation: int]): bool =
+  ranking.sortBySwapping(proc (one, other: tuple[player: PlayerId; reputation: int]): bool =
     one.reputation > other.reputation)
   for i, place in ranking: club.squad[i] = some(place.player)
   let count = min(ranking.len, counted)

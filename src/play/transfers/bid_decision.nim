@@ -40,7 +40,7 @@ proc confirmRefusal(approach: Approach): bool =
             " has a clause in his contract which allows him to join a bigger club.")
   else: true
 
-proc askOnPage(approach: Approach; view: ApproachView): tuple[number: int, isRemoving: bool] =
+proc askOnPage(approach: Approach; view: ApproachView): tuple[number: int; isRemoving: bool] =
   ## Show the page. Returns the number of the target that leads on.
   let display = approach.display
   display.show(approachPage(display.lettering, approach.game, view))

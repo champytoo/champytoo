@@ -20,7 +20,7 @@ func isAnniversary(player: Player; today: Date): bool =
   player.joined.isSome and
     (player.joined.get.month, player.joined.get.day) == (today.month, today.day)
 
-func findEnd(market: Market; player: Player): tuple[isToday: bool, clause: Option[ReleaseClause]] =
+func findEnd(market: Market; player: Player): tuple[isToday: bool; clause: Option[ReleaseClause]] =
   ## Why a contract ends today, if it does: by its date, or by a clause after a bad season.
   if player.isContractOver: return (false, none(ReleaseClause))
   if player.contractEnds == some(market.today): return (true, none(ReleaseClause))

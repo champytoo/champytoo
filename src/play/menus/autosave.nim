@@ -66,7 +66,7 @@ proc copy*(autosave: Autosave; world: World; store: GameStore; step: DayStep) =
   try: autosave.write(store)
   except IOError, OSError: discard
 
-proc open(autosave: Autosave): tuple[kept: Kept, rest: Cursor] =
+proc open(autosave: Autosave): tuple[kept: Kept; rest: Cursor] =
   result.rest = Cursor(data: readFile(autosave.path).openSeal(signature, version))
   readStored(result.rest.takeBytes(result.rest.takeCount), result.kept)
 

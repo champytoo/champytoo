@@ -35,7 +35,7 @@ proc onDay(world: World; today: Date): World =
   result.game.today = some(today)
   result.game.weekday = today.weekday
 
-proc newShelfWith(kept: set[Bug]; folder: string): tuple[world: World, shelf: GameShelf] =
+proc newShelfWith(kept: set[Bug]; folder: string): tuple[world: World; shelf: GameShelf] =
   let (world, store) = (World(random: Random(state: 5)), newGameStore(folder))
   result = (world, world.newShelf(store, inventedFolder, newAutosave(""), kept = kept))
   result.shelf.readShared

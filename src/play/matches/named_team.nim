@@ -25,7 +25,7 @@ func countForeigners(contest: Contest; side: MatchSide): int =
       inc result
 
 func judgeTeam*(contest: Contest; side: MatchSide;
-                saysTooLate = true): tuple[canPlay: bool, faults: seq[Message]] =
+                saysTooLate = true): tuple[canPlay: bool; faults: seq[Message]] =
   ## The original says of whoever was signed too late that he is cup tied.
   let competition {.cursor.} = contest.game.competitions[contest.match.competition.get]
   result.faults = contest.describeObstacles(side, saysTooLate)

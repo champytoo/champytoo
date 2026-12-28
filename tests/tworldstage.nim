@@ -49,7 +49,7 @@ proc watchWithoutTakers(): QuickWatcher =
                        lines: readFile(gameFolder / commentaryFile).readComments)
   world.withContest(world.newWorldStage(show), {}, contest): contest.playWithoutTakers
 
-func hitInTurn(match: Match; blow: int): tuple[player: PlayerId, isHead: bool] =
+func hitInTurn(match: Match; blow: int): tuple[player: PlayerId; isHead: bool] =
   ## Who is hurt next.
   let team = match.teams[homeSide.after(blow mod 2)]
   (team.appearances[blow mod lineupSize + 1].wearer.get, blow mod 3 == 0)

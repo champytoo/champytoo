@@ -91,7 +91,7 @@ func bar(market: var Market; news: MoveNews; books: Books; random: var Random) =
   ## Find out in which competitions a player cannot play yet, and tell his new manager.
   let club = news.move.newClub
   let (cups, isTooLate) = (books.findCups(market, club), market.game.isTooLateForSeason)
-  var barred: seq[tuple[cup: CompetitionId, eligibility: Eligibility]]
+  var barred: seq[tuple[cup: CompetitionId; eligibility: Eligibility]]
   var own = books.readEligibilities(news.move.player)
   for cup in market.game.changeClub(own, cups): barred.add (cup, own[int(cup)])
   books.storeEligibilities(news.move.player, own)

@@ -18,7 +18,7 @@ const
   competitionTable* = RecordTable(start: 0x172D08, size: 0x7D4, count: 0xA3AF2C)
   transferTable* = RecordTable(start: 0xF9850, size: 0x15, count: 0xA3AF26)
 
-func placeOf*(table: RecordTable; number: int): tuple[address: Address, size: int] =
+func placeOf*(table: RecordTable; number: int): tuple[address: Address; size: int] =
   (table.start.listed + Address(number * table.size), table.size)
 
 func open*(memory: OriginalMemory; table: RecordTable; number: int; isWriting: bool): Record =

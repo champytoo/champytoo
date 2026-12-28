@@ -137,8 +137,8 @@ through types with methods: `Display`, `Stage`, and `FootballYear` in `src/play/
   (`tests/tinventedrules.nim`). Six are recorded: levels, injuries, what a player without facts gets, wages and
   prices with what players and clubs say to a move, the moves themselves, and boards with their managers. National
   call-ups and bans would fit too. When the generator changes, its files do, and these tests ask for new recordings.
-- A formatter. `docs/CONTRIBUTING.md` is the guide for contributors. `.github/workflows/check.yml` checks what needs no
-  original, for pull requests and when somebody starts it.
+- **For contributors**: `docs/CONTRIBUTING.md` is their guide, and `tools/format.py` formats their code.
+  `.github/workflows/check.yml` checks what needs no original, for pull requests and when somebody starts it.
 
 ## Limits of the original to drop
 

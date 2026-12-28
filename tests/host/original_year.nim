@@ -79,7 +79,7 @@ const
 proc newOriginalYear*(computer: Computer; display: Display): OriginalYear =
   OriginalYear(computer: computer, display: display)
 
-iterator returns*(year: FootballYear): tuple[step: DayStep, place: Address] =
+iterator returns*(year: FootballYear): tuple[step: DayStep; place: Address] =
   ## Where the program gets to when a step is done.
   for step, routine in routines:
     if routine.returnsTo != 0: yield (step, routine.returnsTo)
@@ -105,7 +105,7 @@ proc open*(year: OriginalYear; opening: Opening) =
   year.prepare(opening)
   year.computer.beginRoutine(startGameAt, {eax: ord(opening.isAutomatic)}, startedAt)
 
-func findRoutine*(step: DayStep; today: Date): tuple[start: Address,
+func findRoutine*(step: DayStep; today: Date): tuple[start: Address;
                                                      registers: seq[(Register, int)]] =
   ## The routine that does a step, and what it is told.
   let routine = routines[step]

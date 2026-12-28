@@ -63,7 +63,7 @@ proc takeCharacter*(hands: var Hands): Option[char] =
   ## The same key, as a character.
   hands.takeKey.map(character)
 
-proc findKeyWithin*(hands: var Hands; time: Duration): tuple[key: Option[char], passed: Duration] =
+proc findKeyWithin*(hands: var Hands; time: Duration): tuple[key: Option[char]; passed: Duration] =
   ## Wait for a key, but no longer than some time.
   let began = hands.time
   while true:

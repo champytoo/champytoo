@@ -23,7 +23,7 @@ func rateCountry*(seasons: openArray[EuropeanSeason]): int =
   if count > 0: result = result * 1000 div count
 
 func rateCountries*(game: Game; latest: List[ClubId, EuropeanSeason]):
-    seq[tuple[country: ClubId, rating: int]] =
+    seq[tuple[country: ClubId; rating: int]] =
   ## The same for each country of Europe, by the season of every club.
   result = @[]
   for country in game.clubs.ids:

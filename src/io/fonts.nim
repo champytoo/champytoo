@@ -21,7 +21,7 @@ const unknownLetter = Rune('?') ## stands for each letter that a font does not h
 
 func hash*(letter: Rune): Hash = hash(int32(letter))
 
-iterator lettersWithGaps*(text: string; slantGap: int): tuple[letter: Rune, gap: int] =
+iterator lettersWithGaps*(text: string; slantGap: int): tuple[letter: Rune; gap: int] =
   ## The letters of a text, and how much room there is between each and the next one, beside that of
   ## the letter.
   const (leaning, slanted) = ({'k', 'r', 'v' .. 'z'}, {'v' .. 'z'})

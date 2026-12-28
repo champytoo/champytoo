@@ -22,7 +22,7 @@ const
   beforeQualifiers = Date(year: 1997, month: 8, day: 10)
   dayBeforeMatches = 19
 
-proc newPlayerDays(path: string; vary: proc (memory: OriginalMemory)): tuple[days: WorldDays,
+proc newPlayerDays(path: string; vary: proc (memory: OriginalMemory)): tuple[days: WorldDays;
                                                                            people: People] =
   let days = newWorldDays(path, vary)
   (days, newPeople(days.world, days.display, pageBugs))

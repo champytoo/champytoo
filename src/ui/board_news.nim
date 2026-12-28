@@ -22,7 +22,7 @@ func describeMood(security: int): string =
     if security < limit: return mood
   "delighted"
 
-func describeFunds(finances: Finances): tuple[words: string, isBad: bool] =
+func describeFunds(finances: Finances): tuple[words: string; isBad: bool] =
   let (funds, comfortable) = (finances.funds, finances.comfortable)
   if funds >= comfortable * 2: ("is excellent.", false)
   elif funds >= comfortable: ("is good.", false)

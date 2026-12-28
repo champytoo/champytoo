@@ -22,8 +22,8 @@ func findSection(game: Game; fixture: Fixture; findGroup: FindGroup): int =
 
 func sortFixtures*(game: Game; fixtures: seq[Fixture]; findGroup: FindGroup): seq[int] =
   ## The places of the matches in their new order: by competition, round, group and name.
-  type Key = tuple[competition, round, section: int, name: string]
-  var keys: seq[tuple[key: Key, place: int]]
+  type Key = tuple[competition, round, section: int; name: string]
+  var keys: seq[tuple[key: Key; place: int]]
   for place, fixture in fixtures:
     keys.add ((int(fixture.competition), fixture.round, game.findSection(fixture, findGroup),
                game.clubs[fixture.teams[homeSide]].englishShortName), place)

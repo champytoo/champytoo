@@ -66,7 +66,7 @@ func findPlayer(reader: Reader; game: Game; entry: CareerEntry;
     if result.isSome: return
 
 func take*(reader: var Reader; game: var Game;
-           entry: CareerEntry): Option[tuple[id: PlayerId, career: Career]] =
+           entry: CareerEntry): Option[tuple[id: PlayerId; career: Career]] =
   ## Find out whose career it is, if he is in the game, and learn what else it says of him.
   let career = reader.readCareer(entry.spells)
   if career.len == 0: return

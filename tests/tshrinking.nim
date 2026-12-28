@@ -31,7 +31,7 @@ proc paintStripes(renderer: Renderer): Texture =
   let box = FRect(x: paintedWidth / 2, y: 0, w: paintedWidth / 2, h: cfloat(paintedHeight))
   ensure renderFillRect(renderer, addr box)
 
-proc shrink(renderer: Renderer; strength: Strength): tuple[light: float, box: Bright] =
+proc shrink(renderer: Renderer; strength: Strength): tuple[light: float; box: Bright] =
   ## The red light of the lines and the color of the box when they are shown smaller.
   let picture = renderer.paintStripes
   let shown = newTexture(renderer, shownWidth, shownHeight, TEXTUREACCESS_TARGET)

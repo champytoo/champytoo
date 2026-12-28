@@ -86,7 +86,7 @@ proc clearDesks*(hosted: Computer) =
   ## Whoever leaves the game leaves all that was theirs to the next one who joins it, such as what
   ## they looked for in the search, and that they are on holiday. Let all begin like the last place
   ## was before anybody had it.
-  func placeOf(number: int): tuple[address: Address, size: int] = HumanId(number).placeOf
+  func placeOf(number: int): tuple[address: Address; size: int] = HumanId(number).placeOf
   let (lastPlace, size) = placeOf(mostHumans - 1)
   var
     count = mostHumans

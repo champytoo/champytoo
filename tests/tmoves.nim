@@ -129,7 +129,7 @@ proc putOnShortlist(memory: OriginalMemory; id: PlayerId; owner: ClubId) =
 func choose[T](random: var Random; list: seq[T]): T = list[random.below(list.len)]
 
 proc inventMove(game: Game; own: ClubId; number: int; random: var Random):
-               tuple[id: PlayerId, club: ClubId, terms: Terms] =
+               tuple[id: PlayerId; club: ClubId; terms: Terms] =
   ## A famous player or any other for the person's club, one of its own who leaves it, or one abroad
   ## where only the price can make it news.
   const abroadFees = [3.5e6, 4.5e6]

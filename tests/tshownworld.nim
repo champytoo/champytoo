@@ -49,7 +49,7 @@ func findSmallTeam(world: World): ClubId =
     if world.game.isReal(id) and world.game.clubs[id].squadSize < fewPlayers: return id
   raise newException(ValueError, "every team has enough players")
 
-func findReportedTeam(world: World): tuple[team: ClubId, report: int] =
+func findReportedTeam(world: World): tuple[team: ClubId; report: int] =
   ## A team with a report of its last match.
   for id in world.game.clubs.ids:
     let last = world.findEarlierMatch(id, world.game.today.get)

@@ -20,7 +20,7 @@ proc rate(organizer: Organizer; team: ClubId): int =
 
 proc orderByRecord*(organizer: Organizer; cup: CompetitionId; first = none(ClubId)) =
   ## Put those first who have the best record, but one team before all others if there is one.
-  type Rated = tuple[team: ClubId, rating: int]
+  type Rated = tuple[team: ClubId; rating: int]
   var teams: seq[Rated]
   for team in organizer.entrantsOf(cup):
     teams.add (team, if some(team) == first: int.high else: organizer.rate(team))

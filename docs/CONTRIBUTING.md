@@ -217,7 +217,8 @@ need to learn them by heart.
 
 - Name things for what the player sees, in whole words.
 - Follow Nim's own style guide (NEP 1): `PascalCase` types, `camelCase` for the rest, two spaces, lines of at most 100.
-  `config.nims` makes the compiler refuse other spellings and unused imports.
+  `config.nims` makes the compiler refuse other spellings and unused imports, and `python3 tools/format.py` formats
+  what you have written.
 - Each module has one job. Every module starts with a `##` comment on its job, and every exported routine has one on
   what it does, unless its name says it all. Other comments say why, not what.
 - Record a fact once, in the module or tool that uses it.
@@ -287,6 +288,7 @@ tools/bin/nim c -r src/champytoo.nim                 # play
 tools/bin/nim c -r tests/tbans.nim                   # one test
 tools/bin/nim c -r tests/invent.nim work/invented    # an invented game: CM9798=work/invented plays it
 sh tools/check.sh                                    # every check, one to two minutes with the original
+python3 tools/format.py                              # format all files as the check wants them
 python3 tools/lengths.py                             # routines and modules that are too long
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do
 python3 tools/lent.py                                # after a check: what may be gone before it is used

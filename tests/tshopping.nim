@@ -173,7 +173,7 @@ proc compareAnswers(computer: Computer) =
           raise newException(Mismatch, where & ": other random draws")
         note($market.deals[number] & $market.player(deal.player).refusedOffer & $random)
 
-func listInvolved(deals: seq[Deal]): seq[tuple[player: PlayerId, replaces: Option[PlayerId]]] =
+func listInvolved(deals: seq[Deal]): seq[tuple[player: PlayerId; replaces: Option[PlayerId]]] =
   ## All players in the talks, and those whose place they are to take.
   result = @[]
   for deal in deals:

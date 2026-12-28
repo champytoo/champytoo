@@ -9,7 +9,7 @@ import worlds
 func rankClubs(game: Game; country: Country): seq[ClubId] =
   ## The clubs of the best division, by their places in the last season.
   let division = game.famous[topDivisions[country]]
-  var places: seq[tuple[place: int, id: ClubId]]
+  var places: seq[tuple[place: int; id: ClubId]]
   for id, club in game.clubs:
     if club.division == some(division): places.add (int(club.lastPosition), id)
   places.sortedByIt(it.place).mapIt(it.id)
@@ -18,7 +18,7 @@ func isClub(game: Game; id: Option[ClubId]): bool =
   id.isSome and game.isReal(id.get) and not game.isNational(id.get)
 
 func rankInEurope(game: Game): seq[ClubId] =
-  var fames: seq[tuple[reputation: int, id: ClubId]]
+  var fames: seq[tuple[reputation: int; id: ClubId]]
   for id, club in game.clubs:
     if game.isClub(some(id)) and club.nation.isSome and not club.isReserveTeam and
         game.clubs[club.nation.get].continent == some(europe):

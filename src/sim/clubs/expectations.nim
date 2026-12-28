@@ -17,7 +17,7 @@ func expectInLeague(game: Game; team: ClubId; rank, teams: int): int =
 func expectPlaces*(game: Game; competition: CompetitionId; teams: seq[ClubId];
                    standings: seq[int]): seq[Expectation] =
   ## `standings` has a number for each of the teams.
-  type Candidate = tuple[team: ClubId, standing: int]
+  type Candidate = tuple[team: ClubId; standing: int]
   var candidates: seq[Candidate]
   for i, team in teams: candidates.add (team, standings[i])
   candidates.sortBySwapping(proc (one, other: Candidate): bool = one.standing > other.standing)

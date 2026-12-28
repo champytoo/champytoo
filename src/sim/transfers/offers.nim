@@ -111,7 +111,7 @@ func raiseMoney(market: var Market; stock: var Stock; random: var Random) =
   while true:
     let need = wanted - market[club].funds - stock.income
     if need <= 0: return
-    var best: tuple[id: Option[PlayerId], gap: float]
+    var best: tuple[id: Option[PlayerId]; gap: float]
     for i in 0 ..< market.club(club).squadSize:
       let id = market.club(club).squad[i].get
       if market.player(id).transferStatus != undecided: continue

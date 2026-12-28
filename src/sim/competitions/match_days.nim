@@ -54,7 +54,7 @@ func tryDay(request: DayRequest; date: Date; patience: Patience; game: Game;
   result.isFree = true
 
 func tryAround(request: DayRequest; date: Date; patience: Patience; game: Game;
-               fixturesOn: FixturesOn; leagueDays: LeagueDays): tuple[date: Date, trial: Trial] =
+               fixturesOn: FixturesOn; leagueDays: LeagueDays): tuple[date: Date; trial: Trial] =
   ## Look at a day, and if only the town is taken then also at the one before or after.
   result = (date, request.tryDay(date, patience, game, fixturesOn, leagueDays))
   if result.trial.clash == sameTown:

@@ -48,9 +48,9 @@ func placeLastSeason(game: Game; club: Club; division: CompetitionId): int =
 
 func orderByLastSeason*(game: Game; clubs: seq[ClubId]; division: CompetitionId): seq[ClubId] =
   ## The clubs of a division in the order in which a cup counts them.
-  var places: seq[tuple[club: ClubId, place: int]]
+  var places: seq[tuple[club: ClubId; place: int]]
   for club in clubs: places.add (club, game.placeLastSeason(game.clubs[club], division))
-  places.sortBySwapping(proc (one, other: tuple[club: ClubId, place: int]): bool =
+  places.sortBySwapping(proc (one, other: tuple[club: ClubId; place: int]): bool =
     one.place < other.place)
   result = @[]
   for entry in places: result.add entry.club
