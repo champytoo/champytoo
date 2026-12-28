@@ -206,8 +206,10 @@ port's own rules.
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
 - **Other databases**: people's own work, with any number of teams. `src/sim/database_faults.nim` checks one before a
-  new game, and `tests/tdatabases.nim` plays some. `Change Directory` on the first menu chooses the folder. Not tried
-  yet: those of Championship Manager 2 and of 96/97, whose fields may have other names, as nobody here has them. Still
+  new game, and `tests/tdatabases.nim` plays some. `Change Directory` on the first menu chooses the folder. **Next
+  step**: those of the 96/97 version. Its files have the same format, but no four empty bytes before the records, fewer
+  fields under partly other names, one name for each club, and the players in two files (`PLDATA1.DB1`, `PLDATA2.DB1`).
+  Only England and Scotland have all their clubs. Then those of the version for 95/96, once the user has found it. Still
   asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997 (`past_finals.txt`,
   `beginnings.nim`, `european_cups.nim`).
 - **The database editor** (`CM2ED.EXE`; `EDITHELP.TXT` explains it), as a part of the port. It should also check a

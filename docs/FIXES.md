@@ -8,272 +8,290 @@ something false. It says what happens now and what the original did. Many have a
 work/bin/champytoo --keep-bug=wrong-fouler --keep-bug=lost-careers
 ```
 
+The dots show how much a mistake of the original mattered:
+
+- ●●● It could cost you a match, a player, a lot of money or your job, stop the game, or distort the whole game world.
+- ●●○ It gave some clubs, players or managers a noticeable advantage or disadvantage, or often misled you.
+- ●○○ It was rare, or only a wrong or missing text.
+
 If the makers may have meant something, it stays as it was, even if it is odd. This list leaves out changes to
 how the game looks and how you control it. [PLAYING.md](PLAYING.md) has what a player needs to know about
 those.
 
 ## Players
 
-- **Juninho has a past.** The original did not find the careers of players with a single name, such as his or
-  Paulinho Santos's, although it has them. You only see them in a new game. `--keep-bug=lost-careers` restores
+- ●○○ **Juninho has a past.** At the start of a new game, `Career History` lists the seasons that a player has
+  already had. For players with a single name, such as Juninho or Paulinho Santos, the original showed none,
+  although its files have them. You only see the difference in a new game. `--keep-bug=lost-careers` restores
   it.
 
-- **Three more players have a past.** The game's file has a wrong year for the last season of Giovanni
+- ●○○ **Three more players have a past.** The game's file has a wrong year for the last season of Giovanni
   Stroppa, Alex Visentin and Simon Stewart. The original stops reading a career when a year is missing. So it
   showed nothing of what the first two did, and Stewart's season was in 2098. Now the last season follows the
   one before it. You only see this in a new game, or in one that you import. `--keep-bug=wrong-career-years`
   restores it.
 
-- **There are words for every length of an injury.** When somebody was out for exactly 285 days, the original
-  said whatever it had said last, such as `will be out for Sharpe`. Now it is `about nine months`.
+- ●○○ **There are words for every length of an injury.** When somebody was out for exactly 285 days, the
+  original said whatever it had said last, such as `will be out for Sharpe`. Now it is `about nine months`.
 
-- **A player's career stays his own.** If you opened other players from the page of his options and came back
-  to his career, the original showed you the career of the last one.
+- ●○○ **A player's career stays his own.** If you opened other players from the page of his options and came
+  back to his career, the original showed you the career of the last one.
 
-- **A career keeps all its seasons.** The original had room for thirty. When somebody played for longer, it
+- ●○○ **A career keeps all its seasons.** The original had room for thirty. When somebody played for longer, it
   forgot his first ones, and his total was too low. Ray Wilkins already begins with thirty.
 
-- **Players between 27 and 30 are judged by what they show.** If a player is about to be better known, he
-  seems better to other clubs. For these ages the original forgot to say by how much, and took whatever number
-  was left in its memory. Mostly that was nothing, but some got the most there is, and it was not the same
-  every day. Now it is nothing for all of them.
+- ●●○ **Clubs take age into account for players between 27 and 30.** When clubs judge how good a player is, a
+  young one gets something extra, because his reputation is likely to grow. An old one loses something. For the
+  ages between (up to 32 for goalkeepers) the original forgot to set a number, and used whatever was left in its
+  memory. That was mostly zero, but some players got as much as a youngster, and it could change from one day to
+  the next. Now the number falls evenly with age. `--keep-bug=forgotten-prime` leaves out the age of these
+  players.
 
-- **All skills count for how good a player seems.** The game keeps a number for that. Prices, wages and the
-  clubs that want a player depend on it. The original skipped each skill that can lower the number as much
-  as raise it. So stamina never counted, and pace counted for few. Passing, tackling, creativity and
-  positioning did not count for midfielders. Now David Beckham seems better than before, and Claudio Reyna
-  seems worse. `--keep-bug=ignored-skills` restores it.
+- ●●● **All skills count for how good a player seems.** The game sums up each player in one number. Prices,
+  wages and the interest of clubs depend on it. A high skill raises the number, and a low one can reduce it. By
+  mistake, the original ignored a skill if it could reduce the number by exactly as much as it could raise it.
+  So stamina never counted, and pace hardly ever did. For midfielders, passing, tackling, creativity and
+  positioning did not count either. Now David Beckham seems better than before, and Claudio Reyna seems worse.
+  `--keep-bug=ignored-skills` restores it.
 
-- **An old player who becomes a manager is as good as he was a player.** When a manager retires, a former
-  player may come for him. Then the game looks up how well he judges and motivates. The original looked behind
-  the last player in its list, where nobody is, so only luck decided. `--keep-bug=strangers-skills` restores
-  it.
+- ●●○ **When a player becomes a manager, his own qualities count.** When a manager retires, the game puts a new
+  one in his place. Sometimes that is an older player from the same country. How well he judges and motivates
+  players should depend partly on what he was like as a player. The original read an empty entry instead of his,
+  so only luck decided, and he was a worse manager than he should be. `--keep-bug=strangers-skills` restores it.
 
 ## Transfers
 
-- **`Month >>` shows the right year.** The lists hold the last twelve months, so after this month come those
-  of last year. The original showed them with this year, as if they were still to come.
-  `--keep-bug=wrong-transfer-year` restores it.
+- ●○○ **The monthly lists of transfers show the right year.** These lists go back twelve months. If you press
+  `Month >>` in March 1998, you come to April 1997, the oldest month in the list. The original showed the same
+  transfers, but called the month April 1998. `--keep-bug=wrong-transfer-year` restores it.
 
-- **When you search for an age, you find players of that age.** In the original `Age 15-19 yrs` found players
-  up to 21, `15-24` found those from 19 to 25, `20-29` those up to 30 and `25-29` those up to 32.
-  `--keep-bug=wrong-search-ages` restores it.
+- ●●○ **The search for players finds the ages that you choose.** The original used wrong limits for four of its
+  five age groups. `--keep-bug=wrong-search-ages` restores them:
 
-- **When a player is a part of the price for another one, his career shows no `T`.** The original wrote a `T`
-  behind his value, as if a tribunal had set the fee. `--keep-bug=exchange-by-tribunal` restores it for the
-  transfers from then on.
+  | Button | Ages that the original found |
+  |---|---|
+  | `Age 15-19 yrs` | 15 to 21 |
+  | `Age 15-24 yrs` | 19 to 25 |
+  | `Age 20-29 yrs` | 20 to 30 |
+  | `Age 25-29 yrs` | 25 to 32 |
 
-- **`Cancel` leaves an offer as it was.** When you adjusted a bid and then cancelled, the original changed the
-  money and the exchange players all the same, and did not ask the other club.
+- ●○○ **A `T` behind a fee always means that a tribunal has set it.** You see these fees in a player's `Career
+  History`. The original also wrote the `T` when a player had moved as part of the price for another one,
+  although no tribunal was involved. `--keep-bug=exchange-by-tribunal` restores it for the transfers from then
+  on.
+
+- ●●● **`Cancel` leaves an offer as it was.** When you adjusted a bid and then cancelled, the original changed
+  the money and the exchange players all the same, and did not ask the other club.
   `--keep-bug=kept-cancelled-offers` restores it.
 
-- **When a club lists players whom it would exchange, you read the name of that club.** The original wrote the
-  name of your own club there, as if you had to give the players away. `--keep-bug=wrong-exchange-club`
-  restores it.
+- ●●○ **When a club offers its players in exchange for yours, the page names that club.** The original wrote the
+  name of your club above the list, such as `Arsenal will exchange any of the following`. So it looked as if you
+  were offering these players. `--keep-bug=wrong-exchange-club` restores it.
 
-- **When a player moves for free by the Bosman rules, the news says who he is and where he goes.** The
+- ●○○ **When a player moves for free by the Bosman rules, the news says who he is and where he goes.** The
   original left that sentence out, and began with the rules. `--keep-bug=cut-bosman-news` restores it.
 
-- **Managers hear in May when clubs may change players again.** The original has this news too, but only shows
-  it in Spain at New Year. The ban ends everywhere on May 21st, but the original thought that it was over the
-  day before. `--keep-bug=silent-reopening` restores it.
+- ●○○ **The game tells you when clubs may sign players again.** After the transfer deadline, clubs have to wait
+  until 21 May. The original has a message for that day, but a mistake kept it from ever appearing. In Spain,
+  clubs may also sign players again on 1 January, and that was the only time when the message appeared. Now you
+  get it on both occasions. `--keep-bug=silent-reopening` restores it.
 
-- **When nobody knows a player any more, he does not ask for the wage of a star.** A player without a club is
-  forgotten a little more each week. When nothing was left of his reputation, the original could not count
+- ●●○ **When nobody knows a player any more, he does not ask for the wage of a star.** A player without a club
+  is forgotten a little more each week. When nothing was left of his reputation, the original could not count
   further down, and took him for one of the best in the world: he asked for a fortune, and hardly a club would
   have him. In the same way some young players with no future asked for a long contract, although such players
   want a short one. `--keep-bug=overflowing-demands` restores both.
 
-- **Clubs know what a player of 27 to 30 is worth to them.** When a club looks for players, it adds something
-  for a young one and takes something off for an old one. For the years between (to 32 for goalkeepers) the
-  original forgot to set the number, and used whatever was left in memory. Now it falls evenly from one to the
-  other. `--keep-bug=forgotten-prime` leaves the age of these players out.
+- ●●○ **When a club misses promotion, players may leave as their contracts say.** Some contracts have a
+  `Non-Promotion Release Clause`. The original forgot it when a club lost the playoffs, and always in Spain. Now
+  the clause counts there too. `--keep-bug=forgotten-clauses` restores it.
 
-- **When a club misses promotion, players may leave as their contracts say.** Some contracts have a
-  `Non-Promotion Release Clause`. The original forgot it when a club lost the playoffs, and always in Spain.
-  Now the clause counts there too. `--keep-bug=forgotten-clauses` restores it.
+- ●●○ **The clause for big clubs waits for a year.** With a `Big-Club Release Clause` a player may go to a much
+  bigger club. The game says that this does not apply during the first year of the contract, but in the original
+  it did. `--keep-bug=early-release` restores it.
 
-- **The clause for big clubs waits for a year.** With a `Big-Club Release Clause` a player may go to a much
-  bigger club. The game says that this does not apply during the first year of the contract, but in the
-  original it did. `--keep-bug=early-release` restores it.
+- ●●○ **A price that you have set does not stay for ever.** You can choose the asking price of a player
+  yourself, or let it follow what he is worth. When you went back to `Automatic`, the original said that the
+  price would change again, but it stayed as it was. It also stayed fixed at his next club. Now it follows his
+  worth in both cases. `--keep-bug=stuck-price` restores it.
 
-- **A price that you have set does not stay for ever.** You can choose the asking price of a player yourself,
-  or let it follow what he is worth. When you went back to `Automatic`, the original said that the price would
-  change again, but it stayed as it was. It also stayed fixed at his next club. Now it follows his worth in
-  both cases. `--keep-bug=stuck-price` restores it.
+- ●●● **Reserves keep the players whom the club would lend.** When a club of the computer wants to lend somebody
+  and has a reserve team, he goes there. But reserves lend nobody, and in the original they let him go on a free
+  transfer on the same day. So clubs with reserves lost their talents for nothing. Now he stays, and is not
+  listed any more. `--keep-bug=released-reserves` restores it.
 
-- **Reserves keep the players whom the club would lend.** When a club of the computer wants to lend somebody
-  and has a reserve team, he goes there. But reserves lend nobody, and in the original they let him go on a
-  free transfer on the same day. So clubs with reserves lost their talents for nothing. Now he stays, and is
-  not listed any more. `--keep-bug=released-reserves` restores it.
-
-- **Clubs count right when they think about their squads.** A club keeps a number of players. When the
+- ●●○ **Clubs count right when they think about their squads.** A club keeps a number of players. When the
   original released one who was worth nothing, it still counted him, so a squad could become too small. If a
   foreigner was sure to leave, it took him from the players of the club's own country. After a release it also
   looked for somebody to replace the one who had gone, and forgot its last player instead.
   `--keep-bug=miscounted-squads` restores all three.
 
-- **A club can borrow five players in a season, and no more.** The original only asked whether a club had
+- ●○○ **A club can borrow five players in a season, and no more.** The original only asked whether a club had
   exactly five. If it had two talks at the same time, it could come to six, and then there was no limit any
   more. `--keep-bug=skipped-loan-limit` restores it.
 
-- **Clubs know what day it is when they want to keep somebody.** Some players may leave for nothing when their
-  contract is over. Their club offers such a player what he wants, if he is worth more than all that he would
-  earn. When the original reckoned that, it took the day of the week for the day of the month, so late in a
-  month the wages seemed too high. `--keep-bug=wrong-day-of-offer` restores it.
+- ●○○ **Clubs know what day it is when they want to keep somebody.** Some players may leave for nothing when
+  their contract is over. Their club offers such a player what he wants, if he is worth more than all that he
+  would earn. When the original reckoned that, it took the day of the week for the day of the month, so late in
+  a month the wages seemed too high. `--keep-bug=wrong-day-of-offer` restores it.
 
 ## New games
 
-- **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named
+- ●○○ **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named
   Sporting Lamego, a small club, instead of Sporting Lisbon, and Emden instead of the Stuttgart Kickers. It
   wrote `Minor Team` for Wolfsburg, Marítimo and once Vitória Guimarães. Lamego was also the great rival of
-  Benfica and Porto. You only see the right winners in a new game, but the rivals are also right in an old
-  one. `--keep-bug=mixed-up-clubs` restores it.
+  Benfica and Porto. You only see the right winners in a new game, but the rivals are also right in an old one.
+  `--keep-bug=mixed-up-clubs` restores it.
 
-- **Weak players get their share of technique.** When the database does not know what a player can do, the
-  game makes it up. If the result is too poor, it raises all his skills. The original forgot the last one on
-  its list, technique. So the technique of these players stayed very low. You only see this in a new game, and
-  in new players. `--keep-bug=low-technique` restores it.
+- ●●○ **Weak players get their share of technique.** When the database does not know what a player can do, the
+  game makes it up. If the result is too poor, it raises all his skills. The original forgot the last one on its
+  list, technique. So the technique of these players stayed very low. You only see this in a new game, and in
+  new players. `--keep-bug=low-technique` restores it.
 
 ## Balance
 
-- **You can have pay rises after a success that are as large as they were meant.** Some contracts promise a
+- ●●● **You can have pay rises after a success that are as large as they were meant.** Some contracts promise a
   rise for a trophy or a promotion. It was meant to depend on the standard of the competition, up to £8,000 a
-  week for the Champions League. Because of a slip in the original it was £100 every time. The game is
-  balanced for that, so it stays by default. If you want full rises in a new game, choose them in
-  `Game Options` on the first menu.
+  week for the Champions League. Because of a slip in the original it was £100 every time. The game is balanced
+  for that, so it stays by default. If you want full rises in a new game, choose them in `Game Options` on the
+  first menu.
 
 ## Managers
 
-- **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.
-  But the original looked for the day when he took over a country's team. So a new game treated all managers
-  of clubs as if they had been there for a long time. `--keep-bug=mixed-up-start-dates` restores it.
+- ●●○ **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.
+  But the original looked for the day when he took over a country's team. So a new game treated all managers of
+  clubs as if they had been there for a long time. `--keep-bug=mixed-up-start-dates` restores it.
 
-- **When managers have a lot of success, they do not lose the job for it.** Each success makes a board more
-  patient. If there was a lot of it, the original could not count that far. The board of a club was then less
-  content with the manager than before, and that of a country could be furious and part with the one who had
-  won most. The same happened after a very bad deal: when a club lost an enormous sum with a player, its board
-  could mind less than after a smaller loss. `--keep-bug=overflowing-trust` restores all three.
+- ●●● **Managers do not lose the job because they win too much.** Each success makes a board more patient. The
+  original could only count this patience up to a limit. Beyond that the number became negative, and great
+  success looked like failure. A club's board was then less content than before. A country's association could
+  even become furious, and dismiss its most successful manager. Something similar happened when a club lost an
+  enormous sum on a player: the board could mind that less than a smaller loss. `--keep-bug=overflowing-trust`
+  restores all three.
 
-- **When another club wants your player as its player-manager, you keep him with `Yes`.** The question is
+- ●●● **When another club wants your player as its player-manager, you keep him with `Yes`.** The question is
   `Refuse the approach ?`, but in the original he went if you said `Yes`, and stayed if you said `No`. Some
   players have a clause that lets them leave to become a manager. If the club had insisted on keeping such a
   player, the original asked the same question, but he always went. `--keep-bug=wrong-approach` restores it.
 
-- **When a country gets a manager, its Football Association appoints him.** The original had that news, but
+- ●○○ **When a country gets a manager, its Football Association appoints him.** The original had that news, but
   always showed the news for clubs: `The England directors have appointed`. `--keep-bug=directors-of-country`
   restores it.
 
-- **Any number of people can join over the years.** The original had room for 400 managers and begins with 380
-  of its own. Managers who retire keep their place, so after 19 people it said
-  `There is no space to add any more managers`. There is still a limit of sixteen people who play at the same
-  time. `--keep-bug=no-space-for-managers` restores it.
+- ●●○ **Any number of people can play, and join over the years.** In the original no more than sixteen people
+  could play at the same time. It also had room for only 400 managers, and begins with 380 of its own. Managers
+  who retired still counted, so after 19 people it said `There is no space to add any more managers`.
+  `--keep-bug=no-space-for-managers` restores both limits.
 
-- **Nobody loses the job because somebody else retires.** The database has two managers for some clubs, such
+- ●●● **Nobody loses the job because somebody else retires.** The database has two managers for some clubs, such
   as Neville Southall and Chris Kamara at Stoke City. Only the first one leads the team. When the other one
   retired, the original took the job from whoever led the team by then, and wrote that they had retired from
   football. That could even happen to you. `--keep-bug=mistaken-retirement` restores it.
 
-- **A manager's career keeps all its events.** The original had room for 500, and forgot the first ones.
+- ●○○ **A manager's career keeps all its events.** The original had room for 500, and forgot the first ones.
 
-- **When people join the game, they begin afresh.** If somebody else had left before, the original gave the
-  new person their place in the list, with all that was in it. So the search still had what the other one had
-  looked for. If the other one had been on holiday, the computer led the new team.
+- ●●○ **A new person does not take over the settings of somebody who has left.** The game remembers some things
+  for each person who plays, such as the last search for players and whether they are on holiday. If one person
+  left the game and another joined, the original gave the new one what it had remembered about the other. The
+  search was already filled in. If the other person had been on holiday, the computer led the new person's team.
 
 ## National squads
 
-- **A club keeps its young players if it has a match within two days of the one of the under 21 team.** When
+- ●●○ **A club keeps its young players if it has a match within two days of the one of the under 21 team.** When
   the original looked for the match of a club, it began where its search for the last club had ended. So it
   looked at later and later days, and called up players whose clubs needed them.
   `--keep-bug=wrong-day-for-under-21` restores it.
 
-- **The under 21 team gets one new player for each that it loses.** When the first team of a country needs
-  somebody, it can take him from the under 21 team, which then calls up another one. After the first of them
-  the original also called up one for everybody else who came to the first team, wherever they came from.
+- ●○○ **The under 21 team gets one new player for each that it loses.** When the first team of a country needs
+  somebody, it can take him from the under 21 team, which then calls up another one. After the first of them the
+  original also called up one for everybody else who came to the first team, wherever they came from.
   `--keep-bug=extra-youngsters` restores it.
 
 ## Awards and records
 
-- **The Fair Play Award goes to a fair club.** The original gave it to the club whose players had the
-  most disciplinary points. `--keep-bug=foul-play-award` restores it.
+- ●○○ **The Fair Play Award goes to a fair club.** The original gave it to the club whose players had the most
+  disciplinary points. `--keep-bug=foul-play-award` restores it.
 
-- **One good evening does not make a European Footballer Of The Year.** If a player has fewer than eight
+- ●●○ **One good evening does not make a European Footballer Of The Year.** If a player has fewer than eight
   matches in Europe or for his country, only a part of his average rating there should count. The original
   counted all of it, and did not count his matches in the league. `--keep-bug=rare-european-matches` restores
   it.
 
-- **When a country sets a record in July, you see the right year.** A World Cup goes on into the July after
-  the season began. If a country had its biggest win, its biggest defeat or the most goals in a match then,
-  its page showed a year that was one too early. `--keep-bug=forgotten-july` restores it.
+- ●○○ **When a country sets a record in July, you see the right year.** A World Cup goes on into the July after
+  the season began. If a country had its biggest win, its biggest defeat or the most goals in a match then, its
+  page showed a year that was one too early. `--keep-bug=forgotten-july` restores it.
 
 ## Competitions
 
-- **Anderlecht do not play in Europe in 1998.** They are banned, and the game says so. Yet if they had
-  just won the Cup Winners' Cup or the UEFA Cup, the original let them defend it, and left out another
-  club instead. If they had won the Champions League, it looked for that other club forever, and the
-  game stood still. `--keep-bug=banned-holder-plays` restores the first of these.
+- ●●○ **Anderlecht may play in Europe in 1998.** The original bans the club for a year, as UEFA had done. But
+  the ban was overturned in 1998, after the game had come out, and Anderlecht played in the UEFA Cup.
+  `--keep-bug=anderlecht-ban` restores the ban. Even then, one mistake of the original is gone. If Anderlecht
+  had just won the Cup Winners' Cup or the UEFA Cup, it let them defend it, and left out another club instead.
+  If they had won the Champions League, it looked for that other club forever, and the game stood still. If you
+  add `--keep-bug=banned-holder-plays`, they may defend the first two again.
 
-- **When there is a draw, the news does not name a wrong round.** When the groups of the European Championship
-  qualifiers are drawn, their rounds have no names yet. The original then spoke of the "Euro Championship
-  Qualifying Series Area Final, L2 draw".
+- ●○○ **The news about a draw does not name a round that does not exist.** When countries are drawn into groups
+  for the European Championship, the original called this the `Euro Championship Qualifying Series Area Final,
+  L2 draw`. Now it is just the `Euro Championship Qualifying Series draw`.
 
-- **The history of a competition keeps all its years.** The original only had room for the last twenty
+- ●○○ **The history of a competition keeps all its years.** The original only had room for the last twenty
   winners.
 
-- **The game goes on after 2026.** The original ended with that season: `Championship Manager 97-98 has been
-  running for around 30 seasons`. It also chose no hosts for the tournaments after it. The countries that held
-  them from 2002 on do so again, in the same order.
+- ●●○ **The game goes on after 2026.** The original ended with that season: `Championship Manager 97-98 has been
+  running for around 30 seasons`. It has a list of the countries that hold the World Cups until 2026, and the
+  European Championships until 2024. For later ones the host is drawn. It can be a country from that list, or
+  any other with three large grounds, but none that held one of the last three.
 
-- **Above friendly matches you read `Fixtures` or `Results`.** Friendly matches have no rounds. But the
+- ●○○ **Above friendly matches you read `Fixtures` or `Results`.** Friendly matches have no rounds. But the
   original took a name from another list, and wrote `Area Final, L2 Results` above those of clubs.
 
-- **Friendly matches between countries are played where they should be.** A country looks at many others,
-  and works out for each who would be at home. The original then took what it had worked out for the last
-  one it looked at, not for the one it had chosen. It also asked each country whether it wants to play as if
-  the match were on the other's ground. So those that would have to travel agreed too easily, and those at
-  home not easily enough. `--keep-bug=mixed-up-hosts` restores both.
+- ●●○ **Friendly matches between countries are played where they should be.** A country looks at many others,
+  and works out for each who would be at home. The original then took what it had worked out for the last one it
+  looked at, not for the one it had chosen. It also asked each country whether it wants to play as if the match
+  were on the other's ground. So those that would have to travel agreed too easily, and those at home not easily
+  enough. `--keep-bug=mixed-up-hosts` restores both.
 
-- **The clubs of Scotland's Premier Division share the money of the league.** At the end of a season each club
-  gets £250,000 for having played there, and a club that goes up into it gets the same. The original paid this
-  to the First Division, and the Premier Division got nothing. Clubs also reckon with this money when they
+- ●●○ **The clubs of Scotland's Premier Division share the money of the league.** At the end of a season each
+  club gets £250,000 for having played there, and a club that goes up into it gets the same. The original paid
+  this to the First Division, and the Premier Division got nothing. Clubs also reckon with this money when they
   offer wages. `--keep-bug=wrong-scottish-money` restores it.
 
-- **A champion that goes up gets the money for that too.** When a club is certain of promotion, it gets money
-  for the higher division, such as £5,000,000 for the Premier League. The original did not pay it if the title
-  was certain first, or on the same day. If promotion was certain first, the club got the money, but the title
-  did not count for its manager. Now there are both, whichever comes first. `--keep-bug=unpaid-champions`
+- ●●● **A champion that goes up gets the money for that too.** When a club is certain of promotion, it gets
+  money for the higher division, such as £5,000,000 for the Premier League. The original did not pay it if the
+  title was certain first, or on the same day. If promotion was certain first, the club got the money, but the
+  title did not count for its manager. Now there are both, whichever comes first. `--keep-bug=unpaid-champions`
   restores it.
 
-- **When two clubs still play for the title, both are paid for the season.** In Italy and Portugal there is a
-  match for the title if the first two have the same points. Before that match everybody gets the money for
+- ●●○ **When two clubs still play for the title, both are paid for the season.** In Italy and Portugal there is
+  a match for the title if the first two have the same points. Before that match everybody gets the money for
   their place. The original gave the share of both clubs to one of them, and wrote it into the career of its
   manager twice. The other club got nothing. `--keep-bug=uneven-shared-title` restores it.
 
-- **The Czech Republic begins with four points.** The game starts in the middle of the qualifiers for the
+- ●●○ **The Czech Republic begins with four points.** The game starts in the middle of the qualifiers for the
   World Cup of 1998. The Czech Republic had won one match and drawn one by then, but the original gave them 7
   points. You only see this in a new game. `--keep-bug=extra-czech-points` restores it.
 
-- **France's second division has a break in winter.** Nobody should play there from 20 December to 8 January.
-  The original kept these days free for the first division twice, so the second one played on. In a game that
-  you have begun already, this changes with the next season. `--keep-bug=no-french-break` restores it.
+- ●●○ **France's second division has a break in winter.** Nobody should play there from 20 December to 8
+  January. The original kept these days free for the first division twice, so the second one played on. In a
+  game that you have begun already, this changes with the next season. `--keep-bug=no-french-break` restores it.
 
 ## Saved games
 
-- **When you restore a game, it still knows the dearest transfer of the world.** The original saved it, but
+- ●○○ **When you restore a game, it still knows the dearest transfer of the world.** The original saved it, but
   after restoring it was always Alan Shearer's again. So the news called a transfer a world record when it was
   not one. `--keep-bug=forgotten-record-transfer` restores it.
 
 ## Matches
 
-- **A foul counts for the player who committed it.** The original added the tackle to the player with the same
-  number on the other side. And when players had a ban coming, they should have been more careful, but in
+- ●●● **A foul counts for the player who committed it.** The original added the tackle to the player with the
+  same number on the other side. And when players had a ban coming, they should have been more careful, but in
   matches that nobody watches they were not. `--keep-bug=wrong-fouler` restores both.
 
-- **When more fans want to come than the ground holds, they are loud.** With too many home fans, as at a
+- ●○○ **When more fans want to come than the ground holds, they are loud.** With too many home fans, as at a
   European final, the original's count went below zero, and the visitors played better than they do at home.
   `--keep-bug=hushed-crowd` restores it.
 
-- **A match goes the same way whether somebody watches it or not.** In the original each comment on the page
+- ●●● **A match goes the same way whether somebody watches it or not.** In the original each comment on the page
   changed the luck of the match, and the game played another match of the day while you read it. So you could
   change who scored when you hurried the comments with the space bar. When a team has too few players, the game
   makes some up. The original could lose them while you read, probably because of that other match, and then it
@@ -281,30 +299,31 @@ those.
   comments have a luck of their own, the other matches come afterwards, and everybody is rated anew each time.
   `--keep-bug=watched-matches-differ` restores all that, but not the crash.
 
-- **When you signed a player too late for a competition, the game says so.** If he joined after its deadline,
-  he cannot play in it. The original has a message for that, but when you named him, it said that he was cup
-  tied. `--keep-bug=late-signings-cup-tied` restores it.
+- ●○○ **When you signed a player too late for a competition, the game says so.** If he joined after its
+  deadline, he cannot play in it. The original has a message for that, but when you named him, it said that he
+  was cup tied. `--keep-bug=late-signings-cup-tied` restores it.
 
-- **Somebody always takes a corner.** In a new game you may not have chosen anybody for corners. If you played
-  away and the No. 16 of the home team had come on, the original could then find nobody, and the same corner
-  was taken over and over again.
+- ●●● **Somebody always takes a corner.** In a new game you may not have chosen anybody for corners. If you
+  played away and the No. 16 of the home team had come on, the original could then find nobody, and the same
+  corner was taken over and over again.
 
-- **A team can score more than 15 goals.** When a team scored 16 goals, the original's list of results had -16.
-  If that was the first of two legs, the team began the second one 16 goals behind.
+- ●○○ **A team can score more than 15 goals.** When a team scored 16 goals, the original's list of results had
+  -16. If that was the first of two legs, the team began the second one 16 goals behind.
 
-- **When a shoot-out is long, the report still has the whole match.** The original has room for 40 incidents.
-  When there were more, it wrote over the first ones, so goals of the match were missing. This happened with 6
-  goals and 35 penalties in the shoot-out, for example.
+- ●○○ **When a shoot-out is long, the report still has the whole match.** The original has room for 40
+  incidents. When there were more, it wrote over the first ones, so goals of the match were missing. This
+  happened with 6 goals and 35 penalties in the shoot-out, for example.
 
-- **The left side of a team is like the right one.** The original has numbers for how often a player is in
-  each part of the pitch. It looked beside the list for the part around the own goal. So the left-back was
-  there far more often than anybody but the goalkeeper, and took about a quarter of the goal kicks. When
-  somebody ran to another place during a match, that also cost more strength at the left than at the right.
-  Now both sides are the same. `--keep-bug=leaning-left` restores both.
+- ●●○ **The left side of a team is like the right one.** The original has numbers for how often a player is in
+  each part of the pitch. It looked beside the list for the part around the own goal. So the left-back was there
+  far more often than anybody but the goalkeeper, and took about a quarter of the goal kicks. When somebody ran
+  to another place during a match, that also cost more strength at the left than at the right. Now both sides
+  are the same. `--keep-bug=leaning-left` restores both.
 
 ## Without the original
 
 This is different because the port runs without the original. It has no setting.
 
-- **When you click a player in an old report, you never get a namesake.** After a player has left the game,
-  somebody else gets his number. If that one had the same name too, the original opened his page.
+- ●○○ **When you click a player in an old report, you never get a namesake.** The game knows each player by an
+  internal ID, which you never see. After a player has left the game, a new one gets his ID. If both had the
+  same name, the original opened the page of the new one.
