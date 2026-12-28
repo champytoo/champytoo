@@ -31,7 +31,8 @@ controller, it glows until you move the mouse.
 
 If you use the directions, something fitting is selected when a new screen comes:
 
-- in a list the first entry, such as the first player of a squad;
+- in a list the first entry, such as the first team, and in the squad of your own team the box for the number of the
+  first player;
 - in the main menu `Done`, and in other menus the first button;
 - where you decide about something, what changes nothing, such as `No`;
 - on other screens `Done`.

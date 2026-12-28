@@ -15,7 +15,7 @@ const
   tour = [ ## what is selected on a page, and what is clicked there then
     (ord(goOnItem), ord(squadsItem)),
     (0, 0), # the first team
-    (nameTarget, someMember),
+    (shirtBoxTarget, someMember),
     (doneTarget, doneTarget), # the page of the player
     (someMember, doneTarget),
     (0, doneTarget),
@@ -23,7 +23,7 @@ const
     (ord(saveItem), doneTarget),
     (ord(goOnItem), ord(squadsItem)),
     (0, 0),
-    (nameTarget, doneTarget)]
+    (shirtBoxTarget, doneTarget)]
 
 proc followTour(): tuple[selected: seq[int], pages: seq[ShownPage]] =
   ## What was selected on the pages of the tour.

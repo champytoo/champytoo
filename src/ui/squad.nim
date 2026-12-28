@@ -203,6 +203,8 @@ func squadPage*(lettering: Lettering; game: Game; squad: Squad): Page =
   result.addShirts(game, squad)
   result.addMembers(game, squad)
   result.addLowerBars(squad)
+  if game.isLedByHuman(squad.team) and squad.members.len > 0:
+    result.opening.start = some(shirtBoxTarget) # and not the first name, as for other teams
 
 func shirtsPage*(lettering: Lettering; game: Game; squad: Squad): Page =
   ## Only what changes with the numbers of the shirts.
