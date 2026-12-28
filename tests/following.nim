@@ -1,8 +1,7 @@
 ## Follow what the original draws while a player goes through its pages.
 
 import std/[random, sequtils]
-import host/[computer, disk, drawing, original]
-import ui/game_fonts
+import host/[computer, disk, drawing, original, original_fonts]
 import canvas, player, states, display_twins
 
 type Follower* = ref object
@@ -17,7 +16,7 @@ proc follow*(state: State): Follower =
   ## Somebody in this state, who has not done anything yet.
   let player = restore(state)
   let follower = Follower(player: player,
-                          canvas: newPlainCanvas(player.computer.disk.game.readGameFonts),
+                          canvas: newPlainCanvas(player.computer.disk.game.readOriginalFonts),
                           whim: initRand(wanderSeed))
   let reporter = player.computer.followDrawing(proc (command: sink DrawCommand) =
     follower.canvas.carryOut(command)
@@ -34,7 +33,7 @@ proc followPort*(state: State): Follower =
       follower.canvas.carryOut(command)
       follower.commands.add command)
   follower.player = restore(state, OriginalOptions(watch: watch))
-  follower.canvas = newPlainCanvas(follower.player.computer.disk.game.readGameFonts)
+  follower.canvas = newPlainCanvas(follower.player.computer.disk.game.readOriginalFonts)
   follower
 
 func safeControls(player: Player): seq[int] =

@@ -7,6 +7,7 @@ import std/[options, strutils, times]
 import io/texts
 import original_saves/original_memory
 import ui/[display, game_fonts, letters, page]
+import original_fonts
 import computer, controls, disk, layout, messages, photos, processor, text_field
 
 type HostDisplay = ref object of Display
@@ -224,7 +225,7 @@ method showPhoto(display: HostDisplay; photo: Photo; longest: Duration) =
 
 proc newHostDisplay*(computer: Computer): Display =
   ## A display that the original draws.
-  result = HostDisplay(computer: computer, lettering: computer.disk.game.readGameFonts.measure)
+  result = HostDisplay(computer: computer, lettering: computer.disk.game.readOriginalFonts.measure)
   if computer.watch != nil: result = computer.watch(computer, result)
 
 proc showMessage*(computer: Computer; message: Message) =

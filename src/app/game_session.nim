@@ -26,7 +26,7 @@ proc play(session: GameSession) {.thread.} =
   ## The game's thread. Whatever happens in it, the window hears of the end.
   let display = newWindowDisplay(session.exchange, session.source,
                                  newPhotos(session.files, session.luck),
-                                 session.files.readGameFonts.measure)
+                                 readGameFonts().measure)
   let ending =
     try:
       session.game(display)

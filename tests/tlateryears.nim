@@ -3,12 +3,10 @@
 import std/[options, os, sequtils]
 import mode/football_year
 import offices/[doors, own_people, own_year_office]
-import io/game_files
 import sim/[manager_tables, tournaments]
 import ui/game_fonts
 import world/[saved_games, soundness, worlds]
 import differences, moved_years, own_games, quiet_display, states, suites
-from player import gameFolder
 
 const
   later = 32 ## years, a multiple of four: the World Cups are played in even years as before
@@ -38,7 +36,7 @@ suite "a season after 2026":
       let world = restoreFrom(summer).readWorld
       world.moveBy(later)
       let first = world.game.today.get.year
-      let display = newQuietDisplay(openGameFiles(gameFolder).readGameFonts.measure)
+      let display = newQuietDisplay(readGameFonts().measure)
       let doors = newDoors()
       doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
       let office = newPeople(world, display).newYearOffice(doors)

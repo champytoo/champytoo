@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils, strutils]
-import io/[game_files, official_files]
+import io/official_files
 import mode/football_year
 import offices/[doors, own_people, own_year_office]
 import sim/[european_cups, manager_tables]
@@ -28,7 +28,7 @@ const
 
 proc beginYear(world: World): OwnYearOffice =
   ## The days of a world in which nobody plays.
-  let display = newQuietDisplay(openGameFiles(inventedFolder).readGameFonts.measure)
+  let display = newQuietDisplay(readGameFonts().measure)
   let doors = newDoors()
   doors.enterHallOfFame = proc (people: seq[BestManager]) = discard
   result = newPeople(world, display).newYearOffice(doors)

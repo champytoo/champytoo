@@ -24,10 +24,6 @@ proc newLetterSheet*(renderer: Renderer; font: Font): LetterSheet =
   result.texture.fill(pixels, width)
   ensure setTextureBlendMode(result.texture, BLENDMODE_BLEND)
 
-func isOpen*(sheet: LetterSheet): bool = sheet.texture != nil
-
-proc close*(sheet: LetterSheet) = destroyTexture(sheet.texture)
-
 proc write*(sheet: LetterSheet; renderer: Renderer; text: string; x, y, leastRoom: int;
             color: Color; scale: int) =
   ## Write a text of the game, with `scale` pixels for each of the original's. No letter takes less

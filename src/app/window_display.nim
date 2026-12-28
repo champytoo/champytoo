@@ -4,7 +4,6 @@
 ## page is drawn as a whole first, and handed over when the game begins to wait for the player.
 
 import std/[options, times]
-import ../io/game_files
 import ../ui/[areas, bars, display, letters, mouse, page, typing]
 import clickables, desk, drawing_board, exchange, grip, hands, keyboard, photos, player_input
 export PageKind, PlayerLeft
@@ -40,10 +39,6 @@ proc newWindowDisplay*(exchange: Exchange; source: InputSource; photos: Photos;
 
 func photos*(display: WindowDisplay): Photos = display.board.photos
   ## What is behind the pages, for whoever chooses it by other rules.
-
-proc useFiles*(display: WindowDisplay; files: GameFiles) =
-  ## Take the photos and fonts from another copy of the game, from the next page on.
-  display.lettering = display.board.useFiles(files)
 
 proc whileOpen*(display: WindowDisplay; kind: PageKind; show: proc () {.gcsafe.}) =
   ## Show a page about a club, a player or a manager. When there are too many on top of each other,

@@ -9,6 +9,7 @@ from ../ui/player import PlayerAction
 
 type
   Backstage* = ref object of RootObj
+    ignoresShirtClicks*: bool ## as the original does, where numbers of shirts are only dragged
   TeamPage* = enum
     ## The other pages of a team.
     squadOf, generalInfoOf, transfersOf, tacticsOf, fixturesOf, printoutOf

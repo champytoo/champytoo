@@ -4,8 +4,7 @@
 
 import std/[deques, os, strutils]
 import app/[photos, window_display]
-import io/game_files
-import ui/[bars, folder_answer, game_fonts, start_menu]
+import ui/[bars, folder_answer, start_menu]
 import invented_files, own_games, suites
 from folders import newFolder
 from sim/random as luck import nil
@@ -75,7 +74,6 @@ suite "without a copy of the game":
     check remembered[] == inventedFolder
     check game.world.game.managers.len > 0
     check game.display.photos.current != ""
-    check game.display.lettering == openGameFiles(inventedFolder).readGameFonts.measure
     check game.clicker.typed == names # and no path
 
   test "a folder without the game changes nothing":
@@ -106,4 +104,3 @@ suite "without a copy of the game":
     let game = folder.playAdding(inventedFolder)
     check game.clicker.findPages("There are no files TMDATA.DB1").len == 1
     check game.world.game.players.len > 0
-    check game.display.lettering == openGameFiles(folder).readGameFonts.measure

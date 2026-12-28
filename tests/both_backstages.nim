@@ -2,7 +2,8 @@
 ## asks and changes has to be the same in both.
 
 import std/[algorithm, deques, options]
-import host/[computer, disk, hosted_world, live_match, new_players_bridge, original_backstage]
+import host/[computer, disk, hosted_world, live_match, new_players_bridge, original_backstage,
+             original_fonts]
 import mode/backstage
 import offices/[doors, own_backstage]
 import original_saves/[game_reader, random_reader, stored_name_book]
@@ -67,7 +68,7 @@ proc readWorldWithSentences(computer: Computer; inMatch: bool): World =
 proc newBoth*(player: Player; inMatch = false): Both =
   let world = player.computer.readWorldWithSentences(inMatch)
   let doors = newDoors()
-  let lettering = player.computer.disk.game.readGameFonts.measure
+  let lettering = player.computer.disk.game.readOriginalFonts.measure
   result = Both(player: player, world: world, original: player.computer.newBackstage,
                 own: world.newBackstage(ReaderDisplay(lettering: lettering), doors), doors: doors)
   result.own.mistakes = allMistakes

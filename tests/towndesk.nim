@@ -62,7 +62,7 @@ proc openWindow(player: Player): Window =
   let (files, exchange, doors) = (openGameFiles(gameFolder), newExchange(), newDoors())
   let clicker = newClicker(exchange)
   let display = newWindowDisplay(exchange, clicker, newPhotos(files, Random(state: 1997)),
-                                 files.readGameFonts.measure, world.newDesk(doors))
+                                 readGameFonts().measure, world.newDesk(doors))
   doors.connect(display, world.newBackstage(display, doors))
   Window(world: world, doors: doors, display: display, clicker: clicker)
 

@@ -19,10 +19,9 @@ func kinds(commands: seq[DrawCommand]): seq[DrawCommandKind] = commands.mapIt(it
 proc countFades(preferences: set[Preference]; files: varargs[string]): int =
   ## How often the screen is to go dark while pages with these photos are shown.
   let exchange = newExchange()
-  let gameFiles = openGameFiles(inventedFolder)
   let display = newWindowDisplay(exchange, newScript(),
-                                 newPhotos(gameFiles, Random(state: 1)),
-                                 gameFiles.readGameFonts.measure)
+                                 newPhotos(openGameFiles(inventedFolder), Random(state: 1)),
+                                 readGameFonts().measure)
   display.preferences = preferences
   for file in files:
     var page = newPage(display.lettering)

@@ -4,9 +4,8 @@
 
 import std/[options, os, sequtils, strutils]
 import app/[fading, folder_dialog, player_action, sdl, window]
-import io/[fonts, game_files]
-import ui/[areas, draw_commands, folder_answer, game_fonts, lettering, mouse, pictures]
-import invented_files, suites
+import ui/[areas, draw_commands, folder_answer, game_fonts, mouse, pictures]
+import suites
 from folders import newFolder
 
 putEnv("SDL_VIDEO_DRIVER", "dummy")
@@ -87,7 +86,8 @@ proc colorAt(window: var GameWindow; place: (int, int)): Color =
 
 suite "the window":
   let window = new GameWindow
-  window[].open("test", openGameFiles(inventedFolder).readGameFonts)
+  window[].open("test", readGameFonts())
+  doAssert $getCurrentVideoDriver() == "dummy", "an earlier suite has not closed the library"
   discard window[].nextActions
 
   test "the mouse is where it is on the picture":
@@ -153,25 +153,6 @@ suite "the window":
     check places.allIt(window[].colorAt(it) in [colors[red], colors[blue]])
     window[].showPointer(MouseState(x: 320, y: 240), busy = false)
     check places.allIt(window[].colorAt(it) == colors[blue])
-
-  test "texts are written in the fonts that came last":
-    func paintLetter(fonts: seq[DrawCommand]): seq[DrawCommand] =
-      fonts & @[DrawCommand(kind: fillCommand, color: red, box: area(0, 0, 640, 480)),
-                DrawCommand(kind: textCommand, text: "H", size: title, color: blue),
-                DrawCommand(kind: showCommand, canvas: shownScreen)]
-    var square = Font(height: 32)
-    square.characters['H'] = Character(width: 32)
-    for y in 0 ..< 32:
-      for x in 0 ..< 32: square.characters['H'].pixels.add (x, y)
-    let place = (39, 45) # near the lower right corner of such a letter
-    window[].showPointer(MouseState(), busy = true)
-    window[].paint(paintLetter(@[]))
-    check window[].colorAt(place) == colors[red]
-    window[].paint(paintLetter(@[DrawCommand(kind: fontsCommand, fonts: repeat(square, 7))]))
-    check window[].colorAt(place) == colors[blue]
-    window[].switchPicture
-    check window[].colorAt(place) == colors[blue]
-    window[].switchPicture
 
   test "what is selected glows, but stays as it is":
     window[].switchPicture

@@ -91,6 +91,4 @@ proc carryOut*(canvas: PixelCanvas; command: DrawCommand) =
     canvas.show(command.canvas, command.picture.area, command.picture.pixels)
   of showCommand: canvas.pictures[shownScreen][] = canvas.pictures[hiddenPage][]
   of paletteCommand: canvas.palette = command.palette
-  of fontsCommand:
-    for size, font in canvas.fonts.mpairs: font = command.font(size)
   of pointerShapeCommand, fadeCommand: discard

@@ -85,7 +85,7 @@ proc waitForClick(display: Display; backstage: Backstage; game: var Game; squad:
       let target = display.askWhereDropped(duringDragging)
       template club: untyped = game.clubs[squad.team]
       let hasChanged =
-        if target == some(result): # it was only clicked
+        if target == some(result) and not backstage.ignoresShirtClicks:
           club.clickShirt(squad.findMember(result).get, display.wasRightButton)
         else: club.moveShirt(squad, result, target)
       if hasChanged:

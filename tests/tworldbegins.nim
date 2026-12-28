@@ -2,6 +2,7 @@
 ## empty that is not so in a snapshot.
 
 import std/options
+import host/original_fonts
 import mode/[competition_office, football_year]
 import offices/[doors, own_competition_office, own_people, own_season_end, own_year_office]
 import io/game_files
@@ -28,7 +29,7 @@ proc begin(leagues: set[Country]): OwnPeople =
   ## A new game in which a person leads the first team of the first league.
   let world = create(NewWorld(leagues: leagues, random: Random(state: 1997),
                               readOfficial: openOfficial(gameFolder)))
-  let lettering = openGameFiles(gameFolder).readGameFonts.measure
+  let lettering = openGameFiles(gameFolder).readOriginalFonts.measure
   result = newPeople(world, newQuietDisplay(lettering, isRead = true))
   let news = News()
   let team = world.game.findTeam
@@ -99,7 +100,7 @@ proc letRivalRetire(mistakes: set[YearMistake]; isVacant: bool): tuple[isGone, i
   for id, manager in game.managers.items.mpairs:
     manager.yearsInGame = if ManagerId(id) == rival: 99 else: 0
   game.seasonsBegun = 2
-  let display = newQuietDisplay(openGameFiles(gameFolder).readGameFonts.measure, isRead = true)
+  let display = newQuietDisplay(openGameFiles(gameFolder).readOriginalFonts.measure, isRead = true)
   newPeople(world, display, mistakes).endSeason
   (game.managers[rival].club != some(club), game.clubs[club].manager == before)
 

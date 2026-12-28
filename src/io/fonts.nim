@@ -1,6 +1,7 @@
-## Windows bitmap fonts, the format of the game's `.FNT` files.
+## Fonts of fixed pixels, in the plain format BDF. Their letters are found by their numbers in
+## Unicode; the game's texts have one byte for each letter.
 
-import bytes
+import std/strutils
 
 type
   Pixel* = tuple[x, y: int]
@@ -10,29 +11,58 @@ type
   Font* = object
     height*: int
     characters*: array[char, Character] ## without width where the font has none
+  Box = object
+    ## Where the pixels of a letter are: from its start, and up from the line that it stands on.
+    width, height, left, bottom: int
 
-const
-  heightAt = 0x58
-  firstCodeAt = 0x5F
-  lastCodeAt = 0x60
-  widthsAt = 0x76 ## for each character, its width and where its pixels are
-  entrySize = 4
-  columnWidth = 8 ## pixels are stored in columns, one byte for each row
+const specialLetters = [
+    0x20AC, 0, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039,
+    0x0152, 0, 0x017D, 0, 0, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC,
+    0x2122, 0x0161, 0x203A, 0x0153, 0, 0x017E, 0x0178]
+  ## What the bytes from 128 on stand for in Windows' fonts. All other bytes are as in Unicode.
 
-func readPixels(data: string; start, width, height: int): seq[Pixel] =
-  result = @[]
-  for y in 0 ..< height:
-    for x in 0 ..< width:
-      let row = data.read(start + x div columnWidth * height + y, uint8)
-      if (row and (0x80'u8 shr (x mod columnWidth))) != 0: result.add (x, y)
+func toByte(number: int): int =
+  ## Which byte stands for a letter; below 0 for none.
+  if number in 0 .. 127 or number in 160 .. 255: number
+  elif number == 0 or number notin specialLetters: -1
+  else: 128 + specialLetters.find(number)
 
-func readFont*(data: string): Font =
-  ## The font in the contents of a file.
-  result.height = int(data.read(heightAt, uint16))
-  let first = data.read(firstCodeAt, uint8)
-  for code in first .. data.read(lastCodeAt, uint8):
-    let entry = widthsAt + entrySize * int(code - first)
-    let width = int(data.read(entry, uint16))
-    let pixelsAt = int(data.read(entry + 2, uint16))
-    result.characters[char(code)] =
-      Character(width: width, pixels: data.readPixels(pixelsAt, width, result.height))
+func readBox(values: seq[string]): Box =
+  Box(width: values[1].parseInt, height: values[2].parseInt, left: values[3].parseInt,
+      bottom: values[4].parseInt)
+
+func toCharacter(rows: seq[string]; box: Box; advance, baseline: int): Character =
+  ## A letter whose pixels all are within its width: some lean over its edges in the file.
+  let width = max(advance, box.width)
+  let left = clamp(box.left, 0, width - box.width)
+  let top = baseline - box.bottom - box.height
+  result = Character(width: width)
+  for row, digits in rows:
+    if top + row < 0: continue
+    for column in 0 ..< box.width:
+      let bits = fromHex[int]($digits[column div 4])
+      if (bits and (8 shr (column mod 4))) != 0: result.pixels.add (left + column, top + row)
+
+func readBdf*(data: string; baseline: int): Font =
+  ## The font in the contents of a file. Its letters stand on the bottom of row `baseline - 1`.
+  result = default(Font)
+  var number, advance: int
+  var box: Box
+  var rows: seq[string]
+  var isInPixels = false
+  for line in data.splitLines:
+    let values = line.splitWhitespace
+    if values.len == 0: continue
+    case values[0]
+    of "ENCODING": number = values[1].parseInt.toByte
+    of "DWIDTH": advance = values[1].parseInt
+    of "BBX": box = values.readBox
+    of "BITMAP":
+      isInPixels = true
+      rows = @[]
+    of "ENDCHAR":
+      isInPixels = false
+      if number < 0: continue
+      result.characters[char(number)] = rows.toCharacter(box, advance, baseline)
+      result.height = max(result.height, baseline - box.bottom)
+    elif isInPixels: rows.add values[0]

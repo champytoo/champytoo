@@ -52,10 +52,15 @@ proc shrink(renderer: Renderer; strength: Strength): tuple[light: float, box: Br
   destroyTexture(shown)
   destroyTexture(picture)
 
+proc canMixLight(renderer: Renderer): bool =
+  var shrinker = newShrinker(renderer)
+  defer: shrinker.close
+  shrinker.mixesLight
+
 suite "a picture that is shown smaller":
   ensure init(INIT_VIDEO)
   let renderer = createGPURenderer(nil, nil)
-  let isPossible = renderer != nil and (var shrinker = newShrinker(renderer); shrinker.mixesLight)
+  let isPossible = renderer != nil and renderer.canMixLight
   let painted = light(letters.red) / 4
 
   test "keeps the light of thin lines":
@@ -72,3 +77,6 @@ suite "a picture that is shown smaller":
     if not isPossible: skip()
     else:
       for strength in [0.0, 0.5, 1.0]: check renderer.shrink(strength).box == letters
+
+  if renderer != nil: destroyRenderer(renderer)
+  sdl.quit() # or the next suite in this program would go on with the real screen

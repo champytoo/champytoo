@@ -1,7 +1,7 @@
 ## The port's pages of transfers against the original's.
 
 import std/[options, os, sets, strutils]
-import host/[computer, live_game, processor, transfers_bridge]
+import host/[computer, live_game, processor, transfers_bridge, original_fonts]
 import io/game_files
 import mode/transfers
 import original_saves/[addresses, original_memory]
@@ -167,7 +167,7 @@ suite "a list of transfers that stays open":
     game[] = computer.memory.readGame
     let name = game.clubs[ClubId(arsenal)].englishLongName & ""
     game.clubs[ClubId(arsenal)].englishLongName = name & "" # which has no more room than it needs
-    let reader = Reader(lettering: openGameFiles(gameFolder).readGameFonts.measure, game: game,
+    let reader = Reader(lettering: openGameFiles(gameFolder).readOriginalFonts.measure, game: game,
                         team: ClubId(arsenal))
     reader.showTeamTransfers(game[], @[], reader.team)
     check reader.titles == [name].toHashSet

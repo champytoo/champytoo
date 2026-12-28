@@ -4,10 +4,10 @@
 
 import std/[deques, importutils, options, strutils, times]
 import app/[clickables, exchange, hands, photos, pixel_canvas, window_display]
-import host/[computer, controls, disk, graphics_card, input, processor]
+import host/[computer, controls, disk, graphics_card, input, processor, original_fonts]
 import host/photos as host_photos
 import sim/[games, random]
-import ui/[bars, display, draw_commands, game_fonts, letters]
+import ui/[bars, display, draw_commands, letters]
 import ui/page except Picture
 import host_desk, pixel_search, scripts, display_twin_state
 export display_twin_state
@@ -206,7 +206,7 @@ proc newTwin(computer: Computer; host: Display): Twin =
   let (script, exchange, files) = (newScript(), newExchange(), computer.disk.game)
   let photos = newPhotos(files, Random(state: photoSeed))
   result = Twin(computer: computer, host: host, script: script, exchange: exchange,
-                lettering: host.lettering, canvas: newPixelCanvas(files.readGameFonts),
+                lettering: host.lettering, canvas: newPixelCanvas(files.readOriginalFonts),
                 window: newWindowDisplay(exchange, script, photos, host.lettering,
                                          HostDesk(computer: computer)),
                 lastMouse: restingMouse())

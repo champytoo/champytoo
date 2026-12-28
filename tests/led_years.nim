@@ -79,6 +79,7 @@ proc newLedYear*(days: WorldDays; next: Option[DayStep]; seed, errands: int): Le
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
   let offices = days.world.newOffices(days.display, days.newPhotoDoors, days.openStore, lines,
                                       kept = pageBugs)
+  offices.backstage.ignoresShirtClicks = true
   days.connect(offices)
   if next.isSome: offices.year.resume(next.get)
   else: offices.year.goOnAfterStart(isSavedGame = false)

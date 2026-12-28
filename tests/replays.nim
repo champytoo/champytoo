@@ -1,7 +1,7 @@
 ## Seasons that were recorded beside the original, played again by the port alone.
 
 import std/[os, strutils]
-import io/[game_files, official_files]
+import io/official_files
 import lone_days, quiet_display, recordings
 import mode/football_year
 import offices/doors
@@ -23,7 +23,7 @@ proc play(recording: Recording; gameFolder: string) =
     raise newException(ValueError, "the files of the game are not those that it was recorded with")
   let world = create(NewWorld(leagues: recording.leagues, random: recording.luck,
                               readOfficial: openOfficial(gameFolder), mistakes: allMistakes))
-  let display = newQuietDisplay(openGameFiles(gameFolder).readGameFonts.measure)
+  let display = newQuietDisplay(readGameFonts().measure)
   let office = world.newOldOffice(display, newDoors())
   office.goOnAfterStart(isSavedGame = false)
   var reading = recording.read

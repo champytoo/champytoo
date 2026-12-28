@@ -76,9 +76,15 @@ first makes a picture smaller without losing light (`src/app/shrinking.nim`); th
 
 ## How it looks
 
-**Always 4:3, with the game's own pixel fonts.** The pages were laid out by hand for 640x480, and the fonts are a large
-part of how the game feels. The window can have any size: lines and boxes are drawn sharp at its resolution, and the
-fonts keep their pixels.
+**Always 4:3, with fonts of fixed pixels.** The pages were laid out by hand for 640x480, and the fonts are a large part
+of how the game feels. The window can have any size: lines and boxes are drawn sharp at its resolution, and the fonts
+keep their pixels.
+
+**Free fonts for everybody** (the user, 2026-12-28), also for players who have those of the original. The original's
+have no letters for Polish, Greek or Russian, and one set of fonts is easier to look after than two. They were chosen
+by how near they are to the original's. The two that write most names and tables also got the widths of the original's
+letters, as the pages were laid out for those. A first try without that had uneven gaps, and the user found it worse
+than the original.
 
 **The controller works on the original's pages**, instead of an interface of its own: the directions jump from button to
 button, and a stick moves the pointer. So there is one set of pages to make and to compare.
@@ -133,12 +139,11 @@ conflict with it: every author has to agree to that, so it was added while there
 `sdl3` (both MIT) go together with it. Unicorn is under the GPL too, version 2, and only used by tests, which nobody
 distributes.
 
-**Nothing of the original's files goes along with the game** (the user, 2026-12-28): whoever plays has a copy, and the
-fonts are read from that as well. Others may play with another database, and then ChampyToo has fonts, a photo and
-comments of its own (`assets/`). The original's fonts are no choice for that: they belong to Microsoft and others. A
-font is only taken if its own notice says that it may be changed and passed on. The notices of Wine's fonts and of
-Adobe's Helvetica from X.org do. X.org also has Lucida, which is nearer to the original's titles. Its notice only lets
-people "use this code", so it was not taken.
+**Nothing of the original's files goes along with the game** (the user, 2026-12-28): whoever plays has a copy. Others
+may play with another database, and then ChampyToo has a photo and comments of its own (`assets/`). The original's
+fonts are no choice: they belong to Microsoft and others. A font is only taken if its own license says that it may be
+changed and passed on. X.org's Lucida is near to the original's titles, but its notice only lets people "use this
+code", so it was not taken.
 
 ## Order of work
 

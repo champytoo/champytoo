@@ -1,7 +1,7 @@
 ## A game of the port alone, from the first menu until the player quits.
 
 import std/options
-import ../app/window_display
+import ../app/[photos, window_display]
 import ../io/[comments_file, game_files, official_files]
 import ../mode/[football_year, game_shelf, new_game, start]
 import ../sim/random
@@ -56,10 +56,10 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
   game
 
 proc useFiles(game: OwnGame; folder: string) =
-  ## Take the photos, fonts and comments from a folder, which the player may have named just now.
+  ## Take the photos and comments from a folder, which the player may have named just now.
   if folder != game.folder and game.remember != nil: game.remember(folder)
   game.folder = folder
-  game.display.useFiles(openGameFiles(folder))
+  game.display.photos.useFiles(openGameFiles(folder))
   game.offices.matchDay.useComments(folder.readLines)
 
 proc start(game: OwnGame) =

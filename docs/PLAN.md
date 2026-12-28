@@ -130,7 +130,9 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
   methods that do nothing in the app. Books, awards, the end of a season, days of players and clubs, and jobs no
   longer do (such as `own_jobs.nim`). For each of the others: write the office directly on the world, put about
   ten mistakes into it and the rules behind it, one at a time, and write a test of the world for those that nothing
-  finds any more. Then remove the bridge. In this order: national squads, and last fixtures with competitions.
+  finds any more. Then remove the bridge. In this order: national squads, and last fixtures with competitions. When
+  that is done, give what is left in `src/offices/` names for what it does. "Office" and `own_` say nothing to a
+  newcomer.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
   original: those with the line `## Needs nothing of the original.` run without a copy of it. Move over what only
   reads the game's files. The original can play the invented game too: `tests/world_beside.nim` compares and records
@@ -143,8 +145,10 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 
 What fixed tables in memory asked for. Where a comparison needs the old way, tests put it back.
 
-- **How hard a ball was to win** (`closeness` in `deliveries.nim`) is the last number that wraps around in play. What
-  was hopeless can count as easy then. Without that, some penalties could not be scored: it is left as it is.
+- **How hard a ball was to win** (`closeness` in `deliveries.nim`) is the last number that wraps around in play. It is
+  at most 100 for whoever wins the ball, so it only matters when a player was fouled before he had won it: for four of
+  ten penalties. The wrapped number is as good as chance there. With the right one, hardly any penalty after a ball
+  that was out of reach would be scored, and only 67 of 100 penalties altogether, instead of 76. It stays as it is.
 - **How many come into a new game**: 9,900 of the 19,505 players in the database, and 380 of the 1,950 managers. More
   of them would change how the game plays, as would more than five bids for a player, or more than five deals of a
   club at the same time: a question for the user. The room for 2,300 teams is enough for the official database, but
@@ -175,11 +179,11 @@ Once the port runs without the original, in no fixed order. All from the port's 
 - **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put
   together; plurals and genders; pages with room for longer words; comments of a match from files, as `ENG_MTCH.TXT` is
   already; and a `World` that keeps what happened, not how it was said, so that a save can change its language.
-- **A choice of fonts.** The game's own have the letters of Windows-1252: Western Europe with Iceland, but no Polish,
-  Czech, Turkish, Greek or Russian. They stay the default; a language they cannot write needs another one.
-  `assets/fonts/` has free ones for all seven sizes, with the letters of Central and Eastern Europe. The three small
-  ones have Greek and Russian too, and the large ones do not: see `docs/ASSETS.md`. `Lettering`, `readBdf` and the
-  painter know characters of one byte today, and would have to know all of Unicode.
+- **Letters of other languages.** The game writes in the letters of Windows-1252: Western Europe with Iceland, but no
+  Polish, Czech, Turkish, Greek or Russian. The fonts in `assets/fonts/` already have those and more, up to
+  Vietnamese; see `docs/ASSETS.md`. `Lettering`, `readBdf` and the painter know characters of one byte today, and
+  would have to know all of Unicode. The letters that some fonts lack are in files of their own, as `large-more.bdf`,
+  which the program does not read yet.
 - **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck: `src/app/shrinking.nim` mixes colors as
   light, on Macs. For Linux and the Steam Deck its program has to be compiled for Vulkan (SPIR-V), which belongs to the
   other systems below; until then colors are mixed by their numbers there. The user wants to compare on the device

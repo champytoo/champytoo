@@ -32,16 +32,10 @@ proc newCanvas(renderer: Renderer; width, height: int): Texture =
   ensure setRenderDrawColor(renderer, 0, 0, 0, uint8.high)
   ensure renderClear(renderer)
 
-proc takeFonts(painter: var Painter; command: DrawCommand) =
-  ## Write in other fonts than before, if there were any.
-  for size, sheet in painter.sheets.mpairs:
-    if sheet.isOpen: sheet.close
-    sheet = newLetterSheet(painter.renderer, command.font(size))
-
 proc newPainter*(renderer: Renderer; fonts: GameFonts; scale: int): Painter =
   ## A painter who has painted nothing yet.
   result = Painter(renderer: renderer, scale: scale)
-  result.takeFonts(DrawCommand(kind: fontsCommand, fonts: @fonts))
+  for size, sheet in result.sheets.mpairs: sheet = newLetterSheet(renderer, fonts[size])
   for canvas in result.canvases.mitems:
     canvas = newCanvas(renderer, scale * pictureWidth, scale * pictureHeight)
   ensure setRenderTarget(renderer, nil)
@@ -145,7 +139,6 @@ proc paint(painter: var Painter; command: DrawCommand) =
   of pointerShapeCommand:
     painter.pointerShape = command.shape
     painter.updatePointer
-  of fontsCommand: painter.takeFonts(command)
   of fadeCommand: discard # the window does it
   of pointerCommand: discard # the window knows better than the original where the pointer is
 

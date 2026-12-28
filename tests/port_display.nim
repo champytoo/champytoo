@@ -20,7 +20,7 @@ const photoLuck = 1997'u32
 
 proc newStudio*(desk = Desk(); gameFolder = gameFolder): Studio =
   result = Studio(files: openGameFiles(gameFolder), script: newScript(), exchange: newExchange())
-  let fonts = result.files.readGameFonts
+  let fonts = readGameFonts()
   result.canvas = newPixelCanvas(fonts)
   result.display = newWindowDisplay(result.exchange, result.script,
                                     newPhotos(result.files, Random(state: photoLuck)),

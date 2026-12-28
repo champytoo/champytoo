@@ -8,7 +8,7 @@ What is new:
 
 - You can play it with a game controller.
 - It is fast, even when you run three leagues.
-- It fills a window of any size, always 4:3, with sharp lines and the original's own fonts.
+- It fills a window of any size, always 4:3, with sharp lines, and it looks like the original.
 - Clear bugs of the original are fixed. If the makers may have meant something, it is left alone.
   [The list of fixes](docs/FIXES.md) also says how to get the old way back.
 - The game goes on after 2026, there is an autosave, and you can import saved games of the original.
@@ -53,8 +53,8 @@ Copyright (C) 2026 Hinrik Örn Sigurðsson and the contributors.
 
 Some files in `assets/` were made by others. [Assets](docs/ASSETS.md) says where they are from:
 
-- `assets/fonts/`: fonts from Wine, under the GNU Lesser General Public License, version 2.1 or later, and Adobe's
-  Helvetica from X.org, which everybody may use, change and pass on together with its notice.
+- `assets/fonts/`: fonts from Wine, X.org, Liberation, Noto and DejaVu. Each has a license of its own that lets
+  everybody change it and pass it on. The texts of these licenses are beside the fonts.
 - `assets/photos/`: a photo by W.carter, who has given up all rights to it (CC0).
 
 This does not cover the original. Championship Manager 97/98 was made by Sports Interactive and published by Eidos

@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/options
-import io/[game_files, official_files]
+import io/official_files
 import offices/[own_jobs, own_people]
 import sim/[boards, cup_outcomes]
 import ui/game_fonts
@@ -42,7 +42,7 @@ proc keepsManager(mistakes: set[YearMistake]): bool =
   country.monthsInCharge = 37
   country.praise(confidence = 4289, trust = 10000)
   world.game.today = some(Date(year: 1999, month: 8, day: 1))
-  let display = newQuietDisplay(openGameFiles(inventedFolder).readGameFonts.measure)
+  let display = newQuietDisplay(readGameFonts().measure)
   let people = newPeople(world, display, mistakes)
   let manager = country.manager
   for day in 1 .. someDays:

@@ -22,7 +22,7 @@ type Played* = object
 proc newWindow(exchange: exchange.Exchange; clicker: Clicker; luck: Random;
                files: GameFiles): WindowDisplay =
   ## A window for somebody who clicks, which nobody can see.
-  newWindowDisplay(exchange, clicker, newPhotos(files, luck), files.readGameFonts.measure)
+  newWindowDisplay(exchange, clicker, newPhotos(files, luck), readGameFonts().measure)
 
 proc playWith*(folder: string; autosave: Autosave; luck: Random;
                prepare: proc (clicker: Clicker; world: World); places: seq[Place] = @[];

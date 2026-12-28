@@ -63,10 +63,6 @@ suite "a game with only some of the files":
     game.checkPlayed
     check game.display.photos.current.startsWith("GEN_")
 
-  test "is played without fonts, or without one of them":
-    playWithout(proc (file: string): bool = file.endsWith(".fnt")).checkPlayed
-    playWithout(proc (file: string): bool = file == "my4.fnt").checkPlayed
-
   test "is played without comments on the matches, in the program's own words":
     let game = playWithout(proc (file: string): bool = file == "eng_mtch.txt")
     game.checkPlayed

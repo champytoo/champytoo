@@ -6,7 +6,7 @@ import host/[computer, cups_bridge, live_draws]
 import original_saves/[addresses, game_reader, original_memory]
 import sim/[calendar, cup_draws, group_stages, playoffs, random, season_days]
 import sim/games except Player
-import io/[game_files, official_files]
+import io/official_files
 import mode/[competition_office, competitions_today, playoffs]
 import offices/[doors, own_competition_office]
 import ui/game_fonts
@@ -115,7 +115,7 @@ suite "a match for the title or against relegation":
   test "takes place in a game that was created without the original":
     let world = create(NewWorld(leagues: {italy}, random: Random(state: 5),
                                 readOfficial: openOfficial(gameFolder)))
-    let display = newQuietDisplay(openGameFiles(gameFolder).readGameFonts.measure)
+    let display = newQuietDisplay(readGameFonts().measure)
     let office = world.newCompetitionOffice(display, newDoors())
     office.playToday(display) # which begins the season
     world.game.today = some(lastLeagueDay.dayAfter)

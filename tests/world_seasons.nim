@@ -96,7 +96,7 @@ proc main() =
   let folder = worldFolder / names & "-" & $seed
   createDir(folder)
   let world = begin(folder, leagues, uint32(seed))
-  let display = newQuietDisplay(openGameFiles(gameFolder).readGameFonts.measure)
+  let display = newQuietDisplay(readGameFonts().measure)
   let doors = newDoors()
   doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
   let office = newPeople(world, display).newYearOffice(doors)

@@ -35,9 +35,9 @@ a controller, takes his number away.
 
 ## The files of the original
 
-ChampyToo starts without them, and then uses fonts and a photo of its own. To begin a new game you need `TMDATA.DB1`,
+ChampyToo starts without them, and then shows a photo of its own. To begin a new game you need `TMDATA.DB1`,
 `PLAYERS.DB1` and `MGDATA.DB1`. Choose `Change Directory` on the first menu and say which folder they are in. ChampyToo
-remembers the folder. If the fonts and photos of the original are there too, ChampyToo uses those.
+remembers the folder. If the photos of the original are there too, ChampyToo uses those. It always has its own fonts.
 
 ## Game options
 
@@ -47,8 +47,9 @@ remembers the folder. If the fonts and photos of the original are there too, Cha
   a week, as in the original. With `Full` it depends on the standard of the competition. It can be up to £8,000 a week
   for the Champions League, but never more than three times the wage. Then success is expensive, and the game is harder.
   You choose this for new games. When a game has begun, you can only see what was decided.
-- **Fade between photos.** If this is `On`, the screen goes dark for a moment when there is another photo behind the next
-  page, as in the original. It is `Off` at first, because pages come sooner without it. You can change it at any time.
+- **Fade between photos.** If this is `On`, the screen goes dark for a moment when there is another photo behind the
+  next page, as in the original. It is `Off` at first, because pages come sooner without it. You can change it at any
+  time.
 
 ## Saved games
 

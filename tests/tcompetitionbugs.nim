@@ -8,7 +8,7 @@ import sim/[famous_competitions, friendlies, national_friendlies, rounds]
 import ui/[competition_info, display, draw_page, game_fonts, list_pages, page]
 import world/[bookkeeping, creation]
 import quiet_display, suites
-import io/[game_files, official_files]
+import io/official_files
 from player import gameFolder
 
 const
@@ -66,7 +66,7 @@ suite "the bugs of the original about competitions":
 
   test "hide the draw of the Dutch Cup":
     let world = newWorld({netherlands})
-    let display = newQuietDisplay(openGameFiles(gameFolder).readGameFonts.measure)
+    let display = newQuietDisplay(readGameFonts().measure)
     world.playToDutchCup(display)
     let cup = world.game.famous[dutchCup]
     let teams = 2 * world.campaigns[cup].ties.len

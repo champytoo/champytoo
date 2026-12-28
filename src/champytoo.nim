@@ -31,7 +31,7 @@ proc main() =
   let settings = readSettings(commandLineParams())
   let gameFolder = findGame()
   let window = new GameWindow
-  window[].open(title, openGameFiles(gameFolder).readGameFonts, settings.lightMixing)
+  window[].open(title, readGameFonts(), settings.lightMixing)
   let ending = window.play(gameFolder, settings)
   window[].close
   if ending.reason == failed: raise newException(CatchableError, ending.message)

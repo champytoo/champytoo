@@ -1,12 +1,11 @@
-## The fonts of the program's own, for whoever has none of the original's.
+## The fonts that the game is written in.
 ##
 ## Needs nothing of the original.
 
-import std/sequtils
-import io/[bdf_fonts, fonts, game_files]
+import std/[sequtils, strutils]
+import io/fonts
 import ui/[game_fonts, lettering]
 import suites
-from folders import newFolder
 
 const
   letters = {' ' .. '~', '\xA0' .. '\xFF'} ## of Western Europe
@@ -45,7 +44,7 @@ suite "a font in the format BDF":
     check font.characters.countIt(it.width > 0) == 2
 
 suite "the fonts of the program":
-  let fonts = openGameFiles(newFolder()).readGameFonts
+  let fonts = readGameFonts()
 
   test "have all letters, each within its width":
     for size, font in fonts:
@@ -54,6 +53,12 @@ suite "the fonts of the program":
         check character.width > 0
         check character.pixels.allIt(it.x in 0 ..< character.width and it.y in 0 ..< font.height)
         check character.pixels.len > 0 or letter in {' ', '\xA0'}
+
+  test "leave a gap between the letters of names, as the rows of a squad show many":
+    for size in [large, larger]:
+      for letter in Letters + Digits:
+        let character = fonts[size].characters[letter]
+        check character.pixels.mapIt(int(it.x)).max < character.width - 1
 
   test "stand on the line that the pages expect":
     for size, font in fonts:

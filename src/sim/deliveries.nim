@@ -18,7 +18,8 @@ const
   clearlyWon = 100 ## whoever takes the ball so well keeps it
 
 func closeness(duel: Duel): int =
-  ## How hard a duel was to win, in percent. What was hopeless may count as easy.
+  ## How hard a duel was to win, in percent. It is more than 100 only for a penalty, if the man was
+  ## fouled before he had won the ball. Then what was hopeless may count as easy.
   wrapByte(100 * duel.resistance div max(1, duel.strength))
 
 func isAlone*(delivery: Delivery): bool = delivery in {dribble, shot}

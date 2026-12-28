@@ -2,8 +2,8 @@
 
 import std/sequtils
 import app/[painter, sdl, textures]
-import host/[computer, disk, drawing, graphics_card]
-import ui/[areas, game_fonts]
+import host/[computer, disk, drawing, graphics_card, original_fonts]
+import ui/areas
 import canvas, following, player, states, suites
 
 type
@@ -27,7 +27,7 @@ const
 proc newStudio(follower: Follower; scale: int): Studio =
   result = Studio(follower: follower, scale: scale)
   result.renderer = createSoftwareRenderer(createSurface(1, 1, PIXELFORMAT_ARGB8888))
-  let fonts = result.follower.player.computer.disk.game.readGameFonts
+  let fonts = result.follower.player.computer.disk.game.readOriginalFonts
   result.painter = newPainter(result.renderer, fonts, scale)
 
 proc newStudio(state: State; scale: int): Studio = newStudio(follow(state), scale)

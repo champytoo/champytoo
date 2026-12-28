@@ -5,7 +5,6 @@ import candidates, countries, pairs, quiet_display, states, suites, vacancies, w
 import host/[computer, live_game, live_jobs, manager_careers, processor]
 import offices/[doors, own_backstage, own_jobs, own_people, own_vacancies, team_pages]
 import original_saves/[addresses, original_memory]
-import io/game_files
 import sim/[career_notes, games, teams]
 import ui/[board_news, game_fonts]
 from ui/bars import doneTarget
@@ -125,7 +124,7 @@ proc readDay(prepare: proc (memory: OriginalMemory)): World =
   start.close
 
 proc newSureDisplay(answer: bool): SureDisplay =
-  SureDisplay(lettering: openGameFiles(gameFolder).readGameFonts.measure, answer: answer)
+  SureDisplay(lettering: readGameFonts().measure, answer: answer)
 
 proc findClubOnOffer(): tuple[found, expected: Option[ClubId]] =
   ## The club of a person who is asked to lead Liverpool, and has not said anything yet.

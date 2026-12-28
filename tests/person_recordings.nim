@@ -3,6 +3,7 @@
 ## writes them.
 
 import std/[options, os, strutils, tables]
+import host/original_fonts
 import display_logs, lone_days, recordings, replay_display
 import io/[comments_file, game_files, official_files, packing, stored_values]
 import mode/[football_year, game_shelf]
@@ -81,12 +82,13 @@ proc play*(recording: PersonRecording; gameFolder: string) =
   world.shareSpellings
   world.offerPlayers
   let log = DisplayLog(events: recording.events)
-  let lettering = openGameFiles(gameFolder).readGameFonts.measure
+  let lettering = openGameFiles(gameFolder).readOriginalFonts.measure
   let display = newReplayDisplay(lettering, log, world)
   let doors = newDoors()
   let store = openStore(SlotNumber(1), recording.slotName, gameFolder)
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
   let offices = world.newOffices(display, doors, store, lines, kept = pageBugs)
+  offices.backstage.ignoresShirtClicks = true
   display.connect(offices.desk, doors)
   doors.openPages(offices)
   offices.year.goOnAfterStart(isSavedGame = false)

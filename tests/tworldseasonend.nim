@@ -4,7 +4,6 @@ import std/[options, os]
 import original_saves/[addresses, original_memory]
 import host/[computer, processor, stand_ins]
 import offices/[own_people, own_season_end]
-import io/game_files
 import sim/games except Player
 import sim/players
 import ui/game_fonts
@@ -58,7 +57,7 @@ proc checkSkills(month: string) =
   let world = start.readWorld
   var managers: List[PlayerId, Option[ManagerId]]
   for player in world.game.players.items: managers.add player.manager
-  world.newPeople(newQuietDisplay(openGameFiles(gameFolder).readGameFonts.measure)).endSeason
+  world.newPeople(newQuietDisplay(readGameFonts().measure)).endSeason
   var newManagers = 0
   for id, player in world.game.players:
     if player.manager.isNone or player.manager == managers[id]: continue
