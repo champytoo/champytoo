@@ -2,10 +2,9 @@
 
 import games
 
-const
-  fewestLeagues* = 1
-  mostLeagues* = 3
+const leaguesInOriginal* = 3 ## The original has no room for more in one game.
 
-func isPossible*(leagues: set[Country]): bool =
-  ## Can a game be played with these leagues?
-  leagues.len in fewestLeagues .. mostLeagues
+func countLeagues*(game: Game): int =
+  ## Of how many countries the leagues are played.
+  result = 0
+  for league in game.leagues: result += ord(league.isPlayed)

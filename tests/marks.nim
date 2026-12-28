@@ -60,9 +60,12 @@ func mix[T](marks: var seq[uint64]; place: var int; value: T) =
     if value.isSome: marks.mixItems(place, [value.get])
     else: marks.mixItems(place, default(array[0, typeof(value.get)]))
   elif T is seq | array:
-    mix(marks[place], uint64(value.len))
+    # The original has fewer places for competitions, and so have the recorded games.
+    let count = when T is array: (if value.len == mostCompetitions: mostInOriginal else: value.len)
+                else: value.len
+    mix(marks[place], uint64(count))
     inc place
-    marks.mixItems(place, value)
+    marks.mixItems(place, value.toOpenArray(low(value), low(value) + count - 1))
   else:
     when T is string:
       mix(marks[place], uint64(value.len))

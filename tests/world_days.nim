@@ -208,6 +208,13 @@ proc shareUnusedFlags(hosted, own: World) =
     guest.player.isUnavailable = same.isUnavailable
     guest.player.matchShirt = same.matchShirt
 
+proc shareMorePlaces(hosted, own: World) =
+  ## The original has no places for so many competitions.
+  for id, annals in hosted.playerAnnals.items.mpairs:
+    if id >= own.playerAnnals.len: continue
+    template others: untyped = own.playerAnnals.items[id].eligibilities
+    for number in mostInOriginal ..< mostCompetitions: annals.eligibilities[number] = others[number]
+
 proc noteFirstLosers(days: WorldDays; hosted: World) =
   ## Until the first semi-finals ever the original remembers nobody who has lost a match.
   for name in [worldCup, europeanChampionship]:
@@ -230,6 +237,7 @@ proc findDifference*(days: WorldDays): string =
   shareIncidents(hosted, days.world)
   shareUnplannedRounds(hosted, days.world)
   shareUnusedFlags(hosted, days.world)
+  shareMorePlaces(hosted, days.world)
   days.noteFirstLosers(hosted)
   for world in [hosted, days.world]: world.putInOrder
   days.world.note

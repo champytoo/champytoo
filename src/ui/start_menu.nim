@@ -1,9 +1,9 @@
 ## The first pages of the program: what to begin with, which leagues, and which saved game.
 
-import std/options
+import std/[options, strutils]
 import ../io/texts
-import ../sim/games
-import bars, main_menu, menu, names, notices, page
+import ../sim/[games, leagues]
+import bars, main_menu, menu, names, notices, number_words, page
 
 type
   StartItem* = enum
@@ -70,7 +70,10 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): P
   result.back = some(escapeTarget)
 
 func describeGame*(leagues: set[Country]; hasSpace: bool): string =
-  ## Such as `English, Scottish and Italian Game`. The original forgot the last space.
+  ## Such as `English, Scottish and Italian Game`. The original forgot the last space. The names of
+  ## more leagues than it can have would not fit.
+  if leagues.len > leaguesInOriginal:
+    return "Game With " & numberWords[leagues.len].capitalizeAscii & " Leagues"
   var names: seq[string]
   for country in titleOrder:
     if country in leagues: names.add adjectives[country]

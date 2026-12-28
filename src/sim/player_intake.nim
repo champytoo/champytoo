@@ -2,11 +2,12 @@
 ## played, up to a number that depends on the leagues.
 
 import std/[options, sequtils]
-import entries, games, name_book, random, swap_sorting, teams
+import entries, games, leagues, name_book, random, swap_sorting, teams
 
 const
   playersPerLeague: array[Country, int] = [4950, 2475, 2475, 2475, 2475, 2475, 2475, 2475, 2475]
-  (fewestPlayers, mostPlayers) = (5000, 9900)
+  fewestPlayers = 5000
+  mostPlayers = 9900 ## with as many leagues as the original can have
   known = 1 .. 200 ## an ability or a reputation; other numbers say that nobody knows
   leastPromise = 120 ## what somebody is taken for whose potential is not known
   greatBritain = 3 ## as a region of the world
@@ -46,10 +47,12 @@ func listCandidates(entries: seq[PlayerEntry]; game: Game; nations, clubs: NameI
                          isCapped: entry.player.caps > 0,
                          isKeeper: entry.player.positions[goalkeeper] > 0)
 
-func countWanted(leagues: array[Country, League]): int =
-  for country, league in leagues:
+func countWanted(game: Game): int =
+  ## With more leagues than the original can have, more players are needed too.
+  for country, league in game.leagues:
     if league.isPlayed: result += playersPerLeague[country]
-  clamp(result, fewestPlayers, mostPlayers)
+  result = max(result, fewestPlayers)
+  if game.countLeagues <= leaguesInOriginal: result = min(result, mostPlayers)
 
 func countFrom(intake: Intake; nation: ClubId): int =
   ## How many from a country are taken. The original counts in one byte, so that after 127 it
@@ -107,7 +110,7 @@ func choosePlayers*(entries: seq[PlayerEntry]; game: Game; nations, clubs: NameI
   for id in game.clubs.ids: intake.isPlayed.add game.isPlayed(id)
   var candidates = entries.listCandidates(game, nations, clubs, unknownClub)
   let ranking = rankBySwapping(candidates.mapIt(Natural(it.worth)))
-  let wanted = countWanted(game.leagues)
+  let wanted = countWanted(game)
   for round in 1 .. 4:
     for place in ranking:
       if intake.total == wanted: break

@@ -23,7 +23,6 @@ const
   originalsFolder = "C:\\" ## as the original calls it
   slotFiles = ["gndata", "pldata"] ## two of those that a saved game has
   slot = 5
-  tooManyLeagues = [0, 1, 2, 3]
   neighbours = [[0, 5, 1], [1, 3, 4], [4, 2, 6], [6, 8, 7]] ## in the title of a game
 
 type Start = object
@@ -128,6 +127,11 @@ proc compare(start: Start; isSaved: bool) =
   let difference = findDifference(hosted, own)
   if difference != "": raise newException(Mismatch, "the game" & difference)
 
+proc leaveLeagues(pages: Pair) =
+  ## Choose none, and read what is said about it. The original also says that three are the most.
+  for player in pages.players: player.press(doneControl)
+  pages.press(doneControl, "leaving the leagues")
+
 suite "the start of the program in a world":
   comparedTest "leads to a new game":
     let start = newStart()
@@ -154,13 +158,6 @@ suite "the start of the program in a world":
       for item in [restoreItem, deleteItem]:
         pages.press(item, "no saved games")
         pages.press(doneControl, "no saved games, done")
-      pages.press(newGameItem, "leagues")
-      pages.press(doneControl, "too few leagues")
-      pages.press(doneControl, "too few leagues, done")
-      pages.press(newGameItem, "leagues")
-      for number in tooManyLeagues: pages.press(number, "league " & $number)
-      pages.press(doneControl, "too many leagues")
-      pages.press(doneControl, "too many leagues, done")
       for leagues in neighbours:
         pages.press(newGameItem, "leagues")
         for number in leagues: pages.press(number, "league " & $number)
@@ -170,7 +167,7 @@ suite "the start of the program in a world":
       for number in [4, 6, 7, doneControl]: pages.press(number, "slots")
       pages.press(1, "name")
       pages.escape("no name")
-      pages.press(doneControl, "leaving the leagues"))
+      pages.leaveLeagues)
     start.days.close
 
   comparedTest "loads and deletes saved games":
@@ -182,8 +179,7 @@ suite "the start of the program in a world":
       for number in [1, doneControl, slot]: pages.press(number, "a slot in use")
       pages.press(noTarget, "keeping the old game")
       pages.press(doneControl, "the wrong message")
-      pages.press(doneControl, "no leagues")
-      pages.press(doneControl, "no leagues, done")
+      pages.leaveLeagues
       pages.press(deleteItem, "which to delete")
       pages.press(doneControl, "none")
       for number in [startTargets[deleteItem], 2, noTarget]: pages.press(number, "not deleting")

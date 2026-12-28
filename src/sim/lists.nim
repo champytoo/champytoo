@@ -3,7 +3,9 @@
 
 import std/hashes
 
-const mostCompetitions* = 50 ## that the books of clubs and players have places for
+const
+  mostCompetitions* = 100 ## that the books of clubs and players have places for
+  mostInOriginal* = 50 ## the same in the files and the memory of the original
 
 type
   ClubId* = distinct int16

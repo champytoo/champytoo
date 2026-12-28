@@ -21,11 +21,12 @@ const
   middle = 270 ## of the rows, from the top
   buttonWidth = 130
   tallButton = 110
-  lowButton = 80 ## when there are more than two rows
+  lowButton = 80 ## when there are three rows
+  lowestButton = 70 ## when there are four
 
   # How many buttons each row has, by how many there are.
   rows = [@[1], @[2], @[2, 1], @[2, 2], @[3, 2], @[3, 3], @[4, 3], @[4, 4], @[3, 3, 3],
-          @[3, 4, 3], @[4, 4, 3], @[4, 4, 4]]
+          @[3, 4, 3], @[4, 4, 3], @[4, 4, 4], @[3, 4, 3, 3]]
 
 func span(size, count: int): int =
   ## How much room buttons in a row take, with the space between them.
@@ -34,7 +35,10 @@ func span(size, count: int): int =
 func addLargeButtons*(page: var Page; items: seq[MenuItem]) =
   ## The buttons in the middle of the page.
   let counts = rows[items.len - 1]
-  let height = if counts.len > 2: lowButton else: tallButton
+  let height = case counts.len
+    of 1, 2: tallButton
+    of 3: lowButton
+    else: lowestButton
   let top = middle - span(height, counts.len) div 2
   var shown = 0
   for row, count in counts:

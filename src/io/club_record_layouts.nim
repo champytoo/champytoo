@@ -140,7 +140,7 @@ func exchange(record: Record; start: int; score: var ScoreRecord) =
 func exchange*(record: Record; book: var SeasonBook) =
   ## All of a block.
   record.exchange book.league
-  for i, cup in book.cups.mpairs: record.exchange cupsAt + cupSize * i, cup
+  for i in 0 ..< mostInOriginal: record.exchange cupsAt + cupSize * i, book.cups[i]
   record.exchange book.records
   record.exchange winAt, book.biggestWin
   record.exchange defeatAt, book.biggestDefeat

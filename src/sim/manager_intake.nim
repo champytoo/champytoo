@@ -1,10 +1,11 @@
 ## Which managers of the database come into a new game, and how their clubs judge them.
 
 import std/[options, sequtils]
-import entries, games, name_book, random, swap_sorting, teams
+import entries, games, leagues, name_book, random, swap_sorting, teams
 
 const
-  mostManagers = 380 ## of the computer: there are as many in the whole game
+  mostManagers = 380 ## of the computer, with as many leagues as the original can have
+  managersPerLeague = 50 ## for each one more
   thisYear = 1997
   usualConfidence = 5000
   aYear = 12 ## months: nobody knows how long the others were there
@@ -50,10 +51,11 @@ func chooseManagers*(entries: seq[ManagerEntry]; game: Game; nations, clubs: Nam
   let bosses = entries.listBosses(nations, clubs, unknownClub)
   let ranking = rankBySwapping(bosses.mapIt(Natural(it.reputation)))
   var isTaken = newSeq[bool](bosses.len)
+  let wanted = mostManagers + managersPerLeague * max(0, game.countLeagues - leaguesInOriginal)
   var count = 0
   for round in 1 .. 4:
     for place in ranking:
-      if count == mostManagers: break
+      if count == wanted: break
       if game.isWanted(bosses[place], round, random) and not isTaken[place]:
         isTaken[place] = true
         inc count

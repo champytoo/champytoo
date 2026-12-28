@@ -122,6 +122,13 @@ are only a few possibilities. `Add` and `Delete` are at the top left.
   writes the changed ones to the folder `database` beside your saved games, and makes new games from them from then on.
   Choose your old folder with `Change Directory` to go back. Saved games stay as they are.
 
+## Leagues
+
+You can choose as many leagues as you like for a new game, up to all nine. The original stopped at three. Up to three,
+as many players and managers come into the game as in the original. With more leagues there are more of them, so that
+small clubs have full squads too. The days take longer then: with all nine leagues, between two and three times as long
+as with three.
+
 ## Game options
 
 `Game Options` is on the first menu, and in a game in `Save Game & Options`. ChampyToo remembers what you choose there.

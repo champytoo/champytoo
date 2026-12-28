@@ -22,8 +22,9 @@ func readCalendar(memory: OriginalMemory): Calendar =
     for fixture in memory.readFixtures(date): result.add fixture
   for month, days in result.days.mpairs:
     for day, page in days.mpairs:
-      for division, use in page.uses.mpairs:
-        use = memory.readLeagueUse(Date(month: month, day: day), CompetitionId(division))
+      for division in 0 ..< mostInOriginal:
+        page.uses[division] =
+          memory.readLeagueUse(Date(month: month, day: day), CompetitionId(division))
 
 func cut(photo: string): string = photo[0 ..< min(photo.len, longestPhoto)]
   ## The name alone: after a long one the original's record has no room for the end of the text.
@@ -44,16 +45,16 @@ func readClubAnnals(memory: OriginalMemory; id: ClubId; past: seq[SeasonBook]): 
   result = ClubAnnals(season: memory.readSeason(id).toPage, best: memory.readBest(id).toPage)
   for book in past: result.past.add book.toPage
   result.leaveToClub
-  for division, place in result.expectedPlaces.mpairs:
-    place = memory.readExpectedPlace(id, CompetitionId(division))
+  for division in 0 ..< mostInOriginal:
+    result.expectedPlaces[division] = memory.readExpectedPlace(id, CompetitionId(division))
   for year, points in result.europeanPoints.mpairs:
     points = int(memory.read(id.placeOf.address + pointsAt + uint32(4 * year), int32))
   result.europeanSeasons = memory.readSeasons(id)
 
 func readPlayerAnnals(memory: OriginalMemory; id: PlayerId; career: Career): PlayerAnnals =
   result = PlayerAnnals(habits: memory.readHabits(id), career: career)
-  for competition, own in result.eligibilities.mpairs:
-    own = memory.readEligibility(id, CompetitionId(competition))
+  for competition in 0 ..< mostInOriginal:
+    result.eligibilities[competition] = memory.readEligibility(id, CompetitionId(competition))
 
 func readDesks(memory: OriginalMemory; game: Game): List[HumanId, Desk] =
   result.items.setLen(game.humans.len)

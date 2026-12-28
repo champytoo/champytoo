@@ -17,13 +17,13 @@ const
 
 func readEligibilities(memory: OriginalMemory; id: PlayerId): Eligibilities =
   result = default(Eligibilities)
-  for i, own in result.mpairs:
+  for i in 0 ..< mostInOriginal:
     let place = id.placeOf.address + eligibilitiesAt + Address(i)
-    own = memory.read(place, uint8).meaning(Eligibility)
+    result[i] = memory.read(place, uint8).meaning(Eligibility)
 
 proc writeEligibilities(memory: OriginalMemory; id: PlayerId; own: Eligibilities) =
-  for i, eligibility in own:
-    memory.write(id.placeOf.address + eligibilitiesAt + Address(i), uint8(ord(eligibility)))
+  for i in 0 ..< mostInOriginal:
+    memory.write(id.placeOf.address + eligibilitiesAt + Address(i), uint8(ord(own[i])))
 
 func readSignedContract*(memory: OriginalMemory): Contract =
   ## The contract that a player signs now.

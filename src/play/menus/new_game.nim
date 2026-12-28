@@ -2,8 +2,8 @@
 
 import std/[options, sequtils, setutils, strutils, times]
 import ../../io/texts
-import ../../sim/[games, leagues]
-import ../../ui/[bars, database_faults, display, names, notices, number_words, start_menu]
+import ../../sim/games
+import ../../ui/[bars, database_faults, display, names, notices, start_menu]
 import ../../world/[creation, game_store]
 import ../managers/new_managers
 import ../typing
@@ -22,17 +22,12 @@ const
   noSpace = Message(heading: title, title: "Not Enough Space",
                     text: "There is not enough space on the hard disk to create a new game. Each " &
                       "new game requires approximately 22.5 Megabytes of hard disk space.")
-
-func describeWrongChoice(leagues: set[Country]): Message =
-  let count = if leagues.len == 0: "none" else: numberWords[leagues.len]
-  Message(heading: gameName, title: "Error",
-          text: "This 16MB version of $1 must have between $2 and $3 leagues selected to run. " %
-            [gameName, numberWords[fewestLeagues], numberWords[mostLeagues]] &
-            "You have selected " & count & ".")
+  noLeagues = Message(heading: gameName, title: "Error",
+                      text: gameName & " must have at least one league selected to run.")
 
 proc chooseLeagues*(display: Display; folder: string): Option[set[Country]] =
-  ## The leagues that are played match by match; none if the choice is impossible, or if the player
-  ## goes back.
+  ## The leagues that are played match by match, as many as the player likes; none if there is not
+  ## even one, or if the player goes back.
   var chosen: set[Country]
   while true:
     display.show(leaguesPage(display.lettering, chosen, folder))
@@ -41,9 +36,9 @@ proc chooseLeagues*(display: Display; folder: string): Option[set[Country]] =
     elif number != doneTarget:
       let league = leaguesInOrder[number]
       chosen[league] = league notin chosen
-    elif chosen.isPossible: return some(chosen)
+    elif chosen != {}: return some(chosen)
     else:
-      display.tell(describeWrongChoice(chosen))
+      display.tell(noLeagues)
       break
   none(set[Country])
 

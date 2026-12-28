@@ -7,7 +7,7 @@ because this repository has none of its files.
 What is new:
 
 - You can play it with a game controller.
-- It is fast, even when you run three leagues.
+- It is fast, and one game can have the leagues of all nine countries. The original had room for three.
 - It fills a window of any size, always 4:3, with sharp lines, and it looks like the original.
 - Clear bugs of the original are fixed. If the makers may have meant something, it is left alone.
   [The list of fixes](docs/FIXES.md) also says how to get the old way back.
