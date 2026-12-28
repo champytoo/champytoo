@@ -30,7 +30,8 @@ controller, it glows until you move the mouse.
 ## Numbers of the shirts
 
 On the page of your squad you can drag a number to a player, as in the original. When a player has no number, you can
-also click the box in front of his name. Then he gets the lowest number that is free.
+also click the box in front of his name. Then he gets the lowest number that is free. A right click on the box, or X on
+a controller, takes his number away.
 
 ## The files of the original
 

@@ -52,10 +52,10 @@ proc moveTo(clicker: Clicker; control: Control; buttons: set[MouseButton]) =
   clicker.inputs.addLast PlayerInput(kind: mouseInput,
                                      mouse: MouseState(x: x, y: y, buttons: buttons))
 
-proc click*(clicker: Clicker; number: int) =
+proc click*(clicker: Clicker; number: int; button = leftButton) =
   clicker.clicked.add number
   let control = clicker.find(number)
-  for buttons in [{}, {leftButton}, {}]: clicker.moveTo(control, buttons)
+  for buttons in [{}, {button}, {}]: clicker.moveTo(control, buttons)
 
 proc drag*(clicker: Clicker; number, onto: int) =
   let (picked, goal) = (clicker.find(number), clicker.find(onto))

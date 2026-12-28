@@ -55,14 +55,21 @@ func findMember(squad: Squad; target: int): Option[PlayerId] =
   let place = target - (if target >= nameTarget: nameTarget else: shirtBoxTarget)
   if place < squad.members.len: some(squad.members[place].id) else: none(PlayerId)
 
+func clickShirt(club: var Club; player: PlayerId; isClearing: bool): bool =
+  ## Take the number of a player away, or give him the lowest free one if he has none. True if that
+  ## changed anything.
+  let number = club.findShirt(player)
+  let free = club.findFreeShirt
+  result = if isClearing: number.isSome else: number.isNone and free.isSome
+  if result and isClearing: club.shirts[number.get].wearer = none(PlayerId)
+  elif result: club.giveShirt(free.get, player)
+
 func moveShirt(club: var Club; squad: Squad; picked: int; target: Option[int]): bool =
   ## Do what dragging one target onto another means. True if that changed anything. A number that is
-  ## dragged away from its player is free again. When a player without a number is only clicked, he
-  ## gets the lowest free one.
+  ## dragged away from its player is free again.
   let isFromList = picked < shirtTarget
-  var number = if isFromList: club.findShirt(squad.findMember(picked).get)
+  let number = if isFromList: club.findShirt(squad.findMember(picked).get)
                else: some(picked - shirtTarget + 1)
-  if number.isNone and target == some(picked): number = club.findFreeShirt
   let player = if target.isSome: squad.findMember(target.get) else: none(PlayerId)
   if number.isNone: return false
   if player.isSome: club.giveShirt(number.get, player.get)
@@ -76,7 +83,12 @@ proc waitForClick(display: Display; backstage: Backstage; game: var Game; squad:
     result = display.ask
     if display.isDraggable(result):
       let target = display.askWhereDropped(duringDragging)
-      if game.clubs[squad.team].moveShirt(squad, result, target):
+      template club: untyped = game.clubs[squad.team]
+      let hasChanged =
+        if target == some(result): # it was only clicked
+          club.clickShirt(squad.findMember(result).get, display.wasRightButton)
+        else: club.moveShirt(squad, result, target)
+      if hasChanged:
         backstage.storeClub(squad.team, game.clubs[squad.team])
         display.change(shirtsPage(display.lettering, game, squad))
     elif result == ord(printButton): backstage.open(printoutOf, squad.team)

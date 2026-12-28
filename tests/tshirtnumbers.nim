@@ -4,7 +4,7 @@
 
 import std/[deques, options, os, sequtils]
 import sim/[random, squads]
-import ui/[bars, letters, main_menu, squad, start_menu]
+import ui/[bars, letters, main_menu, mouse, squad, start_menu]
 import invented_files, own_games, own_leaders, suites
 from folders import newFolder
 
@@ -19,30 +19,34 @@ const
 
 func readNumbers(club: Club): Numbers = club.squadPlayers.toSeq.mapIt(club.findShirt(it))
 
-proc clickNumbers(before: Numbers; places: openArray[int]): Numbers =
-  ## The numbers of the first players in the list after somebody has clicked these places. The
-  ## others wear none before that.
+proc giveNumbers(club: var Club; numbers: Numbers) =
+  ## Let only the first players in the list wear a number.
+  for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
+  for place, number in numbers:
+    if number.isSome: club.shirts[number.get].wearer = club.squad[place]
+
+proc clickNumbers(before: Numbers; places: openArray[int]; button = leftButton): Numbers =
+  ## The numbers of the first players in the list after somebody has clicked these places.
   let folder = newFolder()
   let numbers = new Numbers
-  let places = places.toSeq
+  var places = places.toDeque
   var hasBegun = false
   proc prepare(clicker: Clicker; world: World) =
     (clicker.numbers, clicker.words, clicker.skipsNews) = (creation.toDeque, names.toDeque, true)
     clicker.decide = proc (clicker: Clicker) =
       template club: untyped = world.game.clubs[world.findLed.get]
-      if clicker.has(shirtTarget) and not hasBegun:
-        hasBegun = true # the page has put the list in its order by now
-        for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
-        for place, number in before:
-          if number.isSome: club.shirts[number.get].wearer = club.squad[place]
-        clicker.numbers = (@[doneTarget, ord(squadsItem), first] & places).toDeque
-      elif clicker.has(shirtTarget):
+      if clicker.isAtMenu:
+        clicker.numbers = [first].toDeque
+        clicker.click(ord(squadsItem))
+      elif not clicker.has(shirtTarget): clicker.click(doneTarget)
+      elif not hasBegun:
+        club.giveNumbers(before) # as the page has put the list in its order by now
+        hasBegun = true
+        clicker.click(doneTarget)
+      elif places.len > 0: clicker.click(places.popFirst, button)
+      else:
         numbers[] = club.readNumbers[0 ..< before.len]
         clicker.leave
-        return
-      elif clicker.isAtMenu: clicker.numbers = [ord(squadsItem), first].toDeque
-      else: clicker.numbers = [doneTarget].toDeque
-      clicker.click(clicker.numbers.popFirst)
   discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
                           gameFolder = inventedFolder)
   numbers[]
@@ -60,3 +64,13 @@ suite "a click on the number of a player":
   test "does nothing if all are taken":
     let before = toSeq(1 .. shirtCount).mapIt(some(it)) & none(int)
     check before.clickNumbers([shirtCount]) == before
+
+suite "a right click on a number":
+  let before = @[some(1), none(int), some(3), none(int)]
+
+  test "takes it away from the player who has it":
+    let after = @[some(1), none(int), none(int), none(int)]
+    check before.clickNumbers([three], rightButton) == after
+
+  test "does nothing for a player without one, nor among all numbers":
+    check before.clickNumbers([two, shirtTarget + 2], rightButton) == before
