@@ -90,6 +90,16 @@ func findReportedTeam(world: World): tuple[team: ClubId, report: int] =
     if last.isSome and last.get.report.isSome: return (id, last.get.report.get)
   raise newException(ValueError, "there are no reports")
 
+proc photosDuringMatch(window: Window; ground: string): seq[string] =
+  ## What is behind the page of a club and an old report that are looked at during a match.
+  const other = "gen_4.pcx"
+  let (doors, photos, seen) = (window.doors, window.display.photos, new seq[string])
+  doors.playOnPhoto(@[ground], proc () =
+    doors.showPhoto(@[other])
+    seen[].add photos.current
+    doors.showOnPhoto(@[other], proc () = seen[].add photos.current))
+  seen[]
+
 suite "the desk of a world":
   test "lets the same teams and competitions send messages":
     check findDifferentLetter(severalManagers) == ""
@@ -136,6 +146,14 @@ suite "the desk of a world":
         check window.says(1, world.game.clubs[side.club.get].shortName)
       check window.says(1, report.names[awaySide][1].secondName)
       check world.current == before
+
+  test "keeps the ground behind all pages until the match is over":
+    let window = openWindow(restore(severalManagers))
+    window.doors.showPhoto(@["gen_5.pcx"])
+    check window.photosDuringMatch("gen_3.pcx") == ["gen_3.pcx", "gen_3.pcx"]
+    check window.display.photos.current == "gen_5.pcx"
+    window.doors.showPhoto(@["gen_4.pcx"])
+    check window.display.photos.current == "gen_4.pcx"
 
   test "takes an application for a job":
     let window = openWindow(restore(severalManagers))

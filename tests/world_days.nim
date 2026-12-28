@@ -85,6 +85,7 @@ proc newPhotoDoors*(days: WorldDays): Doors =
     if days.world.current.match.showing != onlyReport: show(files)
     page()
     memory.bringBack(before)
+  result.playOnPhoto = result.showOnPhoto
 
 proc vary*(days: WorldDays; change: proc (memory: OriginalMemory)) =
   ## Change the same in both.

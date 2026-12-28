@@ -37,9 +37,10 @@ A pass is one coherent piece of work, small enough to describe in one commit.
 
 - Written fresh, not translated: the original decides what happens, the port chooses its own modules,
   data and names. Plain objects with named fields, and enums instead of small numbers.
-- Offsets, addresses and storage widths live only in `src/io/`, in `src/original_saves/`, which reads saved games of the
-  original, and in `tests/host/`, which runs the original in an emulator for the tests. An unknown field keeps an offset
-  name there. SDL is called only from `src/app/`.
+- Offsets, addresses and storage widths live only in `src/io/`, in `src/original_saves/`, which reads saved
+  games of the original, and in `tests/host/`, which runs the original in an emulator for the tests. An unknown
+  field keeps an offset name there. SDL is called only from `src/app/`. `src/original_saves/` only reads; what
+  changes the original's memory is in `tests/host/live_*.nim`.
 - Name things for what the player sees, in whole words. One job per module.
 - Compare a replaced feature with the original from a snapshot: result, all memory written, and random
   draws in order. Try each comparison once with a deliberate mistake: it has to fail.

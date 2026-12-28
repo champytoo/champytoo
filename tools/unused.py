@@ -14,7 +14,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / 'work/nimcache'
-LATER = 'src/original_saves/'   # its writers move to the tests, see docs/PLAN.md
 
 ROUTINE = re.compile(r'^(func|proc|method|iterator|template|converter) (\w+)(\*?)')
 COMPILED = re.compile(r'\b(\w+?)_u(\d+)__(\w+)\b')
@@ -113,9 +112,8 @@ def main():
             for_tests.append(place)
     if '--tests' in sys.argv:
         print('Only tests use these:', *for_tests, sep='\n  ')
-    now = [place for place in unused if not place.startswith(LATER)]
-    if now: print('Nobody uses these:', *now, sep='\n  ')
-    sys.exit(bool(now))
+    if unused: print('Nobody uses these:', *unused, sep='\n  ')
+    sys.exit(bool(unused))
 
 
 main()

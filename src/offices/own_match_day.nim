@@ -130,7 +130,7 @@ proc hold*(day: OwnMatchDay; fixture: Fixture): Match =
   let isWatched = fixture.isToBeShown or
     fixture.teams.anyIt(world.game.isLedByHuman(it))
   if isWatched:
-    day.doors.showOnPhoto(@(world.game.clubs[fixture.ground].groundPhotos), proc () =
+    day.doors.playOnPhoto(@(world.game.clubs[fixture.ground].groundPhotos), proc () =
       day.play(fixture))
   else: day.play(fixture)
   result = world.current.match

@@ -56,8 +56,15 @@ proc connect*(doors: Doors; display: WindowDisplay; backstage: OwnBackstage;
     display.whileOpen(managerPages, proc () = backstage.showManager(manager, kept))
   doors.openReport = proc (report: MatchReport) = backstage.showReport(report)
   doors.showPhoto = proc (files: seq[string]) = photos.choose(files)
-  doors.showOnPhoto = proc (files: seq[string]; page: ShowPage) =
+  proc showOnPhoto(files: seq[string]; page: ShowPage) =
     let before = photos.current
     photos.choose(files)
     try: page()
     finally: photos.current = before
+  doors.showOnPhoto = showOnPhoto
+  doors.playOnPhoto = proc (files: seq[string]; match: ShowPage) =
+    let wereFixed = photos.areFixed
+    showOnPhoto(files, proc () =
+      photos.areFixed = true
+      try: match()
+      finally: photos.areFixed = wereFixed)

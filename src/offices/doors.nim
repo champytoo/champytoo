@@ -13,6 +13,8 @@ type
       ## Put the first of these photos that there is behind the next pages.
     showOnPhoto*: proc (files: seq[string]; page: ShowPage) {.gcsafe.}
       ## The same for one page only: then the photo from before is back.
+    playOnPhoto*: proc (files: seq[string]; match: ShowPage) {.gcsafe.}
+      ## The same for a match: whatever is looked at until its end has the same photo.
     openSquad*: proc (team: ClubId) {.gcsafe.}
     openPlayer*: proc (player: PlayerId) {.gcsafe.}
     openManager*: proc (manager: ManagerId) {.gcsafe.}
@@ -56,6 +58,7 @@ proc newDoors*(refuse: proc (what: string) {.gcsafe.} = fail): Doors =
     untilBack: proc (action: proc () {.gcsafe.}) = action(),
     showPhoto: proc (files: seq[string]) = discard,
     showOnPhoto: proc (files: seq[string]; page: ShowPage) = page(),
+    playOnPhoto: proc (files: seq[string]; match: ShowPage) = match(),
     openSquad: proc (team: ClubId) = close("the page of a team"),
     openPlayer: proc (player: PlayerId) = close("the page of a player"),
     openManager: proc (manager: ManagerId) = close("the career of a manager"),
