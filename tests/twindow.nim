@@ -114,6 +114,8 @@ suite "the window":
     let actions = window[].nextActions
     check actions.mapIt(it.kind) == [gamepadPressed, gamepadReleased, stickMoved, stickMoved]
     check actions[0].button == padA
+    pushGamepadButton(GAMEPAD_BUTTON_NORTH, isDown = true)
+    check window[].nextActions.mapIt(it.button) == [padY]
     check actions[3].stick == (1.0, -1.0)
     for far in [0.4, 0.6, 0.4, 0.6, 0.1]:
       pushStick(GAMEPAD_AXIS_RIGHT_TRIGGER, int16(far * int16.high.float))

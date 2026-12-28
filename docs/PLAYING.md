@@ -21,10 +21,13 @@ When you hold down a `-` or `+` button on a page, it goes on counting. `Print` d
 | left stick | moves the pointer | |
 | A | left mouse button; hold it and move to drag | accepts the text |
 | X | right mouse button | |
+| Y | during a match, makes it go three times as fast, or as before again | adds a space |
 | B | presses `Done` | cancels |
 | Start | presses `Done` | accepts the text |
 | L1, R1 | turn to the page before or after, on a screen with several pages | |
 | L2, R2 | in a list, go to the top or the bottom of the column that you are in | |
+
+On the keyboard the space bar does the same as Y. Each half of a match begins at the normal speed.
 
 If a page has no buttons, such as the logos, you can also go on with B or Start. When you select something with the
 controller, it glows until you move the mouse.

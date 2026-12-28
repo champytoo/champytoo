@@ -9,6 +9,7 @@
 ## With the directions something is always selected: what the pointer is on, or else what is nearest
 ## to it. On a new screen the pointer goes to the place to begin at, which `visits.nim` finds. It
 ## never jumps for a player who has moved it with the stick last.
+## Y is the space bar, which makes a match go faster.
 ## While a text is typed, up and down change its last letter, right adds one, left takes one away, A
 ## accepts the text and B gives up.
 
@@ -146,7 +147,7 @@ func toDirection(button: GamepadButton): Option[Direction] =
   of padRight: some(toRight)
   of padUp: some(up)
   of padDown: some(down)
-  of padA, padB, padX, padStart, padL1, padR1, padL2, padR2: none(Direction)
+  of padA, padB, padX, padY, padStart, padL1, padR1, padL2, padR2: none(Direction)
 
 func press*(controller: var Controller; screen: Screen; button: GamepadButton): seq[PlayerAction] =
   ## What a button that went down does.
@@ -160,6 +161,7 @@ func press*(controller: var Controller; screen: Screen; button: GamepadButton): 
     controller.go(screen, controller.held.get)
   of padA: (if isTyping: @[toKey(enterKey)] else: controller.pressDown(screen, leftButton))
   of padX: controller.pressDown(screen, rightButton)
+  of padY: @[toKey(uint16(' '))]
   of padL1: controller.turnPage(screen, backward)
   of padR1: controller.turnPage(screen, onward)
   of padL2: controller.goToEnd(screen, up)
@@ -176,7 +178,7 @@ func release*(controller: var Controller; screen: Screen;
     @[]
   of padA: screen.comeUp(leftButton)
   of padX: screen.comeUp(rightButton)
-  of padB, padStart, padL1, padR1, padL2, padR2: @[]
+  of padB, padY, padStart, padL1, padR1, padL2, padR2: @[]
 
 func push(stick: StickPosition): float = min(1.0, hypot(stick.x, stick.y))
   ## How far a stick is from its middle.

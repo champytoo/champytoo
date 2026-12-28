@@ -26,6 +26,13 @@ suite "the buttons and the stick":
     discard controller.release(screen, padUp)
     check controller.update(screen, 1.0).len == 0
 
+  test "makes a match go faster with Y, as the space bar does":
+    for isTyping in [false, true]: # where it adds a space
+      var controller: Controller
+      let screen = Screen(typing: Typing(isTyping: isTyping))
+      check controller.press(screen, padY).mapIt(it.code) == [uint16(' ')]
+      check controller.release(screen, padY).len == 0
+
   test "is known from the mouse, but not by a stick that trembles":
     let (button, mouse) = (PlayerAction(kind: gamepadPressed, button: padUp), toMouse(MouseState()))
     func stick(x: float): PlayerAction = PlayerAction(kind: stickMoved, stick: (x, 0.0))
