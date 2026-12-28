@@ -124,6 +124,11 @@ why it changed, and the setting that restores it if there is one.
   all managers of clubs as if they had been there for long. `--keep-bug=mixed-up-start-dates`
   restores it.
 
+- **Much success does not cost a manager the job.** Each success makes a board more patient. When there
+  was a lot of it, the original could not count that far. The board of a club was then less content with
+  the manager than before, and that of a country could be furious and part with the one who had won most.
+  `--keep-bug=overflowing-trust` restores both.
+
 - **Place 111 in a table is the `111th`.** The original wrote `111st`, `112nd` and `113rd`.
   `--keep-bug=wrong-place-endings` restores it.
 

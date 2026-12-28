@@ -206,9 +206,6 @@ Not before the implementation is complete (the user, 2026-12-27). For Linux and 
 - Unicorn is GPLv2, which matters if a hosted build is ever distributed. Game files never are.
 - In friendlies between countries each opponent is asked as if it were at home when it is away, and the other way
   round: kept as in the original.
-- Success gives a manager more matches before the board judges him. Beyond 127 the count turns negative in the original,
-  so that he is less safe instead (`security` in `boards.nim`). This is a clear mistake. How often it matters in a
-  career should be known before it is fixed with a setting.
 - Two mistakes that change the balance of the game if they are fixed, so they stay until the user decides:
   - The game keeps a number for how good each player is now, by which clubs buy, players choose clubs and wages are set
     (`src/sim/impression.nim`). Stamina never counts for it, and neither do passing, tackling and creativity of pure

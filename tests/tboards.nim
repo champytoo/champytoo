@@ -78,7 +78,7 @@ suite "the boards of clubs and countries":
     for id, club in game.clubs:
       if club.manager.isNone: continue
       let security = int(cast[int16](computer.call(rules[0], {eax: int(id)}) and 0xFFFF))
-      check game.security(id) == security
+      check game.security(id, overflows = true) == security
       if security < 0: inc overflows
     check overflows > 0
     pair.close

@@ -115,7 +115,8 @@ proc fillJobs*(live: LiveMarket; display: Display; boards: Boards; keptBugs: set
   let computer = live.computer
   let market = LiveJobs(boards: boards, live: live, display: display,
                         keepsSlips: wrongApproach in keptBugs,
-                        namesDirectors: directorsOfCountry in keptBugs)
+                        namesDirectors: directorsOfCountry in keptBugs,
+                        overflowsTrust: overflowingTrust in keptBugs)
   computer.standInFor(passDayAt, proc (computer: Computer; registers: Registers): int32 =
     market.partial.refreshFacts
     market.passDay)

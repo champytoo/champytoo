@@ -26,6 +26,7 @@ type
     rareEuropeanMatches ## a few matches in Europe count as much as many for the best player there
     strangersSkills ## a player who becomes a manager gets the skills of nobody
     mixedUpHosts ## the last country that is thought of decides who is at home in a friendly match
+    overflowingTrust ## after much success the job of a manager is less safe
   OwnPeople* = ref object of People
     world*: World
     display*: Display

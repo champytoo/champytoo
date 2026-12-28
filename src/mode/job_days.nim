@@ -21,6 +21,7 @@ type
       ## The answer of a person who should let a player manage another team counts the wrong way
       ## round.
     namesDirectors*: bool ## The papers write that countries have directors.
+    overflowsTrust*: bool ## After much success the job of a manager is less safe.
 
 const
   (annoyance, moreAnnoyance) = (10, 11)
@@ -159,7 +160,7 @@ proc reviewManager(market: JobMarket; team: ClubId; day: int) =
   ## Let a board decide if it wants to keep its manager.
   let hasResigned = market.draw(proc (random: var Random): bool =
     market.game.wantsToResign(team, random))
-  if not market.game.mayBeDiscontent(team): return
+  if not market.game.mayBeDiscontent(team, market.overflowsTrust): return
   let mayJudge = market.game.mayJudge(team, market.findOutlook(team))
   let decision = market.draw(proc (random: var Random): Decision =
     market.game.decide(team, day, mayJudge, random))
@@ -183,7 +184,7 @@ proc chooseManager*(market: JobMarket; team: ClubId): Option[ManagerId] =
                                     countsSettled: true)))
   # Not with `draw`: its rule would know the inquiries, which know each other, for ever.
   var random = market.readRandom
-  result = market.game.chooseManager(vacancy, inquiries, random)
+  result = market.game.chooseManager(vacancy, inquiries, random, market.overflowsTrust)
   market.storeRandom(random)
 
 proc askPerson(market: JobMarket; team: ClubId; id: ManagerId): bool =
@@ -268,7 +269,7 @@ proc hearOpinion(market: JobMarket; team: ClubId) =
   if not market.game.isLedByHuman(team): return
   market.readFinances(team)
   let finances = market.game.findFinances(team, club.lastMonth.balance)
-  market.display.tell(market.game.tellOpinion(team, finances))
+  market.display.tell(market.game.tellOpinion(team, finances, market.overflowsTrust))
 
 proc begin(market: JobMarket; team: ClubId; step: JobStep) =
   market.note(JobPause(team: team, step: step, random: market.readRandom))

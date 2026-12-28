@@ -36,5 +36,6 @@ type Bug* = enum
   wrongCareerYears = "wrong-career-years"
   noDutchDraw = "no-dutch-draw"
   mixedUpHosts = "mixed-up-hosts"
+  overflowingTrust = "overflowing-trust"
 
-const pageBugs* = {keptCancelledOffers .. mixedUpHosts} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. overflowingTrust} ## of what the port does itself

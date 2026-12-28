@@ -24,6 +24,7 @@ const
   # So many matches the board looks more at what it expected of the manager than at what he does.
   clubTrial = 50
   countryTrial = 5
+  mostToProve = 127 ## matches, as more are counted from below zero on
   confidencePerReputation = 25 ## a club has at least that much in a well known manager
 
   usualDemands = 2500
@@ -43,16 +44,17 @@ func wealthyStanding*(game: Game; team: ClubId): int =
   let club = game.clubs[team]
   min(club.standing + club.wealth(game.priceLevel), bestStanding)
 
-func security*(game: Game; team: ClubId): int =
-  ## How safe the job of its manager is. Success gives him more matches to prove himself, and with
-  ## many of them the original has no room for the result: an association may then want to part with
-  ## just the one who did best.
+func security*(game: Game; team: ClubId; overflows = false): int =
+  ## How safe the job of its manager is. Success gives him more matches to prove himself. The
+  ## original has too little room for many of them, and for how safe an association then finds the
+  ## job. The numbers then "overflow", and the job of one who has won a lot is not safe at all.
   let club = game.clubs[team]
   let trial = if club.isNational: countryTrial else: clubTrial
+  let toProve = if club.matchesToProve >= 0 or overflows: club.matchesToProve else: mostToProve
   result = max(club.confidence, club.pastConfidence)
   if result < club.trust:
-    let proven = trial - club.matchesToProve
-    result = wrapShort((result * proven + club.trust * club.matchesToProve) div trial)
+    result = (result * (trial - toProve) + club.trust * toProve) div trial
+    if overflows: result = wrapShort(result)
   if not club.isNational and club.manager.isSome:
     result = max(result, game.managers[club.manager.get].reputation * confidencePerReputation)
 
@@ -74,8 +76,8 @@ func demands*(game: Game; team: ClubId): int =
       club.whim mod whimCount * whimStep + demandsPerStanding * game.wealthyStanding(team) +
       club.monthsInCharge * demandsPerYear div 12)
 
-func judge*(game: Game; team: ClubId): Job =
-  Job(security: game.security(team), demands: game.demands(team))
+func judge*(game: Game; team: ClubId; overflows = false): Job =
+  Job(security: game.security(team, overflows), demands: game.demands(team))
 
 func seasonOf(date: Date): int =
   ## The year in which the season of a date began, for the associations: on 16 July.

@@ -83,12 +83,13 @@ proc tellOpinion*(boards: Boards; display: Display; team: ClubId) =
   partial.refreshWithNames(team)
   partial.refreshDivisions(team)
   let lastProfit = boards.game.clubs[team].lastMonth.balance
-  display.tell(boards.game.tellOpinion(team, boards.game.findFinances(team, lastProfit)))
+  display.tell(boards.game.tellOpinion(team, boards.game.findFinances(team, lastProfit),
+                                        overflows = true))
 
 proc judge(boards: Boards; team: ClubId): Job =
   boards.partial.refreshFacts
   boards.refreshTeam(team)
-  boards.game.judge(team)
+  boards.game.judge(team, overflows = true)
 
 proc listenToBoards*(computer: Computer; display: Display; boards: Boards) =
   ## Take over all of this.

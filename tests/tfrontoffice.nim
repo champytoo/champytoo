@@ -30,8 +30,9 @@ proc newFronts(offices: Offices; doors = newDoors()): Fronts =
   store.open(openOfficial(gameFolder))
   store.slot = some(SlotNumber(slot))
   store.name(slot, offices.hosted.memory.readSlotName(slot))
-  (offices.hosted.newFrontOffice(offices.hosted.newHostDisplay),
-   offices.world.newFrontOffice(store, offices.screen.newHostDisplay, doors))
+  result = (offices.hosted.newFrontOffice(offices.hosted.newHostDisplay),
+            offices.world.newFrontOffice(store, offices.screen.newHostDisplay, doors))
+  for office in result.fields: office.overflowsTrust = true
 
 proc open(offices: Offices; fronts: Fronts; where: string;
           work: proc (office: FrontOffice) {.gcsafe.}): Answer {.discardable.} =

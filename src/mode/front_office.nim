@@ -11,6 +11,7 @@ type
     display*: Display
     keepsWrongYear*: bool ## in the lists of transfers, once the player has gone back beyond January
     writesWrongPlaces*: bool ## `111st` and the like, as the original does
+    overflowsTrust*: bool ## After much success the job of a manager is less safe.
   OfficePage* = enum
     ## The pages that belong to no team or competition.
     monthlyAwardsPage, annualAwardsPage, transfersPage

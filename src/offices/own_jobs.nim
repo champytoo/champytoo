@@ -109,7 +109,8 @@ method stopGoingOn(jobs: OwnJobs) = jobs.world.plan.waitsForPlayer = true
 
 proc newJobs*(people: OwnPeople): JobMarket =
   OwnJobs(people: people, display: people.display, keepsSlips: wrongApproach in people.mistakes,
-          namesDirectors: directorsOfCountry in people.mistakes)
+          namesDirectors: directorsOfCountry in people.mistakes,
+          overflowsTrust: overflowingTrust in people.mistakes)
 
 proc letPersonApply*(people: OwnPeople; person: ManagerId; team: ClubId) =
   ## Let a person say that they want the job at a team.

@@ -86,12 +86,12 @@ func isFarFromHome(game: Game; team: ClubId; manager: Manager): bool =
   game.regionOf(game.countryOf(team)) != game.regionOf(manager.nation)
 
 func likingForPlace(game: Game; team: ClubId; manager: Manager; present: Option[ClubId];
-                    random: var Random): int =
+                    random: var Random; overflows: bool): int =
   ## Because of where the team is.
   if game.isFarFromHome(team, manager): return -farAway - random.below(farAway + 11)
   if present.isSome and game.clubs[present.get].nation != manager.nation and
       game.clubs[team].nation == manager.nation:
-    result = special - game.security(present.get) div securityStep
+    result = special - game.security(present.get, overflows) div securityStep
 
 func likingOfPlayer(game: Game; id: PlayerId; present: Option[ClubId]): int =
   ## A good player would rather go on playing where he is.
@@ -101,7 +101,8 @@ func likingOfPlayer(game: Game; id: PlayerId; present: Option[ClubId]): int =
   elif present.isSome: -lowerPlace
   else: 0
 
-func countLiking(game: Game; team: ClubId; manager: Manager; random: var Random): int =
+func countLiking(game: Game; team: ClubId; manager: Manager; random: var Random;
+                 overflows: bool): int =
   ## How much more than its standing makes a team attractive to a manager.
   let isNational = game.isNational(team)
   let present = manager.present(isNational)
@@ -109,9 +110,9 @@ func countLiking(game: Game; team: ClubId; manager: Manager; random: var Random)
   if manager.favoriteClub == present: result -= special # also if he has neither
   if isNational and (manager.nation == some(team) or manager.human.isSome): result += special
   if present.isSome:
-    result -= game.security(present.get) div securityStep - usualSecurity
+    result -= game.security(present.get, overflows) div securityStep - usualSecurity
     if game.isNational(present.get): result -= special
-  result += game.likingForPlace(team, manager, present, random)
+  result += game.likingForPlace(team, manager, present, random, overflows)
   if manager.player.isSome: result += game.likingOfPlayer(manager.player.get, present)
 
 func wouldCome(game: Game; vacancy: Vacancy; manager: Manager; liking: int): bool =
@@ -134,14 +135,14 @@ func rate(game: Game; team: ClubId; manager: Manager; luck: int; random: var Ran
   if manager.style != game.clubs[team].style: result -= random.below(special)
 
 func chooseManager*(game: Game; vacancy: Vacancy; inquiries: Inquiries;
-                    random: var Random): Option[ManagerId] =
-  ## The best of those who would come.
+                    random: var Random; overflows = false): Option[ManagerId] =
+  ## The best of those who would come. For what `overflows`, see `security`.
   let isNational = game.isNational(vacancy.team)
   var best, luck = 0
   for id, manager in game.managers:
     var isWilling = false
     if game.canBeAsked(vacancy, manager) and not inquiries.wasDismissed(id):
-      let liking = game.countLiking(vacancy.team, manager, random)
+      let liking = game.countLiking(vacancy.team, manager, random, overflows)
       # Those who love the club have luck, and by a slip also who comes next if he cannot be asked.
       luck = if not isNational and manager.favoriteClub == some(vacancy.team): special else: 0
       isWilling = game.wouldCome(vacancy, manager, liking - luck)
@@ -181,7 +182,8 @@ func canLeaveToManage*(player: Player): bool =
   player.isContractOver or
     managementRelease in player.clauses and player.transferStatus != keptByClub
 
-func mayBeDiscontent*(game: Game; team: ClubId): bool =
+func mayBeDiscontent*(game: Game; team: ClubId; overflows = false): bool =
   ## Is a manager less safe than his board wants, after half a year to show what he can do?
   const leastTrial = 6
-  game.clubs[team].monthsInCharge >= leastTrial and game.security(team) < game.demands(team)
+  game.clubs[team].monthsInCharge >= leastTrial and
+    game.security(team, overflows) < game.demands(team)

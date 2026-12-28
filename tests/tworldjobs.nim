@@ -23,7 +23,8 @@ proc compareJobs(path: string; date: Date; days: seq[int];
   ## Let all boards decide on some days, which are counted from the start of the game. Returns how
   ## many pages there were, if there is no seed for the answers.
   let both = newWorldDays(path, prepare)
-  let people = newPeople(both.world, both.display, {directorsOfCountry, wrongApproach})
+  let people = newPeople(both.world, both.display,
+                         {directorsOfCountry, wrongApproach, overflowingTrust})
   for number in 0 ..< days.len:
     let day = days[number]
     both.vary(proc (memory: GuestMemory) = memory.prepareDay(date, day))

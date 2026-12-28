@@ -61,7 +61,7 @@ method openBoard(office: OwnFrontOffice; team: ClubId) =
   template game: untyped = office.world.game
   if not game.isLedByHuman(team): return
   let finances = game.findFinances(team, game.clubs[team].lastMonth.balance)
-  office.display.tell(game.tellOpinion(team, finances))
+  office.display.tell(game.tellOpinion(team, finances, office.overflowsTrust))
 
 method openCompetition(office: OwnFrontOffice; competition: CompetitionId) =
   office.doors.openCompetition(competition)

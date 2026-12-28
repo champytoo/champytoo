@@ -21,6 +21,7 @@ proc showMenus*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   ## Take over the front menu, the menus that it leads to, and the choice of a manager.
   let office = computer.newFrontOffice(display)
   office.writesWrongPlaces = wrongPlaceEndings in keptBugs
+  office.overflowsTrust = overflowingTrust in keptBugs
   template takeOver(listing: Address; action: untyped) =
     computer.standInFor(listing, proc (computer: Computer; registers: Registers): int32 =
       action

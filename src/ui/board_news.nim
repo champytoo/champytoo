@@ -40,9 +40,9 @@ func describe(finances: Finances): string =
       (if isSurprise: "However in" else: "In"), (if profit > 0: "profit" else: "loss"),
       describeMoney(abs(profit))]
 
-func tellOpinion*(game: Game; team: ClubId; finances: Finances): Message =
+func tellOpinion*(game: Game; team: ClubId; finances: Finances; overflows = false): Message =
   ## What a board thinks of its manager, and of the money of the club.
-  let security = game.security(team)
+  let security = game.security(team, overflows)
   let comment = if security <= worst: improvement elif security >= best: praise else: ""
   Message(team: team, title: "Overall Performance",
           text: "$1 are $2 with your overall performance as manager.$3$4" % [
