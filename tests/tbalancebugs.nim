@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/[math, options, sequtils]
-import sim/[contests, fouls, pitch, players, shots, skills]
+import sim/[contests, fouls, pitch, players, shots, skills, teams]
 import made_up_contests, suites
 
 const tries = 1000
@@ -42,6 +42,13 @@ proc countChances(zone: Zone; mistakes: set[OldMistake]): int =
     for appearance in contest.match.teams[awaySide].appearances.mitems:
       appearance = Appearance(status: appearance.status)
 
+func countStrangers(game: Game; strangersAtHome: bool): int =
+  ## How many first teams of countries think that their own players are from elsewhere?
+  result = 0
+  for id, team in game.clubs:
+    if not game.isNational(id) or team.isUnder21: continue
+    if game.isFromElsewhere(id, Player(nation: some(id)), strangersAtHome): inc result
+
 suite "the balance of matches":
   test "tires the old more and the young less":
     const (young, grownUp, old) = (18, 26, 38)
@@ -57,3 +64,8 @@ suite "the balance of matches":
     check countChances(left, {}) > 0
     check countChances(right, {}) > 0
     check countChances(right, {oneSidedFreeKicks}) == 0
+
+  test "lets players feel at home in the team of their country":
+    let contest = newContest({})
+    check contest.game.countStrangers(strangersAtHome = false) == 0
+    check contest.game.countStrangers(strangersAtHome = true) > 0

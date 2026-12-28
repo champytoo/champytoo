@@ -165,8 +165,10 @@ func dress(club: var Club; places: SquadPlaces) =
   club.takeFormation(places.formation)
   for number, shirt in club.shirts.mpairs: shirt.wearer = places.playerIn(number)
 
-func chooseTeam*(game: Game; match: Match; order: Order; random: var Random): Club =
+func chooseTeam*(game: Game; match: Match; order: Order; random: var Random;
+                 strangersAtHome = false): Club =
   ## The club of the order with its team for the next match, or with the changes during the match.
+  ## For `strangersAtHome` see `isFromElsewhere`.
   result = game.clubs[order.club]
   let hasMatch = result.matchPhase != noMatch
   let limits = if hasMatch: some(game.findLimits(match, order.side)) else: none(Limits)
@@ -178,6 +180,6 @@ func chooseTeam*(game: Game; match: Match; order: Order; random: var Random): Cl
   result.dress(places)
   if hasMatch:
     var lineup = newLineup(result, limits.get.bench.len, match.teams[order.side].appearances)
-    game.chooseCaptain(order.club, lineup, random)
+    game.chooseCaptain(order.club, lineup, random, strangersAtHome)
     game.chooseTakers(order.club, lineup, random)
     result = lineup.club

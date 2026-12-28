@@ -174,6 +174,10 @@ those.
   complained first, and those whom many clubs wanted kept quiet. About as many players complain as before, but
   they are others. `--keep-bug=reversed-patience` restores it.
 
+- ●●○ **Players feel at home in the team of their country.** When somebody plays far from home, the spirit of the team
+  suffers. For the first teams of countries the original looked up the home in the wrong place, and always found
+  Asia. So everybody but the Asians was a stranger in his own team. `--keep-bug=strangers-at-home` restores it.
+
 ## Managers
 
 - ●●○ **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.

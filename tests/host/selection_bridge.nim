@@ -25,5 +25,6 @@ proc chooseTeams*(computer: Computer) =
     partial.refreshTeam(order.club)
     if match.competition.isSome: partial.refresh(match.competition.get)
     var random = computer.memory.readRandom
-    computer.memory.writeClub(order.club, partial.game.chooseTeam(match, order, random))
+    computer.memory.writeClub(order.club, partial.game.chooseTeam(match, order, random,
+                                                               strangersAtHome = true))
     computer.memory.writeRandom(random))

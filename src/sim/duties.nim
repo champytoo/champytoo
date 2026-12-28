@@ -19,12 +19,13 @@ type Best = object
 func consider(best: var Best; number, rating: int) =
   if best.number.isNone or rating > best.rating: best = Best(number: some(number), rating: rating)
 
-func rateCaptain(game: Game; team: ClubId; player: Player; luck: int): int =
+func rateCaptain(game: Game; team: ClubId; player: Player; luck: int;
+                 strangersAtHome: bool): int =
   ## How good a captain he makes: experience, and being at home and settled there.
   let limit = player.highestSkill(player.age(game.today.get), experienceLimit)
   let basis = (8 * player.attributes[influence] + player.morale + player.attributes[consistency] +
       player.settled div 2) div 12
-  let strangeness = game.countStrangeness(team, player, limit)
+  let strangeness = game.countStrangeness(team, player, limit, strangersAtHome)
   min(limit, basis + luck - strangeness)
 
 func ratePenalties(player: Player): int = 10 * player.attributes[shooting] + player.usualLevel
@@ -37,14 +38,15 @@ func rateCorners(player: Player): int =
 func rateFreeKicks(player: Player): int =
   5 * (player.attributes[shooting] + player.attributes[setPieces] + 2 * (player.usualLevel div 10))
 
-func chooseCaptain*(game: Game; team: ClubId; lineup: var Lineup; random: var Random) =
-  ## Make the best of those who play captain.
+func chooseCaptain*(game: Game; team: ClubId; lineup: var Lineup; random: var Random;
+                    strangersAtHome: bool) =
+  ## Make the best of those who play captain. For `strangersAtHome` see `isFromElsewhere`.
   let isLucky = game.isLedByHuman(team)
   var best: Best
   for number in lineup.playing:
     let luck = if isLucky: random.below(captainLuck) - random.below(captainLuck) else: 0
     template player: untyped = game.players[lineup.club.shirts[number].wearer.get]
-    best.consider(number, game.rateCaptain(team, player, luck))
+    best.consider(number, game.rateCaptain(team, player, luck, strangersAtHome))
   lineup.club.captain = best.number.get(noCaptain)
   lineup.club.isCaptainChosen = true
 

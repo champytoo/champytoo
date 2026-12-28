@@ -14,7 +14,8 @@ func ensureCaptain*(contest: var Contest; side: MatchSide;
   let captain = lineup.club.captain
   if captain in 1 .. lineup.shirtsInUse and lineup.plays(captain) and
       (lineup.club.isCaptainChosen or not mustBeChosen): return
-  contest.game.chooseCaptain(contest.team(side).club.get, lineup, contest.random)
+  contest.game.chooseCaptain(contest.team(side).club.get, lineup, contest.random,
+                             strangersAtHome in contest.mistakes)
   contest.clubOf(side) = lineup.club
   lineup.club.shirts[lineup.club.captain].wearer
 

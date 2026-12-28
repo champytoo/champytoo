@@ -45,7 +45,8 @@ func adapt(contest: var Contest; performance: Performance) =
   template player: untyped = contest.playerOf(performance)
   let id = contest.team(performance.side).club.get
   let personality = contest.game.clubs[id].personality
-  let liking = contest.game.liking(performance.player, id)
+  let liking = contest.game.liking(performance.player, id,
+                                   strangersAtHome in contest.mistakes)
   let rating = contest.appearanceOf(performance).rating
   if contest.game.isNational(id):
     player.nationalAdaptation.adapt(personality, liking, rating, contest.random)

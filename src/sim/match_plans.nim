@@ -145,7 +145,7 @@ proc nameDuties(contest: var Contest; side: MatchSide) =
   let id = contest.team(side).club.get
   var lineup = newLineup(contest.clubOf(side), contest.lastShirt - lineupSize,
                          contest.team(side).appearances)
-  contest.game.chooseCaptain(id, lineup, contest.random)
+  contest.game.chooseCaptain(id, lineup, contest.random, strangersAtHome in contest.mistakes)
   contest.game.chooseTakers(id, lineup, contest.random)
   contest.clubOf(side) = lineup.club
 
@@ -154,7 +154,9 @@ proc changeTeam(contest: var Contest; side: MatchSide; wish: Wish) =
   let formation = contest.clubOf(side).currentFormation
   let order = Order(club: contest.team(side).club.get, side: side, wish: wish, isDuringMatch: true)
   var event = Event(kind: teamChanged, side: side)
-  contest.follow(side, contest.game.chooseTeam(contest.match, order, contest.random), event)
+  let chosen = contest.game.chooseTeam(contest.match, order, contest.random,
+                                       strangersAtHome in contest.mistakes)
+  contest.follow(side, chosen, event)
   event.change = case cmp(contest.clubOf(side).currentFormation, formation)
                  of low(int) .. -1: moreDefensive
                  of 0: sameFormation

@@ -7,7 +7,7 @@ const bugsInMatches: array[OldMistake, Bug] = [
   foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer,
   leaningLeft: Bug.leaningLeft,
   staminaByExperience: Bug.staminaByExperience, blamelessKeepers: Bug.blamelessKeepers,
-  oneSidedFreeKicks: Bug.oneSidedFreeKicks]
+  oneSidedFreeKicks: Bug.oneSidedFreeKicks, strangersAtHome: Bug.strangersAtHome]
 
 func inMatches*(kept: set[Bug]): set[OldMistake] =
   result = {}

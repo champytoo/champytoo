@@ -42,7 +42,8 @@ proc nameTeam*(contest: var Contest; side: MatchSide; wish: Wish): bool =
   if contest.findAvailable(side) < fewestPlayers: return false
   let order = Order(club: contest.team(side).club.get, side: side, wish: wish)
   while true:
-    contest.clubOf(side) = contest.game.chooseTeam(contest.match, order, contest.random)
+    contest.clubOf(side) = contest.game.chooseTeam(contest.match, order, contest.random,
+                                                    strangersAtHome in contest.mistakes)
     if not contest.missLentOut(side): break
   contest.clubOf(side).lastWish = ord(wish)
   true

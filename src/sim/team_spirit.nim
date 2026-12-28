@@ -33,7 +33,8 @@ func findShare(contest: Contest; side: MatchSide; player: Player; slump: int): i
       min((player.attributes[influence] + player.attributes[bigOccasion] + player.caps div 2) div 3,
           mostSkill)
     else:
-      let strangeness = contest.game.countStrangeness(id, player, limit)
+      let strangeness = contest.game.countStrangeness(id, player, limit,
+                                                      strangersAtHome in contest.mistakes)
       (player.settled + 20 * player.attributes[influence]) div 25 - strangeness
   min(basis, limit) * (greatestSlump + slump)
 

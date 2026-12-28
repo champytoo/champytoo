@@ -63,5 +63,6 @@ type Bug* = enum
   oneSidedFreeKicks = "one-sided-free-kicks"
   reversedPatience = "reversed-patience"
   reluctantManagers = "reluctant-managers"
+  strangersAtHome = "strangers-at-home"
 
-const pageBugs* = {keptCancelledOffers .. reluctantManagers} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. strangersAtHome} ## of what the port does itself
