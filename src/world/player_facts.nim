@@ -2,7 +2,7 @@
 ## is worth and what he did for one of his clubs.
 
 import std/[options, sequtils, strutils]
-import ../sim/[availability, bans, complaints, games, market, permits, shortlists, squads,
+import ../sim/[availability, bans, bugs, complaints, games, market, permits, shortlists, squads,
     teams, worth]
 import ../ui/report_texts
 import bookkeeping, guests, worlds
@@ -45,19 +45,18 @@ func readNews*(world: World; team: ClubId; id: PlayerId; nextMatch: Option[Fixtu
   result.hasBid = world.deals.listBidders(id).len > 0
   result.isWanted = world.game.listSuitors(id).len > 0
 
-func findComplaint*(world: World; id: PlayerId; overflowsDemands: bool): Option[Complaint] =
+func findComplaint*(world: World; id: PlayerId; kept: set[Bug]): Option[Complaint] =
   ## What he complains about. The question can make him unhappier. Those who are made up never do.
-  ## For `overflowsDemands` see `wages`.
   if world.isGuest(id): return
   world.withMarket(market):
-    if overflowsDemands: market.kept.incl overflowingDemands
+    market.kept = kept
     result = market.findComplaint(id, world.random)
 
-func findGrief(world: World; id: PlayerId; overflowsDemands: bool): Option[Complaint] =
+func findGrief(world: World; id: PlayerId; kept: set[Bug]): Option[Complaint] =
   ## The same, with what he does not say.
   if world.isGuest(id): return
   world.withMarket(market):
-    if overflowsDemands: market.kept.incl overflowingDemands
+    market.kept = kept
     result = market.findGrief(id, world.random)
 
 func estimateValue*(world: World; id: PlayerId): float =
@@ -68,12 +67,12 @@ func estimateValue*(world: World; id: PlayerId): float =
     result = market.estimateWorth(id, asked, none(ClubId), world.random)
   world.game.players.items.setLen(count)
 
-func readTransferNews*(world: World; id: PlayerId; overflowsDemands: bool): TransferNews =
+func readTransferNews*(world: World; id: PlayerId; kept: set[Bug]): TransferNews =
   ## Who wants a player, and whether he wants to stay.
   result = TransferNews(value: world.estimateValue(id),
                         bidders: world.game.nameAll(world.deals.listBidders(id)),
                         suitors: world.game.nameAll(world.game.listSuitors(id)))
-  let complaint = world.findGrief(id, overflowsDemands)
+  let complaint = world.findGrief(id, kept)
   if complaint.isSome:
     result.complaint = world.game.players[id].summarizeComplaint(complaint.get)
 

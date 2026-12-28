@@ -86,7 +86,7 @@ proc newPlayedYear(days: WorldDays): WorldYear =
   let doors = days.newPhotoDoors
   let teamPages = days.world.newTeamPages(days.display, doors)
   teamPages.mistakes = {low(OldMistake) .. high(OldMistake)}
-  teamPages.overflowsDemands = true
+  teamPages.kept = pageBugs
   let host = days.world.newMatchHost(days.display, teamPages, doors,
                                      mistakes = teamPages.mistakes, callsLateCupTied = true)
   newPeople(days.world, days.display, pageBugs).newWorldYear(doors, host)

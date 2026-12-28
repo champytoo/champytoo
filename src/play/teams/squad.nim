@@ -41,7 +41,7 @@ proc findNotice(pages: TeamPages; member: SquadMember; squad: Squad;
   result = game.findNotice(team, member, competition, isCountryPlayingSoon,
                            world.readNews(team, member.id, match))
   if result.isNone and not game.isNational(team) and not game.isBorrowed(team, member.player) and
-      world.findComplaint(member.id, pages.overflowsDemands).isSome:
+      world.findComplaint(member.id, pages.kept).isSome:
     result = some(unhappy)
 
 proc prepare(pages: TeamPages; team: ClubId; topic: SquadTopic): Squad =

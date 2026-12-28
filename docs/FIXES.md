@@ -169,6 +169,11 @@ those.
 - ●●○ **A free kick near the goal is a chance to shoot from both sides.** In the original it only was from the left.
   Now a match has about 0.8 such free kicks, not 0.5. `--keep-bug=one-sided-free-kicks` restores it.
 
+- ●●○ **A player who likes his club waits longer until he asks to play more.** How patient he is depends on how much he
+  likes the club, and on how many others want him. The original turned that round. So those who liked their club
+  complained first, and those whom many clubs wanted kept quiet. About as many players complain as before, but
+  they are others. `--keep-bug=reversed-patience` restores it.
+
 ## Managers
 
 - ●●○ **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.

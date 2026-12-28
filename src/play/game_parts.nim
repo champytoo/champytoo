@@ -46,7 +46,7 @@ proc newGameParts*(world: World; display: Display; doors: Doors; store: GameStor
   let (people, teamPages) = (world.newPeople(display, kept),
                              world.newTeamPages(display, doors))
   teamPages.mistakes = kept.inMatches
-  teamPages.overflowsDemands = overflowingDemands in kept
+  teamPages.kept = kept
   teamPages.hasDeadButton = deadCompetitionButton in kept
   result = GameParts(display: display, doors: doors, shownWorld: world.newShownWorld(doors),
                      teamPages: teamPages, lastSearch: LastSearch(),

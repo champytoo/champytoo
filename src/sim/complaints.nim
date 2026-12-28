@@ -1,6 +1,6 @@
 ## What players complain about.
 
-import market, random, teams, wages, worth
+import bugs, market, random, teams, wages, worth
 
 type
   Complaint* = enum
@@ -40,7 +40,8 @@ func wantsToLeave(market: Market; player: Player; patience: int): Option[Complai
   else: some(wantsBiggerClub)
 
 func isLeftOut(market: Market; player: Player; patience: int): bool =
-  ## Does he play too little for his reputation?
+  ## Does he play too little for his reputation? The more patience he has, the less he minds. With
+  ## `reversedPatience` it is the other way round.
   const (firstSeason, october) = (1997, 10)
   let today = market.today
   if today.year == firstSeason and today.month < october or
@@ -49,7 +50,10 @@ func isLeftOut(market: Market; player: Player; patience: int): bool =
   let club = player.club.get
   let restlessness = if player.transferStatus == wantsToGo: 10 else: 0
   let homesick = if market.game.isFromElsewhere(club, player): player.reputation div 5 else: 0
-  let expected = 4 * (player.reputation - market[club].fairPull + patience) div 5 + 40 -
+  # The higher number lets about as many complain as in the original.
+  let (impatience, usual) = if reversedPatience in market.kept: (patience, 40)
+                            else: (-patience, 88)
+  let expected = 4 * (player.reputation - market[club].fairPull + impatience) div 5 + usual -
                  player.attributes[determination] div 2 + homesick
   let settled = player.settled - restlessness
   settled < expected and settled < mostSettled

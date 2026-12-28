@@ -2,7 +2,7 @@
 ## pages, and what is worked out for more than one of them.
 
 import std/options
-import ../../sim/[chosen_teams, contests, match_ratings]
+import ../../sim/[bugs, chosen_teams, contests, match_ratings]
 import ../../ui/[display, round_names]
 import ../../world/[guests, match_in_progress, player_facts, worlds]
 import ../doors
@@ -13,7 +13,7 @@ type TeamPages* = ref object
   doors*: Doors
   mistakes*: set[OldMistake] ## for a comparison with the original
   ignoresShirtClicks*: bool ## the same: numbers of shirts are only dragged
-  overflowsDemands*: bool ## the same: a few players ask for too much
+  kept*: set[Bug] ## the same, for what players think of their club
   hasDeadButton*: bool ## the same: nothing leads to a third page of a competition behind others
 
 const mostWithDeadButton = 2 ## pages of competitions that can be open at the same time

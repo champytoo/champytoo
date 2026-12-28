@@ -22,7 +22,7 @@ proc newMatchYear*(world: World; display: Display; doors: Doors; mistakes = oldM
   ## With the comments on matches, and the pages of teams and players.
   let teamPages = world.newTeamPages(display, doors)
   teamPages.mistakes = mistakes
-  teamPages.overflowsDemands = true
+  teamPages.kept = pageBugs
   doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
   doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player)
   let lines = readFile(gameFolder / commentaryFile).readComments

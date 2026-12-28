@@ -24,7 +24,7 @@ proc newFaithfulYear*(world: World; display: Display; doors: Doors): WorldYear =
   doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
   let teamPages = world.newTeamPages(display, doors)
   teamPages.mistakes = {low(OldMistake) .. high(OldMistake)}
-  teamPages.overflowsDemands = true
+  teamPages.kept = pageBugs
   let host = world.newMatchHost(display, teamPages, doors, mistakes = teamPages.mistakes,
                                 callsLateCupTied = true)
   let people = newPeople(world, display, pageBugs)

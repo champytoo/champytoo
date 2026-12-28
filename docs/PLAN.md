@@ -182,7 +182,6 @@ they change the balance of every game. For the user, with numbers from before an
   passing style (1), where 3 was surely meant. So a third of the balls are long for `Long Ball`, and with the fix it is
   90%. `Passing` then has 8% of them and not 23%. `Direct` stays at 46%. Style 0, with 90% short passes, is one that no
   team can choose (`purePassing` in `team_intake.nim`).
-- **Patience** (`isLeftOut` in `complaints.nim`) lets a player who is content expect to play more, not less.
 - **Managers of countries** (`wouldCome` in `job_market.nim`): the more somebody without a job likes a team, the less he
   wants it. This counts for each appointment of a country by the computer.
 - **Countries see all but Asians as foreigners** (`isFromElsewhere` in `teams.nim`), which costs them team spirit.

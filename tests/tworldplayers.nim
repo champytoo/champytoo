@@ -51,7 +51,7 @@ proc compareWishes(days: WorldDays; people: People; day: int) =
   ## A day on which some players ask to leave.
   let doors = newDoors()
   let teamPages = days.world.newTeamPages(days.display, doors)
-  teamPages.overflowsDemands = true
+  teamPages.kept = pageBugs
   doors.openPlayersFrom(teamPages)
   days.openBy(doors)
   days.goTo(day)

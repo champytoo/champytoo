@@ -63,7 +63,7 @@ proc showPlayer*(pages: TeamPages; player: PlayerId; kept: set[Bug] = {}) =
     view.actions = world.game.listActions(world.readPlayer(player))
     if pages.doors.isDealing: view.actions = view.actions * {callUp} # one deal at a time
     if view.topic == transferTopic:
-      view.news = world.readTransferNews(player, pages.overflowsDemands)
+      view.news = world.readTransferNews(player, pages.kept)
     display.show(world.draw(display.lettering, view))
     let number = display.askForButton(view)
     case number
