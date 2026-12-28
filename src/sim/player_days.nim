@@ -79,8 +79,7 @@ func takeStep*(market: var Market; id: PlayerId; step: DayStep; help: HealthHelp
     result = market.endBan(id, step.banKind)
   of workPermitStep: result = market.reviewPermit(id)
   of contractEndStep: result = market.endContract(id, random)
-  of offerStep:
-    if market.makeOffer(id, random): result.affected.add id # the offer stays on record
+  of offerStep: market.makeOffer(id, random)
   of answerStep: result = market.answerOffer(id, random)
   of waitingStep: market.waitForContract(id, random)
   of toReservesStep: result = market.joinReserves(id)

@@ -2,7 +2,7 @@
 ## goes up and down, what clubs may pay then, who has won, and what leagues settle on the last day.
 
 import std/options
-import host/[computer, hosted_world, live_game, live_market, processor, season_bridge]
+import host/[computer, hosted_world, processor]
 import mode/[competition_office, league_ends]
 import original_saves/[addresses, original_memory]
 import sim/[days_ahead, football_year]
@@ -16,6 +16,8 @@ const
   betweenSeasons = [(day: 15, listing: 0x46F38'u32), (day: 15, listing: 0x48690'u32),
                     (day: 16, listing: 0x46B38'u32)]
     ## everybody is a year older, the books are closed, and new ones are opened
+  (yearEnds, managersBegin) = (0x46F44'u32, 0x47E55'u32) ## all before it is about players
+  (plansBegin, plansEnd) = (0x484C9'u32, 0x484F5'u32)
   fewestPages = 8
   spring = 280 ## days until late April
   daysOfNext = 30
@@ -49,21 +51,21 @@ proc endSeason(contest: Contest) =
   contest.finishLeagues
   contest.compare("the end of the season on " & $contest.offices.world.game.today.get)
 
-proc letSomePlay(memory: OriginalMemory) =
-  ## Results made up by chance leave everybody without a game, but the season has an average.
-  const id = PlayerId(0)
-  var player = memory.readPlayer(id)
-  player.domesticSeason.games = 1
-  player.domesticSeason.ratingSum = 7
-  memory.writePlayer(id, player)
+proc leavePlayersAlone(computer: Computer) =
+  ## Between two seasons, let nobody but managers and clubs be a year older, and no club think about
+  ## players. That would take the original half a minute, and competitions know nothing of it.
+  proc jump(start, target: Address) =
+    computer.onReaching(start, proc (computer: Computer) =
+      computer.processor[eip] = target.listed)
+  jump(yearEnds, managersBegin)
+  jump(plansBegin, plansEnd)
 
 proc beginNextSeason(contest: Contest) =
-  ## The hosted game does all that is not about competitions between two seasons, and the world
-  ## takes that over. The port makes everybody older, which takes the original half a minute.
+  ## The hosted game does what is not about competitions between two seasons, and the world takes
+  ## that over.
   let (player, computer) = (contest.offices.pages.original, contest.offices.hosted)
   let season = contest.offices.world.game.season
-  computer.memory.letSomePlay
-  computer.followMarket.endSeasons(forgetsPrime = true, givesOwnSkills = true)
+  computer.leavePlayersAlone
   for step in betweenSeasons:
     let listing = step.listing
     contest.goTo(Date(year: season + 1, month: 7, day: step.day))

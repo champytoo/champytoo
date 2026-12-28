@@ -4,11 +4,10 @@
 ## world. So it goes to and fro, which costs nothing. What the market has worked out about each club
 ## stays there, as that takes longer.
 
-import ../mode/people
-import ../sim/moves
+import ../sim/[market, moves, random]
 import ../ui/display
 import ../world/[bookkeeping, guest_seats, news, worlds]
-export moves, news, people, worlds
+export market, moves, news, random, worlds
 
 type
   YearMistake* = enum
@@ -27,8 +26,10 @@ type
     strangersSkills ## a player who becomes a manager gets the skills of nobody
     mixedUpHosts ## the last country that is thought of decides who is at home in a friendly match
     overflowingTrust ## after much success the job of a manager is less safe
-  OwnPeople* = ref object of People
+  OwnPeople* = ref object
     world*: World
+    market*: Market
+    random*: Random ## that of the world, while the game is in the market
     display*: Display
     books*: Books
     mistakes*: set[YearMistake]

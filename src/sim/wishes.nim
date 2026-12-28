@@ -18,12 +18,12 @@ func canAsk(market: Market; player: Player): bool =
   hasTime and not player.isOnLoan and player.transferStatus in {undecided, forLoan, keptByClub} and
     player.schedule mod monthLength == market.game.daysPlayed mod monthLength
 
-func bearGrudge(market: var Market; player: Player; random: var Random): Option[ManagerId] =
+func bearGrudge(market: var Market; player: Player; random: var Random) =
   ## A manager who lets somebody sit on the bench gets a bad name for it.
-  result = market.club(player.club.get).manager
-  if result.isNone: return
-  let grudges = market.game.managers[result.get].grudges + random.below(5)
-  market.game.managers[result.get].grudges = min(mostGrudges, grudges)
+  let id = market.club(player.club.get).manager
+  if id.isNone: return
+  template manager: untyped = market.game.managers[id.get]
+  manager.grudges = min(mostGrudges, manager.grudges + random.below(5))
 
 func isPoor(market: Market; id: PlayerId; random: var Random): bool =
   ## Would the money for him do his club good?
@@ -46,15 +46,14 @@ func askToLeave(market: var Market; id: PlayerId; complaint: Complaint;
                 random: var Random): Outcome =
   template player: untyped = market.game.players[id]
   let club = player.club.get
-  let manager = if complaint == wantsToPlay: market.bearGrudge(player, random)
-                else: none(ManagerId)
+  result = Outcome()
+  if complaint == wantsToPlay: market.bearGrudge(player, random)
   if market[club].isLedByHuman:
     result = reports(if player.isContractOver: hasToBeListed else: asksToLeave, id, club)
     result.report.get.complaint = complaint
     if player.isContractOver: player.transferStatus = wantsToGo
   elif market.isLetGo(id, random): player.transferStatus = wantsToGo
   else: market.changeMorale(id, displeased, random)
-  result.manager = manager
 
 func passWishDay*(market: var Market; id: PlayerId; random: var Random): Outcome =
   ## Let a player think about his club.

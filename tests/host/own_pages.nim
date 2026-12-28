@@ -9,7 +9,6 @@ import
   boards_bridge,
   call_up_bridge,
   careers_bridge,
-  club_days_bridge,
   club_info_bridge,
   club_questions_bridge,
   club_tables_bridge,
@@ -24,9 +23,7 @@ import
   fixture_pages_bridge,
   fixtures_bridge,
   friendlies_bridge,
-  health_bridge,
   injuries_bridge,
-  job_market_bridge,
   manager_career_bridge,
   manager_careers,
   leagues_bridge,
@@ -45,7 +42,6 @@ import
   saving_bridge,
   schedules_bridge,
   search_bridge,
-  season_bridge,
   season_start_bridge,
   selection_bridge,
   squad_bridge,
@@ -91,13 +87,9 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.shareEuropeanPlaces(display)
   computer.chooseTeams
   computer.holdMatches(display, keptBugs)
-  market.passClubDays(forgetsReopening = silentReopening in keptBugs)
   computer.completePlayers
   market.beginPlayers(forgetsPrime = forgottenPrime in keptBugs)
-  market.endSeasons(forgetsPrime = forgottenPrime in keptBugs,
-                    givesOwnSkills = strangersSkills notin keptBugs)
   computer.injurePlayers
-  market.passDays(associations, forgetsPrime = forgottenPrime in keptBugs)
   computer.noteSeasons
   computer.listNewNames
   computer.findFixtures
@@ -116,5 +108,4 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.noteCareers
   computer.listenToBoards(display, boards)
   computer.commentForBoards(display, boards)
-  market.fillJobs(display, boards, keptBugs)
   market.runMarket

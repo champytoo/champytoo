@@ -2,7 +2,7 @@
 
 import std/[hashes, options, os, sequtils, strutils]
 import mode/football_year except Player
-import original_saves/[addresses, original_memory]
+import original_saves/[addresses, award_reader, original_memory]
 import sim/team_names
 import host/[competition_days_bridge, computer, graphics_card, live_facts, live_game, processor,
              stand_ins]
@@ -13,6 +13,7 @@ const
   lastSavedAt = [0xA44974'u32.listed, 0xA44968'u32.listed, 0xA44967'u32.listed]
   competitionsGoOnAt = 0x31EE0'u32
   settleMatch = 0x2401C'u32
+  giveAwards = 0x280AC'u32 ## of the year
   ordinaryDay = @[competitionsGoOn, clubsLiveOn, playersLiveOn, boardsDecide, nextMatchesAreTold,
                   countriesNameSquads, clubsLookForPlayers, dayIsPlanned, matchesAreMoved,
                   matchesArePlayed, tablesAreOrdered, moreMatchesAreMoved, talksGoOn, dayEnds]
@@ -108,3 +109,14 @@ suite "the course of the days":
       memory.appoint(memory.readGame.findTeam("England").get, 0))
     pair.goToDay(date(2, 10, 1997))
     pair.compareLeagues(scratch = timesOfDay & awardScratch)
+
+  test "ends for good after about thirty years":
+    let pair = newPair(findSeasonEnd().get, proc (memory: OriginalMemory) =
+      memory.leadArsenal
+      memory.write(todayAt[2], uint8(lastYear - firstYear)))
+    for player in [pair.original, pair.port]: # Nobody is young then, and the original stops.
+      player.computer.standInFor(giveAwards, proc (computer: Computer; registers: Registers):
+                                                  int32 = 0)
+    pair.goThroughDays(clicks = 5)
+    for player in [pair.original, pair.port]:
+      check player.pressLast(doneControl).reason == exited

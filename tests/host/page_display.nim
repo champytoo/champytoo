@@ -6,7 +6,6 @@
 import std/[options, strutils, times]
 import io/texts
 import original_saves/original_memory
-import sim/lists
 import ui/[display, game_fonts, letters, page]
 import computer, controls, disk, layout, messages, photos, processor, text_field
 
@@ -235,9 +234,3 @@ proc showMessage*(computer: Computer; message: Message) =
 proc showBusy*(computer: Computer; message: Message) =
   ## Show what is being done, and go on at once.
   computer.newHostDisplay.showBusy(message)
-
-proc askAbout*(computer: Computer; player: PlayerId; question: Message): bool =
-  ## Ask a question about a player, whose page can be seen before the answer. True for yes.
-  var whole = question
-  whole.player = some(player)
-  computer.newHostDisplay.confirm(whole)

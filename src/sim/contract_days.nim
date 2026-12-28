@@ -89,14 +89,14 @@ func signFirstContract*(market: var Market; id: PlayerId; random: var Random) =
   player.sign(market.today)
   player.hasExtended = false
 
-func makeOffer*(market: var Market; id: PlayerId; random: var Random): bool =
-  ## Let a club of the computer think of the future. Does it offer a new contract?
+func makeOffer*(market: var Market; id: PlayerId; random: var Random) =
+  ## Let a club of the computer think of the future, and perhaps offer a new contract.
   template player: untyped = market.game.players[id]
   let isNeeded = player.isContractOver or player.settled > almostAlways and
     market.today.monthsUntil(player.contractEnds.get(Date(year: 1900))) < mostMonthsLeft
-  result = isNeeded and player.transferStatus notin {forSale, released} and
-    player.offer.isNone and not market[player.club.get].isLedByHuman
-  if result: player.offer = some(market.offerContract(id, random))
+  if isNeeded and player.transferStatus notin {forSale, released} and player.offer.isNone and
+      not market[player.club.get].isLedByHuman:
+    player.offer = some(market.offerContract(id, random))
 
 func reject(market: var Market; id: PlayerId; random: var Random): Outcome =
   template player: untyped = market.game.players[id]

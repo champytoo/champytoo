@@ -216,7 +216,9 @@ proc noteFirstLosers(days: WorldDays; hosted: World) =
 proc findDifference*(days: WorldDays): string =
   ## What is not the same in the two games now. The first is that of the hosted game.
   let hosted = days.hosted.readWorld
+  let waitsForPlayer = hosted.plan.waitsForPlayer
   hosted.plan = days.world.plan # The original has most of it where no snapshot tells.
+  hosted.plan.waitsForPlayer = waitsForPlayer
   forgetOldContracts(hosted.deals, days.world.deals)
   shareSpellings(hosted, days.world)
   shareIncidents(hosted, days.world)

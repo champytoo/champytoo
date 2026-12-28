@@ -32,6 +32,7 @@ type
     kind*: ReportKind
     player*: PlayerId
     team*: ClubId ## whose manager is told
+    isForCountry*: bool ## his country hears what is written for his club
     ban*: BanKind ## if it is about one
     duty*: Option[Duty] ## what an injury means for his country
     isWithdrawn*: bool ## and that it did not wait for its manager
@@ -48,9 +49,6 @@ type
     ## What a step of the day leads to.
     report*: Option[Report]
     aftermath*: Aftermath
-    affected*: seq[PlayerId] ## who is not as before, besides him
-    manager*: Option[ManagerId] ## the same for one
-    nation*: Option[ClubId] ## and for a national team
 
 func banKind*(step: range[domesticBanStep .. internationalReturnStep]): BanKind =
   ## Which ban a step is about.

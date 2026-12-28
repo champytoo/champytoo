@@ -40,16 +40,6 @@ proc findEarlierMatch*(computer: Computer; team: ClubId; date: Date): Option[Fix
   ## The last match of a team up to a date.
   computer.findFixture(team, date, Search(isBackward: true))
 
-proc countDaysToMatch*(computer: Computer; team: ClubId; today: Date): Option[int] =
-  ## The days until the next match of a team, or none if that is too far away.
-  let found = computer.search(team, today, Search(answersDays: true))
-  if found.fixture.isSome: some(found.days) else: none(int)
-
-proc countDaysToSeason*(computer: Computer; team: ClubId; today: Date): Option[int] =
-  ## The days until the next match of a team that is no friendly, or none if there is none.
-  let match = computer.findFixture(team, today, Search(isFriendly: some(false)))
-  if match.isNone: none(int) else: some(today.daysUntil(match.get.date))
-
 proc isCountryPlayingSoon*(computer: Computer; team: ClubId; today: Date): bool =
   ## Does a national team play a friendly in the next days? The original looks for no other match.
   let found = computer.search(team, today, Search(isFriendly: some(true), answersDays: true))

@@ -27,14 +27,15 @@ proc displease*(memory: OriginalMemory; every: int) =
     memory.writeClub(id, other)
 
 proc empty*(memory: OriginalMemory; every: int) =
-  ## Let some teams that are played have looked for a manager for a while.
+  ## Let some teams that are played have looked for a manager for a while. Reserves have none.
   let game = memory.readGame
   for id, club in game.clubs:
-    if club.manager.isNone or int(id) mod every != 0 or not game.isPlayed(id): continue
+    if club.manager.isNone or not game.isPlayed(id): continue
+    if int(id) mod every != 0 and not club.isReserveTeam: continue
     var (other, manager) = (club, game.managers[club.manager.get])
     if manager.human.isSome or manager.player.isSome: continue
     other.manager = none(ManagerId)
-    other.daysVacant = 3
+    other.daysVacant = if club.isReserveTeam: 0 else: 3
     if club.isNational: manager.nationalTeam = none(ClubId) else: manager.club = none(ClubId)
     memory.writeClub(id, other)
     memory.writeManager(club.manager.get, manager)

@@ -107,7 +107,3 @@ proc storePlayer*(followed: FollowedGame; game: Game; id: PlayerId) =
   copyMem(addr followed.players.bytes[start],
           memory.place(playerTable.start.listed + Address(start), size), size)
   followed.wishes[int(id)] = game.players[id].wishes
-
-proc storeManager*(followed: FollowedGame; game: Game; id: ManagerId) =
-  var manager = game.managers[id]
-  followed.memory.open(managerTable, int(id), isWriting = true).exchange(manager)

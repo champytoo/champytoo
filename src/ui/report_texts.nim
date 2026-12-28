@@ -154,7 +154,8 @@ func tellsOfLoan(game: Game; report: Report): bool =
   ## Does it have to be said that the player is away on loan? That is for his own club.
   let player = game.players[report.player]
   report.kind in {injured .. suspensionOver} and player.isOnLoan and
-    player.loanClub != some(report.team) and not game.isNational(report.team)
+    (report.isForCountry or
+     player.loanClub != some(report.team) and not game.isNational(report.team))
 
 func write*(game: Game; report: Report): Message =
   ## The page for something that has happened. The players and clubs in it need their names.

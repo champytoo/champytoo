@@ -19,50 +19,68 @@ const
   beforeQualifiers = Date(year: 1997, month: 8, day: 10)
   dayBeforeMatches = 19
 
-proc compareLives(path: string; daysToSee: openArray[int];
-                  vary: proc (memory: OriginalMemory)): int =
+proc newPlayerDays(path: string; vary: proc (memory: OriginalMemory)): tuple[days: WorldDays,
+                                                                           people: OwnPeople] =
   let days = newWorldDays(path, vary)
-  let people = newPeople(days.world, days.display, mistakes)
-  result = 0
-  for day in daysToSee:
-    days.goTo(day)
-    result += days.compareStep("day " & $day, passDays, proc () = people.letPlayersLive(newDoors()))
-  days.close
+  (days, newPeople(days.world, days.display, mistakes))
 
-proc lookAtAskers(pages: Pair): int =
+proc compareDay(days: WorldDays; people: OwnPeople; day: int): int {.discardable.} =
+  ## Returns how many pages there were.
+  days.goTo(day)
+  days.compareStep("day " & $day, passDays, proc () = people.letPlayersLive(newDoors()))
+
+proc lookAtAskers(pages: Pair): tuple[pages, askers: int] =
   ## Whoever is asked about a player looks at his page before the answer. All else is only read.
-  ## Returns how many players asked.
-  const (yes, factfile) = (1, 2)
-  result = 0
+  const (no, yes, factfile) = (0, 1, 2)
+  result = (0, 0)
   while pages.original.answer[].isNone:
+    inc result.pages
     if pages.original.has(yes) and pages.original.has(factfile):
-      inc result
+      inc result.askers
       pages.press(factfile, "the page of who asks")
       pages.press(doneControl, "back to the question")
-    pages.press((if pages.original.has(doneControl): doneControl else: yes), "the answer")
+    pages.press((if pages.original.has(doneControl): doneControl
+                 elif result.askers mod 2 == 0: no
+                 else: yes), "the answer")
 
 proc openPlayersFrom(doors: Doors; backstage: OwnBackstage) =
   doors.openPlayer = proc (player: PlayerId) = backstage.showPlayer(player, pageBugs)
 
-proc compareWishes(path: string; day: int): int =
-  ## Returns how many players ask to leave.
-  let days = newWorldDays(path, varyAll)
+proc compareWishes(days: WorldDays; people: OwnPeople; day: int) =
+  ## A day on which some players ask to leave.
   let doors = newDoors()
   let backstage = days.world.newBackstage(days.display, doors)
   doors.openPlayersFrom(backstage)
   days.openBy(doors)
   days.goTo(day)
-  let people = newPeople(days.world, days.display, mistakes)
-  var count: int
-  days.compareWalk("a day with questions", passDays, proc () = people.letPlayersLive(doors),
-                   proc (pages: Pair) = count = pages.lookAtAskers)
-  result = count
-  days.close
+  var seen: tuple[pages, askers: int]
+  days.compareWalk("day " & $day, passDays, proc () = people.letPlayersLive(doors),
+                   proc (pages: Pair) = seen = pages.lookAtAskers)
+  check seen.pages > 10 and seen.askers > 1
 
 proc arrangeFriendly(memory: OriginalMemory) =
   ## Let two clubs play each other before the season. That does not count as its beginning.
   memory.addFixture(Fixture(date: Date(year: 1997, month: 7, day: 20), teams: [arsenal, chelsea],
                             competition: memory.readGame.friendlies[0], ground: arsenal))
+
+proc hurtCalledUp(memory: OriginalMemory) =
+  ## Let many who are called up be hurt, which nobody knows yet.
+  for id, player in memory.readGame.players:
+    if player.callUp notin {inNationalTeam, inUnder21Team} or int(id) mod 3 > 0: continue
+    var hurt = player
+    (hurt.injury, hurt.daysInjured, hurt.isInjuryKnown) = (high(Injury), 200, false)
+    hurt.reputation = 190 # so that others hear of it
+    memory.writePlayer(id, hurt)
+
+proc varyPermits(memory: OriginalMemory) =
+  ## Let it be a year since many came, who are more or less settled.
+  let joined = Date(year: 1997, month: 1, day: 15)
+  for id, player in memory.readGame.players:
+    if int(id) mod 3 > 0: continue
+    var other = player
+    other.joined = some(joined)
+    other.settled = 60 + int(id) div 3 mod 10
+    memory.writePlayer(id, other)
 
 proc giveColds(memory: OriginalMemory) =
   ## Let all who are called up be ill, so that others can catch it where they are.
@@ -72,12 +90,15 @@ proc giveColds(memory: OriginalMemory) =
     (ill.injury, ill.daysInjured, ill.isInjuryKnown) = (cold, 5, true)
     memory.writePlayer(id, ill)
 
+proc compareSquads(days: WorldDays; people: OwnPeople) =
+  days.compareStep("the squads", nameSquads, proc () = people.letCountriesNameSquads)
+
 proc compareIll() =
   ## Let a day pass right after the countries have named their squads, of whom all are ill.
   let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
     memory.goTo(beforeQualifiers))
   let people = newPeople(days.world, days.display, mistakes)
-  days.compareStep("the squads", nameSquads, proc () = people.letCountriesNameSquads)
+  days.compareSquads(people)
   days.goTo(dayBeforeMatches)
   days.vary(giveColds)
   days.compareStep("the day", passDays, proc () = people.letPlayersLive(newDoors()))
@@ -106,17 +127,30 @@ proc compareRelease() =
   days.close
 
 suite "the life of the players of a world":
-  test "is that of the original when those may play in Europe who came late":
-    check compareLives(findState("1998-01"), [15, 16], varyAll) > 10
-  test "is that of the original while national teams play":
-    check compareLives(stateFolder / "seasons" / "france-italy-spain" / "1998-06", [10],
-                       varyAll) > 10
-  test "is that of the original when the season begins":
-    check compareLives(mainMenu.makePath, [16], proc (memory: OriginalMemory) =
+  test "is that of the original in a season, and when those may play in Europe who came late":
+    let (days, people) = newPlayerDays(findState("1998-01"), proc (memory: OriginalMemory) =
       memory.varyAll
-      memory.arrangeFriendly) > 10
-  test "has the pages of the original when somebody asks to leave":
-    check compareWishes(mainMenu.makePath, 16) > 0
+      memory.varyPermits)
+    check days.compareDay(people, 15) > 10
+    days.compareDay(people, 16)
+    days.vary(varyPlayers)
+    for day in 17 .. 23: days.compareDay(people, day)
+    days.close
+  test "is that of the original while national teams play, and at the end of loans":
+    let path = stateFolder / "seasons" / "france-italy-spain" / "1998-06"
+    let (days, people) = newPlayerDays(path, varyAll)
+    check days.compareDay(people, 1) > 10
+    days.compareDay(people, 10)
+    days.compareSquads(people)
+    days.vary(hurtCalledUp)
+    days.compareDay(people, 11)
+    days.close
+  test "is that of the original when the season begins, with all that players ask":
+    let (days, people) = newPlayerDays(mainMenu.makePath, proc (memory: OriginalMemory) =
+      memory.varyAll
+      memory.arrangeFriendly)
+    days.compareWishes(people, 16)
+    days.close
   test "goes on elsewhere for one who is released while others are made up for his team":
     compareRelease()
 

@@ -8,7 +8,7 @@ import sim/[games, tables, wage_limits]
 export league_table_reader
 
 const
-  (isUsedAt, competitionAt, matchesAt) = (0'u32, 1'u32, 3)
+  (isUsedAt, competitionAt) = (0'u32, 1'u32)
   groupsAt = 0x4F'u32 ## in a competition
   tableCount = 80
   newsAt = 0x67A'u32
@@ -50,13 +50,6 @@ proc writeTable*(memory: OriginalMemory; competition: CompetitionId; group: int;
   memory.write(tablesAt + uint32(number * tableSize) + teamCountAt, int8(table.lines.len))
   for i, line in fields.lines.mpairs:
     memory.openLine(number, i, isWriting = true).exchange(line)
-
-func countMatches*(memory: OriginalMemory; division: Option[CompetitionId]): int =
-  ## How many matches each team of a division plays. For clubs without one the original looks at
-  ## what is before its first competition.
-  let start = competitionsAt + uint32(int(division.get(CompetitionId(-1))) * competitionSize)
-  let table = int(memory.read(start + firstTableAt, int8))
-  int(memory.read(tablesAt + uint32(table * tableSize + matchesAt), int8))
 
 func readTableOf*(memory: OriginalMemory; competition: CompetitionId; club: ClubId):
                   Option[LeagueTable] =

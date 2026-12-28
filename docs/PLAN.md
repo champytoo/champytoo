@@ -125,6 +125,11 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 
 - **Recordings in place of the original** wherever a test compares with it, as `tests/trecordings.nim` does. The
   emulator stays a tool for recording. Let a renamed kind of value fail a recording, which now passes over it.
+- **One version of each office.** Many offices in `src/mode/` still have a second version in `tests/host/`, and
+  methods that do nothing in the app. Books, awards, the end of a season, days of players and clubs, and jobs no
+  longer do (such as `own_jobs.nim`). For each of the others: write the office directly on the world, put about
+  ten mistakes into it and the rules behind it, one at a time, and write a test of the world for those that nothing
+  finds any more. Then remove the bridge. In this order: national squads, and last fixtures with competitions.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
   original: those with the line `## Needs nothing of the original.` run without a copy of it. Move over what only
   reads the game's files. Can the original play the invented game too? Then its days can be recorded for these tests.

@@ -1,7 +1,8 @@
 ## What people decide on the pages of players and teams, for whoever opens these pages.
 
 import ../mode/[other_player, own_player]
-import doors, own_associations, own_jobs, own_people, own_transfer_office
+import doors, own_associations, own_people, own_transfer_office,
+    own_vacancies
 
 proc connect*(doors: Doors; people: OwnPeople) =
   ## Let the doors lead to it.

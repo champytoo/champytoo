@@ -18,27 +18,23 @@ const
   longInjury = 7 ## days, for a national team
 
 func injure(market: var Market; id: PlayerId; injury: Option[Injury]; others: Others;
-            random: var Random): seq[PlayerId] =
-  ## Let something happen to a player outside of a match. Returns who changes with him.
+            random: var Random) =
+  ## Let something happen to a player outside of a match.
   let area = if random.isOneIn(2): lowerHalf else: upperHalf
   var player = market.player(id)
   let accident = Accident(area: area, injury: injury)
   let exchange = market.game.injure(id, player, accident, others, random)
   market.game.players[id] = player
-  if exchange.isNone: return
-  market.game.players[exchange.get.player].ability = exchange.get.ability
-  result.add exchange.get.player
+  if exchange.isSome:
+    market.game.players[exchange.get.player].ability = exchange.get.ability
 
-func spreadIllness(market: var Market; id: PlayerId; help: HealthHelp;
-                   random: var Random): seq[PlayerId] =
+func spreadIllness(market: var Market; id: PlayerId; help: HealthHelp; random: var Random) =
   ## Let those catch it who are with a player now.
   template sick: untyped = market.game.players[id]
   let team = if help.isAwayWithCountry(id): sick.nation.get else: sick.playsFor
-  result = @[]
   for other in market.club(team).squadPlayers:
     if market.player(other).catches(sick, random):
-      result.add other
-      result.add market.injure(other, some(sick.injury), help.others, random)
+      market.injure(other, some(sick.injury), help.others, random)
 
 func readPlans(market: Market; id: PlayerId; help: HealthHelp): Plans =
   ## The search for a match takes long, so it is only for the teams that matter.
@@ -91,7 +87,6 @@ func tellAboutInjury(market: var Market; id: PlayerId; help: HealthHelp): Outcom
       market.isGreatLoss(player): told = some(club)
   var report = Report(kind: injured, player: id, team: told.get(club))
   market.leaveCountry(id, report, told.isSome, help)
-  if report.isWithdrawn: result.nation = some(nation)
   player.isInjuryKnown = true
   if not market[club].isLedByHuman and player.transferStatus == forLoan and not player.isOnLoan:
     player.transferStatus = undecided
@@ -99,6 +94,7 @@ func tellAboutInjury(market: var Market; id: PlayerId; help: HealthHelp): Outcom
   let isMissed = player.callUp == inNationalTeam or player.nationalSeason.games != 0
   if not market[report.team].isLedByHuman and market[nation].isPlayed and isMissed:
     report.team = nation
+    report.isForCountry = true
   result.report = some(report)
 
 func getBetter(market: var Market; id: PlayerId; isTraining: bool; help: HealthHelp;
@@ -109,22 +105,18 @@ func getBetter(market: var Market; id: PlayerId; isTraining: bool; help: HealthH
   if player.daysInjured == 0:
     let told = market.playerToTell(id)
     if told.isSome: return recovered.reports(id, told.get)
-  elif player.isInfectious and isTraining:
-    result.affected = market.spreadIllness(id, help, random)
+  elif player.isInfectious and isTraining: market.spreadIllness(id, help, random)
 
 func passHealthDay*(market: var Market; id: PlayerId; help: HealthHelp;
                     random: var Random): Outcome =
   ## Let him train, rest or heal, and perhaps hurt himself.
   template player: untyped = market.game.players[id]
   let isTraining = market.game.isTraining(player, market.readPlans(id, help))
-  var affected: seq[PlayerId]
   if isTraining and player.daysInjured == 0 and player.hurtsHimself(random):
-    affected = market.injure(id, none(Injury), help.others, random)
+    market.injure(id, none(Injury), help.others, random)
   result = Outcome()
   if player.daysInjured != 0 and not player.isInjuryKnown:
-    result = market.tellAboutInjury(id, help)
-    result.affected = affected
-    return
+    return market.tellAboutInjury(id, help)
   if player.isHealing(random): return market.getBetter(id, isTraining, help, random)
   let today = market.today
   if (today.month, today.day) == preseasonStart:

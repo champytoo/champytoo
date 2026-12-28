@@ -15,6 +15,9 @@ method show(display: QuietDisplay; page: Page) =
   display.numbers = page.targets.mapIt(it.number)
   inc display.count
 
+func targets*(display: QuietDisplay): seq[int] = display.numbers
+  ## What can be clicked now.
+
 method addNote(display: QuietDisplay; page: Page; area: Area) = discard
 
 method isTold(display: QuietDisplay; message: Message): bool = display.isRead

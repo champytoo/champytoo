@@ -1,16 +1,13 @@
-## Days in the life of players to whom much happens, by the port's rules and the original's.
+## Players to whom much happens, for the tests of their days.
 
 import std/[options, os, random]
-import host/[computer, live_game, processor]
+import host/live_game
 import original_saves/[addresses, original_memory]
 import sim/[games, injuries, named_values, teams]
-import forgotten, pairs, states, suites
-import player except Player
+import states
 
 const
   passDays* = 0x62984'u32
-  messagePage = 0x7972C'u32
-  emptyText = 0xE9F80'u32.listed
   dayAt = 0xA4496C'u32.listed
   monthAt = 0xA4496E'u32.listed
   weekdayAt = 0xA44970'u32.listed
@@ -18,8 +15,6 @@ const
   playersAt = 0x1F3DE0'u32.listed
   playerSize = 0x168
   daysPerMonth* = 28
-  readOn = 99 ## the control of a page of news
-  mostPages = 500
   (cupBarsAt, cupCount) = (0x8D, 50) ## of a player: whether each competition lets him play
   tooLateForGroups = 3'u8
   managersAt = 0x1EFDB0'u32.listed + 0x17 ## where it says which person each is
@@ -117,6 +112,12 @@ proc letPeopleLead*(memory: OriginalMemory; game: Game; random: var Rand): seq[C
     if random.rand(2) > 0: memory.write(managersAt + managerSize * uint32(club.manager.get), 0'u8)
   if game.humans.len == 0: memory.write(humanCountAt, 1'u8) # nobody plays in the season
 
+proc barFromCups*(memory: OriginalMemory; id: PlayerId) =
+  ## Let a player have come too late for all competitions of this season.
+  const tooLateForSeason = 4'u8
+  for cup in 0 ..< cupCount:
+    memory.write(playersAt + uint32(int(id) * playerSize + cupBarsAt + cup), tooLateForSeason)
+
 proc varyAll*(memory: OriginalMemory) =
   ## Let people lead some clubs and countries, whose players have all that a day can bring. Of the
   ## others, only some are not as before.
@@ -140,59 +141,6 @@ proc setDay*(memory: OriginalMemory; day: int) =
   let place = weekdays + uint32(day * 13 + int(memory.read(monthAt, uint8)))
   memory.write(dayAt, uint8(day))
   memory.write(weekdayAt, memory.read(place, uint8))
-
-proc settlePrice(pair: Pair; place: Address) =
-  ## The original computes with more digits, so now and then what a player is worth falls on the
-  ## other side of a round number. Take that over from it.
-  const (priceAt, mostChange) = (0x7A'u32, 0.01)
-  let expected = pair.original.computer.memory.read(place + priceAt, float64)
-  let memory = pair.port.computer.memory
-  if abs(memory.read(place + priceAt, float64) - expected) < mostChange * expected:
-    memory.write(place + priceAt, expected)
-
-proc comparePlayers*(pair: Pair; where: string) =
-  ## In the end most of them are as fit as can be, whatever happened before, so do it each day.
-  for number in 0 ..< pair.port.computer.memory.countPlayers:
-    let place = playersAt + uint32(number * playerSize)
-    if pair.isSame(place, playerSize): continue
-    pair.settlePrice(place)
-    if not pair.isSame(place, playerSize):
-      raise newException(Mismatch, where & ": player " & $number & " is another")
-
-proc chooseControl(pair: Pair; pages: int): int =
-  ## Read on, or answer a question in turn with no and yes.
-  if pair.port.has(readOn): readOn else: pages mod 2
-
-proc passDay(pair: Pair; where: string) =
-  ## With all the news that it brings.
-  var answer = pair.begin(passDays, noRegisters, where)
-  var pages = 0
-  while answer.isNone and pages < mostPages:
-    inc pages
-    answer = pair.press(pair.chooseControl(pages), where & ", page " & $pages)
-  check answer.isSome
-  pair.comparePlayers(where)
-
-proc newDayPair(path: string; vary: proc (memory: OriginalMemory)): Pair =
-  ## Both on the day of a snapshot, with players who are changed by `vary`.
-  result = newPair(path, vary)
-  result.ignoresAnswers = true
-  result.setForgotten
-
-proc settleMouse*(pair: Pair) =
-  ## The arrow of the mouse only moves on while the program runs, which the original does for longer
-  ## after the last page. One more page without words lets both come to rest.
-  pair.begin(messagePage, {eax: 0, edx: int(emptyText), ebx: int(emptyText), ecx: 1}, "at the end")
-  pair.press(readOn, "at the end")
-
-proc compareDays*(path: string; days: Slice[int]; vary: proc (memory: OriginalMemory)) =
-  ## Let some days of a month go by, with all their news, and compare all memory.
-  let pair = newDayPair(path, vary)
-  for day in days:
-    for player in [pair.original, pair.port]: player.computer.memory.setDay(day)
-    pair.passDay("day " & $day)
-  pair.settleMouse
-  pair.compareEverything
 
 proc findState*(month: string): string =
   ## The snapshot of a month, or if no season was recorded, of a day on which a match is.

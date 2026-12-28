@@ -1,18 +1,18 @@
-## What the days bring to the clubs of a world.
+## What the days bring to the clubs of a world: their money, matches that nobody sees, plans for the
+## next season, and the news of when players may change clubs.
 
 import std/[options, sequtils, sets]
-import ../mode/[club_days, squad_plans]
-import ../sim/[eligibility, profiles]
+import ../mode/squad_plans
+import ../sim/[calendar, club_weeks, deadlines, eligibility, profiles, squad_changes, squads, teams,
+               transfer_windows, unseen_matches, wage_limits]
 import ../ui/[deadline_news, display]
 import ../world/[bookkeeping, record_books]
 import own_people
 
-const firstWithTable = CompetitionId(0)
-
-type OwnClubDays = ref object of ClubDays
-  people: OwnPeople
-  players: seq[PlayerId] ## of the club in its unseen week
-  told: HashSet[ClubId] ## the countries of which the news was told today
+const
+  firstWithTable = CompetitionId(0)
+  planningDays = 25 .. 31 ## of May, on the Monday
+  monthsWithoutMatches = 6 .. 8
 
 proc planAllSquads*(people: OwnPeople) =
   ## Let all clubs think about whom to sell and to buy.
@@ -24,15 +24,6 @@ proc planAllSquads*(people: OwnPeople) =
   people.onNewMarket:
     people.market.planAllSquads(people.books.releaser, people.random, tellWhoIsBusy)
 
-template world(days: OwnClubDays): World = days.people.world
-
-method game(days: OwnClubDays): var Game = days.world.game
-
-method random(days: OwnClubDays): var Random = days.world.random
-
-method findPlace(days: OwnClubDays; club: ClubId): Option[TablePlace] =
-  days.world.findStanding(club)
-
 func countMatches(world: World; club: ClubId): int =
   ## How many matches each team of a club's division plays. For a club that is in no table the
   ## original looks at the first one that there is, of a European cup.
@@ -40,48 +31,63 @@ func countMatches(world: World; club: ClubId): int =
   let hasTable = division.isSome and world.campaigns[division.get].tables.len > 0
   world.campaigns[if hasTable: division.get else: firstWithTable].tables[0].matches
 
-method readWeek(days: OwnClubDays; club: ClubId): Week =
-  Week(crowds: days.world.clubAnnals[club].season.records.crowds,
-       matches: days.world.countMatches(club))
+proc keepAccounts(world: World; id: ClubId) =
+  ## The money of a club, and how good its squad is.
+  template game: untyped = world.game
+  let today = game.today.get
+  game.clubs[id].adjustWageLimit(game.affordableWage(id, world.findStanding(id)))
+  if game.weekday == sunday:
+    game.rateSquad(id)
+    let week = Week(crowds: world.clubAnnals[id].season.records.crowds,
+                    matches: world.countMatches(id))
+    game.payWeek(id, week, world.random)
+  if today.day == monthDays(today.year, today.month):
+    game.clubs[id].closeMonth(game.isPlayed(id))
 
-method store(days: OwnClubDays; club: ClubId) = discard ## All of it is where it belongs.
+func hasUnseenMatches(game: Game; id: ClubId): bool =
+  game.isReal(id) and not game.isNational(id) and not game.isPlayed(id) and
+    game.clubs[id].squadSize > 0 and game.weekday == sunday and
+    game.today.get.month notin monthsWithoutMatches
 
-method noteBest(days: OwnClubDays; club: ClubId) =
-  let news = News()
-  days.world.noteBest(club, news)
-  news.show(days.people.display)
-
-method openWeek(days: OwnClubDays; club: ClubId): UnseenWeek =
-  let premier = days.world.game.famous[englishPremier]
-  let others = Others(count: days.world.game.players.len,
-                      look: proc (id: PlayerId): Profile = days.week.game.profile(id))
-  result = UnseenWeek(club: club, others: others)
-  days.players = toSeq(days.world.game.clubs[club].squadPlayers)
-  for player in days.players:
-    let annals {.cursor.} = days.world.playerAnnals[player]
-    result.habits.add annals.habits
-    result.cameTooLate.add annals.eligibilities[int(premier)] == waitsForNextSeason
-
-method storeWeek(days: OwnClubDays) =
-  for place, habits in days.week.habits:
-    days.world.playerAnnals[days.players[place]].habits = habits
-
-method planAllSquads(days: OwnClubDays) = days.people.planAllSquads
-
-method wasTold(days: OwnClubDays; country: ClubId): bool = country in days.told
-
-method noteTold(days: OwnClubDays; country: ClubId) = days.told.incl country
-
-method tell(days: OwnClubDays; country: ClubId; news: DeadlineNews) =
-  days.people.display.tell(days.world.game.tellDeadline(country, news))
-
-method stopGoingOn(days: OwnClubDays) = days.world.plan.waitsForPlayer = true
-
-proc newClubDays(people: OwnPeople): OwnClubDays = OwnClubDays(people: people)
+proc makeUpMatches(world: World; id: ClubId) =
+  ## Let the players of a club have a week that nobody sees.
+  let premier = world.game.famous[englishPremier]
+  let players = toSeq(world.game.clubs[id].squadPlayers)
+  let others = Others(count: world.game.players.len,
+                      look: proc (id: PlayerId): Profile = world.game.profile(id))
+  var week = UnseenWeek(club: id, others: others)
+  for player in players:
+    let annals {.cursor.} = world.playerAnnals[player]
+    week.habits.add annals.habits
+    week.cameTooLate.add annals.eligibilities[int(premier)] == waitsForNextSeason
+  world.game.passWeek(week, world.random)
+  for place, habits in week.habits: world.playerAnnals[players[place]].habits = habits
 
 proc letClubsLive*(people: OwnPeople) =
-  ## Let today pass for all clubs.
-  people.newClubDays.passDay
+  ## Let today pass for all clubs, one after the other.
+  let world = people.world
+  template game: untyped = world.game
+  let today = game.today.get
+  for id in game.clubs.ids:
+    let isNational = game.isNational(id)
+    if not isNational and game.isReal(id): world.keepAccounts(id)
+    if game.isLedByHuman(id):
+      let news = News()
+      world.noteBest(id, news)
+      news.show(people.display)
+    if isNational: game.clubs[id].bidInterval = game.countBidInterval(id, today)
+    if game.hasUnseenMatches(id): world.makeUpMatches(id)
+  if today.month == 5 and today.day in planningDays and game.weekday == monday:
+    people.planAllSquads
 
 proc tellDeadlines*(people: OwnPeople) =
-  people.newClubDays.tellDeadlines(forgetsReopening = forgottenReopening in people.mistakes)
+  ## Tell every person who leads a club of the deadlines in its country, once for each country.
+  template game: untyped = people.world.game
+  var told: HashSet[ClubId]
+  for id in game.clubs.ids:
+    if game.isNational(id) or not game.isLedByHuman(id): continue
+    let country = game.clubs[id].nation.get
+    if told.containsOrIncl(country): continue
+    let news = game.findDeadlineNews(country, forgottenReopening in people.mistakes)
+    if news == some(lastDay): people.world.plan.waitsForPlayer = true
+    if news.isSome: people.display.tell(game.tellDeadline(country, news.get))

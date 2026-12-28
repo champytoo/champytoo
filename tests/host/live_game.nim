@@ -26,22 +26,6 @@ func addMadeUpPlayers*(memory: OriginalMemory; game: var Game; team: ClubId) =
     if shirt.wearer.isSome and int(shirt.wearer.get) >= count:
       memory.addMadeUpPlayer(game, shirt.wearer.get)
 
-proc forgetTransfers*(memory: OriginalMemory; player: PlayerId) =
-  ## Take all transfers of a player out of the list, where the last one comes to each free place.
-  const playerAt = 4
-  var count = memory.count(transferTable)
-  proc place(number: int): pointer =
-    memory.place(transferTable.start.listed + Address(number * transferTable.size),
-                 transferTable.size)
-  var number = 0
-  while number < count:
-    let start = transferTable.start.listed + Address(number * transferTable.size + playerAt)
-    if memory.read(start, int16) == int16(player):
-      dec count
-      copyMem(place(number), place(count), transferTable.size)
-    else: inc number
-  memory.write(transferTable.count.listed, int16(count))
-
 proc addTransfer*(memory: OriginalMemory; transfer: Transfer; weekday: Weekday): bool =
   ## Put a transfer behind the others, and return whether there was room.
   const mostTransfers = 4000

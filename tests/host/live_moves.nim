@@ -4,7 +4,7 @@
 ## Other parts of the port ask for this in the middle of their own work, and may have changed the
 ## game's memory just before. So everybody is looked at again each time.
 
-import sim/[games, joining, market, moves, random]
+import sim/[games, market, moves, random]
 import live_market
 export live_market
 
@@ -39,8 +39,3 @@ proc bringAlong*(live: LiveMarket; player: PlayerId; club: ClubId) =
 proc changeMorale*(live: LiveMarket; player: PlayerId; change: int) =
   live.changeNow(proc (market: var Market; random: var Random) =
     market.changeMorale(player, change, random))
-
-proc wouldJoin*(live: LiveMarket; invitation: Invitation): bool =
-  ## Would a player go to a club?
-  live.lookAgain
-  live.ask: market.findReluctance(invitation).isNone
