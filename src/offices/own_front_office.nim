@@ -94,4 +94,7 @@ method save(office: OwnFrontOffice; isSilent: bool) =
   except SavedGameError as error:
     office.display.tell(Message(heading: gameName, title: "Save Game", text: error.msg))
 
+method keepPreferences(office: OwnFrontOffice) =
+  office.store.keepPreferences(office.display.preferences)
+
 method quit(office: OwnFrontOffice) = office.doors.leave()

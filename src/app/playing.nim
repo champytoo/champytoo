@@ -76,8 +76,9 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
     let actions = playing.nextActions
     playing.usesController = playing.usesController.isPlayedWith(actions)
     playing.act(actions)
-    playing.act(playing.controller.update(playing.screen,
-                                          (now - lastTime).inMicroseconds.float / 1_000_000))
+    let seconds = (now - lastTime).inMicroseconds.float / 1_000_000
+    playing.window[].letPass(seconds)
+    playing.act(playing.controller.update(playing.screen, seconds))
     if playing.usesController and session.silence == DurationZero: # else the page is an old one
       playing.act(playing.controller.rest(playing.screen))
     lastTime = now

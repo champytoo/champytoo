@@ -4,7 +4,7 @@
 
 import std/[options, os]
 import sim/[games, random, season_outcomes]
-import ui/[bars, letters, main_menu, start_menu]
+import ui/[bars, display, game_options, letters, main_menu, start_menu]
 import world/[game_store, saved_games]
 import io/official_files
 import invented_files, own_games, suites
@@ -12,7 +12,7 @@ from folders import newFolder
 
 const
   (englishLeague, slot, someClub, wages) = (0, 1, 1, ord(fullBonuses))
-  gameOptions = startTargets[StartItem.choicesItem]
+  optionsPage = startTargets[StartItem.choicesItem]
   creation = [startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yesTarget,
               doneTarget]
   look = [ord(optionsItem), ord(OptionsItem.choicesItem), doneTarget, ord(saveItem), yesTarget]
@@ -50,9 +50,9 @@ suite "the rises of wages after a success":
 suite "the options of a game":
   test "are decided before it begins, shown in it, and saved with it":
     let folder = newFolder()
-    let game = folder.play(names, @[gameOptions, wages, doneTarget] & @creation & @look)
-    check game.clicker.findPages("For New Games").len == 2 # before and after the click
-    check game.clicker.findPages("Decided When This Game Began").len == 1
+    let game = folder.play(names, @[optionsPage, wages, doneTarget] & @creation & @look)
+    check game.clicker.findPages("This is for new games").len == 2 # before and after the click
+    check game.clicker.findPages("decided before the game began").len == 1
     check game.world.game.choices == {fullBonuses}
     check restore(folder.saveOf(slot)).game.choices == {fullBonuses}
 
@@ -63,9 +63,30 @@ suite "the options of a game":
   test "stay for the next new game, but do not change one that was begun":
     let folder = newFolder()
     discard folder.play(names, @creation & @look)
-    let later = folder.play([], @[gameOptions, wages, doneTarget, startTargets[restoreItem], slot] &
+    let later = folder.play([], @[optionsPage, wages, doneTarget, startTargets[restoreItem], slot] &
                             @look)
     check later.world.game.choices == {}
     let store = newGameStore(folder)
     store.open(openOfficial(inventedFolder))
     check store.choices == {fullBonuses}
+
+suite "the preferences of a player":
+  const fades = firstPreferenceTarget + ord(screenFades)
+
+  test "change on the same page before a game and in it, and stay for all games":
+    let folder = newFolder()
+    let first = folder.play(names, @[optionsPage, fades, doneTarget] & @creation & @look)
+    check first.display.preferences == {screenFades}
+    check first.world.game.choices == {}
+    let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
+                                   ord(OptionsItem.choicesItem), fades, doneTarget,
+                                   ord(saveItem), yesTarget])
+    check second.display.preferences == {}
+    check newGameStore(folder).preferences == {}
+
+  test "are as usual if their file is damaged":
+    let folder = newFolder()
+    newGameStore(folder).keepPreferences({screenFades})
+    check newGameStore(folder).preferences == {screenFades}
+    writeFile(folder / "preferences", "nothing")
+    check newGameStore(folder).preferences == {}

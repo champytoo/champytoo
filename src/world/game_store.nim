@@ -3,7 +3,7 @@
 import std/[options, os]
 import ../io/[hall_of_fame_file, official_files, sealed_files, stored_values]
 import ../sim/manager_tables
-import ../ui/start_menu
+import ../ui/[preferences, start_menu]
 import saved_games, worlds
 
 type GameStore* = ref object
@@ -12,18 +12,34 @@ type GameStore* = ref object
   slot*: Option[SlotNumber] ## where the game is that is played
   bestManagers*: seq[BestManager] ## of all games, the best first
   choices*: set[GameChoice] ## for the next new game
+  preferences*: set[Preference]
   hasSaved*: bool ## since somebody looked here
 
 const
   hallFile = "hall-of-fame"
   choicesFile = "game-options"
   choicesSignature = "ChampyToo game options\n"
+  preferencesFile = "preferences"
+  preferencesSignature = "ChampyToo preferences\n"
   signature = "ChampyToo hall of fame\n"
   version = 1
 
+proc readSet[T: enum](path, signature: string): set[T] =
+  ## What was kept in a file. Without it, or if it is damaged, everything is as usual.
+  result = {}
+  try:
+    if fileExists(path): readStored(readFile(path).openSeal(signature, version), result)
+  except SealError, StoredError: result = {}
+
+proc keepSet[T: enum](path, signature: string; values: set[T]) =
+  ## If the file cannot be written, they last until the program ends.
+  try: replaceFile(path, seal(toStored(values), signature, version))
+  except IOError, OSError: discard
+
 proc newGameStore*(folder: string): GameStore =
   createDir(folder)
-  GameStore(folder: folder)
+  GameStore(folder: folder,
+            preferences: readSet[Preference](folder / preferencesFile, preferencesSignature))
 
 func unusedName(slot: SlotNumber): string = "Unused Game #" & $slot
 
@@ -53,25 +69,20 @@ proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
   except SealError, StoredError: discard
   readOfficial("hiscores.bin").readBestManagers
 
-proc readChoices(store: GameStore): set[GameChoice] =
-  ## Without a file, or with a damaged one, everything is as in the original.
-  result = {}
-  let path = store.folder / choicesFile
-  try:
-    if fileExists(path): readStored(readFile(path).openSeal(choicesSignature, version), result)
-  except SealError, StoredError: result = {}
-
 proc keepChoices*(store: GameStore; choices: set[GameChoice]) =
-  ## Remember them for all new games. If that is not possible, they last until the program ends.
+  ## Remember them for all new games.
   store.choices = choices
-  try: replaceFile(store.folder / choicesFile, seal(toStored(choices), choicesSignature, version))
-  except IOError, OSError: discard
+  keepSet(store.folder / choicesFile, choicesSignature, choices)
+
+proc keepPreferences*(store: GameStore; preferences: set[Preference]) =
+  store.preferences = preferences
+  keepSet(store.folder / preferencesFile, preferencesSignature, preferences)
 
 proc open*(store: GameStore; readOfficial: ReadOfficial) =
   ## Read what is there.
   for slot in SlotNumber.low .. SlotNumber.high: store.names[slot] = store.readName(slot)
   store.bestManagers = store.readHall(readOfficial)
-  store.choices = store.readChoices
+  store.choices = readSet[GameChoice](store.folder / choicesFile, choicesSignature)
 
 proc saveHall*(store: GameStore) =
   ## Keep the best managers for the next games.

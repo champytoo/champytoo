@@ -41,13 +41,14 @@ remembers the folder. If the fonts and photos of the original are there too, Cha
 
 ## Game options
 
-Choose `Game Options` on the first menu to decide how new games are to be. ChampyToo remembers your choice. When a game
-has begun, you cannot change it there any more. You can still see what was decided, on the same page in
-`Save Game & Options`.
+`Game Options` is on the first menu, and in a game in `Save Game & Options`. ChampyToo remembers what you choose there.
 
 - **Pay rises after success.** Some contracts promise a rise for a trophy or a promotion. With `Small` it is always £100
   a week, as in the original. With `Full` it depends on the standard of the competition. It can be up to £8,000 a week
   for the Champions League, but never more than three times the wage. Then success is expensive, and the game is harder.
+  You choose this for new games. When a game has begun, you can only see what was decided.
+- **Fade between photos.** If this is `On`, the screen goes dark for a moment when there is another photo behind the next
+  page, as in the original. It is `Off` at first, because pages come sooner without it. You can change it at any time.
 
 ## Saved games
 

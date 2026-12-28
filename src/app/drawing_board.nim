@@ -10,6 +10,7 @@ type DrawingBoard* = object
   exchange: Exchange
   photos*: Photos
   palette: Palette ## those colors told last
+  shownPhoto: string ## the file of the one behind the page before
   kept: Table[int, Area] ## the parts of the page that are remembered, by their numbers
   outline: Option[Area] ## of what is dragged
   isOdd: bool ## the outline changes with each step
@@ -43,10 +44,13 @@ proc useFiles*(board: var DrawingBoard; files: GameFiles): Lettering =
   board.draw DrawCommand(kind: fontsCommand, fonts: @fonts)
   fonts.measure
 
-proc beginPage*(board: var DrawingBoard; photo: Photo; today: Option[Date]) =
-  ## Begin a new page with nothing but the photo behind it.
+proc beginPage*(board: var DrawingBoard; photo: Photo; today: Option[Date]; fades = false) =
+  ## Begin a new page with nothing but the photo behind it. It `fades` in if that is another one.
   board.photos.choose(photo, today)
   let shown = board.photos.load
+  if fades and board.photos.current != board.shownPhoto:
+    board.draw DrawCommand(kind: fadeCommand)
+  board.shownPhoto = board.photos.current
   if shown.palette != board.palette:
     board.palette = shown.palette
     board.draw DrawCommand(kind: paletteCommand, palette: shown.palette)

@@ -75,7 +75,7 @@ proc add(display: WindowDisplay; page: Page) =
 
 proc begin(display: WindowDisplay; photo: Photo) =
   ## Begin a page on which nothing can be clicked yet.
-  display.board.beginPage(photo, display.desk.today)
+  display.board.beginPage(photo, display.desk.today, fades = screenFades in display.preferences)
   display.clickables = Clickables()
   display.grip = none(Grip)
   display.repeating = none(Target)

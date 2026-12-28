@@ -37,7 +37,9 @@ proc showOptions*(office: FrontOffice) =
     case OptionsItem.clicked(number)
     of saveItem: office.saveAndOffer
     of creditsItem: office.display.showCredits(game)
-    of choicesItem: office.display.showChoices(game)
+    of choicesItem:
+      office.display.showChoices(game)
+      office.keepPreferences
     of fanClubItem:
       office.display.tell(Message(heading: gameName, title: "Official Championship Manager Fanclub",
                                   text: fanClubText, photo: creditsPhoto))

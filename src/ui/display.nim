@@ -2,8 +2,8 @@
 
 import std/[options, times]
 import ../sim/[clubs, lists]
-import bars, clicks, folder_answer, letters, page
-export clicks, folder_answer
+import bars, clicks, folder_answer, letters, page, preferences
+export clicks, folder_answer, preferences
 
 type
   Message* = object
@@ -32,6 +32,7 @@ type
     of takesLetter, accepts, givesUp: discard
   Display* = ref object of RootObj
     lettering*: Lettering
+    preferences*: set[Preference]
   DragRanges* = object
     ## Which targets change their part while something is dragged.
     stopped*: Slice[int] = 1 .. 0 ## these do not count; none, unless some are named

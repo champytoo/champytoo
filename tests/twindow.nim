@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils]
-import app/[folder_dialog, player_action, sdl, window]
+import app/[fading, folder_dialog, player_action, sdl, window]
 import io/[fonts, game_files]
 import ui/[areas, draw_commands, folder_answer, game_fonts, lettering, mouse, pictures]
 import invented_files, suites
@@ -186,5 +186,21 @@ suite "the window":
       check window[].colorAt(place) == colors[red]
     window[].select(none(Area))
     check window[].colorAt((298, 165)) == colors[red]
+
+  test "the screen goes dark before what fades in is painted, and comes back":
+    const place = (300, 300)
+    func fill(color: uint8): seq[DrawCommand] =
+      @[DrawCommand(kind: fillCommand, color: color, box: area(0, 0, 640, 480)),
+        DrawCommand(kind: showCommand, canvas: shownScreen)]
+    window[].paint(fill(red))
+    window[].paint(DrawCommand(kind: fadeCommand) & fill(blue))
+    check window[].colorAt(place) == colors[red]
+    window[].letPass(fadeTime / 2)
+    check window[].colorAt(place).red in colors[red].red div 3 .. colors[red].red div 3 * 2
+    window[].letPass(fadeTime)
+    check window[].colorAt(place) == Color()
+    window[].paint(@[])
+    window[].letPass(fadeTime)
+    check window[].colorAt(place) == colors[blue]
 
   window[].close

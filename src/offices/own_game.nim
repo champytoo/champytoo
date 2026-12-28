@@ -50,6 +50,7 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
   game.offices = game.world.newOffices(display, newDoors(), game.store, gameFolder.readLines, kept,
                                        beforeMenu = proc () = game.keepPlace)
   display.desk = game.offices.desk
+  display.preferences = game.store.preferences
   game.offices.doors.connect(display, game.offices.backstage, kept)
   game.offices.doors.leave = proc () = raise newException(PlayerQuit, "the player quits")
   game

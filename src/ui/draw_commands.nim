@@ -20,6 +20,7 @@ type
     pointerCommand ## the pointer and what is around it
     pointerShapeCommand ## what the pointer looks like from now on
     fontsCommand ## what texts are written in from now on
+    fadeCommand ## the screen goes dark before what follows, and then comes back
   DrawCommand* = object
     canvas*: Canvas ## where it is done
     color*: uint8 ## a place in the palette
@@ -40,7 +41,7 @@ type
     of pictureCommand, pointerCommand:
       picture*: PixelPicture
       isPhoto*: bool ## and not what was drawn before anybody followed
-    of showCommand: discard
+    of showCommand, fadeCommand: discard
     of paletteCommand:
       palette*: Palette
     of pointerShapeCommand:

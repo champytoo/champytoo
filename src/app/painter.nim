@@ -146,6 +146,7 @@ proc paint(painter: var Painter; command: DrawCommand) =
     painter.pointerShape = command.shape
     painter.updatePointer
   of fontsCommand: painter.takeFonts(command)
+  of fadeCommand: discard # the window does it
   of pointerCommand: discard # the window knows better than the original where the pointer is
 
 proc paint*(painter: var Painter; commands: seq[DrawCommand]) =

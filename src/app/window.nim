@@ -4,8 +4,8 @@
 
 import std/[math, options]
 import ../ui/[areas, draw_commands, game_fonts, mouse, pictures]
-import folder_dialog, glow, input_devices, painter, pixel_canvas, player_action, sdl, shrinking,
-       textures
+import fading, folder_dialog, glow, input_devices, painter, pixel_canvas, player_action, sdl,
+       shrinking, textures
 
 type
   GameWindow* = object
@@ -19,6 +19,7 @@ type
     showsPixels: bool ## and not what is painted
     pointer: Option[MouseState] ## none while the game computes
     selected: Option[Area] ## what glows
+    fading: Fading
     dialog: FolderDialog
     waitCursor: Cursor ## the system's, while the game computes
     hasNews: bool ## since the window was last drawn
@@ -69,11 +70,19 @@ proc close*(window: var GameWindow) =
   sdl.quit()
 
 proc paint*(window: var GameWindow; commands: seq[DrawCommand]) =
-  ## Paint what the game has drawn, both ways. The pointer of the original is not needed.
+  ## Paint what the game has drawn, both ways, or keep it until the screen is dark. The pointer of
+  ## the original is not needed.
+  let commands = window.fading.takeReady(commands)
   if commands.len == 0: return
   window.painter.paint(commands)
   for command in commands:
     if command.kind != pointerCommand: window.canvas.carryOut(command)
+  window.hasNews = true
+
+proc letPass*(window: var GameWindow; seconds: float) =
+  ## Go on with what changes by itself.
+  if not window.fading.isOn: return
+  window.fading.goOn(seconds)
   window.hasNews = true
 
 proc fillPixels(window: GameWindow) =
@@ -104,6 +113,15 @@ proc select*(window: var GameWindow; area: Option[Area]) =
   window.selected = area
   window.hasNews = true
 
+proc darken(renderer: Renderer; darkness: float) =
+  ## Lay black over the whole picture.
+  if darkness == 0: return
+  let all = FRect(w: pictureWidth, h: pictureHeight)
+  ensure setRenderDrawBlendMode(renderer, BLENDMODE_BLEND)
+  ensure setRenderDrawColor(renderer, 0, 0, 0, uint8(darkness * 255))
+  ensure renderFillRect(renderer, addr all)
+  ensure setRenderDrawBlendMode(renderer, BLENDMODE_NONE)
+
 proc draw(window: GameWindow) =
   ## Draw what the window shows, behind the scenes.
   ensure setRenderDrawColor(window.renderer, 0, 0, 0, uint8.high)
@@ -117,6 +135,7 @@ proc draw(window: GameWindow) =
   if window.pointer.isSome:
     let (x, y) = window.devices.exactPlace(window.pointer.get)
     window.painter.drawPointer(x, y)
+  window.renderer.darken(window.fading.darkness)
 
 proc refresh*(window: var GameWindow) =
   ## Show what is new, if anything is.

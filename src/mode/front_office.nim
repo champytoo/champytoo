@@ -94,6 +94,10 @@ method save*(office: FrontOffice; isSilent: bool) {.base, gcsafe.} =
   ## Save the game. If that is silent, nobody is there to be told.
   fail()
 
+method keepPreferences*(office: FrontOffice) {.base, gcsafe.} =
+  ## Remember what the player has changed on the display, for all games.
+  fail()
+
 method quit*(office: FrontOffice) {.base, gcsafe.} =
   ## Say goodbye and end the program.
   fail()

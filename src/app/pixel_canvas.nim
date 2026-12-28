@@ -93,4 +93,4 @@ proc carryOut*(canvas: PixelCanvas; command: DrawCommand) =
   of paletteCommand: canvas.palette = command.palette
   of fontsCommand:
     for size, font in canvas.fonts.mpairs: font = command.font(size)
-  of pointerShapeCommand: discard
+  of pointerShapeCommand, fadeCommand: discard
