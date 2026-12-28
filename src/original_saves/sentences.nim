@@ -7,7 +7,6 @@ import ../world/worlds
 import addresses, original_memory, stored_name_book
 
 const
-  commentaryFile* = "eng_mtch.txt" ## which the game comes with
   sentencesAt = 0x1516F8'u32.listed ## the addresses of their texts
   sentenceCountAt = 0xA3AF28'u32.listed
   nobody = ClubId(0)

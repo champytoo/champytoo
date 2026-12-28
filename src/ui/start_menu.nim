@@ -1,6 +1,7 @@
 ## The first pages of the program: what to begin with, which leagues, and which saved game.
 
 import std/options
+import ../io/texts
 import ../sim/games
 import bars, main_menu, menu, names, notices, page
 
@@ -22,6 +23,7 @@ const
   version = "9798 v2.93 GBR"
   (versionLeft, versionTop) = (5, 0)
   (folderRight, folderTop) = (635, 57)
+  mostOfFolder = 600 ## of its path; the original's was never that long
   leaguesArea = area(156, 160, 327, 221)
   leaguesMargin = 2
   leaguesInOrder*: array[9, Country] = [england, italy, spain, germany, france, scotland,
@@ -32,7 +34,8 @@ const
 
 func addNotes(page: var Page; folder: string) =
   ## Which version of the game this is, and where it keeps its files.
-  page.addNote(folderRight, folderTop, folder, toLeft = true)
+  page.addNote(folderRight, folderTop, page.lettering.endOf(folder.readable, tiny, mostOfFolder),
+               toLeft = true)
   page.addNote(versionLeft, versionTop, version)
 
 func startPage*(lettering: Lettering; folder: string; canImport: bool): Page =

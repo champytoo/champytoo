@@ -14,6 +14,7 @@ that is worth an issue of its own.
 | `src/offices/` | connects those: gives rules and pages what they need of the world |
 | `src/app/` | the window, mouse, keyboard and controller |
 | `src/io/`, `src/original_saves/` | the files of the original |
+| `assets/` | fonts, a photo and comments, for when the original's are missing; see `docs/ASSETS.md` |
 | `tests/` | tests; `tests/host/` runs the original beside the port, `tests/invented/` writes an invented game |
 
 A rule never draws, and a page never decides. Rules are `func`s: they cannot change anything but what they are given,

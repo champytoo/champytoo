@@ -16,7 +16,7 @@ import original_saves/[addresses, original_memory]
 import sim/[bugs, random]
 import world/game_store
 import world/worlds except Player
-from original_saves/sentences import commentaryFile
+from io/official_files import commentaryFile
 from mode/game_shelf import SlotNumber
 from player import gameFolder
 

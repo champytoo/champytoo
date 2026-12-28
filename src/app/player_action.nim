@@ -1,6 +1,6 @@
 ## What the player does, whichever device they do it with.
 
-import ../ui/mouse
+import ../ui/[folder_answer, mouse]
 import keyboard
 
 type
@@ -12,7 +12,8 @@ type
   StickPosition* = tuple[x, y: float] ## -1 to 1 each
   PlayerActionKind* = enum
     mouseAction, keyAction, gamepadPressed, gamepadReleased, stickMoved, gamepadRemoved,
-    fullscreenAction, switchPictureAction, savePictureAction, leaveAction
+    fullscreenAction, switchPictureAction, savePictureAction, leaveAction,
+    folderAction
   PlayerAction* = object
     case kind*: PlayerActionKind
     of mouseAction: mouse*: MouseState
@@ -21,6 +22,7 @@ type
     of stickMoved: stick*: StickPosition
     of gamepadRemoved, fullscreenAction, switchPictureAction, savePictureAction, leaveAction:
       discard
+    of folderAction: answer*: FolderAnswer
 
 func toMouse*(mouse: MouseState): PlayerAction = PlayerAction(kind: mouseAction, mouse: mouse)
 

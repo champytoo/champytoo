@@ -3,7 +3,7 @@
 import std/[options, strutils]
 import ../io/[bytes, game_files, pcx]
 import ../sim/[calendar, random]
-import ../ui/[areas, page, palettes, pictures]
+import ../ui/[areas, page, palettes, pictures, plain_pitch]
 
 type
   PhotoPicture* = object
@@ -13,7 +13,7 @@ type
   Photos* = ref object
     files: GameFiles
     chance*: Random ## takes one of several; nothing but the looks depends on it
-    current*: string ## the file that is behind the pages now
+    current*: string ## the file that is behind the pages now; "" for the program's own photo
     areFixed*: bool
       ## Other photos do not replace this one: as long as a match goes on, it is that of the ground.
     loaded: string ## the file of the picture below
@@ -26,16 +26,29 @@ const
   usualPhotos = Photo(series: "GEN_", count: 48)
   tournamentPhotos = Photo(series: "INT_", count: 49)
   pitchFile = "pitch.gfx"
+  ownPhoto = staticRead("../../assets/photos/background.pcx")
+    ## behind the pages as long as there is none of the game's
   blockHead = 6 ## a picture of the game's own begins with its width, height and depth
 
-func blankPhoto(): PhotoPicture =
-  ## Nothing but black, for pages before there is a photo.
-  let pixels = '\0'.repeat(pictureWidth * pictureHeight)
-  PhotoPicture(picture: PixelPicture(area: wholePage, pixels: pixels),
-               palette: paletteOf('\0'.repeat(sizeof(Palette)), isFaded = false))
+func readPhoto(data: string; isFaded: bool): PhotoPicture =
+  let photo = data.readPcx
+  PhotoPicture(picture: PixelPicture(area: area(0, 0, photo.width, photo.height),
+                                     pixels: photo.pixels.replace(unusedPlace, unusedPlace.pred)),
+               palette: photo.colors.paletteOf(isFaded))
 
 proc newPhotos*(files: GameFiles; chance: Random): Photos =
-  Photos(files: files, chance: chance, shown: blankPhoto())
+  Photos(files: files, chance: chance, shown: ownPhoto.readPhoto(isFaded = true))
+
+proc has*(photos: Photos; photo: Photo): bool = photos.files.findPath(photo.file).isSome
+  ## Is there such a file?
+
+proc useFiles*(photos: Photos; files: GameFiles) =
+  ## Take them from another copy of the game from now on.
+  photos.files = files
+  photos.loaded = ""
+  if files.findPath(photos.current).isNone:
+    photos.current = ""
+    photos.shown = ownPhoto.readPhoto(isFaded = true)
 
 func isTournamentTime(today: Date): bool =
   ## Is it the summer of a World Cup or a European Championship?
@@ -59,17 +72,15 @@ proc load*(photos: Photos): PhotoPicture =
   ## The current photo. It is only read when it is another one than last time.
   let path = photos.files.findPath(photos.current)
   if photos.loaded != photos.current and path.isSome:
-    let photo = readFile(path.get).readPcx
+    photos.shown = readFile(path.get).readPhoto(logoName notin photos.current.toLowerAscii)
     photos.loaded = photos.current
-    photos.shown = PhotoPicture(
-      picture: PixelPicture(area: area(0, 0, photo.width, photo.height),
-                            pixels: photo.pixels.replace(unusedPlace, unusedPlace.pred)),
-      palette: photo.colors.paletteOf(isFaded = logoName notin photos.current.toLowerAscii))
   photos.shown
 
 proc loadPitch*(photos: Photos): PixelPicture =
   ## The picture of a pitch, for the upper left corner of the page.
-  let data = readFile(photos.files.findPath(pitchFile).get)
+  let path = photos.files.findPath(pitchFile)
+  if path.isNone: return drawPitch()
+  let data = readFile(path.get)
   let (width, height) = (int(data.read(0, uint16)), int(data.read(2, uint16)))
   PixelPicture(area: area(0, 0, width, height),
                pixels: data[blockHead ..< blockHead + width * height])

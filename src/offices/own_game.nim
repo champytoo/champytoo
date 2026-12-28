@@ -2,13 +2,13 @@
 
 import std/options
 import ../app/window_display
-import ../io/[comments_file, official_files]
+import ../io/[comments_file, game_files, official_files]
 import ../mode/[football_year, game_shelf, new_game, start]
 import ../sim/random
 import ../world/game_store
-from ../original_saves/sentences import commentaryFile
 from ../world/worlds import World, isEmpty
-import doors, kept_bugs, own_autosave, own_desk, own_offices, own_shelf, own_year_office
+import doors, kept_bugs, own_autosave, own_desk, own_match_day, own_offices, own_shelf,
+       own_year_office
 export own_autosave.Autosave, own_autosave.newAutosave
 
 type
@@ -20,6 +20,8 @@ type
     store: GameStore
     autosave: Autosave
     kept: set[Bug] ## of the original, because the player wants them
+    display: WindowDisplay
+    remember: proc (folder: string) {.gcsafe.}
   PlayerQuit = object of CatchableError ## The player ends the program inside the game.
 
 proc keepPlace(game: OwnGame) =
@@ -33,24 +35,36 @@ proc playSteps(game: OwnGame) =
     if game.autosave.isCopyDue: game.keepPlace
     game.offices.playStep
 
+proc readLines(folder: string): seq[CommentLine] =
+  openOfficial(folder)(commentaryFile).readComments
+
 proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
-                 autosave: Autosave; places: seq[Place] = @[]; kept: set[Bug] = {}): OwnGame =
+                 autosave: Autosave; places: seq[Place] = @[]; kept: set[Bug] = {};
+                 remember: proc (folder: string) {.gcsafe.} = nil): OwnGame =
   ## Put everything together. The original's files come from one folder, and saved games are in the
   ## other. Games of the original are looked for in the `places` first, and its bugs can be `kept`.
+  ## Another folder that the player names is told to `remember`, for the next time.
   let game = OwnGame(world: World(random: luck), folder: gameFolder, places: places,
-                     store: newGameStore(saveFolder), autosave: autosave, kept: kept)
-  let lines = openOfficial(gameFolder)(commentaryFile).readComments
-  game.offices = game.world.newOffices(display, newDoors(), game.store, lines, kept,
+                     store: newGameStore(saveFolder), autosave: autosave, kept: kept,
+                     display: display, remember: remember)
+  game.offices = game.world.newOffices(display, newDoors(), game.store, gameFolder.readLines, kept,
                                        beforeMenu = proc () = game.keepPlace)
   display.desk = game.offices.desk
   game.offices.doors.connect(display, game.offices.backstage, kept)
   game.offices.doors.leave = proc () = raise newException(PlayerQuit, "the player quits")
   game
 
+proc useFiles(game: OwnGame; folder: string) =
+  ## Take the photos, fonts and comments from a folder, which the player may have named just now.
+  if folder != game.folder and game.remember != nil: game.remember(folder)
+  game.folder = folder
+  game.display.useFiles(openGameFiles(folder))
+  game.offices.matchDay.useComments(folder.readLines)
+
 proc start(game: OwnGame) =
   ## Begin with the first menu.
-  let shelf = game.world.newShelf(game.store, game.folder, game.autosave, game.places,
-                                  game.kept)
+  let shelf = game.world.newShelf(game.store, game.folder, game.autosave, game.places, game.kept,
+                                  proc (folder: string) = game.useFiles(folder))
   let rules = NewGameRules(warnsOfSpace: wrongSpaceMessage in game.kept,
                            runsTitleTogether: joinedGameTitle in game.kept)
   var isSaved = false

@@ -7,7 +7,7 @@ import io/official_files
 import mode/game_shelf
 import offices/[own_autosave, own_shelf]
 import differences, suites
-import original_saves/[imported_games, original_folder, sentences, stored_games]
+import original_saves/[imported_games, original_folder, stored_games]
 import world/[game_store, saved_games, soundness]
 import world/worlds except Player
 from player import close, computer, gameFolder, newFolder

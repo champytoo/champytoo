@@ -1,8 +1,9 @@
 ## Where the pages are drawn, before the window gets them to paint.
 
 import std/[options, tables]
+import ../io/game_files
 import ../sim/calendar
-import ../ui/[areas, colors, draw_commands, page, pictures]
+import ../ui/[areas, colors, draw_commands, game_fonts, lettering, page, pictures]
 import exchange, page_commands, photos
 
 type DrawingBoard* = object
@@ -34,6 +35,13 @@ proc draw(board: var DrawingBoard; command: sink DrawCommand) =
 proc newDrawingBoard*(exchange: Exchange; photos: Photos): DrawingBoard =
   result = DrawingBoard(exchange: exchange, photos: photos)
   result.draw DrawCommand(kind: pointerShapeCommand, shape: pointerShape())
+
+proc useFiles*(board: var DrawingBoard; files: GameFiles): Lettering =
+  ## Take the photos and fonts from another copy of the game. Returns how wide the letters are now.
+  board.photos.useFiles(files)
+  let fonts = files.readGameFonts
+  board.draw DrawCommand(kind: fontsCommand, fonts: @fonts)
+  fonts.measure
 
 proc beginPage*(board: var DrawingBoard; photo: Photo; today: Option[Date]) =
   ## Begin a new page with nothing but the photo behind it.

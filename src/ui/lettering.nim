@@ -1,5 +1,6 @@
 ## The sizes of letters, and how much room texts take.
 
+import std/unicode
 import ../io/texts
 
 type
@@ -28,8 +29,19 @@ func width*(lettering: Lettering; text: string; size: TextSize; leastRoom = 0): 
   result = 0
   for letter in text.encode: result += max(lettering[size][letter], leastRoom)
 
+func endOf*(lettering: Lettering; text: string; size: TextSize; width: int): string =
+  ## A text, or if it is too wide as much of its end as there is room for behind three dots.
+  result = text
+  var start = 0
+  while lettering.width(result, size) > width:
+    start += text.runeLenAt(start)
+    result = "..." & text[start .. ^1]
+
 func shadow*(size: TextSize): int = sizes[size].shadow
   ## How far below and to the right of a text its shadow is.
+
+func baseline*(size: TextSize): int = sizes[size].rise + sizes[size].height
+  ## How far below the top of a letter's row the line is that it stands on.
 
 func riseTo*(size: TextSize; y: int): int = y - sizes[size].rise
   ## Where to write so that the capitals begin at `y`.

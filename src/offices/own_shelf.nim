@@ -18,16 +18,16 @@ type OwnShelf* = ref object of GameShelf
   folder: string ## of the files that the game comes with
   places: seq[Place]
   kept: set[Bug]
-
-const neededFiles = ["tmdata.db1", "players.db1", "mgdata.db1", "exnmes.txt", "plhist98.bin"]
-  ## for a new game
+  useFiles: proc (folder: string) {.gcsafe.}
 
 proc newShelf*(world: World; store: GameStore; folder: string; autosave: Autosave;
-               places: seq[Place] = @[]; kept: set[Bug] = {}): OwnShelf =
+               places: seq[Place] = @[]; kept: set[Bug] = {};
+               useFiles: proc (folder: string) {.gcsafe.} = nil): OwnShelf =
   ## The world is filled when a game is chosen. A new one goes on with its random numbers. `places`
   ## may have games of the original, whose bugs in creating and restoring a game can be `kept`.
+  ## `useFiles` lets everybody else know where the files of the game are to be taken from now on.
   OwnShelf(world: world, store: store, folder: folder, autosave: autosave, places: places,
-           wanted: NewWorld(mistakes: kept.inCreation), kept: kept)
+           wanted: NewWorld(mistakes: kept.inCreation), kept: kept, useFiles: useFiles)
 
 method beginStart(shelf: OwnShelf) = shelf.world.game.isBeingSetUp = true
 
@@ -37,11 +37,21 @@ method endStart(shelf: OwnShelf) = shelf.world.endSetUp
 
 method readFolder(shelf: OwnShelf): string = shelf.folder
 
-method hasGameFiles(shelf: OwnShelf; folder: string): bool =
+method missingFiles(shelf: OwnShelf; folder: string): seq[string] =
   let files = openGameFiles(folder.expandTilde)
-  neededFiles.allIt(files.findPath(it).isSome)
+  neededFiles.filterIt(files.findPath(it).isNone)
 
-method changeFolder(shelf: OwnShelf; folder: string) = shelf.folder = folder.expandTilde
+proc lookAgain(shelf: OwnShelf) =
+  ## Use what is in the folder now.
+  if shelf.useFiles != nil: shelf.useFiles(shelf.folder)
+
+method changeFolder(shelf: OwnShelf; folder: string) =
+  let folder = folder.expandTilde.absolutePath.normalizedPath
+  for place in shelf.places.mitems:
+    if place.folder == shelf.folder: place.folder = folder
+  shelf.folder = folder
+  shelf.readShared
+  shelf.lookAgain
 
 method readSlots(shelf: OwnShelf): Slots =
   result = default(Slots)
@@ -68,6 +78,7 @@ method keepLeagues(shelf: OwnShelf; leagues: set[Country]) = shelf.wanted.league
 
 method beginLoading(shelf: OwnShelf; isNew: bool) =
   if not isNew: return
+  shelf.lookAgain # the player may have put more files there meanwhile
   shelf.wanted.random = shelf.world.random
   shelf.wanted.readOfficial = openOfficial(shelf.folder)
   shelf.world[] = shelf.wanted.setUp[]

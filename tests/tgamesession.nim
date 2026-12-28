@@ -8,13 +8,16 @@ import app/[controller, game_session, player_action, window_display]
 import io/game_files
 import mode/typing as typing_mode
 import sim/random
-import ui/[areas, bars, controls, display, draw_commands, mouse, page, typing]
+import ui/[areas, bars, controls, display, draw_commands, folder_answer, mouse, page, typing]
 import invented_files, suites
 
 const
   timeLimit = initDuration(seconds = 20)
   longWork = 300 ## milliseconds
-  (askButton, workButton, failButton) = (1, 2, 3)
+  (askButton, workButton, folderButton, failButton) = (1, 2, 3, 4)
+
+var chosenLast: Channel[string] ## what the game was told
+chosenLast.open
 
 proc playMenu(display: WindowDisplay) {.gcsafe.} =
   ## A game with one page, on which one can type, let it compute and let it fail.
@@ -29,6 +32,7 @@ proc playMenu(display: WindowDisplay) {.gcsafe.} =
     case display.ask
     of askButton: discard display.letType(TextRequest(title: "Title", mostLetters: 9))
     of workButton: sleep(longWork)
+    of folderButton: chosenLast.send(display.askForFolder("/games").folder)
     of failButton: raise newException(ValueError, "it is broken")
     else: return
 
@@ -120,6 +124,21 @@ suite "a game of the port's own":
     session.press(workButton)
     check session.becomes(proc (): bool = session.silence.inMilliseconds > longWork div 2)
     check session.becomes(proc (): bool = session.silence == DurationZero)
+    session.leave
+    check session.endsAs(left)
+
+  test "has the player choose a folder in a dialog of the window":
+    let session = start()
+    session.press(folderButton)
+    var question = none(string)
+    check session.becomes(proc (): bool =
+      question = session.takeFolderQuestion
+      question.isSome)
+    check question == some("/games")
+    session.sendKey(uint16('a')) # which is not meant for the game
+    session.sendFolder(chosen("/games/mine"))
+    check chosenLast.recv == "/games/mine"
+    check session.takeFolderQuestion.isNone
     session.leave
     check session.endsAs(left)
 

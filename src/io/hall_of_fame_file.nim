@@ -13,9 +13,9 @@ func readText(data: string; start: int): string =
   data[start ..< data.find('\0', start)].decode
 
 func readBestManagers*(data: string): seq[BestManager] =
-  ## Those who are in it, the best first.
+  ## Those who are in it, the best first. An empty file has none.
   result = @[]
-  for number in 0 ..< count:
+  for number in 0 ..< min(count, data.len div size):
     let start = number * size
     result.add BestManager(name: data.readText(start + nameAt),
                            club: data.readText(start + clubAt),

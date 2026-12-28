@@ -4,7 +4,8 @@
 
 import std/options
 import ../sim/[calendar, lists]
-import ../ui/[display, letters, senders]
+import ../ui/[display, letters, page, senders]
+import clickables
 
 type Desk* = ref object of RootObj
 
@@ -26,3 +27,9 @@ method openClub*(desk: Desk; club: ClubId): bool {.base, gcsafe.} = false
 method openPlayer*(desk: Desk; player: PlayerId) {.base, gcsafe.} = discard
 
 method openManager*(desk: Desk; manager: ManagerId) {.base, gcsafe.} = discard
+
+proc openPage*(desk: Desk; target: Target; opened: set[PageKind]) =
+  ## Show the page of whoever has their name on a target, if a click opens such pages now.
+  if target.club.isSome and clubPages in opened and desk.openClub(target.club.get): return
+  if target.player.isSome and playerPages in opened: desk.openPlayer(target.player.get)
+  elif target.manager.isSome and managerPages in opened: desk.openManager(target.manager.get)

@@ -4,15 +4,12 @@
 ## page is drawn as a whole first, and handed over when the game begins to wait for the player.
 
 import std/[options, times]
+import ../io/game_files
 import ../ui/[areas, bars, display, letters, mouse, page, typing]
-import clickables, desk, drawing_board, exchange, hands, keyboard, photos, player_input
+import clickables, desk, drawing_board, exchange, grip, hands, keyboard, photos, player_input
 export PageKind, PlayerLeft
 
 type
-  Grip = object
-    ## What is dragged, and where the pointer took hold of it.
-    area: Area
-    x, y: int
   WindowDisplay* = ref object of Display
     exchange: Exchange
     board: DrawingBoard
@@ -21,7 +18,7 @@ type
     clickables: Clickables
     openPages*: OpenPages ## with names that were clicked, on top of each other
     opened: set[PageKind] ## which of them a click on a name opens at all
-    grip: Option[Grip]
+    grip: Option[Grip] ## on what is dragged
     repeating: Option[Target] ## a button that is held, and counts again and again
     wasLeft: bool ## was the last click on the left half of its target?
     canGoBack: bool ## to the front menu, with the Escape key
@@ -43,6 +40,10 @@ proc newWindowDisplay*(exchange: Exchange; source: InputSource; photos: Photos;
 
 func photos*(display: WindowDisplay): Photos = display.board.photos
   ## What is behind the pages, for whoever chooses it by other rules.
+
+proc useFiles*(display: WindowDisplay; files: GameFiles) =
+  ## Take the photos and fonts from another copy of the game, from the next page on.
+  display.lettering = display.board.useFiles(files)
 
 proc whileOpen*(display: WindowDisplay; kind: PageKind; show: proc () {.gcsafe.}) =
   ## Show a page about a club, a player or a manager. When there are too many on top of each other,
@@ -70,9 +71,7 @@ proc add(display: WindowDisplay; page: Page) =
   display.board.add(page.strokes)
   for target in page.targets:
     display.clickables.add(target)
-    if target.club.isSome: display.opened.incl clubPages
-    if target.player.isSome: display.opened.incl playerPages
-    if target.manager.isSome: display.opened.incl managerPages
+    display.opened.incl target.pages
 
 proc begin(display: WindowDisplay; photo: Photo) =
   ## Begin a page on which nothing can be clicked yet.
@@ -141,6 +140,7 @@ method letPass(display: WindowDisplay; time: Duration) =
   while (let rest = ending - display.time; rest > DurationZero): display.wait(some(rest))
 
 method showPhoto(display: WindowDisplay; photo: Photo; longest: Duration) =
+  if not display.photos.has(photo): return
   display.begin(photo)
   display.settle
   let ending = display.time + longest
@@ -151,15 +151,6 @@ method showPhoto(display: WindowDisplay; photo: Photo; longest: Duration) =
     display.hands.moveOn
 
 # What is clicked
-
-proc openPage(display: WindowDisplay; target: Target) =
-  ## Show the page of whoever has their name on a target, if a click opens it.
-  if target.club.isSome and clubPages in display.opened and
-      display.desk.openClub(target.club.get): return
-  if target.player.isSome and playerPages in display.opened:
-    display.desk.openPlayer(target.player.get)
-  elif target.manager.isSome and managerPages in display.opened:
-    display.desk.openManager(target.manager.get)
 
 proc isHeldFor(display: WindowDisplay; button: Target; time: Duration): bool =
   ## Is a button still held after some time? It no longer is when the pointer has left it.
@@ -174,11 +165,9 @@ proc letGo(display: WindowDisplay; button: Target) =
 
 proc click(display: WindowDisplay; target: Target) =
   ## Do what a click on a target does before it is told. A name leads to its page first.
-  let mouse = display.hands.mouse
   if target.isHint: return
   if target.isDraggable:
-    display.grip = some(Grip(area: target.area, x: mouse.x - target.area.x,
-                             y: mouse.y - target.area.y))
+    display.grip = some(target.area.takeHold(display.hands.mouse))
     return
   if target.box.isSome:
     display.board.press(target)
@@ -187,18 +176,17 @@ proc click(display: WindowDisplay; target: Target) =
       return
     display.letGo(target)
   display.hands.letGo
-  display.openPage(target)
+  display.desk.openPage(target, display.opened)
 
 proc drop(display: WindowDisplay): Option[int] =
   ## What is dragged follows the pointer. When it is let go, the target below its middle counts.
-  let (grip, mouse) = (display.grip.get, display.hands.mouse)
-  let place = area(mouse.x - grip.x, mouse.y - grip.y, grip.area.width, grip.area.height)
+  let place = display.grip.get.placeAt(display.hands.mouse)
   if display.hands.held != {}:
     display.board.drag(some(place))
     return none(int)
   display.grip = none(Grip)
   display.board.drag(none(Area))
-  let (x, y) = (place.x + place.width div 2, place.y + place.height div 2)
+  let (x, y) = place.middle
   let target = display.clickables.findAt(x, y, display.openPages)
   if target.isNone: return some(outside)
   display.wasLeft = target.get.area.isOnLeft(x)
@@ -298,3 +286,11 @@ method askForKey(display: WindowDisplay; typed: string): TypedKey =
     while display.hands.hasMoved: display.hands.moveOn
     if key.isNone: display.wait
   meaning.get
+
+method askForFolder(display: WindowDisplay; start: string): FolderAnswer =
+  if not display.hands.askForFolder(start): return FolderAnswer(kind: noDialog)
+  var answer = none(FolderAnswer)
+  while answer.isNone:
+    display.wait
+    answer = display.hands.takeAnswer
+  answer.get

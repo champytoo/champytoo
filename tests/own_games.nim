@@ -16,6 +16,7 @@ type Played* = object
   ## What was seen of a game, and what became of it.
   clicker*: Clicker
   world*: World
+  display*: WindowDisplay
   wasClosed*: bool ## The program did not end by itself.
 
 proc newWindow(exchange: exchange.Exchange; clicker: Clicker; luck: Random;
@@ -25,14 +26,15 @@ proc newWindow(exchange: exchange.Exchange; clicker: Clicker; luck: Random;
 
 proc playWith*(folder: string; autosave: Autosave; luck: Random;
                prepare: proc (clicker: Clicker; world: World); places: seq[Place] = @[];
-               kept: set[Bug] = {}; gameFolder = gameFolder): Played =
+               kept: set[Bug] = {}; gameFolder = gameFolder;
+               remember: proc (folder: string) {.gcsafe.} = nil): Played =
   ## Let somebody play who was prepared for it, until they close the window or the program ends.
   ## Games of the original are in the `places`, and the files of the game in the `gameFolder`.
   let exchange = newExchange()
   let clicker = newClicker(exchange)
   let display = newWindow(exchange, clicker, luck, openGameFiles(gameFolder))
-  let game = display.newOwnGame(gameFolder, folder, luck, autosave, places, kept)
-  result = Played(clicker: clicker, world: game.world)
+  let game = display.newOwnGame(gameFolder, folder, luck, autosave, places, kept, remember)
+  result = Played(clicker: clicker, world: game.world, display: display)
   prepare(clicker, game.world)
   try: game.play
   except PlayerLeft: result.wasClosed = true

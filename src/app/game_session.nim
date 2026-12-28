@@ -4,7 +4,7 @@
 import std/[options, times]
 import ../io/game_files
 import ../sim/random
-import ../ui/[controls, display, draw_commands, ending, game_fonts, mouse, typing]
+import ../ui/[controls, display, draw_commands, ending, folder_answer, game_fonts, mouse, typing]
 import exchange, photos, player_input, window_display
 export ending
 
@@ -55,6 +55,13 @@ proc sendMouse*(session: GameSession; mouse: MouseState) =
 proc sendKey*(session: GameSession; code: uint16) =
   ## A key was pressed: its code in `keyboard.nim`.
   session.send(PlayerInput(kind: keyInput, code: code))
+
+proc takeFolderQuestion*(session: GameSession): Option[string] =
+  ## Where a dialog is to begin that the game wants the player to choose a folder in. Asked once.
+  session.exchange.takeFolderQuestion
+
+proc sendFolder*(session: GameSession; answer: FolderAnswer) =
+  session.send(PlayerInput(kind: folderInput, answer: answer))
 
 proc leave*(session: GameSession) = session.send(PlayerInput(kind: leaveInput))
   ## Let the game be kept and end, as soon as it waits for the player.

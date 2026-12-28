@@ -151,7 +151,7 @@ func isPlayedWith*(before: bool; actions: seq[PlayerAction]): bool =
       if action.stick.push > deadZone: result = true
     of mouseAction, gamepadRemoved: result = false
     of keyAction, gamepadReleased, fullscreenAction, switchPictureAction, savePictureAction,
-       leaveAction: discard
+       leaveAction, folderAction: discard
 
 func moveStick*(controller: var Controller; position: StickPosition) =
   controller.stick = position

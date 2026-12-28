@@ -6,7 +6,7 @@
 ## - what the player does goes through a channel, from the window to the game;
 ## - what is to be painted goes the other way, in a queue that hands out whole pictures only;
 ## - what can be clicked and whether a text is typed, which the controller needs, is copied here
-##   each time that the game begins to wait, under a lock;
+##   each time that the game begins to wait, under a lock, and so is the question for a folder;
 ## - when the game last began to compute is one number.
 ##
 ## The game waits in the channel. So whatever the player does wakes it, also closing the window.
@@ -19,9 +19,10 @@ type Exchange* = ref object of InputSource
   inputs: Channel[PlayerInput]
   drawings: DrawingQueue
   busySince: Atomic[int64] ## 0 while the game waits for the player
-  turn: Lock ## held to look at the two below or change them
+  turn: Lock ## held to look at the three below or change them
   controls: seq[Control]
   typing: Typing
+  question: Option[string] ## the game wants a folder, and the dialog for it begins in this one
   began: MonoTime
 
 const glance = 4 ## milliseconds between two looks at the channel, while there is a hurry
@@ -49,6 +50,12 @@ proc readControls*(exchange: Exchange): seq[Control] =
 proc readTyping*(exchange: Exchange): Typing =
   withLock exchange.turn: result = exchange.typing
 
+proc takeFolderQuestion*(exchange: Exchange): Option[string] =
+  ## Where a dialog is to begin that the game wants the player to choose a folder in. Asked once.
+  withLock exchange.turn:
+    result = exchange.question
+    exchange.question = none(string)
+
 proc silence*(exchange: Exchange): Duration =
   ## For how long the game has been computing.
   let since = exchange.busySince.load
@@ -70,6 +77,10 @@ proc tellTyping*(exchange: Exchange; typing: Typing) =
 proc noteWaiting*(exchange: Exchange; isWaiting: bool) =
   ## The game begins to wait for the player, or goes on.
   exchange.busySince.store(if isWaiting: 0 else: getMonoTime().ticks)
+
+method askForFolder*(exchange: Exchange; start: string): bool =
+  withLock exchange.turn: exchange.question = some(start)
+  true
 
 method time*(exchange: Exchange): Duration = getMonoTime() - exchange.began
 

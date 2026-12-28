@@ -6,7 +6,7 @@ import ../io/[databases, game_files, official_databases, official_files, texts]
 import ../mode/game_shelf
 import ../sim/random
 import ../world/[soundness, worlds]
-import imported_games, missing_facts, older_games, sentences, slot_names, stored_games
+import imported_games, missing_facts, older_games, slot_names, stored_games
 
 const
   mostBytes = 64 * 1024 * 1024 ## The largest file of the original has a quarter of that.

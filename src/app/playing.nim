@@ -45,6 +45,7 @@ proc act(playing: var Playing; actions: seq[PlayerAction]) =
       playing.window[].savePicture(
         saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
     of leaveAction: playing.session.leave
+    of folderAction: playing.session.sendFolder(action.answer)
 
 func selected(playing: Playing; isBusy: bool): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
@@ -60,6 +61,8 @@ proc showNews(playing: Playing) =
   let isBusy = playing.session.silence > busyAfter
   playing.window[].select(playing.selected(isBusy))
   playing.window[].showPointer(playing.mouse, isBusy)
+  let question = playing.session.takeFolderQuestion
+  if question.isSome: playing.window[].askForFolder(question.get)
   playing.window[].refresh
 
 proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending =

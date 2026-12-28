@@ -39,6 +39,9 @@ proc differWhenWatched*(day: OwnMatchDay) =
   day.show.changesMatch = true
   day.pagesChangeLuck = true
 
+proc useComments*(day: OwnMatchDay; lines: seq[CommentLine]) = day.show.lines = lines
+  ## These can be said about a match from now on.
+
 func isDifferentWhenWatched*(day: OwnMatchDay): bool = day.show.changesMatch
 
 method readGame(day: OwnMatchDay; contest: Contest; team: ClubId): Game = contest.game

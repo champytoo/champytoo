@@ -1,6 +1,7 @@
 ## From the start of the program to a game that can be played.
 
 import std/[options, strutils, times]
+import ../io/texts
 import ../ui/[bars, display, notices, page]
 import front_office, game_import, game_shelf, manager_tables, new_game, slots, typing
 
@@ -39,16 +40,25 @@ proc deleteGame(display: Display; shelf: GameShelf; isAutomatic: bool) =
   if slot.isSome and display.confirm(warnOfLoss($deleteItem, slots[slot.get])):
     shelf.delete(slot.get)
 
-proc askForFolder(display: Display; shelf: GameShelf) =
-  ## Let the player say where the files of the game are.
+proc typeFolder(display: Display; before: string): string =
+  ## Let the player type the path of a folder; "" if they give up.
   let folder = display.askForText(TextRequest(title: $changeFolderItem,
     prompt: "Please enter full path name of directory", mostLetters: mostFolderLetters,
-    text: shelf.readFolder))
-  if folder.get("") == "": return
-  let path = folder.get.strip(leading = false, chars = {'\\'})
-  if shelf.hasGameFiles(path): shelf.changeFolder(path)
+    text: if before.readable == before: before else: ""))
+  folder.get("").strip(leading = false, chars = {'\\'})
+
+proc askForFolder(display: Display; shelf: GameShelf) =
+  ## Let the player say where the files of the game are.
+  let answer = display.askForFolder(shelf.readFolder)
+  let folder = case answer.kind
+    of chosenFolder: answer.folder
+    of noFolder: ""
+    of noDialog: display.typeFolder(shelf.readFolder)
+  if folder == "": return
+  let missing = shelf.missingFiles(folder)
+  if missing.len == 0: shelf.changeFolder(folder)
   else: display.tell(Message(heading: gameName, title: $changeFolderItem,
-                             text: "The files of the game are not in <" & path & ">."))
+                             text: missing.describeMissing(folder)))
 
 proc showStart*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): bool =
   ## Show the logos and the first menu, until there is a game to play. True if it is one that was

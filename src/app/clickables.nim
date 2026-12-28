@@ -79,3 +79,10 @@ func listControls*(clickables: Clickables; open: OpenPages): seq[Control] =
     let area = target.area
     result.add Control(number: target.number, x: area.x, y: area.y, width: area.width,
                        height: area.height)
+
+func pages*(target: Target): set[PageKind] =
+  ## Which pages belong to the names on a target.
+  result = {}
+  if target.club.isSome: result.incl clubPages
+  if target.player.isSome: result.incl playerPages
+  if target.manager.isSome: result.incl managerPages

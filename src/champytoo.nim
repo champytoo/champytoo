@@ -6,7 +6,7 @@
 ## to 1: with less, edges are sharper but light letters lose some of their light, at window sizes
 ## between whole steps. The names of bugs are in `sim/bugs.nim`.
 
-import std/[options, os, times]
+import std/[os, times]
 import app/[folders, game_session, playing, settings, window, window_display]
 import io/game_files
 import mode/game_shelf
@@ -23,23 +23,16 @@ proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Endin
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let session = startSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
     display.newOwnGame(gameFolder, folder, luck,
-                       newAutosave(folder / "autosave"), places, settings.keptBugs).play)
+                       newAutosave(folder / "autosave"), places, settings.keptBugs,
+                       proc (folder: string) = remember(folder)).play)
   window.play(session, settings.hasGlow)
-
-proc howToAddGame(): string =
-  if namedFolder() != "":
-    "There is no copy of the game in " & namedFolder() & ", which CM9798 names."
-  else:
-    "The game's files were not found.\n\nPut your copy of Championship Manager 97/98, with the " &
-      "official patch (v2.93), in\n" & saveFolder() / "cm9798-official"
 
 proc main() =
   let settings = readSettings(commandLineParams())
-  let game = findGame()
-  if game.isNone: raise newException(IOError, howToAddGame())
+  let gameFolder = findGame()
   let window = new GameWindow
-  window[].open(title, openGameFiles(game.get).readGameFonts, settings.lightMixing)
-  let ending = window.play(game.get, settings)
+  window[].open(title, openGameFiles(gameFolder).readGameFonts, settings.lightMixing)
+  let ending = window.play(gameFolder, settings)
   window[].close
   if ending.reason == failed: raise newException(CatchableError, ending.message)
 

@@ -60,10 +60,11 @@ method readFolder*(shelf: GameShelf): string {.base, gcsafe.} =
   ## Where the files of the game are.
   fail()
 
-method hasGameFiles*(shelf: GameShelf; folder: string): bool {.base, gcsafe.} = true
-  ## Can a new game be made from what is in a folder?
+method missingFiles*(shelf: GameShelf; folder: string): seq[string] {.base, gcsafe.} = @[]
+  ## Which files a folder lacks for a new game to be made from it.
 
 method changeFolder*(shelf: GameShelf; folder: string) {.base, gcsafe.} =
+  ## Take the files of the game from this folder from now on.
   fail()
 
 method readSlots*(shelf: GameShelf): Slots {.base, gcsafe.} =

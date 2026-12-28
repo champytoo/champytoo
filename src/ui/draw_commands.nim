@@ -3,6 +3,7 @@
 ##
 ## A page is drawn on a hidden canvas first, and copied to the screen when it is finished.
 
+import ../io/fonts
 import areas, lettering, pictures
 
 type
@@ -18,6 +19,7 @@ type
     paletteCommand ## the colors from now on
     pointerCommand ## the pointer and what is around it
     pointerShapeCommand ## what the pointer looks like from now on
+    fontsCommand ## what texts are written in from now on
   DrawCommand* = object
     canvas*: Canvas ## where it is done
     color*: uint8 ## a place in the palette
@@ -43,9 +45,15 @@ type
       palette*: Palette
     of pointerShapeCommand:
       shape*: string ## `pointerSize` rows of places in the palette; 0 lets the picture through
+    of fontsCommand:
+      fonts*: seq[Font] ## one for each size of texts, from the smallest
   Report* = proc (command: sink DrawCommand) {.gcsafe.}
 
 const
   pointerSize* = 11 ## pixels, across and down
   wholeLine* = 0xFFFF'u16 ## the pattern of a line without gaps
   shadeStep* = 64'u8 ## between each color of a photo and the same one in a shade
+
+func font*(command: DrawCommand; size: TextSize): lent Font =
+  ## The one for a size, of a command that brings all of them.
+  command.fonts[ord(size) - ord(TextSize.low)]

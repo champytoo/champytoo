@@ -8,6 +8,7 @@ const
   appName = "champytoo"
   gameName = "cm9798-official"
   playerFile = "players.db1" ## which every copy of the game has
+  rememberedName = "game-folder" ## of the file that says where the player has their copy
 
 proc saveFolder*(): string =
   ## The app's own folder, which the system chooses.
@@ -27,13 +28,29 @@ proc savedGamesFolder*(): string =
 
 proc hasGame(folder: string): bool = openGameFiles(folder).findPath(playerFile).isSome
 
-proc findGame*(): Option[string] =
-  ## The folder with the player's copy of the game: in the app's own folder, or while the app is
-  ## developed, in this repository. The variable `CM9798` can name another one, and then only that
-  ## counts.
-  let inRepository = currentSourcePath.parentDir.parentDir.parentDir / gameName
+proc remember*(folder: string; ownFolder = saveFolder()) =
+  ## Look for the game in this folder first from the next start on, unless `CM9798` names one.
+  if namedFolder() != "": return
+  try: writeFile(ownFolder / rememberedName, folder)
+  except IOError: discard # then the player has to choose it again
+
+proc remembered(ownFolder: string): string =
+  ## The folder that was chosen last, or "".
+  try: readFile(ownFolder / rememberedName)
+  except IOError: ""
+
+proc findGame*(ownFolder = saveFolder()): string =
+  ## The folder for the player's copy of the game: the one that they have chosen in the game, one in
+  ## the app's own folder, or while the app is developed, in this repository. If there is no copy in
+  ## any of them, it is where the player can put one. The variable `CM9798` can name another folder,
+  ## and then the game has to be in that.
   let named = namedFolder()
-  let folders = if named != "": @[named] else: @[saveFolder() / gameName, inRepository]
-  for folder in folders:
-    if folder.hasGame: return some(folder)
-  none(string)
+  if named != "":
+    if named.hasGame: return named
+    raise newException(IOError, "There is no copy of the game in " & named &
+      ", which CM9798 names.")
+  let usual = ownFolder / gameName
+  let inRepository = currentSourcePath.parentDir.parentDir.parentDir / gameName
+  for folder in [ownFolder.remembered, usual, inRepository]:
+    if folder != "" and folder.hasGame: return folder
+  usual

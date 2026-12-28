@@ -134,8 +134,11 @@ conflict with it: every author has to agree to that, so it was added while there
 distributes.
 
 **Nothing of the original's files goes along with the game** (the user, 2026-12-28): whoever plays has a copy, and the
-fonts are read from that as well. Without a copy, ChampyToo is to start with free fonts and a free photo of its own, as
-others may play with another database. The original's fonts are no choice for that: they belong to Microsoft and others.
+fonts are read from that as well. Others may play with another database, and then ChampyToo has fonts, a photo and
+comments of its own (`assets/`). The original's fonts are no choice for that: they belong to Microsoft and others. A
+font is only taken if its own notice says that it may be changed and passed on. The notices of Wine's fonts and of
+Adobe's Helvetica from X.org do. X.org also has Lucida, which is nearer to the original's titles. Its notice only lets
+people "use this code", so it was not taken.
 
 ## Order of work
 

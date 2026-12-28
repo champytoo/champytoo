@@ -23,8 +23,9 @@ sh tools/setup.sh                                 # Nim and two libraries, into 
 tools/bin/nim c -r src/champytoo.nim
 ```
 
-Put the files of the game, with the official patch v2.93, into a folder `cm9798-official` in this one, or into the
-folder that the program names when it does not find them. It only reads them.
+ChampyToo starts without the files of the original, but a new game needs them, with the official patch v2.93. Choose
+their folder with `Change Directory` on the first menu. ChampyToo remembers it and only reads the files. You can also
+put them into a folder `cm9798-official` in this one.
 
 | Key | |
 |---|---|
@@ -56,5 +57,11 @@ any later version. If you pass on a changed version, its source has to be free i
 
 Copyright (C) 2026 Hinrik Örn Sigurðsson and the contributors.
 
-This covers the code of ChampyToo only. Championship Manager 97/98 was made by Sports Interactive and published by Eidos
+Some files in `assets/` were made by others. `docs/ASSETS.md` says where they are from:
+
+- `assets/fonts/`: fonts from Wine, under the GNU Lesser General Public License, version 2.1 or later, and Adobe's
+  Helvetica from X.org, which everybody may use, change and pass on together with its notice.
+- `assets/photos/`: a photo by W.carter, who has given up all rights to it (CC0).
+
+This does not cover the original. Championship Manager 97/98 was made by Sports Interactive and published by Eidos
 Interactive. Its name, data, pictures and fonts belong to their owners, who have nothing to do with this project.

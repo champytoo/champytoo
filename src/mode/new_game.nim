@@ -1,8 +1,9 @@
 ## Let the player begin a new game: which leagues, in which slot, under which name.
 
-import std/[options, setutils, strutils]
+import std/[options, sequtils, setutils, strutils]
+import ../io/texts
 import ../sim/[games, leagues]
-import ../ui/[bars, display, notices, number_words, start_menu]
+import ../ui/[bars, display, names, notices, number_words, start_menu]
 import front_office, game_shelf, new_managers, slots, typing
 
 type NewGameRules* = object
@@ -72,9 +73,26 @@ proc prepare(display: Display; shelf: GameShelf; rules: NewGameRules;
   if rules.warnsOfSpace: display.tell(noSpace)
   none(string)
 
+func describeMissing*(files: seq[string]; folder: string): string =
+  ## Which files a new game needs that a folder does not have.
+  (if files.len == 1: "There is no file " else: "There are no files ") &
+    files.mapIt(it.toUpperAscii).joinNames & " in the folder <" & folder.readable & ">."
+
+func askForFiles(missing: seq[string]; folder: string): Message =
+  ## How to add the clubs and players, which do not come with the program.
+  Message(heading: title, title: "Files Are Missing",
+          text: "A new game needs your copy of Championship Manager 97/98, which has the clubs " &
+            "and the players. " & missing.describeMissing(folder) & " >Choose <" &
+            $changeFolderItem & "> on the page before, and then the folder with your copy.")
+
 proc beginNewGame*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): bool =
-  ## Create a game as the player wants it. False if they have changed their mind.
+  ## Create a game as the player wants it. False if they have changed their mind, or if there are
+  ## no clubs and players.
   let display = office.display
+  let missing = shelf.missingFiles(shelf.readFolder)
+  if missing.len > 0:
+    display.tell(missing.askForFiles(shelf.readFolder))
+    return false
   while true:
     let leagues = display.chooseLeagues(shelf.readFolder)
     if leagues.isNone: return false

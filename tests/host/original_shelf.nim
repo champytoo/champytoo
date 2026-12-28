@@ -5,7 +5,7 @@ import mode/game_shelf
 import original_saves/[addresses, original_memory, sentences]
 import sim/[bugs, games]
 import ui/page
-import io/texts
+import io/[official_files, texts]
 import computer, creation_bridge, first_competitions_bridge, first_day_bridge, history_files,
     live_game, pitch_tables, saving_bridge, slot_index, slot_storage
 from sim/impression import misjudge

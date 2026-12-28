@@ -17,6 +17,7 @@ type OwnOffices* = ref object
   backstage*: OwnBackstage
   front*: FrontOffice
   year*: OwnYearOffice
+  matchDay*: OwnMatchDay
   lastSearch: LastSearch
 
 proc connectClubs(doors: Doors; world: World; display: Display; kept: set[Bug]) =
@@ -56,7 +57,8 @@ proc newOffices*(world: World; display: Display; doors: Doors; store: GameStore;
   doors.connect(people, result.lastSearch, keepsWrongAges = wrongSearchAges in kept)
   doors.connectCompetitions(world, display, result.front, forgetsDutchDraw = noDutchDraw in kept)
   doors.enterHallOfFame = proc (people: seq[BestManager]) = store.enter(people)
-  result.year = people.newYearOffice(doors, world.newMatchDay(backstage, lines, kept),
+  result.matchDay = world.newMatchDay(backstage, lines, kept)
+  result.year = people.newYearOffice(doors, result.matchDay,
                                      letsBannedHolderPlay = bannedHolderPlays in kept)
 
 template whileInMenu*(offices: OwnOffices; action: untyped) =

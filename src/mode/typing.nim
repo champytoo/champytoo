@@ -6,7 +6,7 @@ import ../ui/[display, typing]
 
 const
   mostNameLetters* = 20 ## in the name of a person or a game
-  mostFolderLetters* = 40
+  mostFolderLetters* = 1000 ## where the original had room for 40
 
 type TypedText = object
   text: string

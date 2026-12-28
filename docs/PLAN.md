@@ -165,8 +165,10 @@ Once the port runs without the original, in no fixed order. All from the port's 
 - **Colors for skills**, good to bad, as an option.
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
-- **Other databases**: those of Championship Manager 2 and of 96/97, and people's own. `tests/invented/` shows what one
-  has to have. Still asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997
+- **Other databases**: those of Championship Manager 2 and of 96/97, and people's own. `Change Directory` on the first
+  menu chooses the folder. It needs only `TMDATA.DB1`, `PLAYERS.DB1` and `MGDATA.DB1`: the program has fonts, a photo
+  and comments of its own for what is missing (`src/io/official_files.nim`). `tests/invented/` shows what one has to
+  have. Still asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997
   (`past_finals.txt`, `beginnings.nim`, `european_cups.nim`). Countries that are missing end the game with an error,
   and so does the first European final if Europe has no ground for 60,000.
 - **The database editor** (`CM2ED.EXE`; `EDITHELP.TXT` explains it), as a part of the port. It should also check a
@@ -175,8 +177,10 @@ Once the port runs without the original, in no fixed order. All from the port's 
   together; plurals and genders; pages with room for longer words; comments of a match from files, as `ENG_MTCH.TXT` is
   already; and a `World` that keeps what happened, not how it was said, so that a save can change its language.
 - **A choice of fonts.** The game's own have the letters of Windows-1252: Western Europe with Iceland, but no Polish,
-  Czech, Turkish, Greek or Russian. They stay the default; a language they cannot write needs another one. `Lettering`
-  and the painter know characters of one byte today, and would have to know all of Unicode.
+  Czech, Turkish, Greek or Russian. They stay the default; a language they cannot write needs another one.
+  `assets/fonts/` has free ones for all seven sizes, with the letters of Central and Eastern Europe. The three small
+  ones have Greek and Russian too, and the large ones do not: see `docs/ASSETS.md`. `Lettering`, `readBdf` and the
+  painter know characters of one byte today, and would have to know all of Unicode.
 - **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck: `src/app/shrinking.nim` mixes colors as
   light, on Macs. For Linux and the Steam Deck its program has to be compiled for Vulkan (SPIR-V), which belongs to the
   other systems below; until then colors are mixed by their numbers there. The user wants to compare on the device

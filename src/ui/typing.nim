@@ -15,7 +15,9 @@ const
   emptyField* = 1 ## the number under which it is remembered how the field looks without a text
 
 func write(page: var Page; text: string) =
-  page.writeCentered(field, [text], style(larger, silver))
+  ## Of a text that is too wide only the end is seen, where the player types.
+  page.writeCentered(field, [page.lettering.endOf(text, larger, field.width)],
+                     style(larger, silver))
 
 func typingPage*(lettering: Lettering; game: Game; request: TextRequest): Page =
   ## The page before anything is typed.
