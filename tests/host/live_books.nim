@@ -2,7 +2,7 @@
 ## list of transfers.
 
 import std/options
-import io/[layouts, records]
+import io/[layouts, meanings, records]
 import original_saves/[addresses, original_memory]
 import sim/[career_notes, market, moves, random]
 import ui/move_news
@@ -18,7 +18,8 @@ const
 func readEligibilities(memory: OriginalMemory; id: PlayerId): Eligibilities =
   result = default(Eligibilities)
   for i, own in result.mpairs:
-    own = Eligibility(memory.read(id.placeOf.address + eligibilitiesAt + Address(i), uint8))
+    let place = id.placeOf.address + eligibilitiesAt + Address(i)
+    own = memory.read(place, uint8).meaning(Eligibility)
 
 proc writeEligibilities(memory: OriginalMemory; id: PlayerId; own: Eligibilities) =
   for i, eligibility in own:

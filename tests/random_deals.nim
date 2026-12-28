@@ -3,7 +3,7 @@
 import std/[options, random, sequtils]
 import host/[live_deals, live_game]
 import original_saves/original_memory
-import sim/[deals, finances, games, injuries]
+import sim/[deals, finances, games, injuries, named_values]
 import walks
 
 const
@@ -32,7 +32,7 @@ proc makeContract*(market: var Market): Contract =
            ends: some(Date(day: 30, month: 6, year: endYear)))
 
 proc makeBid(market: var Market; club: ClubId): Bid =
-  result = openBid(club, TransferKind(market.chance.rand(ord(high(TransferKind)))), market.today)
+  result = openBid(club, unlisted.after(market.chance.rand(ord(high(TransferKind)))), market.today)
   result.answer = market.chance.sample([some(considered), some(accepted)])
   result.value = float(max(market.chance.rand(-15 .. 60), 0) * 50_000)
   result.isForced = market.chance.rand(4) == 0

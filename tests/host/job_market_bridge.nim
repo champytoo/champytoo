@@ -3,7 +3,7 @@
 import std/options
 import mode/job_days
 import original_saves/[addresses, original_memory]
-import sim/[bugs, fixtures, tables, teams]
+import sim/[bugs, career_notes, fixtures, tables, teams]
 import boards_bridge, computer, fixtures_bridge, live_game, live_jobs, live_moves,
     live_random, live_tables, manager_careers, partial_game, processor, stand_ins
 
@@ -71,8 +71,8 @@ method readFinances(market: LiveJobs; club: ClubId) =
   market.partial.refreshWithNames(club)
   market.partial.refreshDivisions(club)
 
-method noteEnd(market: LiveJobs; team: ClubId; change: range[resigned .. dismissed]) =
-  market.computer.noteEnd(team, change)
+method noteEnd(market: LiveJobs; team: ClubId; hasResigned: bool) =
+  market.computer.noteEnd(team, hasResigned)
 
 method dismiss(market: LiveJobs; team: ClubId) = market.boards.dismiss(team)
 

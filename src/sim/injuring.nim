@@ -1,7 +1,7 @@
 ## How a player gets hurt, and what it does to him.
 
 import std/options
-import games, injuries, morale, profiles, random, teams
+import games, injuries, morale, named_values, profiles, random, teams
 
 type
   Area* = enum
@@ -35,10 +35,9 @@ func canHave(player: Player; injury: Injury; accident: Accident; age: int): bool
 
 func drawPossible(player: Player; accident: Accident; age: int; random: var Random): Injury =
   ## Any injury that he can have now.
-  var number = random.below(80)
-  while number notin ord(cold) .. ord(fracturedSkull) or
-      not player.canHave(Injury(number), accident, age): number = random.below(80)
-  Injury(number)
+  result = noInjury
+  while result == noInjury or not player.canHave(result, accident, age):
+    result = Injury.numbered(random.below(80)).get(noInjury)
 
 func drawInjury(player: Player; accident: Accident; age: int; random: var Random): Injury =
   ## The luckiest of many injuries: mostly a light one, or the one that he always gets.

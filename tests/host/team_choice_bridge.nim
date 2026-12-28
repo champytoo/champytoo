@@ -1,6 +1,7 @@
 ## The choice of a team, in the place of the original's.
 
 import std/options
+import io/meanings
 import mode/team_choice
 import original_saves/[game_reader, original_memory]
 import sim/[games, new_managers, team_kinds]
@@ -19,7 +20,7 @@ func readRequest(memory: OriginalMemory; registers: Registers; game: Game): Team
   ## What the original asks for: `eax` is the address of the kind; `edx` which teams only; and `ebx`
   ## a team to leave out, or for a new manager his number.
   let number = registers[ebx] and 0xFFFF
-  result.kind = TeamKind(memory.read(registers[eax], uint8))
+  result.kind = memory.read(registers[eax], uint8).meaning(TeamKind)
   result.limit = case uint8(registers[edx] and 0xFF)
     of clubsNumber: onlyClubs
     of nationalNumber: onlyNational

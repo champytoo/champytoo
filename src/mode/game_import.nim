@@ -72,14 +72,15 @@ proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame
   ## Put a game in a slot that the player chooses, and open it. False if nothing comes of it.
   let slots = shelf.readSlots
   let slot = display.chooseSlot(slots, "Where to Keep It ?", onlyUsed = false)
-  if slot.isNone: return
-  if slots[slot.get].isUsed and not display.confirm(warnOfLoss(title, slots[slot.get])): return
+  if slot.isNone: return false
+  let old = slots[slot.get]
+  if old.isUsed and not display.confirm(warnOfLoss(title, old)): return false
   display.showBusy(Message(heading: title, text: "Importing <" & game.name & "> data",
                            isLine: true))
   try: shelf.importGame(folder, game, slot.get)
   except SavedGameError as error:
     display.tell(Message(heading: title, title: game.name, text: error.msg))
-    return
+    return false
   if game.version == some(version281):
     display.tell(Message(heading: title, title: game.name, text: oldGame))
   display.openGame(shelf, SavedGame(slot: slot), title)

@@ -1,6 +1,7 @@
 ## The matches of each day of the season in the original's memory.
 
 import std/options
+import ../io/meanings
 import ../sim/[calendar, fixtures, lists, matches]
 import addresses, original_memory
 
@@ -53,7 +54,7 @@ func toFixture(record: FixtureRecord; date: Date; place: int): Fixture =
           isPlayed: (record.isPlayed and flagBits) != 0,
           goals: [signExtend(int(record.isAnnouncedAndHomeGoals shr homeGoalsShift), 5),
                   signExtend(int(record.awayGoals), 5)],
-          decision: Decision(record.decisionAndShown and decisionBits),
+          decision: meaning(record.decisionAndShown and decisionBits, Decision),
           isAnnounced: (record.isAnnouncedAndHomeGoals and flagBits) != 0,
           isToBeShown: (record.decisionAndShown and shownBits) != 0,
           report: if report != 0: some(report) else: none(int))
@@ -106,4 +107,4 @@ func leagueUsePlace*(date: Date; division: CompetitionId): Address =
   leagueDaysAt + uint32(date.day * leagueDaySize + date.month * leagueMonthSize + int(division))
 
 func readLeagueUse*(memory: OriginalMemory; date: Date; division: CompetitionId): LeagueUse =
-  LeagueUse(memory.read(date.leagueUsePlace(division), uint8))
+  memory.read(date.leagueUsePlace(division), uint8).meaning(LeagueUse)

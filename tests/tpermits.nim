@@ -3,7 +3,7 @@
 import std/[options, os, sequtils]
 import host/[computer, live_game, processor]
 import original_saves/[addresses, fixture_reader, original_memory, record_tables]
-import sim/[competition_ranks, fixtures, games, squads, teams]
+import sim/[competition_ranks, fixtures, games, named_values, squads, teams]
 import match_days, pairs, player, states, suites, walks
 
 const
@@ -25,7 +25,7 @@ proc lendFromArsenal(memory: OriginalMemory; team: ClubId) =
 proc vary(memory: OriginalMemory; id: PlayerId; number: int) =
   ## Let there be players of each kind: called up or not, banned now or later.
   var player = memory.readPlayer(id)
-  player.callUp = CallUp(number mod 4)
+  player.callUp = notCalledUp.after(number mod 4)
   player.bans[domesticBan] = Ban(matches: number mod 3)
   if number mod 2 == 0: player.bans[domesticBan].start = some(Date(day: 12, month: 10, year: 1997))
   player.bans[europeanBan] = Ban(matches: number mod 2)

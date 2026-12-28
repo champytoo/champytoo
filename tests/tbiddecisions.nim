@@ -2,7 +2,7 @@
 
 import host/[computer, deals_bridge, live_deals, live_game, processor]
 import original_saves/original_memory
-import sim/[deals, games]
+import sim/[deals, games, named_values]
 import pairs, player, suites, walks
 
 proc addBids(turn: int): proc (memory: OriginalMemory) =
@@ -13,7 +13,7 @@ proc addBids(turn: int): proc (memory: OriginalMemory) =
     let deals = memory.readDeals.len
     for i in 0 ..< squad.squadSize:
       let buyer = [chelsea, brentford, barcelona][i mod 3]
-      var bid = openBid(buyer, TransferKind(i mod 6), memory.readGame.today.get)
+      var bid = openBid(buyer, unlisted.after(i mod 6), memory.readGame.today.get)
       bid.value = 750_000.0 * float(i * i)
       for place in 0 ..< i mod 4:
         bid.exchanges.add Exchange(player: memory.readClub(buyer).squad[3 * place + i mod 5].get,

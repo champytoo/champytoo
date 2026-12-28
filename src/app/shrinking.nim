@@ -68,7 +68,7 @@ proc newProgramRenderer*(window: Window): Renderer =
 
 proc newProgram(renderer: Renderer): GPUShader =
   let device = getGPURendererDevice(renderer)
-  if device == nil or (getGPUShaderFormats(device) and GPU_SHADERFORMAT_MSL) == 0: return
+  if device == nil or (getGPUShaderFormats(device) and GPU_SHADERFORMAT_MSL) == 0: return nil
   var description = GPUShaderCreateInfo(
     code_size: csize_t(metalProgram.len),
     code: cast[ptr UncheckedArray[uint8]](cstring(metalProgram)), entrypoint: "shrink",

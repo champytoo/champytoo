@@ -5,7 +5,7 @@ import countries, states, suites, vacancies, world_days
 import host/[live_game, live_jobs, manager_careers, processor]
 import offices/[own_jobs, own_people]
 import original_saves/[addresses, original_memory]
-import sim/[career_notes, games]
+import sim/games
 
 const
   passDay = 0x508E8'u32
@@ -51,7 +51,7 @@ proc compareGrudge() =
   let people = newPeople(both.world, both.display)
   let team = both.world.game.findTeam("Liverpool")
   let best = both.world.game.clubs[team].manager.get
-  both.hosted.noteEnd(team, dismissed)
+  both.hosted.noteEnd(team, hasResigned = false)
   both.vary(proc (memory: OriginalMemory) =
     memory.leaveVacant("Liverpool")
     var manager = memory.readManager(best)

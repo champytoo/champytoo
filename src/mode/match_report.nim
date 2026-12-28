@@ -26,7 +26,7 @@ proc waitForChoice(display: Display; view: ReportView): int =
     let target = display.look
     if target != explained:
       if target.isSome and target.get in countTargets:
-        let (title, text) = explanations[Count(target.get - countTargets.a)]
+        let (title, text) = explanations[Count.clicked(target.get, countTargets.a)]
         display.change(hintPage(display.lettering, title, text, isFirst = explained.isNone))
       elif explained.isSome: display.change(endOfHint(display.lettering))
     explained = if target.isSome and target.get in countTargets: target else: none(int)
@@ -53,7 +53,7 @@ proc showReport*(display: Display; backstage: Backstage; title: string) =
     if game.isRunning(report.match): display.waitForRelease
     let choice = display.waitForChoice(view)
     if choice == doneTarget: return
-    elif choice in 0 .. ord(high(ReportView)): view = ReportView(choice)
+    elif choice in 0 .. ord(high(ReportView)): view = ReportView.clicked(choice)
     else:
       for side, target in tacticsTargets:
         if choice == target: display.openTactics(backstage, game, report.match, side)

@@ -1,6 +1,6 @@
 ## The pages about a competition, in the place of the original's, and the names of rounds.
 
-import io/texts
+import io/[meanings, texts]
 import mode/competition_info
 import original_saves/[addresses, game_reader, original_memory]
 import sim/[bugs, games]
@@ -27,7 +27,7 @@ proc nameRound(computer: Computer; registers: Registers): int32 =
   let id = registers.readCompetition
   game.competitions.items.setLen(int(id) + 1)
   game.competitions[id] = computer.memory.readCompetition(id)
-  let name = game.nameRound(id, registers.readByte(edx), NameForm(registers.readByte(ebx)))
+  let name = game.nameRound(id, registers.readByte(edx), registers.readByte(ebx).meaning(NameForm))
   result = computer.call(nextTextPlace, noRegisters)
   computer.memory.writeBytes(cast[Address](result), name.encode & "\0")
 

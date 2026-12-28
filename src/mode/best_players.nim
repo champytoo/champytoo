@@ -27,4 +27,4 @@ proc showPlayerTables*(office: FrontOffice; competition: CompetitionId; findSeas
     office.display.show(playerTablesMenu(office.display.lettering, office.readGame, competition))
     let number = office.display.ask
     if number == doneTarget: return
-    office.showPlayerTable(competition, PlayerTable(number), findSeasons)
+    office.showPlayerTable(competition, PlayerTable.clicked(number), findSeasons)

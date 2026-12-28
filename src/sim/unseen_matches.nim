@@ -101,7 +101,7 @@ func changeMood(week: var UnseenWeek; player: var Player; points: int) =
 
 func riskInjury(week: var UnseenWeek; id: PlayerId; player: var Player) =
   if not week.random.isOneIn(105 - player.attributes[injuryProneness] * 90 div 20): return
-  let accident = Accident(area: Area(week.random.below(2)), isInMatch: true)
+  let accident = Accident(area: week.random.pick(Area), isInMatch: true)
   let exchange = week.game.injure(id, player, accident, week.others, week.random)
   if exchange.isSome: week.exchanges.add exchange.get
 

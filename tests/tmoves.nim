@@ -47,7 +47,7 @@ func toArguments(terms: Terms): seq[int] =
   @[int(fee[0]), int(fee[1]), terms.tribunal, terms.exchanges, nobody, nobody, int(rejectedAt)]
 
 func invent(random: var Random; number: int): Terms =
-  result = Terms(kind: TransferKind(random.below(6)),
+  result = Terms(kind: random.pick(unlisted .. contractEnding),
                  fee: float(random.below(100) * [0, 1000, 30000, 90000, 300000][number mod 5]))
   if result.kind == onLoan: result.kind = asPlayerManager
   if number mod 5 == 0: result.tribunal = 1

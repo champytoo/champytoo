@@ -33,14 +33,15 @@ func isHeader(delivery: Delivery): bool = delivery in {headerToFeet, headerIntoS
 func chooseDelivery(contest: var Contest; ball: Ball): Delivery =
   ## How the ball goes on, as the style of the team likes it. What comes in the air is headed.
   let isInAir = ball.restart in openPlay and ball.delivery in {highBall, flickOn}
-  let first = ord(if isInAir: headerToFeet else: passToFeet)
+  let (short, forward, lofted) = if isInAir: (headerToFeet, headerIntoSpace, flickOn)
+                               else: (passToFeet, passIntoSpace, highBall)
   template random: untyped = contest.random
   let style = contest.clubOf(ball.side).currentStyle
-  if style == 0 and not random.isOneIn(7): Delivery(first)
-  elif style == 1 and not random.isOneIn(4): Delivery(first + random.below(2))
-  elif style == 2 and not random.isOneIn(4): Delivery(first + 1 + random.below(2))
-  elif style == 1 and not random.isOneIn(7): Delivery(first + 2)
-  else: Delivery(first + random.below(3))
+  if style == 0 and not random.isOneIn(7): short
+  elif style == 1 and not random.isOneIn(4): random.pick(short .. forward)
+  elif style == 2 and not random.isOneIn(4): random.pick(forward .. lofted)
+  elif style == 1 and not random.isOneIn(7): lofted
+  else: random.pick(short .. lofted)
 
 func chooseColumn(contest: var Contest; column: int): int =
   ## One not far from here.

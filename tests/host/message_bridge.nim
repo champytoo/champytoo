@@ -1,5 +1,6 @@
 ## The pages with a message or a question, in the place of the original's.
 
+import io/meanings
 import original_saves/addresses
 import ui/[display, letters, page]
 import computer, messages, processor, stand_ins
@@ -13,7 +14,7 @@ proc show(computer: Computer; display: Display; registers: Registers; isLine: bo
   ## waits for the player by itself.
   let number = int(cast[int8](registers[ecx] and 0xFF))
   let letter = computer.memory.readLetter(registers[eax], registers[edx], registers[ebx], isLine,
-                                          Answers(abs(number)))
+                                          abs(number).meaning(Answers))
   if number >= 0: return display.open(Photo(), letter)
   display.show(display.lettering.messagePage(Photo(), letter))
   0

@@ -1,5 +1,6 @@
 ## The tables of clubs, in the place of the original's.
 
+import io/meanings
 import mode/[club_tables as pages, front_office]
 import original_saves/[game_reader, league_table_reader]
 import sim/[bugs, club_tables, games]
@@ -22,7 +23,7 @@ proc showClubTables*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   office.writesWrongPlaces = wrongPlaceEndings in keptBugs
   computer.standInFor(clubTablesAt, proc (computer: Computer; registers: Registers) =
     let competition = CompetitionId(registers.readShort(eax))
-    let kind = ClubTableKind(registers.readShort(edx))
+    let kind = registers.readShort(edx).meaning(ClubTableKind)
     let game = computer.memory.readGame
     let rows = game.rankClubs(kind, computer.listCompetitors(game, competition))
     office.showClubTable(competition, kind, rows))

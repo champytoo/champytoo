@@ -4,6 +4,8 @@
 ## A rule that needs luck gets the generator as an argument and draws from it; how many numbers it
 ## draws, and in what order, is a part of the rule.
 
+import named_values
+
 type Random* = object
   state*: uint32
 
@@ -29,3 +31,10 @@ func upTo*(random: var Random; limit: int): int =
   if limit == 0: 0
   elif limit < 0: -random.below(-limit)
   else: random.below(limit)
+
+func pick*[T: enum](random: var Random; values: Slice[T]): T =
+  ## One of several values that follow each other. All are as likely.
+  values.a.after(random.below(ord(values.b) - ord(values.a) + 1))
+
+func pick*[T: enum](random: var Random; values: typedesc[T]): T = random.pick(low(T) .. high(T))
+  ## Any of all values.

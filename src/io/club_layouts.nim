@@ -2,15 +2,14 @@
 ## `records.nim` for the kinds of fields.
 
 import std/options
-import ../sim/[clubs, games]
+import ../sim/[clubs, games, named_values]
 import history_layouts, records
 
 const firstContinent = 1100 ## in the place of the number of a country
 
 func toContinent*(number: int): Option[Continent] =
   ## The continent that a number means where one could also be a country's.
-  let continent = number - firstContinent
-  if continent in 0 .. ord(high(Continent)): some(Continent(continent)) else: none(Continent)
+  Continent.numbered(number - firstContinent)
 
 func exchangeCountry(record: Record; club: var Club) =
   ## Where a team belongs: a club to a country, a country to a continent.

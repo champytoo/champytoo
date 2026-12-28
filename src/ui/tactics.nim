@@ -31,6 +31,8 @@ const
   placeTarget* = 48
   playerTarget* = 79
   dutyTargets*: array[Duty, int] = [32, 100, 116, 132]
+  dutyColumns: array[Duty, Column] = [
+    captaincyColumn, penaltiesColumn, cornersColumn, freeKicksColumn]
   # The buttons.
   formationTarget* = 95
   styleTarget* = 96
@@ -89,7 +91,7 @@ func describeDuty(club: Club; duty: Duty; number: int; isShootout: bool): string
 func addDuties(page: var Page; tactics: Tactics; number: int; row: Row) =
   ## Which set pieces a player takes. Each mark can be dragged to anybody who plays.
   for duty in Duty:
-    let area = row[Column(ord(captaincyColumn) + ord(duty))]
+    let area = row[dutyColumns[duty]]
     let mark = tactics.lineup.club.describeDuty(duty, number, tactics.isShootout)
     if tactics.isOurs and (mark != "" or tactics.lineup.plays(number)):
       page.targets.add Target(number: dutyTargets[duty] + number - 1, area: area,

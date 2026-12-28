@@ -1,5 +1,6 @@
 ## The pages of transfers, in the place of the original's.
 
+import io/meanings
 import mode/transfers
 import original_saves/[addresses, game_reader]
 import sim/[games, transfers]
@@ -25,6 +26,7 @@ proc showTransfers*(computer: Computer; display: Display; keepsWrongYear: bool) 
   takeOver(showMenuAt): office.showTransferMenu
   takeOver(showLatestAt): display.showLatestTransfers(game, transfers)
   takeOver(showMonthsAt):
-    display.showMonths(game, transfers, MonthlyList(registers[eax] and 0xFF), keepsWrongYear)
+    let page = registers.readByte(eax).meaning(TransferPage)
+    display.showMonths(game, transfers, page, keepsWrongYear)
   takeOver(showTeamAt):
     display.showTeamTransfers(game, transfers, ClubId(registers[eax] and 0xFFFF))

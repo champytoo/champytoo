@@ -1,7 +1,7 @@
 ## The match that is in the original's memory: one that is played, or a report of one before.
 
 import std/options
-import ../io/[competition_layouts, layouts, records]
+import ../io/[competition_layouts, layouts, meanings, records]
 import ../sim/[clubs, contests, matches]
 import addresses, original_memory
 
@@ -51,7 +51,7 @@ func readMatch*(memory: OriginalMemory): Match =
                                   result.round * roundSize)
     openRecord(memory.place(start, roundSize), roundSize, isWriting = false).exchange(result.rules)
   result.minute = memory.read(minuteAt, int16)
-  result.period = Period(max(0, int(memory.read(halfAt, uint8)) - 1))
+  result.period = max(0, int(memory.read(halfAt, uint8)) - 1).meaning(Period)
   result.injuryTime = memory.read(injuryTimeAt, int8)
 
 func readNameNumbers*(memory: OriginalMemory; side: MatchSide;

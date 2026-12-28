@@ -1,6 +1,6 @@
 ## The colors that the teams of a match wear. If the shirts are too much alike one of them changes.
 
-import contests
+import contests, named_values
 
 type Hue = enum
   ## The colors that shirts can have, each in five shades but for the first two.
@@ -21,10 +21,9 @@ const
     {green, blue, gray, cyan, teal}, {black, red, blue, purple, maroon}]
 
 func hueOf(shade: int): Option[Hue] =
-  let number = ord(red) + (shade - firstShade) div shadesPerHue
   if shade == blackShade: some(black)
   elif shade in whiteShades: some(white)
-  elif shade >= firstShade and number <= ord(high(Hue)): some(Hue(number))
+  elif shade >= firstShade: Hue.numbered(ord(red) + (shade - firstShade) div shadesPerHue)
   else: none(Hue)
 
 func areAlike(one, other: Colors): bool =

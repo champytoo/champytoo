@@ -1,7 +1,7 @@
 ## Show the page of a team until the player leaves it.
 
 import std/options
-import ../sim/[availability, games, matches, squads, teams]
+import ../sim/[availability, games, matches, named_values, squads, teams]
 import ../ui/[bars, display, squad]
 import backstage
 
@@ -147,6 +147,6 @@ proc showSquad*(display: Display; backstage: Backstage; team: ClubId) =
     let number = display.waitForClick(backstage, game, squad)
     if number == doneTarget: return
     elif number == ord(topicButton):
-      let step = if display.wasLeftHalf: SquadTopic.high.ord else: 1
-      topic = SquadTopic((ord(topic) + step) mod (SquadTopic.high.ord + 1))
-    elif number > ord(topicButton): display.follow(backstage, game, squad, SquadButton(number))
+      topic = topic.turned(if display.wasLeftHalf: -1 else: 1)
+    elif number > ord(topicButton):
+      display.follow(backstage, game, squad, SquadButton.clicked(number))

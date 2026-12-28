@@ -9,7 +9,8 @@ import io/comments_file
 import mode/match_show
 import offices/[own_stage, team_pages]
 import original_saves/original_memory
-import sim/[availability, contests, course, match_ratings, obstacles, squads, team_sheets]
+import sim/[availability, contests, course, match_ratings, named_values, obstacles, squads,
+            team_sheets]
 import ui/[bars, display, letters, match_report, page, tactics]
 import world/[match_in_progress, worlds]
 from io/game_files import findPath
@@ -187,7 +188,7 @@ proc hurtMany(contest: var Contest) {.gcsafe.} =
   ## Hurt somebody again and again: so often that some never recover, and others take their places.
   for blow in 1 .. blows:
     let shirt = blow mod lineupSize + 1
-    let player = contest.clubOf(MatchSide(blow mod 2)).shirts[shirt].wearer.get
+    let player = contest.clubOf(homeSide.after(blow mod 2)).shirts[shirt].wearer.get
     contest.stage.injure(contest, player, isHead = blow mod 3 == 0)
 
 proc askAboutAll(contest: var Contest; members: seq[Member]; competitions: seq[CompetitionId];

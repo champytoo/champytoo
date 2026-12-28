@@ -4,7 +4,7 @@
 ## what its numbers mean depends on its kind.
 
 import std/options
-import ../io/[bytes, texts]
+import ../io/[bytes, meanings, texts]
 import ../sim/[calendar, career_notes, careers, lists, transfers]
 import name_table, original_memory
 
@@ -25,7 +25,7 @@ func readDeal(memory: OriginalMemory; numbers: seq[float]): Deal =
   ## The names of the player are kept by their numbers.
   func name(number: float): string = memory.readText(memory.readNameText(int(number))).decode
   Deal(firstName: numbers[0].name, secondName: numbers[1].name, club: ClubId(int(numbers[2])),
-       arrival: Arrival(kind: TransferKind(int(numbers[3])), fee: numbers[4],
+       arrival: Arrival(kind: int(numbers[3]).meaning(TransferKind), fee: numbers[4],
                         isByTribunal: numbers[5] != 0, exchanges: int(numbers[6])))
 
 func readNote(memory: OriginalMemory; note: string): CareerNote =
@@ -33,7 +33,7 @@ func readNote(memory: OriginalMemory; note: string): CareerNote =
   result = CareerNote(team: optional(int(note.read(0, int16)), ClubId), season: part(seasonAt),
                       date: Date(day: part(dayAt), month: part(monthAt),
                                  year: firstYear + part(yearAt)),
-                      event: CareerEvent(part(kindAt)))
+                      event: part(kindAt).meaning(CareerEvent))
   var numbers: seq[float]
   for i in 0 ..< numberCounts[result.event]:
     numbers.add note.read(numbersAt + i * numberSize, float64)

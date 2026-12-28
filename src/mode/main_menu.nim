@@ -35,7 +35,7 @@ proc openMenu(office: FrontOffice) =
       office.save(isSilent = true)
       return
     if answer.get == doneTarget: continue # the Enter key, though there is no such button
-    case MainItem(answer.get)
+    case MainItem.clicked(answer.get)
     of goOnItem: return
     of competitionsItem: office.showCompetitions
     of squadsItem: office.showSquads

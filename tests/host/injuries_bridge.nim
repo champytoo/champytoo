@@ -1,6 +1,7 @@
 ## Injuries, in the place of the original's routine.
 
 import std/options
+import io/meanings
 import original_saves/original_memory
 import sim/[games, injuring, injuries]
 import completion_bridge, computer, live_game, live_random, partial_game, processor, stand_ins
@@ -23,7 +24,7 @@ func readAccident(registers: Registers): Accident =
   let area = int(registers[edx] and 0xFF)
   let more = int(registers[ecx] and 0xFF)
   let isPlanned = area > ord(high(Area))
-  if number != chance: result.injury = some(Injury(number))
+  if number != chance: result.injury = some(number.meaning(Injury))
   if isPlanned: result.days = some((area, more)) else: result.isInMatch = more != 0
   result.area = if area == 0: lowerHalf else: upperHalf
 

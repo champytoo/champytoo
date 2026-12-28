@@ -144,7 +144,7 @@ method putFirst(office: OwnCompetitionOffice; cup: CompetitionId; winner, loser:
   ## One who is not among them counts as the very first.
   template draw: untyped = office.campaign(cup).draw
   var places: array[MatchSide, int]
-  for side, team in [homeSide: winner, awaySide: loser]:
+  for (side, team) in [(homeSide, winner), (awaySide, loser)]:
     for line in 0 ..< min(count, draw.len):
       if draw[line].home.team == some(team): places[side] = line
   if places[homeSide] <= places[awaySide]: return

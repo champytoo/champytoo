@@ -78,10 +78,28 @@ func describeContractEnd(player: Player; clause: Option[ReleaseClause]): string 
       (if clause.get == relegationRelease: "are relegated." else: "fail to win promotion.")
   result.add " " & freeToGo
 
+func describeMove(game: Game; player: Player; report: Report): string =
+  ## What is new about a player who wants to leave, or is lent out.
+  let name = player.fullName
+  let club = game.clubs[player.club.get]
+  case range[asksToLeave .. loanOver](report.kind)
+  of asksToLeave, hasToBeListed:
+    name & " has requested a transfer. " & player.describeComplaint(report.complaint) & "." &
+      (if report.kind == asksToLeave: " >Place him on the transfer list ?"
+       else: " He is out of contract, so you cannot prevent him being placed on the transfer list.")
+  of isToldToStay: name & " has been told to stay at " & club.englishShortName & "."
+  of isListed: name & " has now been transfer listed."
+  of wantsToStay: name & " has requested to stay at the club. He no longer wants to leave."
+  of isRecalled:
+    club.englishLongName & " have requested that " & name &
+      " returns from loan. He will return tomorrow."
+  of loanOver:
+    name & "'s loan period at " & game.clubs[player.loanClub.get].englishLongName &
+      " has now ended. He returns to " & club.englishLongName & "."
+
 func describe(game: Game; report: Report): string =
   let player = game.players[report.player]
   let name = player.fullName
-  let club = game.clubs[player.club.get]
   case report.kind
   of injured: game.describeInjury(player, report)
   of recovered:
@@ -111,19 +129,7 @@ func describe(game: Game; report: Report): string =
   of leavesByRuling:
     name & " has rejected the new contract. Under the terms of the Bosman ruling, he is released " &
       "on a free transfer."
-  of asksToLeave, hasToBeListed:
-    name & " has requested a transfer. " & player.describeComplaint(report.complaint) & "." &
-      (if report.kind == asksToLeave: " >Place him on the transfer list ?"
-       else: " He is out of contract, so you cannot prevent him being placed on the transfer list.")
-  of isToldToStay: name & " has been told to stay at " & club.englishShortName & "."
-  of isListed: name & " has now been transfer listed."
-  of wantsToStay: name & " has requested to stay at the club. He no longer wants to leave."
-  of isRecalled:
-    club.englishLongName & " have requested that " & name &
-      " returns from loan. He will return tomorrow."
-  of loanOver:
-    name & "'s loan period at " & game.clubs[player.loanClub.get].englishLongName &
-      " has now ended. He returns to " & club.englishLongName & "."
+  of asksToLeave .. loanOver: game.describeMove(player, report)
 
 func entitle(game: Game; report: Report): string =
   let player = game.players[report.player]

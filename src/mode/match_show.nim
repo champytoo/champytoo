@@ -4,7 +4,7 @@
 import std/[options, strutils, times]
 import ../io/comments_file
 import ../sim/[contests, course, matches]
-import ../ui/[comments, display, running_match]
+import ../ui/[comment_numbers, comments, display, running_match]
 import backstage, match_report, tactics
 
 type
@@ -141,7 +141,7 @@ proc beginPart*(show: MatchShow; contest: Contest) =
     show.isFast = false
     show.telling = waits
     show.waiting.setLen(0)
-  for i, side in show.pressure.mpairs: side = MatchSide(i mod 2)
+  for i, side in show.pressure.mpairs: side = if i mod 2 == 0: homeSide else: awaySide
   show.drawAll(isKickOff = true)
 
 proc beginPlay*(show: MatchShow; match: Match) =

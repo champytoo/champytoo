@@ -94,8 +94,8 @@ func addTopics(page: var Page; shown: CareerTopic) =
   ## The buttons above and below the list.
   for i, bar in [topBar, lowerBar]:
     var tabs: seq[Tab]
-    for number in i * topicsPerBar ..< (i + 1) * topicsPerBar:
-      tabs.add (number, topicTexts[CareerTopic(number)])
+    for topic, texts in topicTexts:
+      if ord(topic) div topicsPerBar == i: tabs.add (ord(topic), texts)
     page.addTabs(bar, tabs, ord(shown))
 
 func describeDay(date: Date): string =

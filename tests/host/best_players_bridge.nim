@@ -1,5 +1,6 @@
 ## The tables of best players, in the place of the original's.
 
+import io/meanings
 import mode/[best_players as pages, front_office]
 import original_saves/[league_table_reader, original_memory]
 import sim/[best_players, bugs, careers, games]
@@ -47,4 +48,4 @@ proc showBestPlayers*(computer: Computer; display: Display; keptBugs: set[Bug]) 
     office.showPlayerTables(CompetitionId(registers.readByte(eax)), findSeasons))
   computer.standInFor(playerTableAt, proc (computer: Computer; registers: Registers) =
     office.showPlayerTable(CompetitionId(registers.readByte(eax)),
-                           PlayerTable(registers.readByte(edx)), findSeasons))
+                           registers.readByte(edx).meaning(PlayerTable), findSeasons))

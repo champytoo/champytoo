@@ -1,6 +1,7 @@
 ## The computer's choice of a team, in the place of the original's.
 
 import std/options
+import io/meanings
 import original_saves/match_reader
 import sim/[games, matches, selection]
 import computer, live_game, live_random, partial_game, processor, stand_ins
@@ -12,7 +13,7 @@ func readOrder(registers: Registers): Order =
   ## whether the match is on, and `ecx` what the team wants.
   func low(register: Register): uint8 = uint8(registers[register] and 0xFF)
   Order(club: ClubId(registers[eax] and 0xFFFF), side: (if low(edx) == 0: homeSide else: awaySide),
-        isDuringMatch: low(ebx) != 0, wish: Wish(low(ecx)))
+        isDuringMatch: low(ebx) != 0, wish: low(ecx).meaning(Wish))
 
 proc chooseTeams*(computer: Computer) =
   ## Take over the choice of teams from now on.

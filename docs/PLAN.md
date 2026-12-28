@@ -123,10 +123,6 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 
 ## Stricter checks (agreed with the user, 2026-12-27)
 
-- The lengths of routines (40 lines) and modules (300), which nothing checks today. Four routines and two modules of
-  the app are longer.
-- `AnyEnumConv` as an error. First one helper each for the button that was clicked, the next choice of a list, and a
-  choice by chance between values that are named (not `Foul(4 + random.below(2))`), with the same random draws.
 - **Recordings in place of the original** wherever a test compares with it, as `tests/trecordings.nim` does. The
   emulator stays a tool for recording. Let a renamed kind of value fail a recording, which now passes over it.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the

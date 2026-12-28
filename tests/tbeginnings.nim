@@ -3,7 +3,7 @@
 import std/[os, random]
 import host/[computer, live_game, processor]
 import original_saves/[addresses, original_memory]
-import sim/[games, injuries]
+import sim/[games, injuries, named_values]
 import forgotten, pairs, states, suites
 
 const
@@ -34,7 +34,7 @@ proc vary(game: Game; player: var Player; random: var Rand) =
   if random.rand(1) == 0: player.attributes[injuryProneness] = random.rand(1 .. 80)
   if random.rand(2) == 0: player.born.year = random.rand(1955 .. 1981)
   if random.rand(3) == 0: player.caps = random.rand(30)
-  if random.rand(3) == 0: player.weakSpot = Injury(random.rand(1 .. ord(high(Injury))))
+  if random.rand(3) == 0: player.weakSpot = noInjury.after(random.rand(1 .. ord(high(Injury))))
   if random.rand(9) == 0:
     player.club = random.sample([game.freeTransfer, game.schoolboy, game.retired, game.nonLeague])
 

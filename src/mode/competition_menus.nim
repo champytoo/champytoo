@@ -28,7 +28,7 @@ proc showCompetitions*(office: FrontOffice) =
     office.display.show(topicMenuPage(office.display.lettering, game))
     let number = office.display.ask
     if number == doneTarget: return
-    let topic = CompetitionTopic(number)
+    let topic = CompetitionTopic.clicked(number)
     case topic
     of monthlyAwards: office.open(monthlyAwardsPage)
     of annualAwards: office.open(annualAwardsPage)

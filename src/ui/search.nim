@@ -138,7 +138,8 @@ func listRows(): seq[ListRow] =
   result = @[]
   for row in listArea.inside(2).rows(playersPerPage + 2):
     var areas: ListRow
-    for column, area in row.columns(columnWeights): areas[ListColumn(column)] = area
+    let columns = row.columns(columnWeights)
+    for column in ListColumn: areas[column] = columns[ord(column)]
     result.add areas
 
 func addMark(page: var Page; area: Area; scout: int) =
@@ -161,8 +162,8 @@ func describePlace(game: Game; player: Player): string =
 func addNumbers(page: var Page; player: Player; row: ListRow) =
   ## What a player did this season.
   let season = player.clubSeason
-  for column, count in [gamesColumn: season.games, goalsColumn: season.goals,
-                        assistsColumn: season.assists]:
+  for (column, count) in [(gamesColumn, season.games), (goalsColumn, season.goals),
+                          (assistsColumn, season.assists)]:
     page.writeLeft(row[column], " " & align($count, 2),
                    style(tiny, if count == 0: darkCyan else: cyan))
   let rating = season.averageRating
@@ -193,8 +194,9 @@ func addList(page: var Page; view: SearchView; game: Game) =
   ## Those on the page, with heads above their numbers, and what a scout's sign means below.
   page.addShade(listArea)
   let rows = listRows()
-  for column, text in countHeads:
-    page.addButton(rows[0][column], [text], none(int), style(tiny, softYellow), box(gray))
+  for column in gamesColumn .. assistsColumn:
+    page.addButton(rows[0][column], [countHeads[column]], none(int), style(tiny, softYellow),
+                   box(gray))
   for place, found in view.players: page.addPlayer(view, game, found, place, rows[place + 1])
   let scout = view.criteria.place.scout
   if scout.isSome:

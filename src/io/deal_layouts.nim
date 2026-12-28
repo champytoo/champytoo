@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/[deals, games]
-import layouts, records
+import layouts, meanings, records
 
 const
   bidsAt = 0x7
@@ -48,7 +48,7 @@ func exchange*(record: Record; deal: var Deal) =
   record.link 0x0, deal.player
   var stage = ord(deal.stage) + 1
   record.number 0x2, uint8, stage
-  deal.stage = DealStage(stage - 1)
+  deal.stage = meaning(stage - 1, DealStage)
   for stage, wait in deal.waits.mpairs: record.number 0x3 + ord(stage), int8, wait
   record.flag 0x6, deal.isUrgent
   record.exchangeLength 0x340, deal.bids

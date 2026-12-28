@@ -117,7 +117,7 @@ proc playMatch*(contest: var Contest) =
   contest.match.minute = 1
   contest.match.period = firstHalf
   contest.match.injuryTime = 0
-  let first = MatchSide(contest.random.below(2))
+  let first = contest.random.pick(MatchSide)
   var ball = Ball(start: centerSpot)
   while true:
     contest.beginPart

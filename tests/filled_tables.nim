@@ -3,7 +3,7 @@
 import std/[options, random, sequtils]
 import host/live_tables
 import original_saves/[addresses, game_reader, original_memory]
-import sim/tables
+import sim/[named_values, tables]
 import sim/games except Player
 
 export live_tables, tables
@@ -36,7 +36,8 @@ proc fillIn*(memory: OriginalMemory; seed: int; isOver: bool) =
       var table = memory.readTable(division)
       let spread = random.sample([2, 5, 30])
       for i, line in table.lines.mpairs:
-        line.fate = if random.isNear(20): Fate(random.rand(ord(high(Fate)))) else: undecidedYet
+        line.fate = if random.isNear(20): undecidedYet.after(random.rand(ord(high(Fate))))
+                    else: undecidedYet
         line.played = if isOver: table.matches else: table.matches - random.rand(3)
         line.points = max(0, 80 - i * spread div 3 - random.rand(spread))
         line.mutualPoints = 0

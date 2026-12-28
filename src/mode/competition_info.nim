@@ -122,5 +122,5 @@ proc showCompetition*(archive: CompetitionArchive; display: Display; id: Competi
                                  forgetsDutch = archive.forgetsDutchDraw))
     let number = display.ask
     if number == doneTarget: break
-    archive.showTopic(display, id, CompetitionTopic(number))
+    archive.showTopic(display, id, CompetitionTopic.clicked(number))
   archive.countOpen(isOneMore = false)

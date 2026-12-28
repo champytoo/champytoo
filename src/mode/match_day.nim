@@ -143,7 +143,8 @@ proc holdMatch*(day: MatchDay; contest: var Contest): bool =
       contest.chooseColors
       day.letIn(contest)
     of nameHomeByComputer, nameAwayByComputer:
-      if not day.nameByComputer(contest, MatchSide(ord(step) - ord(nameHomeByComputer))):
+      let side = if step == nameHomeByComputer: homeSide else: awaySide
+      if not day.nameByComputer(contest, side):
         contest.makeUpResult
         return false
     of nameHomeByPerson: day.nameByPerson(contest, homeSide)

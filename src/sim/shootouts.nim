@@ -46,7 +46,7 @@ proc shootOut*(contest: var Contest) =
   contest.report(Event(kind: shootoutBegun))
   for side in MatchSide:
     if contest.isLedByHuman(side): contest.stage.askForPenaltyTakers(contest, side)
-  let first = MatchSide(contest.random.below(2))
+  let first = contest.random.pick(MatchSide)
   for side in MatchSide: contest.team(side).score.shootout = 0
   if contest.isShown: contest.stage.beginShootout(contest)
   contest.findWinner(first)

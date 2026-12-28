@@ -46,5 +46,5 @@ proc showPlayer*(display: Display; backstage: Backstage; player: PlayerId;
     of doneTarget: return
     of previousTarget: dec view.career.shown
     of nextTarget: inc view.career.shown
-    of ord(manage) .. ord(callUp): backstage.open(PlayerAction(number), player)
-    else: backstage.chooseTopic(view, PlayerTopic(number))
+    of ord(manage) .. ord(callUp): backstage.open(PlayerAction.clicked(number), player)
+    else: backstage.chooseTopic(view, PlayerTopic.clicked(number))

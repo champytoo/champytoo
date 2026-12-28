@@ -34,7 +34,7 @@ proc showOptions*(office: FrontOffice) =
     office.display.show(menuPage(office.display.lettering, game, optionsMenu()))
     let number = office.display.ask
     if number == doneTarget: return
-    case OptionsItem(number)
+    case OptionsItem.clicked(number)
     of saveItem: office.saveAndOffer
     of creditsItem: office.display.showCredits(game)
     of fanClubItem:

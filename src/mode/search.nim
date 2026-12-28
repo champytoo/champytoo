@@ -138,7 +138,7 @@ proc follow(page: var SearchPage; number: int; shownPlace: WantedPlace): Step =
   of nextTarget: page.turnPage(1)
   elif number in playerTargets: page.remove(number - firstPlayerTarget)
   elif number in clubTargets: (if page.search.isShortlist: findAgain else: showAgain)
-  else: page.choose(Question(number - firstQuestionTarget))
+  else: page.choose(Question.clicked(number, firstQuestionTarget))
 
 proc searchPlayers*(display: Display; scouting: Scouting; isShortlist, keepsWrongAges: bool) =
   ## Show the page until the player leaves it. A search begins with what the last was for.

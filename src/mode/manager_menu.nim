@@ -78,4 +78,4 @@ proc showManagers*(office: FrontOffice) =
     office.display.show(menuPage(office.display.lettering, office.readGame, managersMenu()))
     let number = office.display.ask
     if number == doneTarget: return
-    office.handle(ManagersItem(number))
+    office.handle(ManagersItem.clicked(number))

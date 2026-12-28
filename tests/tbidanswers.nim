@@ -3,7 +3,7 @@
 import std/options
 import host/[computer, deals_bridge, live_deals, live_game, processor]
 import original_saves/[addresses, original_memory, random_reader]
-import sim/[deals, games, worth]
+import sim/[deals, games, named_values, worth]
 import pairs, player, suites, walks
 
 const
@@ -32,7 +32,7 @@ proc addBids(turn: int): proc (memory: OriginalMemory) =
       var player = memory.readPlayer(id)
       if i mod 4 == 3: player.contractEnds = some(Date(day: 30, month: 6, year: today.year - 1))
       memory.writePlayer(id, player)
-      var bid = openBid(buyer, TransferKind(i mod 6), today)
+      var bid = openBid(buyer, unlisted.after(i mod 6), today)
       bid.value = float(int(memory.judge(id) * shares[(i + turn) mod shares.len]))
       if i mod 5 == 0:
         bid.exchanges.add Exchange(player: memory.readClub(buyer).squad[i mod 7].get,

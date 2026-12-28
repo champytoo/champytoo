@@ -2,7 +2,7 @@
 ## clubs, and of each player what is not read with him.
 
 import std/options
-import io/[club_record_layouts, records]
+import io/[club_record_layouts, meanings, records]
 import original_saves/[addresses, original_memory, season_reader]
 import sim/[after_match, club_records, contests, eligibility, reactions, season_books,
             season_counts, teams]
@@ -59,7 +59,7 @@ func readBackgrounds*(memory: OriginalMemory; contest: Contest): Backgrounds =
       let player = performance.get.player
       result[side][shirt] = Background(
         habits: memory.readHabits(player),
-        eligibility: Eligibility(memory.read(player.placeOfEligibility(contest), uint8)))
+        eligibility: memory.read(player.placeOfEligibility(contest), uint8).meaning(Eligibility))
 
 proc writeBackgrounds*(memory: OriginalMemory; contest: Contest; backgrounds: Backgrounds) =
   for side in MatchSide:

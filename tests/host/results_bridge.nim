@@ -1,5 +1,6 @@
 ## What follows from a match, by the port in the place of the original's routine for it.
 
+import io/meanings
 import mode/[competition_office, match_results]
 import original_saves/[match_reader, original_memory]
 import sim/[games, prizes]
@@ -14,7 +15,7 @@ const
 func readPrize(memory: OriginalMemory; registers: Registers): Prize =
   func number(place: int): int = int(memory.read(registers[esp] + uint32(4 * place), int8))
   let (amount, competition) = (memory.read(registers[esp] + 4, float64), CompetitionId(number(4)))
-  let reason = PrizeReason(number(3))
+  let reason = number(3).meaning(PrizeReason)
   case reason
   of reachedRound:
     Prize(amount: amount, competition: competition, reason: reason, round: number(5))

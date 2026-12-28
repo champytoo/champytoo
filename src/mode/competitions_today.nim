@@ -19,8 +19,9 @@ proc openSeason(office: CompetitionOffice; display: Display; cup: FamousCompetit
   if office.game.today.get.isOn(seasonStart):
     office.holdSuperCup(display, cup.superCupFor(office.game.season))
 
-proc playToday*(office: CompetitionOffice; display: Display; competition: FamousCompetition) =
-  ## What one competition does.
+proc playAcrossBorders(office: CompetitionOffice; display: Display;
+                       competition: range[worldCup .. worldClubCup]) =
+  ## What one competition with teams of several countries does.
   case competition
   of worldCupQualifiers: office.playQualifiers(display, worldCupQualifierPlan)
   of europeanQualifiers: office.playQualifiers(display, europeanQualifierPlan)
@@ -34,6 +35,11 @@ proc playToday*(office: CompetitionOffice; display: Display; competition: Famous
   of uefaCup: office.playEuropeanCup(display, uefaCupPlan)
   of worldClubCup: office.holdWorldClubCup(display)
   of europeanSuperCup: office.holdEuropeanSuperCup(display)
+
+proc playToday*(office: CompetitionOffice; display: Display; competition: FamousCompetition) =
+  ## What one competition does.
+  case competition
+  of worldCup .. worldClubCup: office.playAcrossBorders(display, competition)
   of englishPremier .. englishThird, scottishPremier .. scottishThird, germanFirst, germanSecond,
       frenchFirst, frenchSecond, italianFirst, italianSecond, spanishFirst, spanishSecond,
       dutchFirst, dutchSecond, belgianFirst, belgianSecond, portugueseFirst, portugueseSecond:

@@ -3,7 +3,7 @@
 import std/[options, random]
 import host/[computer, layout, live_game, processor, stand_ins]
 import original_saves/original_memory
-import sim/games
+import sim/[games, named_values]
 import eventful_days, forgotten, pairs, suites
 from player import computer, newFolder, press
 
@@ -42,7 +42,7 @@ proc varyPlayers(memory: OriginalMemory) =
       player.usualLevel = random.rand(-20 .. 180)
       player.settled = random.rand(8)
     if random.rand(4) == 0: player.born.year -= random.rand(15)
-    if random.rand(3) == 0: player.transferStatus = TransferStatus(random.rand(5))
+    if random.rand(3) == 0: player.transferStatus = undecided.after(random.rand(5))
     if random.rand(9) == 0: player.endsCareer = true
     if random.rand(3) == 0:
       let games = random.rand(1 .. 30)

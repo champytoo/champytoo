@@ -7,7 +7,7 @@
 
 import std/options
 import ../sim/[calendar, clubs, lists]
-import bytes
+import bytes, meanings
 
 type Record* = object
   ## One record in memory.
@@ -75,13 +75,13 @@ func mark*[T: enum](record: Record; offset, number: int; item: T; items: var set
 
 func choice*[T: enum](record: Record; offset: int; value: var T) =
   ## One byte for one of several meanings, counted from 0.
-  record.move(value, T(record.load(offset, uint8)), record.store(offset, uint8(ord(value))))
+  record.move(value, record.load(offset, uint8).meaning(T), record.store(offset, uint8(ord(value))))
 
 func choice*[T: enum](record: Record; offset: int; value: var Option[T]) =
   ## The same, where the choice may not have been made yet.
   let number = if value.isSome: uint8(ord(value.get)) else: noShortLink
   let stored = record.load(offset, uint8)
-  record.move(value, (if stored == noShortLink: none(T) else: some(T(stored))),
+  record.move(value, (if stored == noShortLink: none(T) else: some(stored.meaning(T))),
               record.store(offset, number))
 
 func toLink[Id](number, none: int): Option[Id] =

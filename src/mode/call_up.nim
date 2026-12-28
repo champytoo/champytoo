@@ -87,7 +87,7 @@ proc showCallUp*(associations: Associations; id: PlayerId) =
                                  page.game.isOnShortlist(id, page.team)))
     let number = page.display.ask
     if number == doneTarget: return
-    case CallUpAction(number)
+    case CallUpAction.clicked(number)
     of callUpNow: page.callUp
     of withdrawFromSquad: page.withdraw
     of addToShortlist: page.putOnShortlist

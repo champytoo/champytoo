@@ -10,6 +10,10 @@ type DecideBid* = proc (market: var Market; place: BidPlace; random: var Random)
 const
   mostDeals = 200
   percent = 0.01
+  kindOfOffer: array[TransferStatus, TransferKind] = [
+    undecided: unlisted, forSale: listed, wantsToGo: onRequest, forLoan: onLoan,
+    released: withoutFee, keptByClub: contractEnding]
+    ## How a player would move, by what is written about him.
 
 func asked*(player: Player): WorthOf =
   ## What of his worth a club has to pay: without a contract he brings less.
@@ -150,7 +154,7 @@ func makeBid*(market: var Market; club: ClubId; wish: ShortlistPlace; decide: De
   result = false
   if number.isSome and market.deals[number.get].stage == clubDecides and
       market.deals[number.get].bids.len < mostBids:
-    let kind = TransferKind(ord(market.player(id).transferStatus))
+    let kind = kindOfOffer[market.player(id).transferStatus]
     let place = BidPlace(deal: number.get, bid: market.deals[number.get].bids.len)
     market.deals[number.get].bids.add Bid(club: club, date: market.today, kind: kind,
                                           replaces: wish.insteadOf, eleven: wish.importance)

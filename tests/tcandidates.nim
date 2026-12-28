@@ -4,7 +4,7 @@ import std/[options, os]
 import host/[boards_bridge, computer, fraction_calls, job_market_bridge, live_game, manager_careers,
              processor]
 import original_saves/[addresses, original_memory, random_reader]
-import sim/[career_notes, games, teams]
+import sim/[career_notes, games, named_values, teams]
 import pairs, player, states, suites, walks
 
 const
@@ -46,7 +46,7 @@ proc mix(memory: OriginalMemory; turn: int; team: ClubId) =
   let game = memory.readGame
   let neighbor = game.findNeighbor(team)
   let reserves = game.listReserves(game.clubs[team].nation)
-  let favorite = Favorite(turn mod 4)
+  let favorite = low(Favorite).after(turn mod 4)
   for id, manager in game.managers:
     let number = int(id) + turn * 7
     var other = manager

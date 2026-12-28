@@ -1,5 +1,6 @@
 ## The pages on which people deal with players, in the place of the original's.
 
+import io/meanings
 import mode/[bid_answers, bid_decision, deal_days, other_player, own_player, transfer_office]
 import original_saves/[addresses, game_reader, original_memory]
 import ui/display
@@ -46,7 +47,7 @@ proc showDeals*(live: LiveMarket; display: Display; keptBugs: set[Bug]) =
     whileDealing: display.passDayOfDeals(office)
   func place(registers: Registers): BidPlace =
     BidPlace(deal: registers.readShort(eax), bid: int(registers[edx] and 0xFF))
-  func moment(registers: Registers): BidMoment = BidMoment(registers[ebx] and 0xFF)
+  func moment(registers: Registers): BidMoment = registers.readByte(ebx).meaning(BidMoment)
   takeOver(decideAboutBidAt):
     display.decideAboutBid(office, registers.place, registers.moment)
   takeOver(answerBidAt):

@@ -1,7 +1,7 @@
 ## What a computer manager wants from a match while it goes on, and how he changes his team for it.
 
 import std/options
-import contests, duties, selection, team_spirit, teams
+import contests, duties, named_values, selection, team_spirit, teams
 
 type
   Moment* = enum
@@ -91,9 +91,9 @@ func findWish*(contest: Contest; side: MatchSide; moment: Moment): Wish =
   let wait = if conceded == 0: usualWait
              else: clamp(contest.match.minute div conceded, usualWait div 2, usualWait)
   let share = strength div (if contest.clubOf(side).isNational: 20 else: 40)
-  let wish = clamp(4 * wait div 15 + plan + share - 8, ord(low(Wish)), ord(high(Wish)))
+  let wish = defendAllOut.after(clamp(4 * wait div 15 + plan + share - 8, 0, ord(attackAllOut)))
   let isOneUp = contest.team(side).sentOffCount < contest.team(side.other).sentOffCount
-  Wish(if isOneUp: max(wish, ord(play)) else: wish)
+  if isOneUp: max(wish, play) else: wish
 
 func findShirt(club: Club; player: PlayerId): Option[Shirt] =
   ## The place that a player got in a team.
@@ -175,7 +175,7 @@ proc react*(contest: var Contest; side: MatchSide; moment: Moment) =
 proc rearrange*(contest: var Contest; side: MatchSide) =
   ## Let a computer manager change his team because somebody is missing or a goal fell.
   if not contest.isLedByHuman(side):
-    contest.changeTeam(side, Wish(contest.clubOf(side).lastWish))
+    contest.changeTeam(side, defendAllOut.after(contest.clubOf(side).lastWish))
 
 proc replaceMan*(contest: var Contest; side: MatchSide) =
   ## Somebody cannot go on. Whoever leads the team changes it.

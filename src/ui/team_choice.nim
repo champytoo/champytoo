@@ -64,11 +64,11 @@ func isOffered(kind: TeamKind; request: TeamRequest): bool =
 func addKinds(page: var Page; request: TeamRequest) =
   ## The buttons for the kinds of teams.
   var buttons: seq[BarButton]
-  for kind, texts in kindButtons:
+  for kind in representedTeams .. nonLeagueTeams:
     let isChosen = kind == request.kind
     let isOffered = kind.isOffered(request)
     let number = firstKindTarget + ord(kind) - ord(representedTeams)
-    buttons.add barButton(if isOffered: some(number) else: none(int), @texts, tiny,
+    buttons.add barButton(if isOffered: some(number) else: none(int), @(kindButtons[kind]), tiny,
                           if not isOffered: lightGray elif isChosen: softYellow else: white,
                           if isChosen: darkGray else: gray)
   page.addBar(kindsBar, buttons)

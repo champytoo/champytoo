@@ -1,6 +1,7 @@
 ## The DOS services the program asks for with interrupt 21h.
 
 import std/[options, os, strutils, tables, times]
+import io/meanings
 import original_saves/original_memory
 import clock, computer, disk, input, mouse, processor
 
@@ -73,7 +74,7 @@ proc moveInFile(computer: Computer) =
     computer.fail(badHandle)
     return
   let distance = cast[int32]((computer.cpu[cx] shl 16) or computer.cpu[dx])
-  let position = uint32(file.get.seek(distance, FileOrigin(computer.cpu[al])))
+  let position = uint32(file.get.seek(distance, computer.cpu[al].meaning(FileOrigin)))
   computer.cpu[ax] = position and 0xFFFF
   computer.cpu[dx] = position shr 16
 

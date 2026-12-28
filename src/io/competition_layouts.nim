@@ -1,14 +1,13 @@
 ## Where the original keeps each field of a competition, of its rounds and of its tables.
 
 import std/[math, options]
-import ../sim/[games, tables]
+import ../sim/[games, named_values, tables]
 import club_layouts, records
 
 const noRound = 0xFF ## also the end of a competition's rounds
 
 func toRound(code: int): (RoundStage, Leg) =
   ## What the number of a kind of round means. Those with two legs or a replay have several.
-  func after(first: RoundStage; steps: int): RoundStage = RoundStage(ord(first) + steps)
   case code
   of 0 .. 10: (noStage.after(code), singleMatch)
   of 11 .. 20: (noStage.after(code - 10), replayedMatch)
@@ -49,7 +48,7 @@ func exchangeGround(record: Record; offset: int; round: var CompetitionRound) =
     record.reading.exchangeGround offset, before
     if before.groundRule == round.groundRule: return
   record.number offset, uint8, number
-  round.groundRule = if number <= ord(high(GroundRule)): GroundRule(number) else: onOwnGround
+  round.groundRule = GroundRule.numbered(number).get(onOwnGround)
 
 func exchange*(record: Record; round: var CompetitionRound) =
   ## A round of a competition.

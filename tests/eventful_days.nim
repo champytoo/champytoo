@@ -3,7 +3,7 @@
 import std/[options, os, random]
 import host/[computer, live_game, processor]
 import original_saves/[addresses, original_memory]
-import sim/[games, injuries, teams]
+import sim/[games, injuries, named_values, teams]
 import forgotten, pairs, states, suites
 import player except Player
 
@@ -52,7 +52,7 @@ proc varyHealth(player: var Player; random: var Rand) =
   player.reputation = random.rand(150 .. 200) # so that others hear of it
   if random.rand(1) == 0: (player.daysInjured, player.isInjuryKnown) = (600, false)
   player.nationalSeason.games = random.rand(1)
-  player.callUp = CallUp(random.rand(3))
+  player.callUp = notCalledUp.after(random.rand(3))
 
 proc varyBans(player: var Player; random: var Rand; today: Date) =
   for kind, ban in player.bans.mpairs:
@@ -71,7 +71,7 @@ proc varyContract(player: var Player; random: var Rand; game: Game) =
   const (thinkingDays, daysTested) = (30, 6)
   let today = game.today.get
   player.settled = random.rand(-100 .. 100)
-  player.transferStatus = TransferStatus(random.rand(5))
+  player.transferStatus = undecided.after(random.rand(5))
   player.suitors = random.rand(2)
   player.isPriceFixed = random.rand(1) == 0
   player.hasWorkPermit = random.rand(4) > 0
@@ -97,7 +97,7 @@ proc varyLoan(player: var Player; random: var Rand; clubs: seq[ClubId]) =
   if random.rand(3) > 0: return
   player.loanClub = some(random.sample(clubs))
   player.isOnLoan = player.loanClub != player.club
-  player.loanUse = LoanUse(random.rand(3))
+  player.loanUse = unused.after(random.rand(3))
 
 proc varyPlayers*(memory: OriginalMemory) =
   ## Many players have something to get over, and nothing else.

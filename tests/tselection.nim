@@ -4,7 +4,7 @@ import std/[options, os, random, strutils]
 import host/[computer, processor]
 import host/selection_bridge
 import original_saves/[addresses, game_reader, match_reader, original_memory]
-import sim/[foreigners, games, matches, selection, suitability, teams]
+import sim/[foreigners, games, matches, named_values, selection, suitability, teams]
 import match_maker, pairs, states, suites
 
 const
@@ -46,7 +46,7 @@ proc compareRatings(computer: Computer) =
     computer.memory.makeUpMatch(random)
     let match = computer.memory.readMatch
     for id in countup(round, game.players.len + madeUpPlayers - 1, ratingRounds):
-      let side = MatchSide(id div ratingRounds mod 2)
+      let side = homeSide.after(id div ratingRounds mod 2)
       let shirt = (id + round) mod 17
       let occasion = game.findOccasion(match, match.teams[side].club.get(ClubId(0)), side)
       let appearance = if shirt == 0: none(Appearance)
@@ -80,7 +80,7 @@ proc choose(computer: Computer; notes: var seq[Note]; club: ClubId; side: MatchS
 proc chooseFor(computer: Computer; notes: var seq[Note]; game: Game; club: ClubId;
                phase: MatchPhase) =
   ## The teams of a club for everything that it may want.
-  let side = MatchSide(int(club) div 2 mod 2)
+  let side = homeSide.after(int(club) div 2 mod 2)
   computer.memory.setTeam(side, club, phase)
   for round in 1 .. (if game.isLedByHuman(club): humanRounds else: wishCount):
     computer.choose(notes, club, side, isDuringMatch = false, round mod wishCount)

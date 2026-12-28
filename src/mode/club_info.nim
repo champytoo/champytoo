@@ -42,6 +42,6 @@ proc showClubInfo*(display: Display; archive: ClubArchive; club: ClubId; forgets
       number = display.ask
     if number == doneTarget: return
     elif number <= ord(high(InfoTopic)):
-      topic = InfoTopic(number)
+      topic = InfoTopic.clicked(number)
       choice = none(int)
     elif number != managerTarget: choice = some(number - firstChoiceTarget)

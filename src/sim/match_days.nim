@@ -41,7 +41,7 @@ func tryDay(request: DayRequest; date: Date; patience: Patience; game: Game;
             fixturesOn: FixturesOn; leagueDays: LeagueDays): Trial =
   ## Look at all that could stand in the way of a match on a day.
   if request.isLimit(date, game): return Trial(isLimit: true)
-  if request.hasLeaguePause(date, game, leagueDays) or date.isChristmas: return
+  if request.hasLeaguePause(date, game, leagueDays) or date.isChristmas: return Trial(isFree: false)
   for daysApart in -1 .. 1:
     for other in fixturesOn(date.daysLater(daysApart), none(ClubId)):
       let clash = game.findClash(request.proposal, other, daysApart, patience)

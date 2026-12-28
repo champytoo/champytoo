@@ -1,7 +1,7 @@
 ## The careers of managers, in the file of a saved game that the original keeps them in.
 
 import std/options
-import io/bytes
+import io/[bytes, meanings]
 import original_saves/[career_note_reader, original_memory, stored_games]
 import sim/[career_notes, games, teams]
 import computer, disk, live_game, processor, slot_storage, stand_ins
@@ -46,9 +46,9 @@ proc noteStart*(computer: Computer; team: ClubId) =
   let division = if club.isNational or club.division.isNone: -1 else: int(club.division.get)
   computer.noteInCareer(team, tookOver, float(int(team)), float(division))
 
-proc noteEnd*(computer: Computer; team: ClubId; change: range[resigned .. dismissed]) =
+proc noteEnd*(computer: Computer; team: ClubId; hasResigned: bool) =
   ## A manager is about to go.
-  computer.noteInCareer(team, change, float(int(team)))
+  computer.noteInCareer(team, if hasResigned: resigned else: dismissed, float(int(team)))
 
 proc readCareer*(computer: Computer; id: ManagerId): seq[CareerNote] =
   ## All that is known about a manager, the latest first.
@@ -64,7 +64,7 @@ proc noteCareers*(computer: Computer) =
     let memory = computer.memory
     let stack = registers[esp]
     let team = ClubId(memory.read(stack + 4, int16))
-    let event = CareerEvent(memory.read(stack + 8, uint8))
+    let event = memory.read(stack + 8, uint8).meaning(CareerEvent)
     let manager = memory.readClub(team).manager
     if manager.isNone: return
     var numbers: seq[float]

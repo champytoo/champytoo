@@ -55,7 +55,8 @@ func rateSkill(player: Player; need: Need): int =
   if player.positions[goalkeeper] > 0:
     return 2 * need.lines[0] * player.positions[goalkeeper]
   result = 0
-  for line in 1 .. high(Line): result += need.lines[line] * player.positions[Position(line)]
+  for position in sweeper .. attacker:
+    result += need.lines[ord(position)] * player.positions[position]
   for side, weight in need.sides: result += weight * player.sides[side]
 
 func isSeldomSeen(market: Market; club: ClubId; id: PlayerId): bool =

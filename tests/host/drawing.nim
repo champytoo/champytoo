@@ -4,6 +4,7 @@
 ## it to the screen. Each of these steps becomes a command, so that somebody else can draw the same.
 
 import std/[strutils, tables]
+import io/meanings
 import original_saves/[addresses, original_memory]
 import ui/[areas, draw_commands, lettering]
 import computer, graphics_card, processor
@@ -76,7 +77,7 @@ proc reportText(reporter: DrawingReporter; computer: Computer) =
   let text = memory.readText(computer.processor[eax]).replace(poundInDos, poundInWindows)
   reporter.report DrawCommand(kind: textCommand, text: text,
                               textX: memory.read(penX, int16), textY: memory.read(penY, int16),
-                              size: TextSize(memory.read(fontAt, uint16) + 1),
+                              size: meaning(memory.read(fontAt, uint16) + 1, TextSize),
                               color: memory.read(colorAt, uint8),
                               leastRoom: memory.read(leastRoomAt, int16))
 

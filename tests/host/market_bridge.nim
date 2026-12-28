@@ -1,6 +1,6 @@
 ## The transfer market of the computer's clubs, in the place of the original's.
 
-import io/texts
+import io/[meanings, texts]
 import mode/squad_plans
 import original_saves/[addresses, game_reader, original_memory]
 import sim/[games, market, moves, random, shopping, squad_planning]
@@ -23,7 +23,7 @@ const
 
 proc planSquads(live: LiveMarket) =
   live.computer.standInFor(planSquadAt, proc (computer: Computer; registers: Registers) =
-    let (club, plan) = (ClubId(registers.readShort(eax)), Plan(registers[edx] and 0xFF))
+    let (club, plan) = (ClubId(registers.readShort(eax)), registers.readByte(edx).meaning(Plan))
     live.change(proc (market: var Market; random: var Random) =
       market.planSquad(club, plan, live.outside.release, random)))
 
@@ -54,8 +54,9 @@ proc readMove(computer: Computer; registers: Registers; market: Market): Move =
   let exchanges = memory.read(stack + 16, int8)
   result = Move(player: PlayerId(registers.readShort(eax)),
                 newClub: ClubId(registers.readShort(edx)),
-                kind: TransferKind(registers[ebx] and 0xFF), contract: memory.readSignedContract,
-                fee: memory.read(stack + 4, float64), isByTribunal: tribunal > 0,
+                kind: registers.readByte(ebx).meaning(TransferKind),
+                contract: memory.readSignedContract, fee: memory.read(stack + 4, float64),
+                isByTribunal: tribunal > 0,
                 exchanges: max(0, int(exchanges)), becomesManager: exchanges == managerToo,
                 isSecret: tribunal == notTold)
   if result.isSecret: return

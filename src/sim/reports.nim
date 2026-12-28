@@ -52,10 +52,12 @@ type
     manager*: Option[ManagerId] ## the same for one
     nation*: Option[ClubId] ## and for a national team
 
-func banKind*(step: DayStep): BanKind =
+func banKind*(step: range[domesticBanStep .. internationalReturnStep]): BanKind =
   ## Which ban a step is about.
-  const stepsForEach = 3
-  BanKind((ord(step) - ord(domesticBanStep)) div stepsForEach)
+  case step
+  of domesticBanStep .. domesticReturnStep: domesticBan
+  of europeanBanStep .. europeanReturnStep: europeanBan
+  of internationalBanStep .. internationalReturnStep: internationalBan
 
 func reports*(kind: ReportKind; player: PlayerId; team: ClubId): Outcome =
   ## An outcome that is only something to tell.

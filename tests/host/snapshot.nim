@@ -74,7 +74,9 @@ proc readHeader(file: File): Header =
     if header["version"].getInt != snapshotVersion or
         header["cardSize"].getInt != sizeof(CardContents):
       raise newException(SnapshotError, "the snapshot has another version")
+    {.push warning[AnyEnumConv]: off.} # Nim's own library does it.
     result = header.jsonTo(Header)
+    {.pop.}
   except EOFError, JsonParsingError, JsonKindError, KeyError, ValueError:
     raise newException(SnapshotError, "this is not a snapshot")
 

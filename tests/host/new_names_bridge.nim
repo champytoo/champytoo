@@ -1,5 +1,6 @@
 ## The list of names for a new player, in the place of the original's.
 
+import io/meanings
 import original_saves/[addresses, original_memory]
 import sim/[games, new_names]
 import computer, live_game, live_names, processor, stand_ins
@@ -26,9 +27,9 @@ proc listNewNames*(computer: Computer) =
                       standIn = proc (computer: Computer; registers: Registers) =
     let memory = computer.memory
     let nation = registers.readShort(edx)
-    let kind = int(registers[ebx] and 0xFF)
-    var random = beginNames(registers.readShort(eax), NameKind(kind), memory.readWhim(nation))
-    let list = listNames(memory.readNames, memory.readHomes, ClubId(nation), NameKind(kind), random)
+    let kind = registers.readByte(ebx).meaning(NameKind)
+    var random = beginNames(registers.readShort(eax), kind, memory.readWhim(nation))
+    let list = listNames(memory.readNames, memory.readHomes, ClubId(nation), kind, random)
     for i, number in list: memory.write(registers[ecx] + uint32(4 * i), uint32(number))
     memory.write(memory.read(registers[esp] + 4, Address), uint32(list.len))
     computer.restartRandom)

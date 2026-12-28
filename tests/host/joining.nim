@@ -3,7 +3,7 @@
 import std/options
 import io/texts
 import original_saves/original_memory
-import sim/[career_notes, games]
+import sim/games
 import boards_bridge, club_records, computer, layout, live_game, live_moves, manager_careers,
     processor
 
@@ -37,5 +37,5 @@ proc join*(computer: Computer; game: Game; team: ClubId; manager: Manager) =
 
 proc leave*(computer: Computer; team: ClubId) =
   ## The manager of a team has given up the job.
-  computer.noteEnd(team, resigned)
+  computer.noteEnd(team, hasResigned = true)
   computer.newBoards.dismiss(team)

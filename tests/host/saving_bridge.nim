@@ -1,5 +1,6 @@
 ## Saving the game, in the place of the original's routines.
 
+import io/meanings
 import mode/save_questions
 import original_saves/[addresses, original_memory]
 import ui/[display, notices]
@@ -37,4 +38,4 @@ proc saveGames*(computer: Computer; display: Display) =
   computer.standInFor(saveBestManagersAt, proc (computer: Computer; registers: Registers) =
     computer.saveBestManagers)
   computer.standInFor(saveAt, proc (computer: Computer; registers: Registers) =
-    computer.save(display, Occasion(registers[eax] and 0xFF)))
+    computer.save(display, registers.readByte(eax).meaning(Occasion)))

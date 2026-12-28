@@ -24,7 +24,7 @@ const
 func misjudge*(market: Market; player: Player; club: Option[ClubId]): int =
   ## How far the computer's manager of a club is wrong about a player. People have to make their own
   ## mistakes.
-  if club.isNone or market.club(club.get).manager.isNone or market[club.get].isLedByHuman: return
+  if club.isNone or market.club(club.get).manager.isNone or market[club.get].isLedByHuman: return 0
   let manager = market.game.managers[market.club(club.get).manager.get]
   (player.aging - 127) * (manager.whim - 127) mod max(1, 10 - manager.judgement div 20)
 

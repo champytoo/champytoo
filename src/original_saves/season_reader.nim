@@ -1,6 +1,6 @@
 ## What matches leave in the original's memory: the seasons of clubs, and where players may play.
 
-import ../io/[club_record_layouts, records]
+import ../io/[club_record_layouts, meanings, records]
 import ../sim/[contests, eligibility, season_books]
 import addresses, game_reader, original_memory
 
@@ -28,7 +28,7 @@ func placeOfEligibility*(player: PlayerId; competition: CompetitionId): Address 
 func readEligibility*(memory: OriginalMemory; player: PlayerId;
                       competition: CompetitionId): Eligibility =
   ## Whether a player may play in a competition.
-  Eligibility(memory.read(player.placeOfEligibility(competition), uint8))
+  memory.read(player.placeOfEligibility(competition), uint8).meaning(Eligibility)
 
 func readExpectedPlace*(memory: OriginalMemory; club: ClubId; competition: CompetitionId): int =
   ## The place that the board of a club expects in a competition, from 1.

@@ -144,7 +144,7 @@ proc follow(page: var TeamPage; office: FixtureOffice; display: Display; number:
     page.chooseOpponent(office, isHome = number == ord(homeButton))
   of ord(cancelButton): page.switchCancelling(display)
   of ord(playedDaysButton), ord(wholeSeasonButton):
-    let kind = CalendarView(number - ord(playedDaysButton))
+    let kind = CalendarView.clicked(number, ord(playedDaysButton))
     if kind == page.kind: return wait
     page.kind = kind
     page.opponent = none(ClubId)

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Every check: the app, the tests, some at the same time, copies of the whole game, routines that
-# nobody uses, and the length of lines. One program has all tests, as compiling them one by one takes
-# many times longer.
+# nobody uses, and the length of routines, modules and lines. One program has all tests, as compiling
+# them one by one takes many times longer.
 #     sh tools/check.sh [HOW-MANY-AT-A-TIME]
 #
 # Tests with the line `## Needs nothing of the original.` have a program of their own, which finds
@@ -58,6 +58,7 @@ elif [ ! -e "$results/all_tests.failed" ]; then
   [ -e "$results/app.failed" ] || python3 tools/unused.py > "$results/unused.txt" 2>&1 ||
     touch "$results/unused.failed"
 fi
+python3 tools/lengths.py > "$results/lengths.txt" 2>&1 || touch "$results/lengths.failed"
 awk 'length > 100 { print FILENAME ":" FNR ": longer than 100"; bad = 1 } END { exit bad }' \
     $(find src tests -name '*.nim') > "$results/lines.txt" || touch "$results/lines.failed"
 sed -n 's/^suite "\(.*\)":$/\1/p' $all | sort | uniq -d | sed 's/$/: the name of two suites/' \

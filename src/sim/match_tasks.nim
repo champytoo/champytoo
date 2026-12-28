@@ -1,6 +1,6 @@
 ## What a player has to do when the ball comes to him, and how good he is at it in a match.
 
-import games, skills, suitability
+import games, named_values, skills, suitability
 
 type
   Delivery* = enum
@@ -55,9 +55,8 @@ const
     takePenalty: @[(shooting, 10)],
     keepGoal: @[(tackling, 10)],
     openUp: @[(creativity, 10)], surprise: @[(flair, 10)], headAtGoal: @[(heading, 10)]]
-  tiringRoles: array[Delivery.low .. flickOn, array[Role, int]] = [
-    [0, 25, 5, 20], [0, 25, 10, 20], [5, 10, 20, 10], [5, 25, 5, 20], [5, 25, 10, 20],
-    [5, 10, 20, 10]]
+  tiringOfPasses: array[givePass .. clearFlickOn, int] = [
+    0, 25, 5, 20, 0, 25, 10, 20, 5, 10, 20, 10, 5, 25, 5, 20, 5, 25, 10, 20, 5, 10, 20, 10]
   roleCount = ord(high(Role)) + 1
   ease = 20 ## what the pressure has to exceed by before a player goes to pieces
   basis = 300 ## what everybody can do
@@ -66,12 +65,13 @@ const
 
 func taskOf*(delivery: Delivery; role: Role): Task =
   ## What the man in a role has to do. Nobody receives a dribble or a shot.
-  Task(ord(delivery) * roleCount + ord(role) - (if delivery == shot: roleCount div 2 else: 0))
+  let place = ord(delivery) * roleCount + ord(role)
+  givePass.after(if delivery == shot: place - roleCount div 2 else: place)
 
 func tiringOf*(task: Task): int =
   ## How tiring a task is.
   if task < dribblePast:
-    tiringRoles[Delivery(ord(task) div roleCount)][Role(ord(task) mod roleCount)]
+    tiringOfPasses[task]
   elif task in {dribblePast, stopDribble}: 20
   else: 0
 

@@ -18,7 +18,7 @@ proc showAnnualAwards*(display: Display; game: Game; years: seq[AnnualAwards]) =
     let number = display.ask
     if number == doneTarget: return
     elif number == nextCountryTarget: country = next.get
-    else: view = AwardsView(number)
+    else: view = AwardsView.clicked(number)
 
 proc showMonthlyAwards*(display: Display; game: Game; awards: MonthlyAwards) =
   ## Show the managers of the month, first of a country that has one this month.

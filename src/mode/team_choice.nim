@@ -1,7 +1,7 @@
 ## Let the player choose a team.
 
 import std/options
-import ../sim/[games, team_kinds]
+import ../sim/[games, named_values, team_kinds]
 import ../ui/[bars, display, team_choice]
 
 type
@@ -21,7 +21,7 @@ proc chooseFrom(display: Display; game: Game; request: TeamRequest; teams: seq[C
     let number = display.ask(ignored = some(firstPageTarget + shown - 1))
     if number == doneTarget: break
     elif number >= firstKindTarget:
-      let kind = TeamKind(ord(representedTeams) + number - firstKindTarget)
+      let kind = representedTeams.after(number - firstKindTarget)
       return Chosen(kind: some(kind))
     elif number >= firstPageTarget: shown = number - firstPageTarget + 1
     else: return Chosen(team: some(teams[(shown - 1) * teamsPerPage + number]))

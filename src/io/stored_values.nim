@@ -1,8 +1,8 @@
 ## Values of any type as bytes, with what they look like in front.
 
 import std/[options, typetraits]
-import ../sim/[lists, name_book]
-import bytes, counts, shapes
+import ../sim/[lists, name_book, named_values]
+import bytes, counts, meanings, shapes
 export StoredError
 
 func put[T](data: var string; value: T) =
@@ -56,7 +56,7 @@ func takePlace(cursor: var Cursor; count: int): int =
   if result >= count: raise newException(StoredError, "there is a value that cannot be")
 
 func takeShape(cursor: var Cursor): Shape =
-  result.kind = ShapeKind(cursor.takePlace(ShapeKind.high.ord + 1))
+  result.kind = cursor.takeCount.meaning(ShapeKind)
   for _ in 1 .. cursor.takeLength: result.names.add cursor.takeText
   for _ in 1 .. cursor.takeLength: result.parts.add cursor.takeShape
 
@@ -79,7 +79,7 @@ func takeChoice[T: enum](cursor: var Cursor; stored: Shape; match: Match; value:
   let number = cursor.takePlace(stored.names.len)
   if match.places[number] < 0:
     raise newException(StoredError, "nothing is called " & stored.names[number] & " any more")
-  value = T(ord(low(T)) + match.places[number])
+  value = low(T).after(match.places[number])
 
 func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T)
 
@@ -123,7 +123,7 @@ func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
   elif isByEnum(T):
     for i, part in stored.parts:
       if match.places[i] < 0: cursor.skip(part)
-      else: cursor.take(part, match.parts[i], value[typeof(low(T))(match.places[i])])
+      else: cursor.take(part, match.parts[i], value[low(T).after(match.places[i])])
   elif T is seq | array: cursor.takeRow(stored, match, value)
   else: cursor.takeGroup(stored, match, value)
 

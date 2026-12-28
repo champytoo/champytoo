@@ -35,9 +35,9 @@ func noteStart*(world: World; team: ClubId) =
                  else: world.game.clubs[team].division
   world.noteInCareer(world.game, team, CareerNote(event: tookOver, competition: division))
 
-func noteEnd*(world: World; team: ClubId; change: range[resigned .. dismissed]) =
+func noteEnd*(world: World; team: ClubId; hasResigned: bool) =
   ## A manager is about to go.
-  world.noteInCareer(world.game, team, CareerNote(event: change))
+  world.noteInCareer(world.game, team, CareerNote(event: if hasResigned: resigned else: dismissed))
 
 func addPerson(world: World; manager: Manager): ManagerId =
   ## Put a new person among the managers and among those who play.
@@ -77,7 +77,7 @@ proc join*(world: World; team: ClubId; manager: Manager; news: News) =
 
 func resign*(world: World; team: ClubId) =
   ## The manager of a team has given up the job.
-  world.noteEnd(team, resigned)
+  world.noteEnd(team, hasResigned = true)
   world.dismiss(team)
 
 func removePerson*(world: World; free: HumanId) =

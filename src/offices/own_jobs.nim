@@ -47,8 +47,8 @@ method findOutlook(jobs: OwnJobs; team: ClubId): Outlook =
 
 method readFinances(jobs: OwnJobs; club: ClubId) = discard
 
-method noteEnd(jobs: OwnJobs; team: ClubId; change: range[resigned .. dismissed]) =
-  jobs.world.noteEnd(team, change)
+method noteEnd(jobs: OwnJobs; team: ClubId; hasResigned: bool) =
+  jobs.world.noteEnd(team, hasResigned)
 
 method dismiss(jobs: OwnJobs; team: ClubId) = jobs.world.dismiss(team)
 

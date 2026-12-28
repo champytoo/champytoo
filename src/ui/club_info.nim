@@ -2,7 +2,7 @@
 ## competition, and the records of each season.
 
 import std/[options, sequtils]
-import ../sim/[club_history, games, teams]
+import ../sim/[club_history, games, named_values, teams]
 import awards, bars, club_finances, competition_history, months, names, page, record_texts, wording
 export club_history
 
@@ -145,5 +145,5 @@ func clubInfoPage*(lettering: Lettering; game: Game; id: ClubId; history: ClubHi
       result.addCompetitionHistory(game, history, CompetitionId(choice.get), seasonArea)
     of attendanceTopic .. transferTopic:
       result.addSeasonRecords(game, id, history,
-                              ClubRecord(ord(recordsOfTopic[topic].a) + choice.get))
+                              recordsOfTopic[topic].a.after(choice.get))
   result.addDone

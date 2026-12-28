@@ -1,7 +1,6 @@
 ## What somebody can look for in a search for players.
 
-import std/math
-import games, skills, teams
+import games, named_values, skills, teams
 
 type
   Question* = enum
@@ -62,7 +61,7 @@ func scout*(place: WantedPlace): Option[int] =
   if place >= firstLeagueScout: some(ord(place) - ord(firstLeagueScout)) else: none(int)
 
 func turn[T: enum | bool](answer: var T; step: int) =
-  answer = T(floorMod(ord(answer) + step, ord(high(T)) + 1))
+  answer = answer.turned(step)
 
 func turn*(criteria: var Criteria; question: Question; step: int) =
   ## Go on to the next answer to a question, or back with a step of -1.

@@ -77,7 +77,10 @@ The code should be easy to follow for somebody who knows football and a little p
 - Exceptions for what should not happen, `Option` or `bool` for what may.
 - Templates only where a routine cannot do it, no macros. No pointers or `cast` outside of `tests/host/`,
   `src/original_saves/`, `src/io/` and `src/app/`.
-- Routines of at most about 40 lines, modules of at most about 300.
+- Routines of at most 40 lines, modules of at most 300. `tools/lengths.py`, a part of the checks, names longer
+  ones; a plain list may be an exception there, with its reason.
+- No `Color(number)`, which says nothing about what happens: `after`, `turned`, `numbered` and `random.pick`,
+  `clicked` for a button, `meaning` for a number in a file.
 - Range, index and overflow checks stay on in every build.
 - Tests are `tests/t*.nim`, with `tests/suites.nim`, which is `std/unittest` with a choice of suites. A suite's name is
   a plain text at the start of a line: `tools/check.sh` looks for it.

@@ -2,7 +2,8 @@
 
 import std/[options, times]
 import ../sim/[clubs, lists]
-import bars, letters, page
+import bars, clicks, letters, page
+export clicks
 
 type
   Message* = object

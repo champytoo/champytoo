@@ -4,7 +4,7 @@ import std/[os, random, strutils]
 import host/[computer, processor]
 import host/new_players_bridge
 import original_saves/[addresses, game_reader, match_reader, original_memory]
-import sim/[games, matches, teams]
+import sim/[games, matches, named_values, teams]
 import match_maker, pairs, states, suites
 
 const
@@ -71,7 +71,7 @@ proc fillAll(computer: Computer): seq[Note] =
     for isForMatch in [false, true]:
       if isForMatch:
         memory.makeUpMatch(random)
-        let side = MatchSide(random.rand(1))
+        let side = homeSide.after(random.rand(1))
         memory.setTeam(side, id, beforeMatch)
         memory.makeUnavailable(random, game, id, side)
       result.add computer.fillUp(game, id, isForMatch)

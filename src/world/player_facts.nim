@@ -16,7 +16,7 @@ func readPlayer*(world: World; id: PlayerId): Player =
 
 func isAwayWithCountry*(world: World; game: Game; id: PlayerId): bool =
   ## Is he with his national team now? The game is that of the world, or of a match that has it.
-  if world.isGuest(id): return
+  if world.isGuest(id): return false
   template player: untyped = game.players[id]
   let under21 = if player.callUp == inUnder21Team: game.findUnder21(player.nation.get)
                 else: none(ClubId)

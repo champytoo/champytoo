@@ -1,6 +1,7 @@
 ## Dates, and how much time is between them.
 
 import std/times except Month
+import named_values
 
 type
   Date* = object
@@ -9,7 +10,7 @@ type
     sunday = "Sun", monday = "Mon", tuesday = "Tue", wednesday = "Wed", thursday = "Thu",
     friday = "Fri", saturday = "Sat"
 
-func monthDays*(year, month: int): int = getDaysInMonth(times.Month(month), year)
+func monthDays*(year, month: int): int = getDaysInMonth(mJan.after(month - 1), year)
 
 func dayNumber(date: Date): int =
   ## The days since the end of 1899. A date that does not exist is counted on from the month before.
@@ -39,7 +40,7 @@ func yearsUntil*(start, finish: Date): int =
   let isBefore = (finish.month, finish.day) < (start.month, start.day)
   finish.year - start.year - (if isBefore: 1 else: 0)
 
-func weekday*(date: Date): Weekday = Weekday(date.dayNumber mod 7)
+func weekday*(date: Date): Weekday = sunday.turned(date.dayNumber)
   ## 1900 began on a Monday.
 
 func dayAfter*(date: Date): Date =

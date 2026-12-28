@@ -2,7 +2,7 @@
 ## clubs.
 
 import std/options
-import ../io/[layouts, records]
+import ../io/[layouts, meanings, records]
 import ../sim/[games, transfers]
 import addresses, famous_competition_reader, original_memory
 
@@ -124,7 +124,7 @@ func readDay*(memory: OriginalMemory; game: var Game) =
   game.offeredClub = memory.readClubId(offeredClubAt)
   game.daysPlayed = int(memory.read(daysPlayedAt.listed, int16))
   game.today = memory.readToday
-  game.weekday = Weekday(max(0, memory.readByte(weekdayAt) - 1))
+  game.weekday = max(0, memory.readByte(weekdayAt) - 1).meaning(Weekday)
   game.lastTurn = memory.readDate(lastTurnAt)
   game.season = firstYear + memory.readByte(seasonAt)
   game.firstSeason = firstYear + memory.readByte(firstSeasonAt)

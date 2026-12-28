@@ -25,6 +25,6 @@ proc showManagerCareer*(display: Display; game: Game; manager: ManagerId; notes:
     of previousTarget: dec career.shown
     of nextTarget: inc career.shown
     else:
-      career.topic = CareerTopic(number)
+      career.topic = CareerTopic.clicked(number)
       career.notes = notes.about(career.topic)
       career.shown = 1

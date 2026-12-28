@@ -6,6 +6,7 @@ import page, report_frame
 
 const
   columnWeights = [1, 4, 1]
+  sideColumns: array[MatchSide, int] = [0, 2] ## on both sides of the names
   rowCount = 10 ## half of one is free above the numbers, and half below
   evenShare = 50 ## percent, where nobody has tried anything
   firstShare = 5 ## the first row with shares
@@ -46,8 +47,8 @@ func addStatistics*(page: var Page; match: Match) =
     let height = rows[if i < firstShare: i else: i + 1].size
     let down = Stretch(start: rows[i].start + shift, size: height)
     let color = if i in [0, all.high]: white else: lightCyan
-    for side, column in [0, 2]:
+    for side, column in sideColumns:
       let area = area(columns[column].across, down)
-      page.addButton(area, [numbers[MatchSide(side)]], none(int), style(medium, color),
+      page.addButton(area, [numbers[side]], none(int), style(medium, color),
                      box(darkBlue))
     page.writeCentered(area(columns[1].across, down), [name], style(large, silver))

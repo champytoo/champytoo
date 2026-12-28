@@ -2,7 +2,7 @@
 ## second table tells for the number of each name where it is.
 
 import std/[algorithm, options, sequtils]
-import ../io/texts
+import ../io/[meanings, texts]
 import ../sim/[games, name_book]
 import addresses, name_table, original_memory
 
@@ -20,7 +20,7 @@ func readBook*(memory: OriginalMemory): StoredBook =
     let record = table[positions[number]]
     result.texts.add record.text
     result.book.note SharedName(text: memory.readText(record.text + 1).decode,
-                                holder: NameHolder(record.kind), owner: record.link,
+                                holder: record.kind.meaning(NameHolder), owner: record.link,
                                 uses: int(record.count))
 
 func textOf*(live: StoredBook; number: int): Address = live.texts[number] + 1

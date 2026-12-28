@@ -74,9 +74,9 @@ func findFoul(contest: var Contest; tackle: Tackle; situation: Situation): Foul 
   let badLimit = if isCareful: 0 else: 1
   let hasGrudge = contest.team(side).appearances[tackle.opponent].fouledBy == tackle.shirt
   if isHarmless and hasGrudge and random.isDrawn(2300, 90, badLimit):
-    return Foul(ord(badFoul) + random.below(2))
+    return random.pick(badFoul .. violence)
   if isHarmless and random.isDrawn(2300, 90, badLimit):
-    return Foul(ord(plainFoul) + random.below(3))
+    return random.pick(plainFoul .. badFoul)
   if random.isDrawn(1150, 40, if isCareful: 0 else: 30): return plainFoul
   let isGoalkeeper = contest.isInGoal(side, tackle.opponent)
   if not (situation.isPenalty and isGoalkeeper) and

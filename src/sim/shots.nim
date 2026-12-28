@@ -86,7 +86,7 @@ proc takeAim(contest: var Contest; shot: Shot): Aim =
                                         (if shot.attempt == runThrough: 10 else: 3))
   contest.report(Event(kind: shotTaken, side: shot.side, shirt: shot.shirt, other: result.keeper,
                        attempt: shot.attempt, zone: shot.zone, restart: shot.restart))
-  result.height = Height(contest.random.below(3))
+  result.height = contest.random.pick(Height)
 
 proc blockShot(contest: var Contest; shot: Shot; aim: Aim; stopping: Stopping): Restart =
   ## Somebody is in the way. How does play go on?

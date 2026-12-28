@@ -3,7 +3,7 @@
 import std/[os, sequtils]
 import host/[computer, layout, live_game, market_bridge, original, processor]
 import original_saves/[deal_reader, original_memory, random_reader]
-import sim/[bids, hindrances, market, random, teams]
+import sim/[bids, hindrances, market, named_values, random, teams]
 import leftovers, match_days, pairs, player, states, suites
 
 const
@@ -77,7 +77,7 @@ proc complicate(memory: OriginalMemory; id: PlayerId; random: var Random) =
   of 7: player.reputation = random.below(200)
   of 8: player.isOnLoan = true
   of 9, 10: player.askingPrice = 0 # so that the clubs do not agree on what he is worth
-  else: player.transferStatus = TransferStatus(random.below(3))
+  else: player.transferStatus = random.pick(undecided .. wantsToGo)
   memory.writePlayer(id, player)
 
 proc complicate(memory: OriginalMemory) =
@@ -123,7 +123,7 @@ proc involveHuman(memory: OriginalMemory) =
       club.shortlist[0] = ShortlistPlace(player: team.squad[wanted], importance: 1)
       memory.writeClub(id, club)
       var player = memory.readPlayer(team.squad[wanted].get)
-      player.transferStatus = TransferStatus(wanted mod 4)
+      player.transferStatus = undecided.after(wanted mod 4)
       memory.writePlayer(team.squad[wanted].get, player)
       inc wanted
     elif club.shortlist[0].player.isSome and wishes < shortlistSize:

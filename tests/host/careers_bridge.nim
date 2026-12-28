@@ -1,7 +1,7 @@
 ## The careers of players: where the original has one in memory, and how it is kept up to date.
 
 import std/[options, sequtils]
-import io/records
+import io/[meanings, records]
 import io/layouts
 import original_saves/[addresses, original_memory]
 import sim/[careers, games, transfers]
@@ -73,7 +73,7 @@ func readArrival(computer: Computer; registers: Registers): Option[Arrival] =
   ## the kind; the fee and two flags are on the stack.
   if uint8(registers[edx] and 0xFF) == 0: return
   let stack = computer.processor[esp]
-  var arrival = Arrival(kind: TransferKind(registers[ebx] and 0xFF),
+  var arrival = Arrival(kind: registers.readByte(ebx).meaning(TransferKind),
                         fee: computer.memory.read(stack + 4, float64),
                         exchanges: int(computer.memory.read(stack + 16, int8)))
   openRecord(computer.memory.place(stack + 12, 1), 1, isWriting = false)

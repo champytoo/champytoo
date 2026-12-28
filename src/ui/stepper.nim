@@ -1,6 +1,7 @@
 ## A row for choosing an amount: what it is, and buttons for less, for more, and to begin again.
 
 import std/options
+import ../sim/named_values
 import page
 
 type
@@ -44,6 +45,4 @@ func showAmount*(page: var Page; row: Area; stepper: Stepper; amount: string) =
 
 func findChange*(stepper: Stepper; number: int): Option[StepperChange] =
   ## What a button with this number does, if it belongs to the row.
-  let place = number - stepper.first
-  if place in ord(low(StepperChange)) .. ord(high(StepperChange)): some(StepperChange(place))
-  else: none(StepperChange)
+  StepperChange.numbered(number - stepper.first)

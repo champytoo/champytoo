@@ -75,7 +75,7 @@ proc slip*(contest: var Contest; slip: Slip): Restart =
   let keeping = contest.random.upTo(contest.skills[side][keeper][keepGoal])
   contest.report(Event(kind: ownGoalNear, side: side, shirt: slip.defender, other: keeper,
                        attempt: slip.attempt, zone: slip.zone, restart: slip.restart))
-  let height = Height(contest.random.below(3))
+  let height = contest.random.pick(Height)
   if number < offTarget: contest.missGoal(slip, keeper, height, number)
   elif number < 2 * keeping: contest.save(slip, keeper, height, 2 * keeping - number)
   else: contest.score(slip, keeper, height, number - 2 * keeping)

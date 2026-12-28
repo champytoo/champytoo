@@ -32,8 +32,8 @@ func missLentOut(contest: var Contest; side: MatchSide): bool =
     if wearer.isNone: continue
     template player: untyped = contest.game.players[wearer.get]
     if contest.game.isLentOut(contest.team(side).club.get, player):
-      let use = if shirt <= lineupSize: LoanUse.playing else: LoanUse.onBench
-      player.loanUse = LoanUse(min(ord(player.loanUse) + ord(use), ord(LoanUse.playing)))
+      let isMissed = shirt <= lineupSize or player.loanUse != unused # even twice on the bench
+      player.loanUse = if isMissed: LoanUse.playing else: LoanUse.onBench
       player.isUnavailable = true
       result = true
 

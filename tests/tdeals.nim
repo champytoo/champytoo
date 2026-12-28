@@ -3,7 +3,7 @@
 import std/options
 import host/[computer, deals_bridge, live_game, processor]
 import original_saves/original_memory
-import sim/[contracts, games, own_players]
+import sim/[contracts, games, named_values, own_players]
 import pairs, player, states, suites
 
 const
@@ -78,7 +78,7 @@ proc varyPlayers(team: ClubId): proc (memory: OriginalMemory) =
       if i mod 6 in 4 .. 5:
         player.isOnLoan = true
         player.loanClub = some(chelsea)
-        player.loanUse = LoanUse(i mod 4)
+        player.loanUse = unused.after(i mod 4)
       if i mod 3 == 1: player.askingPrice = 1_250_000
       memory.writePlayer(id, player)
 
