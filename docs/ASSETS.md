@@ -1,7 +1,7 @@
 # Assets
 
-`assets/` has the fonts that the game is written in, a photo and comments on matches. The photo and the comments are for
-when the player's folder does not have those of the original. All of them are built into the program.
+`assets/` has the fonts that the game is written in, a photo, comments on matches and the icon. The photo and the
+comments are for when the player's folder does not have those of the original. All of them are built into the program.
 
 Some of these files were made by others. This page says who made them, where they are from, which license they have, and
 how they were changed. Please add the same for each new file. Only take a file if its own license says that it may be
@@ -148,3 +148,15 @@ Another photo can replace it in the same way.
 `assets/spoken_names.txt` says which recording of Championship Manager 2 has the name of which team. It has no
 recordings, only the names of their files. It was put together from the lists of the versions for 95/96 and 96/97 and
 the names in 97/98. The list of 95/96 had the Croatian clubs mixed up, which is corrected.
+
+## Icon
+
+`assets/icon/` has a football, once for each kind of system. `football.png` there is for a line of text in a document,
+such as `<img src="assets/icon/football.png" height="20">`. The original has a football too: the pointer turns into one
+while the game is busy. This one was drawn for ChampyToo. `tools/make_icon.py` has the drawing, which has the same
+license as the code. To make the files again after a change:
+
+```sh
+python3 -m pip install pillow==13.0.0
+python3 tools/make_icon.py assets/icon
+```
