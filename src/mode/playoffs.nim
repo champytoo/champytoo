@@ -78,7 +78,9 @@ proc arrangeDecider(office: CompetitionOffice; display: Display; plan: DeciderPl
   let line = plan.upperLine(table)
   var date = office.game.today.get.dayAfter
   while date.weekday != sunday: date = date.dayAfter
-  office.game.competitions[cup].rounds[0].date = some(date)
+  template rounds: untyped = office.game.competitions[cup].rounds
+  if rounds.len == 0: rounds.setLen(1) # nobody has planned it, as it is seldom needed
+  rounds[0].date = some(date)
   office.storeCompetition(cup)
   let teams = @[table.lines[line].club, table.lines[line + 1].club]
   for team in teams: office.addEntrant(cup, team)

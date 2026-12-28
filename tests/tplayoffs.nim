@@ -1,11 +1,16 @@
 ## Playoffs after seasons that chance has made up: the same clubs meet on the same days as in the
 ## original, and the same ones go up, go down or are champions.
 
-import std/[options, os]
+import std/[options, os, sequtils]
 import host/[computer, cups_bridge, guest_memory, layout, live_draws, live_game]
 import sim/[calendar, cup_draws, group_stages, playoffs, random, season_days]
 import sim/games except Player
-import filled_tables, leagues, pairs, player, states, suites
+import io/[game_files, official_files]
+import mode/[competition_office, competitions_today, playoffs]
+import offices/[doors, own_competition_office]
+import ui/game_fonts
+import world/[calendars, creation]
+import filled_tables, leagues, pairs, player, quiet_display, states, suites
 
 const
   todayAt = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]
@@ -14,6 +19,7 @@ const
   lastMatchAt = 0x5D1'u32
   orderTablesAt = 0x6A028'u32
   lastLeagueDay = Date(year: 1998, month: 5, day: 4)
+  nextSunday = Date(year: 1998, month: 5, day: 10)
   season = 1997
   timesEach = 4 ## each in a game of its own, as clubs change their divisions
 
@@ -102,3 +108,24 @@ suite "playoffs":
             pair.playOff(play, seed)
             pair.compareLeagues
       else: skip()
+
+suite "a match for the title or against relegation":
+  test "takes place in a game that was created without the original":
+    let world = create(NewWorld(leagues: {italy}, random: Random(state: 5),
+                                readOfficial: openOfficial(gameFolder)))
+    let display = newQuietDisplay(openGameFiles(gameFolder).readGameFonts.measure)
+    let office = world.newCompetitionOffice(display, newDoors())
+    office.playToday(display) # which begins the season
+    world.game.today = some(lastLeagueDay.dayAfter)
+    for plan in deciderPlans:
+      if plan.league != italianFirst: continue
+      let (cup, league) = (world.game.famous[plan.cup], world.game.famous[plan.league])
+      world.game.competitions[league].lastMatch = some(lastLeagueDay)
+      template table: untyped = world.campaigns[league].tables[0]
+      template lines: untyped = table.lines
+      for line in lines.mitems: line.played = table.matches
+      let line = plan.upperLine(table)
+      for tied in [line, line + 1]: lines[tied].fate = inPlayoffs
+      office.holdDecider(display, plan)
+      let fixtures = world.calendar.fixturesOn(nextSunday).filterIt(it.competition == cup)
+      check fixtures.len == 1 and fixtures[0].teams == [lines[line].club, lines[line + 1].club]
