@@ -15,7 +15,8 @@ proc closeBook(world: World; club: ClubId; display: Display) =
 
 proc closeBooks*(world: World; display: Display; doors: Doors) =
   ## Let all that was counted this season become the past.
-  display.showBusy(Message(heading: gameName, text: "Updating (pre-season)", isLine: true))
+  display.showBusy(Message(heading: gameName, text: "Updating (pre-season)", isLine: true),
+                   noticeableTime)
   for player in world.game.players.ids:
     world.playerAnnals[player].career = world.careerNow(player)
   for club in world.game.clubs.ids: world.closeBook(club, display)

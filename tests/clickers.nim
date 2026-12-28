@@ -104,6 +104,8 @@ proc act(clicker: Clicker) =
 
 method time(clicker: Clicker): Duration = clicker.now
 
+method letPass(clicker: Clicker; time: Duration) = clicker.now += time
+
 method next(clicker: Clicker; patience: Option[Duration]): Option[PlayerInput] =
   let isWatching = clicker.goesOn and clicker.watchesFast
   clicker.now += (if isWatching: passage else: moment)

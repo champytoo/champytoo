@@ -68,7 +68,8 @@ proc miss(step: DayStep) {.noreturn.} =
 proc letSeasonBegin(people: OwnPeople) =
   let world = people.world
   people.display.showBusy(Message(heading: gameName, isLine: true,
-                                  text: "Season " & world.game.today.get.year.describeSeason))
+                                  text: "Season " & world.game.today.get.year.describeSeason),
+                          noticeableTime)
   world.prepareSeason
   people.nameFirstSquads
 

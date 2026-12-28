@@ -1,6 +1,6 @@
 ## Let the player begin a new game: which leagues, in which slot, under which name.
 
-import std/[options, sequtils, setutils, strutils]
+import std/[options, sequtils, setutils, strutils, times]
 import ../io/texts
 import ../sim/[games, leagues]
 import ../ui/[bars, display, names, notices, number_words, start_menu]
@@ -13,6 +13,7 @@ type NewGameRules* = object
 
 const
   title = "New Game"
+  stepTime = initDuration(milliseconds = 400) ## that the player is at least told of a step
 
   # A bug of the original: it says so when the player does not want to lose the game that is there.
   noSpace = Message(heading: title, title: "Not Enough Space",
@@ -57,11 +58,13 @@ proc askForName(display: Display; slot: SlotNumber; isAutomatic: bool): Option[s
 
 proc load(display: Display; shelf: GameShelf; slot: SlotNumber; name: string) =
   ## Create the game, and tell what is being done meanwhile.
-  display.showBusy(Message(heading: title, text: "Creating <" & name & "> data", isLine: true))
+  display.showBusy(Message(heading: title, text: "Creating <" & name & "> data", isLine: true),
+                   stepTime)
   shelf.beginLoading(isNew = true)
   for step in LoadingStep:
-    display.showBusy(Message(heading: title, title: "Creating <" & name & "> data",
-                             text: $step, isLine: true))
+    if step notin emptySteps:
+      display.showBusy(Message(heading: title, title: "Creating <" & name & "> data",
+                               text: $step, isLine: true), stepTime)
     shelf.load(slot, step)
 
 proc prepare(display: Display; shelf: GameShelf; rules: NewGameRules;

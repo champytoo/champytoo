@@ -40,6 +40,9 @@ type
     stopped*: Slice[int] = 1 .. 0 ## these do not count; none, unless some are named
     woken*: Slice[int] = 1 .. 0 ## and these do
 
+const noticeableTime* = initDuration(milliseconds = 500)
+  ## for a page about something that is done rarely, and often too fast to be seen
+
 method show*(display: Display; page: Page) {.base, gcsafe.} =
   ## Show a new page.
   raise newException(CatchableError, "this display shows nothing")
@@ -58,6 +61,10 @@ method forget*(display: Display; number: int) {.base, gcsafe.} =
 
 method finish*(display: Display) {.base, gcsafe.} =
   ## Let the page be seen as it is, though it asks for nothing.
+  discard
+
+method keepShown*(display: Display; time: Duration) {.base, gcsafe.} =
+  ## Let the page be seen for at least so long before another one comes.
   discard
 
 method ask*(display: Display; ignored = none(int)): int {.base, gcsafe.} =
@@ -163,8 +170,11 @@ proc askAbout*(display: Display; message: Message; buttons: Page): int =
   display.show(page)
   display.ask
 
-proc showBusy*(display: Display; message: Message) = discard display.open(message, pleaseWait)
-  ## Show what is being done, and go on at once.
+proc showBusy*(display: Display; message: Message; leastTime = DurationZero) =
+  ## Show what is being done, and go on at once. The next page can come later than that is done, so
+  ## that the player sees what it was. Only what is done rarely should take such a time.
+  discard display.open(message, pleaseWait)
+  display.keepShown(leastTime)
 
 proc confirm*(display: Display; message: Message): bool = display.open(message, yesOrNo).isYes
   ## Ask a question that is answered with yes or no.

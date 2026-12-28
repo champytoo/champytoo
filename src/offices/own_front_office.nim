@@ -89,7 +89,9 @@ method storeHoliday(office: OwnFrontOffice; human: HumanId; isOnHoliday: bool) =
   office.world.game.humans[human].isOnHoliday = isOnHoliday
 
 method save(office: OwnFrontOffice; isSilent: bool) =
-  if not isSilent: office.display.showBusy(tellSaving(office.store.nameOf(office.store.slot.get)))
+  if not isSilent:
+    let name = office.store.nameOf(office.store.slot.get)
+    office.display.showBusy(tellSaving(name), noticeableTime)
   try: office.store.save(office.world)
   except SavedGameError as error:
     office.display.tell(Message(heading: gameName, title: "Save Game", text: error.msg))

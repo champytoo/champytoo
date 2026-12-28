@@ -27,6 +27,10 @@ method next*(source: InputSource; patience: Option[Duration]): Option[PlayerInpu
   ## patience.
   raise newException(CatchableError, "nobody plays")
 
+method letPass*(source: InputSource; time: Duration) {.base, gcsafe.} =
+  ## Go on after some time. What the player does meanwhile comes `next`.
+  raise newException(CatchableError, "there is no clock here")
+
 method askForFolder*(source: InputSource; start: string): bool {.base, gcsafe.} = false
   ## Let the player choose a folder in a dialog of the system, which begins in one. The answer comes
   ## as an input. False if there is no such dialog.

@@ -97,6 +97,11 @@ method askForFolder*(exchange: Exchange; start: string): bool =
 
 method time*(exchange: Exchange): Duration = getMonoTime() - exchange.began
 
+method letPass*(exchange: Exchange; time: Duration) =
+  let ending = getMonoTime() + time
+  while (let rest = ending - getMonoTime(); rest > DurationZero):
+    sleep(int(rest.inMilliseconds) + 1)
+
 method next*(exchange: Exchange; patience: Option[Duration]): Option[PlayerInput] =
   if patience.isNone: return some(exchange.inputs.recv)
   let ending = getMonoTime() + patience.get

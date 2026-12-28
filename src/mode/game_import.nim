@@ -75,7 +75,7 @@ proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame
   let old = slots[slot.get]
   if old.isUsed and not display.confirm(warnOfLoss(title, old)): return false
   display.showBusy(Message(heading: title, text: "Importing <" & game.name & "> data",
-                           isLine: true))
+                           isLine: true), noticeableTime)
   try: shelf.importGame(folder, game, slot.get)
   except SavedGameError as error:
     display.tell(Message(heading: title, title: game.name, text: error.msg))

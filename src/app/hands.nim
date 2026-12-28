@@ -28,6 +28,10 @@ func newHands*(source: InputSource): Hands = Hands(source: source, mouse: restin
 
 proc time*(hands: Hands): Duration = hands.source.time
 
+proc letPassUntil*(hands: Hands; ending: Duration) =
+  ## Go on at some time, whatever the player does until then.
+  if ending > hands.time: hands.source.letPass(ending - hands.time)
+
 func hasMoved*(hands: Hands): bool = hands.moves.len > 0
   ## Is there a step of the mouse to come?
 

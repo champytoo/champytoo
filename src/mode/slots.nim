@@ -45,7 +45,8 @@ proc openGame*(display: Display; shelf: GameShelf; game: SavedGame; heading: str
   ## Go on with a saved game. False if it cannot be opened, and then the player knows why.
   let name = if game.slot.isSome: shelf.readSlots[game.slot.get].name else: "Autosave"
   shelf.choose(game.slot)
-  display.showBusy(Message(heading: heading, text: "Restoring <" & name & "> data", isLine: true))
+  display.showBusy(Message(heading: heading, text: "Restoring <" & name & "> data", isLine: true),
+                   noticeableTime)
   shelf.beginLoading(isNew = false)
   result = false
   try:

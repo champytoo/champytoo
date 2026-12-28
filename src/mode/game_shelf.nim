@@ -42,6 +42,9 @@ type
     loadPlayerHistories = "Player Histories", loadManagerHistories = "Manager Histories"
     loadCommentary = "Match Commentary", beginGame = "Initializing Game"
 
+const emptySteps* = {loadFacts, loadClubHistories, loadManagerHistories, loadCommentary}
+  ## The original makes files then, for which a game here has no need. So the player is not told.
+
 proc fail() {.noreturn.} = raise newException(CatchableError, "there are no saved games here")
 
 method beginStart*(shelf: GameShelf) {.base, gcsafe.} =

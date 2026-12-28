@@ -24,6 +24,7 @@ type
     wasLeft: bool ## was the last click on the left half of its target?
     canGoBack: bool ## to the front menu, with the Escape key
     shownAt: Option[Duration] ## since when the page can be seen
+    leastTime: Duration ## that it can be seen before the next one comes
   WentBack = object of CatchableError
     ## Raised where the game waits, when the player goes back to the front menu.
 
@@ -74,13 +75,13 @@ proc add(display: WindowDisplay; page: Page) =
 
 proc begin(display: WindowDisplay; photo: Photo) =
   ## Begin a page on which nothing can be clicked yet.
+  if display.shownAt.isSome: display.hands.letPassUntil(display.shownAt.get + display.leastTime)
   display.board.beginPage(photo, display.desk.today, fades = screenFades in display.preferences)
   display.clickables = Clickables()
   inc display.pageCount
   display.opening = Opening()
-  display.grip = none(Grip)
-  display.repeating = none(Target)
-  display.shownAt = none(Duration)
+  (display.grip, display.repeating) = (none(Grip), none(Target))
+  (display.shownAt, display.leastTime) = (none(Duration), DurationZero)
 
 method show(display: WindowDisplay; page: Page) =
   ## A button that is still held from the page before counts no more, or it would click here too.
@@ -100,6 +101,8 @@ method addNote(display: WindowDisplay; page: Page; area: Area) =
 method forget(display: WindowDisplay; number: int) = display.board.forget(number)
 
 method finish(display: WindowDisplay) = display.settle
+
+method keepShown(display: WindowDisplay; time: Duration) = display.leastTime = time
 
 method letPlayersOpen(display: WindowDisplay; canOpen: bool) =
   if canOpen: display.opened.incl playerPages else: display.opened.excl playerPages
@@ -200,8 +203,7 @@ proc findAnswer(display: WindowDisplay): Option[int] =
   ## What the mouse asks for where it is now. On a page with nothing but `Done` a click anywhere is
   ## enough.
   if display.grip.isSome: return display.drop
-  let isHeld = display.hands.held != {}
-  let mouse = display.hands.mouse
+  let (isHeld, mouse) = (display.hands.held != {}, display.hands.mouse)
   let target = display.clickables.findAt(mouse.x, mouse.y, display.openPages,
                                          onlyHints = not isHeld)
   if target.isSome:
@@ -294,7 +296,5 @@ method askForKey(display: WindowDisplay; typed: string): TypedKey =
 method askForFolder(display: WindowDisplay; start: string): FolderAnswer =
   if not display.hands.askForFolder(start): return FolderAnswer(kind: noDialog)
   var answer = none(FolderAnswer)
-  while answer.isNone:
-    display.wait
-    answer = display.hands.takeAnswer
+  while (answer = display.hands.takeAnswer; answer.isNone): display.wait
   answer.get

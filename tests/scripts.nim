@@ -31,6 +31,8 @@ func isOver*(script: Script): bool = script.steps.len == 0
 
 method time*(script: Script): Duration = script.now
 
+method letPass*(script: Script; time: Duration) = script.now += time
+
 method next*(script: Script; patience: Option[Duration]): Option[PlayerInput] =
   if script.steps.len > 0 and (patience.isNone or script.steps[0].pause <= patience.get):
     let step = script.steps.popFirst
