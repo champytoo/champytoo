@@ -1,7 +1,7 @@
 ## The players whom a club may want, which each club keeps a short list of.
 
 import std/options
-import games, teams
+import games, random, teams
 
 func findOnShortlist*(club: Club; id: PlayerId): Option[range[0 .. shortlistSize - 1]] =
   ## The place that a player has there.
@@ -59,8 +59,12 @@ func dropFromShortlist*(game: var Game; id: ClubId; player: PlayerId) =
   ## A club has got a player, or does not want him any more.
   if game.isLedByHuman(id): game.closeGap(id, player) else: game.takeOffShortlist(id, player)
 
-func putOnShortlist*(game: var Game; id: ClubId; number: int; place: ShortlistPlace) =
+func putOnShortlist*(game: var Game; id: ClubId; number: int; place: ShortlistPlace;
+                     random: var Random) =
   ## Put a player at a place, from 0.
   let player = place.player.get
   if game.clubs[id].findOnShortlist(player).isNone: inc game.players[player].suitors
   game.clubs[id].shortlist[number] = place
+  # The original works out what he is worth now, for nothing but the random number that it takes if
+  # little is known of his team.
+  if game.players[player].club == game.minorTeam: discard random.below(26)

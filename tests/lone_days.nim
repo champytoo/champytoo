@@ -34,7 +34,9 @@ proc shareNumbers(world: World) =
 proc sortGuests(world: World) =
   ## The original does not know which team was filled up first.
   world.filledTeams.sort(proc (one, other: ClubId): int = cmp(int(one), int(other)))
-  world.guests.sort(proc (one, other: Guest): int = cmp(int(one.id), int(other.id)))
+  proc byNumber(one, other: Guest): int = cmp(int(one.id), int(other.id))
+  world.guests.sort(byNumber)
+  world.formerGuests.sort(byNumber)
 
 proc putInOrder*(world: World) =
   ## Leave out what may be one way or another, before two worlds are compared.

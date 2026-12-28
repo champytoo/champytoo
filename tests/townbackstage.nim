@@ -136,6 +136,16 @@ proc findDifferentMatch(): string =
       backstage.readMatch)
   both.findDifference(inMatch = true)
 
+proc countPagesWithoutYoungTeam(): int =
+  ## Press the button for the younger team on the page of a country that has none.
+  let both = newBoth(restore(mainMenu, originalOnly))
+  defer: both.close
+  template game: untyped = both.world.game
+  for id in game.clubs.ids:
+    if game.isNational(id) and not game.clubs[id].isUnder21 and game.findUnder21(id).isNone:
+      return both.read([ord(relatedButton), doneTarget],
+        proc (display: Display; backstage: Backstage) = display.showSquad(backstage, id)).len
+
 suite "the port's own backstage":
   test "changes a match in the same way":
     check findDifferentMatch() == ""
@@ -143,3 +153,6 @@ suite "the port's own backstage":
     check findDifferentPage(severalManagers) == ""
   test "knows the same of teams, players and squads":
     check findDifference("1998-03") == ""
+
+  test "leads nowhere from a country without a younger team":
+    check countPagesWithoutYoungTeam() == 2 # its own page twice

@@ -173,13 +173,11 @@ func add(market: var Market; search: var Search; id: PlayerId; insteadOf: Option
   ## Put a player on the list of the club.
   let club = search.club
   market.game.putOnShortlist(club, search.found, ShortlistPlace(
-    player: some(id), insteadOf: insteadOf, importance: importance))
+    player: some(id), insteadOf: insteadOf, importance: importance), random)
   market.game.players[id].isMarked = true
   search.candidates.keepItIf(it.id != id)
   inc search.found
   if market.game.isForeigner(market.player(id), club): inc search.foreigners
-  # The original works out what he is worth now, for nothing but the random number that it may take.
-  discard market.estimateWorth(id, freeOnContractEnd, some(club), random)
 
 func fillFormation(market: var Market; search: var Search; squad: seq[PlayerId];
                    random: var Random) =

@@ -54,8 +54,11 @@ proc putOnShortlist(page: CallUpPage) =
     page.display.tell(page.subject.tellShortlistIsFull)
     return
   page.display.tell(page.subject.tellShortlisted)
+  page.associations.openRandom
   page.game.putOnShortlist(page.team, place.get,
-                           ShortlistPlace(player: some(page.player), importance: importance))
+                           ShortlistPlace(player: some(page.player), importance: importance),
+                           page.associations.random)
+  page.associations.closeRandom
   page.store
 
 proc takeOffShortlist(page: CallUpPage) =

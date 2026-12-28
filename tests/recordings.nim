@@ -5,7 +5,7 @@
 import std/[options, os]
 import io/[packing, stored_values]
 import marks
-import world/worlds
+import world/[guests, worlds]
 
 type
   RecordedDay = object
@@ -35,9 +35,23 @@ func marksAtEnd(recording: Recording): seq[Mark] =
   result.setLen(recording.places.len)
   for day in recording.days: result.apply(day)
 
+func markRecorded(world: World): seq[Mark] =
+  ## The marks of a world, as if no report led to those who were made up for its match. When the
+  ## first recordings were made, none did.
+  var links: seq[tuple[report: int; side: MatchSide; shirt: int; player: PlayerId]]
+  for number, report in world.reports:
+    for side, names in report.names:
+      for shirt, name in names:
+        if name.player.isSome and world.isGuest(name.player.get):
+          links.add (number, side, int(shirt), name.player.get)
+  for link in links: world.reports[link.report].names[link.side][link.shirt].player = none(PlayerId)
+  result = world.markAll
+  for link in links:
+    world.reports[link.report].names[link.side][link.shirt].player = some(link.player)
+
 func add*(recording: var Recording; world: World) =
   ## Record what a world is like today.
-  let (before, now) = (recording.marksAtEnd, world.markAll)
+  let (before, now) = (recording.marksAtEnd, world.markRecorded)
   var day = RecordedDay(date: world.game.today.get)
   for i, mark in now: day.changes.add int(mark xor before[i])
   recording.days.add day
@@ -69,7 +83,7 @@ func findDifferences*(reading: var Reading; world: World): seq[string] =
   inc reading.day
   reading.marks.apply(day)
   if world.game.today.get != day.date: return @["the day"]
-  let (places, now) = (listPlaces(), world.markAll)
+  let (places, now) = (listPlaces(), world.markRecorded)
   for i, mark in now:
     let place = reading.known[i]
     if place >= 0 and reading.marks[place] != mark: result.add places[i]

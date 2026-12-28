@@ -99,6 +99,16 @@ suite "a bid for a player of another club":
       pair.walk(decideAboutOtherAt, {eax: int(squad[i].get), edx: int(barcelona)}, i)
     pair.compareEverything
 
+  test "is for a player of a team of which little is known":
+    const (count, shortlistControl) = (4, 5)
+    let pair = openMenu()
+    let game = pair.original.computer.memory.readGame
+    let strangers = toSeq(game.players.ids).filterIt(game.players[it].club == game.minorTeam)
+    for i, id in strangers[0 ..< count]:
+      pair.walk(decideAboutOtherAt, {eax: int(id), edx: int(arsenal)}, i,
+                first = if i mod 2 == 0: buyControl else: shortlistControl)
+    pair.compareEverything
+
   test "has no more money in it than there is a limit for":
     const (adjustControl, moreControl) = (3, 4)
     let pair = openMenu(proc (memory: GuestMemory) =

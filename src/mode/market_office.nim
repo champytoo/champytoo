@@ -145,7 +145,8 @@ method endLoan*(office: MarketOffice; player: PlayerId) =
 method addToShortlist*(office: MarketOffice; club: ClubId; player: PlayerId; place: int) =
   office.change:
     market.game.putOnShortlist(club, place, ShortlistPlace(player: some(player),
-                                                           importance: forFirstEleven))
+                                                           importance: forFirstEleven),
+                               random)
 
 method removeFromShortlist*(office: MarketOffice; club: ClubId; player: PlayerId) =
   office.change: market.game.dropFromShortlist(club, player)
