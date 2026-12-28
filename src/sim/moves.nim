@@ -82,6 +82,7 @@ func sign(market: var Market; move: Move; random: var Random) =
   let years = contract.ends.get(Date(year: 1900)).year - market.today.year
   let worth = market.estimateWorth(move.player, untroubled, none(ClubId), random)
   player.askingPrice = max(move.fee, min(worth, float(years) * contract.wage * weeks))
+  if stuckPrice notin market.kept: player.isPriceFixed = false # that was up to the old club
 
 func bar(market: var Market; news: MoveNews; books: Books; random: var Random) =
   ## Find out in which competitions a player cannot play yet, and tell his new manager.

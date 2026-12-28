@@ -93,6 +93,11 @@ those.
   `Non-Promotion Release Clause`. The original forgot it when a club lost the playoffs, and always in Spain.
   Now the clause counts there too. `--keep-bug=forgotten-clauses` restores it.
 
+- **A price that you have set does not stay for ever.** You can choose the asking price of a player yourself,
+  or let it follow what he is worth. When you went back to `Automatic`, the original said that the price would
+  change again, but it stayed as it was. It also stayed fixed at his next club. Now it follows his worth in
+  both cases. `--keep-bug=stuck-price` restores it.
+
 ## New games
 
 - **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named

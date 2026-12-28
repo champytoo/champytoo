@@ -36,7 +36,7 @@ func describeTransfer(day: DealDay; bid: Bid): string =
     of unlisted, listed, onRequest, contractEnding, asPlayerManager: ""
   result = day.player.fullName & " has agreed to join " & day.clubName(bid.club) & way & "."
   if bid.isForced: result.add bid.describeFee
-  if bid.isForced and bid.value == 0 and day.office.cutsBosmanNews:
+  if bid.isForced and bid.value == 0 and cutBosmanNews in day.office.kept:
     result = bid.describeFee.strip
   if bid.exchanges.len > 0: result.add day.describeExchanges(bid)
   let isFeeKnown = bid.isForced and bid.cash == bid.value

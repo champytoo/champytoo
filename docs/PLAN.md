@@ -182,7 +182,6 @@ have not been measured. Clear mistakes, to be fixed one after another:
   reserves gets a free transfer.
 - **Released players are still counted** (`decide` in `offers.nim`), so a squad can become too small. In `takeStock` a
   foreigner who leaves is taken off the players from the club's own country.
-- **A price that a person has fixed** (`isPriceFixed`) stays at the next club, and after the choice of `automatic`.
 - **The release clause for big clubs** (`isReleasedFor` in `market.nim`) counts in the first year of a contract too,
   although the game says that it does not.
 - **The trust of a board wraps around** (`countLostConfidence` in `contracts.nim`) after a very large loss.

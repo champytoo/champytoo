@@ -95,7 +95,8 @@ proc setAskingPrice(office: Office) =
   let price = office.display.choosePrice(office.rules, office.id)
   if price.isNone: return
   let isAutomatic = price.get == 0
-  if not isAutomatic: office.player.isPriceFixed = true
+  if not isAutomatic or stuckPrice notin office.rules.kept:
+    office.player.isPriceFixed = not isAutomatic
   let news =
     if isAutomatic: " will now change automatically according to his performance. It is " &
       "currently at " & describeAmount(office.rules.estimateWorth(office.id))

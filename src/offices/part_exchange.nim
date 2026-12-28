@@ -88,7 +88,7 @@ proc chooseExchange*(display: Display; office: TransferOffice; place: BidPlace;
                  $mostExchanges & " players may be offered in a part exchange deal."))
     return
   var view = ExchangeView(side: side, buyer: swap.bid.club, seller: swap.sellerId,
-                          namesWrongClub: office.namesWrongClub)
+                          namesWrongClub: wrongExchangeClub in office.kept)
   view.candidates = swap.listCandidates(side)
   if view.candidates.len > 0: swap.choose(view)
   else:

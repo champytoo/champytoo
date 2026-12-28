@@ -6,17 +6,23 @@
 import std/options
 import io/official_files
 import mode/football_year
-import offices/[competition_office, competitions_today, doors, league_ends, playoffs]
-import sim/playoffs
-import ui/game_fonts
+import offices/[competition_office, competitions_today, doors, league_ends, own_people, own_player,
+                playoffs, transfer_office]
+import sim/[contracts, own_players, playoffs]
+import ui/[asking_price, bars, game_fonts]
 import world/[creation, worlds]
-import invented_files, quiet_display, suites
+import invented_files, quiet_display, reader_display, suites
 
-const leavers = {nonPromotionRelease}
+const
+  someone = PlayerId(0)
+  buyer = ClubId(592)
+  leavers = {nonPromotionRelease}
 
 proc newWorld(country: Country): World =
   create(NewWorld(leagues: {country}, random: Random(state: 1997),
                   readOfficial: openOfficial(inventedFolder)))
+
+template player(world: World): untyped = world.game.players[someone]
 
 proc newSeason(country: Country; kept: set[Bug]): CompetitionOffice =
   ## The first day of a season. All players may leave if their club is not promoted.
@@ -48,6 +54,11 @@ proc endPlayoffs(kept: set[Bug]): CompetitionOffice =
   result.world.game.today = some(game.today.get.dayAfter)
   result.holdPlayoffs(newQuietDisplay(readGameFonts().measure), plan)
 
+proc choosePrice(world: World; kept: set[Bug]; target: int) =
+  ## Let a person click something on the page for the price of a player.
+  let display = newReader([ord(setAskingPrice), target, doneTarget, doneTarget])
+  display.decideAboutPlayer(newPeople(world, display, kept).newTransferOffice, someone)
+
 suite "contracts and prices":
   test "let players leave when their club loses the playoffs, but not when it wins them":
     let (now, before) = (endPlayoffs({}), endPlayoffs({forgottenClauses}))
@@ -64,3 +75,22 @@ suite "contracts and prices":
       for i, line in table.lines:
         if office.world.game.clubs[line.club].isReserveTeam: continue
         check office.mayLeave(spanishSecond, i) == (kept == {} and line.fate != goesUp)
+
+  test "let a price follow what the player is worth again":
+    for kept in [set[Bug]({}), {stuckPrice}]:
+      let world = newWorld(england)
+      world.choosePrice(kept, setPriceTarget)
+      check world.player.isPriceFixed
+      world.choosePrice(kept, automaticTarget)
+      check world.player.isPriceFixed == (kept != {})
+
+  test "let a new club begin with a price of its own":
+    for kept in [set[Bug]({}), {stuckPrice}]:
+      let world = newSeason(england, kept).world
+      world.choosePrice(kept, setPriceTarget)
+      let people = newPeople(world, newQuietDisplay(readGameFonts().measure), kept)
+      let move = Move(player: someone, newClub: buyer, kind: listed,
+                      contract: world.player.contract)
+      people.onNewMarket: people.market.transfer(move, people.books, people.random)
+      check world.player.club == some(buyer)
+      check world.player.isPriceFixed == (kept != {})

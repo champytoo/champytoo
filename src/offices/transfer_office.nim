@@ -3,22 +3,17 @@
 import ../sim/[bids, board_answers, deals, games, hindrances, joining, selling, shortlists,
                squad_planning, teams, wages, worth]
 import own_people except Standing
-export deals, games, hindrances, selling, shortlists, teams
+export bugs, deals, games, hindrances, selling, shortlists, teams
 
 type TransferOffice* = ref object
   people: OwnPeople
-  # Bugs of the original:
-  keepsCancelledOffers*: bool ## leaving the page of a bid that is adjusted keeps the changes
-  cutsBosmanNews*: bool ## the news that a player goes for nothing does not say who and where
-  namesWrongClub*: bool ## the players whom a club would exchange are said to be the other one's
 
 const forFirstEleven = 1
 
-proc newTransferOffice*(people: OwnPeople): TransferOffice =
-  let kept = people.kept
-  TransferOffice(people: people, keepsCancelledOffers: keptCancelledOffers in kept,
-                 cutsBosmanNews: cutBosmanNews in kept,
-                 namesWrongClub: wrongExchangeClub in kept)
+proc newTransferOffice*(people: OwnPeople): TransferOffice = TransferOffice(people: people)
+
+func kept*(office: TransferOffice): set[Bug] = office.people.kept
+  ## The bugs of the original that stay.
 
 template world(office: TransferOffice): untyped = office.people.world
 

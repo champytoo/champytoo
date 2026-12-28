@@ -82,4 +82,4 @@ proc makeOffer*(display: Display; office: TransferOffice; place: BidPlace;
   let cash = office.begin(place, worth, isAdjusting)
   let view = OfferView(player: old.player, worth: worth, cash: cash)
   result = display.showOffer(office, place, view) == makeOfferTarget
-  if not result and not office.keepsCancelledOffers: office.storeDeal(place.deal, old)
+  if not result and keptCancelledOffers notin office.kept: office.storeDeal(place.deal, old)
