@@ -3,14 +3,18 @@
 ##
 ## Needs nothing of the original.
 
-import std/sequtils
+import std/[options, sequtils]
 import io/official_files
 import offices/[competition_office, competitions_today, doors]
 import ui/game_fonts
-import world/[creation, worlds]
+import world/[calendars, creation, worlds]
 import invented_files, quiet_display, suites
 
-const (win, draw) = (3, 1)
+const
+  (pauseBegins, pauseEnds) = (Date(year: 1997, month: 12, day: 20),
+                              Date(year: 1998, month: 1, day: 8))
+  clubs = 22 ## of the second division of France
+  (win, draw) = (3, 1)
 
 proc beginSeason(kept: set[Bug]): World =
   ## The first day of a season in France.
@@ -20,7 +24,24 @@ proc beginSeason(kept: set[Bug]): World =
                                            kept)
   office.playToday(office.display)
 
+proc countMatches(world: World; first, last: Date): int =
+  ## The matches of France's second division from one day to another.
+  result = 0
+  var date = first
+  while date <= last:
+    result += world.calendar.fixturesOn(date).countIt(
+      it.competition == world.game.famous[frenchSecond])
+    date = date.dayAfter
+
 suite "the plans for a season":
+  test "leave the second division of France a break in winter":
+    let (now, before) = (beginSeason({}), beginSeason({noFrenchBreak}))
+    for world in [now, before]:
+      let today = world.game.today.get
+      check world.countMatches(today, today.daysLater(365)) == clubs * (clubs - 1)
+    check now.countMatches(pauseBegins, pauseEnds) == 0
+    check before.countMatches(pauseBegins, pauseEnds) > 0
+
   test "begin with the points that the Czech Republic has won":
     for (kept, points) in {set[Bug]({}): win + draw, {extraCzechPoints}: 2 * win + draw}:
       let world = beginSeason(kept)

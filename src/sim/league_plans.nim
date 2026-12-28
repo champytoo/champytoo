@@ -1,7 +1,7 @@
 ## How each league is played: when, how often its clubs meet, and how many go up and down.
 
 import std/[options, sequtils]
-import famous_competitions, games, season_days
+import bugs, famous_competitions, games, season_days
 
 type
   Pause* = object
@@ -65,7 +65,7 @@ const
                goDown: 3, pause: some(frenchPause), pausing: @[frenchFirst],
                dayChoice: offSaturdays),
     LeaguePlan(division: frenchSecond, country: france, first: on(10, 8), last: on(1, 6),
-               goUp: 3, goDown: 4, pause: some(frenchPause), pausing: @[frenchFirst]),
+               goUp: 3, goDown: 4, pause: some(frenchPause), pausing: @[frenchSecond]),
     LeaguePlan(division: italianFirst, country: italy, first: on(31, 8), last: on(10, 5),
                goDown: 4, pause: some(italianPause), pausing: @[italianFirst, italianSecond],
                titleRule: byPlayoff),
@@ -97,8 +97,9 @@ const
 func endsEarlyInItaly(season: int): bool = (season - 1994) mod 2 != 0
   ## Every other season is moved, to make room for a World Cup or a European Championship.
 
-func planFor*(division: FamousCompetition; season: int): LeaguePlan =
-  ## How a league is played in the season that begins in a year.
+func planFor*(division: FamousCompetition; season: int; kept: set[Bug]): LeaguePlan =
+  ## How a league is played in the season that begins in a year. With `noFrenchBreak` the second
+  ## division of France only keeps the first one from playing in winter.
   let known = plans.filterIt(it.division == division)
   if known.len == 0: raise newException(KeyError, $division & " is no league")
   result = known[0]
@@ -109,4 +110,6 @@ func planFor*(division: FamousCompetition; season: int): LeaguePlan =
     if not season.endsEarlyInItaly:
       result.first = on(2, 9)
       result.last = if division == italianFirst: on(7, 6) else: on(14, 6)
+  of frenchSecond:
+    if noFrenchBreak in kept: result.pausing = @[frenchFirst]
   else: discard

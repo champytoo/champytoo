@@ -54,5 +54,6 @@ type Bug* = enum
   lowTechnique = "low-technique"
   extraYoungsters = "extra-youngsters"
   extraCzechPoints = "extra-czech-points"
+  noFrenchBreak = "no-french-break"
 
-const pageBugs* = {keptCancelledOffers .. extraCzechPoints} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. noFrenchBreak} ## of what the port does itself

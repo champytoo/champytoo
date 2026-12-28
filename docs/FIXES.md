@@ -248,6 +248,10 @@ those.
   World Cup of 1998. The Czech Republic had won one match and drawn one by then, but the original gave them 7
   points. You only see this in a new game. `--keep-bug=extra-czech-points` restores it.
 
+- **France's second division has a break in winter.** Nobody should play there from 20 December to 8 January.
+  The original kept these days free for the first division twice, so the second one played on. In a game that
+  you have begun already, this changes with the next season. `--keep-bug=no-french-break` restores it.
+
 ## Saved games
 
 - **When you restore a game, it still knows the dearest transfer of the world.** The original saved it, but

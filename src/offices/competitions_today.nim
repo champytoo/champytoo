@@ -10,7 +10,7 @@ import competition_office, cups, european_cups as european_cups_mode, league_day
     super_cups as super_cups_mode, tournaments as tournaments_mode
 
 proc playLeague(office: CompetitionOffice; display: Display; division: FamousCompetition) =
-  let plan = division.planFor(office.game.season)
+  let plan = division.planFor(office.game.season, office.kept)
   if office.game.today.get.isOn(seasonStart): office.beginLeague(display, plan)
   else: office.settleLeague(display, plan)
 
