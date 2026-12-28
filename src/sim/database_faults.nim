@@ -2,7 +2,7 @@
 
 import std/[options, sequtils]
 import entries, european_cups, famous_competitions, games, name_book, qualifiers_1997, team_intake,
-    tournaments
+    tournament_hosts, tournaments
 
 type
   FaultKind* = enum
@@ -25,13 +25,10 @@ const divisionSizes: array[Country, seq[tuple[division: FamousCompetition, clubs
 func listNeededCountries(): seq[string] =
   ## Those that the rules know by name. They have leagues, or play for the World Cup of 1998 or in
   ## it, or hold a tournament later.
-  const (worldCups, championships) = (@[2002, 2006, 2010, 2014, 2018, 2022, 2026],
-                                      @[2004, 2008, 2012, 2016, 2020, 2024])
   result = @homes & @southAmericans & @[turkey, japan]
   for table in tablesOf1997: result.add table.mapIt(it.country)
   for guests in worldCupPlan.guests: result.add guests.of1998 & guests.of2002
-  result.add worldCups.mapIt(hostOf(it, isWorldCup = true)) &
-    championships.mapIt(hostOf(it, isWorldCup = false))
+  for isWorldCup in [true, false]: result.add listPlannedHosts(isWorldCup)
   result = result.deduplicate
 
 func countClubs(entries: seq[TeamEntry]; countries: NameIndex; home: Option[ClubId];

@@ -90,7 +90,7 @@ func chooseGround*(game: Game; proposal: Proposal; isMoved: bool; taken: seq[Clu
   of onNeutralGround, inNationalStadium, inHostCountry:
     game.drawGround(proposal, isMoved, taken, random).get(home)
 
-func findHostGround(game: Game; host: Option[ClubId]; used: seq[ClubId]): Option[ClubId] =
+func findHostGround*(game: Game; host: Option[ClubId]; used: seq[ClubId]): Option[ClubId] =
   ## The ground with most seats in a country, but not in a town that has another one already.
   result = none(ClubId)
   for id, club in game.clubs:

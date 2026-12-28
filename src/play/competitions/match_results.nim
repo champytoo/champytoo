@@ -1,9 +1,9 @@
 ## What happens when a match is over: the result goes into the table, or somebody goes on in the cup
 ## and somebody is out; then both teams hear what it was worth.
 
-import std/options
+import std/[options, sequtils]
 import ../../sim/[cup_draws, cup_outcomes, match_verdicts, matches, prizes, results,
-                  season_outcomes, table_results, teams, tournaments]
+                  season_outcomes, table_results, teams, tournament_hosts]
 import ../../ui/[board_comments, display, prize_news, result_news]
 import ../../world/record_books
 import ../matches/[arranging, match_planner]
@@ -116,11 +116,19 @@ proc noteEndings(organizer: Organizer; meeting: Meeting; isShared: bool) =
     finish = CupFinish(season: finish.season, ending: ending)
     organizer.world.storeSeason(team, book)
 
+proc listPlannedHosts(organizer: Organizer; isWorldCup: bool): seq[ClubId] =
+  listPlannedHosts(isWorldCup).mapIt(organizer.findCountryNamed(it))
+
 proc chooseHost(organizer: Organizer; display: Display; cup: CompetitionId) =
   ## After a tournament it is decided where the one four years later is held.
   let year = organizer.game.today.get.year + yearsToPrepare
   let isWorldCup = cup == organizer.game.famous[worldCup]
-  let host = organizer.findCountryNamed(hostOf(year, isWorldCup))
+  let planned = findPlannedHost(year, isWorldCup)
+  let host =
+    if planned.isSome: organizer.findCountryNamed(planned.get)
+    else: organizer.game.drawHost(isWorldCup, organizer.listPlannedHosts(isWorldCup),
+                                  organizer.campaign(cup).finals.filterIt(it.host.isSome)
+                                    .mapIt(it.host.get), organizer.random)
   organizer.game.competitions[cup].host = some(host)
   display.tell(organizer.game.tellHost(cup, year))
 

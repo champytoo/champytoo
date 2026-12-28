@@ -3,7 +3,7 @@
 import std/[options, os, sequtils]
 import play/doors
 import play/days/[everybody, football_year, world_year]
-import sim/[manager_tables, tournaments]
+import sim/manager_tables
 import ui/game_fonts
 import world/[saved_games, soundness, worlds]
 import differences, moved_years, own_games, quiet_display, states, suites
@@ -46,11 +46,3 @@ suite "a season after 2026":
       let winners = world.listWinners(first + 1)
       for name in [englishPremier, faCup, championsLeague, uefaCup]: check name in winners
       check findDifference(readSavedGame(world.toSavedGame("later"))[], world[]) == ""
-
-suite "tournaments after 2026":
-  test "are held by the countries of the original's list, and then by the first ones again":
-    check hostOf(2002, isWorldCup = true) == "Japan"
-    check hostOf(2026, isWorldCup = true) == "Mexico"
-    check hostOf(2030, isWorldCup = true) == "Japan"
-    check hostOf(2024, isWorldCup = false) == "Portugal"
-    check hostOf(2028, isWorldCup = false) == "Italy"
