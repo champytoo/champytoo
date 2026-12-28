@@ -95,6 +95,6 @@ method save(office: OwnFrontOffice; isSilent: bool) =
     office.display.tell(Message(heading: gameName, title: "Save Game", text: error.msg))
 
 method keepPreferences(office: OwnFrontOffice) =
-  office.store.keepPreferences(office.display.preferences)
+  office.store.keepPreferences(office.display.preferences, office.display.matchSpeed)
 
 method quit(office: OwnFrontOffice) = office.doors.leave()

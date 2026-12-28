@@ -13,6 +13,7 @@ type GameStore* = ref object
   bestManagers*: seq[BestManager] ## of all games, the best first
   choices*: set[GameChoice] ## for the next new game
   preferences*: set[Preference]
+  matchSpeed*: MatchSpeed
   hasSaved*: bool ## since somebody looked here
 
 const
@@ -21,25 +22,28 @@ const
   choicesSignature = "ChampyToo game options\n"
   preferencesFile = "preferences"
   preferencesSignature = "ChampyToo preferences\n"
+  speedFile = "match-speed"
+  speedSignature = "ChampyToo match speed\n"
   signature = "ChampyToo hall of fame\n"
   version = 1
 
-proc readSet[T: enum](path, signature: string): set[T] =
+proc readKept[T: enum | set](path, signature: string): T =
   ## What was kept in a file. Without it, or if it is damaged, everything is as usual.
-  result = {}
+  result = default(T)
   try:
     if fileExists(path): readStored(readFile(path).openSeal(signature, version), result)
-  except SealError, StoredError: result = {}
+  except SealError, StoredError: result = default(T)
 
-proc keepSet[T: enum](path, signature: string; values: set[T]) =
+proc keepFile[T: enum | set](path, signature: string; value: T) =
   ## If the file cannot be written, they last until the program ends.
-  try: replaceFile(path, seal(toStored(values), signature, version))
+  try: replaceFile(path, seal(toStored(value), signature, version))
   except IOError, OSError: discard
 
 proc newGameStore*(folder: string): GameStore =
   createDir(folder)
   GameStore(folder: folder,
-            preferences: readSet[Preference](folder / preferencesFile, preferencesSignature))
+            preferences: readKept[set[Preference]](folder / preferencesFile, preferencesSignature),
+            matchSpeed: readKept[MatchSpeed](folder / speedFile, speedSignature))
 
 func unusedName(slot: SlotNumber): string = "Unused Game #" & $slot
 
@@ -72,17 +76,22 @@ proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
 proc keepChoices*(store: GameStore; choices: set[GameChoice]) =
   ## Remember them for all new games.
   store.choices = choices
-  keepSet(store.folder / choicesFile, choicesSignature, choices)
+  keepFile(store.folder / choicesFile, choicesSignature, choices)
 
-proc keepPreferences*(store: GameStore; preferences: set[Preference]) =
-  store.preferences = preferences
-  keepSet(store.folder / preferencesFile, preferencesSignature, preferences)
+proc keepPreferences*(store: GameStore; preferences: set[Preference]; speed: MatchSpeed) =
+  ## Remember them if they have changed.
+  if preferences != store.preferences:
+    store.preferences = preferences
+    keepFile(store.folder / preferencesFile, preferencesSignature, preferences)
+  if speed != store.matchSpeed:
+    store.matchSpeed = speed
+    keepFile(store.folder / speedFile, speedSignature, speed)
 
 proc open*(store: GameStore; readOfficial: ReadOfficial) =
   ## Read what is there.
   for slot in SlotNumber.low .. SlotNumber.high: store.names[slot] = store.readName(slot)
   store.bestManagers = store.readHall(readOfficial)
-  store.choices = readSet[GameChoice](store.folder / choicesFile, choicesSignature)
+  store.choices = readKept[set[GameChoice]](store.folder / choicesFile, choicesSignature)
 
 proc saveHall*(store: GameStore) =
   ## Keep the best managers for the next games.

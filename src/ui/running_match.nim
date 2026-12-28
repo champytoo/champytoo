@@ -3,7 +3,7 @@
 
 import std/[options, strutils, unicode]
 import ../sim/[games, matches]
-import bars, comments, match_incidents, page, report_frame
+import bars, comments, match_incidents, page, preferences, report_frame
 
 type
   Pressure* = array[30, MatchSide]
@@ -15,7 +15,9 @@ type
 const
   clockPart = 0
   commentPart = 1
+  speedPart = 2
   clockArea = area(270, 55, 100, 30)
+  speedArea = area(260, 93, 120, 19)
   pressureTitleArea = area(10, 401, 620, 12)
   pressureArea = area(10, 414, 621, 31)
   pressureTitle = "Attacking Possession Last 5 Mins"
@@ -113,6 +115,19 @@ func clockPage*(lettering: Lettering; match: Match): Page =
   ## What changes when a minute is over.
   result = newPage(lettering)
   result.addClock(match)
+
+func speedPage*(lettering: Lettering; speed: MatchSpeed; isOverOther: bool): Page =
+  ## A note of how fast the match goes from now on. It can be over another one, or over the page,
+  ## which comes back after it.
+  result = newPage(lettering)
+  if not isOverOther: result.keep(speedArea, speedPart)
+  result.addBox(speedArea, box(darkBlue))
+  result.writeCentered(speedArea, [$speed & " speed"], style(medium, softYellow).onBox(darkBlue))
+
+func withoutSpeed*(lettering: Lettering): Page =
+  ## What changes when that note goes.
+  result = newPage(lettering)
+  result.putBack(speedArea, speedPart)
 
 func pressurePage*(lettering: Lettering; match: Match; pressure: Pressure): Page =
   ## What changes when a side comes near the other's goal.

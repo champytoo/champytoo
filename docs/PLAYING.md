@@ -21,13 +21,15 @@ When you hold down a `-` or `+` button on a page, it goes on counting. `Print` d
 | left stick | moves the pointer | |
 | A | left mouse button; hold it and move to drag | accepts the text |
 | X | right mouse button | |
-| Y | during a match, makes it go three times as fast, or as before again | adds a space |
+| Y | during a match, changes how fast it goes | adds a space |
 | B | presses `Done` | cancels |
 | Start | presses `Done` | accepts the text |
 | L1, R1 | turn to the page before or after, on a screen with several pages | |
 | L2, R2 | in a list, go to the top or the bottom of the column that you are in | |
 
-On the keyboard the space bar does the same as Y. Each half of a match begins at the normal speed.
+On the keyboard the space bar does the same as Y. Each press leads to the next speed: normal, 3, 6 and 12 times as fast,
+and then normal again. The page says for a moment which one it is. The next match begins with the speed that you used
+last.
 
 If a page has no buttons, such as the logos, you can also go on with B or Start. When you select something with the
 controller, it glows until you move the mouse.
@@ -72,6 +74,8 @@ remembers the folder. If the photos of the original are there too, ChampyToo use
 - **Fade between photos.** If this is `On`, the screen goes dark for a moment when there is another photo behind the
   next page, as in the original. It is `Off` at first, because pages come sooner without it. You can change it at any
   time.
+- **Speed of matches.** This is how fast a match goes that you watch, with its comments. The original has the first two
+  speeds, and begins each half with `Normal`. You can change it at any time, also during a match.
 
 ## Saved games
 

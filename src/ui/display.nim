@@ -30,9 +30,11 @@ type
     case kind*: TypedKeyKind
     of addsLetter: letter*: string
     of takesLetter, accepts, givesUp: discard
+  KeyWait* = tuple[key: Option[char], passed: Duration]
   Display* = ref object of RootObj
     lettering*: Lettering
     preferences*: set[Preference]
+    matchSpeed*: MatchSpeed ## which the player can also change during a match
   DragRanges* = object
     ## Which targets change their part while something is dragged.
     stopped*: Slice[int] = 1 .. 0 ## these do not count; none, unless some are named
@@ -114,6 +116,12 @@ method time*(display: Display): Duration {.base, gcsafe.} =
 method letPass*(display: Display; time: Duration) {.base, gcsafe.} =
   ## Go on after some time.
   raise newException(CatchableError, "there is no clock here")
+
+method findKeyWithin*(display: Display; time: Duration): KeyWait {.base, gcsafe.} =
+  ## Go on after some time, or as soon as a key is pressed. A display that does not hear of one
+  ## meanwhile tells it when `pressedKey` is asked the next time.
+  display.letPass(time)
+  (none(char), time)
 
 method address*(display: Display; message: Message; answers: Answers): Letter {.base, gcsafe.} =
   ## The message with all that the game knows of whoever is behind it, and with today's date.

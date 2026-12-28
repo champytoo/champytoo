@@ -11,6 +11,7 @@ type OptionText = object
 
 const
   firstPreferenceTarget* = 32 ## Those before are of the choices about a game.
+  speedTarget* = 48
   choiceTexts: array[GameChoice, OptionText] = [
     fullBonuses: OptionText(
       name: "Pay rises after success", values: ["Small", "Full"],
@@ -23,6 +24,11 @@ const
       name: "Fade between photos", values: ["Off", "On"],
       explanation: "When there is another photo behind the next page, the screen goes dark for a " &
         "moment and comes back, as in the original. You can change this at any time.")]
+  speedText = OptionText(
+    name: "Speed of matches",
+    explanation: "How fast a match goes that you watch, with its comments. During a match the " &
+      "space bar changes this too, or Y on a controller. The next match begins with the speed " &
+      "that you used last.")
   warning = " This is for new games, and cannot be changed once a game has begun."
   pastWarning = " This was decided before the game began."
   (top, left, width) = (56, 60, 520)
@@ -30,19 +36,19 @@ const
   (headHeight, rowHeight, margin) = (32, 18, 8)
   (nameWeight, valueWeight) = (3, 1)
 
-func addOption(page: var Page; place: Area; text: OptionText; value: bool; target: Option[int]) =
+func addOption(page: var Page; place: Area; text: OptionText; value: string; target: Option[int]) =
   ## A box with an option, whose button works if it has a target.
   page.addShade(place)
   let inner = place.inside(margin)
   let head = area(inner.x, inner.y, inner.width, headHeight).columns([nameWeight, valueWeight])
   page.writeLeft(head[0], text.name, style(large, softYellow))
-  page.addButton(head[1], [text.values[value]], target, style(medium, silver),
+  page.addButton(head[1], [value], target, style(medium, silver),
                  box(if target.isSome: darkBlue else: gray))
   page.addParagraphs(area(inner.x, inner.y + headHeight + margin, inner.width, rowHeight),
                      text.explanation, style(small, silver))
 
 func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice];
-                      preferences: set[Preference]; isFixed: bool): Page =
+                      preferences: set[Preference]; speed: MatchSpeed; isFixed: bool): Page =
   ## All options. If the choices about the game are fixed, they are only shown.
   result = newPage(lettering)
   result.addTitle("Game Options")
@@ -51,13 +57,15 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
   for choice in GameChoice:
     var text = choiceTexts[choice]
     text.explanation.add (if isFixed: pastWarning else: warning)
-    result.addOption(place, text, choice in choices,
+    result.addOption(place, text, text.values[choice in choices],
                      if isFixed: none(int) else: some(ord(choice)))
     place.y += choiceHeight + margin
   place.height = preferenceHeight
   for preference in Preference:
-    result.addOption(place, preferenceTexts[preference], preference in preferences,
+    let text = preferenceTexts[preference]
+    result.addOption(place, text, text.values[preference in preferences],
                      some(firstPreferenceTarget + ord(preference)))
     place.y += preferenceHeight + margin
+  result.addOption(place, speedText, $speed, some(speedTarget))
   result.addDone
   result.opening.start = some(if isFixed: firstPreferenceTarget else: ord(low(GameChoice)))

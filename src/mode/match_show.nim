@@ -21,6 +21,9 @@ type
     changesMatch*: bool
       ## Do the comments take their random numbers from the match, and are others played meanwhile?
     leavesTraces*: bool ## of comments that are over
+    hasOldSpeeds*: bool
+      ## Are there only the two speeds of the original, whose page does not say which one it is?
+      ## Each part of a match then begins at the normal one.
     chance: Random ## for the comments
     waiting: seq[Said]
     telling: Telling
@@ -28,7 +31,8 @@ type
     passage: int ## of the minute
     minuteBegun: Duration
     isNewPart: bool
-    isFast: bool
+    isInterrupted: bool ## A key was pressed that stops the match after the passage.
+    noteEnds: Option[Duration] ## until when the page says how fast the match goes
 
 const
   passageTime = initDuration(milliseconds = 150)
@@ -36,11 +40,11 @@ const
   pauses: array[Pause, Duration] = [
     shortPause: initDuration(milliseconds = 600), pause: initDuration(milliseconds = 1200),
     longPause: initDuration(milliseconds = 2400)]
-  blinks = 30
+  blinks: array[MatchSpeed, int] = [30, 30, 14, 6] ## The original blinks as long when it is fast.
   blinkTime = initDuration(milliseconds = 107)
     ## The original waits for 60, but by the clock of DOS, which only moved every 55: so most blinks
     ## took two of its steps. The other times are so long that it makes no difference.
-  speedUp = 3 ## when somebody has pressed the space bar
+  noteTime = initDuration(milliseconds = 1500)
   movedPressures = 20 ## the others stay for the whole match
   nameMark = "<T>"
   partMark = '|'
@@ -54,12 +58,54 @@ proc drawAll(show: MatchShow; isKickOff = false) =
   template lettering: untyped = show.display.lettering
   show.display.show(runningPage(lettering, game, report, show.pressure, isKickOff,
                                 show.leavesTraces))
+  show.noteEnds = none(Duration)
   if isKickOff:
     discard show.display.ask
     show.display.change(playPage(lettering, game, report.match))
   show.display.finish
 
-proc speed(show: MatchShow): int = (if show.isFast: speedUp else: 1)
+proc speedUp(show: MatchShow): int = speedUps[show.display.matchSpeed]
+
+proc noteSpeed(show: MatchShow) =
+  ## Say for a moment how fast the match goes.
+  show.display.change(speedPage(show.display.lettering, show.display.matchSpeed,
+                                isOverOther = show.noteEnds.isSome))
+  show.noteEnds = some(show.display.time + noteTime)
+
+proc endNote(show: MatchShow) =
+  if show.noteEnds.isNone or show.display.time < show.noteEnds.get: return
+  show.display.change(withoutSpeed(show.display.lettering))
+  show.noteEnds = none(Duration)
+
+proc take(show: MatchShow; key: Option[char]) =
+  ## The space bar changes the speed, and any other key stops the match.
+  if key.isNone: return
+  if key != some(' '):
+    show.isInterrupted = true
+    return
+  if show.hasOldSpeeds:
+    show.display.matchSpeed =
+      if show.display.matchSpeed == normalSpeed: threefoldSpeed else: normalSpeed
+    return
+  show.display.matchSpeed = show.display.matchSpeed.next
+  # If the match goes slower now, it does not have to wait for the passages that are over.
+  show.minuteBegun = min(show.minuteBegun,
+                         show.display.time - show.passage * passageTime div show.speedUp)
+  show.noteSpeed
+
+proc letPass(show: MatchShow; time: Duration) =
+  ## Let some time of the match go by. If its speed changes, the rest of it goes at the new one.
+  var rest = time
+  while rest > DurationZero:
+    let speedUp = show.speedUp
+    var patience = rest div speedUp
+    if show.noteEnds.isSome:
+      patience = min(patience, max(show.noteEnds.get - show.display.time, DurationZero))
+    let isLast = patience == rest div speedUp
+    let (key, passed) = show.display.findKeyWithin(patience)
+    rest = if isLast and key.isNone: DurationZero else: rest - passed * speedUp
+    show.take(key)
+    show.endNote
 
 func compose(line: CommentLine; names: seq[string]): string =
   ## Put the names into a line.
@@ -71,8 +117,9 @@ func compose(line: CommentLine; names: seq[string]): string =
 
 proc wait(show: MatchShow; time: Duration; ofMatch: var Random; isShort = false) =
   ## Leave a comment on the page. The original plays another match meanwhile if there is time.
-  if show.changesMatch and not show.isFast and not isShort: show.backstage.playAnother(ofMatch)
-  show.display.letPass(time div show.speed)
+  let isUnhurried = show.display.matchSpeed == normalSpeed
+  if show.changesMatch and isUnhurried and not isShort: show.backstage.playAnother(ofMatch)
+  show.letPass(time)
 
 proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
   ## Show a comment, one part after the other. Goals blink.
@@ -82,9 +129,10 @@ proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
     show.display.change(commentPage(show.display.lettering, match, said.comment, part, voice))
   for i, part in parts:
     if said.comment.number in goalComments and goalMark in part:
-      for blink in 0 .. blinks:
+      let last = blinks[show.display.matchSpeed]
+      for blink in 0 .. last:
         draw(part, if blink mod 2 == 1: loudInverted else: loud)
-        if blink < blinks: show.display.letPass(blinkTime)
+        if blink < last: show.display.letPass(blinkTime)
     else: draw(part, normal)
     if i < parts.high: show.wait(partTime, ofMatch)
   show.wait(pauses[said.line.pause], ofMatch, isShort = said.line.pause == shortPause)
@@ -149,7 +197,8 @@ proc report*(show: MatchShow; contest: Contest; event: Event; ofMatch: var Rando
 proc beginPart*(show: MatchShow; contest: Contest) =
   if contest.match.period == firstHalf: # nothing is left of the match before
     show.chance = contest.random
-    show.isFast = false
+    show.isInterrupted = false
+    if show.hasOldSpeeds: show.display.matchSpeed = normalSpeed
     show.telling = waits
     show.waiting.setLen(0)
   for i, side in show.pressure.mpairs: side = if i mod 2 == 0: homeSide else: awaySide
@@ -159,11 +208,12 @@ proc beginPlay*(show: MatchShow; match: Match) =
   show.isNewPart = true
   show.display.change(clockPage(show.display.lettering, match))
   show.display.change(pressurePage(show.display.lettering, match, show.pressure))
+  if show.display.matchSpeed != normalSpeed and not show.hasOldSpeeds: show.noteSpeed
 
 proc beginPassage*(show: MatchShow; isSetPiece: bool) =
   if show.isNewPart:
-    show.isFast = false
     show.passage = 0
+    if show.hasOldSpeeds: show.display.matchSpeed = normalSpeed
   show.isNewPart = false
   if show.passage == 0: show.minuteBegun = show.display.time
   if isSetPiece: return
@@ -191,13 +241,13 @@ proc showStop(show: MatchShow; title: string) =
 
 proc isStopped(show: MatchShow): bool =
   ## Wait until the passage has taken its time. Returns whether somebody stops the match.
-  var key = show.display.pressedKey
-  if key == some(' '):
-    show.isFast = not show.isFast
-    key = none(char)
+  show.take(show.display.pressedKey)
   while true:
-    if show.display.isPressed or key.isSome: return true
-    let time = (show.passage + 1) * passageTime div show.speed
+    if show.display.isPressed or show.isInterrupted:
+      show.isInterrupted = false
+      return true
+    show.endNote
+    let time = (show.passage + 1) * passageTime div show.speedUp
     if show.display.time - show.minuteBegun >= time: break
   false
 

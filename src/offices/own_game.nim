@@ -25,7 +25,9 @@ type
   PlayerQuit = object of CatchableError ## The player ends the program inside the game.
 
 proc keepPlace(game: OwnGame) =
-  ## This is a moment from which the game can go on another time.
+  ## This is a moment from which the game can go on another time. The speed of matches may have
+  ## changed in one.
+  game.store.keepPreferences(game.display.preferences, game.display.matchSpeed)
   let step = game.offices.year.nextStep
   if step.isSome: game.autosave.copy(game.world, game.store, step.get)
 
@@ -50,7 +52,7 @@ proc newOwnGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: R
   game.offices = game.world.newOffices(display, newDoors(), game.store, gameFolder.readLines, kept,
                                        beforeMenu = proc () = game.keepPlace)
   display.desk = game.offices.desk
-  display.preferences = game.store.preferences
+  (display.preferences, display.matchSpeed) = (game.store.preferences, game.store.matchSpeed)
   game.offices.doors.connect(display, game.offices.backstage, kept)
   game.offices.doors.leave = proc () = raise newException(PlayerQuit, "the player quits")
   game
@@ -75,6 +77,7 @@ proc start(game: OwnGame) =
   else: game.offices.year.goOnAfterStart(isSaved and not game.world.calendar.isEmpty)
 
 proc keepForNextTime(game: OwnGame) =
+  game.store.keepPreferences(game.display.preferences, game.display.matchSpeed)
   try: game.autosave.write(game.store)
   except IOError, OSError:
     raise newException(IOError, "The game could not be kept for the next time, so all since the " &

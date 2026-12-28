@@ -8,9 +8,13 @@ import ../ui/[bars, display, game_options]
 proc ask(display: Display; game: Game; choices: set[GameChoice]; isFixed: bool): int =
   ## Show the page until the player wants something else than to change a preference.
   while true:
-    display.show(gameOptionsPage(display.lettering, game, choices, display.preferences, isFixed))
+    display.show(gameOptionsPage(display.lettering, game, choices, display.preferences,
+                                 display.matchSpeed, isFixed))
     result = display.ask
     if result < firstPreferenceTarget or result == doneTarget: return
+    if result == speedTarget:
+      display.matchSpeed = display.matchSpeed.next
+      continue
     let preference = Preference.clicked(result - firstPreferenceTarget)
     display.preferences[preference] = preference notin display.preferences
 

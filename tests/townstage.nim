@@ -152,7 +152,8 @@ proc playOwn(both: Both; watcher: Watcher; play: Play) =
   own.display = watcher
   own.mistakes = {}
   both.doors.openReport = proc (report: MatchReport) = own.showReport(report)
-  let show = MatchShow(display: watcher, backstage: own, lines: readFile(path).readComments)
+  let show = MatchShow(display: watcher, backstage: own, lines: readFile(path).readComments,
+                       hasOldSpeeds: true)
   both.world.withContest(both.world.newStage(show), {}, contest): contest.play
 
 proc film(both: Both; evening: Evening): array[2, Film] =

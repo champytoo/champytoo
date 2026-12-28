@@ -132,15 +132,16 @@ method isPressed(display: WindowDisplay): bool =
   while display.hands.held == {} and display.hands.hasMoved: display.hands.moveOn
   display.hands.held != {}
 
-method pressedKey(display: WindowDisplay): Option[char] =
-  let key = display.hands.takeKey
-  if key.isSome: some(char(key.get and 0xFF)) else: none(char)
+method pressedKey(display: WindowDisplay): Option[char] = display.hands.takeCharacter
 
 method time(display: WindowDisplay): Duration = display.hands.time
 
 method letPass(display: WindowDisplay; time: Duration) =
   let ending = display.time + time
   while (let rest = ending - display.time; rest > DurationZero): display.wait(some(rest))
+
+method findKeyWithin(display: WindowDisplay; time: Duration): KeyWait =
+  display.whileWaiting: result = display.hands.findKeyWithin(time)
 
 method showPhoto(display: WindowDisplay; photo: Photo; longest: Duration) =
   if not display.photos.has(photo): return

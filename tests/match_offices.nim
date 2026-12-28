@@ -26,5 +26,6 @@ proc newMatchOffice*(days: WorldDays; mistakes = oldMistakes;
   let lines = readFile(gameFolder / commentaryFile).readComments
   let day = world.newMatchDay(display, backstage, doors, lines, mistakes, callsLateCupTied = true,
                               leavesTraces = differsWhenWatched)
+  day.useOldSpeeds
   if differsWhenWatched: day.differWhenWatched
   newPeople(world, display, {YearMistake.mixedUpHosts}).newYearOffice(doors, day)

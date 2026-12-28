@@ -39,6 +39,9 @@ proc differWhenWatched*(day: OwnMatchDay) =
   day.show.changesMatch = true
   day.pagesChangeLuck = true
 
+proc useOldSpeeds*(day: OwnMatchDay) = day.show.hasOldSpeeds = true
+  ## Let matches that somebody watches go as fast as the original's, for tests beside those.
+
 proc useComments*(day: OwnMatchDay; lines: seq[CommentLine]) = day.show.lines = lines
   ## These can be said about a match from now on.
 

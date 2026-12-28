@@ -75,18 +75,23 @@ suite "the preferences of a player":
 
   test "change on the same page before a game and in it, and stay for all games":
     let folder = newFolder()
-    let first = folder.play(names, @[optionsPage, fades, doneTarget] & @creation & @look)
+    let first = folder.play(names, @[optionsPage, fades, speedTarget, doneTarget] & @creation &
+                                   @look)
     check first.display.preferences == {screenFades}
+    check first.display.matchSpeed == threefoldSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
                                    ord(OptionsItem.choicesItem), fades, doneTarget,
                                    ord(saveItem), yesTarget])
     check second.display.preferences == {}
+    check second.display.matchSpeed == threefoldSpeed
     check newGameStore(folder).preferences == {}
 
   test "are as usual if their file is damaged":
     let folder = newFolder()
-    newGameStore(folder).keepPreferences({screenFades})
+    newGameStore(folder).keepPreferences({screenFades}, sixfoldSpeed)
     check newGameStore(folder).preferences == {screenFades}
-    writeFile(folder / "preferences", "nothing")
+    check newGameStore(folder).matchSpeed == sixfoldSpeed
+    for name in ["preferences", "match-speed"]: writeFile(folder / name, "nothing")
     check newGameStore(folder).preferences == {}
+    check newGameStore(folder).matchSpeed == normalSpeed

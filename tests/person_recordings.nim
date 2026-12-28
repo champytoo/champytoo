@@ -7,7 +7,7 @@ import host/original_fonts
 import display_logs, lone_days, recordings, replay_display
 import io/[comments_file, game_files, official_files, packing, stored_values]
 import mode/[football_year, game_shelf]
-import offices/[doors, own_offices, team_pages]
+import offices/[doors, own_match_day, own_offices, team_pages]
 import sim/[bugs, name_book]
 import ui/game_fonts
 import world/[creation, game_store]
@@ -90,6 +90,7 @@ proc play*(recording: PersonRecording; gameFolder: string) =
   let offices = world.newOffices(display, doors, store, lines, kept = pageBugs)
   offices.backstage.ignoresShirtClicks = true
   offices.front.hasChoices = false
+  offices.matchDay.useOldSpeeds
   display.connect(offices.desk, doors)
   doors.openPages(offices)
   offices.year.goOnAfterStart(isSavedGame = false)

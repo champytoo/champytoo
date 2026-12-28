@@ -57,6 +57,18 @@ proc takeKey*(hands: var Hands): Option[uint16] =
   hands.gather
   if hands.keys.len > 0: some(hands.keys.popFirst) else: none(uint16)
 
+proc takeCharacter*(hands: var Hands): Option[char] =
+  ## The same key, as a character.
+  hands.takeKey.map(func (key: uint16): char = char(key and 0xFF))
+
+proc findKeyWithin*(hands: var Hands; time: Duration): tuple[key: Option[char], passed: Duration] =
+  ## Wait for a key, but no longer than some time.
+  let began = hands.time
+  while true:
+    result = (hands.takeCharacter, hands.time - began)
+    if result.key.isSome or result.passed >= time: return
+    hands.wait(some(time - result.passed))
+
 func moveOn*(hands: var Hands) =
   ## Take the next step of the mouse, if there is one. Of several mere moves only the last counts,
   ## but a button counts where it went down.

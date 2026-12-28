@@ -20,7 +20,7 @@ proc newWatched*(computer: Computer; display: Display; kept: set[Bug]): Watched 
   let lines = if path.isSome: readFile(path.get).readComments else: @[]
   result = Watched(show: MatchShow(display: display, backstage: computer.newBackstage,
                                    lines: lines, changesMatch: watchedMatchesDiffer in kept,
-                                   leavesTraces: commentTraces in kept))
+                                   leavesTraces: commentTraces in kept, hasOldSpeeds: true))
   result.attach(computer)
 
 template share(stage: Watched; contest: var Contest; work: untyped) =
