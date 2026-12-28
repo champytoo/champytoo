@@ -5,7 +5,7 @@ import std/[options, random, sequtils]
 import host/[computer, input]
 import sim/[contests, squads]
 import ui/[match_report, squad, tactics]
-import world/worlds
+import world/[guests, worlds]
 import able_players, pairs, world_days
 from player import click, computer, controlNumbers, doneControl, drag, dragTo, has, isDraggable,
                    wait
@@ -18,7 +18,6 @@ type
     days: WorldDays
     luck: Rand
     refusals: int ## of the team that is named now
-    steps: int
     seen*: set[Sight]
 
 const
@@ -43,10 +42,12 @@ proc findTeam(leader: Leader; pages: Pair): ClubId =
     if first in world.game.clubs[team.club.get].squadPlayers.toSeq: return team.club.get
   raise newException(Mismatch, "a page of a team that does not play")
 
-func putGoalkeeperFirst(game: Game; chosen: var seq[PlayerId]) =
+func putGoalkeeperFirst(world: World; chosen: var seq[PlayerId]) =
   ## Or there would be more goals than the original can count.
   for i, id in chosen:
-    if game.players[id].isGoalkeeper:
+    let isGoalkeeper = if world.isGuest(id): world.findGuest(id).player.isGoalkeeper
+                       else: world.game.players[id].isGoalkeeper
+    if isGoalkeeper:
       swap(chosen[0], chosen[i])
       return
 
@@ -56,7 +57,7 @@ proc choose(leader: Leader; team: ClubId): seq[PlayerId] =
   result = if leader.refusals < careless: world.game.clubs[team].squadPlayers.toSeq
            else: world.listAble(team)
   leader.luck.shuffle(result)
-  world.game.putGoalkeeperFirst(result)
+  world.putGoalkeeperFirst(result)
   result.setLen(min(result.len, shirtCount))
 
 proc nameTeam(leader: Leader; pages: Pair; where: string) =
@@ -129,7 +130,8 @@ proc answer(leader: Leader; pages: Pair; where: string) =
 
 proc lead*(leader: Leader; pages: Pair; where: string) =
   ## Go on until all matches of the day are over.
+  var steps = 0
   while pages.original.answer[].isNone:
-    inc leader.steps
-    if leader.steps > mostSteps: raise newException(Mismatch, where & ": it does not end")
-    leader.answer(pages, where & ", step " & $leader.steps)
+    inc steps
+    if steps > mostSteps: raise newException(Mismatch, where & ": it does not end")
+    leader.answer(pages, where & ", step " & $steps)

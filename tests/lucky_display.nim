@@ -1,18 +1,22 @@
 ## A display of the host for a world. Some pages choose a photo by chance, with the random numbers
 ## of the game, which are the world's then.
 
-import std/[options, times]
+import std/[options, tables, times]
+import app/desk
 import host/[computer, page_display]
 import original_saves/live_random
 import ui/[display, letters, page]
-import world/worlds
+import world/worlds except Desk
 
-type LuckyDisplay = ref object of Display
+type LuckyDisplay* = ref object of Display
+  desk*: Desk ## that knows the world, or else the screen's game is asked
+  titles*: CountTable[string] ## of the messages that were shown
+  lastTitle*: string
   screen: Computer
   world: World
   shown: Display
 
-proc newLuckyDisplay*(screen: Computer; world: World): Display =
+proc newLuckyDisplay*(screen: Computer; world: World): LuckyDisplay =
   let shown = screen.newHostDisplay
   LuckyDisplay(screen: screen, world: world, shown: shown, lettering: shown.lettering)
 
@@ -84,6 +88,9 @@ method showPhoto(display: LuckyDisplay; photo: Photo; longest: Duration) =
   display.shown.showPhoto(photo, longest)
 
 method address(display: LuckyDisplay; message: Message; answers: Answers): Letter =
-  display.shown.address(message, answers)
+  display.lastTitle = message.title
+  display.titles.inc message.title
+  if display.desk != nil: display.desk.address(message, answers)
+  else: display.shown.address(message, answers)
 
 method isTold(display: LuckyDisplay; message: Message): bool = display.shown.isTold(message)

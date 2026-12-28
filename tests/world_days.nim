@@ -13,7 +13,7 @@ import mode/competition_office except Player
 import offices/doors
 import original_saves/[guest_memory, layout, live_draws, live_game]
 import ui/display
-import world/differences
+import world/[differences, guests, player_facts]
 import world/worlds except Player
 from cup_days import setToday
 from eventful_days import setDay
@@ -24,7 +24,7 @@ type
   WorldDays* = ref object
     pages: Pair
     world*: World
-    display*: Display ## where the world shows its pages
+    display*: LuckyDisplay ## where the world shows its pages
     timeInWorld*: Duration ## without the pages
 
 const
@@ -141,8 +141,8 @@ proc forgetOldContracts(hosted, own: var seq[Deal]) =
 func isNamesake(world: World; name: ReportedName): bool =
   ## Is there somebody else by now with the number and the name of a player in a report, who has
   ## left? The original takes him for the same one.
-  if name.player.isNone: return false
-  let player {.cursor.} = world.game.players[name.player.get]
+  if name.player.isNone or world.isForgotten(name.player.get): return false
+  let player = world.readPlayer(name.player.get)
   (player.firstName, player.secondName) == (name.firstName, name.secondName)
 
 template shareSpelling(hosted, own: untyped) =
@@ -198,6 +198,9 @@ proc shareUnusedFlags(hosted, own: World) =
   ## it has never set.
   for id, player in hosted.game.players.items.mpairs:
     if id < own.game.players.len: player.hasExtended = own.game.players.items[id].hasExtended
+  for guest in hosted.formerGuests.mitems:
+    if not own.isForgotten(guest.id):
+      guest.player.hasExtended = own.findGuest(guest.id).player.hasExtended
 
 proc noteFirstLosers(days: WorldDays; hosted: World) =
   ## Until the first semi-finals ever the original remembers nobody who has lost a match.
@@ -236,19 +239,29 @@ proc comparePage*(days: WorldDays; where: string; listing: Address; own: proc ()
     raise newException(Mismatch, where & ": somebody is still there")
   days.compareWorlds(where)
 
-proc doStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.};
-             seed = none(int)): int {.discardable.} =
-  ## Let both do a step, and compare each page. News is read, and questions are answered in turn
-  ## with yes and no, or if there is a seed, by chance. Returns how many pages there were, if they
-  ## were not left to chance.
+proc beginStep(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.}): Answer =
+  ## Let both do a step, up to where it waits or is over.
   let first = days.pages.original
-  var answer = days.pages.act(where, proc (player: Player) =
+  days.pages.act(where, proc (player: Player) =
     if player == first:
       player.begin(hosted)
     else:
       let start = getMonoTime()
       player.begin(own)
       days.timeInWorld += getMonoTime() - start)
+
+proc walkStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.};
+               walk: proc (pages: Pair)) =
+  ## Let both do a step, with somebody who answers in their own way.
+  if days.beginStep(where, hosted, own).isNone: walk(days.pages)
+
+proc doStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.};
+             seed = none(int)): int {.discardable.} =
+  ## Let both do a step, and compare each page. News is read, and questions are answered in turn
+  ## with yes and no, or if there is a seed, by chance. Returns how many pages there were, if they
+  ## were not left to chance.
+  let first = days.pages.original
+  var answer = days.beginStep(where, hosted, own)
   if answer.isNone and seed.isSome:
     days.pages.walkOn(seed.get, where, most = mostSteps)
     answer = first.answer[]
@@ -267,11 +280,8 @@ proc compareStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.
 proc compareWalk*(days: WorldDays; where: string; listing: Address; own: proc () {.gcsafe.};
                   walk: proc (pages: Pair)) =
   ## The same with a routine of the hosted game, and somebody who answers in their own way.
-  let (first, computer) = (days.pages.original, days.hosted)
-  let answer = days.pages.act(where, proc (player: Player) =
-    if player == first: player.begin(proc () = discard computer.call(listing, noRegisters))
-    else: player.begin(own))
-  if answer.isNone: walk(days.pages)
+  let computer = days.hosted
+  days.walkStep(where, proc () = discard computer.call(listing, noRegisters), own, walk)
   days.compareWorlds(where)
 
 proc compareStep*(days: WorldDays; where: string; listing: Address; own: proc () {.gcsafe.};

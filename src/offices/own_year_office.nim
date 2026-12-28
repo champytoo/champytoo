@@ -86,10 +86,12 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
     office.fixtures.showResults(people.display)
   of countriesNameSquads: people.letCountriesNameSquads
   of clubsLookForPlayers:
-    people.tellDeadlines
-    people.letClubsShop
+    office.doors.whileDealing:
+      people.tellDeadlines
+      people.letClubsShop
   of squadsAreChecked: office.hasSquads = people.haveAllNamedSquads
-  of talksGoOn: people.letTalksGoOn
+  of talksGoOn:
+    office.doors.whileDealing: people.letTalksGoOn
   of matchesArePlayed: office.matches.playDay
   of tablesAreOrdered: office.competitions.orderTables(people.display)
   of awardsOfMonthAreGiven: people.giveMonthlyAwards

@@ -1,13 +1,12 @@
 ## Days of matches in a world in which persons lead teams, against those of the original alone: the
 ## same pages all the time, the same luck, and the same game afterwards.
 
-import std/[options, os, sequtils, tables]
-import match_days, match_offices, pairs, states, match_leaders, walks, world_days
+import std/[options, os, sequtils]
+import match_days, match_leaders, match_offices, mended_slips, pairs, states, walks, world_days
 import host/[clock, computer]
+import original_saves/[guest_memory, live_random]
 import mode/football_year
-from sim/name_book import familyNames
 import offices/own_year_office
-import original_saves/[guest_memory, layout, live_game, live_names, live_random]
 import sim/[contests, matches, random]
 import world/worlds except Player
 
@@ -16,23 +15,6 @@ type Led* = object
   seen*: set[Sight]
   matches*: seq[Match] ## of those who lead a team, or that were watched
 
-proc shareFamilyNames(memory: GuestMemory) =
-  ## The original has some family names twice in its list, and takes players with the one and the
-  ## other for no namesakes. The port knows better: let there be only one of each. That goes for
-  ## players who are made up later too.
-  const familyNameAt = 4 ## in the record of a player
-  var first: Table[string, Address]
-  proc share(place: Address; space = 0'u32) =
-    ## In the list each name has a space in front of it.
-    let text = memory.read(place, Address) + space
-    memory.write(place, first.mgetOrPut(memory.readText(text), text) - space)
-  let count = int(memory.read(nameCount, uint32))
-  let names = memory.view(nameRecords, count, NameRecord)
-  for i in 0 ..< count:
-    if names[i].kind == uint8(ord(familyNames)):
-      share(nameRecords + Address(i * sizeof(NameRecord)), space = 1)
-  for id in 0 ..< memory.countPlayers: share(PlayerId(id).placeOf.address + familyNameAt)
-
 proc newLedDays(month: string; teams: seq[ClubId]; luck: int): WorldDays =
   proc prepare(memory: GuestMemory) =
     memory.lengthenDash
@@ -40,6 +22,7 @@ proc newLedDays(month: string; teams: seq[ClubId]; luck: int): WorldDays =
     memory.writeRandom(Random(state: uint32(luck)))
     for person, team in teams: memory.appoint(team, person)
   result = newWorldDays(seasonFolder / month, prepare)
+  result.hosted.tellNamesakesApart
   for computer in [result.hosted, result.screen]: computer.clock.setStep(matchStep)
 
 proc playLed*(month: string; day: int; teams: seq[ClubId]; luck = 1;
