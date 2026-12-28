@@ -58,13 +58,15 @@ proc showTeamTransfers*(display: Display; game: Game; transfers: seq[Transfer]; 
   var direction = playersIn
   while true:
     let other = if direction == playersIn: playersOut else: playersIn
-    let button = display.browse(game, TransferView(
+    # Its own copy of the name: the club can change on the pages that this one leads to, and Nim
+    # only lends what an object gets that is made in a call.
+    let view = TransferView(
       title: game.clubs[team].englishLongName, colors: game.clubs[team].homeColors,
       subtitle: directionNames[direction] & " " & describeSeason(game.season),
       buttons: @[directionNames[other]], buttonsWidth: directionButtonWidth,
       transfers: transfers.listTeam(team, direction),
-      clubs: if direction == playersIn: onlyOldClub else: onlyNewClub))
-    if button.isNone: return
+      clubs: if direction == playersIn: onlyOldClub else: onlyNewClub)
+    if display.browse(game, view).isNone: return
     direction = other
 
 proc searchForTeam(office: FrontOffice; page: TransferPage) =

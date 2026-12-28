@@ -1,9 +1,12 @@
 ## The port's pages of transfers against the original's.
 
-import std/[options, os]
-import host/[computer, processor, transfers_bridge]
+import std/[options, os, sets, strutils]
+import host/[computer, live_game, processor, transfers_bridge]
+import io/game_files
+import mode/transfers
 import original_saves/[addresses, original_memory]
-import sim/transfers
+import sim/[games, transfers]
+import ui/[display, game_fonts, page]
 import pairs, player, states, suites
 
 const
@@ -20,9 +23,32 @@ const
   transfersAt = 0xF9850'u32.listed
   transferSize = 0x15
   transferCountAt = 0xA3AF26'u32.listed
+  manyTexts = 1000
   clubCountAt = 0xA3AF6A'u32.listed
   extraReputationsAt = 0x58529E'u32.listed ## one byte in each club
   clubSize = 0x5BA
+
+type Reader = ref object of Display
+  ## Somebody who goes from a list to the page of a player and comes back. Meanwhile the club has
+  ## changed, as it does when they put the player on the transfer list.
+  game: ref Game
+  team: ClubId
+  titles: HashSet[string]
+  others: seq[string]
+  asked: int
+
+method show(reader: Reader; page: Page) =
+  for stroke in page.strokes:
+    if stroke.kind == textStroke and stroke.size == title: reader.titles.incl stroke.text
+
+method ask(reader: Reader; ignored: Option[int]): int =
+  inc reader.asked
+  if reader.asked > 1: return doneControl
+  var club = reader.game.clubs[reader.team]
+  club.englishLongName = club.englishLongName & "" # a text of its own, as after a visit there
+  reader.game.clubs[reader.team] = club
+  for _ in 1 .. manyTexts: reader.others.add repeat('x', club.englishLongName.len) # in the old room
+  firstPlayerControl
 
 proc waitForPlayer(memory: OriginalMemory) = memory.write(nobodyLeavesAt, 1'u8)
 
@@ -132,3 +158,16 @@ suite "the pages of transfers":
       var shown = today
       for _ in 1 .. steps: shown = turnMonth(today, shown, step)
       check shown == CalendarMonth(year: year, month: month)
+
+suite "a list of transfers that stays open":
+  test "keeps the name of the club while the club changes":
+    let computer = restore(matchDay).computer
+    var game: ref Game
+    new game
+    game[] = computer.memory.readGame
+    let name = game.clubs[ClubId(arsenal)].englishLongName & ""
+    game.clubs[ClubId(arsenal)].englishLongName = name & "" # which has no more room than it needs
+    let reader = Reader(lettering: openGameFiles(gameFolder).readGameFonts.measure, game: game,
+                        team: ClubId(arsenal))
+    reader.showTeamTransfers(game[], @[], reader.team)
+    check reader.titles == [name].toHashSet
