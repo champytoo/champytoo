@@ -91,7 +91,7 @@ proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
 
 func choose(lines: seq[CommentLine]; comment: Comment; chance: var Random): Option[CommentLine] =
   ## One of the lines for a comment. Like the original it takes any line until one fits, and says
-  ## nothing if it had no luck for very long. The match goes on with the numbers that are drawn here.
+  ## nothing if it had no luck for very long. The match can go on with the numbers drawn here.
   const mostTries = 8001
   func fits(line: CommentLine): bool =
     line.number == comment.number and not (comment.isSingle and partMark in line.text)

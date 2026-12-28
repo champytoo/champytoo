@@ -109,6 +109,12 @@ func players*(pair: Pair): seq[Player] =
   ## Both, or the port if it is alone.
   if pair.isAlone: @[pair.port] else: @[pair.original, pair.port]
 
+proc openInstead*(pair: Pair; number: int; player: PlayerId) =
+  ## Let a control that opens the page of a player open that of another one.
+  for each in pair.players:
+    let start = controlTable + uint32(number * controlSize)
+    each.computer.memory.write(start + playerAt, int16(player))
+
 proc comparePages*(pair: Pair; where: string) =
   ## Raise unless both show the same page with the same controls.
   expect(pair.isSame(pageAt, sizeof(Picture)), where, ": the page differs at ", pair.findPixel)
@@ -127,10 +133,13 @@ proc noteMemory*(player: Player) =
   let memory = player.computer.memory
   memory.note(0, int(memory.heapTop))
 
-proc restorePair*(snapshot: string; port = portToCompare; original = originalOnly): Pair =
-  ## Both in the state of a snapshot, or only the port if it is alone.
+proc restorePair*(snapshot: string; port = portToCompare; original = originalOnly;
+                  mayBeAhead = false): Pair =
+  ## Both in the state of a snapshot, or only the port if it is alone. The port `mayBeAhead` for as
+  ## long as `compareDraws` says.
   result.port = restoreFrom(snapshot, port)
   result.original = if isAlone(): result.port else: restoreFrom(snapshot, original)
+  if mayBeAhead: result.pagesAhead = new int
 
 proc newPair*(snapshot: string; prepare: proc (memory: OriginalMemory) = nil;
               readsHistories = false): Pair =
@@ -146,7 +155,6 @@ proc newPair*(snapshot: string; prepare: proc (memory: OriginalMemory) = nil;
 proc newPair*(state: State; prepare: proc (memory: OriginalMemory) = nil): Pair =
   newPair(state.makePath, prepare)
 
-proc compareAnswers(pair: Pair; answers: seq[Answer]; where: string): Answer =
 proc compareDraws(pair: Pair; where: string) =
   ## A world finishes a transfer before it tells of it, and the original tells of it meanwhile. So
   ## until the last page of such news the world may have drawn more random numbers.
@@ -156,7 +164,7 @@ proc compareDraws(pair: Pair; where: string) =
   elif pair.pagesAhead != nil and pair.pagesAhead[] < mostNews: inc pair.pagesAhead[]
   else: raise newException(Mismatch, where & ": other random draws")
 
-proc compareAnswers(pair: Pair; answers: array[2, Answer]; where: string): Answer =
+proc compareAnswers(pair: Pair; answers: seq[Answer]; where: string): Answer =
   ## Raise unless both have answered the same, or both wait on the same page.
   let (first, last) = (answers[0], answers[^1])
   expect(first.isSome == last.isSome, where, ": only one has returned")
@@ -167,7 +175,7 @@ proc compareAnswers(pair: Pair; answers: array[2, Answer]; where: string): Answe
     if not pair.ignoresAnswers: note(last.get and 0xFFFF)
   else:
     pair.comparePages(where)
-    expect(pair.isSame(randomAt, 4), where, ": other random draws")
+    pair.compareDraws(where)
     pair.port.computer.memory.note(randomAt, 4)
   first
 

@@ -1,7 +1,7 @@
 ## Which teams persons are given in a world, and what becomes of them: their matches, their
 ## divisions and their jobs. It shows whether something that is to be compared really came up.
 
-import std/[options, strformat, strutils]
+import std/[options, sequtils, strformat, strutils]
 import host/[live_clubs, live_game]
 import original_saves/original_memory
 import sim/[games, teams]
@@ -99,11 +99,11 @@ func tellMatches*(world: World; date: Date): seq[string] =
   result = @[]
   for fixture in world.calendar.fixturesOn(date):
     if not fixture.isPlayed: continue
-    if not (world.game.isLedByHuman(fixture.teams[homeSide]) or
-            world.game.isLedByHuman(fixture.teams[awaySide])): continue
-
+    let isLed = [homeSide, awaySide].mapIt(world.game.isLedByHuman(fixture.teams[it]))
+    if true notin isLed: continue
     let round = world.game.nameRound(fixture.competition, fixture.round, fullForm)
     let decision = if fixture.decision == undecided: "" else: &", {fixture.decision}"
     result.add &"{round}: {world.nameOf(some(fixture.teams[homeSide]))} " &
       &"{fixture.goals[homeSide]}-{fixture.goals[awaySide]} " &
-      &"{world.nameOf(some(fixture.teams[awaySide]))}{decision}"
+      &"{world.nameOf(some(fixture.teams[awaySide]))}{decision}" &
+      (if false in isLed: "" else: ", between persons")

@@ -13,6 +13,7 @@ type
     explore ## to click what has been clicked least so far
     seeOwn ## a player of their own: to sell or lend him, or to give him a contract
     getOther ## a player of somebody else
+    outbid ## the same, for one whom another person wants already
     renewContract
     lendOwn
     borrowOther
@@ -35,7 +36,7 @@ type
 const
   question = @[noTarget, yesTarget]
   aboutOwn = {seeOwn, renewContract, lendOwn}
-  dealing = aboutOwn + {getOther, borrowOther, exchangePlayers}
+  dealing = aboutOwn + {getOther, outbid, borrowOther, exchangePlayers}
   hosting = @[ord(homeButton), ord(awayButton)]
   frontMenu* = MainItem.mapIt(ord(it))
   managersMenu = ManagersItem.mapIt(ord(it))
@@ -72,7 +73,7 @@ func inRange(choices: seq[int]; first, last: int): seq[int] =
 func leadOnMenu(errand: Errand): seq[int] =
   case errand
   of wander, explore: @[]
-  of aboutOwn, getOther, borrowOther, exchangePlayers, arrangeFriendly, changeTeams:
+  of aboutOwn, getOther, outbid, borrowOther, exchangePlayers, arrangeFriendly, changeTeams:
     @[ord(squadsItem)]
   of findPlayer: @[ord(transfersItem)]
   of changeJobs, takeHoliday, joinGame: @[ord(managersItem)]
@@ -103,7 +104,7 @@ func leadOnOptions(errand: Errand): seq[int] =
   of renewContract: @[ord(offerContract)]
   of lendOwn: @[ord(listForLoan)]
   of borrowOther: @[ord(approachForLoan)]
-  of exchangePlayers: @[ord(approachToBuy)]
+  of exchangePlayers, outbid: @[ord(approachToBuy)]
   of wander, explore, seeOwn, getOther, arrangeFriendly, findPlayer, changeTeams, changeJobs,
       takeHoliday, joinGame: @[]
 

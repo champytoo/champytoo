@@ -4,8 +4,10 @@
 import std/[options, random, sequtils, strutils, tables]
 import host/text_field
 from sim/football_year import DayStep, matchesArePlayed
-import sim/lists
+import sim/[lists, teams]
 import ui/[bars, main_menu]
+from ui/squad import nameTarget, shirtTarget
+import world/worlds except Player
 import errands, lucky_display, pairs, player, match_leaders, world_days
 from ui/letters import noTarget, yesTarget
 
@@ -130,6 +132,18 @@ proc choose(walk: PersonWalk; choices: seq[int]): int =
   if isGoingBack and refuseOffer in choices: return refuseOffer
   walk.luck.sample(choices)
 
+func listWanted(world: World): seq[PlayerId] =
+  ## Those for whom a person has bid.
+  result = @[]
+  for deal in world.deals:
+    if deal.bids.anyIt(world.game.isLedByHuman(it.club)): result.add deal.player
+
+proc outbid(walk: PersonWalk; pages: Pair; choice: int) =
+  ## If any player of a squad is to be opened, open one whom somebody wants.
+  if walk.errand != Errand.outbid or choice notin nameTarget ..< shirtTarget: return
+  let wanted = walk.days.world.listWanted
+  if wanted.len > 0: pages.openInstead(choice, walk.luck.sample(wanted))
+
 proc click(walk: PersonWalk; pages: Pair; where: string) =
   if pages.port.computer.readTyping.isTyping:
     let word = walk.luck.sample(words)
@@ -142,6 +156,7 @@ proc click(walk: PersonWalk; pages: Pair; where: string) =
   walk.trail.add $choice
   walk.tried.inc choices.nameOf(choice)
   walk.lastClick = choice
+  if choices.recognize == squadPage: walk.outbid(pages, choice)
   pages.press(choice, where & " to " & $choice)
 
 proc walkOn*(walk: PersonWalk; pages: Pair; step: DayStep; where: string) =

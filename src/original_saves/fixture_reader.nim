@@ -45,15 +45,21 @@ func signExtend(number, bits: int): int =
 
 func toClub(number: uint16): ClubId = ClubId(number and clubBits)
 
+func countGoals(bits: int; isPlayed: bool): int =
+  ## The original has five bits for them, and takes 16 goals in a match for -16.
+  const goalBits = 5
+  if isPlayed: bits and ((1 shl goalBits) - 1) else: signExtend(bits, goalBits)
+
 func toFixture(record: FixtureRecord; date: Date; place: int): Fixture =
   let report = signExtend(int(record.report), 14)
+  let isPlayed = (record.isPlayed and flagBits) != 0
   Fixture(date: date, place: place,
           competition: CompetitionId(signExtend(int(record.competition), 7)),
           round: signExtend(int(record.round), 7),
           teams: [record.home.toClub, record.away.toClub], ground: record.ground.toClub,
-          isPlayed: (record.isPlayed and flagBits) != 0,
-          goals: [signExtend(int(record.isAnnouncedAndHomeGoals shr homeGoalsShift), 5),
-                  signExtend(int(record.awayGoals), 5)],
+          isPlayed: isPlayed,
+          goals: [countGoals(int(record.isAnnouncedAndHomeGoals shr homeGoalsShift), isPlayed),
+                  countGoals(int(record.awayGoals), isPlayed)],
           decision: meaning(record.decisionAndShown and decisionBits, Decision),
           isAnnounced: (record.isAnnouncedAndHomeGoals and flagBits) != 0,
           isToBeShown: (record.decisionAndShown and shownBits) != 0,

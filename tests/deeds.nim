@@ -1,7 +1,7 @@
 ## What the persons in a world have really done, read from the game itself: clicks alone do not tell
 ## whether anything came of them.
 
-import std/[options, sets, strutils]
+import std/[options, sequtils, sets, strutils]
 import sim/[games, teams]
 import world/worlds except Player
 
@@ -11,6 +11,7 @@ type
     bought, sold, borrowed, lent, exchangedToBuy, exchangedToSell, tookForNothing, lostForNothing
     loanToUsEnded, loanFromUsEnded, contractRenewed, friendlyArranged, friendlyCalledOff
     teamTaken, teamLeft, holidayBegun, holidayEnded, dayAway
+    rivalBid ## for each day on which several persons want the same player
   Deeds* = array[Deed, int] ## how often
   Contracts = object
     ## Of a player.
@@ -86,9 +87,11 @@ proc note*(deeds: var Deeds; world: World; before: Moment) =
   deeds[holidayEnded] += len(before.away - now.away)
 
 proc noteDay*(deeds: var Deeds; world: World) =
-  ## Count who was on holiday on one more day.
+  ## Count who was on holiday on one more day, and who wants the same player as somebody else.
   for human in world.game.humans.items:
     if human.isOnHoliday: inc deeds[dayAway]
+  for deal in world.deals:
+    if deal.bids.countIt(world.game.isLedByHuman(it.club)) > 1: inc deeds[rivalBid]
 
 proc noteFriendlies*(deeds: var Deeds; world: World; before: Moment) =
   ## The same for matches that were arranged or called off since then. The computer arranges some

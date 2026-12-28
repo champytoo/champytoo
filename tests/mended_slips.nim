@@ -53,8 +53,8 @@ func listAppearing(memory: OriginalMemory; club: ClubId): seq[Option[PlayerId]] 
 proc tellNamesakesApart*(hosted: Computer) =
   ## The original takes the same name for two if it has it twice, as it does for players who are
   ## made up later. And while a team is changed, it does not count whoever is about to get a shirt:
-  ## it writes `Kooiman` for one who comes on, though another one plays. Then its shirts are in
-  ## disorder too, but the record of the match is not.
+  ## it writes `Kooiman` for one who comes on, though another one plays, or comes on too. Then its
+  ## shirts are in disorder, but the record of the match is not.
   const hasNamesakeAt = 0x6786C'u32
   hosted.onReaching(hasNamesakeAt, proc (computer: Computer) =
     let memory = computer.memory
@@ -64,8 +64,8 @@ proc tellNamesakesApart*(hosted: Computer) =
     let club = ClubId(computer.processor[edx] and 0xFFFF)
     let shirts = memory.readClub(club).shirts
     var inUse = (1 .. memory.countShirtsInUse(club)).mapIt(shirts[it].wearer).filterIt(it.isSome)
-    if some(id) notin inUse and memory.read(club.placeOf.address + isPlayingAt, uint8) != 0:
-      inUse = memory.listAppearing(club).filterIt(it.isSome)
+    if memory.read(club.placeOf.address + isPlayingAt, uint8) != 0:
+      inUse = (inUse & memory.listAppearing(club).filterIt(it.isSome)).deduplicate
     let sharers = inUse.countIt(it.get.nameOf == id.nameOf)
     let own = if some(id) in inUse: 1 else: 0
     computer.processor[eax] = uint32(sharers > own)
