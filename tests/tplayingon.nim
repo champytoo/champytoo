@@ -19,9 +19,6 @@ const
   beforeMatches = Date(year: 1997, month: 7, day: 22) ## of the person's team
   month = "1998-02" ## of a season that was recorded, in which nobody plays
   afterMatches = Date(year: 1998, month: 2, day: 5)
-  mistakes = {forgottenPrime, ignoredSkills, markedExchanges, wrongDayForUnder21,
-              overflowingDemands}
-    ## that the hosted game keeps too
   waitsForPlayerAt = 0xA44961'u32.listed
   routines = { ## of the original, and what they get in `eax`
     awardsOfMonthAreGiven: (0x29CC0'u32, 0), awardsOfMonthAreShown: (0x291BC'u32, 0),
@@ -91,7 +88,7 @@ proc newOffice(days: WorldDays): OwnYearOffice =
   backstage.overflowsDemands = true
   let matches = days.world.newMatchDay(days.display, backstage, doors,
                                        mistakes = backstage.mistakes, callsLateCupTied = true)
-  newPeople(days.world, days.display, mistakes).newYearOffice(doors, matches)
+  newPeople(days.world, days.display, pageBugs).newYearOffice(doors, matches)
 
 proc playOn(days: WorldDays; lastDay: Date): int =
   ## Let the days go by in both, step by step, and compare the games after each. Returns how many

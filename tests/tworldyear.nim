@@ -71,7 +71,7 @@ proc compareShopping(path: string; daysOfMonth: seq[int]) =
   const seed = 11
   let days = newWorldDays(path, appointTwo)
   let own = newPeople(days.world, days.display,
-                      {low(YearMistake) .. high(YearMistake)}).newYearOffice
+                      pageBugs).newYearOffice
   for day in daysOfMonth:
     days.goTo(day)
     days.compareStep("the shopping of day " & $day, goShopping,

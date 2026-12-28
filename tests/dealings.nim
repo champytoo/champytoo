@@ -23,14 +23,13 @@ const
   goOnWithTalksAt = 0x7C590'u32
   dealCountAt = 0xA3AF24'u32.listed
   isStoppedAt = 0xA44961'u32.listed ## whether the days go by only when the player says so
-  allMistakes = {low(YearMistake) .. high(YearMistake)}
 
 proc newDealing*(prepare: proc (memory: OriginalMemory) = nil;
                  path = mainMenu.makePath): Dealing =
   let days = newWorldDays(path, prepare)
   if not isAlone(): days.hosted.wasteNoLuck
   let (world, doors) = (days.world, newDoors())
-  let people = newPeople(world, days.display, allMistakes)
+  let people = newPeople(world, days.display, pageBugs)
   doors.connect(people)
   let backstage = world.newBackstage(days.display, doors)
   backstage.overflowsDemands = true

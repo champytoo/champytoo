@@ -86,7 +86,7 @@ func findRival(game: Game): ManagerId =
     if manager.club.isSome and game.clubs[manager.club.get].manager != some(id): return id
   raise newException(KeyError, "every manager has a club of his own")
 
-proc letRivalRetire(mistakes: set[YearMistake]; isVacant: bool): tuple[isGone, isInCharge: bool] =
+proc letRivalRetire(kept: set[Bug]; isVacant: bool): tuple[isGone, isInCharge: bool] =
   ## Nobody else retires at the end of this season. Is he gone then, and is the one who has the job
   ## still there?
   let world = begin({england}).world
@@ -99,7 +99,7 @@ proc letRivalRetire(mistakes: set[YearMistake]; isVacant: bool): tuple[isGone, i
     manager.yearsInGame = if ManagerId(id) == rival: 99 else: 0
   game.seasonsBegun = 2
   let display = newQuietDisplay(openGameFiles(gameFolder).readOriginalFonts.measure, isRead = true)
-  newPeople(world, display, mistakes).endSeason
+  newPeople(world, display, kept).endSeason
   (game.managers[rival].club != some(club), game.clubs[club].manager == before)
 
 suite "a game that a world has created":

@@ -14,7 +14,6 @@ const
   passDay = 0x7B000'u32
   goShopping = 0x7BB28'u32 ## which begins with the news of deadlines
   seasonsBegunAt = 0xA44978'u32.listed
-  mistakes = {low(YearMistake) .. high(YearMistake)}
 
 proc unsettle(memory: OriginalMemory) =
   ## Let people lead some clubs, and every third player be as unhappy where he is as one can be,
@@ -51,7 +50,7 @@ proc compareClubs(path: string; dates: openArray[Date];
   let days = newWorldDays(path, proc (memory: OriginalMemory) =
     memory.unsettle
     if vary != nil: memory.vary)
-  let people = newPeople(days.world, days.display, mistakes)
+  let people = newPeople(days.world, days.display, pageBugs)
   result = 0
   for date in dates:
     days.goTo(date)
@@ -61,7 +60,7 @@ proc compareClubs(path: string; dates: openArray[Date];
 proc compareDeadlines(dates: openArray[Date]): int =
   ## Returns how much news there was.
   let days = newWorldDays(seasonFolder / "1998-03", unsettle)
-  let people = newPeople(days.world, days.display, mistakes)
+  let people = newPeople(days.world, days.display, pageBugs)
   result = 0
   for date in dates:
     days.goTo(date)

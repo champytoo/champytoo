@@ -48,11 +48,11 @@ proc compareTalks(prepare: proc (memory: OriginalMemory); seed: int) =
   dealing.goOnWithTalks(seed)
   dealing.finish("turn " & $seed)
 
-proc askAboutFree(mistakes: set[YearMistake]): string =
+proc askAboutFree(kept: set[Bug]): string =
   ## What a manager is told about a player who comes from Barcelona without a fee.
   let world = readWorld(agreeOnTransfer("Ciric", barcelona, 0, isForced = true))
   let reader = newReader([yesTarget, doneControl])
-  world.newPeople(reader, mistakes).letTalksGoOn
+  world.newPeople(reader, kept).letTalksGoOn
   result = ""
   for page in reader.seen:
     result.add page.strokes.filterIt(it.kind == textStroke).mapIt(it.text).join(" ")

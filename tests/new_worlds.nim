@@ -1,7 +1,7 @@
 ## New games that the original has created all by itself, and the same ones of a world.
 
 import std/[algorithm, options, os, sequtils]
-import forgotten, lone_days, pairs, player, states, world_days
+import forgotten, pairs, player, states, world_days
 import host/[computer, live_clubs, live_facts, live_game, live_players, live_random, snapshot]
 import io/official_files
 import original_saves/[addresses, original_memory, sentences]
@@ -89,7 +89,7 @@ proc makePath*(game: NewGame): string =
 
 proc create*(game: NewGame): World =
   ## The same game without the original, but with its mistakes.
-  let wanted = NewWorld(leagues: game.leagues, random: game.luck, mistakes: allMistakes,
+  let wanted = NewWorld(leagues: game.leagues, random: game.luck, kept: pageBugs,
                         readOfficial: openOfficial(gameFolder))
   result = wanted.setUp
   for step in LoadingStep:

@@ -99,13 +99,13 @@ proc compareOwnSquads() =
     days.compareWorlds($occasion & ", the page")
   days.close
 
-proc countBusy(mistakes: set[YearMistake]): int =
+proc countBusy(kept: set[Bug]): int =
   ## Let all countries name squads. How many players under 21 have a match of their club soon after
   ## that of their country?
   let world = restoreFrom(seasonFolder / "1997-08").computer.readWorld
   template game: untyped = world.game
   (game.today, game.weekday) = (some(beforeQualifiers), beforeQualifiers.weekday)
-  newPeople(world, newQuietDisplay(readGameFonts().measure), mistakes)
+  newPeople(world, newQuietDisplay(readGameFonts().measure), kept)
     .letCountriesNameSquads
   result = 0
   for team, squad in game.clubs:

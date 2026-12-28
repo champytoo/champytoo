@@ -53,7 +53,7 @@ func raiseReputation(world: World; id: PlayerId; least: int) =
 
 proc honorEuropean(people: OwnPeople): PlayerId =
   ## The footballer of the year in Europe.
-  let countsRareMatches = rareEuropeanMatches in people.mistakes
+  let countsRareMatches = rareEuropeanMatches in people.kept
   result = people.game.findBestEuropean(countsRareMatches).get
   people.tell(people.game.europeanNews(result, people.world.findLastClub(result)))
   people.world.raiseReputation(result, europeanReputation)
@@ -127,7 +127,7 @@ proc giveAnnualAwards*(people: OwnPeople) =
   for country in people.game.listPlayed:
     let divisions = people.world.readDivisions(country)
     let honors = people.game.chooseHonors(country, divisions,
-                                          rewardsFouls = foulPlayAward in people.mistakes)
+                                          rewardsFouls = foulPlayAward in people.kept)
     if european.isNone: european = some(people.honorEuropean)
     people.honorPlayers(country, honors)
     people.honorManagers(country, honors, divisions)

@@ -106,14 +106,14 @@ suite "a bid for a player of another club in a world":
         pages.press(control, "click " & $i))
     dealing.finish("much money")
 
-proc cancelChange(mistakes: set[YearMistake]): bool =
+proc cancelChange(kept: set[Bug]): bool =
   ## Offer more for a player, but cancel it. Returns whether the bid has changed.
   let world = readWorld(proc (memory: OriginalMemory) =
     memory.shrink(arsenal, 20)
     memory.addBusiness)
   let deal = world.deals[0]
   let display = newReader([adjustControl, moreControl, doneControl, doneControl])
-  display.decideAboutOther(newPeople(world, display, mistakes).newTransferOffice, deal.player,
+  display.decideAboutOther(newPeople(world, display, kept).newTransferOffice, deal.player,
                            arsenal)
   world.deals[0] != deal
 

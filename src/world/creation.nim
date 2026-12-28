@@ -1,20 +1,12 @@
 ## A new game, made from the official files alone.
 
 import ../io/official_files
+import ../sim/bugs
 from ../sim/impression import misjudge
 import first_days, last_winners, new_competitions, new_people, worlds
-export official_files
+export bugs, official_files
 
 type
-  CreationMistake* = enum
-    ## What the original does wrongly, if it is to stay.
-    mixedUpClubs ## it takes some clubs for others whose names begin alike
-    mixedUpStartDates ## of the managers of clubs and countries
-    lostCareers ## those of players with only one name
-    wrongCareerYears ## the last seasons of three players have a year that cannot be
-    forgottenPrime ## players in their best years seem to be worth less
-    ignoredSkills ## stamina and other skills do not count for how good a player seems
-    overflowingDemands ## a few players ask for too much money, or for too many years
   LoadingStep* = enum
     ## What is done for a new game, in this order, as the player is told.
     loadCompetitions = "Loading Competition Data", loadTeams = "Loading Team Data"
@@ -28,7 +20,7 @@ type
     choices*: set[GameChoice]
     random*: Random
     readOfficial*: ReadOfficial
-    mistakes*: set[CreationMistake]
+    kept*: set[Bug] ## of the original that stay
 
 proc setUp*(wanted: NewWorld): World =
   ## A world that nobody is in.
@@ -49,26 +41,26 @@ const emptySteps* = {loadFacts, loadClubHistories, loadManagerHistories, loadCom
 
 proc load*(world: World; wanted: NewWorld; step: LoadingStep) =
   ## Do one step on the way to the first day of the game, after `setUp`.
-  let mistakes = wanted.mistakes
+  let kept = wanted.kept
   case step
   of loadCompetitions: world.addCompetitions
   of loadTeams:
-    world.addTeams(wanted.readOfficial, mixesUpClubs = mixedUpClubs in mistakes)
-    world.addPastFinals(mixesUpClubs = mixedUpClubs in mistakes)
+    world.addTeams(wanted.readOfficial, mixesUpClubs = mixedUpClubs in kept)
+    world.addPastFinals(mixesUpClubs = mixedUpClubs in kept)
     world.awardLastTitles
   of loadPlayers: world.addPlayers(wanted.readOfficial)
   of loadManagers:
-    world.addManagers(wanted.readOfficial, mixesUpDates = mixedUpStartDates in mistakes)
+    world.addManagers(wanted.readOfficial, mixesUpDates = mixedUpStartDates in kept)
   of loadNames: world.addExtraNames(wanted.readOfficial)
   of loadPlayerHistories:
-    world.addCareers(wanted.readOfficial, losesSingleNames = lostCareers in mistakes,
-                     keepsWrongYears = wrongCareerYears in mistakes)
+    world.addCareers(wanted.readOfficial, losesSingleNames = lostCareers in kept,
+                     keepsWrongYears = wrongCareerYears in kept)
   of loadFacts, loadClubHistories, loadManagerHistories, loadCommentary:
     discard # the original makes files for these; here they are empty, or not of this game
   of beginGame:
     world.layOutTrophies
-    world.beginGame(misjudge(forgottenPrime in mistakes, ignoredSkills in mistakes),
-                    overflowsDemands = overflowingDemands in mistakes)
+    world.beginGame(misjudge(forgottenPrime in kept, ignoredSkills in kept),
+                    kept)
 
 proc endSetUp*(world: World) =
   ## The game can be played now.

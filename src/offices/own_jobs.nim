@@ -46,7 +46,7 @@ proc reviewManager(people: OwnPeople; team: ClubId) =
   ## Let a board decide if it wants to keep its manager.
   let world = people.world
   let hasResigned = world.game.wantsToResign(team, world.random)
-  if not world.game.mayBeDiscontent(team, overflowingTrust in people.mistakes): return
+  if not world.game.mayBeDiscontent(team, overflowingTrust in people.kept): return
   let mayJudge = world.game.mayJudge(team, world.findOutlook(team))
   case world.game.decide(team, world.game.daysPlayed, mayJudge, world.random)
   of keepManager: discard
@@ -60,7 +60,7 @@ proc hearOpinion(people: OwnPeople; team: ClubId) =
   if club.manager.isNone or club.monthsInCharge < monthsUntilOpinion: return
   if not game.isLedByHuman(team): return
   let finances = game.findFinances(team, club.lastMonth.balance)
-  people.display.tell(game.tellOpinion(team, finances, overflowingTrust in people.mistakes))
+  people.display.tell(game.tellOpinion(team, finances, overflowingTrust in people.kept))
 
 proc letBoardsDecide*(people: OwnPeople) =
   ## Let the boards of all teams, clubs and countries, think about their managers.

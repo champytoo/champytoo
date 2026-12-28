@@ -38,7 +38,7 @@ proc newShelf*(world: World; store: GameStore; folder: string; autosave: Autosav
   ## may have games of the original, whose bugs in creating and restoring a game can be `kept`.
   ## `useFiles` lets everybody else know where the files of the game are to be taken from now on.
   GameShelf(world: world, store: store, folder: folder, autosave: autosave, places: places,
-            wanted: NewWorld(mistakes: kept.inCreation), kept: kept, additions: newItems,
+            wanted: NewWorld(kept: kept), kept: kept, additions: newItems,
             useFiles: useFiles)
 
 proc beginStart*(shelf: GameShelf) = shelf.world.game.isBeingSetUp = true

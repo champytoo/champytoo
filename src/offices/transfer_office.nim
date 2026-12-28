@@ -15,10 +15,10 @@ type TransferOffice* = ref object
 const forFirstEleven = 1
 
 proc newTransferOffice*(people: OwnPeople): TransferOffice =
-  let mistakes = people.mistakes
-  TransferOffice(people: people, keepsCancelledOffers: keptCancelledOffers in mistakes,
-                 cutsBosmanNews: cutBosmanNews in mistakes,
-                 namesWrongClub: wrongExchangeClub in mistakes)
+  let kept = people.kept
+  TransferOffice(people: people, keepsCancelledOffers: keptCancelledOffers in kept,
+                 cutsBosmanNews: cutBosmanNews in kept,
+                 namesWrongClub: wrongExchangeClub in kept)
 
 template world(office: TransferOffice): untyped = office.people.world
 

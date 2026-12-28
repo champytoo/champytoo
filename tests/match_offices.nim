@@ -28,4 +28,4 @@ proc newMatchOffice*(days: WorldDays; mistakes = oldMistakes;
                               leavesTraces = differsWhenWatched)
   day.useOldSpeeds
   if differsWhenWatched: day.differWhenWatched
-  newPeople(world, display, {YearMistake.mixedUpHosts}).newYearOffice(doors, day)
+  newPeople(world, display, {mixedUpHosts}).newYearOffice(doors, day)

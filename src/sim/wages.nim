@@ -2,7 +2,7 @@
 ##
 ## The original has too little room for two of the numbers here. They "overflow": what is below 0
 ## becomes a lot. So nobodies ask for the wage of a star, and some who can only get worse for a long
-## contract. A market with `overflowsDemands` keeps that.
+## contract. A market with `overflowingDemands` keeps that.
 
 import amounts, market, price_divisors, random, worth
 
@@ -19,7 +19,7 @@ type Outlook* = enum
 
 func seenReputation(market: Market; player: Player): int =
   ## The reputation that counts for his wage. It can be below 0 for somebody without a club.
-  if market.overflowsDemands: player.reputation and 0xFF else: player.reputation
+  if overflowingDemands in market.kept: player.reputation and 0xFF else: player.reputation
 
 func findLevel(reputation: int; player: Player): int =
   ## How good he thinks he is, by his reputation and by what he earns.
@@ -81,7 +81,7 @@ func countYears*(market: Market; player: Player; outlook: Outlook; extraYears: r
   if age < 32 + (if player.positions[goalkeeper] > 0: 2 else: 0):
     let promise = 50 - 5 * (10 * player.level div player.potential)
     result += promise div (age * 12 div 16 - 8)
-    if market.overflowsDemands: result = wrapByte(result)
+    if overflowingDemands in market.kept: result = wrapByte(result)
   result = min(max(result, 1), most)
 
 func demandBonuses*(market: Market; player: Player; club: ClubId): set[Bonus] =

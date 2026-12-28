@@ -3,9 +3,9 @@
 ## The answers that depend on one club alone are worked out once, when the market opens. So after a
 ## change to a club it has to be looked at again.
 
-import competition_ranks, deals, distances, finances, fixtures, games, likings, morale,
+import bugs, competition_ranks, deals, distances, finances, fixtures, games, likings, morale,
     random, teams
-export deals, distances, games, likings
+export bugs, deals, distances, games, likings
 
 type
   Business* = object
@@ -22,7 +22,7 @@ type
   Market* = object
     game*: Game
     deals*: seq[Deal] ## the talks about players that are going on
-    overflowsDemands*: bool ## what a few players ask for makes no sense, see `wages`
+    kept*: set[Bug] ## of the original that stay
     businesses: List[ClubId, Business]
     fixturesOn: FixturesOn
     nowhere: Club ## stands for the country of a team that has none
@@ -53,11 +53,11 @@ func lookAgain*(market: var Market) =
   market.businesses.items.setLen(market.game.clubs.len)
   for id in market.game.clubs.ids: market.lookAgain(id)
 
-func openMarket*(game: sink Game; fixturesOn: FixturesOn; overflowsDemands = false): Market =
+func openMarket*(game: sink Game; fixturesOn: FixturesOn; kept: set[Bug] = {}): Market =
   ## Everybody in a game as they are now. The matches of each day have to be known too.
   result.game = game
   result.fixturesOn = fixturesOn
-  result.overflowsDemands = overflowsDemands
+  result.kept = kept
   result.lookAgain
 
 func `[]`*(market: Market; id: ClubId): lent Business = market.businesses[id]

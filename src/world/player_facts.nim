@@ -50,14 +50,14 @@ func findComplaint*(world: World; id: PlayerId; overflowsDemands: bool): Option[
   ## For `overflowsDemands` see `wages`.
   if world.isGuest(id): return
   world.withMarket(market):
-    market.overflowsDemands = overflowsDemands
+    if overflowsDemands: market.kept.incl overflowingDemands
     result = market.findComplaint(id, world.random)
 
 func findGrief(world: World; id: PlayerId; overflowsDemands: bool): Option[Complaint] =
   ## The same, with what he does not say.
   if world.isGuest(id): return
   world.withMarket(market):
-    market.overflowsDemands = overflowsDemands
+    if overflowsDemands: market.kept.incl overflowingDemands
     result = market.findGrief(id, world.random)
 
 func estimateValue*(world: World; id: PlayerId): float =

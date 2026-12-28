@@ -40,17 +40,17 @@ proc newOffices*(world: World; display: Display; doors: Doors; store: GameStore;
   ## Put everything together. The `lines` are what can be said about a match. All `doors` lead
   ## somewhere then, but for those to the pages of teams and people and to the end of the program,
   ## which the caller connects. `beforeMenu` is done each time that the main menu opens.
-  let (people, backstage) = (world.newPeople(display, kept.inYear),
+  let (people, backstage) = (world.newPeople(display, kept),
                              world.newBackstage(display, doors))
   backstage.mistakes = kept.inMatches
-  backstage.overflowsDemands = Bug.overflowingDemands in kept
+  backstage.overflowsDemands = overflowingDemands in kept
   backstage.hasDeadButton = deadCompetitionButton in kept
   result = OwnOffices(display: display, doors: doors, desk: world.newDesk(doors),
                       backstage: backstage, lastSearch: LastSearch(),
                       front: world.newFrontOffice(store, display, doors, beforeMenu))
   result.front.keepsWrongYear = wrongTransferYear in kept
   result.front.writesWrongPlaces = wrongPlaceEndings in kept
-  result.front.overflowsTrust = Bug.overflowingTrust in kept
+  result.front.overflowsTrust = overflowingTrust in kept
   result.front.lacksSpace = noSpaceForManagers in kept
   doors.connectClubs(world, display, kept)
   doors.connect(people)

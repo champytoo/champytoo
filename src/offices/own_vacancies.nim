@@ -38,7 +38,7 @@ proc chooseManager(people: OwnPeople; team: ClubId): Option[ManagerId] =
         people.market.findReluctance(Invitation(player: player, buyer: team, bonus: liking,
                                                 countsSettled: true)).isNone)
     result = game.chooseManager(vacancy, inquiries, people.random,
-                                overflowingTrust in people.mistakes)
+                                overflowingTrust in people.kept)
 
 proc askPerson(people: OwnPeople; team: ClubId; id: ManagerId): bool =
   ## Offer the job to a person, who can look at the players as if they were his already.
@@ -57,7 +57,7 @@ proc askEmployer(people: OwnPeople; team: ClubId; id: ManagerId; player: PlayerI
   ## the answer the wrong way round, and gives no choice if a clause that has been waived lets him.
   template game: untyped = people.world.game
   template member: untyped = game.players[player]
-  let keepsSlips = wrongApproach in people.mistakes
+  let keepsSlips = wrongApproach in people.kept
   let approach = game.tellApproach(team, id, keepsSlips)
   if member.canLeaveToManage or keepsSlips and managementRelease in member.clauses:
     people.display.tell(approach)
@@ -86,7 +86,7 @@ proc appoint(people: OwnPeople; team: ClubId; id: ManagerId) =
   let world = people.world
   let former = world.game.findPresent(id, team)
   people.display.tell(world.game.tellAppointment(team, id, former,
-                                                 directorsOfCountry in people.mistakes))
+                                                 directorsOfCountry in people.kept))
   if former.isSome:
     world.dismiss(former.get)
     world.plan.waitsForPlayer = true

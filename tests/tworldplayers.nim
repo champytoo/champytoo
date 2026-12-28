@@ -16,16 +16,13 @@ from walks import arsenal, chelsea
 const
   nameSquads = 0x4C400'u32
   releaseAt = 0x88528'u32
-  mistakes = {forgottenPrime, ignoredSkills, markedExchanges, wrongDayForUnder21,
-              overflowingDemands}
-    ## that the original has
   beforeQualifiers = Date(year: 1997, month: 8, day: 10)
   dayBeforeMatches = 19
 
 proc newPlayerDays(path: string; vary: proc (memory: OriginalMemory)): tuple[days: WorldDays,
                                                                            people: OwnPeople] =
   let days = newWorldDays(path, vary)
-  (days, newPeople(days.world, days.display, mistakes))
+  (days, newPeople(days.world, days.display, pageBugs))
 
 proc compareDay(days: WorldDays; people: OwnPeople; day: int): int {.discardable.} =
   ## Returns how many pages there were.
@@ -101,7 +98,7 @@ proc compareIll() =
   ## Let a day pass right after the countries have named their squads, of whom all are ill.
   let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
     memory.setToday(beforeQualifiers))
-  let people = newPeople(days.world, days.display, mistakes)
+  let people = newPeople(days.world, days.display, pageBugs)
   days.compareSquads(people)
   days.goTo(dayBeforeMatches)
   days.vary(giveColds)
@@ -123,7 +120,7 @@ proc compareRelease() =
   let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
     memory.leaveFew(arsenal))
   let (world, hosted) = (days.world, days.hosted)
-  let people = newPeople(world, days.display, mistakes)
+  let people = newPeople(world, days.display, pageBugs)
   let id = world.game.clubs[arsenal].squad[0].get
   days.compareStep("the release", proc () =
     hosted.call(fillUpAt, {eax: int(arsenal), edx: all})

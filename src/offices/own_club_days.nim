@@ -88,6 +88,6 @@ proc tellDeadlines*(people: OwnPeople) =
     if game.isNational(id) or not game.isLedByHuman(id): continue
     let country = game.clubs[id].nation.get
     if told.containsOrIncl(country): continue
-    let news = game.findDeadlineNews(country, forgottenReopening in people.mistakes)
+    let news = game.findDeadlineNews(country, silentReopening in people.kept)
     if news == some(lastDay): people.world.plan.waitsForPlayer = true
     if news.isSome: people.display.tell(game.tellDeadline(country, news.get))

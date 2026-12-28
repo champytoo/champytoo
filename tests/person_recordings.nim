@@ -79,7 +79,7 @@ proc playDay(offices: OwnOffices; world: World) =
 proc play*(recording: PersonRecording; gameFolder: string) =
   ## Play it all again. Fails on the first day that is not the same.
   let world = create(NewWorld(leagues: recording.marks.leagues, random: recording.marks.luck,
-                              readOfficial: openOfficial(gameFolder), mistakes: allMistakes))
+                              readOfficial: openOfficial(gameFolder), kept: pageBugs))
   world.shareSpellings
   world.offerPlayers
   let log = DisplayLog(events: recording.events)

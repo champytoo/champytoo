@@ -37,7 +37,7 @@ proc callUpTeam(people: OwnPeople; matches: Matches; members: seq[PlayerId]; clu
   var start = clubsFrom
   proc isBusy(club: ClubId): bool =
     let match = world.game.findClubMatch(club, start, world.fixturesOn)
-    if wrongDayForUnder21 in people.mistakes: start = match.date
+    if wrongDayForUnder21 in people.kept: start = match.date
     match.isSoon
   let players = world.game.callUp(matches, members, isBusy, world.random)
   people.tellPeople(matches.team, players, squad, tellCalledUp)

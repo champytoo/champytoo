@@ -47,12 +47,12 @@ proc beginClubs(world: World; market: var Market) =
     market.signFirstContract(id, world.random)
     game.players[id].lastPlaces = world.playerAnnals[id].habits.places
 
-proc beginGame*(world: World; misjudged: set[Misjudgement]; overflowsDemands: bool) =
-  ## Do all of it. What is `misjudged` stays wrong. For `overflowsDemands` see `wages`.
+proc beginGame*(world: World; misjudged: set[Misjudgement]; kept: set[Bug]) =
+  ## Do all of it. What is `misjudged` stays wrong, and so do the bugs that are `kept`.
   world.beginTeams
   let books = world.openBooks(marksExchanges = false, tell = nil)
   world.withMarket(market):
-    market.overflowsDemands = overflowsDemands
+    market.kept = kept
     # Everybody is made after those before them, and like some of them.
     var profiles = collect(for id in market.game.players.ids: market.game.profile(id))
     let others = Others(count: profiles.len, look: proc (id: PlayerId): Profile =

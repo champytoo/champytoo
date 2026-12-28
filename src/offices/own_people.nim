@@ -4,49 +4,30 @@
 ## world. So it goes to and fro, which costs nothing. What the market has worked out about each club
 ## stays there, as that takes longer.
 
-import ../sim/[impression, market, moves, random]
+import ../sim/[bugs, impression, market, moves, random]
 import ../ui/display
 import ../world/[bookkeeping, guest_seats, news, worlds]
-export market, moves, news, random, worlds
+export bugs, market, moves, news, random, worlds
 
 type
-  YearMistake* = enum
-    ## What the original does wrongly while the days go by, if it is to stay.
-    forgottenPrime ## players in their best years seem to be worth less
-    ignoredSkills ## stamina and other skills do not count for how good a player seems
-    markedExchanges ## a player who comes in exchange looks as if a tribunal had decided it
-    forgottenReopening ## nobody hears that clubs may change players again
-    keptCancelledOffers ## leaving the page of a bid that is adjusted keeps the changes
-    cutBosmanNews ## the news that a player goes for nothing does not say who and where
-    wrongDayForUnder21 ## it is a matter of chance which clubs keep their young players
-    directorsOfCountry ## the papers write that countries have directors, as if they were clubs
-    wrongApproach ## who agrees that a player leaves to manage another team has refused it
-    wrongExchangeClub ## the players whom a club would exchange are said to be the other one's
-    foulPlayAward ## the fair play award goes to the club with the most cards
-    rareEuropeanMatches ## a few matches in Europe count as much as many for the best player there
-    strangersSkills ## a player who becomes a manager gets the skills of nobody
-    mixedUpHosts ## the last country that is thought of decides who is at home in a friendly match
-    overflowingTrust ## after much success the job of a manager is less safe
-    overflowingDemands ## a few players ask for too much money, or for too many years
-    mistakenRetirement ## who retires can take the job from another manager of the same club
   OwnPeople* = ref object
     world*: World
     market*: Market
     random*: Random ## that of the world, while the game is in the market
     display*: Display
     books*: Books
-    mistakes*: set[YearMistake]
+    kept*: set[Bug] ## of the original that stay
     news: News ## that nobody has read yet
 
-proc newPeople*(world: World; display: Display; mistakes: set[YearMistake] = {}): OwnPeople =
+proc newPeople*(world: World; display: Display; kept: set[Bug] = {}): OwnPeople =
   let news = News()
-  OwnPeople(world: world, display: display, news: news, mistakes: mistakes,
-            market: openMarket(Game(), world.fixturesOn, overflowingDemands in mistakes),
-            books: world.openBooks(marksExchanges = markedExchanges in mistakes, news.tellMoves))
+  OwnPeople(world: world, display: display, news: news, kept: kept,
+            market: openMarket(Game(), world.fixturesOn, kept),
+            books: world.openBooks(marksExchanges = exchangeByTribunal in kept, news.tellMoves))
 
 func misjudged*(people: OwnPeople): set[Misjudgement] =
   ## What stays wrong when it is judged how good a player seems.
-  misjudge(forgottenPrime in people.mistakes, ignoredSkills in people.mistakes)
+  misjudge(forgottenPrime in people.kept, ignoredSkills in people.kept)
 
 proc enterMarket*(people: OwnPeople) =
   ## Let the rules have the game. The templates below are safer.

@@ -13,7 +13,7 @@ proc leave(ending: YearEnd; id: ManagerId; club: ClubId) =
   ## retires.
   let present = ending.game.clubs[club].manager
   if present.isNone or present != some(id) and
-      mistakenRetirement notin ending.people.mistakes: return
+      mistakenRetirement notin ending.people.kept: return
   ending.tell(ending.game.tellRetirement(club))
   ending.game.dismiss(club)
   ending.people.market.lookAgain
@@ -25,7 +25,7 @@ proc letTakeOver(ending: YearEnd; id: ManagerId; player: PlayerId) =
   var career = ending.world.playerAnnals[player].career
   career.noteSeason(ending.game, known)
   (manager.firstName, manager.secondName) = (known.firstName, known.secondName)
-  let skilled = if strangersSkills in ending.people.mistakes: Player() else: known
+  let skilled = if strangersSkills in ending.people.kept: Player() else: known
   ending.game.takeOver(id, player, career, skilled, ending.random)
 
 proc letSomebodyCome(ending: YearEnd; id: ManagerId) =

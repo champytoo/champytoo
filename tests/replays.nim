@@ -22,7 +22,7 @@ proc play(recording: Recording; gameFolder: string) =
   if not recording.isOf(gameFolder):
     raise newException(ValueError, "the files of the game are not those that it was recorded with")
   let world = create(NewWorld(leagues: recording.leagues, random: recording.luck,
-                              readOfficial: openOfficial(gameFolder), mistakes: allMistakes))
+                              readOfficial: openOfficial(gameFolder), kept: pageBugs))
   let display = newQuietDisplay(readGameFonts().measure)
   let office = world.newOldOffice(display, newDoors())
   office.goOnAfterStart(isSavedGame = false)

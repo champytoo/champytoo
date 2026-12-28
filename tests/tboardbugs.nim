@@ -33,7 +33,7 @@ proc findSecurityAfterCup(overflows: bool): int =
   club.praise(confidence = 7345, trust = 8250)
   world.game.security(someClub, overflows)
 
-proc keepsManager(mistakes: set[YearMistake]): bool =
+proc keepsManager(kept: set[Bug]): bool =
   ## Does Spain keep the manager with whom it has won for two years?
   let world = newWorld()
   let spain = world.game.leagues[spain].nations[0]
@@ -43,7 +43,7 @@ proc keepsManager(mistakes: set[YearMistake]): bool =
   country.praise(confidence = 4289, trust = 10000)
   world.game.today = some(Date(year: 1999, month: 8, day: 1))
   let display = newQuietDisplay(readGameFonts().measure)
-  let people = newPeople(world, display, mistakes)
+  let people = newPeople(world, display, kept)
   let manager = country.manager
   for day in 1 .. someDays:
     inc world.game.daysPlayed

@@ -14,7 +14,6 @@ import little_room
 
 const
   comparedAfter* = talksGoOn ## the step of a day after which all of it can be compared
-  allMistakes* = {low(CreationMistake) .. high(CreationMistake)} ## of the original in a new game
 
 func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
 
@@ -26,7 +25,7 @@ proc newOldOffice*(world: World; display: Display; doors: Doors): OwnYearOffice 
   backstage.overflowsDemands = true
   let day = world.newMatchDay(display, backstage, doors, mistakes = backstage.mistakes,
                               callsLateCupTied = true)
-  let people = newPeople(world, display, {low(YearMistake) .. high(YearMistake)})
+  let people = newPeople(world, display, pageBugs)
   people.newYearOffice(doors, day)
 
 proc shareNumbers(world: World) =
