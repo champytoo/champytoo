@@ -1,7 +1,7 @@
 #!/bin/sh
-# Every check: the app, the tests, some at the same time, copies of the whole game, routines that
-# nobody uses, and the length of routines, modules and lines. One program has all tests, as compiling
-# them one by one takes many times longer.
+# Every check: the app, the tests, some at the same time, copies of the whole game, texts that may be
+# gone before they are used, routines that nobody uses, and the length of routines, modules and lines.
+# One program has all tests, as compiling them one by one takes many times longer.
 #     sh tools/check.sh [HOW-MANY-AT-A-TIME]
 #
 # Tests with the line `## Needs nothing of the original.` have a program of their own, which finds
@@ -50,11 +50,14 @@ if [ ! -e "$results/free_tests.failed" ]; then
   fi
 fi
 if [ -z "$has_original" ]; then
-  [ -e "$results/free_tests.failed" ] || python3 tools/copies.py free_tests \
-      > "$results/copies.txt" 2>&1 || touch "$results/copies.failed"
+  [ -e "$results/free_tests.failed" ] || for tool in copies lent; do
+    python3 tools/$tool.py free_tests > "$results/$tool.txt" 2>&1 || touch "$results/$tool.failed"
+  done
 elif [ ! -e "$results/all_tests.failed" ]; then
   run work/bin/all_tests $others
-  python3 tools/copies.py > "$results/copies.txt" 2>&1 || touch "$results/copies.failed"
+  for tool in copies lent; do
+    python3 tools/$tool.py > "$results/$tool.txt" 2>&1 || touch "$results/$tool.failed"
+  done
   [ -e "$results/app.failed" ] || python3 tools/unused.py > "$results/unused.txt" 2>&1 ||
     touch "$results/unused.failed"
 fi

@@ -70,6 +70,9 @@ The code should be easy to follow for somebody who knows football and a little p
   with `{.cursor.}` too, and so does `for id, player in` a plain `seq`. Write
   `template player: untyped = game.players[id]`. A copy is right where it is changed, or has to stay as it was: then
   `tools/copies.py`, which finds them, wants the reason.
+- What a routine gets is only lent. If it can change the world before it ends, as a page that leads to others
+  can, take texts, lists and objects as `sink`, or name them with `let` before the call. Else other text can
+  stand there. `tools/lent.py`, a part of the checks, finds such calls.
 - Every way through a routine sets its result: an expression with both sides, or the empty value right before
   the loop that fills it.
 - `tools/unused.py`, a part of the checks, names exported routines that nobody uses, and with `--tests` those

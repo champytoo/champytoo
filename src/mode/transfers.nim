@@ -53,13 +53,13 @@ proc showMonths*(display: Display; game: Game; transfers: seq[Transfer]; page: T
     if button.isNone: return
     month = turnMonth(today, month, if button.get == 0: -1 else: 1, keepsWrongYear)
 
-proc showTeamTransfers*(display: Display; game: Game; transfers: seq[Transfer]; team: ClubId) =
-  ## Show who came to a team, and at a click who left it.
+proc showTeamTransfers*(display: Display; game: Game; transfers: sink seq[Transfer];
+                        team: ClubId) =
+  ## Show who came to a team, and at a click who left it. The pages that this one leads to can add
+  ## transfers and change the club, so it has a copy (`sink`) of the list and of the name.
   var direction = playersIn
   while true:
     let other = if direction == playersIn: playersOut else: playersIn
-    # Its own copy of the name: the club can change on the pages that this one leads to, and Nim
-    # only lends what an object gets that is made in a call.
     let view = TransferView(
       title: game.clubs[team].englishLongName, colors: game.clubs[team].homeColors,
       subtitle: directionNames[direction] & " " & describeSeason(game.season),

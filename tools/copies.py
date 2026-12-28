@@ -64,13 +64,19 @@ def readable(name):
     return f"{path}.nim: {re.sub(r'_u[0-9]*$', '', routine)}"
 
 
+def read_sources(program):
+    """The C code of each module of a program."""
+    build = json.loads((CACHE / program / f'{program}.json').read_text())
+    # Not all in the folder: old files stay there.
+    return [Path(item).with_suffix('').read_text(errors='replace') for item in build['link']]
+
+
 def read_calls(program):
     """Who calls which routines that copy, what those copy, and who holds a player or a club."""
-    build = json.loads((CACHE / program / f'{program}.json').read_text())
     calls, copied, holders = defaultdict(set), {}, set()
-    for item in build['link']:   # not all in the folder: old files stay there
+    for source in read_sources(program):
         routine = None
-        for line in Path(item).with_suffix('').read_text(errors='replace').splitlines():
+        for line in source.splitlines():
             if found := DEFINITION.match(line):
                 routine = found[1]
                 if routine.startswith(('eqcopy_', 'eqdup_')):
@@ -113,4 +119,4 @@ def main():
     sys.exit(any(faults))
 
 
-main()
+if __name__ == '__main__': main()

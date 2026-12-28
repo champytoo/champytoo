@@ -12,9 +12,10 @@ proc askForButton(display: Display; career: CareerPage): int =
       result == nextTarget and career.shown == career.pageCount
     if not isPastEnd: return
 
-proc showManagerCareer*(display: Display; game: Game; manager: ManagerId; notes: seq[CareerNote];
-                        writesWrongPlaces: bool) =
-  ## Show all notes about him at first, and then those that the player chooses.
+proc showManagerCareer*(display: Display; game: Game; manager: ManagerId;
+                        notes: sink seq[CareerNote]; writesWrongPlaces: bool) =
+  ## Show all notes about him at first, and then those that the player chooses. They are a copy
+  ## (`sink`), as the pages that this one leads to can add some.
   var career = CareerPage(manager: manager, notes: notes, shown: 1,
                           writesWrongPlaces: writesWrongPlaces)
   while true:
