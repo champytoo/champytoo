@@ -135,15 +135,22 @@ func countComplaint(complaint: Option[Complaint]): int =
   of wantsContract: 3
   of dislikesPrice: 4
 
+func findSome(market: var Market; id: PlayerId; withQuiet: bool; random: var Random):
+              Option[Complaint] =
+  if withQuiet: market.findGrief(id, random) else: market.findComplaint(id, random)
+
 proc compareComplaint(asking: Asking) =
-  ## What he complains about. It can make him less happy.
+  ## What he complains about. It can make him less happy. Of every other player, also what he keeps
+  ## quiet about.
+  const aboutPrice = 4
   let id = asking.player
+  let withQuiet = int(id) mod (2 * playerStep) == 0
   if not asking.live.market[asking.live.market.player(id).club.get].isReal: return
   var complaint: Option[Complaint]
-  asking.compare("the complaint",
-                 (let answer = asking.ask(complaintAt, {eax: int(id), edx: 0});
-                  if answer == quietAnswer: 0 else: answer),
-                 (complaint = market.findComplaint(id, random); complaint.countComplaint))
+  func count(answer: int): int =
+    if answer != quietAnswer: answer elif withQuiet: aboutPrice else: 0
+  asking.compare("the complaint", asking.ask(complaintAt, {eax: int(id), edx: 0}).count,
+                 (complaint = market.findSome(id, withQuiet, random); complaint.countComplaint))
   if complaint.isSome:
     asking.expect("the words of it",
                   asking.live.market.player(id).summarizeComplaint(complaint.get),

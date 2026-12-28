@@ -7,7 +7,7 @@ type
     wantsOtherClub, wantsBiggerClub, wantsToPlay, wantsContract, dislikesPrice
   Thought = object
     complaint: Option[Complaint]
-    isQuiet: bool ## there is something, but he does not say so
+    isQuiet: bool ## he does not say so
 
 const
   restlessDays = 28 ## without a contract
@@ -87,16 +87,19 @@ func think(market: var Market; id: PlayerId; random: var Random): Thought =
   if market.isLeftOut(player, patience): result.complaint = some(wantsToPlay)
   elif market.lacksContract(id): result.complaint = some(wantsContract)
   elif market.findsPriceTooHigh(id, random):
-    if player.settled <= regular: result.complaint = some(dislikesPrice)
-    else:
-      result.isQuiet = true
-      market.changeMorale(id, -random.below(11), random)
+    result.complaint = some(dislikesPrice)
+    result.isQuiet = player.settled > regular
+    if result.isQuiet: market.changeMorale(id, -random.below(11), random)
 
 func findComplaint*(market: var Market; id: PlayerId; random: var Random): Option[Complaint] =
   ## What a player complains about now.
+  let thought = market.think(id, random)
+  if thought.isQuiet: none(Complaint) else: thought.complaint
+
+func findGrief*(market: var Market; id: PlayerId; random: var Random): Option[Complaint] =
+  ## What his page says that he minds, even if he keeps quiet about it.
   market.think(id, random).complaint
 
 func isContent*(market: var Market; id: PlayerId; random: var Random): bool =
   ## Is there nothing at all that he minds?
-  let thought = market.think(id, random)
-  thought.complaint.isNone and not thought.isQuiet
+  market.think(id, random).complaint.isNone

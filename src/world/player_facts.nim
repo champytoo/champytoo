@@ -53,6 +53,13 @@ func findComplaint*(world: World; id: PlayerId; overflowsDemands: bool): Option[
     market.overflowsDemands = overflowsDemands
     result = market.findComplaint(id, world.random)
 
+func findGrief(world: World; id: PlayerId; overflowsDemands: bool): Option[Complaint] =
+  ## The same, with what he does not say.
+  if world.isGuest(id): return
+  world.withMarket(market):
+    market.overflowsDemands = overflowsDemands
+    result = market.findGrief(id, world.random)
+
 func estimateValue*(world: World; id: PlayerId): float =
   ## What a player is worth, in pounds.
   let count = world.game.players.len
@@ -66,7 +73,7 @@ func readTransferNews*(world: World; id: PlayerId; overflowsDemands: bool): Tran
   result = TransferNews(value: world.estimateValue(id),
                         bidders: world.game.nameAll(world.deals.listBidders(id)),
                         suitors: world.game.nameAll(world.game.listSuitors(id)))
-  let complaint = world.findComplaint(id, overflowsDemands)
+  let complaint = world.findGrief(id, overflowsDemands)
   if complaint.isSome:
     result.complaint = world.game.players[id].summarizeComplaint(complaint.get)
 

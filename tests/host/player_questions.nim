@@ -20,13 +20,15 @@ proc readNews*(live: LiveMarket; team: ClubId; player: PlayerId;
   result.hasBid = live.market.deals.listBidders(player).len > 0
   result.isWanted = live.market.game.listSuitors(player).len > 0
 
-proc askForComplaint(live: LiveMarket; player: PlayerId): Option[Complaint] =
-  ## What he complains about. The question can make him unhappier. Those who are made up never do.
+proc askForComplaint(live: LiveMarket; player: PlayerId; withQuiet = false): Option[Complaint] =
+  ## What he complains about, or also what he does not say. The question can make him unhappier.
+  ## Those who are made up never complain.
   if int(player) >= live.computer.memory.countPlayers: return none(Complaint)
   var complaint: Option[Complaint]
   live.lookAgain
   live.change(proc (market: var Market; random: var Random) =
-    complaint = market.findComplaint(player, random))
+    complaint = if withQuiet: market.findGrief(player, random)
+                else: market.findComplaint(player, random))
   complaint
 
 proc isUnhappy*(live: LiveMarket; player: PlayerId): bool =
@@ -56,7 +58,7 @@ proc readTransferNews*(live: LiveMarket; player: PlayerId): TransferNews =
   let game {.cursor.} = live.market.game
   result.bidders = game.nameAll(live.market.deals.listBidders(player))
   result.suitors = game.nameAll(game.listSuitors(player))
-  let complaint = live.askForComplaint(player)
+  let complaint = live.askForComplaint(player, withQuiet = true)
   if complaint.isSome:
     result.complaint = live.market.player(player).summarizeComplaint(complaint.get)
 
