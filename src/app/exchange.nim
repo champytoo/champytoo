@@ -20,7 +20,7 @@ type Exchange* = ref object of InputSource
   drawings: DrawingQueue
   busySince: Atomic[int64] ## 0 while the game waits for the player
   turn: Lock ## held to look at the three below or change them
-  controls: seq[Control]
+  page: ShownPage
   typing: Typing
   question: Option[string] ## the game wants a folder, and the dialog for it begins in this one
   began: MonoTime
@@ -45,7 +45,11 @@ proc takeDrawings*(exchange: Exchange): seq[DrawCommand] = exchange.drawings.tak
 
 proc readControls*(exchange: Exchange): seq[Control] =
   ## What can be clicked now.
-  withLock exchange.turn: result = exchange.controls
+  withLock exchange.turn: result = exchange.page.controls
+
+proc readPage*(exchange: Exchange): ShownPage =
+  ## The same with where to begin.
+  withLock exchange.turn: result = exchange.page
 
 proc readTyping*(exchange: Exchange): Typing =
   withLock exchange.turn: result = exchange.typing
@@ -68,8 +72,8 @@ proc draw*(exchange: Exchange; command: sink DrawCommand) = exchange.drawings.ad
 proc finishPicture*(exchange: Exchange) = exchange.drawings.finish
   ## All that was drawn so far makes a whole picture.
 
-proc tellControls*(exchange: Exchange; controls: sink seq[Control]) =
-  withLock exchange.turn: exchange.controls = controls
+proc tellPage*(exchange: Exchange; page: sink ShownPage) =
+  withLock exchange.turn: exchange.page = page
 
 proc tellTyping*(exchange: Exchange; typing: Typing) =
   withLock exchange.turn: exchange.typing = typing

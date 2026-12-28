@@ -54,6 +54,9 @@ func addAnswers(page: var Page; view: ApproachView; isContractOver: bool) =
   if isContractOver: page.addDone
   elif view.moment == lastChance: page.addBar(bottomBar, [accept, refuse])
   else: page.addBar(bottomBar, [accept, consider, refuse], waitingWeights)
+  # A player should not be sold by a press too many.
+  if not isContractOver:
+    page.opening.start = some(if view.moment == lastChance: refuseTarget else: considerTarget)
 
 func approachPage*(lettering: Lettering; game: Game; view: ApproachView): Page =
   template player: untyped = game.players[view.player]

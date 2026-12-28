@@ -24,7 +24,8 @@ proc newGamepad(player: Player): Gamepad =
   gamepad
 
 proc screen(gamepad: Gamepad): Screen =
-  Screen(controls: gamepad.player.controls, mouse: gamepad.mouse, typing: gamepad.typing)
+  Screen(page: ShownPage(controls: gamepad.player.controls), mouse: gamepad.mouse,
+         typing: gamepad.typing)
 
 proc act(gamepad: Gamepad; actions: seq[PlayerAction]) =
   for action in actions:

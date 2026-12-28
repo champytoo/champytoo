@@ -60,3 +60,4 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
                      some(firstPreferenceTarget + ord(preference)))
     place.y += preferenceHeight + margin
   result.addDone
+  result.opening.start = some(if isFixed: firstPreferenceTarget else: ord(low(GameChoice)))

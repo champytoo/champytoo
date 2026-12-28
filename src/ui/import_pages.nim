@@ -39,6 +39,7 @@ func folderPage*(lettering: Lettering; path: string; rows: seq[FolderRow]; pages
   result = listPage(lettering, Game(), $importItem, titleColors,
                     if hasGame: "Choose a Game" else: "Choose a Folder", pages)
   result.addPath(path)
+  result.opening.screen = path
   result.writeCentered(headerCells([1], 2 * rowsPerPage + 2)[0],
                        [if hasGame: whichGame else: whichFolder], style(small, white))
   let shown = pages.rowsShown(rows.len)

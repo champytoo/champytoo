@@ -203,3 +203,4 @@ func dayPage*(lettering: Lettering; game: Game; view: DayView): Page =
   result.addBottom(ord(previousPage), ord(nextPage))
   result.addTopButtons(game, view)
   result.addMatches(game, view)
+  if view.buttons == dateButtons: result.opening.screen = "Days" # to go through with one button

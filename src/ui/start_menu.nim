@@ -48,6 +48,7 @@ func startPage*(lettering: Lettering; folder: string; additions: set[StartItem])
       menu.items.add MenuItem(text: $item, number: number)
   result = menuPage(lettering, Game(), menu,
                     bottom = barButton(some(doneTarget), @["Quit Program"], large))
+  result.opening.isHome = true
   result.addNotes(folder)
 
 func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): Page =
@@ -64,6 +65,7 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): P
                                     color = if isChosen: softYellow else: silver,
                                     background = if isChosen: darkGray else: gray))
   result.addDone
+  result.opening.start = some(0)
 
 func describeGame*(leagues: set[Country]; hasSpace: bool): string =
   ## Such as `English, Scottish and Italian Game`. The original forgot the last space.

@@ -6,19 +6,19 @@
 ## several. In a list L2 and R2 go to the top and the bottom of a column.
 ##
 ## With the directions something is always selected: what the pointer is on, or else what is nearest
-## to it. The pointer goes there also when a new page comes. It never jumps for a player who has
-## moved it with the stick last.
+## to it. On a new screen the pointer goes to the place to begin at, which `visits.nim` finds. It
+## never jumps for a player who has moved it with the stick last.
 ## While a text is typed, up and down change its last letter, right adds one, left takes one away, A
 ## accepts the text and B gives up.
 
 import std/[math, options, strutils]
 import ../ui/[controls, mouse, pictures, typing]
-import keyboard, letters, navigation, player_action
+import keyboard, letters, navigation, player_action, visits
 
 type
   Screen* = object
     ## What the controller works with.
-    controls*: seq[Control]
+    page*: ShownPage
     mouse*: MouseState
     typing*: Typing
   Controller* = object
@@ -28,13 +28,15 @@ type
     movesFreely: bool ## the stick was used last, and not a direction
     unmoved: tuple[x, y: float] ## parts of a pixel that the stick has still to move the pointer
     typesCapitals: bool
+    visits: Visits
 
 const
-  doneControl = 99
   firstRepeat = 0.35 ## seconds that a direction is held before it repeats
   nextRepeat = 0.09
   deadZone = 0.2 ## a stick that far from its middle still rests
   stickSpeed = 500.0 ## pixels of the picture a second, with the stick all the way
+
+func controls(screen: Screen): seq[Control] = screen.page.controls
 
 func pointAt(screen: Screen; control: Control): MouseState =
   let (x, y) = control.middle
@@ -99,11 +101,10 @@ func go(controller: var Controller; screen: Screen; direction: Direction): seq[P
 func finish(screen: Screen): seq[PlayerAction] =
   ## Press the screen's Done, if it has one. A screen without any control is left with a click.
   if screen.controls.len == 0: return click(screen.mouse)
-  for control in screen.controls:
-    if control.number == doneControl:
-      let mouse = screen.pointAt(control)
-      return @[toMouse(mouse)] & click(mouse)
-  @[]
+  let done = screen.controls.find(doneControl)
+  if done.isNone: return @[]
+  let mouse = screen.pointAt(done.get)
+  @[toMouse(mouse)] & click(mouse)
 
 func turnPage(screen: Screen; turning: Turning): seq[PlayerAction] =
   ## Click the button that turns the pages, if there is one, and let the pointer be where it was.
@@ -204,6 +205,11 @@ func update*(controller: var Controller; screen: Screen; seconds: float): seq[Pl
     controller.repeatIn = nextRepeat
     result.add controller.go(screen, controller.held.get)
 
-func rest*(controller: Controller; screen: Screen): seq[PlayerAction] =
-  ## Select something on a page that waits for the player, unless they are dragging something.
-  if screen.mouse.buttons != {}: @[] else: controller.settle(screen)
+func rest*(controller: var Controller; screen: Screen; isUsed = true): seq[PlayerAction] =
+  ## Select something on a page that waits for the player, unless they are dragging something. Where
+  ## they are is remembered also when it is the mouse that is used, and not the controller.
+  if screen.mouse.buttons != {}: return @[]
+  let place = controller.visits.lookAt(screen.page, (screen.mouse.x, screen.mouse.y))
+  if not isUsed or screen.typing.isTyping: @[]
+  elif place.isNone or controller.movesFreely: controller.settle(screen)
+  else: @[toMouse(MouseState(x: place.get.x, y: place.get.y))]

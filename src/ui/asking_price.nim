@@ -32,6 +32,7 @@ func askingPricePage*(lettering: Lettering; game: Game; view: AskingPriceView): 
   result = newPage(lettering)
   result.addTitle(club.englishLongName, club.homeColors)
   result.addSubtitle(player.secondName & " Asking Price")
+  result.opening.start = some(priceStepper.first)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   let row = result.addWords(game, view)
   result.addStepper(row, row.columns(labelWeights)[0], priceStepper, describePrice(view.price))

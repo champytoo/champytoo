@@ -89,6 +89,7 @@ func contractPage*(lettering: Lettering; game: Game; view: ContractView): Page =
   result = newPage(lettering)
   result.addTitle(club.englishLongName, club.homeColors)
   result.addSubtitle(game.players[view.player].secondName & "'s Contract")
+  result.opening.start = some(wageStepper.first)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   result.addFactfile(factfileTarget, view.player)
   result.addPart(game, view)

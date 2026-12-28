@@ -36,7 +36,9 @@ func playerOptionsPage(lettering: Lettering; game: Game; team: ClubId; id: Playe
   result.addTitle(club.englishLongName, club.homeColors)
   result.addSubtitle(game.players[id].fullName)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  if items.len > 0: result.addLargeButtons(items)
+  if items.len > 0:
+    result.addLargeButtons(items)
+    result.opening.start = some(items[0].number)
   result.addDone
 
 func ownPlayerPage*(lettering: Lettering; game: Game; id: PlayerId;

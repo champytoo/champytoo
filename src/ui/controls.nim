@@ -10,6 +10,16 @@ type
     number*: int ## tells it apart
     x*, y*, width*, height*: int
     turning*: Option[Turning]
+  Opening* = object
+    ## Where somebody without a mouse begins on a page.
+    screen*: string ## Pages with the same one are one screen, on which the selection stays where it
+                    ## is. A page without one is like no other.
+    start*: Option[int] ## the number of what is selected first, if it is not `Done`
+    isHome*: bool ## Whoever comes here begins anew on all other screens too.
+  ShownPage* = object
+    number*: int ## counts all pages, so that a new one is noticed
+    controls*: seq[Control]
+    opening*: Opening
 
 func middle*(control: Control): tuple[x, y: int] =
   ## The middle of a control.

@@ -29,6 +29,16 @@ When you hold down a `-` or `+` button on a page, it goes on counting. `Print` d
 If a page has no buttons, such as the logos, you can also go on with B or Start. When you select something with the
 controller, it glows until you move the mouse.
 
+If you use the directions, something fitting is selected when a new screen comes:
+
+- in a list the first entry, such as the first player of a squad;
+- in the main menu `Done`, and in other menus the first button;
+- where you decide about something, what changes nothing, such as `No`;
+- on other screens `Done`.
+
+When you come back to a screen, what you had selected there is selected again. That lasts until you are in the main
+menu. If you have used the left stick last, the pointer stays where it is.
+
 ## Numbers of the shirts
 
 On the page of your squad you can drag a number to a player, as in the original. When a player has no number, you can

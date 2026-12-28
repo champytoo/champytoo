@@ -152,3 +152,4 @@ func tablePage*(lettering: Lettering; game: Game; parts: seq[TablePart]; shown: 
   let isTop = part.first == 0
   result.letTurn(previous = if isTop: previousTableTarget else: otherPartTarget,
                  next = if isTop and not part.isWhole: otherPartTarget else: nextTableTarget)
+  result.opening = Opening(screen: "Tables", start: some(firstClubTarget))

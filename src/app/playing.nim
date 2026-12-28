@@ -18,7 +18,7 @@ const
 
 proc screen(playing: Playing): Screen =
   ## What the controller works with now.
-  Screen(controls: playing.session.controls, mouse: playing.mouse, typing: playing.session.typing)
+  Screen(page: playing.session.page, mouse: playing.mouse, typing: playing.session.typing)
 
 proc nextActions(playing: Playing): seq[PlayerAction] =
   ## What the player does. One key means the same as closing the window.
@@ -79,8 +79,8 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
     let seconds = (now - lastTime).inMicroseconds.float / 1_000_000
     playing.window[].letPass(seconds)
     playing.act(playing.controller.update(playing.screen, seconds))
-    if playing.usesController and session.silence == DurationZero: # else the page is an old one
-      playing.act(playing.controller.rest(playing.screen))
+    if session.silence == DurationZero: # else the page is an old one
+      playing.act(playing.controller.rest(playing.screen, playing.usesController))
     lastTime = now
     if actions.anyIt(it.kind == leaveAction):
       if leaveBy.isSome: return Ending(reason: left)

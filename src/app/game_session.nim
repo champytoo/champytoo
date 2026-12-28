@@ -69,7 +69,7 @@ proc leave*(session: GameSession) = session.send(PlayerInput(kind: leaveInput))
 proc takeDrawings*(session: GameSession): seq[DrawCommand] = session.exchange.takeDrawings
   ## What was drawn since the last time, up to a whole picture.
 
-proc controls*(session: GameSession): seq[Control] = session.exchange.readControls
+proc page*(session: GameSession): ShownPage = session.exchange.readPage
   ## What can be clicked now.
 
 proc typing*(session: GameSession): Typing = session.exchange.readTyping

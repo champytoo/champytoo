@@ -74,6 +74,7 @@ func offerPage*(lettering: Lettering; game: Game; view: OfferView): Page =
   result = newPage(lettering)
   result.addTitle(club.englishLongName, club.homeColors)
   result.addSubtitle("Offer For " & game.players[view.player].secondName)
+  result.opening.start = some(cashStepper.first)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   let switches = switchesArea.columns(2)
   result.addSwitch(switches[0], "Exchange", exchangeTarget)

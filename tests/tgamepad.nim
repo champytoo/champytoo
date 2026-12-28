@@ -44,9 +44,9 @@ suite "the buttons and the stick":
 
 suite "the shoulder buttons":
   const pointer = MouseState(x: 5, y: 5)
-  let screen = Screen(mouse: pointer, controls: @[
+  let screen = Screen(mouse: pointer, page: ShownPage(controls: @[
     Control(number: 1, x: 0, y: 0, width: 20, height: 20),
-    Control(number: 2, x: 100, y: 200, width: 50, height: 20, turning: some(onward))])
+    Control(number: 2, x: 100, y: 200, width: 50, height: 20, turning: some(onward))]))
 
   test "click what turns the pages, and leave the pointer where it is":
     var controller = Controller()
@@ -69,9 +69,9 @@ suite "the triggers":
   func row(number, x, y: int; height = 20): Control =
     Control(number: number, x: x, y: y, width: 90, height: height)
   # Two columns with a row in the first that cannot be chosen, below a bar and above another.
-  let screen = Screen(controls: @[
+  let screen = Screen(page: ShownPage(controls: @[
     row(1, 0, 10, height = 31), row(2, 0, 100), row(3, 0, 121, height = 21), row(4, 0, 163),
-    row(5, 100, 100), row(6, 100, 121), row(9, 0, 400, height = 31)])
+    row(5, 100, 100), row(6, 100, 121), row(9, 0, 400, height = 31)]))
   proc jump(x, y: int; button: GamepadButton): (int, int) =
     var (controller, screen) = (Controller(), screen)
     screen.mouse = MouseState(x: x, y: y)
@@ -79,19 +79,24 @@ suite "the triggers":
     (mouse.x, mouse.y)
 
   test "go to the top and the bottom of the column that is selected":
-    check jump(10, 130, padR2) == screen.controls[3].middle
-    check jump(10, 170, padL2) == screen.controls[1].middle
-    check jump(150, 105, padR2) == screen.controls[5].middle
-    check jump(10, 105, padL2) == screen.controls[1].middle
+    check jump(10, 130, padR2) == screen.page.controls[3].middle
+    check jump(10, 170, padL2) == screen.page.controls[1].middle
+    check jump(150, 105, padR2) == screen.page.controls[5].middle
+    check jump(10, 105, padL2) == screen.page.controls[1].middle
 
   test "stay on what is in no list":
-    for button in [padL2, padR2]: check jump(10, 15, button) == screen.controls[0].middle
+    for button in [padL2, padR2]: check jump(10, 15, button) == screen.page.controls[0].middle
+
+func restAt(controller: Controller; screen: Screen): seq[PlayerAction] =
+  ## What a controller does that forgets it at once.
+  var forgetful = controller
+  forgetful.rest(screen)
 
 suite "what a controller has selected":
   let controls = @[Control(number: 1, x: 100, y: 100, width: 50, height: 20),
                    Control(number: 2, x: 100, y: 200, width: 50, height: 20)]
   proc at(x, y: int; buttons: set[MouseButton] = {}): Screen =
-    Screen(controls: controls, mouse: MouseState(x: x, y: y, buttons: buttons))
+    Screen(page: ShownPage(controls: controls), mouse: MouseState(x: x, y: y, buttons: buttons))
 
   test "is what is nearest, if the pointer is on nothing":
     check Controller().findSelected(at(110, 105)) == some(controls[0])
@@ -100,10 +105,10 @@ suite "what a controller has selected":
     check Controller().findSelected(Screen()).isNone
 
   test "is where the pointer goes on a new page":
-    let actions = Controller().rest(at(400, 300))
+    let actions = Controller().restAt(at(400, 300))
     check actions.len == 1 and (actions[0].mouse.x, actions[0].mouse.y) == controls[1].middle
-    check Controller().rest(at(110, 105)).len == 0 # it stays where it was, if that is a control
-    check Controller().rest(Screen()).len == 0
+    check Controller().restAt(at(110, 105)).len == 0 # it stays where it was, if that is a control
+    check Controller().restAt(Screen()).len == 0
 
   test "is only what the pointer is on for who moves that with the stick":
     var controller: Controller
@@ -118,7 +123,7 @@ suite "what a controller has selected":
     check controller.rest(at(400, 300)).len == 1
 
   test "does not change while something is dragged":
-    check Controller().rest(at(400, 300, {leftButton})).len == 0
+    check Controller().restAt(at(400, 300, {leftButton})).len == 0
 
   test "is what A clicks":
     var controller: Controller
@@ -130,4 +135,77 @@ suite "what a controller has selected":
     var screen = at(400, 300)
     screen.typing.isTyping = true
     check Controller().findSelected(screen).isNone
-    check Controller().rest(screen).len == 0
+    check Controller().restAt(screen).len == 0
+
+suite "where a controller begins on a new page":
+  # A list of three, and the button to leave.
+  let controls = @[Control(number: 1, x: 0, y: 100, width: 90, height: 20),
+                   Control(number: 2, x: 0, y: 120, width: 90, height: 20),
+                   Control(number: 3, x: 0, y: 140, width: 90, height: 20),
+                   Control(number: 99, x: 0, y: 440, width: 600, height: 30)]
+
+  type Player = object
+    ## Somebody who sees one page after the other.
+    controller: Controller
+    screen: Screen
+
+  proc see(player: var Player; name: string; start = none(int); isHome = false; isUsed = true) =
+    inc player.screen.page.number
+    player.screen.page.controls = controls
+    player.screen.page.opening = Opening(screen: name, start: start, isHome: isHome)
+    for action in player.controller.rest(player.screen, isUsed): player.screen.mouse = action.mouse
+
+  proc press(player: var Player; button: GamepadButton) =
+    for action in player.controller.press(player.screen, button): player.screen.mouse = action.mouse
+    for action in player.controller.release(player.screen, button):
+      player.screen.mouse = action.mouse
+    discard player.controller.rest(player.screen)
+
+  func selected(player: Player): int =
+    player.controller.findSelected(player.screen).get(Control()).number
+
+  test "is what the page says, or else Done":
+    var player: Player
+    player.see("menu", start = some(2))
+    check player.selected == 2
+    player.see("message")
+    check player.selected == 99
+    player.see("list", start = some(7)) # which cannot be clicked now
+    check player.selected == 99
+
+  test "is where the player is already, if it is the same screen":
+    var player: Player
+    player.see("list", some(1))
+    player.press(padDown)
+    player.see("list", some(1))
+    check player.selected == 2
+
+  test "is where the player was, when they come back":
+    var player: Player
+    player.see("squad", some(1))
+    player.press(padDown)
+    player.press(padDown)
+    player.see("somebody")
+    player.see("", some(1)) # a message
+    check player.selected == 1
+    player.see("squad", some(1))
+    check player.selected == 3
+
+  test "is the first entry again after the main menu, and always the same there":
+    var player: Player
+    for _ in 1 .. 2:
+      player.see("menu", some(99), isHome = true)
+      check player.selected == 99
+      player.press(padUp)
+      player.see("squad", some(1))
+      check player.selected == 1
+      player.press(padDown)
+
+  test "does not matter to who uses the stick or the mouse":
+    var player: Player
+    player.see("list", some(1), isUsed = false)
+    check player.screen.mouse == MouseState()
+    player.controller.moveStick((0.5, 0.0))
+    player.controller.moveStick((0.0, 0.0))
+    player.see("other", some(1))
+    check player.screen.mouse == MouseState()

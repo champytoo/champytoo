@@ -33,7 +33,8 @@ func mainMenuPage*(lettering: Lettering; game: Game): Page =
   ## The front menu, on any photo. At the bottom it has words but no button.
   let menu = Menu(photo: anyPhoto, title: describeLong(game.weekday, game.today.get),
                   subtitle: game.describeSeason, items: listItems(MainItem))
-  menuPage(lettering, game, menu, bottom = barButton(none(int), @["Please Select"], large))
+  result = menuPage(lettering, game, menu, bottom = barButton(none(int), @["Please Select"], large))
+  result.opening.isHome = true
 
 func managersMenu*(): Menu =
   Menu(photo: managersPhoto, title: "Manager Information", items: listItems(ManagersItem))

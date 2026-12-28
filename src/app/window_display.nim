@@ -4,7 +4,7 @@
 ## page is drawn as a whole first, and handed over when the game begins to wait for the player.
 
 import std/[options, times]
-import ../ui/[areas, bars, display, letters, mouse, page, typing]
+import ../ui/[areas, bars, controls, display, letters, mouse, page, typing]
 import clickables, desk, drawing_board, exchange, grip, hands, keyboard, photos, player_input
 export PageKind, PlayerLeft
 
@@ -15,6 +15,8 @@ type
     hands: Hands
     desk*: Desk
     clickables: Clickables
+    pageCount: int
+    opening: Opening ## of the page that is shown
     openPages*: OpenPages ## with names that were clicked, on top of each other
     opened: set[PageKind] ## which of them a click on a name opens at all
     grip: Option[Grip] ## on what is dragged
@@ -60,7 +62,9 @@ proc settle(display: WindowDisplay) =
   ## The game begins to wait: let the page be seen as it is now.
   if display.shownAt.isNone: display.shownAt = some(display.hands.time)
   display.board.finish
-  display.exchange.tellControls(display.clickables.listControls(display.openPages))
+  display.exchange.tellPage(ShownPage(
+    number: display.pageCount, opening: display.opening,
+    controls: display.clickables.listControls(display.openPages)))
 
 proc add(display: WindowDisplay; page: Page) =
   display.board.add(page.strokes)
@@ -72,6 +76,8 @@ proc begin(display: WindowDisplay; photo: Photo) =
   ## Begin a page on which nothing can be clicked yet.
   display.board.beginPage(photo, display.desk.today, fades = screenFades in display.preferences)
   display.clickables = Clickables()
+  inc display.pageCount
+  display.opening = Opening()
   display.grip = none(Grip)
   display.repeating = none(Target)
   display.shownAt = none(Duration)
@@ -80,6 +86,7 @@ method show(display: WindowDisplay; page: Page) =
   ## A button that is still held from the page before counts no more, or it would click here too.
   display.begin(page.photo)
   display.hands.letGo
+  display.opening = page.findOpening
   display.add(page)
 
 method change(display: WindowDisplay; page: Page) = display.add(page)

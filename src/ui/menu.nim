@@ -55,4 +55,5 @@ func menuPage*(lettering: Lettering; game: Game; menu: Menu; bottom = doneButton
   result.addSubtitle(menu.subtitle)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   result.addLargeButtons(menu.items)
+  if menu.items.len > 0: result.opening.start = some(menu.items[0].number)
   result.addBar(bottomBar, [bottom])

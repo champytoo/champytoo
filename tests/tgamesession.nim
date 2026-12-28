@@ -48,11 +48,11 @@ proc becomes(session: GameSession; isSo: proc (): bool): bool =
   false
 
 proc waitForMenu(session: GameSession) =
-  require session.becomes(proc (): bool = session.controls.len == failButton + 1)
+  require session.becomes(proc (): bool = session.page.controls.len == failButton + 1)
 
 proc press(session: GameSession; number: int) =
   session.waitForMenu
-  let (x, y) = session.controls.filterIt(it.number == number)[0].middle
+  let (x, y) = session.page.controls.filterIt(it.number == number)[0].middle
   for buttons in [{}, {leftButton}, {}]:
     session.sendMouse(MouseState(x: x, y: y, buttons: buttons))
 
@@ -75,8 +75,8 @@ proc typeByController(session: GameSession): Option[char] =
   var controller: Controller
   var mouse = restingMouse()
   proc screen(): Screen =
-    Screen(controls: session.controls, mouse: mouse, typing: session.typing)
-  let ask = session.controls.filterIt(it.number == askButton)[0]
+    Screen(page: session.page, mouse: mouse, typing: session.typing)
+  let ask = session.page.controls.filterIt(it.number == askButton)[0]
   for _ in 1 .. failButton + 1:
     if mouse.isOn(ask): break
     session.act(mouse, controller.press(screen(), padUp))

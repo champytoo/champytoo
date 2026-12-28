@@ -4,7 +4,7 @@ import std/[options, strutils, unicode]
 import ../sim/[calendar, clubs, lists]
 import areas, colors, controls, lettering, wording
 export areas, colors, lettering
-export controls.Turning
+export controls.Turning, controls.Opening
 
 type
   Picture* = enum
@@ -61,6 +61,7 @@ type
     photo*: Photo
     strokes*: seq[Stroke] ## in the order to draw them
     targets*: seq[Target]
+    opening*: Opening
   Style* = object
     ## How a text looks.
     size*: TextSize
@@ -221,6 +222,16 @@ func letTurn*(page: var Page; previous, next: int) =
     if target.number == previous: target.turning = some(backward)
     elif target.number == next: target.turning = some(onward)
 
+func findOpening*(page: Page): Opening =
+  ## Where to begin on the page. If it does not say so itself, that is the first entry of a list:
+  ## those have no boxes.
+  result = page.opening
+  if result.start.isSome: return
+  for target in page.targets:
+    if target.box.isNone and not target.isHint and not target.isResting:
+      result.start = some(target.number)
+      return
+
 func addArrows*(page: var Page; area: Area; background: PaletteColor) =
   ## Show that a click on either half of a button leads the other way.
   let (top, bottom) = (area.y + arrowMargin, area.y + area.height - arrowMargin - 1)
@@ -244,12 +255,14 @@ func splitRows*(text: string): array[2, string] =
 
 func addTitle*(page: var Page; text: string; colors = titleColors; area = titleArea) =
   ## The broad band with the name of the page.
+  page.opening.screen = text
   let colors = if colors == Colors(): colorsOfNobody else: colors
   page.addBox(area, box(colors.background))
   page.writeCentered(area, [text], style(title, colors.text).onBox(colors.background))
 
 func addSubtitle*(page: var Page; text: string) =
   ## A second title below the band.
+  page.opening.screen.add "/" & text
   page.writeCentered(subtitleArea, [text], style(subtitle, white))
 
 func addNote*(page: var Page; area: Area; text: string; background = lightGray) =
