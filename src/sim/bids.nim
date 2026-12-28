@@ -8,7 +8,7 @@ type DecideBid* = proc (market: var Market; place: BidPlace; random: var Random)
   ## an `answer`.
 
 const
-  mostDeals = 200
+  mostDeals = 200 ## in the whole game: with so many the computer's clubs begin no other
   percent = 0.01
   kindOfOffer: array[TransferStatus, TransferKind] = [
     undecided: unlisted, forSale: listed, wantsToGo: onRequest, forLoan: onLoan,

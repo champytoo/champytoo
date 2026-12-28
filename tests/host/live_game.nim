@@ -26,17 +26,16 @@ func addMadeUpPlayers*(memory: OriginalMemory; game: var Game; team: ClubId) =
     if shirt.wearer.isSome and int(shirt.wearer.get) >= count:
       memory.addMadeUpPlayer(game, shirt.wearer.get)
 
-proc addTransfer*(memory: OriginalMemory; transfer: Transfer; weekday: Weekday): bool =
-  ## Put a transfer behind the others, and return whether there was room.
+proc addTransfer*(memory: OriginalMemory; transfer: Transfer; weekday: Weekday) =
+  ## Put a transfer behind the others. No test gets as far as there is room for.
   const mostTransfers = 4000
   let number = memory.count(transferTable)
-  if number >= mostTransfers: return false
+  doAssert number < mostTransfers
   var (fields, day) = (transfer, ord(weekday) + 1)
   let record = memory.open(transferTable, number, isWriting = true)
   record.number 0, uint8, day
   record.exchange fields
   memory.write(transferTable.count.listed, int16(number + 1))
-  true
 
 proc forgetTransfers*(memory: OriginalMemory; month: int) =
   ## Take those of a month off the list. The last ones come in their places.

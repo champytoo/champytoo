@@ -46,8 +46,8 @@ type
     findCups*: proc (market: Market; club: ClubId): EuropeanCups {.noSideEffect, gcsafe.}
     readEligibilities*: proc (id: PlayerId): Eligibilities {.noSideEffect, gcsafe.}
     storeEligibilities*: proc (id: PlayerId; own: Eligibilities) {.noSideEffect, gcsafe.}
-    listTransfer*: proc (market: Market; transfer: Transfer): bool {.noSideEffect, gcsafe.}
-      ## Put it into the list of transfers, unless that is full.
+    listTransfer*: proc (market: Market; transfer: Transfer) {.noSideEffect, gcsafe.}
+      ## Put it into the list of transfers.
     tellManagers*: proc (market: Market; transfer: Transfer; names: PlayerNames;
                          directions: set[Direction]) {.noSideEffect, gcsafe.}
       ## Write it into the careers of those who manage the old club or the new one.
@@ -142,7 +142,8 @@ func write(market: var Market; move: Move; oldClub: ClubId; books: Books; random
                           newClub: move.newClub, kind: move.kind, fee: move.fee,
                           isByTribunal: move.isByTribunal, exchanges: move.exchanges)
   let names = books.readNames(market, move.player)
-  if books.listTransfer(market, transfer) and move.kind <= contractEnding:
+  books.listTransfer(market, transfer)
+  if move.kind <= contractEnding:
     books.tellManagers(market, transfer, names, {playersIn, playersOut})
   let broken = market.game.breakRecords(transfer, names)
   if not market.isNews(transfer, broken) or move.isSecret or
@@ -171,8 +172,8 @@ func release*(market: var Market; id: PlayerId; wayOut: ClubId; books: Books) =
   if isListed:
     let transfer = Transfer(date: market.today, player: id, oldClub: oldClub,
                             newClub: market.game.freeTransfer.get, kind: withoutFee)
-    if books.listTransfer(market, transfer):
-      books.tellManagers(market, transfer, books.readNames(market, id), {playersOut})
+    books.listTransfer(market, transfer)
+    books.tellManagers(market, transfer, books.readNames(market, id), {playersOut})
   books.closeCareer(id)
 
 func releaser*(books: Books): ReleasePlayer =
@@ -237,5 +238,5 @@ func lend*(market: var Market; id: PlayerId; club: ClubId; books: Books; random:
   inc market.game.clubs[club].borrowedThisSeason
   if not market[club].isLedByHuman:
     market.forget(id, club, mayPlan = false, books.releaser, random)
-  discard books.listTransfer(market, transfer)
+  books.listTransfer(market, transfer)
   books.closeCareer(id)

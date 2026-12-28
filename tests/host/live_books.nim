@@ -84,8 +84,8 @@ func openBooks*(computer: Computer): Books =
       memory.readEligibilities(id),
     storeEligibilities: proc (id: PlayerId; own: Eligibilities) =
       quietly: memory.writeEligibilities(id, own),
-    listTransfer: proc (market: Market; transfer: Transfer): bool =
-      quietly: result = memory.addTransfer(transfer, market.game.weekday),
+    listTransfer: proc (market: Market; transfer: Transfer) =
+      quietly: memory.addTransfer(transfer, market.game.weekday),
     tellManagers: proc (market: Market; transfer: Transfer; names: PlayerNames;
                         directions: set[Direction]) =
       quietly: computer.tellManagers(market, transfer, names, directions),

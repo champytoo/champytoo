@@ -6,8 +6,6 @@ import guest_seats, worlds
 type TellMove* = proc (market: var Market; news: MoveNews; random: var Random) {.
   noSideEffect, gcsafe.} ## Let people read about it.
 
-const mostTransfers = 4000
-
 func fixturesOn*(world: World): FixturesOn =
   ## The matches of a day, for the rules that ask for them.
   result = proc (date: Date; club: Option[ClubId]): seq[Fixture] =
@@ -119,10 +117,6 @@ func forgetTransfers*(world: World; player: PlayerId) =
     if world.transfers[number].player == player: world.transfers.del(number)
     else: inc number
 
-func listTransfer(world: World; transfer: Transfer): bool =
-  result = world.transfers.len < mostTransfers
-  if result: world.transfers.add transfer
-
 func openBooks*(world: World; marksExchanges: bool; tell: TellMove): Books =
   ## All of it, for the rules of the market.
   Books(
@@ -140,7 +134,7 @@ func openBooks*(world: World; marksExchanges: bool; tell: TellMove): Books =
     readEligibilities: proc (id: PlayerId): Eligibilities = world.playerAnnals[id].eligibilities,
     storeEligibilities: proc (id: PlayerId; own: Eligibilities) =
       world.playerAnnals[id].eligibilities = own,
-    listTransfer: proc (market: Market; transfer: Transfer): bool = world.listTransfer(transfer),
+    listTransfer: proc (market: Market; transfer: Transfer) = (world.transfers.add transfer),
     tellManagers: proc (market: Market; transfer: Transfer; names: PlayerNames;
                         directions: set[transfers.Direction]) =
       world.tellManagers(market, transfer, directions),
