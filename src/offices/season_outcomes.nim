@@ -53,7 +53,8 @@ proc payForPromotion(office: CompetitionOffice; club: ClubId; spot: Spot) =
   if money > 0: office.doors.payForPlace(club, money, spot.competition, spot.line + 1)
 
 proc winLeague*(office: CompetitionOffice; display: Display; spot: Spot; fate: Fate) =
-  ## A club has won its division, and may have been promoted before.
+  ## A club has won its division, and may have been promoted before. With `unpaidChampions` it only
+  ## gets money if it has, and its manager is only praised if it has not.
   if fate == champion: return
   let club = office.clubAt(spot)
   let above = office.game.competitions[spot.competition].divisionAbove
@@ -64,9 +65,11 @@ proc winLeague*(office: CompetitionOffice; display: Display; spot: Spot; fate: F
     office.noteInCareer(club, wonCompetition, @[int(spot.competition)])
   elif fate != goesUp:
     let outcome = office.succeed(club, spot, divisionTitle)
+    if unpaidChampions notin office.kept: office.payForPromotion(club, spot)
     office.choosePhoto(club)
     office.tellBoard(display, club, outcome.confidence, "winning the division")
     office.noteInCareer(club, wasPromoted, @[int(above.get)])
+  elif unpaidChampions notin office.kept: office.game.praiseDivisionTitle(club, spot.competition)
   office.lineOf(spot).fate = champion
 
 proc winPromotion*(office: CompetitionOffice; display: Display; spot: Spot; fate: Fate) =

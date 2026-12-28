@@ -59,6 +59,10 @@ func praiseManager*(game: var Game; id: ClubId; points: int) =
   game.managers[manager.get].points += gained
   game.managers[manager.get].monthPoints += gained
 
+func praiseDivisionTitle*(game: var Game; id: ClubId; division: CompetitionId) =
+  ## Count the title of a lower division for a manager.
+  game.praiseManager(id, divisionPoints * game.competitions[division].standard)
+
 func impress*(game: var Game; id: ClubId; competition: CompetitionId) =
   ## A success above its standing makes a team better known for a while.
   if game.clubs[id].reputation < game.competitions[competition].standard:
@@ -92,7 +96,7 @@ func succeed*(game: var Game; id: ClubId; division: CompetitionId; success: Succ
   of divisionTitle, promotion:
     club.division = above
     club.reputation += promotedReputation
-    if success == divisionTitle: game.praiseManager(id, divisionPoints * standard)
+    if success == divisionTitle: game.praiseDivisionTitle(id, division)
     result.confidence = promotionConfidence * importance
   club.matchesToProve += matchesForPromotion[success] * importance
   club.changeConfidence(result.confidence)

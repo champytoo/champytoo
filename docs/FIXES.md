@@ -194,6 +194,12 @@ those.
   to the First Division, and the Premier Division got nothing. Clubs also reckon with this money when they
   offer wages. `--keep-bug=wrong-scottish-money` restores it.
 
+- **A champion that goes up gets the money for that too.** When a club is certain of promotion, it gets money
+  for the higher division, such as £5,000,000 for the Premier League. The original did not pay it if the title
+  was certain first, or on the same day. If promotion was certain first, the club got the money, but the title
+  did not count for its manager. Now there are both, whichever comes first. `--keep-bug=unpaid-champions`
+  restores it.
+
 ## Saved games
 
 - **When you restore a game, it still knows the dearest transfer of the world.** The original saved it, but
