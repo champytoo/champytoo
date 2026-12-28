@@ -57,6 +57,7 @@ proc showPlayer*(pages: TeamPages; player: PlayerId; kept: set[Bug] = {}) =
   ## pages have an empty one more.
   let (world, display) = (pages.world, pages.display)
   var view = PlayerView(player: player, hidesWorstMood: namelessMood in kept,
+                        hasSkillColors: skillColors in display.preferences,
                         career: CareerView(hasEmptyPage: emptyCareerPage in kept))
   while true:
     view.actions = world.game.listActions(world.readPlayer(player))

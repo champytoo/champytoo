@@ -71,21 +71,22 @@ suite "the options of a game":
     check store.choices == {fullBonuses}
 
 suite "the preferences of a player":
-  const fades = firstPreferenceTarget + ord(screenFades)
+  const (fades, colored) = (firstPreferenceTarget + ord(screenFades),
+                            firstPreferenceTarget + ord(skillColors))
 
   test "change on the same page before a game and in it, and stay for all games":
     let folder = newFolder()
-    let first = folder.play(names, @[optionsPage, fades, speedTarget, doneTarget] & @creation &
-                                   @look)
-    check first.display.preferences == {screenFades}
+    let first = folder.play(names, @[optionsPage, fades, colored, speedTarget, doneTarget] &
+                                   @creation & @look)
+    check first.display.preferences == {screenFades, skillColors}
     check first.display.matchSpeed == threefoldSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
                                    ord(OptionsItem.choicesItem), fades, doneTarget,
                                    ord(saveItem), yesTarget])
-    check second.display.preferences == {}
+    check second.display.preferences == {skillColors}
     check second.display.matchSpeed == threefoldSpeed
-    check newGameStore(folder).preferences == {}
+    check newGameStore(folder).preferences == {skillColors}
 
   test "are as usual if their file is damaged":
     let folder = newFolder()

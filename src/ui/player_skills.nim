@@ -1,5 +1,6 @@
 ## The part of a player's page about what he can do.
 
+import std/sequtils
 import ../sim/[games, positions, skills, squads]
 import levels, page
 
@@ -15,6 +16,9 @@ const
   formRow = 8
   conditionRow = 10
   missing = "-"
+  bestOfBands = [5, 10, 15] ## the best skill of each color but the last one
+  bandColors = [paleRed, orange, softYellow, green]
+  badSkills = {injuryProneness} ## the less, the better
 
   # What makes a player, and a goalkeeper, each in the order of the alphabet.
   playerLabels: seq[Label] = @[
@@ -33,13 +37,20 @@ const
   unusedByGoalkeepers = ["Creativity", "Dribbling", "Flair", "Off the ball", "Set pieces",
                          "Shooting"]
 
-func addPair(page: var Page; label, value: Area; name, text: string; color = silver) =
+func addPair(page: var Page; label, value: Area; name, text: string; color = silver;
+             valueColor = gold) =
   page.addPanel(label)
   page.writeLeft(label, "  " & name, style(small, color).onShade)
   page.addPanel(value)
-  page.writeCentered(value, [text], style(small, gold).onShade)
+  page.writeCentered(value, [text], style(small, valueColor).onShade)
 
-func addSkills(page: var Page; player: Player; age: int) =
+func colorOf(attribute: Attribute; skill: int): PaletteColor =
+  ## From red for a poor skill to green for a good one.
+  if skill == 0: return gold
+  let quality = if attribute in badSkills: mostSkill + 1 - skill else: skill
+  bandColors[bestOfBands.countIt(quality > it)]
+
+func addSkills(page: var Page; player: Player; age: int; hasColors: bool) =
   ## The attributes, from the top left to the right.
   let isGoalkeeper = player.positions[goalkeeper] == ownPlace
   let labels = if isGoalkeeper: goalkeeperLabels else: playerLabels
@@ -50,16 +61,18 @@ func addSkills(page: var Page; player: Player; age: int) =
   for i, label in labels:
     let (left, right) = places(i)
     let skill = player.skill(label.attribute, age)
-    page.addPair(left, right, label.text, if skill == 0: missing else: $skill)
+    page.addPair(left, right, label.text, if skill == 0: missing else: $skill,
+                 valueColor = if hasColors: label.attribute.colorOf(skill) else: gold)
   if isGoalkeeper:
     for i, name in unusedByGoalkeepers:
       let (left, right) = places(labels.len + i)
       page.addPair(left, right, name, missing, paleGray)
 
-func addPlayerSkills*(page: var Page; player: Player; age: int; hidesWorstMood: bool) =
+func addPlayerSkills*(page: var Page; player: Player; age: int; hidesWorstMood: bool;
+                      hasColors = false) =
   ## What he can do at his age, and how he feels. The worst form or morale can have a dash for its
   ## name, as in the original.
-  page.addSkills(player, age)
+  page.addSkills(player, age, hasColors)
   let lines = skillsArea.rows(rows)
   for i, (name, text, isWorst) in [
       ("Current Form", formLevels[player.formLevel], player.formLevel == 0),

@@ -101,6 +101,9 @@ remembers the folder. If the photos of the original are there too, ChampyToo use
 - **Fade between photos.** If this is `On`, the screen goes dark for a moment when there is another photo behind the
   next page, as in the original. It is `Off` at first, because pages come sooner without it. You can change it at any
   time.
+- **Colors for skills.** If this is `On`, the skills on the page of a player have colors: red up to 5, orange up to 10,
+  yellow up to 15, and green above that. Injury proneness is the other way round, as less of it is better. It is `Off`
+  at first. You can change it at any time.
 - **Speed of matches.** This is how fast a match goes that you watch, with its comments. The original has the first two
   speeds, and begins each half with `Normal`. You can change it at any time, also during a match.
 

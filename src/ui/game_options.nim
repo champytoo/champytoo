@@ -23,17 +23,20 @@ const
     screenFades: OptionText(
       name: "Fade between photos", values: ["Off", "On"],
       explanation: "When there is another photo behind the next page, the screen goes dark for a " &
-        "moment and comes back, as in the original. You can change this at any time.")]
+        "moment and comes back, as in the original. You can change this at any time."),
+    skillColors: OptionText(
+      name: "Colors for skills", values: ["Off", "On"],
+      explanation: "The page of a player shows how good each skill is: poor ones are red, then " &
+        "come orange and yellow, and the best are green.")]
   speedText = OptionText(
     name: "Speed of matches",
-    explanation: "How fast a match goes that you watch, with its comments. During a match the " &
-      "space bar changes this too, or Y on a controller. The next match begins with the speed " &
-      "that you used last.")
+    explanation: "How fast a match goes that you watch. The space bar changes it during a " &
+      "match, or Select on a controller. The next match begins with the speed used last.")
   warning = " This is for new games, and cannot be changed once a game has begun."
   pastWarning = " This was decided before the game began."
   (top, left, width) = (56, 60, 520)
-  (choiceHeight, preferenceHeight) = (160, 104)
-  (headHeight, rowHeight, margin) = (32, 18, 8)
+  (choiceHeight, preferenceHeight) = (134, 78)
+  (headHeight, rowHeight, margin) = (28, 18, 6)
   (nameWeight, valueWeight) = (3, 1)
 
 func addOption(page: var Page; place: Area; text: OptionText; value: string; target: Option[int]) =

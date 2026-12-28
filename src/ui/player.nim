@@ -20,6 +20,7 @@ type
     news*: TransferNews ## only known for its topic, as is his career
     career*: CareerView
     hidesWorstMood*: bool
+    hasSkillColors*: bool ## see `Preference`
 
 const
   previousTarget* = 50
@@ -102,7 +103,8 @@ func playerPage*(lettering: Lettering; game: Game; view: PlayerView): Page =
   result.addOrigin(game, player)
   case view.topic
   of skillsTopic:
-    result.addPlayerSkills(player, player.age(game.today.get), view.hidesWorstMood)
+    result.addPlayerSkills(player, player.age(game.today.get), view.hidesWorstMood,
+                           view.hasSkillColors)
   of conditionTopic: result.addFacts(player.listHealth(game.today.get))
   of contractTopic: result.addFacts(player.listContract)
   of transferTopic: result.addFacts(player.listFuture(view.news))

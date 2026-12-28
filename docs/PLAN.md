@@ -203,7 +203,7 @@ After the review and the tidying above. The user agreed on the first ones, in th
 for skills, other databases, and the editor, which builds on those. The rest has no fixed order. All from the
 port's own rules.
 
-- **Colors for skills**, good to bad, as an option that is off by default.
+- **Colors for skills**: done, as an option that is off by default (`src/ui/player_skills.nim`).
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
 - **Other databases**: those of Championship Manager 2 and of 96/97, and people's own. `Change Directory` on the first

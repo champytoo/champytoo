@@ -1,8 +1,8 @@
-## Bugs of the original's page of a player that the port does not have.
+## The page of a player: bugs of the original that the port does not have, and colors for skills.
 ##
 ## Needs nothing of the original.
 
-import std/[options, sequtils]
+import std/[algorithm, options, sequtils, strutils]
 import sim/[careers, games]
 import ui/[page, player, player_skills]
 import suites
@@ -23,3 +23,27 @@ suite "bugs of the page of a player":
       shown.addPlayerSkills(games.Player(), age = 20, hidesWorstMood)
       for mood in ["Very Poor", "Very Low"]:
         check shown.strokes.anyIt(it.kind == textStroke and it.text == mood) != hidesWorstMood
+
+suite "the colors of skills":
+  func colorsOf(attribute: Attribute; label: string; hasColors: bool): seq[PaletteColor] =
+    ## What color the number at a label has when it is 1, 5, 6, 10, 11, 15, 16 and 20.
+    result = @[]
+    for skill in [1, 5, 6, 10, 11, 15, 16, 20]:
+      var player = games.Player()
+      player.attributes[attribute] = skill
+      var page = newPage(default(Lettering))
+      page.addPlayerSkills(player, age = 25, hidesWorstMood = false, hasColors)
+      let texts = page.strokes.filterIt(it.kind == textStroke and it.color != photoBlack)
+      for i, text in texts:
+        if text.text.strip == label: result.add texts[i + 1].color
+
+  const poorToGood = @[paleRed, paleRed, orange, orange, softYellow, softYellow, green, green]
+
+  test "go from red to green":
+    check colorsOf(passing, "Passing", hasColors = true) == poorToGood
+
+  test "are the other way round where less is better":
+    check colorsOf(injuryProneness, "Injury proneness", hasColors = true) == poorToGood.reversed
+
+  test "are only there if the player wants them":
+    check colorsOf(passing, "Passing", hasColors = false) == repeat(gold, 8)
