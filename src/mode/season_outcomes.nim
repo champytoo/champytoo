@@ -32,7 +32,7 @@ proc tellBoard(office: CompetitionOffice; display: Display; club: ClubId; change
 proc choosePhoto(office: CompetitionOffice; club: ClubId) =
   ## Three clubs have photos of their own.
   for (name, file) in promotionPhotos:
-    if office.findTeamNamed(name) == club: office.choosePhoto(Photo(file: file))
+    if office.findTeamNamed(name) == some(club): office.choosePhoto(Photo(file: file))
 
 proc disappointOthers(office: CompetitionOffice; spot: Spot; random: var Random) =
   ## The others in a division have not won it.

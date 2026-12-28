@@ -225,8 +225,9 @@ proc findNamed(office: OriginalCompetitionOffice; name: string; kind: int): Club
   office.computer.memory.writeBytes(textPlace, name.encode & "\0")
   ClubId(office.computer.call(findByName, {eax: int(textPlace), edx: kind}).lowShort)
 
-method findTeamNamed(office: OriginalCompetitionOffice; name: string): ClubId =
-  office.findNamed(name, clubNames)
+method findTeamNamed(office: OriginalCompetitionOffice; name: string): Option[ClubId] =
+  let club = office.findNamed(name, clubNames)
+  if int(club) < 0: none(ClubId) else: some(club)
 
 method findCountryNamed(office: OriginalCompetitionOffice; name: string): ClubId =
   office.findNamed(name, countryNames)

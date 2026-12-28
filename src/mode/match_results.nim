@@ -98,7 +98,7 @@ proc choosePhoto(office: CompetitionOffice; meeting: Meeting; photo: string) =
   ## Take the photo of the cup or, if there is one, of the winner.
   if photo != "": office.choosePhoto(Photo(file: photo))
   for (name, file) in clubPhotos:
-    if office.findTeamNamed(name) == meeting.winner: office.choosePhoto(Photo(file: file))
+    if office.findTeamNamed(name) == some(meeting.winner): office.choosePhoto(Photo(file: file))
   let leagues = office.game.leagues
   for (country, place, file) in nationPhotos:
     if leagues[country].nations[place] == meeting.winner: office.choosePhoto(Photo(file: file))

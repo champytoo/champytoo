@@ -206,7 +206,9 @@ method choosePhoto*(office: CompetitionOffice; photo: Photo) {.base, gcsafe.} =
   ## Take a photo for the pages from now on, if there is one of this name.
   fail()
 
-method findTeamNamed*(office: CompetitionOffice; name: string): ClubId {.base, gcsafe.} = fail()
+method findTeamNamed*(office: CompetitionOffice; name: string): Option[ClubId] {.base, gcsafe.} =
+  ## A club, if this game has it.
+  fail()
 
 method findCountryNamed*(office: CompetitionOffice; name: string): ClubId {.base, gcsafe.} =
   ## Its national team.

@@ -100,13 +100,13 @@ func findHostGround(game: Game; host: Option[ClubId]; used: seq[ClubId]): Option
       result = some(id)
 
 func chooseHostGrounds*(game: Game; id: CompetitionId): seq[ClubId] =
-  ## Where the World Cup or the European Championship is played.
+  ## Where the World Cup or the European Championship is played. For the first one it is known, but
+  ## a database can be without some of these clubs.
   result = @[]
   if game.today.get.year in worldCupInFrance:
     for name in frenchGrounds:
       for team, club in game.clubs:
         if club.englishShortName == name: result.add team
-    return
   let host = game.competitions[id].host
   let count = if id == game.famous[worldCup]: worldCupGrounds else: europeanGrounds
   while result.len < count:

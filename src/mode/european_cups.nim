@@ -12,7 +12,8 @@ proc announceBan(office: CompetitionOffice; display: Display) =
   ## Tell why a club does not take part, if its country is played.
   let banned = bannedClubIn(office.game.today.get.year)
   if banned == "" or not office.game.leagues[belgium].isPlayed: return
-  display.tell(tellAboutBan(office.findTeamNamed(banned)))
+  let club = office.findTeamNamed(banned)
+  if club.isSome: display.tell(tellAboutBan(club.get))
 
 proc chooseHost(office: CompetitionOffice; cup: EuropeanCup) =
   ## Decide where the final is: each season in another country, and no two of them in the same.

@@ -24,13 +24,15 @@ proc addTeams*(world: World; readOfficial: ReadOfficial; mixesUpClubs: bool) =
   game.findTeams(world.names, mixesUpClubs)
 
 proc noteDearestTransfer*(world: World) =
-  ## The dearest one of the world before the game.
+  ## The dearest one of the world before the game. A database without the player has none.
   let clubsByName = world.names.index(clubs)
   let nation = int(world.game.specialNations[theEnglish].get)
+  let firstName = world.names.numberOf("Alan", firstNames, nation)
+  let secondName = world.names.numberOf("Shearer", familyNames, nation)
+  if firstName.isNone or secondName.isNone: return
   world.game.dearestTransfer = FeeRecord(
     date: some(Date(year: 1997, month: 7, day: 26)), fee: 15_000_000 * world.game.priceLevel,
-    firstName: world.names.numberOf("Alan", firstNames, nation).get,
-    secondName: world.names.numberOf("Shearer", familyNames, nation).get,
+    firstName: firstName.get, secondName: secondName.get,
     otherClub: clubsByName.findTeam("Blackburn"), newClub: clubsByName.findTeam("Newcastle"))
 
 proc addPlayers*(world: World; readOfficial: ReadOfficial) =

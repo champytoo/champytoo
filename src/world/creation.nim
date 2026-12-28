@@ -2,7 +2,7 @@
 
 import ../io/official_files
 import ../mode/game_shelf
-import first_days, new_competitions, new_people, worlds
+import first_days, last_winners, new_competitions, new_people, worlds
 export official_files
 
 type
@@ -44,6 +44,7 @@ proc load*(world: World; wanted: NewWorld; step: LoadingStep) =
   of loadTeams:
     world.addTeams(wanted.readOfficial, mixesUpClubs = mixedUpClubs in mistakes)
     world.addPastFinals(mixesUpClubs = mixedUpClubs in mistakes)
+    world.awardLastTitles
   of loadPlayers: world.addPlayers(wanted.readOfficial)
   of loadManagers:
     world.addManagers(wanted.readOfficial, mixesUpDates = mixedUpStartDates in mistakes)

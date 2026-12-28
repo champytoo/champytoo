@@ -24,7 +24,7 @@ proc startSelection(office: CompetitionOffice; cup: EuropeanCup): Selection =
     result.closed.add office.game.famous[name]
     if name == cup.plan.cup: break
   let banned = bannedClubIn(office.game.today.get.year)
-  if banned != "": result.banned = some(office.findTeamNamed(banned))
+  if banned != "": result.banned = office.findTeamNamed(banned)
 
 proc isTaken(office: CompetitionOffice; selection: Selection; club: ClubId): bool =
   selection.closed.anyIt(club in office.readEntrants(it))
@@ -99,8 +99,8 @@ proc chooseCupWinners(office: CompetitionOffice; selection: Selection; nation: C
   if office.isInFirstSeason:
     for country, league in office.game.leagues:
       let known = office.findTeamNamed(cupWinnersOf1997[country])
-      if league.nations[0] == nation and office.game.isReal(known):
-        office.addEntrant(selection.cup, known)
+      if league.nations[0] == nation and known.isSome and office.game.isReal(known.get):
+        office.addEntrant(selection.cup, known.get)
         return
   let club = office.choose(selection, nation, luck)
   if club.isSome: office.addEntrant(selection.cup, club.get)
@@ -127,7 +127,9 @@ proc enterNextBest(office: CompetitionOffice; selection: Selection; nation: Club
       else: office.choose(selection, nation, luck,
                           place = some(number + 1 + ord(share.rank < mostSeconds)))
     if club.isSome: office.enter(selection, club.get, share.rank + 1)
-  if hasLeagueCup: office.addEntrant(selection.cup, office.findTeamNamed(leagueCupWinnerOf1997))
+  if not hasLeagueCup: return
+  let winner = office.findTeamNamed(leagueCupWinnerOf1997)
+  if winner.isSome: office.addEntrant(selection.cup, winner.get)
 
 proc enterByRight(office: CompetitionOffice; selection: Selection; cup: EuropeanCup) =
   ## Let all in who have earned it, or may have.

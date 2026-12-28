@@ -260,12 +260,12 @@ method choosePhoto(office: OwnCompetitionOffice; photo: Photo) =
   office.doors.showPhoto(@[photo.file])
 
 func findNamed(index: var Option[NameIndex]; world: World; holder: NameHolder;
-               name: string): ClubId =
+               name: string): Option[ClubId] =
   if index.isNone: index = some(world.names.index(holder))
-  index.get.findTeam(name).get(nobody)
+  index.get.findTeam(name)
 
-method findTeamNamed(office: OwnCompetitionOffice; name: string): ClubId =
+method findTeamNamed(office: OwnCompetitionOffice; name: string): Option[ClubId] =
   office.clubNames.findNamed(office.world, clubs, name)
 
 method findCountryNamed(office: OwnCompetitionOffice; name: string): ClubId =
-  office.countryNames.findNamed(office.world, nations, name)
+  office.countryNames.findNamed(office.world, nations, name).get(nobody)
