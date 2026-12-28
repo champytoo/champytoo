@@ -136,14 +136,14 @@ func acceptsContract*(market: Market; id: PlayerId; club: ClubId; offer: Contrac
 
 func payOffer(market: Market; id: PlayerId; club: ClubId; random: var Random): float =
   ## What a club offers one of its own players to keep him. If his contract could end for nothing,
-  ## it is what he wants, as long as he is worth more than that costs.
+  ## it is what he wants, as long as he is worth more than that costs. With `wrongDayOfOffer` the
+  ## day of the week stands for the day of the month.
   template player: untyped = market.game.players[id]
   result = player.wage
   let wish = market.demandContract(id, club, player.findOutlook)
   if player.wage >= wish.wage or freeOnExpiry notin player.clauses: return
-  # The original takes the day of the week for the day of the month.
-  let start = Date(day: ord(market.game.weekday) + 1, month: market.today.month,
-                   year: market.today.year)
+  var start = market.today
+  if wrongDayOfOffer in market.kept: start.day = ord(market.game.weekday) + 1
   let cost = float(start.daysUntil(wish.ends.get)) * wish.wage * (1 / 7)
   if market.estimateWorth(id, freeOnContractEnd, some(club), random) > cost: result = wish.wage
 

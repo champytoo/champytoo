@@ -117,6 +117,11 @@ those.
   exactly five. If it had two talks at the same time, it could come to six, and then there was no limit any
   more. `--keep-bug=skipped-loan-limit` restores it.
 
+- **Clubs know what day it is when they want to keep somebody.** Some players may leave for nothing when their
+  contract is over. Their club offers such a player what he wants, if he is worth more than all that he would
+  earn. When the original reckoned that, it took the day of the week for the day of the month, so late in a
+  month the wages seemed too high. `--keep-bug=wrong-day-of-offer` restores it.
+
 ## New games
 
 - **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named

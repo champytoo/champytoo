@@ -176,8 +176,7 @@ included. Most mistakes in `docs/FIXES.md` were found by chance on the way. So:
 Step 1 is done (2026-12-28). All of these are the original's own mistakes. The effects are worked out from the code and
 have not been measured. Clear mistakes, to be fixed one after another:
 
-- **Small ones**: `payOffer` takes the day of the week for the day of the month; the left-back takes goal kicks, and
-  runs from the left tire more (`pitch.nim`).
+- **Small ones**: the left-back takes goal kicks, and runs from the left tire more (`pitch.nim`).
 
 Clear mistakes too, but they change the balance of every game. For the user, with numbers from before and after:
 

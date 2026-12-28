@@ -3,7 +3,7 @@
 
 import std/[deques, options, random, sequtils, times]
 import app/[exchange, keyboard, player_input]
-import ui/[bars, controls, draw_commands, folder_answer, mouse]
+import ui/[bars, controls, draw_commands, folder_answer, letters, mouse]
 
 type Clicker* = ref object of InputSource
   exchange*: Exchange
@@ -82,9 +82,13 @@ proc press*(clicker: Clicker) = clicker.write("")
 proc leave*(clicker: Clicker) = clicker.inputs.addLast PlayerInput(kind: leaveInput)
   ## Close the window.
 
-func seesNews(clicker: Clicker; next: int): bool =
-  ## Does a page come first that was not reckoned with? How many there are is a matter of chance.
-  clicker.skipsNews and next >= 0 and not clicker.has(next) and clicker.has(doneTarget)
+func skipNews(clicker: Clicker; next: int): Option[int] =
+  ## What closes a page that was not reckoned with, and comes before the next click. How many there
+  ## are is a matter of chance. Some ask a question, and get a no.
+  result = none(int)
+  if not clicker.skipsNews or next < 0 or clicker.has(next): return
+  for target in [doneTarget, noTarget]:
+    if clicker.has(target): return some(target)
 
 proc act(clicker: Clicker) =
   ## Do the next thing.
@@ -92,8 +96,8 @@ proc act(clicker: Clicker) =
   let controls = clicker.exchange.readControls
   if isTyping and clicker.words.len > 0: clicker.enter(clicker.words.popFirst)
   elif clicker.numbers.len > 0 and controls.len > 0:
-    let isNews = clicker.seesNews(clicker.numbers.peekFirst)
-    let number = if isNews: doneTarget else: clicker.numbers.popFirst
+    let news = clicker.skipNews(clicker.numbers.peekFirst)
+    let number = if news.isSome: news.get else: clicker.numbers.popFirst
     if number >= 0: clicker.click(number)
     else:
       let key = if number == escape: escapeKey else: backKey

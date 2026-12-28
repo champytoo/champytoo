@@ -8,7 +8,7 @@ import io/official_files
 import mode/football_year
 import offices/[competition_office, competitions_today, doors, league_ends, own_people, own_player,
                 playoffs, transfer_office]
-import sim/[contracts, own_players, playoffs]
+import sim/[contracts, own_players, playoffs, wages]
 import ui/[asking_price, bars, game_fonts]
 import world/[creation, worlds]
 import invented_files, quiet_display, reader_display, suites
@@ -67,6 +67,17 @@ proc isReleased(age: int; kept: set[Bug]): bool =
   world.player.isContractOver = false
   openMarket(world.game, nil, kept).isReleasedFor(world.player, buyer)
 
+proc limitWages(world: World; kept: set[Bug]): seq[float] =
+  ## The most that clubs would pay their own players, whose contracts could soon end for nothing.
+  result = @[]
+  var market = openMarket(world.game, nil, kept)
+  var random = Random(state: 1)
+  for id, player in market.game.players.items.mpairs:
+    if player.club.isNone or not market[player.club.get].isReal: continue
+    (player.wage, player.clauses) = (1.0, {freeOnExpiry})
+    market.game.clubs[player.club.get].wageLimit = 0
+    result.add market.limitWage(PlayerId(id), player.club.get, random)
+
 proc choosePrice(world: World; kept: set[Bug]; target: int) =
   ## Let a person click something on the page for the price of a player.
   let display = newReader([ord(setAskingPrice), target, doneTarget, doneTarget])
@@ -93,6 +104,18 @@ suite "contracts and prices":
     check not isReleased(age = 364, {})
     check isReleased(age = 366, {})
     check isReleased(age = 364, {earlyRelease})
+
+  test "keep players who are worth more than their wages until the end of a contract":
+    # The later in the month it is, the fewer weeks are left that a club has to pay for.
+    let world = newWorld(england)
+    world.game.today = some(Date(year: 1997, month: 7, day: 31))
+    world.game.weekday = world.game.today.get.weekday
+    let (now, before) = (world.limitWages({}), world.limitWages({wrongDayOfOffer}))
+    var more = 0
+    for i, limit in now:
+      check limit >= before[i]
+      if limit > before[i]: inc more
+    check more > 0
 
   test "cost a board all its trust after a very large loss":
     check countLostConfidence(largeLoss, limit = 100_000, overflows = false) > mostConfidence

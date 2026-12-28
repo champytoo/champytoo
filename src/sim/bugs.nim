@@ -55,5 +55,6 @@ type Bug* = enum
   extraYoungsters = "extra-youngsters"
   extraCzechPoints = "extra-czech-points"
   noFrenchBreak = "no-french-break"
+  wrongDayOfOffer = "wrong-day-of-offer"
 
-const pageBugs* = {keptCancelledOffers .. noFrenchBreak} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. wrongDayOfOffer} ## of what the port does itself
