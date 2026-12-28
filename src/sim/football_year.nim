@@ -22,7 +22,6 @@ type
     awardsOfMonthAreGiven, awardsOfMonthAreShown
     belgiansFinish, dutchFinish, spaniardsFinish ## leagues with more to decide after the last match
     awardsOfYearAreGiven, awardsOfYearAreShown
-    gameIsOver ## it knows no years after 2026
     seasonEnds ## everybody is a year older
     booksAreClosed ## all that was counted this season becomes the past
     dayEnds
@@ -47,7 +46,6 @@ type
 const
   (yearEnd, yearStart) = ((day: 15, month: 7), (day: 16, month: 7))
   summer = 6 .. 7 ## months without awards
-  lastYear* = 2026
   longTime = 28 ## days without a save
   longTurn = 7 ## days after which the main menu opens anyway
   squadNotice = 10 ## days before a match of a national team
@@ -97,7 +95,6 @@ func happens(step: DayStep; day: YearDay): bool =
   of dutchFinish: plan.endsSeason and netherlands in day.leagues
   of spaniardsFinish: plan.endsSeason and spain in day.leagues
   of awardsOfYearAreGiven, awardsOfYearAreShown, seasonEnds: plan.endsSeason
-  of gameIsOver: plan.endsSeason and day.today.year == lastYear
   of booksAreClosed: plan.endsYear
 
 func following*(day: YearDay; step: DayStep): DayStep =

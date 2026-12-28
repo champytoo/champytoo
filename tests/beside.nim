@@ -20,7 +20,7 @@ const
   holdMatchAt = 0x537B4'u32
   waitsForPlayerAt = 0xA44961'u32.listed
   othersSteps = {newYearIsSaved, dayIsPlanned, menuOpens, menuCloses, seasonIsSaved,
-                 longGameIsSaved, gameIsOver, dayEnds} ## that ask a person or are done at once
+                 longGameIsSaved, dayEnds} ## that ask a person or are done at once
 
 proc prepare(days: WorldDays): Beside =
   ## Let the original do nothing but what a day needs, and give the world the same mistakes.

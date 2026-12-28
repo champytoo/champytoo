@@ -107,7 +107,7 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of dutchFinish: office.competitions.finishNetherlands(people.display)
   of spaniardsFinish: office.competitions.finishSpain(people.display)
   of newYearIsSaved, dayIsPlanned, menuOpens, menuCloses, seasonIsSaved, longGameIsSaved,
-      gameIsOver, dayEnds:
+      dayEnds:
     miss(step)
 
 proc playStep*(office: OwnYearOffice) =
@@ -139,10 +139,6 @@ method hasPersonalMatch(office: OwnYearOffice; date: Date): bool =
   office.world.game.hasPersonsMatch(date, office.world.fixturesOn)
 
 method hasEverybodyNamedSquads(office: OwnYearOffice): bool = office.hasSquads
-
-method leave(office: OwnYearOffice; title, text: string) =
-  office.people.display.tell(Message(heading: gameName, title: title, text: text))
-  office.doors.leave()
 
 method turnPage(office: OwnYearOffice; today: Date) =
   let (world, display) = (office.world, office.people.display)

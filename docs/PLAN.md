@@ -142,8 +142,6 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 
 What fixed tables in memory asked for. Where a comparison needs the old way, tests put it back.
 
-- **The end in 2026.** The last page says that the game has been running for around 30 seasons, and asks for a new one.
-  So it may be meant, though the years do not fit into a byte for much longer either: a question for the user.
 - **How hard a ball was to win** (`closeness` in `deliveries.nim`) is the last number that wraps around in play. What
   was hopeless can count as easy then. Without that, some penalties could not be scored: it is left as it is.
 - **Most of anything**: 400 managers, 200 deals at once, 2,300 teams. A squad of 35 and 16 shirts stay: they are how
@@ -161,6 +159,7 @@ Once the port runs without the original, in no fixed order. All from the port's 
 
 - **Backups** of saved games.
 - **Colors for skills**, good to bad, as an option.
+- **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
 - **Other databases**: those of Championship Manager 2 and of 96/97, and people's own. `tests/invented/` shows what one
   has to have. Still asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997

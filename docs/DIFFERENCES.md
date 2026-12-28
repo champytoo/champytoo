@@ -208,6 +208,10 @@ why it changed, and the setting that restores it if there is one.
   before the game began are not known. The original drew a line to the first known one from wherever it
   had drawn last, such as from the edge of the page, and gave the way the color of that.
 
+- **The game goes on after 2026.** The original ended with that season: `Championship Manager 97-98 has been
+  running for around 30 seasons`. It also chose no hosts for the tournaments after it. The countries that held
+  them from 2002 on do so again, in the same order.
+
 - **The Dutch Cup has a `Draw` button too.** The main cup of each other country had one in the original.
   `--keep-bug=no-dutch-draw` restores it.
 

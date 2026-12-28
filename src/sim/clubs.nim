@@ -55,7 +55,7 @@ type
     noMatch, beforeMatch, duringMatch
   LeaguePlace* = object
     ## Where a club is in the table of a division.
-    season*: int ## the year it began in, counted from 1900
+    season*: int ## the year it began in, or 1900 for none
     division*: CompetitionId
     place*: int
   Club* = object

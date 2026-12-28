@@ -33,7 +33,7 @@ const
   minuteBegins = 0x5446B'u32 ## of a match, where the original looks at the clock
   showProgressAt = 0x184E4'u32 ## a bar, which the world does not need
   (managerPages, playerPages, clubPages) = (1, 2, 3) ## in the original's counts of open pages
-  atOnce* = {dayIsPlanned, menuCloses, gameIsOver, dayEnds} ## steps that need no page
+  atOnce* = {dayIsPlanned, menuCloses, dayEnds} ## steps that need no page
 
 func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
 

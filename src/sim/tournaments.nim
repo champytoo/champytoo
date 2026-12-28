@@ -169,6 +169,20 @@ const
       Knockout(firstRound: 12, matches: @[(12, 0), (12, 1)]),
       Knockout(firstRound: 13, matches: @[(13, 0)])])
 
+func hostOf*(year: int; isWorldCup: bool): string =
+  ## The country that holds a tournament from 2002 on. The original has a list up to 2026, which
+  ## begins again after that.
+  const
+    yearsBetween = 4
+    worldCups = (first: 2002, hosts: ["Japan", "England", "Argentina", "Germany", "Brazil", "Spain",
+                                      "Mexico"])
+    europeanChampionships = (first: 2004, hosts: ["Italy", "Spain", "Norway", "Greece", "France",
+                                                  "Portugal"])
+  if isWorldCup: worldCups.hosts[(year - worldCups.first) div yearsBetween mod worldCups.hosts.len]
+  else:
+    let number = (year - europeanChampionships.first) div yearsBetween
+    europeanChampionships.hosts[number mod europeanChampionships.hosts.len]
+
 func playoffRounds*(year: int): seq[PlannedRound] =
   ## Two matches in autumn, in 1997 two weeks earlier than later.
   let days = if year == 1997: [on(1, 11), on(15, 11)] else: [on(29, 11), on(13, 12)]

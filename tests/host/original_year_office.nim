@@ -9,7 +9,7 @@ import mode/football_year
 import original_saves/original_memory
 import ui/[day_notes, display]
 import computer, fixture_list, layout, led_teams, live_calendar, live_game, new_names_bridge,
-    page_display, photos, processor, stand_ins
+    photos, processor, stand_ins
 
 type
   OriginalYearOffice* = ref object of YearOffice
@@ -55,7 +55,6 @@ const
     spaniardsFinish: Routine(start: 0xB465C, returnsTo: 0x105BD),
     awardsOfYearAreGiven: Routine(start: 0x280AC, returnsTo: 0x105C2),
     awardsOfYearAreShown: Routine(start: 0x26558, returnsTo: 0x105C7),
-    gameIsOver: Routine(),
     seasonEnds: Routine(start: 0x46F38, returnsTo: 0x105FB),
     booksAreClosed: Routine(start: 0x48690, returnsTo: 0x1060F),
     dayEnds: Routine()]
@@ -76,7 +75,6 @@ const
   prepareMouseAt = 0x12CF0'u32
   readKeyAt = 0x139E8'u32
   menuKey = 'M'
-  farewellAt = 0x13238'u32
 
 proc newYearOffice*(computer: Computer; display: Display): OriginalYearOffice =
   OriginalYearOffice(computer: computer, display: display)
@@ -151,11 +149,6 @@ method hasPersonalMatch(office: OriginalYearOffice; date: Date): bool =
   office.computer.hasPersonsMatch(date)
 
 method hasEverybodyNamedSquads(office: OriginalYearOffice): bool = office.answer != 0
-
-method leave(office: OriginalYearOffice; title, text: string) =
-  office.computer.showMessage(Message(heading: programTitle, title: title, text: text))
-  office.computer.memory.writeBytes(textPlace, "End of game\0")
-  office.computer.call(farewellAt, {eax: int(textPlace)})
 
 method turnPage(office: OriginalYearOffice; today: Date) =
   let memory = office.computer.memory

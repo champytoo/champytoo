@@ -11,9 +11,6 @@ type
   YearOffice* = ref object of RootObj
     ## Those who do what a day brings.
 
-const theEnd = "The year is now 2026. Championship Manager 97-98 has been running for around " &
-  "30 seasons. To continue playing, please re-load and start a new game."
-
 proc fail() {.noreturn.} = raise newException(CatchableError, "nobody is there to do this")
 
 method begin*(office: YearOffice; step: DayStep) {.base, gcsafe.} =
@@ -40,10 +37,6 @@ method hasEverybodyNamedSquads*(office: YearOffice): bool {.base, gcsafe.} =
   ## The answer of the step before: do all persons have the squads that they need by now?
   fail()
 
-method leave*(office: YearOffice; title, text: string) {.base, gcsafe.} =
-  ## Tell the player why the program ends, and end it.
-  fail()
-
 method turnPage*(office: YearOffice; today: Date) {.base, gcsafe.} =
   ## The next day begins. Forget the transfers that are a year old.
   fail()
@@ -60,7 +53,6 @@ proc doAtOnce(office: YearOffice; step: DayStep; day: YearDay): bool =
   of dayIsPlanned: office.keepPlan(day.planDay(office.lookAhead(day.today)))
   of menuCloses: # The days go by now, but the menu opens again after a match of a person.
     office.keepWaiting(day, office.hasPersonalMatch(day.today))
-  of gameIsOver: office.leave("End Of Game", theEnd)
   of dayEnds: office.turnPage(day.today)
   of newSeasonBegins:
     office.keepWaiting(day, true)

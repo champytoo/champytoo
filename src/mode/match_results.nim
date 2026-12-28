@@ -3,7 +3,7 @@
 
 import std/options
 import ../sim/[cup_draws, cup_outcomes, match_verdicts, matches, prizes,
-    results, season_outcomes, table_results, teams]
+    results, season_outcomes, table_results, teams, tournaments]
 import ../ui/[board_comments, display, page, prize_news, result_news]
 import arranging, competition_office, fixture_office
 
@@ -21,12 +21,7 @@ const
                   (netherlands, 0, "gen_8.pcx"), (germany, 0, "int_16.pcx")]
     ## by the place of the team among those of its country
   oldRivalsPhoto = "int_11.pcx" ## when Germany beats England
-  hosts = ["Japan", "Italy", "England", "Spain", "Argentina", "Norway", "Germany", "Greece",
-           "Brazil", "France", "Spain", "Portugal", "Mexico"]
-    ## of the tournaments from 2002 on, one every two years
-  firstVote = 1998
-  yearsBetweenVotes = 2
-  yearsToPrepare = 4
+  yearsToPrepare = 4 ## for the host of a tournament
   placedTeams = 4 ## in the League Cup of Germany
 
 proc pay*(office: CompetitionOffice; display: Display; team: ClubId; prize: Prize) =
@@ -125,14 +120,13 @@ proc noteEndings(office: CompetitionOffice; meeting: Meeting; isShared: bool) =
 
 proc chooseHost(office: CompetitionOffice; display: Display; cup: CompetitionId) =
   ## After a tournament it is decided where the one four years later is held.
-  let year = office.game.today.get.year
-  let vote = (year - firstVote) div yearsBetweenVotes
-  if vote > hosts.high: return
-  let host = office.findCountryNamed(hosts[vote])
+  let year = office.game.today.get.year + yearsToPrepare
+  let isWorldCup = cup == office.game.famous[worldCup]
+  let host = office.findCountryNamed(hostOf(year, isWorldCup))
   office.game.competitions[cup].host = some(host)
   office.storeCompetition(cup)
   office.refresh(host)
-  display.tell(office.game.tellHost(cup, year + yearsToPrepare))
+  display.tell(office.game.tellHost(cup, year))
 
 proc celebrate(office: CompetitionOffice; display: Display; meeting: Meeting) =
   ## The final is over.

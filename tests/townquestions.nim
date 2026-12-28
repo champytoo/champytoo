@@ -1,4 +1,4 @@
-## What the port alone asks about saving the game, and how it ends in its last year.
+## What the port alone asks about saving the game, and how it goes on in the next season.
 
 import std/[deques, options, os, sequtils, strutils]
 import sim/[calendar, football_year, random]
@@ -78,7 +78,7 @@ suite "saving a game of the port alone":
     check evening.isSaved
 
 proc goOnFrom(world: World; folder: string): Played =
-  ## Leave every page until another season begins or the program ends.
+  ## Leave every page until another season begins.
   folder.putGame(world, slot)
   folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
     proc (clicker: Clicker; world: World) =
@@ -89,10 +89,10 @@ proc goOnFrom(world: World; folder: string): Played =
         else: clicker.click(if canLeave: doneTarget else: goOnOrNo))
 
 suite "the end of a season of the port alone":
-  test "ends the program in the last year":
+  test "leads to the next season in 2026 too":
     let played = newMorning(Date(year: 2026, month: 7, day: 15)).goOnFrom(newFolder())
-    check not played.wasClosed
-    check played.clicker.joined.count("The year is now 2026.") == 1
+    check played.wasClosed
+    check played.world.game.season == 2026
 
   test "leads to the next season before that":
     let summer = seasonFolder / "1998-07"
