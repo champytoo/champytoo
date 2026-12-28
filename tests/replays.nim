@@ -12,6 +12,7 @@ const mostShown = 12 ## of what is not the same
 
 type Replay* = object
   file*: string
+  gone*: seq[string] ## kinds of values that no day is compared by any more
   gameFolder*: string
   problem*: string ## what was not the same, or went wrong
 
@@ -37,7 +38,10 @@ proc play(recording: Recording; gameFolder: string) =
         differences[0 ..< min(mostShown, differences.len)].join(", "))
 
 proc play(replay: ptr Replay) {.thread.} =
-  try: readRecording(replay.file).play(replay.gameFolder)
+  try:
+    let recording = readRecording(replay.file)
+    replay.gone = recording.findGone
+    recording.play(replay.gameFolder)
   except Exception as problem: replay.problem = problem.msg
 
 proc playAll*(folder, gameFolder: string): seq[Replay] =

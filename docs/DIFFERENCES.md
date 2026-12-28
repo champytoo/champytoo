@@ -163,6 +163,7 @@ why it changed, and the setting that restores it if there is one.
 - **Any number of people can join over the years.** The original had room for 400 managers and begins with
   380 of its own. Whoever has retired keeps a place, so after 19 people it said `There is no space to add
   any more managers`. No more than sixteen can still play at the same time.
+  `--keep-bug=no-space-for-managers` restores it.
 
 - **Nobody loses the job because somebody else retires.** The database has two managers for some clubs, such as
   Neville Southall and Chris Kamara at Stoke City. Only the first one leads the team. When the other one
@@ -218,6 +219,7 @@ why it changed, and the setting that restores it if there is one.
 
 - **The button of a competition on the page of a squad always works.** In the original it did not when
   two pages of competitions were open already, one behind the other.
+  `--keep-bug=dead-competition-button` restores it.
 
 - **The game goes on after 2026.** The original ended with that season: `Championship Manager 97-98 has been
   running for around 30 seasons`. It also chose no hosts for the tournaments after it. The countries that held

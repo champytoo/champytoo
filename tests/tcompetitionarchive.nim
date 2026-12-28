@@ -3,9 +3,10 @@
 ## pages with the original's.
 
 import std/os
-import host/[original_competition_archive, original_competition_office, page_display]
+import host/[computer, original_competition_archive, original_competition_office, page_display]
 import mode/[competition_info, competition_office, front_office]
 import offices/[doors, own_competition_archive, own_competition_office, own_front_office]
+import original_saves/[addresses, original_memory]
 import sim/games except Player
 import ui/page
 import ui/competition_info as pages
@@ -16,6 +17,7 @@ import world/worlds except Player
 from player import controlNumbers, doneControl, newFolder, pictureChecksum
 
 const
+  openCompetitionsAt = 0xA4495E'u32.listed
   nextControl = 1
   mostPages = 20
 
@@ -58,6 +60,8 @@ proc readAbout(offices: Offices; archives: Archives; id: CompetitionId; where: s
     result.incl topic
     let what = where & ", " & $topic
     pages.press(ord(topic), what)
+    check archives.doors.openCompetitions ==
+      int(offices.hosted.memory.read(openCompetitionsAt, uint8))
     if topic == playerTables:
       for table in 0 .. 1:
         pages.press(table, what & ", " & $table)
@@ -75,6 +79,7 @@ suite "the competition archive of a world":
     for id, competition in offices.world.game.competitions:
       seen = seen + offices.readAbout(archives, id, $id & " " & competition.name)
     check seen == {CompetitionTopic.low .. CompetitionTopic.high}
+    check archives.doors.openCompetitions == 0
     check offices.findDifference == ""
     offices.close
 

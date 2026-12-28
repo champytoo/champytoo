@@ -27,7 +27,8 @@ method readGame(archive: OwnCompetitionArchive): Game = archive.world.game
 method photoOf(archive: OwnCompetitionArchive; id: CompetitionId): Photo =
   Photo(file: archive.campaign(id).photo, isAlwaysShown: true)
 
-method countOpen(archive: OwnCompetitionArchive; isOneMore: bool) = discard
+method countOpen(archive: OwnCompetitionArchive; isOneMore: bool) =
+  archive.doors.openCompetitions += (if isOneMore: 1 else: -1)
 
 method readTies(archive: OwnCompetitionArchive; id: CompetitionId): seq[Tie] =
   archive.campaign(id).ties

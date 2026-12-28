@@ -43,12 +43,14 @@ proc newOffices*(world: World; display: Display; doors: Doors; store: GameStore;
                              world.newBackstage(display, doors))
   backstage.mistakes = kept.inMatches
   backstage.overflowsDemands = Bug.overflowingDemands in kept
+  backstage.hasDeadButton = deadCompetitionButton in kept
   result = OwnOffices(display: display, doors: doors, desk: world.newDesk(doors),
                       backstage: backstage, lastSearch: LastSearch(),
                       front: world.newFrontOffice(store, display, doors, beforeMenu))
   result.front.keepsWrongYear = wrongTransferYear in kept
   result.front.writesWrongPlaces = wrongPlaceEndings in kept
   result.front.overflowsTrust = Bug.overflowingTrust in kept
+  result.front.lacksSpace = noSpaceForManagers in kept
   doors.connectClubs(world, display, kept)
   doors.connect(people)
   doors.connect(people, result.lastSearch, keepsWrongAges = wrongSearchAges in kept)

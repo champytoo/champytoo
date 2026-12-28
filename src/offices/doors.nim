@@ -43,6 +43,7 @@ type
       ## Let a person ask a team for the job of its manager.
     leave*: proc () {.gcsafe.} ## End the program.
     # What is open now:
+    openCompetitions*: int ## pages of competitions, which open each other
     isDealing*: bool ## a page about a deal
   MissingPart* = object of CatchableError
     ## Something that nobody has put into the program yet.

@@ -15,8 +15,11 @@ type OwnBackstage* = ref object of Backstage
   doors*: Doors
   mistakes*: set[OldMistake] ## for a comparison with the original
   overflowsDemands*: bool ## the same: a few players ask for too much
+  hasDeadButton*: bool ## the same: nothing leads to a third page of a competition behind others
   playNext*: proc () {.gcsafe.}
     ## Plays another match of today, if matches are to differ when somebody watches them.
+
+const mostWithDeadButton = 2 ## pages of competitions that can be open at the same time
 
 func newBackstage*(world: World; display: Display; doors: Doors): OwnBackstage =
   OwnBackstage(world: world, display: display, doors: doors)
@@ -106,6 +109,7 @@ method listCompetitions(backstage: OwnBackstage; team: ClubId;
                         withTable: bool): seq[CompetitionId] =
   backstage.world.listCompetitions(team, withTable)
 
-method canOpenCompetition(backstage: OwnBackstage): bool = true
+method canOpenCompetition(backstage: OwnBackstage): bool =
+  not backstage.hasDeadButton or backstage.doors.openCompetitions < mostWithDeadButton
 
 method canDeal(backstage: OwnBackstage): bool = not backstage.doors.isDealing
