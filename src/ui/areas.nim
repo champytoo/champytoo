@@ -55,3 +55,9 @@ func columns*(area: Area; count: int): seq[Area] =
 func rows*(area: Area; count: int): seq[Area] =
   result = @[]
   for part in area.down.split(count): result.add area(area.across, part)
+
+func isOnLeft*(area: Area; x: int): bool = x <= area.x + area.width div 2
+  ## Is this on the left half?
+
+func covers*(area: Area; x, y: int): bool =
+  x in area.x ..< area.x + area.width and y in area.y ..< area.y + area.height

@@ -4,6 +4,7 @@
 ## folder. Neither is sent.
 
 import std/options
+import ../ui/display
 
 type SpecialKey* = enum
   ## A key that is not a character, with the BIOS code that the original knows it by.
@@ -14,3 +15,11 @@ const typeable = {' ' .. '~'} - {'*', '&'}
 func toKeyCode*(character: char): Option[uint16] =
   ## The code of a typed character, or none for one that the original cannot take.
   if character in typeable: some(uint16(character)) else: none(uint16)
+
+func toTypedKey*(code: uint16): Option[TypedKey] =
+  ## What a key means for a text, if anything.
+  if code == uint16(enterKey): some(TypedKey(kind: accepts))
+  elif code == uint16(escapeKey): some(TypedKey(kind: givesUp))
+  elif code == uint16(backspaceKey): some(TypedKey(kind: takesLetter))
+  elif code in uint16(' ') .. uint16('~'): some(TypedKey(kind: addsLetter, letter: $char(code)))
+  else: none(TypedKey)

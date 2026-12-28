@@ -95,6 +95,34 @@ suite "the port's display":
     check studio.display.ask == 4
     check studio.paint[] == before[]
 
+  test "lets a button count again and again while it is held, if that is what it is for":
+    let studio = newStudio()
+    var steps = button(4, one)
+    steps.repeats = true
+    studio.show(steps, button(5, other))
+    studio.display.finish
+    let before = studio.paint
+    studio.script.click(one)
+    check studio.display.ask == 4 # a click counts once
+    studio.script.move(120, 115, {leftButton})
+    studio.script.move(120, 115, pause = initDuration(milliseconds = 600))
+    studio.script.click(other)
+    var answers: seq[int]
+    while answers.len == 0 or answers[^1] == 4: answers.add studio.display.ask
+    check answers == @[4, 4, 4, 5] # after 400, 480 and 560 milliseconds
+    check studio.paint[] == before[]
+
+  test "stops that when the pointer leaves the button":
+    let studio = newStudio()
+    var steps = button(4, one)
+    steps.repeats = true
+    studio.show(steps, button(5, other))
+    studio.script.move(120, 115, {leftButton})
+    studio.script.move(320, 215, {leftButton}, pause = initDuration(milliseconds = 450))
+    studio.script.move(320, 215, pause = second)
+    check studio.display.ask == 4
+    expect ScriptOver: discard studio.display.ask
+
   test "does not take what is still held for a click on the next page":
     let studio = newStudio()
     studio.show(button(4, one))

@@ -46,6 +46,7 @@ type
     isDraggable*: bool
     isResting*: bool ## it counts only while something is dragged
     isHint*: bool ## to point at it is enough
+    repeats*: bool ## as long as the button is held
   Photo* = object
     ## What is behind a page. If nothing else is said, the photo of the page before stays.
     file*: string
@@ -202,14 +203,15 @@ func addTarget*(page: var Page; number: int; area: Area; player = none(PlayerId)
   page.targets.add Target(number: number, area: area, player: player, club: club)
 
 func addButton*(page: var Page; area: Area; texts: openArray[string]; number: Option[int];
-                style: Style; box: BoxColor; club = none(ClubId); player = none(PlayerId)) =
+                style: Style; box: BoxColor; club = none(ClubId); player = none(PlayerId);
+                repeats = false) =
   ## A box with one or two rows of text. Without a number it cannot be pressed. It can open the page
   ## of a club or a player.
   page.addBox(area, box)
   page.writeCentered(area, texts, style.onBox(box))
   if number.isSome:
     page.targets.add Target(number: number.get, area: area, box: some(box), club: club,
-                            player: player)
+                            player: player, repeats: repeats)
 
 func addArrows*(page: var Page; area: Area; background: PaletteColor) =
   ## Show that a click on either half of a button leads the other way.

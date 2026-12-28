@@ -42,7 +42,7 @@ proc act(playing: var Playing; actions: seq[PlayerAction]) =
 func selected(playing: Playing; isBusy: bool): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
   if not (playing.hasGlow and playing.usesController) or isBusy: return none(Area)
-  let control = playing.screen.findSelected
+  let control = playing.controller.findSelected(playing.screen)
   if control.isSome:
     some(area(control.get.x, control.get.y, control.get.width, control.get.height))
   else: none(Area)

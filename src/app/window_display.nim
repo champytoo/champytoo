@@ -22,6 +22,7 @@ type
     openPages*: OpenPages ## with names that were clicked, on top of each other
     opened: set[PageKind] ## which of them a click on a name opens at all
     grip: Option[Grip]
+    repeating: Option[Target] ## a button that is held, and counts again and again
     wasLeft: bool ## was the last click on the left half of its target?
     canGoBack: bool ## to the front menu, with the Escape key
     shownAt: Option[Duration] ## since when the page can be seen
@@ -78,6 +79,7 @@ proc begin(display: WindowDisplay; photo: Photo) =
   display.board.beginPage(photo, display.desk.today)
   display.clickables = Clickables()
   display.grip = none(Grip)
+  display.repeating = none(Target)
   display.shownAt = none(Duration)
 
 method show(display: WindowDisplay; page: Page) =
@@ -105,12 +107,16 @@ method letClubsOpen(display: WindowDisplay; canOpen: bool) =
 
 # Waiting
 
-proc wait(display: WindowDisplay; patience = none(Duration)) =
-  ## Wait until the player does something, or until the end of the patience.
+template whileWaiting(display: WindowDisplay; body: untyped): untyped =
+  ## Let the window know that the game does not compute now.
   display.settle
   display.exchange.noteWaiting(true)
   defer: display.exchange.noteWaiting(false)
-  display.hands.wait(patience)
+  body
+
+proc wait(display: WindowDisplay; patience = none(Duration)) =
+  ## Wait until the player does something, or until the end of the patience.
+  display.whileWaiting: display.hands.wait(patience)
 
 method waitForRelease(display: WindowDisplay) =
   display.settle
@@ -155,9 +161,13 @@ proc openPage(display: WindowDisplay; target: Target) =
   elif target.manager.isSome and managerPages in display.opened:
     display.desk.openManager(target.manager.get)
 
-proc pressButton(display: WindowDisplay; button: Target) =
+proc isHeldFor(display: WindowDisplay; button: Target; time: Duration): bool =
+  ## Is a button still held after some time? It no longer is when the pointer has left it.
+  display.whileWaiting: display.hands.areHolding(button.area, time)
+
+proc letGo(display: WindowDisplay; button: Target) =
   ## Let a button look pressed until it is let go.
-  display.board.press(button)
+  display.repeating = none(Target)
   display.waitForRelease
   display.board.release(button)
   display.settle
@@ -170,12 +180,14 @@ proc click(display: WindowDisplay; target: Target) =
     display.grip = some(Grip(area: target.area, x: mouse.x - target.area.x,
                              y: mouse.y - target.area.y))
     return
-  if target.box.isSome: display.pressButton(target)
+  if target.box.isSome:
+    display.board.press(target)
+    if target.repeats and display.isHeldFor(target, firstRepeat):
+      display.repeating = some(target)
+      return
+    display.letGo(target)
   display.hands.letGo
   display.openPage(target)
-
-func isLeftOf(x: int; area: Area): bool = x <= area.x + area.width div 2
-  ## Is it on the left half?
 
 proc drop(display: WindowDisplay): Option[int] =
   ## What is dragged follows the pointer. When it is let go, the target below its middle counts.
@@ -189,7 +201,7 @@ proc drop(display: WindowDisplay): Option[int] =
   let (x, y) = (place.x + place.width div 2, place.y + place.height div 2)
   let target = display.clickables.findAt(x, y, display.openPages)
   if target.isNone: return some(outside)
-  display.wasLeft = x.isLeftOf(target.get.area)
+  display.wasLeft = target.get.area.isOnLeft(x)
   some(target.get.number)
 
 proc findAnswer(display: WindowDisplay): Option[int] =
@@ -201,7 +213,7 @@ proc findAnswer(display: WindowDisplay): Option[int] =
   let target = display.clickables.findAt(mouse.x, mouse.y, display.openPages,
                                          onlyHints = not isHeld)
   if target.isSome:
-    let isLeft = mouse.x.isLeftOf(target.get.area)
+    let isLeft = target.get.area.isOnLeft(mouse.x)
     display.click(target.get)
     display.wasLeft = isLeft
     return some(target.get.number)
@@ -213,6 +225,10 @@ proc findAnswer(display: WindowDisplay): Option[int] =
 
 proc step(display: WindowDisplay): Option[int] =
   ## What the next key or the next step of the mouse asks for. The Enter key is the same as `Done`.
+  if display.repeating.isSome:
+    let button = display.repeating.get
+    if display.isHeldFor(button, nextRepeat): return some(button.number)
+    display.letGo(button)
   let key = display.hands.takeKey
   if key == some(uint16(enterKey)): return some(doneTarget)
   if key == some(uint16(escapeKey)) and display.canGoBack:
@@ -268,14 +284,6 @@ method wasLeftHalf(display: WindowDisplay): bool = display.wasLeft
 
 method address(display: WindowDisplay; message: Message; answers: Answers): Letter =
   display.desk.address(message, answers)
-
-func toTypedKey(code: uint16): Option[TypedKey] =
-  ## What a key means for a text, if anything.
-  if code == uint16(enterKey): some(TypedKey(kind: accepts))
-  elif code == uint16(escapeKey): some(TypedKey(kind: givesUp))
-  elif code == uint16(backspaceKey): some(TypedKey(kind: takesLetter))
-  elif code in uint16(' ') .. uint16('~'): some(TypedKey(kind: addsLetter, letter: $char(code)))
-  else: none(TypedKey)
 
 method askForKey(display: WindowDisplay; typed: string): TypedKey =
   display.exchange.tellTyping(typingOf(typed))

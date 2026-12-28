@@ -11,8 +11,14 @@ why it changed, and the setting that restores it if there is one.
   leave a page without buttons, such as the logos.
   While typing, up and down change the letter, right adds one, left deletes one, A accepts and B cancels.
 - **What the controller has selected glows.** The pointer is small, and hard to find when it jumps. The
-  glow begins with the first direction or move of the stick. From then on something is selected on every
-  page. The glow ends when the mouse is moved. `--no-glow` leaves it out.
+  glow begins when the controller is used, and ends when the mouse is moved. With the directions, something
+  is selected on every page. The pointer does not jump for players who move it with the stick.
+  `--no-glow` leaves the glow out.
+
+## Mouse
+
+- **The `-` and `+` buttons count again and again while they are held.** They change prices, wages, contracts
+  and the skills in a search. The original wanted a click for each step. A controller's A button does the same.
 
 ## Keys
 

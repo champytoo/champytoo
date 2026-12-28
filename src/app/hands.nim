@@ -4,7 +4,7 @@
 ## release.
 
 import std/[deques, options, times]
-import ../ui/mouse
+import ../ui/[areas, mouse]
 import player_input
 
 type
@@ -18,6 +18,10 @@ type
     moves: Deque[MouseState] ## the steps to come
     keys: Deque[uint16]
     hasLeft: bool
+
+const
+  firstRepeat* = initDuration(milliseconds = 400) ## that a button is held before it counts again
+  nextRepeat* = initDuration(milliseconds = 80)
 
 func newHands*(source: InputSource): Hands = Hands(source: source, mouse: restingMouse())
 
@@ -63,6 +67,16 @@ func moveOn*(hands: var Hands) =
   hands.held = hands.held * next.buttons + pressed
   for button in pressed: hands.pressedLast = button
   hands.mouse = next
+
+proc areHolding*(hands: var Hands; area: Area; time: Duration): bool =
+  ## Do they still hold a button after some time, without having left an area?
+  let ending = hands.time + time
+  while hands.held != {} and area.covers(hands.mouse.x, hands.mouse.y):
+    let rest = ending - hands.time
+    if rest <= DurationZero: return true
+    if not hands.hasMoved: hands.wait(some(rest))
+    hands.moveOn
+  false
 
 func letGo*(hands: var Hands) = hands.held = {}
   ## What is held has done what it was pressed for.

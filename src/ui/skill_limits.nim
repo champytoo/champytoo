@@ -73,7 +73,7 @@ func addSkill(page: var Page; place: int; limits: SkillLimits) =
   for i, column in buttonColumns:
     page.addButton(areas[column], [buttonSigns[i]],
                    some(firstLimitTarget + buttonsPerRow * place + i), style(small, cyan),
-                   box(darkBlue))
+                   box(darkBlue), repeats = true)
   for limit in Limit: page.addNumber(place, limit, limits, isNew = false)
 
 func skillLimitsPage*(lettering: Lettering; game: Game; team: ClubId; limits: SkillLimits): Page =

@@ -31,7 +31,7 @@ suite "the buttons and the stick":
     func stick(x: float): PlayerAction = PlayerAction(kind: stickMoved, stick: (x, 0.0))
     check false.isPlayedWith(@[button]) and false.isPlayedWith(@[stick(-0.5)])
     check not false.isPlayedWith(@[stick(0.1)])
-    check not false.isPlayedWith(@[PlayerAction(kind: gamepadPressed, button: padA)])
+    check false.isPlayedWith(@[PlayerAction(kind: gamepadPressed, button: padA)])
     check true.isPlayedWith(@[]) and true.isPlayedWith(@[toKey(enterKey)])
     check not true.isPlayedWith(@[mouse]) and not true.isPlayedWith(@[mouse, stick(0.1)])
 
@@ -49,10 +49,10 @@ suite "what a controller has selected":
     Screen(controls: controls, mouse: MouseState(x: x, y: y, buttons: buttons))
 
   test "is what is nearest, if the pointer is on nothing":
-    check at(110, 105).findSelected == some(controls[0])
-    check at(400, 160).findSelected == some(controls[1])
-    check at(400, 159).findSelected == some(controls[0])
-    check Screen().findSelected.isNone
+    check Controller().findSelected(at(110, 105)) == some(controls[0])
+    check Controller().findSelected(at(400, 160)) == some(controls[1])
+    check Controller().findSelected(at(400, 159)) == some(controls[0])
+    check Controller().findSelected(Screen()).isNone
 
   test "is where the pointer goes on a new page":
     let actions = Controller().rest(at(400, 300))
@@ -60,15 +60,22 @@ suite "what a controller has selected":
     check Controller().rest(at(110, 105)).len == 0 # it stays where it was, if that is a control
     check Controller().rest(Screen()).len == 0
 
-  test "does not pull at a pointer that is moved, or at something that is dragged":
+  test "is only what the pointer is on for who moves that with the stick":
     var controller: Controller
-    controller.moveStick((0.5, 0.0))
-    check controller.rest(at(400, 300)).len == 0
-    controller.moveStick((0.1, 0.0))
+    controller.moveStick((0.1, 0.0)) # it trembles
     check controller.rest(at(400, 300)).len == 1
-    check controller.rest(at(400, 300, {leftButton})).len == 0
+    controller.moveStick((0.5, 0.0))
+    controller.moveStick((0.0, 0.0))
+    check controller.rest(at(400, 300)).len == 0
+    check controller.findSelected(at(400, 300)).isNone
+    check controller.findSelected(at(110, 105)) == some(controls[0])
+    discard controller.press(at(400, 300), padUp)
+    check controller.rest(at(400, 300)).len == 1
 
-  test "is what A clicks, also while the stick moves":
+  test "does not change while something is dragged":
+    check Controller().rest(at(400, 300, {leftButton})).len == 0
+
+  test "is what A clicks":
     var controller: Controller
     let actions = controller.press(at(400, 300), padA)
     check actions[^1].mouse.buttons == {leftButton}
@@ -77,5 +84,5 @@ suite "what a controller has selected":
   test "is nothing while a text is typed":
     var screen = at(400, 300)
     screen.typing.isTyping = true
-    check screen.findSelected.isNone
+    check Controller().findSelected(screen).isNone
     check Controller().rest(screen).len == 0

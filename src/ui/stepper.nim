@@ -30,7 +30,7 @@ func addStepper*(page: var Page; row, labelArea: Area; stepper: Stepper; amount:
   let columns = row.columns(stepper)
   func addStep(page: var Page; column: int; text: string; change: StepperChange) =
     page.addButton(columns[column], [text], some(stepper.first + ord(change)),
-                   style(medium, softYellow), box(darkBlue))
+                   style(medium, softYellow), box(darkBlue), repeats = change != startAgain)
   page.addStep(1, "-", less)
   page.keep(columns[2], stepper.keptPart)
   page.write(columns[2], amount)
