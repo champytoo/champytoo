@@ -2,8 +2,8 @@
 
 import std/options
 import app/keyboard
-import host/[computer, input, processor, typing_bridge]
-import original_saves/[guest_memory, layout]
+import host/[computer, input, layout, processor, typing_bridge]
+import original_saves/original_memory
 import ui/display
 import pairs, player, states, suites
 
@@ -21,7 +21,7 @@ proc open(player: Player) =
 
 proc openTyping(state: State): Pair =
   ## Both with the page open.
-  result = newPair(state, proc (memory: GuestMemory) =
+  result = newPair(state, proc (memory: OriginalMemory) =
     for i, text in [request.title, request.prompt, request.text]:
       memory.writeBytes(places[i], text & "\0"))
   result.ignoresAnswers = true # the places of the texts

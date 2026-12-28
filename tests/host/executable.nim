@@ -2,7 +2,8 @@
 
 import std/strutils
 import io/bytes
-import original_saves/[guest_memory, layout]
+import original_saves/original_memory
+import layout
 
 type
   Program* = object
@@ -82,7 +83,7 @@ func readRelocation(data: string; at: var int): Relocation =
       result.target = data.read(at, uint16)
       at += 2
 
-func relocate(memory: GuestMemory; objects: seq[ProgramObject]; page: Address;
+func relocate(memory: OriginalMemory; objects: seq[ProgramObject]; page: Address;
               relocation: Relocation) =
   ## Write one address into the page at `page`.
   let site = cast[Address](cast[int32](page) + relocation.offset)
@@ -92,7 +93,7 @@ func relocate(memory: GuestMemory; objects: seq[ProgramObject]; page: Address;
   of absolute: memory.write(site, value)
   of relative: memory.write(site, value - site - 4)
 
-func copyPages(header: Header; memory: GuestMemory; part: ProgramObject) =
+func copyPages(header: Header; memory: OriginalMemory; part: ProgramObject) =
   for i in 0 ..< part.pages:
     let number = part.firstPage + i
     let size = if number == header[pageCount] - 1: header[lastPageSize] else: header[pageSizeField]
@@ -100,7 +101,7 @@ func copyPages(header: Header; memory: GuestMemory; part: ProgramObject) =
     memory.writeBytes(part.base + Address(i * header[pageSizeField]),
                       header.data[start ..< start + size])
 
-func relocatePages(header: Header; memory: GuestMemory; objects: seq[ProgramObject];
+func relocatePages(header: Header; memory: OriginalMemory; objects: seq[ProgramObject];
                    part: ProgramObject) =
   let table = header.start + header[relocationTable]
   for i in 0 ..< part.pages:
@@ -111,7 +112,7 @@ func relocatePages(header: Header; memory: GuestMemory; objects: seq[ProgramObje
       memory.relocate(objects, part.base + Address(i * header[pageSizeField]),
                       header.data.readRelocation(at))
 
-func load*(memory: GuestMemory; data: string): Program =
+func load*(memory: OriginalMemory; data: string): Program =
   ## Copy the program in the file `data` into memory, ready to run.
   let header = findHeader(data)
   let objects = header.readObjects

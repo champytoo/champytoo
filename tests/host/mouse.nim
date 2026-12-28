@@ -1,8 +1,8 @@
 ## The driver of the mouse. The program installs a handler, and is interrupted for each event.
 
 import std/[options, strutils]
-import original_saves/[guest_memory, layout]
-import computer, input, processor
+import original_saves/original_memory
+import computer, input, layout, processor
 
 const scale = 4 ## the program asks for a range of 2560 and divides by four
 

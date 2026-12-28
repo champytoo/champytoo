@@ -2,8 +2,8 @@
 ## the original can be compared with it as a whole.
 
 import std/[options, sequtils, tables]
-import host/[computer, processor, team_choice_bridge]
-import original_saves/[guest_memory, layout, live_clubs, live_game, live_names]
+import host/[computer, live_game, live_names, processor, team_choice_bridge]
+import original_saves/[addresses, club_reader, original_memory]
 import sim/[careers, games, new_managers]
 from sim/name_book import familyNames
 
@@ -17,7 +17,7 @@ const
   drawNumberAt = 0x1E3C8'u32
   askControlAt = 0x13CE0'u32
 
-proc shareFamilyNames*(memory: GuestMemory) =
+proc shareFamilyNames*(memory: OriginalMemory) =
   ## The original has some family names twice in its list, and takes players with the one and the
   ## other for no namesakes. The port knows better: let there be only one of each. That goes for
   ## players who are made up later too.
@@ -33,7 +33,7 @@ proc shareFamilyNames*(memory: GuestMemory) =
       share(nameRecords + Address(i * sizeof(NameRecord)), space = 1)
   for id in 0 ..< memory.countPlayers: share(PlayerId(id).placeOf.address + familyNameAt)
 
-func countShirtsInUse(memory: GuestMemory; club: ClubId): int =
+func countShirtsInUse(memory: OriginalMemory; club: ClubId): int =
   ## Of a team that plays now, only those for the match count.
   if memory.read(club.placeOf.address + isPlayingAt, uint8) == 0: return shirtsOfSquad
   let competition = memory.read(currentCompetitionAt, uint8)

@@ -2,7 +2,7 @@
 
 import std/options
 import mode/fixture_office
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 
 const
   tablesAt = 0x152698'u32.listed
@@ -14,19 +14,19 @@ const
 
 func tableStart(number: int): Address = tablesAt + uint32(number * tableSize)
 
-func readTeams*(memory: GuestMemory; table: int): seq[ClubId] =
+func readTeams*(memory: OriginalMemory; table: int): seq[ClubId] =
   ## The teams of a table, the best one first.
   let start = tableStart(table)
   result = @[]
   for line in 0 ..< int(memory.read(start + countAt, int8)):
     result.add ClubId(memory.read(start + teamsAt + uint32(line * lineSize), int16))
 
-proc writeTeams*(memory: GuestMemory; table: int; teams: seq[ClubId]) =
+proc writeTeams*(memory: OriginalMemory; table: int; teams: seq[ClubId]) =
   ## Name the teams of a table that has nothing else yet.
   for line, team in teams:
     memory.write(tableStart(table) + teamsAt + uint32(line * lineSize), int16(team))
 
-func findTablePlace*(memory: GuestMemory; team: ClubId; competition: CompetitionId):
+func findTablePlace*(memory: OriginalMemory; team: ClubId; competition: CompetitionId):
                      Option[TablePlace] =
   ## The place of a team in the tables of a competition.
   let start = competition.placeOf.address

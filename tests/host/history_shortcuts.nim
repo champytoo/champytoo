@@ -5,7 +5,7 @@
 ## still decides itself which of them is meant.
 
 import std/tables
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import capitals, computer, processor
 
 const
@@ -18,14 +18,14 @@ const
 
 type PlayersByName = Table[string, seq[int16]] ## their numbers, in order
 
-func readPlayerName(memory: GuestMemory; number: int16): string =
+func readPlayerName(memory: OriginalMemory; number: int16): string =
   ## A player's whole name in capitals, put together as the original does: `SHEARER,ALAN`.
   let player = players + uint32(number) * playerSize
   let firstName = memory.readText(memory.read(player, Address)).toCapitals
   let familyName = memory.readText(memory.read(player + 4, Address)).toCapitals
   familyName & (if firstName.len > 0: "," else: "") & firstName
 
-func indexPlayers(memory: GuestMemory): PlayersByName =
+func indexPlayers(memory: OriginalMemory): PlayersByName =
   result = initTable[string, seq[int16]]()
   for number in 0'i16 ..< memory.read(playerCount, int16):
     result.mgetOrPut(memory.readPlayerName(number), @[]).add number

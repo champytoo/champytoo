@@ -1,8 +1,8 @@
 ## The awards of seasons and months, and who gets them, against the original's.
 
 import std/[options, os, sequtils]
-import host/[awards_bridge, computer]
-import original_saves/[guest_memory, layout, live_game, live_tables]
+import host/[awards_bridge, computer, live_game]
+import original_saves/[addresses, league_table_reader, original_memory]
 import sim/[awards, honors, squads]
 import sim/games except Player
 
@@ -24,7 +24,7 @@ const
   nextCountry = 8
   firstManager = 10 ## of those that can be clicked
 
-proc letPlay(memory: GuestMemory; countries: seq[Country]) =
+proc letPlay(memory: OriginalMemory; countries: seq[Country]) =
   ## Let these leagues be played, with English divisions where they have none.
   ## The clubs there are from all of these countries.
   var played: set[Country]
@@ -41,7 +41,7 @@ proc letPlay(memory: GuestMemory; countries: seq[Country]) =
     if int(memory.read(place, uint8)) in [0, 255]:
       memory.write(place, uint8(game.leagues[england].divisions[i mod 4]))
 
-proc fillAwards(memory: GuestMemory; start: Address; year: int) =
+proc fillAwards(memory: OriginalMemory; start: Address; year: int) =
   ## Let a season have all kinds of winners.
   let clubs = memory.countClubs
   var turn = 31 * year
@@ -58,7 +58,7 @@ proc fillAwards(memory: GuestMemory; start: Address; year: int) =
     for part in 0 ..< 6: number(place + 1 + 4 * part, if part mod 3 == 2: clubs else: nameCount)
   for i in 0 ..< 12: memory.write(start + uint32(0x66D + 2 * i), int16(next(clubs)))
 
-proc fillSeasons(memory: GuestMemory) =
+proc fillSeasons(memory: OriginalMemory) =
   ## Most of the last seasons have awards, but the last two are from before the first season.
   let year = int(memory.read(seasonAt, uint8))
   memory.write(firstSeasonAt, uint8(year - 12))
@@ -66,7 +66,7 @@ proc fillSeasons(memory: GuestMemory) =
   for n in 1 .. 14:
     if n != 4: memory.fillAwards(pastSeasonsAt + uint32(n - 1) * awardsSize, year - n)
 
-proc fillMonths(memory: GuestMemory) =
+proc fillMonths(memory: OriginalMemory) =
   ## Let every month have winners, but not in Germany nor in some divisions.
   let game = memory.readGame
   for month in 1 .. 12:
@@ -113,14 +113,14 @@ suite "the page of awards":
 
   for choice, leagues in leagueChoices:
     test "is the original's with winners in every season, " & $choice:
-      newPair(severalManagers, proc (memory: GuestMemory) =
+      newPair(severalManagers, proc (memory: OriginalMemory) =
         memory.letPlay(leagueChoices[choice])
         memory.fillSeasons).lookAtSeasons("leagues " & $choice, leagueChoices[choice].len)
 
   test "begins with the country that the original does when nobody plays":
     for i in 1 .. inOrder.high:
       let leagues = @[inOrder[i], inOrder[i - 1]]
-      newPair(unattended, proc (memory: GuestMemory) =
+      newPair(unattended, proc (memory: OriginalMemory) =
         memory.letPlay(leagues)
         memory.fillSeasons).lookAtSeasons($leagues, leagues.len)
 
@@ -131,7 +131,7 @@ suite "the page of awards":
 suite "the managers of the month":
   for choice, leagues in leagueChoices:
     test "are the original's, " & $choice:
-      newPair(severalManagers, proc (memory: GuestMemory) =
+      newPair(severalManagers, proc (memory: OriginalMemory) =
         memory.letPlay(leagueChoices[choice])
         memory.write(todaysMonthAt, uint8(choice + 6))
         memory.fillMonths).lookAtMonths("leagues " & $choice, leagueChoices[choice].len)
@@ -140,7 +140,7 @@ suite "the managers of the month":
     if not fileExists(seasonFolder / "1998-02"): skip()
     else: newPair(seasonFolder / "1998-02").lookAtMonths("1998-02", 1)
 
-proc playSeason(memory: GuestMemory; seed: int) =
+proc playSeason(memory: OriginalMemory; seed: int) =
   ## Let everybody have played a season, some in Europe or for their country, and all managers have
   ## points. Many are from the countries that are played: without a young player from there the
   ## original gives up. Whoever plays for a club in a division has to do with that.
@@ -194,7 +194,7 @@ suite "the giving of awards":
   test "honors the original's players and managers of the year":
     var messages = 0
     for choice, leagues in leagueChoices:
-      let pair = newPair(severalManagers, proc (memory: GuestMemory) =
+      let pair = newPair(severalManagers, proc (memory: OriginalMemory) =
         memory.letPlay(leagueChoices[choice])
         memory.playSeason(choice))
       messages += pair.give(giveAnnualAwardsAt, "leagues " & $choice)
@@ -208,7 +208,7 @@ suite "the giving of awards":
   test "honors the original's managers of the month":
     var messages = 0
     for choice, leagues in leagueChoices:
-      let pair = newPair(severalManagers, proc (memory: GuestMemory) =
+      let pair = newPair(severalManagers, proc (memory: OriginalMemory) =
         memory.letPlay(leagueChoices[choice])
         memory.write(todaysMonthAt, uint8([8, 12, 9, 8, 1][choice]))
         memory.playSeason(choice))

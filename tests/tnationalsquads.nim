@@ -1,9 +1,9 @@
 ## Calling up national squads by the port's rules against the original's.
 
 import std/[options, os, strutils]
-import host/[computer, fixtures_bridge, national_squads_bridge, original, partial_game,
+import host/[computer, fixtures_bridge, layout, national_squads_bridge, original, partial_game,
              processor]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[game_reader, original_memory]
 import sim/games except Player
 import sim/[bugs, call_ups, gatherings, teams]
 import countries, pairs, player, states, suites

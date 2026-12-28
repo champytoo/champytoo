@@ -5,14 +5,15 @@
 ## rule looks at, before each time that the original asks for the rule.
 
 import std/[options, sets]
-import original_saves/[guest_memory, live_game]
+import original_saves/original_memory
 import sim/games
+import live_game
 
 type PartialGame* = ref object
-  memory: GuestMemory
+  memory: OriginalMemory
   game*: Game ## without any names, unless something else is said
 
-proc newPartialGame*(memory: GuestMemory): PartialGame = PartialGame(memory: memory)
+proc newPartialGame*(memory: OriginalMemory): PartialGame = PartialGame(memory: memory)
   ## A game of which nothing was read yet.
 
 proc refreshFacts*(partial: PartialGame) =

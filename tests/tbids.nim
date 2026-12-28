@@ -1,8 +1,8 @@
 ## What a person does about players of other clubs, on the port's pages and the original's.
 
 import std/[options, sequtils]
-import host/[computer, deals_bridge, original, processor]
-import original_saves/[guest_memory, layout, live_deals, live_game]
+import host/[computer, deals_bridge, live_deals, live_game, original, processor]
+import original_saves/[addresses, original_memory]
 import sim/[bugs, deals, games]
 import pairs, player, states, suites, walks
 
@@ -10,7 +10,7 @@ const
   buyControl = 0
   loanControl = 1
 
-proc addBusiness(memory: GuestMemory) =
+proc addBusiness(memory: OriginalMemory) =
   ## Let Arsenal have many plans already, so that not all is possible any more.
   let today = memory.readGame.today.get
   let squad = memory.readClub(chelsea).squad
@@ -26,27 +26,27 @@ proc addBusiness(memory: GuestMemory) =
   add(memory.readClub(brentford).squad[0].get, @[bid(chelsea, squad[16].get)])
   add(squad[20].get, sequtils.repeat(bid(brentford), mostBids))
 
-proc close(memory: GuestMemory; team: ClubId) =
+proc close(memory: OriginalMemory; team: ClubId) =
   ## Let nobody change clubs in the country of a team any more.
   let nation = memory.readClub(team).nation.get
   var country = memory.readClub(nation)
   country.bidInterval = 0
   memory.writeClub(nation, country)
 
-proc fillShortlist(memory: GuestMemory; count: int) =
+proc fillShortlist(memory: OriginalMemory; count: int) =
   ## Put players that nobody approaches here on Arsenal's shortlist.
   var club = memory.readClub(arsenal)
   for i in 0 ..< count: club.shortlist[i].player = memory.readClub(ClubId(700)).squad[i]
   memory.writeClub(arsenal, club)
 
-proc useLoans(memory: GuestMemory) =
+proc useLoans(memory: OriginalMemory) =
   ## Let Arsenal have had as many players on loan this season as it may.
   const (clubsAt, clubSize, loansAt) = (0x585260'u32.listed, 0x5BA, 0x124)
   memory.write(clubsAt + uint32(int(arsenal) * clubSize + loansAt), 5'u8)
 
-proc prepareChelsea(turn: int): proc (memory: GuestMemory) =
+proc prepareChelsea(turn: int): proc (memory: OriginalMemory) =
   ## Everything that can be in the way of a transfer.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     varyPlayers(chelsea, turn)(memory)
     memory.shrink(arsenal, 20)
     case turn mod 6
@@ -93,7 +93,7 @@ suite "a bid for a player of another club":
 
   test "is for a player of the reserves":
     const count = 6
-    let pair = openMenu(proc (memory: GuestMemory) = memory.fillReserves(count))
+    let pair = openMenu(proc (memory: OriginalMemory) = memory.fillReserves(count))
     let squad = pair.original.computer.memory.readClub(barcelonaReserves).squad
     for i in 0 ..< count:
       pair.walk(decideAboutOtherAt, {eax: int(squad[i].get), edx: int(barcelona)}, i)
@@ -111,7 +111,7 @@ suite "a bid for a player of another club":
 
   test "has no more money in it than there is a limit for":
     const (adjustControl, moreControl) = (3, 4)
-    let pair = openMenu(proc (memory: GuestMemory) =
+    let pair = openMenu(proc (memory: OriginalMemory) =
       memory.addBusiness
       var deal = memory.readDeals[0]
       deal.bids[0].value = 49_900_000

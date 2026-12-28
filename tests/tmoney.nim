@@ -3,7 +3,7 @@
 import std/strutils
 import host/[computer, processor]
 import io/texts
-import original_saves/guest_memory
+import original_saves/original_memory
 import sim/amounts
 import ui/money
 import player, states, suites

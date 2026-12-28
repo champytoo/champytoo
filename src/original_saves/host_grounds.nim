@@ -1,14 +1,11 @@
 ## The grounds of a great competition of countries, in the original's memory.
 
 import ../sim/lists
-import guest_memory, layout
+import addresses, original_memory
 
-const listAt = 0x97F690'u32.listed
+const listAt* = 0x97F690'u32.listed
 
-proc writeHostGrounds*(memory: GuestMemory; grounds: seq[ClubId]) =
-  for i, ground in grounds: memory.write(listAt + uint32(2 * i), int16(ground))
-
-func readHostGrounds*(memory: GuestMemory): seq[ClubId] =
+func readHostGrounds*(memory: OriginalMemory): seq[ClubId] =
   ## All ten places, where a smaller tournament uses only the first.
   const mostGrounds = 10
   result = @[]

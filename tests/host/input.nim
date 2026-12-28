@@ -1,7 +1,7 @@
 ## The keyboard and the mouse as the program sees them, which is only when it asks for them.
 
 import std/[deques, options]
-import original_saves/layout
+import original_saves/addresses
 import ui/mouse
 import processor
 export mouse

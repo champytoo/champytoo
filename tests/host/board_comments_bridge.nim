@@ -2,9 +2,9 @@
 
 import std/options
 import io/texts
-import original_saves/[guest_memory, layout]
-import sim/[finances, games, teams]
-import ui/[board_comments, display]
+import original_saves/[addresses, original_memory]
+import sim/[club_years, games, teams]
+import ui/[board_comments, display, season_news, table_news]
 import boards_bridge, computer, partial_game, processor, stand_ins
 
 const
@@ -41,16 +41,18 @@ proc commentForBoards*(computer: Computer; display: Display; boards: Boards) =
   takeOver(eventAt, proc (team: ClubId; registers: Registers): Option[Message] =
     boards.game.commentOnEvent(team, registers.readShort(edx), registers.readWords))
   takeOver(positionAt, proc (team: ClubId; registers: Registers): Option[Message] =
-    commentOnPosition(team, registers.readShort(edx)))
+    let words = registers.readShort(edx).describePosition
+    if words.isSome: some(Message(team: team, title: boardMessage, text: words.get))
+    else: none(Message))
   takeOver(giftAt, stackArguments = 2, describe = proc (team: ClubId;
       registers: Registers): Option[Message] =
-    some(tellGift(team, computer.readStack(registers, 0, float64),
-                  boards.game.clubs[team].countFunds)))
+    some(boards.game.clubs[team].describeGift(team, computer.readStack(registers, 0, float64))))
   takeOver(newSeatsAt, stackArguments = 4, describe = proc (team: ClubId;
       registers: Registers): Option[Message] =
-    some(tellNewSeats(team, cost = computer.readStack(registers, 0, float64),
-                      seats = computer.readStack(registers, 2, int32),
-                      capacity = computer.readStack(registers, 3, int32))))
+    var club = boards.game.clubs[team]
+    club.capacity = computer.readStack(registers, 3, int32)
+    some(club.describeGrowth(team, Growth(cost: computer.readStack(registers, 0, float64),
+                                          seats: computer.readStack(registers, 2, int32)))))
   computer.standInFor(retirementAt, proc (computer: Computer; registers: Registers) =
     let team = ClubId(registers.readShort(eax))
     boards.partial.refreshFacts

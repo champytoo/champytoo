@@ -1,8 +1,8 @@
 ## What people decide about players, on the port's pages and the original's.
 
 import std/options
-import host/[computer, deals_bridge, processor]
-import original_saves/[guest_memory, live_game]
+import host/[computer, deals_bridge, live_game, processor]
+import original_saves/original_memory
 import sim/[contracts, games, own_players]
 import pairs, player, states, suites
 
@@ -15,7 +15,7 @@ const
   noControl = 0
 
 
-proc open[T: State | string](snapshot: T; prepare: proc (memory: GuestMemory) = nil): Pair =
+proc open[T: State | string](snapshot: T; prepare: proc (memory: OriginalMemory) = nil): Pair =
   result = newPair(snapshot, prepare)
   result.ignoresAnswers = true
 
@@ -63,9 +63,9 @@ proc offerContract(pair: Pair; id: PlayerId) =
     if ending == 50: pair.press(doneControl, where & ", told")
   require pair.press(doneControl, where & ", done").isSome
 
-proc varyPlayers(team: ClubId): proc (memory: GuestMemory) =
+proc varyPlayers(team: ClubId): proc (memory: OriginalMemory) =
   ## Give the players of a team every state that matters on these pages.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     let club = memory.readClub(team)
     for i in 0 ..< club.squadSize:
       let id = club.squad[i].get

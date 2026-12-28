@@ -1,7 +1,8 @@
 ## Deals about players as they never were, to see what becomes of them.
 
 import std/[options, random, sequtils]
-import original_saves/[guest_memory, live_deals, live_game]
+import host/[live_deals, live_game]
+import original_saves/original_memory
 import sim/[deals, finances, games, injuries]
 import walks
 
@@ -12,7 +13,7 @@ const
 
 type Market* = object
   ## The random situations that a test begins with.
-  memory*: GuestMemory
+  memory*: OriginalMemory
   chance*: Rand
   today*: Date
   taken: seq[PlayerId] ## those who are in a deal already
@@ -52,7 +53,7 @@ proc makeDeal(market: var Market): Deal =
   if result.bids.len == 0:
     result.bids.add market.makeBid(if seller == arsenal: chelsea else: arsenal)
 
-proc spendMoney*(memory: GuestMemory) =
+proc spendMoney*(memory: OriginalMemory) =
   ## Let Chelsea be about to buy somebody from Brentford for nearly all the money that they have.
   var market = Market(memory: memory, today: memory.readGame.today.get)
   var bid = openBid(chelsea, unlisted, market.today)
@@ -75,9 +76,9 @@ proc varyPerson(market: var Market; id: PlayerId) =
     player.daysInjured = market.chance.rand(1 .. 60)
   market.memory.writePlayer(id, player)
 
-proc openMarket*(seed, count: int): proc (memory: GuestMemory) =
+proc openMarket*(seed, count: int): proc (memory: OriginalMemory) =
   ## Let there be so many deals of all kinds.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     memory.fillReserves(8)
     for i, club in bidders:
       varyPlayers(club, seed + i)(memory)

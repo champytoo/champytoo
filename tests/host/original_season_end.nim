@@ -5,11 +5,11 @@
 
 import std/options
 import mode/[season_end_clubs, season_end_managers]
-import original_saves/[guest_memory, layout, live_game, live_random, live_records]
+import original_saves/original_memory
 import ui/season_news
 import beginnings_bridge, board_comments_bridge, boards_bridge, careers_bridge, completion_bridge,
-    computer, day_pause, live_moves, live_people, naming, page_display, partial_game, processor,
-    stand_ins
+    computer, day_pause, layout, live_game, live_moves, live_people, live_random, live_records,
+    naming, page_display, partial_game, processor, stand_ins
 
 export day_pause.readPage, live_moves.LiveMarket, season_end_clubs, season_end_managers
 
@@ -49,7 +49,7 @@ template own(ending: HostedSeasonEnd): LivePeople = LivePeople(ending.people)
 
 template computer(ending: HostedSeasonEnd): Computer = ending.own.computer
 
-template memory(ending: HostedSeasonEnd): GuestMemory = ending.own.memory
+template memory(ending: HostedSeasonEnd): OriginalMemory = ending.own.memory
 
 method lookAgain(ending: HostedSeasonEnd) = ending.own.refresh
 

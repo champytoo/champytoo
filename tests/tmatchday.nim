@@ -1,8 +1,8 @@
 ## A match from the naming of the teams to its report, against the original's.
 
 import std/[options, sets, strutils]
-import host/[computer, processor]
-import original_saves/[guest_memory, layout, live_fixtures, live_game, live_match]
+import host/[computer, layout, live_game, live_match, processor]
+import original_saves/[fixture_reader, original_memory]
 import sim/[contests, fixtures, lists, obstacles, players, shirt_colors]
 import ui/[display, team_sheet]
 import match_days, pairs, player, states, suites, walks
@@ -24,16 +24,16 @@ const
 
 type
   Footballer = players.Player
-  Trouble = proc (memory: GuestMemory; club: var Club) {.nimcall.}
+  Trouble = proc (memory: OriginalMemory; club: var Club) {.nimcall.}
     ## Something that is wrong with a team.
 
-func findOther(memory: GuestMemory): Fixture =
+func findOther(memory: OriginalMemory): Fixture =
   ## The first match of that day in which nobody plays.
   for fixture in memory.readFixtures(firstMatchDay):
     if arsenal notin fixture.teams: return fixture
   raise newException(KeyError, "there is no such match")
 
-proc nameTeam(memory: GuestMemory; club: var Club; count: int) =
+proc nameTeam(memory: OriginalMemory; club: var Club; count: int) =
   ## Name the first players of the squad for as many shirts.
   club.continent = none(Continent)
   club.nation = some(england)
@@ -50,22 +50,22 @@ proc nameTeam(memory: GuestMemory; club: var Club; count: int) =
     player.club = some(arsenal)
     memory.writePlayer(id, player)
 
-proc change(memory: GuestMemory; club: Club; shirt: int; change: proc (player: var Footballer)) =
+proc change(memory: OriginalMemory; club: Club; shirt: int; change: proc (player: var Footballer)) =
   let id = club.shirts[shirt].wearer.get
   var player = memory.readPlayer(id)
   player.change
   memory.writePlayer(id, player)
 
-proc nobody(memory: GuestMemory; club: var Club) = memory.nameTeam(club, 0)
+proc nobody(memory: OriginalMemory; club: var Club) = memory.nameTeam(club, 0)
 
-proc tooFew(memory: GuestMemory; club: var Club) = memory.nameTeam(club, 5)
+proc tooFew(memory: OriginalMemory; club: var Club) = memory.nameTeam(club, 5)
 
-proc notAll(memory: GuestMemory; club: var Club) =
+proc notAll(memory: OriginalMemory; club: var Club) =
   ## Enough to play, but some shirts are free. Nobody has made anybody captain.
   memory.nameTeam(club, 9)
   club.isCaptainChosen = false
 
-proc manyCannotPlay(memory: GuestMemory; club: var Club) =
+proc manyCannotPlay(memory: OriginalMemory; club: var Club) =
   ## Everything that can keep a player from the match, but for what `answerFor` says.
   memory.nameTeam(club, 13)
   let opponent = memory.findArsenalsMatch.teams[awaySide]
@@ -82,7 +82,7 @@ proc manyCannotPlay(memory: GuestMemory; club: var Club) =
     player.loanClub = some(arsenal)
     player.club = some(other)
 
-proc likeCountry(memory: GuestMemory; club: var Club) =
+proc likeCountry(memory: OriginalMemory; club: var Club) =
   ## The club is a national team, and everybody plays for his own club today.
   memory.nameTeam(club, 12)
   club.continent = some(europe)
@@ -106,7 +106,7 @@ proc excuseSome(player: player.Player): ref bool =
       computer.returnFromRoutine)
   isOn
 
-proc loseMany(memory: GuestMemory; team: ClubId) =
+proc loseMany(memory: OriginalMemory; team: ClubId) =
   ## Injure nearly everybody, and let nobody be made up for them.
   for i, id in memory.readClub(team).squad:
     if id.isNone or i < 5: continue
@@ -115,7 +115,7 @@ proc loseMany(memory: GuestMemory; team: ClubId) =
     memory.writePlayer(id.get, player)
   memory.write(isFilledAt + uint32(team), 1'u8)
 
-proc sellHalf(memory: GuestMemory; team: ClubId) =
+proc sellHalf(memory: OriginalMemory; team: ClubId) =
   ## Let every other player of a team belong to Arsenal.
   for i, id in memory.readClub(team).squad:
     if id.isNone or i mod 2 == 0: continue

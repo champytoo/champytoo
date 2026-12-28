@@ -4,17 +4,17 @@
 ## the original's.
 
 import std/[options, os, sequtils]
-import host/[computer, hosted_world, new_players_bridge, original_front_office, page_display,
-             slot_index]
+import host/[computer, hosted_world, live_jobs, live_records, new_players_bridge,
+             original_front_office, page_display, slot_index]
 import io/official_files
 import mode/[front_office, manager_menu]
 import offices/[doors, own_front_office]
-import original_saves/[guest_memory, layout, live_game, live_jobs, live_records]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[clubs, new_managers, team_kinds, teams]
 import ui/[main_menu, start_menu, team_choice]
-import offices as office_pairs
+import differences, offices as office_pairs
 import fixture_walks, pairs, states, suites
-import world/[differences, game_store]
+import world/game_store
 import world/worlds except Player
 from player import Player, controlNumbers, doneControl, gameFolder, newFolder, perform, typeText
 
@@ -96,7 +96,7 @@ func findTeams(game: Game): tuple[ordinary, withPlayer: ClubId] =
     if manager.human.isSome: continue
     if manager.player.isSome: result.withPlayer = id else: result.ordinary = id
 
-proc prepareForPeople(memory: GuestMemory) =
+proc prepareForPeople(memory: OriginalMemory) =
   ## Let records count, and somebody have said something about jobs.
   memory.write(seasonsBegunAt, 5'u8)
   let teams = memory.readGame.findTeams
@@ -137,7 +137,7 @@ proc save(offices: Offices; store: GameStore) =
 
 suite "the front office of a world":
   test "shows the awards, the best players, transfers and boards":
-    let offices = newOffices(seasonFolder / "1998-06", proc (memory: GuestMemory) =
+    let offices = newOffices(seasonFolder / "1998-06", proc (memory: OriginalMemory) =
       memory.employ("Arsenal", liverpool))
     let fronts = offices.newFronts
     for page in [monthlyAwardsPage, annualAwardsPage]:
@@ -176,7 +176,7 @@ suite "the front office of a world":
     offices.leave("managers")
     offices.close
   test "lets somebody come in the middle of a season":
-    let offices = newOffices(seasonFolder / "1998-02", proc (memory: GuestMemory) =
+    let offices = newOffices(seasonFolder / "1998-02", proc (memory: OriginalMemory) =
       memory.employ("Arsenal"))
     let fronts = offices.newFronts
     let team = offices.world.game.findTeams.ordinary

@@ -3,8 +3,8 @@
 
 import std/options
 import forgotten, pairs
-import host/[competition_info_bridge, computer, processor]
-import original_saves/[guest_memory, layout, live_game, live_random]
+import host/[competition_info_bridge, computer, live_random, processor]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[lists, random]
 from match_days import clearUnknowns
 from player import computer

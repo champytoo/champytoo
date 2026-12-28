@@ -1,8 +1,8 @@
 ## How the port writes down the season of a player, against the original's way.
 
 import std/[options, os, random]
-import host/[computer, processor]
-import original_saves/[guest_memory, layout, live_game]
+import host/[computer, live_game, processor]
+import original_saves/[addresses, original_memory]
 import sim/[games, transfers]
 import pairs, states, suites
 
@@ -16,7 +16,7 @@ const
   playerStep = 13
   seasonState = seasonFolder / "1998-02"
 
-proc makeUpSeason(memory: GuestMemory; random: var Rand; number: int; club: ClubId) =
+proc makeUpSeason(memory: OriginalMemory; random: var Rand; number: int; club: ClubId) =
   ## Let one of the latest seasons in memory be one of this year, for a club.
   let start = careerAt + uint32(number * seasonSize)
   memory.write(start, thisYear)
@@ -27,7 +27,7 @@ proc makeUpSeason(memory: GuestMemory; random: var Rand; number: int; club: Club
   for offset in [15'u32, 16, 17, 18, 20, 21, 22, 23]:
     memory.write(start + offset, uint8(random.rand(3)))
 
-proc putOnLoan(memory: GuestMemory; id: PlayerId; club: ClubId) =
+proc putOnLoan(memory: OriginalMemory; id: PlayerId; club: ClubId) =
   var player = memory.readPlayer(id)
   player.isOnLoan = true
   player.loanClub = some(club)

@@ -1,9 +1,9 @@
 ## Whom a board wants as its new manager, by the port's rules against the original's.
 
 import std/[options, os]
-import host/[boards_bridge, computer, fraction_calls, job_market_bridge, manager_careers,
+import host/[boards_bridge, computer, fraction_calls, job_market_bridge, live_game, manager_careers,
              processor]
-import original_saves/[guest_memory, layout, live_game, live_random]
+import original_saves/[addresses, original_memory, random_reader]
 import sim/[career_notes, games, teams]
 import pairs, player, states, suites, walks
 
@@ -40,7 +40,7 @@ func listReserves(game: Game; nation: Option[ClubId]): seq[PlayerId] =
     if club.nation == nation and not club.isNational and club.squadSize > 16:
       result.add club.squad[16].get
 
-proc mix(memory: GuestMemory; turn: int; team: ClubId) =
+proc mix(memory: OriginalMemory; turn: int; team: ClubId) =
   ## Give managers all that the board of a team may ask for, so that each reason decides at some
   ## turns.
   let game = memory.readGame
@@ -60,7 +60,7 @@ proc mix(memory: GuestMemory; turn: int; team: ClubId) =
     if favorite.isMeant(other, game): other.reputation += 50
     memory.writeManager(id, other)
 
-proc vary(memory: GuestMemory) =
+proc vary(memory: OriginalMemory) =
   ## Let teams be more and less content, since longer and shorter times.
   for id, club in memory.readGame.clubs:
     var other = club

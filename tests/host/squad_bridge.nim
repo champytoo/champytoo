@@ -1,7 +1,7 @@
 ## The page of a team, in the place of the original's.
 
 import mode/[backstage, squad]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/games
 import ui/display
 import computer, new_players_bridge, original_backstage, processor, stand_ins
@@ -10,7 +10,7 @@ const
   showSquadAt* = 0x76154'u32
   openSquads = 0xA44964'u32.listed ## how many of these pages are open
 
-proc countPage(memory: GuestMemory; step: int) =
+proc countPage(memory: OriginalMemory; step: int) =
   ## Note that one more page of a team is open, or one less.
   memory.write(openSquads, uint8(int(memory.read(openSquads, uint8)) + step))
 

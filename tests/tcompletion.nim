@@ -1,8 +1,8 @@
 ## How the port makes up what is not known of a player, against the original's way.
 
 import std/[os, random, strutils]
-import original_saves/[guest_memory, layout, live_game]
-import host/[computer, processor]
+import original_saves/[addresses, original_memory]
+import host/[computer, live_game, processor]
 import forgotten, pairs, states, suites
 
 const
@@ -15,7 +15,7 @@ const
   attributeCount = 24
   seasonState = seasonFolder / "1998-06"
 
-proc forget(memory: GuestMemory; start: Address; random: var Rand) =
+proc forget(memory: OriginalMemory; start: Address; random: var Rand) =
   ## Leave a player with less than everything known.
   proc blank(offset, size: int) =
     for i in 0 ..< size: memory.write(start + uint32(offset + i), 0'u8)

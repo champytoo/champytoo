@@ -2,8 +2,8 @@
 ## on the same days as in the original.
 
 import std/[options, os]
-import host/[computer, cups_bridge, processor]
-import original_saves/[guest_memory, layout, live_game, live_tables]
+import host/[computer, cups_bridge, live_tables, processor]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/european_cups
 import sim/games except Player
 import cup_days, leagues, pairs, player, states, suites, walks
@@ -32,7 +32,7 @@ proc playEuropeanCups(pair: Pair; seed: int) =
   pair.sendOver
   for i, (address, cup) in europeanCupRoutines: pair.playOn(address, cup.plan, seed + i)
 
-proc letBannedWin(memory: GuestMemory) =
+proc letBannedWin(memory: OriginalMemory) =
   ## Let the club that is banned in 1998 have won two of the cups, and the champions the cups of
   ## their countries too.
   let game = memory.readGame
@@ -44,7 +44,7 @@ proc letBannedWin(memory: GuestMemory) =
     let champions = memory.readLastFinal(game.famous[topDivisions[country]])
     memory.setLastFinal(game.famous[cup], champions[0], champions[1])
 
-proc runToEnd(player: player.Player; address: layout.Address) =
+proc runToEnd(player: player.Player; address: addresses.Address) =
   ## Call a routine, and read all pages that it shows.
   let isOver = new bool
   player.perform(proc () =
@@ -52,7 +52,7 @@ proc runToEnd(player: player.Player; address: layout.Address) =
     isOver[] = true)
   while not isOver[]: player.press(doneControl)
 
-proc appointPeople(memory: GuestMemory) =
+proc appointPeople(memory: OriginalMemory) =
   ## Let people lead the last champions of the first countries, who are in the Champions League.
   let game = memory.readGame
   var number = 0

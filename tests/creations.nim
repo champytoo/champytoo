@@ -2,8 +2,8 @@
 ## leaves out what nobody reads.
 
 import std/[algorithm, sequtils, strutils, tables]
-import host/[computer, disk]
-import original_saves/[guest_memory, layout, live_game, live_name_book, live_names]
+import host/[computer, disk, layout, live_names]
+import original_saves/[game_reader, original_memory, stored_name_book]
 import sim/games except Player
 import sim/name_book
 import comparison, pairs
@@ -109,7 +109,7 @@ func forgetEndOfSquads(view: var View) =
     let size = ord(view.data[place + squadSizeAt])
     view.clear(place + squadAt + 2 * size, 2 * (mostSquadPlayers - size))
 
-proc numberNames(view: var View; memory: GuestMemory; isRestored: bool) =
+proc numberNames(view: var View; memory: OriginalMemory; isRestored: bool) =
   ## Put the number of a name in the place of each address of its text. In a restored game that is
   ## the first name with this text.
   let count = int(memory.read(nameCount, uint32))
@@ -226,7 +226,7 @@ proc putGame*(player, saved: Player; slot: int) =
       player.computer.disk.replaceWritten(name[0 ..< ^ending.len] & $slot & ".s16",
                                           saved.computer.disk.readWritten(name))
 
-proc exchangeClubNames*(memory: GuestMemory) =
+proc exchangeClubNames*(memory: OriginalMemory) =
   ## The original restores the first two of a club's names in the wrong order. Nobody reads them.
   for id in memory.readGame.clubs.ids:
     let place = id.placeOf.address

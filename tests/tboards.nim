@@ -2,8 +2,8 @@
 ## original's.
 
 import std/[options, os]
-import host/[boards_bridge, computer, processor]
-import original_saves/[guest_memory, layout, live_game, live_jobs]
+import host/[boards_bridge, computer, layout, live_game, live_jobs, processor]
+import original_saves/original_memory
 import sim/[boards, games, teams]
 import countries, pairs, player, states, suites
 
@@ -17,7 +17,7 @@ const
            10000]
   budgets = [-9e6, -50_001.0, -50_000, 0, 2.5e6, 4.9e6, 5e6, 9.9e6, 1e7, 1.9e7, 2e7]
 
-proc upset(memory: GuestMemory) =
+proc upset(memory: OriginalMemory) =
   ## Give each team another mood, and its manager another past.
   let game = memory.readGame
   for id, club in game.clubs:
@@ -54,7 +54,7 @@ proc exchangeManagers(computer: Computer): seq[Note] =
       computer.call(engageAt, {eax: int(last.get.team), edx: int(club.manager.get)})
     last = some((id, club.manager.get, club.isNational))
 
-proc tellAll(prepare: proc (memory: GuestMemory; turn: int); team: proc (game: Game): ClubId;
+proc tellAll(prepare: proc (memory: OriginalMemory; turn: int); team: proc (game: Game): ClubId;
              count: int) =
   ## Compare the page that a board shows, for many opinions.
   var pair = newPair(mainMenu, leadCountry)
@@ -93,7 +93,7 @@ suite "the boards of clubs and countries":
       pair.compareEverything
 
   test "say what they think of a club's manager and of its money":
-    tellAll(proc (memory: GuestMemory; turn: int) =
+    tellAll(proc (memory: OriginalMemory; turn: int) =
               var club = memory.readClub(arsenal)
               club.confidence = moods[turn mod moods.len]
               (club.pastConfidence, club.trust) = (0, 0)
@@ -106,7 +106,7 @@ suite "the boards of clubs and countries":
             proc (game: Game): ClubId = arsenal, 24)
 
   test "say what they think of a country's manager":
-    tellAll(proc (memory: GuestMemory; turn: int) =
+    tellAll(proc (memory: OriginalMemory; turn: int) =
               let id = memory.readGame.findCountry
               var country = memory.readClub(id)
               country.confidence = moods[turn]

@@ -2,7 +2,7 @@
 
 import io/texts
 import mode/competition_info
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[bugs, games]
 import ui/[display, round_names]
 import computer, original_competition_archive, processor, stand_ins

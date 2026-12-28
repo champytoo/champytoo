@@ -2,7 +2,7 @@
 
 import std/options
 import io/award_layouts
-import original_saves/[guest_memory, live_awards]
+import original_saves/[award_reader, original_memory]
 import sim/[games, honors]
 import computer, match_names
 

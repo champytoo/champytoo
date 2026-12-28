@@ -1,9 +1,9 @@
 ## What clubs have to show for their seasons, against the original's memory and rules.
 
 import std/[options, os, random, sequtils, strutils]
-import host/[club_records_bridge, computer, processor]
+import host/[club_records_bridge, computer, live_game, processor]
 import io/[club_record_layouts, records]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, original_memory]
 import sim/[club_records, games, season_books]
 import pairs, player, states, suites, walks
 
@@ -11,13 +11,13 @@ const
   seasonsBegunAt = 0xA44978'u32.listed
   situations = 14 ## for each of the teams
 
-proc readBlock(memory: GuestMemory; club: ClubId; start: int): string =
+proc readBlock(memory: OriginalMemory; club: ClubId; start: int): string =
   memory.readBytes(club.placeOf.address + uint32(start), seasonBookSize)
 
 type Records = object
   ## Something to make up records with. They are so close to each other that many are equal.
   chance: Rand
-  memory: GuestMemory
+  memory: OriginalMemory
   game: Game
 
 proc makeOccasion(records: var Records; season: int): Occasion =
@@ -62,9 +62,9 @@ proc makeBook(records: var Records; season: int): SeasonBook =
                       otherClub: some(ClubId(few())), newClub: some(ClubId(few())),
                       fee: 750_500.0 * float(few()))
 
-proc prepare(seed: int; team: ClubId; hasHuman: bool): proc (memory: GuestMemory) =
+proc prepare(seed: int; team: ClubId; hasHuman: bool): proc (memory: OriginalMemory) =
   ## Let a team have made-up books.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     if hasHuman: memory.appoint(team, 0)
     memory.write(seasonsBegunAt, uint8(if seed mod 5 == 0: 2 else: 3))
     var records = Records(chance: initRand(seed + 1), memory: memory, game: memory.readGame)

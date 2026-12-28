@@ -7,8 +7,7 @@ import app/exchange
 import offices/own_autosave
 import sim/football_year
 import ui/[bars, controls, letters, main_menu, squad, start_menu]
-import world/differences
-import own_games, suites
+import differences, own_games, suites
 from player import newFolder
 from sim/random as luck import nil
 

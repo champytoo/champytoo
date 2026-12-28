@@ -2,11 +2,11 @@
 ## competitions plan on its first day.
 
 import std/os
-import host/[computer, season_start_bridge]
+import host/[computer, live_game, season_start_bridge]
 import mode/[football_year, game_shelf]
 import offices/[own_people, own_year_office]
 import countries, cup_days, new_games, pairs, states, suites, world_days
-import original_saves/[guest_memory, layout, live_game, live_random]
+import original_saves/[addresses, original_memory, random_reader]
 import sim/bugs
 import world/creation
 from player import close, computer, gameFolder, newFolder
@@ -20,7 +20,7 @@ const
   firstDay = Date(year: 1998, month: 7, day: 16)
   newLeagues = {netherlands, belgium, portugal}
 
-proc giveTraces(memory: GuestMemory) =
+proc giveTraces(memory: OriginalMemory) =
   ## Let each manager have points of both kinds, and all clubs have cancelled a friendly match.
   for number in 0 ..< memory.countManagers:
     for start in pointsAt:
@@ -43,7 +43,7 @@ suite "a season of a world":
     for (path, seasons) in {mainMenu.makePath: 1, mainMenu.makePath: 2,
                             seasonFolder / "1998-05": 2}:
       let begun = seasons
-      let days = newWorldDays(path, proc (memory: GuestMemory) =
+      let days = newWorldDays(path, proc (memory: OriginalMemory) =
         memory.giveTraces
         if begun == 1: memory.leadCountry
         memory.write(seasonsBegunAt, uint8(begun))

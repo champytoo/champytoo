@@ -2,7 +2,7 @@
 
 import std/[options, sequtils]
 import host/[computer, fraction_calls, manager_career_bridge, manager_careers, processor]
-import original_saves/[guest_memory, layout, live_game, live_names]
+import original_saves/[addresses, game_reader, name_table, original_memory]
 import sim/games except Player
 import comparison, countries, pairs, player, states, suites, walks
 
@@ -63,7 +63,7 @@ proc findCups(game: Game): seq[Fact] =
       for event in [3, 4]: result.add (event, @[float(int(cup)), float(round)])
     result.add (5, @[float(int(cup))])
 
-proc findForeignName(memory: GuestMemory): int =
+proc findForeignName(memory: OriginalMemory): int =
   ## The number of the first name with a letter that English does not have.
   result = 0
   while memory.readText(memory.readNameText(result)).allIt(it < '\x80'): inc result

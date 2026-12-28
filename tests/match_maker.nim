@@ -1,7 +1,8 @@
 ## Matches made up for a test: some way in, with whatever may have happened.
 
 import std/random
-import original_saves/[guest_memory, layout, live_game, live_match]
+import host/[live_game, live_match]
+import original_saves/[addresses, original_memory]
 import sim/[games, matches]
 
 const
@@ -17,7 +18,7 @@ proc makeUpAppearance(random: var Rand; number: int): Appearance =
   result.status = random.rand(first .. high(AppearanceStatus))
   if result.status == cameOn: result.minuteOn = random.rand(1 .. 90)
 
-proc makeUpMatch*(memory: GuestMemory; random: var Rand) =
+proc makeUpMatch*(memory: OriginalMemory; random: var Rand) =
   ## Turn the match in memory into another one between the same teams.
   var match = memory.readMatch
   memory.write(minuteAt, int16(random.rand(0 .. 100)))
@@ -31,14 +32,14 @@ proc makeUpMatch*(memory: GuestMemory; random: var Rand) =
                    int16(random.rand(0 .. 200)))
   memory.writeMatch(match)
 
-proc setTeam*(memory: GuestMemory; side: MatchSide; club: ClubId; phase: MatchPhase) =
+proc setTeam*(memory: OriginalMemory; side: MatchSide; club: ClubId; phase: MatchPhase) =
   ## Let a club be a side of the match in memory, which it has yet to play or not.
   var match = memory.readMatch
   match.teams[side].club = some(club)
   memory.writeMatch(match)
   memory.write(phaseAt + uint32(int(club) * clubSize), uint8(ord(phase)))
 
-proc makeAvailable*(memory: GuestMemory) =
+proc makeAvailable*(memory: OriginalMemory) =
   ## Let every player play who would be out of today's match.
   for id, player in memory.readGame.players:
     var changed = player

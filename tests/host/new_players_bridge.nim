@@ -1,9 +1,10 @@
 ## Teams with too few players, filled up in the place of the original's routine.
 
 import std/options
-import original_saves/[guest_memory, layout, live_game, live_match, live_names]
+import original_saves/[addresses, match_reader, original_memory]
 import sim/[games, matches, new_names, new_players, permits, squad_filling, squads]
-import computer, live_permits, new_names_bridge, partial_game, processor, stand_ins
+import computer, live_game, live_names, live_permits, new_names_bridge, partial_game, processor,
+    stand_ins
 
 const
   fillUpAt* = 0x65DB0'u32
@@ -19,13 +20,13 @@ const
 
 func recordOf(id: PlayerId): Address = playersAt + Address(int(id) * playerSize)
 
-func findSpareIds(memory: GuestMemory; playerCount: int): seq[PlayerId] =
+func findSpareIds(memory: OriginalMemory; playerCount: int): seq[PlayerId] =
   result = @[]
   for number in playerCount ..< mostPlayers:
     if result.len == mostNew: return
     if not memory.isUsed(PlayerId(number)): result.add PlayerId(number)
 
-proc writeNewPlayer(memory: GuestMemory; newPlayer: NewPlayer) =
+proc writeNewPlayer(memory: OriginalMemory; newPlayer: NewPlayer) =
   ## Copy the model, and change what is different.
   let start = newPlayer.id.recordOf
   copyMem(memory.place(start, playerSize), memory.place(newPlayer.model.recordOf, playerSize),
@@ -55,14 +56,14 @@ proc canPlayToday(computer: Computer; partial: PartialGame; match: Match; club: 
   game.canStandIn(id, club, match, permits.findCupBar(id, club, competition),
                   permits.findBan(id, some(competition)))
 
-proc refreshFor(partial: PartialGame; memory: GuestMemory; id: ClubId; spareIds: seq[PlayerId]) =
+proc refreshFor(partial: PartialGame; memory: OriginalMemory; id: ClubId; spareIds: seq[PlayerId]) =
   ## All that has to be known to fill up a team.
   partial.refreshFacts
   for number in 0 ..< memory.countPlayers: partial.refreshBasics(PlayerId(number))
   for spare in spareIds: partial.refreshBasics(spare)
   partial.refreshTeam(id)
 
-proc writeFilling(memory: GuestMemory; game: Game; filling: Filling; playerCount: int) =
+proc writeFilling(memory: OriginalMemory; game: Game; filling: Filling; playerCount: int) =
   ## Store who is new, and who belongs to the team.
   for number in 0 ..< playerCount:
     memory.write(PlayerId(number).recordOf + markAt, uint8(game.players[PlayerId(number)].isMarked))

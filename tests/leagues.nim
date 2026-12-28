@@ -1,8 +1,8 @@
 ## Leagues and cups of the original beside those of the port, for tests of tables and seasons.
 
-import host/[arranging_bridge, computer, cups_bridge, leagues_bridge, page_display,
+import host/[arranging_bridge, computer, cups_bridge, layout, leagues_bridge, page_display,
              processor, stand_ins]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[game_reader, original_memory]
 import sim/games except Player
 import sim/bugs
 import comparison, pairs, player, states
@@ -39,7 +39,7 @@ proc listScratch(pair: Pair): seq[Part] =
   result = @[]
   if game.season == 1997: result.add (cup.placeOf.address.toListed + listAt, listSize)
 
-proc clearUnusedDays(memory: GuestMemory) =
+proc clearUnusedDays(memory: OriginalMemory) =
   ## A round without a day has the day 0. Then its month and year mean nothing.
   const (roundsAt, roundSize, monthAt, yearAt) = (0x677'u32, 7, 1'u32, 2'u32)
   let game = memory.readGame

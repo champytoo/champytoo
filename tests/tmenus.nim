@@ -2,8 +2,8 @@
 
 import std/[options, os, times]
 import app/keyboard
-import original_saves/[guest_memory, layout, live_game]
-import host/[clock, computer, input, menus_bridge, processor]
+import original_saves/[addresses, original_memory]
+import host/[clock, computer, input, live_game, menus_bridge, processor]
 import comparison, pairs, player, states, suites
 
 const
@@ -34,22 +34,22 @@ const
   # The original's own way back to the front menu for the Escape key.
   menuScratch: seq[Part] = @[(0xA06028'u32, 44)]
 
-proc closeMenu(memory: GuestMemory) =
+proc closeMenu(memory: OriginalMemory) =
   ## The snapshots are from inside of the front menu, which now opens anew.
   memory.write(isMenuOpenAt, 0'u8)
 
-proc leaveTraces(memory: GuestMemory) =
+proc leaveTraces(memory: OriginalMemory) =
   ## What a page may have left when the player went back from it with the Escape key.
   memory.closeMenu
   memory.write(offeredClubAt, someClub)
   for place in openPagesAt: memory.write(place, 2'u8)
 
-proc waitForPlayer(memory: GuestMemory) =
+proc waitForPlayer(memory: OriginalMemory) =
   memory.closeMenu
   memory.write(settingUpAt, 1'u8)
 
 proc newMenuPair[T: State | string](snapshot: T;
-                                    prepare: proc (memory: GuestMemory) = closeMenu): Pair =
+                                    prepare: proc (memory: OriginalMemory) = closeMenu): Pair =
   result = newPair(snapshot, prepare)
   result.ignoresAnswers = true
 
@@ -71,7 +71,7 @@ proc visitAwards(pair: Pair) =
     pair.press(number, "awards")
     pair.press(doneControl, "awards, done")
 
-proc offerOnly(memory: GuestMemory; country: int) =
+proc offerOnly(memory: OriginalMemory; country: int) =
   ## Play only the leagues of one country, and give the known competitions different numbers, as far
   ## as there are enough.
   let count = memory.countCompetitions

@@ -1,8 +1,8 @@
 ## The tables of managers and the hall of fame against the original's.
 
 import std/[options, os]
-import host/[computer, controls, menus_bridge]
-import original_saves/[guest_memory, layout, live_game]
+import host/[computer, controls, live_game, menus_bridge]
+import original_saves/[addresses, original_memory]
 import sim/games except Player
 import pairs, player, states, suites
 
@@ -19,12 +19,12 @@ const
   contentAt = [0x2C'u32, 0x2E, 0x30] ## how content the board was, and is
   edges = [74, 75, 124, 125, 149, 150, 174, 175] ## of the words for reputations
 
-proc openMenu(memory: GuestMemory) =
+proc openMenu(memory: OriginalMemory) =
   ## The snapshots are from inside of the front menu, and nobody waits for the pages.
   memory.write(isMenuOpenAt, 0'u8)
   memory.write(settingUpAt, 1'u8)
 
-proc givePoints(memory: GuestMemory) =
+proc givePoints(memory: OriginalMemory) =
   ## Let some have points, two of them as many, and some lead a country and a club.
   memory.openMenu
   let game = memory.readGame
@@ -36,7 +36,7 @@ proc givePoints(memory: GuestMemory) =
       changed.nationalTeam = game.clubs[manager.club.get].nation
     if changed != manager: memory.writeManager(id, changed)
 
-proc unsettle(memory: GuestMemory) =
+proc unsettle(memory: OriginalMemory) =
   ## Let the boards be content or not, some clubs be second teams, and reputations be all kinds.
   memory.openMenu
   let game = memory.readGame
@@ -55,7 +55,7 @@ proc unsettle(memory: GuestMemory) =
     changed.reputation = edges[int(id) mod edges.len]
     if manager.human.isNone: memory.writeManager(id, changed)
 
-proc newMenuPair[T: State | string](snapshot: T; prepare: proc (memory: GuestMemory)): Pair =
+proc newMenuPair[T: State | string](snapshot: T; prepare: proc (memory: OriginalMemory)): Pair =
   result = newPair(snapshot, prepare)
   result.ignoresAnswers = true
   result.begin(managersAt, noRegisters, "managers")

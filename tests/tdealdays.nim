@@ -1,8 +1,8 @@
 ## What becomes of bids from day to day, by the port's rules and the original's.
 
 import std/[algorithm, math, options, os, random]
-import host/[computer, deals_bridge, original]
-import original_saves/[guest_memory, layout, live_deals, live_game, live_random]
+import host/[computer, deals_bridge, live_deals, live_game, original]
+import original_saves/[addresses, original_memory, random_reader]
 import sim/[bugs, deals, games, teams, worth]
 import match_days, pairs, player, random_deals, states, suites, walks
 
@@ -13,10 +13,10 @@ const
 
 const notCompared = timesOfDay & pointerScratch
 
-proc openContest(turn: int): proc (memory: GuestMemory) =
+proc openContest(turn: int): proc (memory: OriginalMemory) =
   ## Let clubs that are as good as each other offer much to the same players, so that little things
   ## decide.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     const (deals, room) = (20, 18)
     let rivals = [brentford, ClubId(604), ClubId(612), ClubId(616)]
     for club in rivals:
@@ -43,9 +43,9 @@ proc openContest(turn: int): proc (memory: GuestMemory) =
         deal.bids.add bid
       memory.writeDeal(number, deal)
 
-proc openSwaps(turn: int): proc (memory: GuestMemory) =
+proc openSwaps(turn: int): proc (memory: OriginalMemory) =
   ## Let clubs of the computer be beaten in talks with others that want some of their players.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     const (deals, wanted) = (6, 8)
     let clubs = [brentford, ClubId(604), ClubId(612), ClubId(616)]
     let today = memory.readGame.today.get
@@ -70,7 +70,7 @@ proc openSwaps(turn: int): proc (memory: GuestMemory) =
         deal.bids.add bid
       memory.writeDeal(number, deal)
 
-proc findDearest(memory: GuestMemory; club: ClubId): seq[(float, PlayerId)] =
+proc findDearest(memory: OriginalMemory; club: ClubId): seq[(float, PlayerId)] =
   ## The players of a club with what they are worth to anybody, from the dearest on.
   let market = memory.openTrade
   var random = memory.readRandom
@@ -80,10 +80,10 @@ proc findDearest(memory: GuestMemory; club: ClubId): seq[(float, PlayerId)] =
     result.add (worth, member.get)
   result.sort(proc (one, other: (float, PlayerId)): int = cmp(other[0], one[0]))
 
-proc openPricey(turn: int): proc (memory: GuestMemory) =
+proc openPricey(turn: int): proc (memory: OriginalMemory) =
   ## Let clubs be about to buy for so much less or more than a player is worth that their
   ## boards just object, or just not.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     const
       shares = [0.2, 0.48, 0.52, 1.95, 2.05, 3.0]
       perClub = 4
@@ -105,15 +105,15 @@ proc openPricey(turn: int): proc (memory: GuestMemory) =
       team.cash = 90_000_000
       memory.writeClub(club, team)
 
-proc findPlayer(memory: GuestMemory; club: ClubId; name: string): PlayerId =
+proc findPlayer(memory: OriginalMemory; club: ClubId; name: string): PlayerId =
   for id, player in memory.readGame.players:
     if player.club == some(club) and player.secondName == name: return id
   raise newException(ValueError, "nobody is called " & name)
 
 proc agreeOnTransfer(name: string; seller: ClubId; value: float;
-                     isForced = false): proc (memory: GuestMemory) =
+                     isForced = false): proc (memory: OriginalMemory) =
   ## Let nothing be missing but the signature of a player that Arsenal wants to have.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     memory.shrink(arsenal, 20)
     let today = memory.readGame.today.get
     let id = memory.findPlayer(seller, name)
@@ -137,7 +137,7 @@ proc askAboutFree(options: OriginalOptions): string =
   player.perform(proc () = computer.call(passDayOfDealsAt, []))
   computer.memory.readBytes(pageAt, pictureSize)
 
-proc letLastDayCome(memory: GuestMemory) =
+proc letLastDayCome(memory: OriginalMemory) =
   ## Let nobody change clubs after today, wherever it was still possible.
   let game = memory.readGame
   for id, club in game.clubs:
@@ -146,9 +146,9 @@ proc letLastDayCome(memory: GuestMemory) =
       country.bidInterval = 1
       memory.writeClub(id, country)
 
-proc openLastDay(place: ClubId; seed: int): proc (memory: GuestMemory) =
+proc openLastDay(place: ClubId; seed: int): proc (memory: OriginalMemory) =
   ## The same deals as in other tests, on the last day for the clubs in the country of only one.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     openMarket(seed, 25)(memory)
     let last = memory.readClub(place).nation
     for club in [arsenal, barcelona]:
@@ -160,7 +160,7 @@ proc openLastDay(place: ClubId; seed: int): proc (memory: GuestMemory) =
 proc passMonth(month: string) =
   ## Begin with the deals of the computer's clubs in a recorded season, where no person plays.
   const nobodyLeaves = 0xA44965'u32.listed
-  var pair = newPair(seasonFolder / month, proc (memory: GuestMemory) =
+  var pair = newPair(seasonFolder / month, proc (memory: OriginalMemory) =
     memory.write(nobodyLeaves, 1'u8)
     if month == "1998-03": memory.letLastDayCome)
   pair.ignoresAnswers = true

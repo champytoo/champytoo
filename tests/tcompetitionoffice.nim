@@ -4,7 +4,7 @@
 import std/os
 import sim/games except Player
 import competition_offices, fixture_walks, states, suites
-from original_saves/guest_memory import GuestMemory
+from original_saves/original_memory import OriginalMemory
 
 const stretches = [
   # Until the last matches for the places in the World Cup of 1998.
@@ -23,7 +23,7 @@ suite "the competition office of a world":
       let path = (if countries == {england}: seasonFolder else: countries.seasonsFolder) / snapshot
       if fileExists(path):
         let people = led
-        let contest = newContest(path, prepare = proc (memory: GuestMemory) =
+        let contest = newContest(path, prepare = proc (memory: OriginalMemory) =
           memory.employ(people)
           memory.addCaps)
         contest.finishDay

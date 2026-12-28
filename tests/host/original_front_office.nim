@@ -2,11 +2,11 @@
 
 import std/options
 import mode/front_office
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/original_memory
 import sim/[games, manager_tables, team_kinds, transfers]
 import ui/display
-import awards_bridge, best_managers, computer, joining, live_desk, new_players_bridge, processor,
-    saving_bridge, search_bridge, team_requests
+import awards_bridge, best_managers, computer, joining, layout, live_desk, live_game,
+    new_players_bridge, processor, saving_bridge, search_bridge, team_requests
 
 type OriginalFrontOffice = ref object of FrontOffice
   computer: Computer

@@ -1,6 +1,6 @@
 ## The original's way of writing a text in capitals, which it compares names by.
 
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 
 func toCapital*(letter: char): char =
   ## The capital of a to z and of the accented letters E0 to FD; any other character as it is.
@@ -10,7 +10,7 @@ func toCapitals*(text: string): string =
   result = ""
   for letter in text: result.add letter.toCapital
 
-func compareInCapitals*(memory: GuestMemory; wanted: string; address: Address;
+func compareInCapitals*(memory: OriginalMemory; wanted: string; address: Address;
                         whole = true): int =
   ## Whether `wanted`, in capitals, comes before the text at `address` (negative), after it
   ## (positive), or is the same. Without `whole` it is enough that the text begins with it.

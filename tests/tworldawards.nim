@@ -2,10 +2,10 @@
 
 import std/[options, os]
 import states, suites, world_days
-import host/[awards_bridge, market_bridge, processor]
+import host/[awards_bridge, live_game, market_bridge, processor]
 import mode/football_year
 import offices/[own_awards, own_people, own_year_office]
-import original_saves/[guest_memory, live_game]
+import original_saves/original_memory
 import world/season_records
 from walks import appoint, brentford, chelsea
 
@@ -13,7 +13,7 @@ const
   spring = "1998-05"
   oldMistakes = {foulPlayAward, rareEuropeanMatches}
 
-proc praise(memory: GuestMemory) =
+proc praise(memory: OriginalMemory) =
   ## Let two people play who have done better than all other managers.
   memory.appoint(chelsea, 0)
   memory.appoint(brentford, 1)
@@ -23,7 +23,7 @@ proc praise(memory: GuestMemory) =
     (manager.points, manager.monthPoints) = (1_000_000, 100_000)
     memory.writeManager(human.manager, manager)
 
-proc compareAwards(path: string; prepare: proc (memory: GuestMemory) = nil): int =
+proc compareAwards(path: string; prepare: proc (memory: OriginalMemory) = nil): int =
   ## Give and show all of them, twice for the year. Returns how many pages there were.
   let days = newWorldDays(path, prepare)
   let office = newPeople(days.world, days.display, oldMistakes).newYearOffice
@@ -52,7 +52,7 @@ proc compareFreeScorer() =
   let people = newPeople(days.world, days.display, oldMistakes)
   template game: untyped = days.world.game
   let scorer = days.world.findScorer(game.leagues[england].divisions[0])
-  days.vary(proc (memory: GuestMemory) = discard) # looking for him has counted seasons
+  days.vary(proc (memory: OriginalMemory) = discard) # looking for him has counted seasons
   let (club, freeTransfer) = (game.players[scorer].club.get, game.freeTransfer.get)
   days.compareStep("the release", releaseAt, registers = @[(eax, int(scorer)),
                                                            (edx, int(freeTransfer))],

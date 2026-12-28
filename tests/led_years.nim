@@ -3,14 +3,15 @@
 ## have to be the same.
 
 import std/[options, strformat]
-import host/[clock, computer, controls, live_calendar, manager_career_bridge,
-             original_year_office, page_display, processor, slot_index, stand_ins]
+import host/[clock, computer, controls, live_calendar, live_game, live_random,
+             manager_career_bridge, original_year_office, page_display, processor, slot_index,
+             stand_ins]
 import io/[comments_file, official_files]
 import lucky_display, match_days, mended_slips, pairs, person_walks, states, world_days
 import mode/football_year
 import offices/[own_offices, own_year_office, team_pages]
 import offices/doors
-import original_saves/[guest_memory, layout, live_game, live_random]
+import original_saves/[addresses, original_memory]
 import sim/[bugs, random]
 import world/game_store
 import world/worlds except Player
@@ -83,7 +84,7 @@ proc newLedYear*(days: WorldDays; next: DayStep; seed, errands: int): LedYear =
   LedYear(days: days, offices: offices, walk: days.newPersonWalk(seed, errands),
           hosted: days.hosted.newYearOffice(days.hosted.newHostDisplay))
 
-proc prepareLed*(memory: GuestMemory; luck: int) =
+proc prepareLed*(memory: OriginalMemory; luck: int) =
   memory.write(leaveAloneAt, 1'u8)
   memory.lengthenDash
   memory.shareFamilyNames

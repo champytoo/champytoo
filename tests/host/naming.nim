@@ -1,15 +1,15 @@
 ## How somebody who comes into the game gets a name of his country.
 
-import original_saves/[guest_memory, layout, live_game, live_names, live_random]
+import original_saves/[addresses, original_memory, random_reader]
 import sim/[market, new_names, new_players]
-import computer, live_people, new_names_bridge
+import computer, live_game, live_names, live_people, new_names_bridge
 
 type NameTable* = object
   ## All names, and where in the world each country is. To read them takes a while.
   names: seq[KnownName]
   homes: seq[Home]
 
-func readNameTable*(memory: GuestMemory): NameTable =
+func readNameTable*(memory: OriginalMemory): NameTable =
   NameTable(names: memory.readNames, homes: memory.readHomes)
 
 proc giveName*(people: LivePeople; table: NameTable; nation: ClubId; record: Address) =

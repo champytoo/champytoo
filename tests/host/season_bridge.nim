@@ -2,7 +2,7 @@
 ## is taken over where a saved game can go on.
 
 import std/options
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import computer, market_bridge, original_season_end, processor, stand_ins
 
 const

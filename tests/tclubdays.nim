@@ -1,8 +1,8 @@
 ## What the days bring to clubs, against the original.
 
 import std/[options, os]
-import host/[club_days_bridge, computer, processor]
-import original_saves/[guest_memory, layout, live_game]
+import host/[club_days_bridge, computer, live_game, processor]
+import original_saves/[addresses, original_memory]
 import sim/[deadlines, games]
 import match_days, pairs, player, states, suites, walks
 
@@ -11,14 +11,14 @@ const
   weekdayAt = 0xA44970'u32.listed
   seasonsBegunAt = 0xA44978'u32.listed
 
-proc setDate(memory: GuestMemory; day, month: int; weekday: Weekday; year = 0) =
+proc setDate(memory: OriginalMemory; day, month: int; weekday: Weekday; year = 0) =
   ## Let it be another day, of the same year if nothing else is said.
   memory.write(dayAt, uint8(day))
   memory.write(monthAt, uint8(month))
   if year > 0: memory.write(yearAt, uint8(year mod 100))
   memory.write(weekdayAt, uint8(ord(weekday) + 1))
 
-proc callFamous(memory: GuestMemory) =
+proc callFamous(memory: OriginalMemory) =
   ## Let the lower divisions of England, which are played, be those of other countries that have
   ## money from television.
   const
@@ -28,7 +28,7 @@ proc callFamous(memory: GuestMemory) =
                        (frenchFirstAt, englishThirdAt)]:
     memory.write(other.listed, memory.read(own.listed, int8))
 
-proc unsettle(memory: GuestMemory) =
+proc unsettle(memory: OriginalMemory) =
   ## Let every third player be as unhappy where he is as one can be.
   const leastSettled = -100
   for id, player in memory.readGame.players:
@@ -38,7 +38,7 @@ proc unsettle(memory: GuestMemory) =
     memory.writePlayer(id, changed)
 
 proc compareDay[T: State | string](snapshot: T; where: string;
-                                   prepare: proc (memory: GuestMemory); makesPlans = false) =
+                                   prepare: proc (memory: OriginalMemory); makesPlans = false) =
   ## Let the day pass for all clubs in both. Whatever there is to read is read. The port names only
   ## some of the clubs that make plans, so that the last page and the time are others.
   var pair = newPair(snapshot, prepare)
@@ -53,7 +53,7 @@ suite "the days of clubs":
   test "bring wages, tickets and matches that nobody sees":
     for (file, day, month) in [("1997-08", 3, 8), ("1998-02", 8, 2),
                                ("1998-08", 30, 8)]:
-      compareDay(seasonFolder / file, "Sunday in " & file, proc (memory: GuestMemory) =
+      compareDay(seasonFolder / file, "Sunday in " & file, proc (memory: OriginalMemory) =
         memory.setDate(day, month, sunday)
         if month == 2: memory.callFamous
         if file == "1997-08": memory.unsettle
@@ -63,11 +63,11 @@ suite "the days of clubs":
     for (file, day, month, weekday) in [("1997-10", 31, 10, friday), ("1998-02", 28, 2, sunday),
                                         ("1998-05", 25, 5, monday),
                                         ("1998-06", 30, 6, tuesday)]:
-      compareDay(seasonFolder / file, "a day of " & file, proc (memory: GuestMemory) =
+      compareDay(seasonFolder / file, "a day of " & file, proc (memory: OriginalMemory) =
         memory.setDate(day, month, weekday), makesPlans = month == 5)
 
   test "are the same with people in the game":
-    compareDay(severalManagers, "several managers", proc (memory: GuestMemory) =
+    compareDay(severalManagers, "several managers", proc (memory: OriginalMemory) =
       memory.setDate(31, 8, sunday))
 
   test "tell of the deadlines":
@@ -76,7 +76,7 @@ suite "the days of clubs":
                                ("1998-03", 13, 3), ("1998-05", 21, 5), ("1998-01", 30, 1),
                                ("1998-01", 1, 1)]:
       let where = file & ", " & $day & "." & $month
-      var pair = newPair(seasonFolder / file, proc (memory: GuestMemory) =
+      var pair = newPair(seasonFolder / file, proc (memory: OriginalMemory) =
         memory.setDate(day, month, sunday) # when no club looks for players
         for human, team in [arsenal, barcelona, chelsea]: memory.appoint(team, human))
       pair.ignoresAnswers = true

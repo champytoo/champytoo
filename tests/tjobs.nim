@@ -2,9 +2,9 @@
 ## who comes, and what the people who play say to that.
 
 import std/[options, os, sequtils, strutils]
-import host/[clock, computer, disk, job_market_bridge, job_pause, original, processor,
-             snapshot]
-import original_saves/[guest_memory, layout, live_game, live_jobs]
+import host/[clock, computer, disk, job_market_bridge, job_pause, live_game, live_jobs, original,
+             processor, snapshot]
+import original_saves/[addresses, original_memory]
 import sim/games except Player
 import sim/[bugs, teams]
 import ui/board_news
@@ -19,7 +19,7 @@ const
   lastOfMonth = Date(year: 1998, month: 2, day: 28)
   months = ["1997-08", "1997-11", "1998-02", "1998-06"]
 
-proc newQuietPair(state: string; prepare: proc (memory: GuestMemory) = nil): Pair =
+proc newQuietPair(state: string; prepare: proc (memory: OriginalMemory) = nil): Pair =
   ## The original begins to choose a manager with the luck that is left on the stack from something
   ## else, until somebody can be asked. The port begins without any.
   const (beginsChoice, luckAt) = (0x50E6B'u32, 0x14'u32)
@@ -28,7 +28,7 @@ proc newQuietPair(state: string; prepare: proc (memory: GuestMemory) = nil): Pai
   result.original.computer.onReaching(beginsChoice, proc (computer: Computer) =
     computer.memory.write(computer.processor[esp] + luckAt, 0'u16))
 
-proc newQuietPair(state: State; prepare: proc (memory: GuestMemory) = nil): Pair =
+proc newQuietPair(state: State; prepare: proc (memory: OriginalMemory) = nil): Pair =
   newQuietPair(state.makePath, prepare)
 
 proc prepareDay(pair: Pair; date: Date; count: int) =
@@ -139,7 +139,7 @@ suite "the jobs of managers":
 
   test "are lost and found when many boards are angry":
     for month in months:
-      let pair = newQuietPair(seasonFolder / month, proc (memory: GuestMemory) =
+      let pair = newQuietPair(seasonFolder / month, proc (memory: OriginalMemory) =
         memory.displease(every = 5)
         memory.empty(every = 7))
       let date = pair.original.computer.memory.readGame.today.get
@@ -151,7 +151,7 @@ suite "the jobs of managers":
     for name in ["Liverpool", "Chelsea", "England"]:
       for (application, answers) in {yesControl: @[elsewhere, yesControl],
                                     yesControl: @[noControl], noControl: @[yesControl]}:
-        let pair = newQuietPair(mainMenu, proc (memory: GuestMemory) = memory.leaveVacant(name))
+        let pair = newQuietPair(mainMenu, proc (memory: OriginalMemory) = memory.leaveVacant(name))
         pair.apply(name, application)
         for number in [daysOfGame, daysOfGame + 1, daysOfGame + 10]:
           pair.prepareDay(springDay, number)
@@ -163,7 +163,7 @@ suite "the jobs of managers":
   test "can lure away a player, whom his manager may keep":
     for number, ties in allTies:
       for answers in [@[elsewhere, yesControl], @[noControl]]:
-        let pair = newQuietPair(mainMenu, proc (memory: GuestMemory) = memory.tempt(ties))
+        let pair = newQuietPair(mainMenu, proc (memory: OriginalMemory) = memory.tempt(ties))
         pair.prepareDay(springDay, daysOfGame)
         check pair.passDay("contract " & $number, answers) > 0
         check pair.port.hasLeft == (number > 0 or noControl notin answers)
@@ -205,7 +205,7 @@ suite "the jobs of managers":
 
   test "are judged at the end of a month, after some time":
     for months in [1, 2, 119, 120]:
-      let pair = newQuietPair(mainMenu, proc (memory: GuestMemory) =
+      let pair = newQuietPair(mainMenu, proc (memory: OriginalMemory) =
         memory.leaveVacant("England")
         memory.leadCountry
         for id in [arsenal, memory.readGame.findCountry]:

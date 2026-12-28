@@ -2,10 +2,10 @@
 
 import std/options
 import io/club_record_layouts
-import original_saves/[guest_memory, live_game, live_records, live_tables]
+import original_saves/original_memory
 import sim/[after_match, club_records, contests, crowds, importance, left_out, tables,
                team_spirit]
-import computer, match_names, match_stage
+import computer, live_game, live_records, live_tables, match_names, match_stage
 
 proc weighMatch*(computer: Computer; contest: var Contest) =
   ## Work out how important the match is for both sides.

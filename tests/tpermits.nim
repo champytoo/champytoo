@@ -1,8 +1,8 @@
 ## Whether players are there for a match, and the matches that are played during another one.
 
 import std/[options, os, sequtils]
-import host/[computer, processor]
-import original_saves/[guest_memory, layout, live_fixtures, live_game, record_tables]
+import host/[computer, live_game, processor]
+import original_saves/[addresses, fixture_reader, original_memory, record_tables]
 import sim/[competition_ranks, fixtures, games, squads, teams]
 import match_days, pairs, player, states, suites, walks
 
@@ -12,17 +12,17 @@ const
   gamesMeanwhile = 4
   eligibilitiesAt = 0x8D ## of a player, a byte for each competition
 
-func countPlayed(memory: GuestMemory): int =
+func countPlayed(memory: OriginalMemory): int =
   memory.readFixtures(firstMatchDay).countIt(it.isPlayed)
 
-proc lendFromArsenal(memory: GuestMemory; team: ClubId) =
+proc lendFromArsenal(memory: OriginalMemory; team: ClubId) =
   ## Let somebody of the team belong to a club that a person leads.
   let id = memory.readClub(team).squad[0].get
   var player = memory.readPlayer(id)
   player.club = some(arsenal)
   memory.writePlayer(id, player)
 
-proc vary(memory: GuestMemory; id: PlayerId; number: int) =
+proc vary(memory: OriginalMemory; id: PlayerId; number: int) =
   ## Let there be players of each kind: called up or not, banned now or later.
   var player = memory.readPlayer(id)
   player.callUp = CallUp(number mod 4)
@@ -48,7 +48,7 @@ proc askAboutCountries(computer: Computer; days: Slice[int]): seq[Note] =
         let answer = computer.call(isAway, {eax: int(id)}) and 0xFF
         result.add Note(what: $day & " " & $id, result: $answer)
 
-proc makeCupsOfPlayoffs(memory: GuestMemory) =
+proc makeCupsOfPlayoffs(memory: OriginalMemory) =
   ## Let the playoffs count as cups, as those of some countries do.
   let game = memory.readGame
   for id, competition in game.competitions:

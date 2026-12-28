@@ -2,7 +2,7 @@
 
 import std/os
 import host/[competition_info_bridge, computer, processor]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/games
 import comparison, fixture_walks, pairs, player, states, suites
 from ui/competition_info import CompetitionTopic
@@ -49,7 +49,8 @@ proc readAbout(pair: Pair; id: CompetitionId; where: string; topics = {nextFixtu
     else: pair.turnPages(what)
   discard pair.press(doneControl, where & ", the end")
 
-proc newInfoPair[T: State | string](snapshot: T; prepare: proc (memory: GuestMemory) = nil): Pair =
+proc newInfoPair[T: State | string](snapshot: T;
+                                    prepare: proc (memory: OriginalMemory) = nil): Pair =
   result = newPair(snapshot, prepare)
   result.ignoresAnswers = true
 
@@ -58,7 +59,7 @@ proc readList(pair: Pair; listing: Address; id: CompetitionId; where: string) =
   pair.begin(listing, {eax: int(id)}, where)
   pair.turnPages(where)
 
-proc addWinners(memory: GuestMemory; id: CompetitionId; count: int) =
+proc addWinners(memory: OriginalMemory; id: CompetitionId; count: int) =
   ## Let a competition be so old that its list needs a second page. In one year both teams have
   ## won, and in another nobody.
   let start = id.placeOf.address + finalsAt
@@ -69,7 +70,7 @@ proc addWinners(memory: GuestMemory; id: CompetitionId; count: int) =
   memory.write(start + 8 * 3 + 3, nobody)
   memory.write(start + 8 * 4 + 5, nobody)
 
-proc drawTeams(memory: GuestMemory; id: CompetitionId; ties: int; own: ClubId) =
+proc drawTeams(memory: OriginalMemory; id: CompetitionId; ties: int; own: ClubId) =
   ## Let a cup have a draw in which some matches have to be replayed before it is known who is in
   ## the next round, and others were not played at all. A person's own team is in four of them.
   let start = id.placeOf.address
@@ -116,7 +117,7 @@ suite "the pages about a competition":
 
   test "find no results on the first day of a season":
     let pair = newInfoPair(seasonFolder / "1998-06",
-                           proc (memory: GuestMemory) = memory.goTo(16, 7))
+                           proc (memory: OriginalMemory) = memory.goTo(16, 7))
     let game = pair.original.computer.memory.readGame
     for competition in [faCup, championsLeague]:
       discard pair.readAbout(game.famous[competition], "16 July, " & $competition,
@@ -144,7 +145,7 @@ suite "the pages about a competition":
     pair.compareEverything
 
   test "show draws in which some teams are not known yet":
-    let pair = newInfoPair(severalManagers, proc (memory: GuestMemory) =
+    let pair = newInfoPair(severalManagers, proc (memory: OriginalMemory) =
       let game = memory.readGame
       let own = game.managers[game.humans[HumanId(0)].manager].club.get
       for (competition, ties) in [(faCup, 25), (uefaCup, 13), (worldCup, 12), (charityShield, 1)]:
@@ -160,7 +161,7 @@ suite "the pages about a competition":
     pair.compareEverything
 
   test "show the winners of twenty years, and nobody where nobody has won":
-    let pair = newInfoPair(seasonFolder / "1998-03", proc (memory: GuestMemory) =
+    let pair = newInfoPair(seasonFolder / "1998-03", proc (memory: OriginalMemory) =
       let game = memory.readGame
       memory.addWinners(game.famous[worldCup], 20)
       memory.addWinners(game.famous[faCup], 13)

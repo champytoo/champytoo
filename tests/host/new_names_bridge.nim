@@ -1,8 +1,8 @@
 ## The list of names for a new player, in the place of the original's.
 
-import original_saves/[guest_memory, layout, live_game, live_names]
+import original_saves/[addresses, original_memory]
 import sim/[games, new_names]
-import computer, processor, stand_ins
+import computer, live_game, live_names, processor, stand_ins
 
 const
   listNamesAt = 0x66AB4'u32
@@ -15,7 +15,7 @@ proc restartRandom*(computer: Computer) =
   ## Let everything random after this depend on the time of day, as the original does.
   computer.call(restartRandomAt, {eax: int(computer.call(readClockAt, noRegisters))})
 
-func readWhim(memory: GuestMemory; club: int): int =
+func readWhim(memory: OriginalMemory; club: int): int =
   int(memory.read(whimAt + uint32(club * clubSize), uint8))
 
 proc listNewNames*(computer: Computer) =

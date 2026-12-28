@@ -1,8 +1,8 @@
 ## What the original remembers around its front menu.
 
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/original_memory
 import sim/games
-import controls
+import controls, layout, live_game
 
 const
   isMenuOpenAt = 0xA44966'u32.listed
@@ -12,19 +12,19 @@ const
   lastTurn = [0xA4496B'u32.listed, 0xA44969'u32.listed, 0xA4496D'u32.listed]
   nobody = -1'i16
 
-proc clearDesk*(memory: GuestMemory) =
+proc clearDesk*(memory: OriginalMemory) =
   ## The front menu opens: no other page is open, and no club waits for its new manager.
   memory.write(isMenuOpenAt, 1'u8)
   memory.write(offeredClubAt, nobody)
   memory.write(openPagesAt, 0'u8)
   memory.writePageCounts(PageCounts.default)
 
-proc noteTurn*(memory: GuestMemory) =
+proc noteTurn*(memory: OriginalMemory) =
   ## The front menu closes, and the player goes on from today.
   for i, place in lastTurn: memory.write(place, memory.read(today[i], uint8))
   memory.write(isMenuOpenAt, 0'u8)
 
-proc storeRetirement*(memory: GuestMemory; game: Game; free: HumanId) =
+proc storeRetirement*(memory: OriginalMemory; game: Game; free: HumanId) =
   ## Keep the managers of a game in which the person with the number `free` has stopped.
   for id, manager in game.managers: memory.writeManager(id, manager)
   memory.removeHuman(free)

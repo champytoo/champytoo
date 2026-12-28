@@ -1,8 +1,8 @@
 ## Compare all the memory of two computers that did the same thing in different ways.
 
 import std/strutils
-import original_saves/[guest_memory, layout]
-import host/[computer, processor]
+import original_saves/original_memory
+import host/[computer, layout, processor]
 import player
 
 type Part* = tuple[address: Address, size: int] ## of memory, by listing address
@@ -24,10 +24,10 @@ const
   freeBlocksAt = 0x20'u32
   blockHeadSize = 12'u32
 
-proc clear(memory: GuestMemory; address: Address; size: int) =
+proc clear(memory: OriginalMemory; address: Address; size: int) =
   if size > 0: zeroMem(memory.place(address, size), size)
 
-proc clearFreeBlocks(memory: GuestMemory) =
+proc clearFreeBlocks(memory: OriginalMemory) =
   ## Forget what was in memory that the program has given back.
   memory.clear(firstLooksAt[0], firstLooksAt[1])
   var region = memory.read(firstRegion, Address)

@@ -1,8 +1,8 @@
 ## The port's page of a player against the original's.
 
 import std/[options, os, random, sequtils]
-import host/[computer, processor]
-import original_saves/[guest_memory, layout, live_game]
+import host/[computer, live_game, processor]
+import original_saves/[addresses, original_memory]
 import sim/[careers, games, injuries, positions, squads, teams]
 import ui/[page, player, player_skills, wording]
 import pairs, player, states, suites
@@ -27,7 +27,7 @@ const
   dealingAt = 0xA4495D'u32.listed ## whether a page of a deal is open
   oneSeason = CareerSeason(year: 1997, club: some(arsenal))
 
-proc prepare(memory: GuestMemory) = memory.write(nobodyLeavesAt, 1'u8)
+proc prepare(memory: OriginalMemory) = memory.write(nobodyLeavesAt, 1'u8)
 
 proc makeUpHealth(random: var Rand; player: var games.Player; today: Date) =
   if random.rand(2) == 0:
@@ -61,7 +61,7 @@ proc makeUpRecord(random: var Rand; record: var PlayingRecord) =
                          bestMan: random.rand(5), yellowCards: random.rand(9),
                          redCards: random.rand(3))
 
-proc makeUpPlayers(memory: GuestMemory) =
+proc makeUpPlayers(memory: OriginalMemory) =
   ## Let there be players with everything that the page can say of one.
   memory.prepare
   let game = memory.readGame
@@ -86,7 +86,7 @@ proc makeUpPlayers(memory: GuestMemory) =
     player.sides[random.rand(Side)] = ownPlace
     memory.writePlayer(id, player)
 
-proc newPlayerPair(snapshot: string; prepare: proc (memory: GuestMemory)): Pair =
+proc newPlayerPair(snapshot: string; prepare: proc (memory: OriginalMemory)): Pair =
   result = newPair(snapshot, prepare)
   result.ignoresAnswers = true
 
@@ -107,7 +107,7 @@ proc checkPlayer(pair: Pair; id: PlayerId; where = "") =
     if number == ord(careerTopic): pair.checkCareer(where)
   require pair.press(doneControl, where).isSome
 
-proc checkPlayers(snapshot: string; prepare: proc (memory: GuestMemory)) =
+proc checkPlayers(snapshot: string; prepare: proc (memory: OriginalMemory)) =
   let pair = newPlayerPair(snapshot, prepare)
   let count = pair.original.computer.memory.readGame.players.len
   for id in countup(0, count - 1, step): pair.checkPlayer(PlayerId(id))
@@ -147,7 +147,7 @@ proc followAction(pair: Pair; number: int; where: string) =
                else: pair.original.controlNumbers[^1]
     pair.press(back, where & ", back by " & $back)
 
-proc leadEngland(memory: GuestMemory) =
+proc leadEngland(memory: OriginalMemory) =
   ## Let the manager of Arsenal have England too.
   memory.prepare
   var team = memory.readClub(england)
@@ -217,7 +217,7 @@ suite "the page of a player":
     checkActions(mainMenu.makePath)
 
   test "is the original's while a deal is made":
-    checkDuringDeal(newPlayerPair(mainMenu.makePath, proc (memory: GuestMemory) =
+    checkDuringDeal(newPlayerPair(mainMenu.makePath, proc (memory: OriginalMemory) =
       memory.leadEngland
       memory.write(dealingAt, 1'u8)))
 

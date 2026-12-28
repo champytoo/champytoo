@@ -2,7 +2,7 @@
 
 import std/[options, strutils]
 import host/[computer, processor]
-import original_saves/[guest_memory, live_game]
+import original_saves/[game_reader, original_memory]
 import sim/games
 import pairs, states, suites
 

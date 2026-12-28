@@ -2,20 +2,20 @@
 
 import std/options
 import io/texts
-import original_saves/[guest_memory, live_facts, live_game, live_names, live_records]
+import original_saves/[fact_reader, game_reader, name_table, original_memory]
 import sim/[best_seasons, club_records, games]
 import ui/record_news
-import computer, fixture_list, led_teams, page_display, processor, stand_ins
+import computer, fixture_list, led_teams, live_records, page_display, processor, stand_ins
 
 const
   noteBestAt* = 0x2DE5C'u32
   seasonsWithoutNews = 2 ## at first almost everything is a record
 
-func readRecordName*(memory: GuestMemory; number: int): string =
+func readRecordName*(memory: OriginalMemory; number: int): string =
   ## One of the names of whoever holds a record.
   memory.readText(memory.readNameText(number and 0xFFFF)).decode
 
-func readHolder(memory: GuestMemory; names: HolderNames): string =
+func readHolder(memory: OriginalMemory; names: HolderNames): string =
   ## The whole name.
   let (first, second) = (memory.readRecordName(names.first), memory.readRecordName(names.second))
   if first == "": second else: first & " " & second

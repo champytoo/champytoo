@@ -1,8 +1,8 @@
 ## Clicking through the pages for deals, on the port's pages and the original's.
 
 import std/[options, sequtils]
-import host/processor
-import original_saves/[guest_memory, layout, live_game]
+import host/[live_game, processor]
+import original_saves/[addresses, original_memory]
 import sim/[fixtures, games]
 import sim/market as trade
 import pairs, player, states
@@ -90,7 +90,7 @@ proc walk*(pair: Pair; listing: Address; registers: openArray[(Register, int)]; 
   pair.begin(listing, registers, where)
   pair.walkOn(seed, where, first, most)
 
-proc appoint*(memory: GuestMemory; team: ClubId; human: int) =
+proc appoint*(memory: OriginalMemory; team: ClubId; human: int) =
   ## Let one more person lead a team.
   const
     humansAt = 0x18BBC8'u32.listed
@@ -107,17 +107,17 @@ proc appoint*(memory: GuestMemory; team: ClubId; human: int) =
   memory.write(managersAt + uint32(int(manager) * managerSize + humanAt), uint8(human))
   memory.write(humanCount, uint8(human + 1))
 
-proc shrink*(memory: GuestMemory; team: ClubId; count: int) =
+proc shrink*(memory: OriginalMemory; team: ClubId; count: int) =
   ## Let a team have fewer players, without a thought for those who go.
   var club = memory.readClub(team)
   club.squadSize = count
   memory.writeClub(team, club)
 
-proc openTrade*(memory: GuestMemory): trade.Market =
+proc openTrade*(memory: OriginalMemory): trade.Market =
   ## The market of today, for a test that needs to know what somebody is worth.
   trade.openMarket(memory.readGame, proc (date: Date; club: Option[ClubId]): seq[Fixture] = @[])
 
-proc fillReserves*(memory: GuestMemory; count: int) =
+proc fillReserves*(memory: OriginalMemory; count: int) =
   ## Let so many of Barcelona's players be in its second team.
   var (first, second) = (memory.readClub(barcelona), memory.readClub(barcelonaReserves))
   for i in 0 ..< count:
@@ -131,9 +131,9 @@ proc fillReserves*(memory: GuestMemory; count: int) =
   memory.writeClub(barcelona, first)
   memory.writeClub(barcelonaReserves, second)
 
-proc varyPlayers*(team: ClubId; turn: int): proc (memory: GuestMemory) =
+proc varyPlayers*(team: ClubId; turn: int): proc (memory: OriginalMemory) =
   ## Give the players of a team every state that matters to those who want them.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     let club = memory.readClub(team)
     for i in 0 ..< club.squadSize:
       let id = club.squad[i].get
@@ -150,6 +150,6 @@ proc varyPlayers*(team: ClubId; turn: int): proc (memory: GuestMemory) =
       if kind mod 3 == 1: player.askingPrice = 250_000
       memory.writePlayer(id, player)
 
-proc openMenu*(prepare: proc (memory: GuestMemory) = nil): Pair =
+proc openMenu*(prepare: proc (memory: OriginalMemory) = nil): Pair =
   result = newPair(mainMenu, prepare)
   result.ignoresAnswers = true

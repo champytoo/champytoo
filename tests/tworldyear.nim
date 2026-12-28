@@ -2,8 +2,8 @@
 
 import std/[options, os]
 import states, suites, world_days
-import original_saves/[guest_memory, live_fixtures]
-import host/[live_calendar, original_year_office, page_display, processor]
+import original_saves/original_memory
+import host/[live_calendar, live_fixtures, original_year_office, page_display, processor]
 from walks import appoint, brentford, chelsea
 import mode/football_year
 import offices/[own_people, own_year_office]
@@ -18,7 +18,8 @@ const
 func registers(date: Date): seq[(Register, int)] =
   @[(eax, date.day), (edx, date.month), (ebx, date.year - firstYear)]
 
-proc compareDays(path: string; daysOfMonth: seq[int]; prepare: proc (memory: GuestMemory) = nil) =
+proc compareDays(path: string; daysOfMonth: seq[int];
+                 prepare: proc (memory: OriginalMemory) = nil) =
   ## Compare what both offices know of some days, and how they go on to the next one.
   let days = newWorldDays(path, prepare)
   let hosted = days.hosted.newYearOffice(days.hosted.newHostDisplay)
@@ -61,7 +62,7 @@ proc compareQuietDays(path: string; daysOfMonth: seq[int]) =
       days.compareStep($step & " on " & $today, listing, proc () = own.perform(step), registers)
   days.close
 
-proc appointTwo(memory: GuestMemory) =
+proc appointTwo(memory: OriginalMemory) =
   memory.appoint(chelsea, 0)
   memory.appoint(brentford, 1)
 
@@ -77,7 +78,7 @@ proc compareShopping(path: string; daysOfMonth: seq[int]) =
                      proc () = own.perform(clubsLookForPlayers), seed = some(seed + day))
   days.close
 
-proc announceNothing(memory: GuestMemory) =
+proc announceNothing(memory: OriginalMemory) =
   ## Let nobody know yet when the season begins.
   for match in memory.readFixtures(firstMatches):
     var unknown = match

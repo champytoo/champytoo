@@ -1,6 +1,6 @@
 ## The pages with a message or a question, in the place of the original's.
 
-import original_saves/layout
+import original_saves/addresses
 import ui/[display, letters, page]
 import computer, messages, processor, stand_ins
 

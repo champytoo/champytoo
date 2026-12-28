@@ -3,8 +3,7 @@
 
 import std/[options, tables, times]
 import app/desk
-import host/[computer, page_display]
-import original_saves/live_random
+import host/[computer, live_random, page_display]
 import ui/[display, letters, page]
 import world/worlds except Desk
 

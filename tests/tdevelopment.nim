@@ -1,8 +1,8 @@
 ## How the port lets the players change at the end of a season, against the original's way.
 
 import std/[options, os, random]
-import host/[computer, processor, stand_ins]
-import original_saves/[guest_memory, layout, live_game]
+import host/[computer, layout, live_game, processor, stand_ins]
+import original_saves/original_memory
 import sim/games
 import eventful_days, forgotten, new_starts, pairs, suites
 from player import computer, newFolder, press
@@ -30,7 +30,7 @@ proc prepare(player: player.Player) =
     result = computer.memory.read(looksAt, int32) + secondsPerLook
     computer.memory.write(looksAt, result))
 
-proc varyPlayers(memory: GuestMemory) =
+proc varyPlayers(memory: OriginalMemory) =
   ## Give many of them what is rare: short seasons, much or little talent, somebody who wants them.
   ## Some lead a team themselves, and people lead some teams.
   var random = initRand(12)
@@ -50,13 +50,13 @@ proc varyPlayers(memory: GuestMemory) =
       player.domesticSeason.ratingSum = random.rand(5 * games .. 9 * games)
     memory.writePlayer(id, player)
 
-proc varyScotland(memory: GuestMemory) =
+proc varyScotland(memory: OriginalMemory) =
   ## The same in a game with the leagues of Scotland and not of England.
   memory.varyPlayers # with people who lead clubs of England
   memory.write(playsEngland, 0'u8)
   memory.write(playsScotland, 1'u8)
 
-proc newSeasonEnd(path: string; vary: proc (memory: GuestMemory)): Pair =
+proc newSeasonEnd(path: string; vary: proc (memory: OriginalMemory)): Pair =
   result = newPair(path, vary)
   result.ignoresAnswers = true
   result.setForgotten
@@ -64,7 +64,7 @@ proc newSeasonEnd(path: string; vary: proc (memory: GuestMemory)): Pair =
   result.original.computer.onReaching(note, proc (computer: Computer) =
     computer.processor[eip] = noted.listed)
 
-proc compareWithNewStarts(path: string; vary: proc (memory: GuestMemory)) =
+proc compareWithNewStarts(path: string; vary: proc (memory: OriginalMemory)) =
   ## The same with pages, on some of which the port is interrupted.
   const pagesBetween = 25
   var pair = newSeasonEnd(path, vary)
@@ -85,7 +85,7 @@ proc compareWithNewStarts(path: string; vary: proc (memory: GuestMemory)) =
   pair.compareGames
   pair.close
 
-proc compareSeasonEnd(path: string; vary: proc (memory: GuestMemory)) =
+proc compareSeasonEnd(path: string; vary: proc (memory: OriginalMemory)) =
   ## The part about players, with the news of those who have retired.
   let pair = newSeasonEnd(path, vary)
   var answer = pair.begin(endSeason, noRegisters, "the end of the season")

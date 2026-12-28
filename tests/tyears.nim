@@ -2,9 +2,10 @@
 
 import std/[hashes, options, os, sequtils, strutils]
 import mode/football_year except Player
-import original_saves/[guest_memory, layout, live_facts, live_game]
+import original_saves/[addresses, original_memory]
 import sim/team_names
-import host/[competition_days_bridge, computer, graphics_card, processor, stand_ins]
+import host/[competition_days_bridge, computer, graphics_card, live_facts, live_game, processor,
+             stand_ins]
 import leagues, match_days, pairs, player, states, suites, walks, years
 
 const
@@ -86,7 +87,7 @@ suite "the course of the days":
     pair.compareEverything
 
   test "is the original's at the end of a month":
-    let pair = newPair(seasonFolder / "1997-09", proc (memory: GuestMemory) =
+    let pair = newPair(seasonFolder / "1997-09", proc (memory: OriginalMemory) =
       memory.write(todayAt[0], 30'u8)
       memory.appoint(chelsea, 0))
     let pages = [pair.original.notePages, pair.port.notePages]
@@ -95,14 +96,14 @@ suite "the course of the days":
     pair.compareLeagues(scratch = timesOfDay & awardScratch)
 
   test "stops after a quiet week, and saves a game that was not saved for long":
-    let pair = newPair(seasonFolder / "1998-07", proc (memory: GuestMemory) =
+    let pair = newPair(seasonFolder / "1998-07", proc (memory: OriginalMemory) =
       memory.leadArsenal
       for i, part in [10'u8, 6, 98]: memory.write(lastSavedAt[i], part))
     pair.goToDay(date(12, 7, 1998))
     pair.compareLeagues(scratch = timesOfDay & awardScratch)
 
   test "stops ten days before a match of a country":
-    let pair = newPair(seasonFolder / "1997-09", proc (memory: GuestMemory) =
+    let pair = newPair(seasonFolder / "1997-09", proc (memory: OriginalMemory) =
       memory.write(todayAt[0], 30'u8)
       memory.appoint(memory.readGame.findTeam("England").get, 0))
     pair.goToDay(date(2, 10, 1997))

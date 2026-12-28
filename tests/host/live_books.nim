@@ -3,10 +3,11 @@
 
 import std/options
 import io/[layouts, records]
-import original_saves/[guest_memory, layout, live_draws, live_game, live_random]
+import original_saves/[addresses, original_memory]
 import sim/[career_notes, market, moves, random]
 import ui/move_news
-import careers_bridge, computer, manager_careers, match_names, page_display, processor
+import careers_bridge, computer, live_draws, live_game, live_random, manager_careers, match_names,
+    page_display, processor
 
 const
   saveCareerAt = 0x3C6E8'u32
@@ -14,16 +15,16 @@ const
   contractAt = 0xA3BCB8'u32.listed ## that a player signs
   contractSize = 0x1B
 
-func readEligibilities(memory: GuestMemory; id: PlayerId): Eligibilities =
+func readEligibilities(memory: OriginalMemory; id: PlayerId): Eligibilities =
   result = default(Eligibilities)
   for i, own in result.mpairs:
     own = Eligibility(memory.read(id.placeOf.address + eligibilitiesAt + Address(i), uint8))
 
-proc writeEligibilities(memory: GuestMemory; id: PlayerId; own: Eligibilities) =
+proc writeEligibilities(memory: OriginalMemory; id: PlayerId; own: Eligibilities) =
   for i, eligibility in own:
     memory.write(id.placeOf.address + eligibilitiesAt + Address(i), uint8(ord(eligibility)))
 
-func readSignedContract*(memory: GuestMemory): Contract =
+func readSignedContract*(memory: OriginalMemory): Contract =
   ## The contract that a player signs now.
   openRecord(memory.place(contractAt, contractSize), contractSize, isWriting = false)
     .exchange(result)

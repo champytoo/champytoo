@@ -1,8 +1,8 @@
 ## The page about a match, against the original's: matches of real days, some decided by penalties.
 
 import std/[options, os]
-import host/[computer, controls, input, processor]
-import original_saves/[guest_memory, layout, live_match]
+import host/[computer, controls, input, layout, processor]
+import original_saves/[match_reader, original_memory]
 import sim/[matches, rounds]
 import ui/[match_report, player_counts]
 import match_days, pairs, player, states, suites

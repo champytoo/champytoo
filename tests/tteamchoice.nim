@@ -1,7 +1,7 @@
 ## The port's page for choosing a team against the original's.
 
 import std/[options, sequtils]
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import host/[computer, processor, snapshot, team_choice_bridge]
 import pairs, player, states, suites
 
@@ -67,7 +67,7 @@ suite "the choice of a team":
 
   test "is the original's in other countries":
     for first in countup(0, countryCount - 1, mostCountries):
-      let pair = newPair(mainMenu, proc (memory: GuestMemory) =
+      let pair = newPair(mainMenu, proc (memory: OriginalMemory) =
         for i in 0 ..< countryCount:
           memory.write(playedAt + uint32(i), uint8(i in first ..< first + mostCountries))
         for i in 0 ..< divisionCodeCount:
@@ -76,10 +76,10 @@ suite "the choice of a team":
       pair.close
 
   test "is the original's for managers on holiday and of national teams":
-    let onHoliday = newPair(mainMenu, proc (memory: GuestMemory) = memory.write(holidayAt, 1'u8))
+    let onHoliday = newPair(mainMenu, proc (memory: OriginalMemory) = memory.write(holidayAt, 1'u8))
     onHoliday.checkRequests
     onHoliday.close
-    let leading = newPair(mainMenu, proc (memory: GuestMemory) =
+    let leading = newPair(mainMenu, proc (memory: OriginalMemory) =
       let manager = memory.read(clubsAt + uint32(arsenal * clubSize + managerAt), int16)
       memory.write(clubsAt + uint32(england * clubSize + managerAt), manager))
     leading.checkKinds("leading England")

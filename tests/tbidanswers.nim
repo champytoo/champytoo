@@ -1,8 +1,8 @@
 ## What the computer's clubs say to bids, and who is told, on the port's pages and the original's.
 
 import std/options
-import host/[computer, deals_bridge, processor]
-import original_saves/[guest_memory, layout, live_deals, live_game, live_random]
+import host/[computer, deals_bridge, live_deals, live_game, processor]
+import original_saves/[addresses, original_memory, random_reader]
 import sim/[deals, games, worth]
 import pairs, player, suites, walks
 
@@ -10,15 +10,15 @@ const
   seller = brentford
   isStopped = 0xA44961'u32.listed ## whether the days go by only when the player says so
 
-func judge(memory: GuestMemory; id: PlayerId): float =
+func judge(memory: OriginalMemory; id: PlayerId): float =
   ## What he is worth to anybody.
   var random = memory.readRandom
   memory.openTrade.estimateWorth(id, freeOnContractEnd, none(ClubId), random)
 
-proc addBids(turn: int): proc (memory: GuestMemory) =
+proc addBids(turn: int): proc (memory: OriginalMemory) =
   ## Let there be a bid for each player of a club, in every way: of a person, or of another club
   ## while a person has the player on the shortlist, or while nobody cares.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     const shares = [0.05, 0.6, 0.95, 1.4]
     varyPlayers(seller, turn)(memory)
     let squad = memory.readClub(seller)

@@ -3,7 +3,7 @@
 import std/[options, os, sequtils]
 import host/[computer, processor, search_bridge]
 import mode/[player_finder, scouting]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/games except Player
 import sim/search
 import ui/search

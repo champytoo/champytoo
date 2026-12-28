@@ -9,9 +9,8 @@
 
 import std/options
 import host/[computer, hosted_world, processor]
-import pairs
-import original_saves/[guest_memory, layout]
-import world/differences
+import differences, pairs
+import original_saves/[addresses, original_memory]
 import world/worlds except Player
 from player import Player, close, computer, perform
 
@@ -24,7 +23,7 @@ type Offices* = object
   world*: World ## of the second office
   luck*: Random ## that the world has had since the beginning
 
-proc newOffices*(path: string; prepare: proc (memory: GuestMemory) = nil): Offices =
+proc newOffices*(path: string; prepare: proc (memory: OriginalMemory) = nil): Offices =
   ## Two computers in the state of a snapshot, which `prepare` may change, and its world.
   result.pages = newPair(path, prepare)
   result.world = result.pages.port.computer.readWorld

@@ -2,8 +2,9 @@
 ## of 64 KB, one bank at a time.
 
 import std/locks
-import original_saves/[guest_memory, layout]
+import original_saves/original_memory
 import ui/pictures
+import layout
 export pictures
 
 const
@@ -26,7 +27,7 @@ proc init*(card: var GraphicsCard) =
   ## Prepare the card to be used by more than one thread.
   initLock(card.turn)
 
-proc showBank*(card: var GraphicsCard; memory: GuestMemory; bank: int) =
+proc showBank*(card: var GraphicsCard; memory: OriginalMemory; bank: int) =
   ## Show another part of the picture in the window.
   let window = memory.place(videoWindow, bankSize)
   template bankAt(number: int32): untyped = card.contents.banks[number.int * bankSize]
@@ -35,7 +36,7 @@ proc showBank*(card: var GraphicsCard; memory: GuestMemory; bank: int) =
     card.contents.shownBank = int32(bank and (bankCount - 1))
     copyMem(window, addr bankAt(card.contents.shownBank), bankSize)
 
-proc copyPicture*(card: var GraphicsCard; memory: GuestMemory; picture: var Picture) =
+proc copyPicture*(card: var GraphicsCard; memory: OriginalMemory; picture: var Picture) =
   ## Copy what is on the screen now, without disturbing the program.
   withLock card.turn:
     copyMem(addr picture, addr card.contents.banks, sizeof(picture))

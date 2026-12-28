@@ -1,8 +1,8 @@
 ## Who comes for a manager that has retired, by the port against the original.
 
 import std/random
-import host/[computer, original, processor]
-import original_saves/[guest_memory, live_game]
+import host/[computer, live_game, original, processor]
+import original_saves/original_memory
 import sim/[games, players]
 import eventful_days, forgotten, pairs, player, states, suites
 
@@ -10,7 +10,7 @@ const
   replaceManager = 0x4BE1C'u32
   managersEach = 40
 
-proc varyPlayers(memory: GuestMemory) =
+proc varyPlayers(memory: OriginalMemory) =
   ## Let there be many old players with much or little influence. Some lead a team already.
   var random = initRand(8)
   let game = memory.readGame

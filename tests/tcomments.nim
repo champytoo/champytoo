@@ -1,8 +1,8 @@
 ## What a board tells its manager, by the port's rules against the original's.
 
 import std/options
-import host/[board_comments_bridge, computer, fraction_calls, processor]
-import original_saves/[guest_memory, layout, live_game]
+import host/[board_comments_bridge, computer, fraction_calls, layout, processor]
+import original_saves/[game_reader, original_memory]
 import sim/games except Player
 import countries, pairs, player, suites, states, walks
 
@@ -53,7 +53,7 @@ suite "what boards say":
 
   test "is as in the original about money, seats and retiring":
     var comments: seq[Comment] = @[(retirementAt, 0, "", @[])]
-    for amount in [1500.0, 250_000, 1_250_000]:
+    for amount in [2000.0, 250_000, 1_200_000]: # as the original has rounded them before
       comments.add (giftAt, 0, "", @(amount.halves))
       comments.add (newSeatsAt, 0, "", @(amount.halves) & @[1200, 40_500])
     check comments.compare(@[arsenal, chelsea]) == 2 + 6

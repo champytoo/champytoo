@@ -6,7 +6,7 @@ import app/[desk, exchange, photos, window_display]
 import host/[computer, hosted_world, messages]
 import io/game_files
 import offices/[doors, own_backstage, own_desk, person_doors]
-import original_saves/guest_memory
+import original_saves/original_memory
 import sim/[clubs, lists, random, teams]
 import ui/[bars, display, game_fonts, letters, squad]
 import world/fixture_facts

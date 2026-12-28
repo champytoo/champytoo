@@ -1,7 +1,7 @@
 ## The search for players and the shortlist, in the place of the original's.
 
 import mode/search
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import sim/lists
 import ui/display
 import computer, live_market, live_scouting, processor, stand_ins

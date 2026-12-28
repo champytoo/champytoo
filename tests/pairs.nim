@@ -4,8 +4,8 @@
 ## pages, the targets and the state of the random numbers have to be equal, in the end all memory.
 
 import std/[options, sequtils, strutils]
-import original_saves/[guest_memory, layout]
-import host/[computer, graphics_card, history_files, original, processor]
+import original_saves/original_memory
+import host/[computer, graphics_card, history_files, layout, original, processor]
 import sim/bugs
 import comparison, leftovers, player, states
 from sim/lists import PlayerId
@@ -111,7 +111,7 @@ const
   originalOnly* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
   portToCompare* = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: pageBugs)
 
-proc newPair*(snapshot: string; prepare: proc (memory: GuestMemory) = nil;
+proc newPair*(snapshot: string; prepare: proc (memory: OriginalMemory) = nil;
               readsHistories = false): Pair =
   ## The original and the port in the state of a snapshot, such as one of a recorded season, which
   ## `prepare` may change. The port keeps the bugs of its pages. If the original does not read and
@@ -122,7 +122,7 @@ proc newPair*(snapshot: string; prepare: proc (memory: GuestMemory) = nil;
   if prepare != nil:
     for player in [result.original, result.port]: prepare(player.computer.memory)
 
-proc newPair*(state: State; prepare: proc (memory: GuestMemory) = nil): Pair =
+proc newPair*(state: State; prepare: proc (memory: OriginalMemory) = nil): Pair =
   newPair(state.makePath, prepare)
 
 proc compareAnswers(pair: Pair; answers: array[2, Answer]; where: string): Answer =
@@ -212,7 +212,7 @@ func listPrinted(pair: Pair): seq[Part] =
 proc close*(pair: Pair) =
   for player in [pair.original, pair.port]: player.close
 
-proc clearPage*(memory: GuestMemory) =
+proc clearPage*(memory: OriginalMemory) =
   ## Forget the page that is shown, where the two may show another one last.
   const parts = [(pageAt, sizeof(Picture)), (videoWindow, 0x10000), (0xADFEE5'u32.listed, 0x80)]
     ## the picture, the part of it that the graphics card shows, and the pointer

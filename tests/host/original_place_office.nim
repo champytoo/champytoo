@@ -1,9 +1,9 @@
 ## The places in the UEFA Cup, and what they come from, in the original's memory.
 
 import mode/european_places as european_places_mode
-import original_saves/[guest_memory, live_european_points, live_game, live_random]
+import original_saves/[european_points_reader, game_reader, original_memory]
 import sim/[european_places, games, random]
-import computer
+import computer, live_random
 
 type OriginalPlaceOffice* = ref object of PlaceOffice
   computer: Computer

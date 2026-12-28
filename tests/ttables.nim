@@ -3,7 +3,7 @@
 
 import std/[options, os, strutils]
 import host/[computer, processor]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/games except Player
 import filled_tables, leagues, pairs, player, states, suites
 

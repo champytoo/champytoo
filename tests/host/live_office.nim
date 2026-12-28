@@ -2,9 +2,9 @@
 ## it here, and ask the rules of the market.
 
 import mode/market_office
-import original_saves/[guest_memory, layout, live_deals, live_random]
+import original_saves/[addresses, original_memory]
 import sim/bugs
-import computer, live_market
+import computer, live_deals, live_market, live_random
 
 type LiveOffice = ref object of MarketOffice
   live: LiveMarket
@@ -16,7 +16,7 @@ proc newTransferOffice*(live: LiveMarket; keptBugs: set[Bug]): TransferOffice =
              cutsBosmanNews: cutBosmanNews in keptBugs,
              namesWrongClub: wrongExchangeClub in keptBugs)
 
-template memory(office: LiveOffice): GuestMemory = office.live.computer.memory
+template memory(office: LiveOffice): OriginalMemory = office.live.computer.memory
 
 method consult(office: LiveOffice; rule: MarketRule) =
   office.live.open

@@ -2,7 +2,7 @@
 
 import std/options
 import host/[call_up_bridge, processor]
-import original_saves/live_game
+import original_saves/game_reader
 import sim/games
 import countries, pairs, states, suites
 from player import computer, controlNumbers, doneControl

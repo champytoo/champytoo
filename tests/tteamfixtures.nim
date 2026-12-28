@@ -2,8 +2,8 @@
 ## the next match: pictures, controls and answers have to be the original's.
 
 import std/[os, random]
-import host/[arranging_bridge, computer, fixture_pages_bridge, processor]
-import original_saves/[guest_memory, live_fixtures, live_game]
+import host/[arranging_bridge, computer, fixture_pages_bridge, live_fixtures, processor]
+import original_saves/[game_reader, original_memory]
 import sim/[fixtures, games]
 import fixture_pairs, fixture_walks, pairs, player, states, suites
 
@@ -26,7 +26,7 @@ func daysToTell(): seq[(int, int)] =
   for day in countdown(31, 16): result.add (day, 7)
   result.add [(24, 12), (20, 1), (5, 5)]
 
-proc forgetAnnouncements(memory: GuestMemory) =
+proc forgetAnnouncements(memory: OriginalMemory) =
   ## Let nobody have heard yet when any match is.
   var date = Date(day: 16, month: 7, year: memory.readGame.season)
   while not date.isEndOfSeason:

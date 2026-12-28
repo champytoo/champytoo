@@ -2,9 +2,10 @@
 
 import std/options
 import io/texts
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/original_memory
 import sim/[career_notes, games]
-import boards_bridge, club_records_bridge, computer, live_moves, manager_careers, processor
+import boards_bridge, club_records_bridge, computer, layout, live_game, live_moves, manager_careers,
+    processor
 
 const
   addName = 0x1B704'u32 ## of one kind to all names, and return where the text is

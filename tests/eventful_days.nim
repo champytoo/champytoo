@@ -1,8 +1,8 @@
 ## Days in the life of players to whom much happens, by the port's rules and the original's.
 
 import std/[options, os, random]
-import host/[computer, day_pause, processor]
-import original_saves/[guest_memory, layout, live_game]
+import host/[computer, day_pause, live_game, processor]
+import original_saves/[addresses, original_memory]
 import sim/[games, injuries, teams]
 import forgotten, pairs, states, suites
 import player except Player
@@ -99,7 +99,7 @@ proc varyLoan(player: var Player; random: var Rand; clubs: seq[ClubId]) =
   player.isOnLoan = player.loanClub != player.club
   player.loanUse = LoanUse(random.rand(3))
 
-proc varyPlayers*(memory: GuestMemory) =
+proc varyPlayers*(memory: OriginalMemory) =
   ## Many players have something to get over, and nothing else.
   var random = initRand(21)
   for id, original in memory.readGame.players:
@@ -107,7 +107,7 @@ proc varyPlayers*(memory: GuestMemory) =
     player.varyHealth(random)
     memory.writePlayer(id, player)
 
-proc letPeopleLead*(memory: GuestMemory; game: Game; random: var Rand): seq[ClubId] =
+proc letPeopleLead*(memory: OriginalMemory; game: Game; random: var Rand): seq[ClubId] =
   ## Choose some teams, and let people lead most of these.
   result = @[]
   for id, club in game.clubs:
@@ -117,7 +117,7 @@ proc letPeopleLead*(memory: GuestMemory; game: Game; random: var Rand): seq[Club
     if random.rand(2) > 0: memory.write(managersAt + managerSize * uint32(club.manager.get), 0'u8)
   if game.humans.len == 0: memory.write(humanCountAt, 1'u8) # nobody plays in the season
 
-proc varyAll*(memory: GuestMemory) =
+proc varyAll*(memory: OriginalMemory) =
   ## Let people lead some clubs and countries, whose players have all that a day can bring. Of the
   ## others, only some are not as before.
   var random = initRand(33)
@@ -135,7 +135,7 @@ proc varyAll*(memory: GuestMemory) =
       let place = playersAt + uint32(int(id) * playerSize + cupBarsAt + cup)
       if random.rand(9) == 0: memory.write(place, tooLateForGroups)
 
-proc setDay*(memory: GuestMemory; day: int) =
+proc setDay*(memory: OriginalMemory; day: int) =
   ## Go to another day of the same month.
   let place = weekdays + uint32(day * 13 + int(memory.read(monthAt, uint8)))
   memory.write(dayAt, uint8(day))
@@ -177,7 +177,7 @@ proc passDay(pair: Pair; where: string) =
   check answer.isSome
   pair.comparePlayers(where)
 
-proc newDayPair*(path: string; vary: proc (memory: GuestMemory)): Pair =
+proc newDayPair*(path: string; vary: proc (memory: OriginalMemory)): Pair =
   ## Both on the day of a snapshot, with players who are changed by `vary`.
   result = newPair(path, vary)
   result.ignoresAnswers = true
@@ -189,7 +189,7 @@ proc settleMouse*(pair: Pair) =
   pair.begin(messagePage, {eax: 0, edx: int(emptyText), ebx: int(emptyText), ecx: 1}, "at the end")
   pair.press(readOn, "at the end")
 
-proc compareDays*(path: string; days: Slice[int]; vary: proc (memory: GuestMemory)) =
+proc compareDays*(path: string; days: Slice[int]; vary: proc (memory: OriginalMemory)) =
   ## Let some days of a month go by, with all their news, and compare all memory.
   let pair = newDayPair(path, vary)
   for day in days:

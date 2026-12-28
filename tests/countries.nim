@@ -1,7 +1,8 @@
 ## Countries for the tests of national squads: the day it is, and a person who leads England.
 
 import std/options
-import original_saves/[guest_memory, layout, live_game]
+import host/live_game
+import original_saves/[addresses, original_memory]
 import sim/games except Player
 import sim/[call_ups, teams]
 import pairs, player
@@ -12,7 +13,7 @@ const
   firstYear = 1900
   ledCountry = "England"
 
-proc goTo*(memory: GuestMemory; date: Date) =
+proc goTo*(memory: OriginalMemory; date: Date) =
   for i, part in [date.day, date.month, date.year - firstYear]:
     memory.write(dateAt[i], uint8(part))
   memory.write(weekdayAt, uint8(ord(date.weekday) + 1))
@@ -25,7 +26,7 @@ func findCountry*(game: Game): ClubId =
     if club.englishLongName == ledCountry: return id
   raise newException(KeyError, ledCountry)
 
-proc leadCountry*(memory: GuestMemory) =
+proc leadCountry*(memory: OriginalMemory) =
   ## Let the first of the people who play lead England, which has nobody in its squad yet.
   let game = memory.readGame
   let id = game.findCountry
@@ -60,7 +61,7 @@ proc nameSquad*(pair: Pair; size, missing: int) =
       if i mod 4 == 0: other.daysInjured = 20
       memory.writePlayer(member, other)
 
-proc withdrawSome*(memory: GuestMemory) =
+proc withdrawSome*(memory: OriginalMemory) =
   ## Let some of those who are called up be injured, as the page of a player does it.
   const (every, daysOut) = (9, 60)
   let game = memory.readGame

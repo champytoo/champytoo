@@ -2,11 +2,10 @@
 ## original's routines for them.
 
 import std/[options, os, sequtils, strutils]
-import host/[careers_bridge, computer, fixture_list, fraction_calls, photos, processor,
-             table_places]
+import host/[careers_bridge, computer, fixture_list, fraction_calls, layout, live_deals, live_draws,
+             live_fixtures, live_game, live_tables, photos, processor, table_places]
 import io/texts
-import original_saves/[guest_memory, layout, live_deals, live_draws, live_fixtures, live_game,
-                       live_tables]
+import original_saves/original_memory
 import sim/[deals, finances, fixtures, games, shortlists, squad_changes]
 import eventful_days, pairs, player, states, suites
 
@@ -38,7 +37,7 @@ proc lookAtCountries(month: string; look: proc (computer: Computer) {.nimcall, g
 proc expect(isRight: bool; what: string) =
   if not isRight: raise newException(Mismatch, what)
 
-proc listEntrants(memory: GuestMemory; step: int): seq[ClubId] =
+proc listEntrants(memory: OriginalMemory; step: int): seq[ClubId] =
   ## Some of the teams that are in competitions.
   var entrants: seq[ClubId]
   for number in 0 ..< memory.countCompetitions:
@@ -47,7 +46,7 @@ proc listEntrants(memory: GuestMemory; step: int): seq[ClubId] =
   result = @[]
   for i in countup(0, entrants.high, step): result.add entrants[i]
 
-proc enter(memory: GuestMemory; team: ClubId; cup: CompetitionId; number: int) =
+proc enter(memory: OriginalMemory; team: ClubId; cup: CompetitionId; number: int) =
   ## Let a team be in a competition in one of the ways that there are.
   var draw = memory.readDraw(cup)
   let line = if draw.len > 0: number mod draw.len else: 0
@@ -62,7 +61,7 @@ proc enter(memory: GuestMemory; team: ClubId; cup: CompetitionId; number: int) =
     memory.storeTies(cup, draw)
   else: discard
 
-proc playForAnother(memory: GuestMemory; team: ClubId; number: int) =
+proc playForAnother(memory: OriginalMemory; team: ClubId; number: int) =
   ## Let some matches of a team be of another competition, which can be a part of one.
   let game = memory.readGame
   let season = FixtureSearch(club: some(team))
@@ -167,7 +166,7 @@ iterator eachSeason(computer: Computer): (PlayerId, ClubId) =
       for season in computer.readCareer(PlayerId(number)):
         if season.club.isSome: yield (PlayerId(number), season.club.get)
 
-iterator eachNational(memory: GuestMemory): (PlayerId, ClubId, bool) =
+iterator eachNational(memory: OriginalMemory): (PlayerId, ClubId, bool) =
   ## Players of national squads who leave them, with their shirts or not.
   let game = memory.readGame
   for team, club in game.clubs:

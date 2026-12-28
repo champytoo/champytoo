@@ -3,7 +3,7 @@
 
 import std/[options, os]
 import host/[computer, processor]
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import sim/games
 import eventful_days, match_days, new_starts, pairs, season_ends, suites
 from player import computer, newFolder, press
@@ -24,7 +24,7 @@ proc prepare(player: player.Player) =
     computer.processor[eip] = leave.listed)
 
 proc newYears(path: string; seasonsBegun: int): Pair =
-  result = newPair(path, proc (memory: GuestMemory) = memory.varyManagers(seasonsBegun))
+  result = newPair(path, proc (memory: OriginalMemory) = memory.varyManagers(seasonsBegun))
   result.ignoresAnswers = true
   for player in [result.original, result.port]: player.prepare
 

@@ -1,6 +1,6 @@
 ## The date and what goes with it, in the memory of the original.
 
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[football_year, games]
 
 const
@@ -10,11 +10,11 @@ const
   weekdayAt = 0xA44970'u32.listed ## 1 is Sunday
   daysPlayedAt = 0xA3AF7A'u32.listed
 
-func readDate(memory: GuestMemory; places: array[3, Address]): Date =
+func readDate(memory: OriginalMemory; places: array[3, Address]): Date =
   func part(number: int): int = int(memory.read(places[number], uint8))
   Date(day: part(0), month: part(1), year: firstYear + part(2))
 
-func readYearDay*(memory: GuestMemory): YearDay =
+func readYearDay*(memory: OriginalMemory): YearDay =
   ## What decides about a day, without who plays and what was planned for it.
   var game: Game
   memory.readFacts(game)
@@ -23,7 +23,7 @@ func readYearDay*(memory: GuestMemory): YearDay =
   for country, league in game.leagues:
     if league.isPlayed: result.leagues.incl country
 
-proc beginDay*(memory: GuestMemory; date: Date) =
+proc beginDay*(memory: OriginalMemory; date: Date) =
   ## It is the day after the last one now.
   for i, part in [date.day, date.month, date.year - firstYear]:
     memory.write(todayAt[i], uint8(part))

@@ -2,7 +2,7 @@
 
 import std/[options, os]
 import host/[computer, european_places_bridge]
-import original_saves/[guest_memory, layout, live_european_points, live_game]
+import original_saves/[addresses, european_points_reader, game_reader, original_memory]
 import sim/european_places
 import pairs, player, states, suites
 
@@ -13,7 +13,7 @@ const
   countryCount = 9
   regionAt = 0x1E'u32 ## in a country
 
-proc moveCountries(memory: GuestMemory) =
+proc moveCountries(memory: OriginalMemory) =
   ## Put most of Europe where hardly anybody wins the award, so that the last countries get it.
   const seldom = [9'i16, 18, 19, 19, 18]
   var count = 0
@@ -25,7 +25,7 @@ proc sharePlaces(year: int; seed: uint32; everybodyPlays: bool;
                  isSeldom = false): int =
   ## Share the places in both, for a season that begins in a year. Returns how many messages came.
   let where = $year & " with " & $seed
-  var pair = newPair(seasonFolder / "1998-07", proc (memory: GuestMemory) =
+  var pair = newPair(seasonFolder / "1998-07", proc (memory: OriginalMemory) =
     memory.write(yearAt, uint8(year - 1900))
     memory.write(randomAt, seed)
     if isSeldom: memory.moveCountries

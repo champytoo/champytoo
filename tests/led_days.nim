@@ -3,8 +3,8 @@
 
 import std/[options, os, sequtils]
 import match_days, match_leaders, match_offices, mended_slips, pairs, states, walks, world_days
-import host/[clock, computer]
-import original_saves/[guest_memory, live_random]
+import host/[clock, computer, live_random]
+import original_saves/original_memory
 import mode/football_year
 import offices/own_year_office
 import sim/[contests, matches, random]
@@ -16,7 +16,7 @@ type Led* = object
   matches*: seq[Match] ## of those who lead a team, or that were watched
 
 proc newLedDays(month: string; teams: seq[ClubId]; luck: int): WorldDays =
-  proc prepare(memory: GuestMemory) =
+  proc prepare(memory: OriginalMemory) =
     memory.lengthenDash
     memory.shareFamilyNames
     memory.writeRandom(Random(state: uint32(luck)))
@@ -26,7 +26,7 @@ proc newLedDays(month: string; teams: seq[ClubId]; luck: int): WorldDays =
   for computer in [result.hosted, result.screen]: computer.clock.setStep(matchStep)
 
 proc playLed*(month: string; day: int; teams: seq[ClubId]; luck = 1;
-             change: proc (memory: GuestMemory) = nil): Led =
+             change: proc (memory: OriginalMemory) = nil): Led =
   ## Let persons lead these teams through a day of a month. `change` can do something before it.
   let days = month.newLedDays(teams, luck)
   let own = days.newMatchOffice(differsWhenWatched = true)

@@ -3,9 +3,9 @@
 
 import std/options
 import io/[layouts, official_texts, records]
-import original_saves/[guest_memory, layout, live_game, live_name_book, stored_games]
+import original_saves/[addresses, original_memory, stored_games, stored_name_book]
 import sim/[career_intake, careers, games, name_book]
-import computer, creation_bridge, disk, processor, stand_ins
+import computer, creation_bridge, disk, live_game, processor, slot_storage, stand_ins
 export HistoryFile, historySizes
 
 const

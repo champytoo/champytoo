@@ -1,9 +1,9 @@
 ## What follows from the result of a match: in tables and cups, for both teams, and what is said.
 
 import std/[options, os, random, sequtils, sets, strutils]
-import host/[computer, fraction_calls, manager_careers, processor]
-import original_saves/[guest_memory, layout, live_draws, live_game, live_match, live_random,
-                       live_tables]
+import host/[computer, fraction_calls, live_draws, live_game, live_match, live_tables,
+             manager_careers, processor]
+import original_saves/[addresses, original_memory, random_reader]
 import sim/games except Player
 import sim/[competition_ranks, matches, prizes, results, squads, team_names, teams]
 import countries, leagues, pairs, player, states, suites, walks
@@ -19,7 +19,7 @@ const
 func tournaments(game: Game): array[2, CompetitionId] =
   [game.famous[worldCup], game.famous[europeanChampionship]]
 
-func listPairs(memory: GuestMemory; game: Game; id: CompetitionId; round: int;
+func listPairs(memory: OriginalMemory; game: Game; id: CompetitionId; round: int;
                random: var Rand): array[MatchSide, ClubId] =
   ## Two teams that could meet there: from a table, from a tie, or from all that take part.
   var teams: seq[ClubId]
@@ -41,7 +41,7 @@ func listPairs(memory: GuestMemory; game: Game; id: CompetitionId; round: int;
   let first = random.sample(teams)
   [first, random.sample(teams.filterIt(it != first))]
 
-proc makeUpResult(memory: GuestMemory; game: Game; id: CompetitionId; round: int;
+proc makeUpResult(memory: OriginalMemory; game: Game; id: CompetitionId; round: int;
                   random: var Rand): Option[Match] =
   ## A match of this round that is over somehow, if it can be played.
   if not game.isInTable(id, round) and game.round(id, round).stage == noStage: return
@@ -75,7 +75,7 @@ func describe(match: Match): string =
     away.goals, away.firstLegGoals, away.club.get, match.decision, match.round,
     match.competition.get)
 
-proc offerMoney(memory: GuestMemory) =
+proc offerMoney(memory: OriginalMemory) =
   ## Let there be something to win in all competitions.
   for id in ids(memory.readGame.competitions):
     memory.write(id.placeOf.address + perPointAt, float(1000 + int(id)))
@@ -88,7 +88,7 @@ proc settle(computer: Computer; match: Match): Note =
   computer.call(settleAt, noRegisters)
   Note(what: match.describe, result: $memory.readRandom & " " & memory.readText(photoAt))
 
-proc promiseBonuses(memory: GuestMemory; team: Club) =
+proc promiseBonuses(memory: OriginalMemory; team: Club) =
   ## Let the wages of the team go up with a European trophy, which shows best if they are low.
   const lowWage = 400.0
   for id in team.squadPlayers:
@@ -140,7 +140,7 @@ proc settleMany(computer: Computer; rounds: int): seq[Note] =
           inc match.get.teams[homeSide].goals # There are pages about replays, whatever we say.
         result.add computer.settle(match.get)
 
-proc lead(memory: GuestMemory; team: ClubId) =
+proc lead(memory: OriginalMemory; team: ClubId) =
   ## Let one more person lead a team, if there is room.
   const mostHumans = 16
   let game = memory.readGame

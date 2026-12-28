@@ -1,8 +1,8 @@
 ## Play the matches of real days in the original and in the port, for tests that compare them.
 
 import std/[options, strutils]
-import host/[clock, computer, processor]
-import original_saves/[guest_memory, layout, live_fixtures]
+import host/[clock, computer, layout, processor]
+import original_saves/[fixture_reader, original_memory]
 import sim/[calendar, lists, matches, pitch, rounds]
 import pairs, player, states, walks
 
@@ -155,39 +155,39 @@ proc clearUnknowns*(pair: Pair) =
   for player in [pair.original, pair.port]:
     player.stopTime
 
-func findDay*(memory: GuestMemory; day: int): Address =
+func findDay*(memory: OriginalMemory; day: int): Address =
   ## Where the matches of a day of this month are, or 0 if there are none.
   let month = int(memory.read(monthAt, uint8))
   let index = memory.read((dayIndexAt + uint32(day * 0x1A + 2 * month)).listed, int16)
   if index < 0: 0'u32 else: (fixturesAt + uint32(int(index) * daySize)).listed
 
-iterator matchesOf*(memory: GuestMemory; day: int): int =
+iterator matchesOf*(memory: OriginalMemory; day: int): int =
   ## The numbers of the matches of a day that were not played yet.
   let start = memory.findDay(day)
   if start != 0:
     for i in 0 ..< int(memory.read(start + countAt, int16)):
       if (memory.read(start + uint32(i * fixtureSize + 13), uint8) and notPlayed) == 0: yield i
 
-proc showKept*(memory: GuestMemory; match: int) =
+proc showKept*(memory: OriginalMemory; match: int) =
   ## Put a match that was played today in the place of the one going on, for a page about it.
   memory.writeBytes(currentAt, memory.readBytes(matchesAt + uint32(match * matchSize), matchSize))
 
-proc lengthenDash*(memory: GuestMemory) =
+proc lengthenDash*(memory: OriginalMemory) =
   ## Whoever loses a shirt gets a shorter dash in its place than the others in the original's list
   ## of the squad. The port always writes the same.
   memory.write(dashesAt + 2, uint8('-'))
 
-proc setWatched*(memory: GuestMemory; day, match: int) =
+proc setWatched*(memory: OriginalMemory; day, match: int) =
   ## Let a match be shown although nobody plays in it.
   let place = memory.findDay(day) + uint32(match * fixtureSize) + watchedAt
   memory.write(place, memory.read(place, uint8) or isWatched)
 
-proc setRule*(memory: GuestMemory; competition: CompetitionId; round: int; rule: AfterDraw) =
+proc setRule*(memory: OriginalMemory; competition: CompetitionId; round: int; rule: AfterDraw) =
   ## Let a draw in this round be decided in this way.
   let rounds = rulesAt + uint32(competition) * competitionSize
   memory.write(rounds + uint32(round) * roundSize, uint8(rule))
 
-proc setRule*(memory: GuestMemory; day, match: int; rule: AfterDraw) =
+proc setRule*(memory: OriginalMemory; day, match: int; rule: AfterDraw) =
   ## The same for the round of a match.
   let fixture = memory.findDay(day) + uint32(match * fixtureSize)
   let competition = memory.read(fixture, uint8) and 0x7F
@@ -216,7 +216,7 @@ proc watchToEnd*(pair: Pair; where: string) =
                elif pair.original.controlNumbers == question: pair.press(yesControl, now).isSome
                else: pair.act(now, proc (player: Player) = player.wait).isSome
 
-func findArsenalsMatch*(memory: GuestMemory): Fixture =
+func findArsenalsMatch*(memory: OriginalMemory): Fixture =
   ## The match of a person's team on the first day of the season.
   memory.readFixtures(firstMatchDay, some(arsenal))[0]
 

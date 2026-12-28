@@ -3,13 +3,13 @@
 import std/options
 import io/texts
 import mode/[competition_office, fixture_office]
-import original_saves/[guest_memory, host_grounds, layout, live_draws, live_european_points,
-                          live_fixtures, live_game, live_random, live_records, live_tables,
-                          live_winners]
+import original_saves/original_memory
 import sim/[cup_draws, grounds, market, random, wage_limits]
 import ui/page
-import boards_bridge, computer, disk, fraction_calls, live_moves, manager_careers,
-    original_fixture_office, original_place_office, partial_game, processor
+import boards_bridge, computer, disk, fraction_calls, layout, live_draws, live_european_points,
+    live_fixtures, live_game, live_grounds, live_moves, live_random, live_records, live_tables,
+    live_winners, manager_careers, original_fixture_office, original_place_office, partial_game,
+    processor
 
 type OriginalCompetitionOffice = ref object of CompetitionOffice
   computer: Computer

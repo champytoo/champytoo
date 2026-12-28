@@ -1,8 +1,8 @@
 ## The daily search of the computer's clubs for players, against the original's.
 
 import std/[os, sequtils]
-import host/[computer, market_bridge, original, processor]
-import original_saves/[guest_memory, layout, live_deals, live_game, live_random]
+import host/[computer, layout, live_game, market_bridge, original, processor]
+import original_saves/[deal_reader, original_memory, random_reader]
 import sim/[bids, hindrances, market, random, teams]
 import leftovers, match_days, pairs, player, states, suites
 
@@ -21,7 +21,7 @@ const
   rulesMonth = "1998-02"
   wishes = 5 ## that a club looks at
 
-proc readMarket(memory: GuestMemory): string =
+proc readMarket(memory: OriginalMemory): string =
   ## The clubs, players and deals, and the random numbers.
   memory.clearUnusedDeals
   memory.clearUnusedFlags
@@ -64,7 +64,7 @@ proc planAll(computer: Computer): seq[Note] =
   computer.memory.clearPage
   @[Note(what: "all plans", result: computer.memory.readMarket)]
 
-proc complicate(memory: GuestMemory; id: PlayerId; random: var Random) =
+proc complicate(memory: OriginalMemory; id: PlayerId; random: var Random) =
   ## Change what decides about a player, in one of many ways.
   var player = memory.readPlayer(id)
   case random.below(14)
@@ -80,7 +80,7 @@ proc complicate(memory: GuestMemory; id: PlayerId; random: var Random) =
   else: player.transferStatus = TransferStatus(random.below(3))
   memory.writePlayer(id, player)
 
-proc complicate(memory: GuestMemory) =
+proc complicate(memory: OriginalMemory) =
   ## Make rare cases frequent: clubs that could exchange players, contracts that are over, clubs
   ## with few or many players and other deadlines.
   var random = Random(state: 1)
@@ -104,7 +104,7 @@ proc complicate(memory: GuestMemory) =
     club.borrowed = random.below(4)
     memory.writeClub(id, club)
 
-proc involveHuman(memory: GuestMemory) =
+proc involveHuman(memory: OriginalMemory) =
   ## Let clubs want players of the person's club, and the person want players that clubs want.
   let game = memory.readGame
   var own: ClubId
@@ -214,7 +214,7 @@ proc checkRules(snapshot: string) =
     computer.compareAnswers)
   player.original.close
 
-proc check(snapshot: string; prepare: proc (memory: GuestMemory);
+proc check(snapshot: string; prepare: proc (memory: OriginalMemory);
            work: proc (computer: Computer): seq[Note] {.nimcall, gcsafe.}) =
   let pair = newPair(snapshot, prepare)
   pair.doBoth(work)

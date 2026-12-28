@@ -1,15 +1,15 @@
 ## Injuries, in the place of the original's routine.
 
 import std/options
-import original_saves/[guest_memory, live_game, live_random]
+import original_saves/original_memory
 import sim/[games, injuring, injuries]
-import completion_bridge, computer, partial_game, processor, stand_ins
+import completion_bridge, computer, live_game, live_random, partial_game, processor, stand_ins
 
 const
   injureAt* = 0x65420'u32
   chance = -1 ## instead of the number of an injury
 
-proc write*(memory: GuestMemory; exchange: Exchange) =
+proc write*(memory: OriginalMemory; exchange: Exchange) =
   ## Let somebody become as good as an injured player was.
   var player: Player
   memory.refresh(exchange.player, player)
@@ -27,7 +27,7 @@ func readAccident(registers: Registers): Accident =
   if isPlanned: result.days = some((area, more)) else: result.isInMatch = more != 0
   result.area = if area == 0: lowerHalf else: upperHalf
 
-proc injure*(memory: GuestMemory; partial: PartialGame; id: PlayerId;
+proc injure*(memory: OriginalMemory; partial: PartialGame; id: PlayerId;
              accident: Accident): Option[Exchange] =
   ## Let a player have an accident. What has to be known for it gets into the partial game.
   partial.refreshFacts

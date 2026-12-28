@@ -7,8 +7,8 @@
 import std/options
 import io/texts
 import mode/player_days
-import original_saves/[guest_memory, layout]
-import day_stamps
+import original_saves/original_memory
+import day_stamps, layout
 
 type
   DayPause* = object
@@ -27,18 +27,18 @@ const
   titleAt = pausePlace + 0x10
   textAt = pausePlace + 0x110
 
-proc notePage*(memory: GuestMemory; page: Message) =
+proc notePage*(memory: OriginalMemory; page: Message) =
   ## Remember what is shown. It is of use only together with a note about when.
   memory.write(teamAt, int16(page.team))
   memory.writeBytes(titleAt, page.title.encode & "\0")
   memory.writeBytes(textAt, page.text.encode & "\0")
 
-proc readPage*(memory: GuestMemory): Message =
+proc readPage*(memory: OriginalMemory): Message =
   ## The page that was shown.
   Message(team: ClubId(memory.read(teamAt, int16)), title: memory.readText(titleAt).decode,
           text: memory.readText(textAt).decode)
 
-proc note*(memory: GuestMemory; pause: DayPause) =
+proc note*(memory: OriginalMemory; pause: DayPause) =
   ## Let the day go on like this if the computer begins again.
   memory.write(playerAt, int16(pause.place.player))
   memory.write(stepAt, uint8(ord(pause.place.step)))
@@ -47,10 +47,10 @@ proc note*(memory: GuestMemory; pause: DayPause) =
   memory.notePage(pause.page)
   memory.stampToday(pausedDayAt)
 
-proc forgetPause*(memory: GuestMemory) = memory.clearStamp(pausedDayAt)
+proc forgetPause*(memory: OriginalMemory) = memory.clearStamp(pausedDayAt)
   ## The day goes on, or is over.
 
-proc readPause*(memory: GuestMemory): Option[DayPause] =
+proc readPause*(memory: OriginalMemory): Option[DayPause] =
   ## None if a day begins.
   if not memory.isFromToday(pausedDayAt): return none(DayPause)
   some(DayPause(

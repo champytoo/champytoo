@@ -5,8 +5,8 @@ import std/[options, os, strutils]
 import host/hosted_world
 import io/[counts, packing, sealed_files, stored_values]
 import sim/lists
-import suites
-import world/[creation, differences, saved_games, worlds]
+import differences, suites
+import world/[creation, saved_games, worlds]
 from states import restoreFrom, seasonFolder
 from player import close, computer, gameFolder
 

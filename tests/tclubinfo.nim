@@ -1,9 +1,9 @@
 ## The pages about what clubs and countries have done, against the original's.
 
 import std/[options, os, sequtils, strutils]
-import host/[club_info_bridge, computer, processor, stand_ins]
+import host/[club_info_bridge, computer, live_game, live_records, processor, stand_ins]
 import io/[club_record_layouts, records]
-import original_saves/[guest_memory, layout, live_game, live_records]
+import original_saves/[addresses, original_memory]
 import sim/[club_history, club_records, season_books]
 import ui/record_texts
 import sim/games except Player
@@ -90,7 +90,7 @@ proc makeBook(dice: var Dice; game: Game; club: ClubId; year: int): SeasonBook =
   result.dearestPurchase = dice.makeFee(game, year)
   result.dearestSale = dice.makeFee(game, year)
 
-proc write(memory: GuestMemory; place: Address; book: SeasonBook) =
+proc write(memory: OriginalMemory; place: Address; book: SeasonBook) =
   var fields = book
   openRecord(memory.place(place, seasonBookSize), seasonBookSize, isWriting = true).exchange(fields)
 
@@ -98,7 +98,7 @@ func entrantsOf(competition: CompetitionId): Address =
   ## Where the first team that takes part is.
   competitionsAt + uint32(int(competition) * competitionSize) + 0x58
 
-proc fillHistory(memory: GuestMemory; club: ClubId) =
+proc fillHistory(memory: OriginalMemory; club: ClubId) =
   ## Let a club have played for 13 seasons, and have spent and earned money.
   let game = memory.readGame
   var dice = Dice(turn: 77 * int(club))
@@ -144,7 +144,7 @@ proc lookAround(shown: Pair; club: ClubId; where: string) =
   pair.compareEverything
 
 proc lookAtFilled(club: ClubId; where: string) =
-  let pair = newPair(severalManagers, proc (memory: GuestMemory) = memory.fillHistory(club))
+  let pair = newPair(severalManagers, proc (memory: OriginalMemory) = memory.fillHistory(club))
   pair.keepsSeasons
   pair.lookAround(club, where)
 

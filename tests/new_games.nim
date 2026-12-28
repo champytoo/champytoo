@@ -2,14 +2,14 @@
 ## original.
 
 import std/options
-import host/[computer, disk, hosted_world, original_shelf, processor]
+import host/[computer, disk, hosted_world, live_game, original_shelf, processor]
 import mode/game_shelf
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, original_memory]
 import sim/games except Player
 import sim/[bugs, lists]
-import creations, forgotten, pairs, states
+import creations, differences, forgotten, pairs, states
 from player import Player, close, computer, gameFolder, perform
-import world/[creation, differences]
+import world/creation
 from world/worlds import Random
 
 type Loading = tuple[routine: Address, slot, mode: int]
@@ -52,7 +52,7 @@ proc create(player: Player; step: LoadingStep) =
   player.perform(proc () =
     for (routine, slot, mode) in loadings[step]: computer.call(routine, {eax: slot, edx: mode}))
 
-proc keepSome(memory: GuestMemory) =
+proc keepSome(memory: OriginalMemory) =
   ## Let clubs keep players of whom nobody knows when they came. There is none in the files.
   for id in memory.readGame.players.ids:
     var player = memory.readPlayer(id)

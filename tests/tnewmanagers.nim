@@ -2,8 +2,8 @@
 
 import std/[deques, options]
 import app/keyboard
-import host/[computer, input, menus_bridge, processor, team_choice_bridge]
-import original_saves/[guest_memory, layout, live_game, live_records]
+import host/[computer, input, live_game, live_records, menus_bridge, processor, team_choice_bridge]
+import original_saves/[addresses, original_memory]
 import sim/[new_managers, teams]
 import sim/games except Player
 import pairs, player, states, suites
@@ -49,15 +49,15 @@ proc choose(player: Player; choices: seq[Option[ClubId]]) =
     computer.returnFromRoutine)
 
 proc openChoices(state: State; choices: seq[Option[ClubId]];
-                 prepare: proc (memory: GuestMemory) = nil): Pair =
+                 prepare: proc (memory: OriginalMemory) = nil): Pair =
   ## Both where people join, who choose these teams.
-  result = newPair(state, proc (memory: GuestMemory) =
+  result = newPair(state, proc (memory: OriginalMemory) =
     memory.write(isMenuOpenAt, 0'u8)
     if prepare != nil: prepare(memory))
   result.ignoresAnswers = true
   for player in [result.original, result.port]: player.choose(choices)
 
-proc fillGrounds(memory: GuestMemory) =
+proc fillGrounds(memory: OriginalMemory) =
   ## Let two teams have had a crowd this season that nobody has noted as their biggest yet.
   for team in [chosen.ordinary, chosen.withPlayer]:
     var crowds = memory.readCrowds(team)
@@ -108,7 +108,7 @@ suite "new managers":
     # Who was there before is forgotten then, and the days are not counted any more. The original
     # also takes the job from the manager before the first one of the list, who does not exist.
     let pair = openChoices(mainMenu, @[some(chosen.ordinary), none(ClubId)],
-      prepare = proc (memory: GuestMemory) =
+      prepare = proc (memory: OriginalMemory) =
         var club = memory.readClub(chosen.ordinary)
         var manager = memory.readManager(club.manager.get)
         manager.club = none(ClubId)
@@ -122,7 +122,7 @@ suite "new managers":
   test "join before a game begins":
     let pair = openChoices(unattended,
       @[none(ClubId), some(chosen.ordinary), some(chosen.withPlayer), none(ClubId)],
-      prepare = proc (memory: GuestMemory) =
+      prepare = proc (memory: OriginalMemory) =
         memory.write(settingUpAt, 1'u8)
         memory.fillGrounds)
     pair.begin(addingManagersAt, noRegisters, "nobody")
@@ -148,7 +148,7 @@ suite "new managers":
     for (place, count) in [(humanCountAt, mostHumans), (humanCountAt, mostHumans - 1),
                            (managerCountAt, mostManagers - 1), (managerCountAt, mostManagers - 2)]:
       let pair = openChoices(mainMenu, @[some(chosen.ordinary), none(ClubId)],
-        prepare = proc (memory: GuestMemory) =
+        prepare = proc (memory: OriginalMemory) =
           if place == humanCountAt: memory.write(place, uint8(count))
           else: memory.write(place, int16(count)))
       pair.begin(addingManagersAt, noRegisters, "too many or one less")

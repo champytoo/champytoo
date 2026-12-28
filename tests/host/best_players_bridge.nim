@@ -1,10 +1,11 @@
 ## The tables of best players, in the place of the original's.
 
 import mode/[best_players as pages, front_office]
-import original_saves/[guest_memory, live_game, live_records, live_tables]
+import original_saves/[league_table_reader, original_memory]
 import sim/[best_players, bugs, careers, games]
 import ui/display
-import careers_bridge, computer, original_front_office, processor, stand_ins
+import careers_bridge, computer, live_game, live_records, original_front_office, processor,
+    stand_ins
 
 const
   playerTablesAt* = 0x5E120'u32
@@ -30,7 +31,7 @@ proc readSeasons(computer: Computer; competition: CompetitionId): seq[PlayerSeas
   let kind = game.competitions[competition].kind
   if kind == league: computer.readLeagueSeasons(competition) else: game.listOutsideLeagues(kind)
 
-proc countTooFew(memory: GuestMemory; competition: CompetitionId): int =
+proc countTooFew(memory: OriginalMemory; competition: CompetitionId): int =
   let lines = memory.readTable(competition).lines
   tooFewGames(memory.readCompetition(competition).kind,
               if lines.len == 0: 0 else: memory.readClub(lines[0].club).matchesPlayed)

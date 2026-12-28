@@ -1,10 +1,10 @@
 ## Everybody in the game in progress, for rules about players that change them one after the other.
 
 import mode/people
-import original_saves/[guest_memory, live_game, live_random]
+import original_saves/original_memory
 import sim/profiles
 export people
-import computer, followed_game
+import computer, followed_game, live_game, live_random
 
 type LivePeople* = ref object of People
   ## They are only brought up to date from time to time, and have no names in the market. What the
@@ -12,7 +12,7 @@ type LivePeople* = ref object of People
   computer*: Computer
   followed: FollowedGame
 
-template memory*(people: LivePeople): GuestMemory = people.computer.memory
+template memory*(people: LivePeople): OriginalMemory = people.computer.memory
 
 proc newLivePeople*(computer: Computer): LivePeople =
   LivePeople(computer: computer, followed: computer.memory.followGame)

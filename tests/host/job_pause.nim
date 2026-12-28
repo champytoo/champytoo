@@ -5,8 +5,8 @@
 
 import std/options
 import mode/job_days
-import original_saves/[guest_memory, layout, live_game]
-import day_stamps
+import original_saves/original_memory
+import day_stamps, layout, live_game
 export JobPause, JobStep
 
 const
@@ -17,25 +17,25 @@ const
   guestAt = jobPausePlace + 12 ## the number after that of a manager who looks at a team, or 0
   guestClubAt = jobPausePlace + 14 ## where he really is, or -1
 
-proc note*(memory: GuestMemory; pause: JobPause) =
+proc note*(memory: OriginalMemory; pause: JobPause) =
   ## Let the day go on like this if the computer begins again.
   memory.write(randomAt, pause.random.state)
   memory.write(teamAt, int16(pause.team))
   memory.write(stepAt, uint8(ord(pause.step)))
   memory.stampToday(pausedDayAt)
 
-proc forgetJobPause*(memory: GuestMemory) =
+proc forgetJobPause*(memory: OriginalMemory) =
   ## The day is over.
   for start in countup(jobPausePlace, guestClubAt, 4): memory.write(start, 0'u32)
 
-func readJobPause*(memory: GuestMemory): Option[JobPause] =
+func readJobPause*(memory: OriginalMemory): Option[JobPause] =
   ## None if a day begins.
   if not memory.isFromToday(pausedDayAt): return none(JobPause)
   some(JobPause(team: ClubId(memory.read(teamAt, int16)),
                 step: JobStep(memory.read(stepAt, uint8)),
                 random: Random(state: memory.read(randomAt, uint32))))
 
-proc letVisit*(memory: GuestMemory; id: ManagerId; team: ClubId) =
+proc letVisit*(memory: OriginalMemory; id: ManagerId; team: ClubId) =
   ## Let a manager look at a team as if it were his, until `endVisit`.
   var manager = memory.readManager(id)
   memory.write(guestClubAt, if manager.club.isSome: int16(manager.club.get) else: -1'i16)
@@ -43,7 +43,7 @@ proc letVisit*(memory: GuestMemory; id: ManagerId; team: ClubId) =
   manager.club = some(team)
   memory.writeManager(id, manager)
 
-proc endVisit*(memory: GuestMemory) =
+proc endVisit*(memory: OriginalMemory) =
   ## Put the manager who looked at another team back, if there is one.
   let guest = int(memory.read(guestAt, uint16))
   if guest == 0: return

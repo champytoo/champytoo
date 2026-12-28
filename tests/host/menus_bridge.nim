@@ -3,7 +3,7 @@
 import std/options
 import mode/[competition_menus, main_menu, manager_menu, new_managers,
     options as options_menu]
-import original_saves/[layout, live_game]
+import original_saves/[addresses, game_reader]
 import sim/[bugs, lists]
 import ui/display
 import computer, original_front_office, processor, stand_ins

@@ -2,7 +2,8 @@
 
 import std/[options, os]
 import eventful_days, states, suites, world_days
-import original_saves/[guest_memory, live_game]
+import host/live_game
+import original_saves/original_memory
 import sim/games
 from walks import appoint, arsenal, barcelona, chelsea
 import offices/[own_club_days, own_people]
@@ -11,7 +12,7 @@ const
   passDay = 0x7B000'u32
   mistakes = {forgottenPrime, markedExchanges, forgottenReopening}
 
-proc unsettle(memory: GuestMemory) =
+proc unsettle(memory: OriginalMemory) =
   ## Let people lead some clubs, and every third player be as unhappy where he is as one can be.
   const leastSettled = -100
   let game = memory.readGame

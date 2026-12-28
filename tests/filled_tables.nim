@@ -1,7 +1,8 @@
 ## Tables with results that chance has made up, for tests.
 
 import std/[options, random, sequtils]
-import original_saves/[guest_memory, layout, live_game, live_tables]
+import host/live_tables
+import original_saves/[addresses, game_reader, original_memory]
 import sim/tables
 import sim/games except Player
 
@@ -24,7 +25,7 @@ proc drawBalance(random: var Rand; matches: int): Balance =
   result.scored = random.rand(10 .. 12)
   result.conceded = random.rand(10 .. 12)
 
-proc fillIn*(memory: GuestMemory; seed: int; isOver: bool) =
+proc fillIn*(memory: OriginalMemory; seed: int; isOver: bool) =
   ## Give all leagues results that leave few things certain, or all of them. Many clubs have the
   ## same points.
   var random = initRand(seed)
@@ -68,7 +69,7 @@ proc drawTeams(random: var Rand; game: Game; count: int): seq[ClubId] =
     let team = ClubId(random.rand(game.clubs.len - 1))
     if team notin result and game.clubs[team].nation.isSome: result.add team
 
-proc fillGroups*(memory: GuestMemory; stage: CompetitionId; seed: int) =
+proc fillGroups*(memory: OriginalMemory; stage: CompetitionId; seed: int) =
   ## Put teams into all groups, those of the people who play into the first, with other hopes each
   ## time.
   var random = initRand(seed)
@@ -85,7 +86,7 @@ proc fillGroups*(memory: GuestMemory; stage: CompetitionId; seed: int) =
   memory.write((competitionsAt + uint32(int(stage) * competitionSize)).listed + teamsLeftAt,
                random.sample([2'u8, 4, 8, 16, 32, 64]))
 
-proc playGroups*(memory: GuestMemory; stage: CompetitionId; seed: int; isOver: bool) =
+proc playGroups*(memory: OriginalMemory; stage: CompetitionId; seed: int; isOver: bool) =
   ## Give the teams in all groups results, but for one match each if it is not over.
   var random = initRand(seed)
   for group in 0 ..< memory.readGame.competitions[stage].groups:

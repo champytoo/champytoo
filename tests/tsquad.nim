@@ -2,7 +2,7 @@
 
 import std/[options, os, sequtils]
 import host/[computer, processor, snapshot]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[clubs, lists, squads, teams]
 from sim/games import Game
 import ui/squad
@@ -33,7 +33,7 @@ const
                 (14, 65), (12, 3), (79, 20), (14, 20), (20, nowhere), (66, nowhere), (66, 66),
                 (9, 1), (5, 5), (68, 40)]
 
-proc prepare(memory: GuestMemory) =
+proc prepare(memory: OriginalMemory) =
   ## Let pages wait for the player although nobody has a team, and the original write three dashes
   ## for a player who loses his shirt, as it does for the others without one. Name a captain and
   ## others for their duties.

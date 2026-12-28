@@ -3,7 +3,7 @@
 import std/[os, random, strutils]
 import host/[computer, processor]
 import host/new_players_bridge
-import original_saves/[guest_memory, layout, live_game, live_match]
+import original_saves/[addresses, game_reader, match_reader, original_memory]
 import sim/[games, matches, teams]
 import match_maker, pairs, states, suites
 
@@ -23,7 +23,7 @@ const
   clubStep = 7
   someMonth = stateFolder / "season" / "1998-03"
 
-proc makeUnavailable(memory: GuestMemory; random: var Rand; game: Game; id: ClubId;
+proc makeUnavailable(memory: OriginalMemory; random: var Rand; game: Game; id: ClubId;
                      side: MatchSide) =
   ## Give some of a squad a reason not to play: an injury, a suspension, or that the other team of
   ## the match has lent him.

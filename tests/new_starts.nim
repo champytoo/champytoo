@@ -1,7 +1,7 @@
 ## Games that are saved while a page is open, and go on in a new computer.
 
 import std/strutils
-import original_saves/[layout, live_game]
+import original_saves/[addresses, game_reader]
 import host/computer
 import pairs, player, states, suites
 

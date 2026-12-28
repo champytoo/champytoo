@@ -3,9 +3,9 @@
 import std/[options, sequtils]
 import io/records
 import io/layouts
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, original_memory]
 import sim/[careers, games, transfers]
-import computer, processor, stand_ins
+import computer, live_game, processor, stand_ins
 
 const
   loadHistory = 0x3C65C'u32 ## of a player, for the current slot
@@ -15,13 +15,13 @@ const
   seasonAt = 0xA44975'u32.listed
   firstYear = 1900
 
-func open(memory: GuestMemory; number: int; isWriting: bool): Record =
+func open(memory: OriginalMemory; number: int; isWriting: bool): Record =
   let start = careerAt + uint32(number * seasonSize)
   openRecord(memory.place(start, seasonSize), seasonSize, isWriting)
 
-func readSeasonYear(memory: GuestMemory): int = firstYear + int(memory.read(seasonAt, uint8))
+func readSeasonYear(memory: OriginalMemory): int = firstYear + int(memory.read(seasonAt, uint8))
 
-func readCareer(memory: GuestMemory): Career =
+func readCareer(memory: OriginalMemory): Career =
   ## The career in memory. Behind its end all is 0, but a season can be without a year.
   result = @[]
   for number in 0 ..< mostSeasons:
@@ -30,7 +30,7 @@ func readCareer(memory: GuestMemory): Career =
     result.add CareerSeason()
     memory.open(number, isWriting = false).exchange(result[^1])
 
-proc writeCareer(memory: GuestMemory; career: Career) =
+proc writeCareer(memory: OriginalMemory; career: Career) =
   for number, season in career:
     var fields = season
     memory.open(number, isWriting = true).exchange(fields)
@@ -51,7 +51,7 @@ proc noteSeason*(computer: Computer; id: PlayerId; arrival = none(Arrival)) =
   career.noteSeason(player, memory.readSeasonYear, arrival)
   memory.writeCareer(career)
 
-proc countSeason*(memory: GuestMemory; id: PlayerId; team: ClubId) =
+proc countSeason*(memory: OriginalMemory; id: PlayerId; team: ClubId) =
   ## Let the season of a player be that for one club, by the career that is in memory.
   var player: Player
   memory.refresh(id, player)

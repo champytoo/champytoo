@@ -2,12 +2,12 @@
 
 import std/options
 import mode/game_shelf
-import original_saves/[guest_memory, layout, live_game, sentences]
+import original_saves/[addresses, original_memory, sentences]
 import sim/[bugs, games]
 import ui/page
 import io/texts
-import computer, creation_bridge, first_competitions_bridge, first_day_bridge,
-    history_files, pitch_tables, saving_bridge, slot_index, slot_storage
+import computer, creation_bridge, first_competitions_bridge, first_day_bridge, history_files,
+    live_game, pitch_tables, saving_bridge, slot_index, slot_storage
 
 type
   OriginalShelf = ref object of GameShelf

@@ -3,7 +3,7 @@
 import std/[options, os]
 import random_deals, states, suites, world_days
 import offices/[own_club_days, own_people, own_transfer_office]
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import world/worlds
 
 const
@@ -19,7 +19,7 @@ proc countDay(days: WorldDays) =
   days.hosted.memory.write(daysPlayedAt, int16(count))
 
 proc compareDeals(path: string; daysToSee: Slice[int]; seed: int;
-                  vary: proc (memory: GuestMemory)) =
+                  vary: proc (memory: OriginalMemory)) =
   let days = newWorldDays(path, vary)
   let people = newPeople(days.world, days.display, mistakes)
   for day in daysToSee:

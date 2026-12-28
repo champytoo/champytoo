@@ -3,14 +3,14 @@
 
 import std/[options, sequtils]
 import led_days, match_days, suites, walks
-import original_saves/[guest_memory, live_fixtures, live_game]
+import original_saves/[fixture_reader, game_reader, original_memory]
 import sim/[contests, matches, rounds]
 
 const (chelsea, everton) = (ClubId(620), ClubId(640))
 
-proc letDecide(day: int; rule: AfterDraw): proc (memory: GuestMemory) =
+proc letDecide(day: int; rule: AfterDraw): proc (memory: OriginalMemory) =
   ## What happens after a draw of the persons' teams on this day.
-  return proc (memory: GuestMemory) =
+  return proc (memory: OriginalMemory) =
     for place, fixture in memory.readFixtures(memory.readToday.get):
       if chelsea in fixture.teams: memory.setRule(day, place, rule)
 

@@ -1,8 +1,8 @@
 ## How good players seem to the port, against the original's answers.
 
 import std/[options, random, strutils]
-import host/[computer, processor]
-import original_saves/[guest_memory, layout, live_game]
+import host/[computer, live_game, processor]
+import original_saves/[addresses, original_memory]
 import sim/[games, impression]
 import forgotten, pairs, states, suites
 from player import computer, perform
@@ -12,7 +12,7 @@ const
   todayAt = [0xA4496C'u32, 0xA4496E]
   days = [(20, 7), (15, 7), (16, 7), (3, 2), (30, 6), (1, 12)] ## with their months
 
-proc varyPlayers(memory: GuestMemory) =
+proc varyPlayers(memory: OriginalMemory) =
   ## Every place and age, and anything that a player can be good at.
   var random = initRand(5)
   let game = memory.readGame

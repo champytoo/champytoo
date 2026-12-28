@@ -1,7 +1,7 @@
 ## The pages of tables against the original's, with every view and button.
 
 import host/[computer, processor]
-import original_saves/[guest_memory, live_game]
+import original_saves/[game_reader, original_memory]
 import sim/games except Player
 import filled_tables, pairs, player, states, suites
 
@@ -12,7 +12,7 @@ const
   noClub = -1
   mostTables = 9 ## that belong together
 
-proc fillLeagues(memory: GuestMemory) =
+proc fillLeagues(memory: OriginalMemory) =
   ## Results for all, and in every second division other places that lead to playoffs.
   memory.fillIn(seed = 5, isOver = false)
   for league in memory.readGame.leagues:

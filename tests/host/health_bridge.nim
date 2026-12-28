@@ -5,11 +5,11 @@
 
 import std/options
 import mode/player_days
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, original_memory]
 import sim/squads
 import ui/report_texts
-import computer, day_pause, fixture_list, health_help, live_moves, live_people, live_permits,
-    national_squads_bridge, page_display, processor, stand_ins
+import computer, day_pause, fixture_list, health_help, live_game, live_moves, live_people,
+    live_permits, national_squads_bridge, page_display, processor, stand_ins
 
 const
   passDaysAt* = 0x62984'u32
@@ -29,7 +29,7 @@ type LiveDays = ref object of PlayerDays
 template records(days: LiveDays): LivePeople = LivePeople(days.people)
   ## Everybody, with where the original has them.
 
-template memory(days: LiveDays): GuestMemory = days.records.memory
+template memory(days: LiveDays): OriginalMemory = days.records.memory
 
 template market(days: LiveDays): untyped = days.people.market
 

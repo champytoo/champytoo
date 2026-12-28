@@ -55,8 +55,8 @@ Done, each part compared with the original:
   through its slowest loops, and the port's pages and rules in place of its own (`own_pages.nim`).
 - **App** (`src/app/`): the window with SDL 3. It paints what the port draws at its own resolution, from commands;
   F9 shows the original's pixels. Controller. The game has a thread of its own (`game_session.nim`).
-- **Data**: the game as named types (`src/sim/games.nim`), read by `src/original_saves/live_game.nim` with the fields of
-  `src/io/layouts.nim`, 7 ms for all of it; a saved game's files and the databases (`src/io/saved_games.nim`,
+- **Data**: the game as named types (`src/sim/games.nim`), read by `src/original_saves/game_reader.nim` with the
+  fields of `src/io/layouts.nim`, 7 ms for all of it; a saved game's files and the databases (`src/io/saved_games.nim`,
   `databases.nim`), which the app does not use yet.
 - **Pages**: the start with its options, leagues, slots and new managers; the main menu and those of competitions
   and managers, manager tables, hall of fame, resigning and retiring, boards, careers; typing; choice of a team,
@@ -111,7 +111,7 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    `.s16` of v2.93, and says what the older ones lack. "Import Game" on the first menu leads there
    (`src/mode/game_import.nim`).
    - The readers are in `src/original_saves/`. They put the files into a plain block of memory, as the original has it,
-     and read a `World` out of that (`live_world.nim`). They need nothing of `tests/host/`, which uses them for
+     and read a `World` out of that (`world_reader.nim`). They need nothing of `tests/host/`, which uses them for
      the memory of the running original.
    - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,
      `work/cm9798-v281` or `CM9798_V281`, and leaves it out otherwise.

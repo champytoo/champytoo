@@ -1,9 +1,9 @@
 ## Players who change clubs, against the original.
 
 import std/[os, sequtils]
-import host/[computer, market_bridge, original, processor]
+import host/[computer, layout, live_deals, live_game, market_bridge, original, processor]
 import io/texts
-import original_saves/[guest_memory, layout, live_deals, live_game]
+import original_saves/original_memory
 import sim/[bugs, market, moves, random, teams]
 import leftovers, pairs, player, states, suites
 
@@ -30,12 +30,12 @@ type Terms = object
   fee: float
   tribunal, exchanges: int
 
-proc readMarket(memory: GuestMemory): string =
+proc readMarket(memory: OriginalMemory): string =
   memory.clearUnusedFlags
   result = ""
   for (start, size) in marketParts: result.add memory.readBytes(start.listed, size)
 
-proc prepareContract(memory: GuestMemory; wage: float; year: int; rejected: string) =
+proc prepareContract(memory: OriginalMemory; wage: float; year: int; rejected: string) =
   ## Put down what the next player signs, and whom he did not want.
   memory.write(contractAt, wage)
   for i, part in [1, 7, 97, 30, 6, year - 1900, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0]:
@@ -94,18 +94,18 @@ proc finish(pair: Pair) =
     for (start, size) in shownLast: zeroMem(player.computer.memory.place(start, size), size)
   pair.compareEverything
 
-proc setDate(memory: GuestMemory; day, month, year: int) =
+proc setDate(memory: OriginalMemory; day, month, year: int) =
   memory.write(dayAt, uint8(day))
   memory.write(monthAt, uint8(month))
   memory.write(yearAt, uint8(year - 1900))
 
-proc offerExchange(memory: GuestMemory; id: PlayerId; club: ClubId; count: int) =
+proc offerExchange(memory: OriginalMemory; id: PlayerId; club: ClubId; count: int) =
   ## Make the talks that lead to a transfer in which the club gives some of its players too.
   var bid = Bid(club: club)
   for i in 0 ..< count: bid.exchanges.add Exchange(player: memory.readClub(club).squad[i].get)
   memory.writeDeals(@[Deal(player: id, bids: @[bid])])
 
-proc setRecords(memory: GuestMemory; id: ClubId) =
+proc setRecords(memory: OriginalMemory; id: ClubId) =
   ## Let a club, its country and the world have paid so much at most that each record can be broken.
   const (clubFee, nationalFee, worldFee) = (1e6, 6e6, 15e6)
   var club = memory.readClub(id)
@@ -118,7 +118,7 @@ proc setRecords(memory: GuestMemory; id: ClubId) =
   memory.writeClub(club.nation.get, nation)
   memory.writeDearestTransfer(FeeRecord(fee: worldFee))
 
-proc putOnShortlist(memory: GuestMemory; id: PlayerId; owner: ClubId) =
+proc putOnShortlist(memory: OriginalMemory; id: PlayerId; owner: ClubId) =
   ## Let a person want a player, and those who come after him in the list of all.
   var club = memory.readClub(owner)
   for i, place in club.shortlist.mpairs:

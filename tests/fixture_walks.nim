@@ -1,8 +1,8 @@
 ## Finding the way on the pages of the calendar, for the tests that compare them.
 
 import std/options
-import host/[computer, fixture_pages_bridge, processor]
-import original_saves/[guest_memory, layout, live_game]
+import host/[computer, fixture_pages_bridge, live_game, processor]
+import original_saves/[addresses, original_memory]
 import sim/games
 import pairs, player
 
@@ -53,13 +53,13 @@ proc readReports*(pair: Pair; first: int; where: string) =
     pair.press(number, where & " report " & $number)
     pair.press(doneControl, where & " after report " & $number)
 
-proc goTo*(memory: GuestMemory; day, month: int) =
+proc goTo*(memory: OriginalMemory; day, month: int) =
   ## Make it another day of the season.
   memory.write(todayAt, uint8(day))
   memory.write(todayAt + 2, uint8(month))
   memory.write(todayAt + 3, uint8(if month > 6: 97 else: 98))
 
-proc employ*(memory: GuestMemory; clubs: varargs[string]) =
+proc employ*(memory: OriginalMemory; clubs: varargs[string]) =
   ## Let people play as the managers of these clubs.
   let game = memory.readGame
   for i, club in clubs:

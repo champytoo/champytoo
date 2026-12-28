@@ -2,9 +2,9 @@
 ## goes up and down, what clubs may pay then, who has won, and what leagues settle on the last day.
 
 import std/options
-import host/[computer, hosted_world, live_market, processor, season_bridge]
+import host/[computer, hosted_world, live_game, live_market, processor, season_bridge]
 import mode/[competition_office, league_ends]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, original_memory]
 import sim/[days_ahead, football_year]
 import sim/games except Player
 import world/worlds except Player
@@ -49,7 +49,7 @@ proc endSeason(contest: Contest) =
   contest.finishLeagues
   contest.compare("the end of the season on " & $contest.offices.world.game.today.get)
 
-proc letSomePlay(memory: GuestMemory) =
+proc letSomePlay(memory: OriginalMemory) =
   ## Results made up by chance leave everybody without a game, but the season has an average.
   const id = PlayerId(0)
   var player = memory.readPlayer(id)
@@ -78,7 +78,7 @@ proc beginNextSeason(contest: Contest) =
 proc playSeason*(path: string; seed: int; led: openArray[string]) =
   ## Compare from the first day of a season on, with people who lead some teams.
   let people = @led
-  let contest = newContest(path, seed, prepare = proc (memory: GuestMemory) =
+  let contest = newContest(path, seed, prepare = proc (memory: OriginalMemory) =
     memory.employ(people)
     memory.addCaps)
   contest.playDays(spring, compareEach = 40)

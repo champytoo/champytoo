@@ -10,23 +10,11 @@ export football_year, games
 type
   YearOffice* = ref object of RootObj
     ## Those who do what a day brings.
-  Opening* = object
-    ## What the program was told when it was started.
-    isAutomatic*: bool ## nobody plays
-    keepsOutput*: bool ## Is what it prints kept in a file?
 
 const theEnd = "The year is now 2026. Championship Manager 97-98 has been running for around " &
   "30 seasons. To continue playing, please re-load and start a new game."
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "nobody is there to do this")
-
-method prepare*(office: YearOffice; opening: Opening) {.base, gcsafe.} =
-  ## Get the computer ready: the mouse, the notes and the random numbers.
-  fail()
-
-method openGame*(office: YearOffice; opening: Opening) {.base, gcsafe.} =
-  ## Begin with the first menu. When there is a game, `goOnAfterStart` is called.
-  fail()
 
 method begin*(office: YearOffice; step: DayStep) {.base, gcsafe.} =
   ## Begin a step. When it is done, `goOn` is called.
@@ -95,11 +83,6 @@ proc goOn*(office: YearOffice; done: DayStep) =
   if done == squadsAreChecked and not office.hasEverybodyNamedSquads:
     office.goOnAfter(clubsLookForPlayers) # the player has to go back to the menu
   else: office.goOnAfter(done)
-
-proc open*(office: YearOffice; opening: Opening) =
-  ## Start the program.
-  office.prepare(opening)
-  office.openGame(opening)
 
 proc goOnAfterStart*(office: YearOffice; isSavedGame: bool) =
   ## There is a game now. A saved one goes on with the main menu, as its morning is over.

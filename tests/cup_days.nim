@@ -2,9 +2,8 @@
 ## that chance makes up.
 
 import std/options
-import host/[computer, processor]
-import original_saves/[guest_memory, layout, live_draws, live_fixtures, live_game, live_random,
-                       live_tables]
+import host/[computer, live_draws, live_fixtures, live_tables, processor]
+import original_saves/[addresses, game_reader, original_memory, random_reader]
 import sim/[competition_past, cup_draws, cup_plans, random, season_days]
 import sim/games except Player
 import filled_tables, pairs, player
@@ -16,12 +15,12 @@ const
   weekdayAt = 0xA44970'u32.listed ## 1 is Sunday
   replaysInTen = 3
 
-proc setToday*(memory: GuestMemory; date: Date) =
+proc setToday*(memory: OriginalMemory; date: Date) =
   for i, part in [date.day, date.month, date.year - 1900]:
     memory.write(todayAt[i], uint8(part))
   memory.write(weekdayAt, uint8(ord(date.weekday) + 1))
 
-proc setLastFinal*(memory: GuestMemory; cup: CompetitionId; winner = ClubId(-1);
+proc setLastFinal*(memory: OriginalMemory; cup: CompetitionId; winner = ClubId(-1);
                     second = ClubId(-1)) =
   ## Change who won a competition the last time, or who was second.
   const
@@ -44,7 +43,7 @@ proc setSeason*(player: player.Player; season: int) =
   let computer = player.computer
   player.perform(proc () = discard computer.call(listWeekdays, {eax: 0}))
 
-proc playRound(memory: GuestMemory; cup: CompetitionId; plan: CupPlan; random: var Random) =
+proc playRound(memory: OriginalMemory; cup: CompetitionId; plan: CupPlan; random: var Random) =
   ## Chance decides who wins, and which matches have to be replayed.
   var ties = memory.readTies(cup)
   if plan.drawRule == asPlanned:
@@ -69,17 +68,17 @@ proc runOn*(pair: Pair; address: Address; cup: CompetitionId; name: string; date
   let memories = [pair.original.computer.memory, pair.port.computer.memory]
   for memory in memories: memory.setToday(date)
   pair.goThrough(address, where)
-  proc expectSame[T](what: string; read: proc (memory: GuestMemory): T) =
+  proc expectSame[T](what: string; read: proc (memory: OriginalMemory): T) =
     let (expected, found) = (read(memories[0]), read(memories[1]))
     if expected != found:
       raise newException(Mismatch, where & ": other " & what & ": " & $expected & " and " & $found)
-  expectSame("entrants", proc (memory: GuestMemory): seq[ClubId] = memory.readEntrants(cup))
-  expectSame("seeds", proc (memory: GuestMemory): seq[Seed] = memory.readSeeds(cup))
-  expectSame("ties", proc (memory: GuestMemory): seq[Tie] = memory.readTies(cup))
-  expectSame("tables", proc (memory: GuestMemory): seq[LeagueTable] =
+  expectSame("entrants", proc (memory: OriginalMemory): seq[ClubId] = memory.readEntrants(cup))
+  expectSame("seeds", proc (memory: OriginalMemory): seq[Seed] = memory.readSeeds(cup))
+  expectSame("ties", proc (memory: OriginalMemory): seq[Tie] = memory.readTies(cup))
+  expectSame("tables", proc (memory: OriginalMemory): seq[LeagueTable] =
     result = @[]
     for group in 0 ..< memory.countGroups(cup): result.add memory.readTable(cup, group))
-  expectSame("random draws", proc (memory: GuestMemory): Random = memory.readRandom)
+  expectSame("random draws", proc (memory: OriginalMemory): Random = memory.readRandom)
 
 proc finishGroups(pair: Pair; address: Address; cup: CompetitionId; name: string; seed: int) =
   ## Play almost all matches in the groups, and then the last ones.

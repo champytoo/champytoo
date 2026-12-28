@@ -1,7 +1,8 @@
 ## Managers whose boards are angry, and jobs that are free.
 
 import std/options
-import original_saves/[guest_memory, live_game]
+import host/live_game
+import original_saves/original_memory
 import sim/games except Player
 import sim/teams
 import walks
@@ -14,7 +15,7 @@ const
                               (false, false, true)]
   tempted* = 16 ## the place of a player in the squad
 
-proc displease*(memory: GuestMemory; every: int) =
+proc displease*(memory: OriginalMemory; every: int) =
   ## Let the boards of some teams be angry with a manager who has had enough time.
   for id, club in memory.readGame.clubs:
     if club.manager.isNone or int(id) mod every != 0: continue
@@ -25,7 +26,7 @@ proc displease*(memory: GuestMemory; every: int) =
     memory.writeManager(club.manager.get, manager)
     memory.writeClub(id, other)
 
-proc empty*(memory: GuestMemory; every: int) =
+proc empty*(memory: OriginalMemory; every: int) =
   ## Let some teams that are played have looked for a manager for a while.
   let game = memory.readGame
   for id, club in game.clubs:
@@ -43,7 +44,7 @@ func findTeam*(game: Game; name: string): ClubId =
     if club.englishLongName == name: return id
   raise newException(KeyError, name)
 
-proc leaveVacant*(memory: GuestMemory; name: string) =
+proc leaveVacant*(memory: OriginalMemory; name: string) =
   ## Let a team look for a manager on the first day, when the people who play are the best and the
   ## others not good.
   let game = memory.readGame
@@ -62,7 +63,7 @@ proc leaveVacant*(memory: GuestMemory; name: string) =
   own.monthsInCharge = 12
   memory.writeClub(arsenal, own)
 
-proc tempt*(memory: GuestMemory; ties: Ties) =
+proc tempt*(memory: OriginalMemory; ties: Ties) =
   ## Let one of the person's players be the best for the free job at Liverpool.
   memory.leaveVacant("Liverpool")
   let team = memory.readGame.findTeam("Liverpool")

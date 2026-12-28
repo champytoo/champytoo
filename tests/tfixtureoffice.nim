@@ -7,7 +7,7 @@ import std/[options, os, random, sequtils, sets]
 import host/[computer, original_fixture_office, page_display]
 import mode/[arranging, day_fixtures, day_results, fixture_office, team_fixtures]
 import offices/[doors, own_competition_office, own_fixture_office, own_prizes]
-import original_saves/[guest_memory, live_game, live_random]
+import original_saves/[game_reader, original_memory, random_reader]
 import sim/[competition_ranks, grounds, teams]
 import ui/display
 import offices as office_pairs
@@ -236,7 +236,7 @@ suite "the fixture office of a world":
     check offices.findDifference == ""
     offices.close
   test "shows days, tables and reports":
-    let offices = newOffices(seasonFolder / "1998-02", proc (memory: GuestMemory) =
+    let offices = newOffices(seasonFolder / "1998-02", proc (memory: OriginalMemory) =
       memory.employ("Arsenal", "Man Utd"))
     let pick = offices.newPick
     let premier = offices.world.game.famous[englishPremier]

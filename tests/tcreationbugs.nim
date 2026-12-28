@@ -3,7 +3,7 @@
 import std/options
 import host/[computer, disk, original_competition_archive, original_shelf]
 import mode/[competition_info, game_shelf]
-import original_saves/[live_game, live_random]
+import original_saves/[game_reader, random_reader]
 import sim/games except Player
 import sim/[competition_past, teams]
 import new_games, suites

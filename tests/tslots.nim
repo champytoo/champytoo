@@ -3,7 +3,7 @@
 import std/[options, os, strutils]
 import host/[computer, disk, history_files, original_shelf, processor, saving_bridge]
 import mode/game_shelf
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import sim/games except Player
 import sim/bugs
 import creations, pairs, player, states, suites

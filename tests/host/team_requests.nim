@@ -1,9 +1,9 @@
 ## Let the player choose a team, for the port's pages that need one.
 
 import std/options
-import original_saves/[guest_memory, layout]
+import original_saves/original_memory
 import sim/[lists, team_kinds]
-import computer, processor, team_choice_bridge
+import computer, layout, processor, team_choice_bridge
 
 const anything = -1
 

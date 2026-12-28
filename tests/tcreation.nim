@@ -1,7 +1,7 @@
 ## A new game as the port creates it from the official files, against the original's own way after
 ## each step, and once more without the original.
 
-import original_saves/live_random
+import original_saves/random_reader
 import sim/[bugs, games]
 import host/[computer]
 import mode/game_shelf

@@ -4,8 +4,7 @@
 import std/[options, os, sequtils]
 import sim/[calendar, teams]
 import ui/[bars, letters, start_menu]
-import world/differences
-import own_games, own_leaders, states, suites, walks
+import differences, own_games, own_leaders, states, suites, walks
 from player import computer, newFolder
 
 const

@@ -1,8 +1,8 @@
 ## The pages with a message and with a question: what the port asks, and against the original's.
 
 import std/options
-import host/[message_bridge, page_display, processor]
-import original_saves/[guest_memory, layout]
+import host/[layout, message_bridge, page_display, processor]
+import original_saves/original_memory
 import sim/lists
 import ui/display
 import pairs, player, states, suites
@@ -42,7 +42,7 @@ proc askYesOrNo(player: Player; number: int): string =
   player.press(number)
   answer[]
 
-proc write(memory: GuestMemory; title, text: string) =
+proc write(memory: OriginalMemory; title, text: string) =
   for (place, words) in [(headingAt, "Heading"), (titleAt, title), (textAt, text)]:
     memory.writeBytes(place, words & "\0")
   memory.write(colorsAt[0], 0x81'u16)
@@ -55,7 +55,7 @@ proc open(pair: Pair; listing: Address; answers: int; where: string): bool =
 
 proc compare(state: State; listing: Address; title, text: string; answers: int) =
   let where = title & ", " & $answers
-  var pair = newPair(state, proc (memory: GuestMemory) = memory.write(title, text))
+  var pair = newPair(state, proc (memory: OriginalMemory) = memory.write(title, text))
   pair.ignoresAnswers = answers notin [1, 2] # nobody has given one
   let isClosed = pair.open(listing, answers, where)
   check isClosed == (answers notin [1, 2])

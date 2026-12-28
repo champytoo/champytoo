@@ -1,6 +1,6 @@
 ## A bug of the original that is fixed while it runs.
 
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import computer, processor
 
 const

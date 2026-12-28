@@ -1,9 +1,9 @@
 ## The matches of the season, and the competitions that a team is in, as the original finds them.
 
 import std/options
-import original_saves/[guest_memory, live_draws, live_fixtures, live_tables]
+import original_saves/[fixture_reader, league_table_reader, original_memory]
 import sim/[calendar, days_ahead, entered_competitions, fixtures, games]
-import computer, fixtures_bridge, partial_game, table_places
+import computer, fixtures_bridge, live_draws, partial_game, table_places
 
 type
   Search = object
@@ -72,7 +72,7 @@ proc countDaysToPersonsCountry*(computer: Computer; today: Date): Option[int] =
 proc hasPersonsMatch*(computer: Computer; date: Date): bool =
   computer.lookAhead(needsTeams = true): game.hasPersonsMatch(date, fixturesOn)
 
-proc findLinks(memory: GuestMemory; game: Game; team: ClubId): List[CompetitionId, Links] =
+proc findLinks(memory: OriginalMemory; game: Game; team: ClubId): List[CompetitionId, Links] =
   ## What a team has to do with each competition.
   result.items.setLen(game.competitions.len)
   for (direction, link) in {forward: hasMatchAhead, backward: hadMatch}:

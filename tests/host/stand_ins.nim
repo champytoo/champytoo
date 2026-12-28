@@ -1,7 +1,7 @@
 ## Routines of the original that the port does itself.
 
 import std/options
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import computer, controls, processor
 
 type StandIn* = proc (computer: Computer; registers: Registers): int32 {.gcsafe.}

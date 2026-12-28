@@ -5,9 +5,9 @@
 
 import std/[locks, options, strutils]
 import mode/game_shelf
-import original_saves/[guest_memory, layout, stored_games]
-import bios, clock, computer, disk, dos, executable, extender, fixes, mouse, own_pages, processor,
-    shortcuts, stack_checks
+import original_saves/[original_memory, stored_games]
+import bios, clock, computer, disk, dos, executable, extender, fixes, layout, mouse, own_pages,
+    processor, shortcuts, stack_checks
 import sim/bugs
 from unicorn import Engine
 
@@ -52,7 +52,7 @@ const
     [[0x17DCD'u32, 0x135FC], [0x17DCD'u32, 0x135FC]],
     [[0x17E81'u32, 0x1367C], [0x17E91'u32, 0x1368C]]]
 
-func writeDescriptor(memory: GuestMemory; segment: Segment; limit, access: uint32) =
+func writeDescriptor(memory: OriginalMemory; segment: Segment; limit, access: uint32) =
   ## Describe a segment in the processor's own packed form.
   let address = descriptorTable + segment.selector
   let large = limit > 0xFFFFF

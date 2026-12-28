@@ -2,7 +2,7 @@
 
 import std/[options, os]
 import host/[computer, processor, transfers_bridge]
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import sim/transfers
 import pairs, player, states, suites
 
@@ -24,9 +24,9 @@ const
   extraReputationsAt = 0x58529E'u32.listed ## one byte in each club
   clubSize = 0x5BA
 
-proc waitForPlayer(memory: GuestMemory) = memory.write(nobodyLeavesAt, 1'u8)
+proc waitForPlayer(memory: OriginalMemory) = memory.write(nobodyLeavesAt, 1'u8)
 
-proc varyTransfers(memory: GuestMemory) =
+proc varyTransfers(memory: OriginalMemory) =
   ## Give every transfer another day, kind and fee than it had, so that every sort is there.
   memory.waitForPlayer
   for i in 0 ..< int(memory.read(transferCountAt, int16)):
@@ -38,7 +38,7 @@ proc varyTransfers(memory: GuestMemory) =
   for i in 0 ..< int(memory.read(clubCountAt, int16)):
     memory.write(extraReputationsAt + uint32(i * clubSize), uint8(i mod 3))
 
-proc open[T: State | string](snapshot: T; prepare: proc (memory: GuestMemory)): Pair =
+proc open[T: State | string](snapshot: T; prepare: proc (memory: OriginalMemory)): Pair =
   result = newPair(snapshot, prepare)
   result.ignoresAnswers = true
 

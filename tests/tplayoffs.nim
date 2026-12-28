@@ -2,8 +2,8 @@
 ## original, and the same ones go up, go down or are champions.
 
 import std/[options, os, sequtils]
-import host/[computer, cups_bridge]
-import original_saves/[guest_memory, layout, live_draws, live_game]
+import host/[computer, cups_bridge, live_draws]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[calendar, cup_draws, group_stages, playoffs, random, season_days]
 import sim/games except Player
 import io/[game_files, official_files]
@@ -42,10 +42,10 @@ func listPlays(): seq[Play] =
   for (address, plan) in groupPlayoffRoutines:
     result.add Play(address: address, cup: plan.cup, divisions: plan.divisions, isInGroups: true)
 
-proc write(memory: GuestMemory; places: openArray[Address]; date: Date) =
+proc write(memory: OriginalMemory; places: openArray[Address]; date: Date) =
   for i, part in [date.day, date.month, date.year - 1900]: memory.write(places[i], uint8(part))
 
-proc endLeagues(memory: GuestMemory; play: Play) =
+proc endLeagues(memory: OriginalMemory; play: Play) =
   ## The last matches were yesterday, and if two clubs can be tied then they are.
   let game = memory.readGame
   for name in play.divisions:
@@ -59,7 +59,7 @@ proc endLeagues(memory: GuestMemory; play: Play) =
     for tied in [line, line + 1]: table.lines[tied].fate = inPlayoffs
     memory.writeTable(division, 0, table)
 
-proc playRound(memory: GuestMemory; cup: CompetitionId; random: var Random) =
+proc playRound(memory: OriginalMemory; cup: CompetitionId; random: var Random) =
   ## Chance decides who wins.
   var ties = memory.readTies(cup)
   for tie in ties.mitems:

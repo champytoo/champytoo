@@ -2,11 +2,11 @@
 
 import std/options
 import mode/club_days
-import original_saves/[guest_memory, layout, live_game, live_random, live_records, live_tables]
+import original_saves/[addresses, original_memory]
 import sim/eligibility
 import ui/deadline_news
-import club_records_bridge, completion_bridge, computer, followed_game, injuries_bridge,
-    market_bridge, page_display, processor, stand_ins
+import club_records_bridge, completion_bridge, computer, followed_game, injuries_bridge, live_game,
+    live_random, live_records, live_tables, market_bridge, page_display, processor, stand_ins
 
 const
   passDayAt* = 0x7B000'u32
@@ -25,7 +25,7 @@ type LiveClubDays = ref object of ClubDays
 
 template computer(days: LiveClubDays): Computer = days.live.computer
 
-template memory(days: LiveClubDays): GuestMemory = days.computer.memory
+template memory(days: LiveClubDays): OriginalMemory = days.computer.memory
 
 proc refresh(days: LiveClubDays) =
   days.followed.refresh(days.current)

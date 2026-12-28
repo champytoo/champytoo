@@ -6,7 +6,7 @@ import host/[computer, history_files, live_calendar, original_year_office, page_
              stand_ins]
 import mode/football_year
 import offices/own_year_office
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import world/worlds except Player
 
 type Beside* = object

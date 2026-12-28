@@ -1,6 +1,6 @@
 ## What everybody begins a new season with.
 
-import calendar, games, players, random, teams
+import games, players, random, teams
 
 const
   usualFailure = 5 ## what each of the last ten matches counts for the form of a team, at least
@@ -31,12 +31,3 @@ func callsUpAtOnce*(game: Game; id: ClubId): bool =
   ## first season.
   game.isNational(id) and game.isReal(id) and not game.clubs[id].isUnder21 and
     (not game.isLedByHuman(id) or game.seasonsBegun == 1)
-
-iterator daysOfSeason*(today: Date): Date =
-  ## Each day from today up to the one before the next season.
-  const (lastMonth, lastDay) = (7, 16)
-  var date = today
-  while true:
-    yield date
-    date = date.dayAfter
-    if (date.month, date.day) == (lastMonth, lastDay): break

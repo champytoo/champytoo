@@ -3,11 +3,11 @@
 
 import std/options
 import io/[databases, layouts, official_databases, official_texts, records]
-import original_saves/[guest_memory, layout, live_game, live_name_book, live_random]
+import original_saves/[addresses, original_memory]
 import sim/[entries, games, manager_intake, name_book, past_finals, player_intake, random,
     team_intake, teams]
 import world/landmarks
-import computer, disk
+import computer, disk, live_game, live_name_book, live_random
 export findUnknownClub
 
 type KnownTeam = tuple[place: Address, name: string, holder: NameHolder]
@@ -40,7 +40,7 @@ proc readOfficial*(computer: Computer; name: string): string =
   if path.isNone: raise newException(IOError, "there is no " & name)
   readFile(path.get)
 
-proc writeKnownTeams(memory: GuestMemory; book: NameBook; mixesUpClubs: bool) =
+proc writeKnownTeams(memory: OriginalMemory; book: NameBook; mixesUpClubs: bool) =
   let (clubsByName, nationsByName) = (book.index(clubs), book.index(nations))
   let unknown = clubsByName.find(unknownClub).get
   for (place, rightName, holder) in knownTeams:
@@ -49,7 +49,7 @@ proc writeKnownTeams(memory: GuestMemory; book: NameBook; mixesUpClubs: bool) =
                  else: nationsByName.find(name).get(-1)
     memory.write(place.listed, int16(number))
 
-proc writeTeams(memory: GuestMemory; live: LiveBook; teams: List[ClubId, Club]) =
+proc writeTeams(memory: OriginalMemory; live: StoredBook; teams: List[ClubId, Club]) =
   memory.write(clubCount.listed, int16(teams.len))
   for id, team in teams:
     memory.writeClub(id, team)
@@ -78,7 +78,7 @@ proc loadTeams*(computer: Computer; mixesUpClubs: bool) =
   memory.writeKnownTeams(live.book, mixesUpClubs)
   memory.writeRandom(random)
 
-proc writeDearestTransfer(memory: GuestMemory; live: LiveBook; game: Game) =
+proc writeDearestTransfer(memory: OriginalMemory; live: StoredBook; game: Game) =
   ## The dearest one of the world so far.
   let clubsByName = live.book.index(clubs)
   let nation = int(game.leagues[england].nations[0])

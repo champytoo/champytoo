@@ -1,7 +1,7 @@
 ## Clicking through the search for players and the shortlist, on two pages that are compared.
 
 import host/[computer, controls]
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import sim/search_criteria
 import ui/search
 import pairs, player
@@ -29,9 +29,9 @@ const
   bidderAt = 7
   bidderCountAt = 0x340
 
-proc waitForPlayer*(memory: GuestMemory) = memory.write(nobodyLeavesAt, 1'u8)
+proc waitForPlayer*(memory: OriginalMemory) = memory.write(nobodyLeavesAt, 1'u8)
 
-proc addBid(memory: GuestMemory; player: int) =
+proc addBid(memory: OriginalMemory; player: int) =
   ## Let Arsenal have made an offer for a player.
   let count = memory.read(bidCountAt, int16)
   let start = bidsAt + uint32(count * bidSize)
@@ -40,7 +40,7 @@ proc addBid(memory: GuestMemory; player: int) =
   memory.write(start + bidderCountAt, 1'u8)
   memory.write(bidCountAt, count + 1)
 
-proc fillShortlist*(memory: GuestMemory) =
+proc fillShortlist*(memory: OriginalMemory) =
   ## Put players from everywhere on Arsenal's shortlist, one of them with an offer.
   memory.waitForPlayer
   memory.addBid(firstListed + listedStep)

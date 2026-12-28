@@ -2,6 +2,7 @@
 ## their conversion, has to show the same as they do.
 
 import std/[os, random, sequtils, strutils, tables]
+import host/slot_storage
 import io/official_files
 import mode/game_shelf
 import other_programs, suites

@@ -1,7 +1,6 @@
 ## An x86 processor in 32-bit protected mode, emulated.
 
-import unicorn
-import original_saves/layout
+import layout, unicorn
 
 type
   Register* = enum

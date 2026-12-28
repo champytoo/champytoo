@@ -2,8 +2,9 @@
 ## day: only the records that the original has changed are read again.
 
 import io/[layouts, records]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, original_memory]
 import sim/games
+import live_game
 
 type
   Followed[Id, T] = object
@@ -16,7 +17,7 @@ type
     transferStatus: TransferStatus
     suitors, morale: int
   FollowedGame* = ref object
-    memory: GuestMemory
+    memory: OriginalMemory
     clubs: Followed[ClubId, Club]
     players: Followed[PlayerId, Player]
     managers: Followed[ManagerId, Manager]
@@ -25,11 +26,11 @@ type
     wishes: seq[Wishes] ## as they were when last read or stored, for each player
     shortlists: seq[typeof(Club.shortlist)] ## the same for each club
 
-proc followGame*(memory: GuestMemory): FollowedGame = FollowedGame(memory: memory)
+proc followGame*(memory: OriginalMemory): FollowedGame = FollowedGame(memory: memory)
   ## Nothing was read yet.
 
-proc refresh[Id, T](followed: var Followed[Id, T]; memory: GuestMemory; table: RecordTable;
-                    readItem: proc (memory: GuestMemory; id: Id): T {.nimcall, noSideEffect.};
+proc refresh[Id, T](followed: var Followed[Id, T]; memory: OriginalMemory; table: RecordTable;
+                    readItem: proc (memory: OriginalMemory; id: Id): T {.nimcall, noSideEffect.};
                     list: var List[Id, T]): seq[Id] {.discardable.} =
   ## Returns whose records were read again.
   let count = memory.count(table)

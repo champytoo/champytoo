@@ -1,11 +1,11 @@
 ## The last day of a season for the books, by the port in the place of the original's routine.
 
 import mode/[closing_books, manager_tables]
-import original_saves/[guest_memory, layout, live_awards, live_european_points, live_game,
-                          live_records]
+import original_saves/[addresses, original_memory]
 import sim/[games, manager_tables]
 import ui/display
-import best_managers, club_records_bridge, computer, processor, stand_ins
+import best_managers, club_records_bridge, computer, live_awards, live_european_points, live_game,
+    live_records, processor, stand_ins
 
 type HostedBooks = ref object of BookOffice
   computer: Computer

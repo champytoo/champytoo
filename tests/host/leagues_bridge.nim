@@ -1,7 +1,7 @@
 ## The leagues by the port's rules, in the place of the original's routines.
 
 import mode/[competition_office, league_days, league_ends, league_season, season_outcomes]
-import original_saves/layout
+import original_saves/addresses
 import sim/league_plans
 import ui/display
 import computer, original_competition_office, processor, stand_ins

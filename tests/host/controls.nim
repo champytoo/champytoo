@@ -3,8 +3,9 @@
 ## Every screen fills in one table of areas, and one routine compares the mouse with it.
 
 import std/options
-import original_saves/[guest_memory, layout]
+import original_saves/original_memory
 import ui/[controls, page]
+import layout
 export controls
 
 const
@@ -20,30 +21,30 @@ const
   none = -1
   glassColor = -2
 
-func readField(memory: GuestMemory; number: int; offset: uint32): int =
+func readField(memory: OriginalMemory; number: int; offset: uint32): int =
   int(memory.read(table + uint32(number) * size + offset, int16))
 
-func readControl*(memory: GuestMemory; number: int): Control =
+func readControl*(memory: OriginalMemory; number: int): Control =
   ## A control, whether it is in force or not.
   Control(number: number, x: memory.readField(number, 0), y: memory.readField(number, 2),
           width: memory.readField(number, 4), height: memory.readField(number, 6))
 
-func isActive(memory: GuestMemory; number: int): bool =
+func isActive(memory: OriginalMemory; number: int): bool =
   memory.readField(number, activeAt) != 0
 
-func readControls*(memory: GuestMemory): seq[Control] =
+func readControls*(memory: OriginalMemory): seq[Control] =
   ## The areas in force.
   result = @[]
   for number in 0 ..< count:
     if memory.isActive(number): result.add memory.readControl(number)
 
-func isDraggable*(memory: GuestMemory; number: int): bool =
+func isDraggable*(memory: OriginalMemory; number: int): bool =
   ## Is it a control that is dragged rather than clicked?
   memory.readField(number, draggableAt) != 0
 
 func indexOf[Id](id: Option[Id]): int = (if id.isSome: int(id.get) else: none)
 
-proc addControl*(memory: GuestMemory; target: Target) =
+proc addControl*(memory: OriginalMemory; target: Target) =
   ## Let an area of a page of the port be clicked.
   let color = if target.box.isNone: none
               elif target.box.get.isGlass: glassColor
@@ -58,10 +59,10 @@ proc addControl*(memory: GuestMemory; target: Target) =
   if target.manager.isSome: memory.write(opensManagers, 1'i16)
   if target.club.isSome: memory.write(opensClubs, 1'i16)
 
-func readPageCounts*(memory: GuestMemory): PageCounts =
+func readPageCounts*(memory: OriginalMemory): PageCounts =
   ## How many pages of each kind are open. The original limits that.
   result = default(PageCounts)
   for i, count in result.mpairs: count = memory.read(pageCountsAt[i].listed, uint8)
 
-proc writePageCounts*(memory: GuestMemory; counts: PageCounts) =
+proc writePageCounts*(memory: OriginalMemory; counts: PageCounts) =
   for i, count in counts: memory.write(pageCountsAt[i].listed, count)

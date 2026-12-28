@@ -1,8 +1,8 @@
 ## The page of the matches of a day: pictures, controls and answers have to be the original's.
 
 import std/[os, sequtils]
-import host/[fixture_pages_bridge, processor]
-import original_saves/[guest_memory, live_fixtures, live_game]
+import host/[fixture_pages_bridge, live_fixtures, processor]
+import original_saves/[game_reader, original_memory]
 import sim/[fixtures, games]
 import fixture_pairs, fixture_walks, pairs, player, states, suites
 
@@ -15,7 +15,7 @@ const
 
 func yearOf(month: int): int = (if month > 6: 1997 else: 1998)
 
-proc showSome(memory: GuestMemory; date: Date) =
+proc showSome(memory: OriginalMemory; date: Date) =
   ## Let the player want to see some of the matches of a day. Two of each small round are not at
   ## home, which needs more rows, if no page is so full that the original has no room for them.
   const (fewMatches, fullPage) = (6, 11)

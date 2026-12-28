@@ -3,7 +3,7 @@
 
 import std/[hashes, options, os, times]
 import host/[clock, computer, graphics_card, input, original, processor]
-import original_saves/[guest_memory, layout, live_game, live_match]
+import original_saves/[addresses, game_reader, match_reader, original_memory]
 import sim/[bugs, clubs, matches, rounds]
 import ui/[match_report, tactics]
 import match_days, pairs, player, states, suites

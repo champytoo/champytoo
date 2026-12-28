@@ -1,7 +1,7 @@
 ## The pages of transfers, in the place of the original's.
 
 import mode/transfers
-import original_saves/[layout, live_game]
+import original_saves/[addresses, game_reader]
 import sim/[games, transfers]
 import ui/display
 import computer, original_front_office, processor, stand_ins

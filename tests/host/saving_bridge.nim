@@ -1,9 +1,9 @@
 ## Saving the game, in the place of the original's routines.
 
 import mode/save_questions
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, original_memory]
 import ui/[display, notices]
-import computer, history_files, processor, slot_index, slot_storage, stand_ins
+import computer, history_files, live_game, processor, slot_index, slot_storage, stand_ins
 export save_questions
 
 const
@@ -13,7 +13,7 @@ const
   today = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]
   lastSaved = [0xA44974'u32.listed, 0xA44968'u32.listed, 0xA44967'u32.listed]
 
-proc noteSaved*(memory: GuestMemory) =
+proc noteSaved*(memory: OriginalMemory) =
   ## The next reminder comes four weeks from now.
   for i, place in lastSaved: memory.write(place, memory.read(today[i], uint8))
 

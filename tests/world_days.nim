@@ -5,15 +5,15 @@
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[monotimes, options, sequtils, tables, times]
-import host/[computer, disk, hosted_world, new_players_bridge, photos, player_bridge, processor,
-             squad_bridge, stand_ins]
+import host/[computer, disk, hosted_world, live_game, new_players_bridge, photos, player_bridge,
+             processor, squad_bridge, stand_ins]
 import io/texts
-import lone_days, lucky_display, original_alone, pairs, states
+import differences, lone_days, lucky_display, original_alone, pairs, states
 import mode/competition_office except Player
 import offices/doors
-import original_saves/[guest_memory, layout, live_draws, live_game]
+import original_saves/[addresses, draw_reader, original_memory]
 import ui/display
-import world/[differences, guests, player_facts]
+import world/[guests, player_facts]
 import world/worlds except Player
 from cup_days import setToday
 from eventful_days import setDay
@@ -32,7 +32,7 @@ const
   (notesAt, keptNotesAt, notesSize) = (0x162'u32, 0x164'u32, 2) ## of a player: is he available?
   mostSteps = 400 ## of a walk
 
-proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil;
+proc newWorldDays*(path: string; prepare: proc (memory: OriginalMemory) = nil;
                    created: World = nil; hosted = originalOnly): WorldDays =
   ## Both in the state of a snapshot, which `prepare` may change. The world is read from there too,
   ## if there is none that was `created` in the same state. The `hosted` game is the original alone,
@@ -86,7 +86,7 @@ proc newPhotoDoors*(days: WorldDays): Doors =
     page()
     memory.bringBack(before)
 
-proc vary*(days: WorldDays; change: proc (memory: GuestMemory)) =
+proc vary*(days: WorldDays; change: proc (memory: OriginalMemory)) =
   ## Change the same in both.
   for player in [days.pages.original, days.pages.port]: change(player.computer.memory)
   days.world[] = days.hosted.readWorld[]
@@ -97,7 +97,7 @@ proc goTo*(days: WorldDays; day: int) =
   days.world.game.today.get.day = day
   days.world.game.weekday = days.world.game.today.get.weekday
 
-proc clearSpareRecord*(memory: GuestMemory) =
+proc clearSpareRecord*(memory: OriginalMemory) =
   ## The original takes the skills of a new manager from the record behind the last player. What is
   ## left there from earlier is not in a world.
   let (place, size) = PlayerId(memory.countPlayers).placeOf

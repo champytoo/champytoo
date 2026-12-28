@@ -5,8 +5,8 @@ import host/[best_managers, original_shelf]
 import mode/game_shelf
 import offices/[own_autosave, own_shelf]
 import sim/manager_tables
-import suites
-import world/[creation, differences, game_store, worlds]
+import differences, suites
+import world/[creation, game_store, worlds]
 from player import close, computer, gameFolder, newFolder, newPlayer, perform, start
 
 const leagues = {england}

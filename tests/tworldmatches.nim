@@ -3,10 +3,10 @@
 
 import std/[options, os]
 import created_days, match_offices, states, suites, world_days
-import host/[computer, hosted_world, season_start_bridge]
+import host/[computer, hosted_world, live_game, season_start_bridge]
 import mode/football_year
 import offices/own_year_office
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, original_memory]
 import sim/contests except Player
 import sim/squads
 import world/[guests, soundness]
@@ -16,7 +16,7 @@ from player import computer
 const
   playTodayAt = 0x31EE0'u32
 
-proc varyTrials(memory: GuestMemory) =
+proc varyTrials(memory: OriginalMemory) =
   ## Let managers have some matches left to prove themselves, or more than the original can count.
   const trials = [-128, -5, 0, 1]
   let game = memory.readGame
@@ -25,7 +25,7 @@ proc varyTrials(memory: GuestMemory) =
     varied.matchesToProve = trials[int(id) mod trials.len]
     memory.writeClub(id, varied)
 
-proc leaveShirts(memory: GuestMemory) =
+proc leaveShirts(memory: OriginalMemory) =
   ## Let each team have its last shirts from an earlier match with many substitutes. In most
   ## competitions nobody can wear them.
   const first = shirtCount - 2
@@ -36,7 +36,7 @@ proc leaveShirts(memory: GuestMemory) =
     memory.writeClub(id, varied)
 
 proc compareDays(path: string; daysOfMonth: seq[int]; hasDraws = false;
-                 prepare: proc (memory: GuestMemory) = varyTrials) =
+                 prepare: proc (memory: OriginalMemory) = varyTrials) =
   ## Play the matches of some days of a month and order the tables, or let the competitions go on
   ## in the morning too.
   let days = newWorldDays(path, prepare)
@@ -64,7 +64,7 @@ proc compareUnheldMatch() =
   let days = newWorldDays(seasonFolder / "1998-02")
   days.goTo(day)
   let fixture = days.world.calendar.fixturesOn(days.world.game.today.get)[0]
-  days.vary(proc (memory: GuestMemory) =
+  days.vary(proc (memory: OriginalMemory) =
     let game = memory.readGame
     for team in fixture.teams:
       for member in game.clubs[team].squadPlayers:

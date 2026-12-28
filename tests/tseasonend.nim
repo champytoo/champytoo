@@ -1,7 +1,7 @@
 ## The end of a season, against the original's main routine.
 
 import std/[options, os]
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import host/[computer, disk, original, processor, snapshot, stand_ins]
 import comparison, days, leagues, match_days, pairs, player, states, suites, years
 
@@ -38,7 +38,7 @@ suite "the end of a season":
       pair.compareLeagues(scratch = timesOfDay & awardScratch)
 
     test "ends for good after about thirty years":
-      let pair = newPair(findSeasonEnd().get, proc (memory: GuestMemory) =
+      let pair = newPair(findSeasonEnd().get, proc (memory: OriginalMemory) =
         memory.leadArsenal
         memory.write(yearAt, 126'u8))
       for player in [pair.original, pair.port]: # Nobody is young then, and the original stops.

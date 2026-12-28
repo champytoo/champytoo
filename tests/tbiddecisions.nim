@@ -1,13 +1,13 @@
 ## What a person decides about bids for their own players, on the port's pages and the original's.
 
-import host/[computer, deals_bridge, processor]
-import original_saves/[guest_memory, live_deals, live_game]
+import host/[computer, deals_bridge, live_deals, live_game, processor]
+import original_saves/original_memory
 import sim/[deals, games]
 import pairs, player, suites, walks
 
-proc addBids(turn: int): proc (memory: GuestMemory) =
+proc addBids(turn: int): proc (memory: OriginalMemory) =
   ## Let a club bid for each player of Arsenal, in every way.
-  result = proc (memory: GuestMemory) =
+  result = proc (memory: OriginalMemory) =
     varyPlayers(arsenal, turn)(memory)
     let squad = memory.readClub(arsenal)
     let deals = memory.readDeals.len

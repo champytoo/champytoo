@@ -1,12 +1,12 @@
 ## What a team can learn of players and do about them, by the rules of the market.
 
 import std/options
-import io/[layouts, records]
+import io/records
 import mode/scouting
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import sim/[games, hindrances, joining, market, random, scouts, search, selling, shortlists,
                worth]
-import live_market
+import live_market, search_layouts
 
 type LiveScouting = ref object of Scouting
   live: LiveMarket
@@ -20,7 +20,7 @@ const
 
 proc newScouting*(live: LiveMarket; team: ClubId): Scouting = LiveScouting(live: live, team: team)
 
-template memory(scouting: LiveScouting): GuestMemory = scouting.live.computer.memory
+template memory(scouting: LiveScouting): OriginalMemory = scouting.live.computer.memory
 
 method readGame(scouting: LiveScouting): Game =
   scouting.live.open
@@ -57,7 +57,7 @@ method takeOffShortlist(scouting: LiveScouting; player: PlayerId) =
   scouting.live.change(proc (market: var Market; random: var Random) =
     market.game.dropFromShortlist(scouting.team, player))
 
-proc openLastSearch(memory: GuestMemory; isWriting: bool): Record =
+proc openLastSearch(memory: OriginalMemory; isWriting: bool): Record =
   openRecord(memory.place(lastSearch, lastSearchSize), lastSearchSize, isWriting)
 
 method recall(scouting: LiveScouting): Option[Criteria] =

@@ -1,13 +1,14 @@
 ## What a player is like when he comes into the game, in the place of the original's routine.
 
 import std/options
-import original_saves/[guest_memory, live_game, live_random]
+import original_saves/original_memory
 import sim/[beginnings, games, profiles, random]
-import completion_bridge, computer, injuries_bridge, live_moves, partial_game, processor, stand_ins
+import completion_bridge, computer, injuries_bridge, live_game, live_moves, live_random,
+    partial_game, processor, stand_ins
 
 const beginAt* = 0x4AD28'u32
 
-proc refreshFor(partial: PartialGame; memory: GuestMemory; id: PlayerId): Player =
+proc refreshFor(partial: PartialGame; memory: OriginalMemory; id: PlayerId): Player =
   ## All that has to be known about a player who comes, with his names.
   partial.refreshFacts
   result = memory.readPlayer(id)
@@ -17,7 +18,7 @@ proc refreshFor(partial: PartialGame; memory: GuestMemory; id: PlayerId): Player
   for nation in [result.nation, partial.game.clubs[club].nation]:
     if nation.isSome: partial.refresh(nation.get)
 
-proc begin*(memory: GuestMemory; game: Game; id: PlayerId; somebody: Player; others: Others;
+proc begin*(memory: OriginalMemory; game: Game; id: PlayerId; somebody: Player; others: Others;
             isNewcomer, forgetsPrime: bool; random: var Random): Beginning =
   ## Store what a player is like. `forgetsPrime` leaves out the age of those in their best years, as
   ## the original does.

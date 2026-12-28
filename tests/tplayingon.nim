@@ -2,13 +2,13 @@
 ## restored the same slot.
 
 import std/[options, os, sequtils]
-import host/[computer, disk, live_calendar, original, original_year_office, page_display,
-             processor, slot_storage]
+import host/[computer, disk, live_calendar, live_clubs, live_facts, live_game, live_players,
+             original, original_year_office, page_display, processor, slot_storage]
 import mode/football_year
 import offices/[own_backstage, own_match_day, own_people, own_year_office]
 import creations, other_programs, states, suites, world_days
-import original_saves/[guest_memory, imported_games, layout, live_clubs, live_facts, live_game,
-                       live_players, live_random, sentences, stored_games]
+import original_saves/[addresses, imported_games, original_memory, random_reader, sentences,
+                       stored_games]
 import sim/contests
 import world/game_store
 import world/worlds except Player
@@ -110,7 +110,7 @@ proc playOn(days: WorldDays; lastDay: Date): int =
     else: own.goOn(step)
     days.sharePlan
 
-proc forgetGuests(memory: GuestMemory) =
+proc forgetGuests(memory: OriginalMemory) =
   ## The saved game still has the numbers of players who were made up for a match. The import takes
   ## them out.
   template forget(player: var Option[PlayerId]) =
@@ -124,7 +124,7 @@ proc forgetGuests(memory: GuestMemory) =
 proc compareDays(folder: string; lastDay: Date): int =
   ## Returns how many matches there were.
   let world = restoreByPort(folder)
-  let days = newWorldDays(restoreByOriginal(folder), proc (memory: GuestMemory) =
+  let days = newWorldDays(restoreByOriginal(folder), proc (memory: OriginalMemory) =
     memory.exchangeClubNames
     memory.forgetGuests, created = world)
   world.random = days.hosted.memory.readRandom

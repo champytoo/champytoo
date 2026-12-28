@@ -2,7 +2,7 @@
 
 import std/os
 import host/[club_tables_bridge, computer, processor]
-import original_saves/live_game
+import original_saves/game_reader
 import sim/games
 import comparison, pairs, player, states, suites
 

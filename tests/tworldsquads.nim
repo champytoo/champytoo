@@ -4,7 +4,7 @@ import std/[options, os]
 import countries, states, suites, world_days
 import host/processor
 import offices/[own_associations, own_people]
-import original_saves/guest_memory
+import original_saves/original_memory
 import sim/games
 
 const
@@ -14,14 +14,14 @@ const
   daysToSee = 3
   playersToCallUp = 8
 
-proc compareSquads(path: string; start: Date; prepare: proc (memory: GuestMemory) = nil): int =
+proc compareSquads(path: string; start: Date; prepare: proc (memory: OriginalMemory) = nil): int =
   ## Let some days bring nothing but national squads, from which some withdraw.
   let days = newWorldDays(path, prepare)
   let people = newPeople(days.world, days.display, {wrongDayForUnder21})
   var date = start
   result = 0
   for day in 1 .. daysToSee:
-    days.vary(proc (memory: GuestMemory) =
+    days.vary(proc (memory: OriginalMemory) =
       if day > 1: memory.withdrawSome
       memory.goTo(date))
     result += days.compareStep("day " & $day, visitCountries, proc () =
@@ -31,7 +31,7 @@ proc compareSquads(path: string; start: Date; prepare: proc (memory: GuestMemory
 
 proc compareCallUps() =
   ## Let the person who leads England click through the pages of some players.
-  let days = newWorldDays(mainMenu.makePath, proc (memory: GuestMemory) =
+  let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
     memory.leadCountry
     memory.goTo(beforeQualifiers))
   let people = newPeople(days.world, days.display)

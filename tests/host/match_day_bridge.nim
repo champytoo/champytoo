@@ -2,11 +2,12 @@
 
 import std/[options, strutils]
 import mode/match_day
-import original_saves/[guest_memory, layout, live_fixtures, live_game, live_match]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[bugs, contests, fixtures, match_ratings]
 import ui/display
-import aftermath_bridge, computer, interrupted_match, match_names, match_stage,
-    new_players_bridge, original_backstage, photos, processor, stand_ins, watched_matches
+import aftermath_bridge, computer, interrupted_match, live_fixtures, live_match, match_names,
+    match_stage, new_players_bridge, original_backstage, photos, processor, stand_ins,
+    watched_matches
 
 type HostedDay = ref object of MatchDay
   ## A match that is held in the memory of the original.
@@ -31,7 +32,7 @@ func mistakes(kept: set[Bug]): set[OldMistake] =
   if Bug.hushedCrowd in kept: result.incl OldMistake.hushedCrowd
   if watchedMatchesDiffer in kept: result.incl ratedOnce
 
-proc moveNotes(memory: GuestMemory; contest: Contest; source, target: Address) =
+proc moveNotes(memory: OriginalMemory; contest: Contest; source, target: Address) =
   for side in MatchSide:
     for shirt in 1 .. contest.lastShirt:
       let wearer = contest.clubOf(side).shirts[shirt].wearer
@@ -68,7 +69,7 @@ method settle(day: HostedDay; contest: var Contest) =
   for team in contest.match.teams: day.computer.sendGuestsAway(team.club.get)
   day.takeBack(contest)
 
-proc readFixture(memory: GuestMemory; place: int): Fixture =
+proc readFixture(memory: OriginalMemory; place: int): Fixture =
   ## One of the matches of today.
   memory.readFixtures(memory.readToday.get)[place]
 

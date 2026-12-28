@@ -1,7 +1,7 @@
 ## The search for a match by its date, in the place of the original's.
 
 import std/options
-import original_saves/[guest_memory, layout, live_fixtures]
+import original_saves/[addresses, fixture_reader, original_memory]
 import sim/[days_ahead, fixtures, games]
 import computer, partial_game, processor, stand_ins
 
@@ -31,7 +31,7 @@ func toChoice(number: int): Option[bool] =
 func toNumber[T](number: int; kind: typedesc[T]): Option[T] =
   if number == anything: none(T) else: some(T(number))
 
-func readRequest(memory: GuestMemory; registers: Registers): Request =
+func readRequest(memory: OriginalMemory; registers: Registers): Request =
   ## `ecx` is the club; the rest is on the stack.
   func argument(number: int): int =
     memory.read(registers[esp] + uint32(4 * number), int8)
@@ -44,15 +44,15 @@ func readRequest(memory: GuestMemory; registers: Registers): Request =
           direction: (if argument(6) == forwardStep: forward else: backward),
           wantsDays: argument(7) != 0)
 
-func readDate(memory: GuestMemory; places: array[3, Address]): Date =
+func readDate(memory: OriginalMemory; places: array[3, Address]): Date =
   Date(day: int(memory.read(places[0], uint8)), month: int(memory.read(places[1], uint8)),
        year: firstYear + int(memory.read(places[2], uint8)))
 
-proc writeDate(memory: GuestMemory; places: array[3, Address]; date: Date) =
+proc writeDate(memory: OriginalMemory; places: array[3, Address]; date: Date) =
   for i, part in [date.day, date.month, date.year - firstYear]:
     memory.write(places[i], uint8(part))
 
-func newFixtureReader*(partial: PartialGame; memory: GuestMemory; needsTeams: bool): FixturesOn =
+func newFixtureReader*(partial: PartialGame; memory: OriginalMemory; needsTeams: bool): FixturesOn =
   ## The matches of each day, and what the search has to know of the teams, if that is something.
   result = proc (date: Date; club: Option[ClubId]): seq[Fixture] =
     result = memory.readFixtures(date, club)
@@ -61,7 +61,7 @@ func newFixtureReader*(partial: PartialGame; memory: GuestMemory; needsTeams: bo
         {.cast(noSideEffect).}: # the game stays the same, only the port's copy changes
           for club in fixture.teams: partial.refreshLedClub(club)
 
-func readDaySearch(memory: GuestMemory; registers: Registers): FixtureSearch =
+func readDaySearch(memory: OriginalMemory; registers: Registers): FixtureSearch =
   ## The same for a single day, whose date is in `eax` and `edx`.
   func argument(number: int): int =
     memory.read(registers[esp] + uint32(4 * number), int8)
@@ -71,7 +71,7 @@ func readDaySearch(memory: GuestMemory; registers: Registers): FixtureSearch =
                 competition: toNumber(argument(3), CompetitionId),
                 round: toNumber(argument(4), int))
 
-func readFixturesFor(partial: PartialGame; memory: GuestMemory;
+func readFixturesFor(partial: PartialGame; memory: OriginalMemory;
                      search: FixtureSearch): FixturesOn =
   ## The matches of each day, with what the search has to know of the teams.
   let needsTeams = search.withNationalTeam.isSome or search.withHuman.isSome

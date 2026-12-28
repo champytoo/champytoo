@@ -2,10 +2,11 @@
 
 import std/options
 import mode/[award_giving, awards as awards_mode]
-import original_saves/[live_awards, live_game, live_records, live_tables]
+import original_saves/league_table_reader
 import sim/bugs
 import ui/display
-import careers_bridge, computer, live_honors, manager_careers, processor, stand_ins
+import careers_bridge, computer, live_awards, live_game, live_honors, live_records, manager_careers,
+    processor, stand_ins
 
 type HostedAwards = ref object of AwardOffice
   computer: Computer

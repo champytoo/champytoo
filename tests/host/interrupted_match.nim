@@ -6,7 +6,7 @@
 
 import std/options
 import mode/match_day
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import computer, processor, stand_ins
 
 type Interruption* = object

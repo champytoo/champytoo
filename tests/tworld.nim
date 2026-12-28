@@ -2,8 +2,8 @@
 
 import std/[options, sequtils]
 import sim/[lists, rounds]
-import suites
-import world/[bookkeeping, differences, worlds]
+import differences, suites
+import world/[bookkeeping, worlds]
 
 const
   (tuesday, wednesday) = (Date(year: 1998, month: 3, day: 10), Date(year: 1998, month: 3, day: 11))

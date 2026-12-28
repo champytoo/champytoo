@@ -1,7 +1,7 @@
 ## The pages on which people deal with players, in the place of the original's.
 
 import mode/[bid_answers, bid_decision, deal_days, other_player, own_player, transfer_office]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import ui/display
 import sim/[bugs, games, transfer_windows]
 import computer, live_market, live_office, processor, stand_ins

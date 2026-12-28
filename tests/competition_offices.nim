@@ -1,16 +1,16 @@
 ## The hosted competitions beside those of a world, day after day, with results made up by chance.
 
 import std/[options, sequtils]
-import host/[computer, hosted_world, original_competition_office, page_display]
+import host/[computer, hosted_world, live_fixtures, live_game, original_competition_office,
+             page_display]
 import mode/[competition_office, competitions_today, fixture_office, league_days]
 import offices/[doors, own_competition_office, own_prizes]
-import original_saves/[guest_memory, live_fixtures, live_game]
+import original_saves/original_memory
 import sim/[cup_draws, playoffs, random]
 import sim/games except Player
 import ui/[display, page]
-import world/differences
 import world/worlds except Player
-import cup_days, leagues, lucky_display, offices, pairs
+import cup_days, differences, leagues, lucky_display, offices, pairs
 from player import doneControl
 
 type
@@ -36,14 +36,14 @@ proc newPhotoDoors*(screen: Computer): Doors =
   let elsewhere = screen.newCompetitionOffice
   result.showPhoto = proc (files: seq[string]) = elsewhere.choosePhoto(Photo(file: files[0]))
 
-proc addCaps*(memory: GuestMemory) =
+proc addCaps*(memory: OriginalMemory) =
   ## Some players have played for their countries, which is forgotten when new qualifiers begin.
   for number in countup(0, memory.countPlayers - 1, capsStep):
     var player = memory.readPlayer(PlayerId(number))
     player.nationalSeason.games = 3
     memory.writePlayer(PlayerId(number), player)
 
-proc newContest*(path: string; seed = 1; prepare: proc (memory: GuestMemory) = nil): Contest =
+proc newContest*(path: string; seed = 1; prepare: proc (memory: OriginalMemory) = nil): Contest =
   let offices = newOffices(path, prepare)
   offices.hosted.silencePrinting
   let (hosted, second) = (offices.hosted.newCompetitionOffice,

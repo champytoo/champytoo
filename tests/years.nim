@@ -2,7 +2,7 @@
 
 import std/options
 import host/computer
-import original_saves/[guest_memory, layout, live_facts]
+import original_saves/[addresses, fact_reader, original_memory]
 import sim/calendar
 import days, match_days, pairs, player, states, walks
 
@@ -50,4 +50,4 @@ proc goToDay*(pair: Pair; day: Date) =
     pair.goOn(number)
   raise newException(Mismatch, "this day does not come")
 
-proc leadArsenal*(memory: GuestMemory) = memory.appoint(arsenal, 0)
+proc leadArsenal*(memory: OriginalMemory) = memory.appoint(arsenal, 0)

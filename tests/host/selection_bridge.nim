@@ -1,9 +1,9 @@
 ## The computer's choice of a team, in the place of the original's.
 
 import std/options
-import original_saves/[live_game, live_match, live_random]
+import original_saves/match_reader
 import sim/[games, matches, selection]
-import computer, partial_game, processor, stand_ins
+import computer, live_game, live_random, partial_game, processor, stand_ins
 
 const chooseTeamAt* = 0x704A0'u32
 

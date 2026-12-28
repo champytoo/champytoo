@@ -2,8 +2,8 @@
 ## the same days as in the original, and the same people hear of it.
 
 import std/os
-import host/[computer, cups_bridge]
-import original_saves/[guest_memory, live_game, live_tables]
+import host/[computer, cups_bridge, live_tables]
+import original_saves/[game_reader, original_memory]
 import sim/[british_cups, super_cups]
 import sim/games except Player
 import cup_days, leagues, pairs, player, states, suites
@@ -12,13 +12,13 @@ const
   seasons = [{france, italy, spain}, {netherlands, belgium, portugal},
              {england, scotland, germany}]
 
-proc winBoth(memory: GuestMemory; league, cup: CompetitionId) =
+proc winBoth(memory: OriginalMemory; league, cup: CompetitionId) =
   ## Let the champions have won the cup too, with a runner-up in the league that no order of the
   ## clubs would name.
   memory.setLastFinal(cup, winner = memory.readLastFinal(league)[0])
   memory.setLastFinal(league, second = memory.readTable(league).lines[^1].club)
 
-proc sendToEurope(memory: GuestMemory; division: FamousCompetition) =
+proc sendToEurope(memory: OriginalMemory; division: FamousCompetition) =
   ## Let a club of a lower division play in a European cup, which matters to two cups in England.
   let game = memory.readGame
   let cup = game.famous[uefaCup]

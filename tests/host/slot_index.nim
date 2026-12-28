@@ -2,7 +2,7 @@
 
 import std/options
 import io/texts
-import original_saves/[guest_memory, layout, slot_names]
+import original_saves/[addresses, original_memory, slot_names]
 import ui/start_menu
 import computer, disk
 
@@ -17,10 +17,10 @@ func unusedName*(slot: SlotNumber): string = "Unused Game #" & $slot
 
 func nameAt(slot: int): Address = slotNamesAt + Address((slot - 1) * slotNameSize)
 
-proc readSlotName*(memory: GuestMemory; slot: int): string =
+proc readSlotName*(memory: OriginalMemory; slot: int): string =
   memory.readText(nameAt(slot)).decode
 
-proc writeSlotName*(memory: GuestMemory; slot: SlotNumber; name: string) =
+proc writeSlotName*(memory: OriginalMemory; slot: SlotNumber; name: string) =
   memory.writeBytes(nameAt(slot), name.encode & "\0")
 
 proc saveSlotNames*(computer: Computer) =

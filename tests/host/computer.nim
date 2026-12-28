@@ -1,9 +1,9 @@
 ## The PC that the original believes it runs on: its parts, and what they have in common.
 
 import std/[options, strutils, tables]
-import original_saves/[guest_memory, layout]
+import original_saves/original_memory
 import ui/[display, ending]
-import clock, disk, graphics_card, input, processor
+import clock, disk, graphics_card, input, layout, processor
 from unicorn import Engine
 export ending
 
@@ -22,7 +22,7 @@ type
     ## Puts a display of its own in front of the one of the host.
   Computer* = ref object
     processor*: Processor
-    memory*: GuestMemory
+    memory*: OriginalMemory
     disk*: Disk
     openFiles*: Table[uint16, DiskFile] ## by the handle that the program knows
     searchResult*: Address ## where DOS puts what a search for a file finds
@@ -50,8 +50,8 @@ type
 
 proc newComputer*(disk: Disk; clock: Clock): Computer =
   ## A computer without a program.
-  result = Computer(processor: newProcessor(), memory: newGuestMemory(), disk: disk, clock: clock,
-                    input: newInput(), dosMemoryTop: dosMemoryStart)
+  result = Computer(processor: newProcessor(), memory: newOriginalMemory(), disk: disk,
+                    clock: clock, input: newInput(), dosMemoryTop: dosMemoryStart)
   result.card.init
 
 proc log*(computer: Computer; words: varargs[string, `$`]) =

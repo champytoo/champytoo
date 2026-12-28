@@ -1,7 +1,7 @@
 ## Where the original keeps its lists of records.
 
 import ../io/[records, texts]
-import guest_memory, layout
+import addresses, original_memory
 
 type
   RecordTable* = object
@@ -21,17 +21,17 @@ const
 func placeOf*(table: RecordTable; number: int): tuple[address: Address, size: int] =
   (table.start.listed + Address(number * table.size), table.size)
 
-func open*(memory: GuestMemory; table: RecordTable; number: int; isWriting: bool): Record =
+func open*(memory: OriginalMemory; table: RecordTable; number: int; isWriting: bool): Record =
   ## A record of a table.
   let (start, size) = table.placeOf(number)
   openRecord(memory.place(start, size), size, isWriting)
 
-func text*(memory: GuestMemory; table: RecordTable; number: int; offset: Address): string =
+func text*(memory: OriginalMemory; table: RecordTable; number: int; offset: Address): string =
   ## The text whose address is in a record.
   let start = table.start.listed + Address(number * table.size)
   memory.readText(memory.read(start + offset, Address)).decode
 
-func count*(memory: GuestMemory; table: RecordTable): int =
+func count*(memory: OriginalMemory; table: RecordTable): int =
   ## How many records a table has.
   if table == humanTable: int(memory.read(table.count.listed, uint8))
   else: int(memory.read(table.count.listed, int16))

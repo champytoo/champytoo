@@ -14,7 +14,7 @@ import std/[options, os, sequtils, strutils, tables]
 import led_years, lucky_display, pairs, states, walks, world_days
 import host/computer
 import mode/football_year
-import original_saves/guest_memory
+import original_saves/original_memory
 import ui/pictures
 import world/worlds except Player
 
@@ -24,7 +24,7 @@ const
 
 proc begin(start: string; seed, errands: int): LedYear =
   let days = newWorldDays(if start == "july": severalManagers.makePath else: seasonFolder / start,
-    proc (memory: GuestMemory) =
+    proc (memory: OriginalMemory) =
       memory.prepareLed(seed)
       if start != "july":
         for person, team in [arsenal, chelsea, brentford]: memory.appoint(team, person))

@@ -2,7 +2,7 @@
 
 import std/os
 import host/[best_players_bridge, computer, processor]
-import original_saves/[guest_memory, live_game]
+import original_saves/[game_reader, original_memory]
 import sim/games
 import comparison, fixture_walks, pairs, player, states, suites
 
@@ -36,7 +36,8 @@ proc readTables(pair: Pair; id: CompetitionId; where: string): seq[int] =
     result.add pair.readTable(where & ", table " & $kind)
   discard pair.press(doneControl, where & ", the end")
 
-proc newTablePair[T: State | string](snapshot: T; prepare: proc (memory: GuestMemory) = nil): Pair =
+proc newTablePair[T: State | string](snapshot: T;
+                                     prepare: proc (memory: OriginalMemory) = nil): Pair =
   result = newPair(snapshot, prepare)
   result.ignoresAnswers = true
 
@@ -53,7 +54,7 @@ suite "the best players of a competition":
     check 0 in lengths and 2 in lengths and lengths.max > 3
 
   test "are marked if a person leads them, and lead to their pages":
-    let pair = newTablePair(seasonFolder / "1998-03", proc (memory: GuestMemory) =
+    let pair = newTablePair(seasonFolder / "1998-03", proc (memory: OriginalMemory) =
       memory.employ("Arsenal", "Man Utd", "Liverpool"))
     let premier = pair.original.computer.memory.readGame.famous[englishPremier]
     pair.begin(playerTableAt, {eax: int(premier), edx: goals}, "goals")

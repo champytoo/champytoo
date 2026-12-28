@@ -6,10 +6,10 @@
 
 import std/options
 import mode/national_squads
-import original_saves/[guest_memory, layout, live_game, live_random]
+import original_saves/[addresses, original_memory]
 import sim/[calendar, games, season_start]
 import ui/[display, months]
-import computer, national_squads_bridge, processor, stand_ins
+import computer, live_game, live_random, national_squads_bridge, processor, stand_ins
 
 const
   startSeasonAt* = 0x46B38'u32
@@ -40,7 +40,7 @@ const
   showProgressAt = 0x184E4'u32
   daysToFirstMatch = 10 ## as countries see it who name a squad now
 
-proc clear(memory: GuestMemory; start: Address; part: (uint32, int)) =
+proc clear(memory: OriginalMemory; start: Address; part: (uint32, int)) =
   zeroMem(memory.place(start + part[0], part[1]), part[1])
 
 proc showProgress(computer: Computer; number, count: int) =
@@ -56,12 +56,21 @@ proc showTitle(computer: Computer; display: Display; season: int) =
   memory.write(stepsAt, int32(steps))
   memory.write(stepsDoneAt, 0'i32)
 
-proc clearPlans(memory: GuestMemory) =
+proc clearPlans(memory: OriginalMemory) =
   for (start, size) in emptied: memory.clear(start, (0'u32, size))
   for (start, size) in voided:
     for number in 0 ..< size: memory.write(start + Address(number), uint8(none))
 
-proc writeCalendar(memory: GuestMemory; today: Date) =
+iterator daysOfSeason(today: Date): Date =
+  ## Each day from today up to the one before the next season.
+  const (lastMonth, lastDay) = (7, 16)
+  var date = today
+  while true:
+    yield date
+    date = date.dayAfter
+    if (date.month, date.day) == (lastMonth, lastDay): break
+
+proc writeCalendar(memory: OriginalMemory; today: Date) =
   for date in daysOfSeason(today):
     memory.write(weekdaysAt + Address(columnsPerDay * date.day + date.month),
                  uint8(ord(date.weekday) + 1))
@@ -90,7 +99,7 @@ proc prepareManagers(computer: Computer) =
     memory.clear(id.placeOf.address, secondPoints)
     computer.showProgress(number, count)
 
-proc prepareTeam(memory: GuestMemory; id: ClubId; formPerMatch: int) =
+proc prepareTeam(memory: OriginalMemory; id: ClubId; formPerMatch: int) =
   let start = id.placeOf.address
   var club = memory.readClub(id) # which another may have changed that named its squad
   club.beginSeason(formPerMatch)

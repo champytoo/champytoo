@@ -5,7 +5,7 @@ import std/[options, sequtils]
 import host/[manager_career_bridge, original_backstage, processor]
 import mode/backstage
 import offices/[doors, own_backstage, own_people, person_doors, team_pages]
-import original_saves/guest_memory
+import original_saves/original_memory
 import sim/[games, squads]
 import countries, states, suites, world_days
 from ui/player import PlayerAction
@@ -22,7 +22,7 @@ type Meeting = object
   hosted: Backstage
   own: OwnBackstage
 
-proc newMeeting(prepare: proc (memory: GuestMemory) = nil): Meeting =
+proc newMeeting(prepare: proc (memory: OriginalMemory) = nil): Meeting =
   let days = newWorldDays(severalManagers.makePath, prepare)
   let doors = newDoors()
   doors.connect(newPeople(days.world, days.display))

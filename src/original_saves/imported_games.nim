@@ -3,14 +3,14 @@
 
 import std/options
 import ../world/[guests, landmarks, worlds]
-import guest_memory, live_world, sentences, stored_games
+import original_memory, sentences, stored_games, world_reader
 
 proc importGame*(read: FileReader; commentary: string; random: Random;
                  mixesUpClubs = false; keepsWrongYears = false): World =
   ## `commentary` is the file with the sentences for the matches, which the original keeps among the
   ## names. A saved game does not have the state of the random numbers: it goes on with these.
   ## The last two are for a comparison with the original.
-  let memory = newGuestMemory()
+  let memory = newOriginalMemory()
   memory.restore(read)
   memory.loadCommentary(commentary)
   var histories: Histories

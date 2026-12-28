@@ -3,8 +3,8 @@
 ## The compiler put it there, to end the program with a message if it ran out of stack. It is about
 ## a tenth of the work on an ordinary day.
 
-import original_saves/[guest_memory, layout]
-import executable
+import original_saves/original_memory
+import executable, layout
 
 const
   checkStack = 0xBE238'u32.listed
@@ -14,13 +14,13 @@ const
   size = 10'u32 ## of the two instructions
   doNothing = "\x66\x2E\x0F\x1F\x84\0\0\0\0\0" ## one instruction of the same size
 
-func checksStack(memory: GuestMemory; address: Address): bool =
+func checksStack(memory: OriginalMemory; address: Address): bool =
   ## Does the program push a number and call the check here?
   memory.read(address, uint8) == pushNumber and
     memory.read(address + callAt, uint8) == call and
     address + size + memory.read(address + callAt + 1, uint32) == checkStack
 
-func removeStackChecks*(memory: GuestMemory; program: Program) =
+func removeStackChecks*(memory: OriginalMemory; program: Program) =
   ## Take every check out of the program's code. Do so before it runs.
   for address in program.base ..< program.codeEnd - size:
     if memory.checksStack(address): memory.writeBytes(address, doNothing)

@@ -2,7 +2,7 @@
 
 import std/options
 import io/texts
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import ui/[display, typing]
 import computer, processor
 export typing

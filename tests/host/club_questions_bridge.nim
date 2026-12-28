@@ -1,8 +1,7 @@
 ## Small things about clubs that routines of the original still ask for, or have noted.
 
-import original_saves/live_game
 import sim/[games, recent_form, teams]
-import computer, led_teams, processor, stand_ins
+import computer, led_teams, live_game, processor, stand_ins
 
 const
   noteFormAt = 0x7A020'u32

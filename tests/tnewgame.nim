@@ -2,8 +2,7 @@
 
 import std/strutils
 from days import clearLeftovers
-import original_saves/live_random
-import host/computer
+import host/[computer, live_random]
 import forgotten, match_days, pairs, player, states, suites
 
 const

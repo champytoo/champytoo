@@ -2,10 +2,10 @@
 
 import std/[options, os]
 import countries, eventful_days, pairs, states, suites, world_days
-import host/[computer, new_players_bridge, processor]
+import host/[computer, live_fixtures, live_game, new_players_bridge, processor]
 import offices/[doors, own_associations, own_backstage, own_people, own_player_days,
                 team_pages]
-import original_saves/[guest_memory, live_fixtures, live_game]
+import original_saves/original_memory
 import sim/[fixtures, games, injuries]
 import world/guests
 from player import doneControl, has
@@ -19,7 +19,8 @@ const
   beforeQualifiers = Date(year: 1997, month: 8, day: 10)
   dayBeforeMatches = 19
 
-proc compareLives(path: string; daysToSee: openArray[int]; vary: proc (memory: GuestMemory)): int =
+proc compareLives(path: string; daysToSee: openArray[int];
+                  vary: proc (memory: OriginalMemory)): int =
   let days = newWorldDays(path, vary)
   let people = newPeople(days.world, days.display, mistakes)
   result = 0
@@ -58,12 +59,12 @@ proc compareWishes(path: string; day: int): int =
   result = count
   days.close
 
-proc arrangeFriendly(memory: GuestMemory) =
+proc arrangeFriendly(memory: OriginalMemory) =
   ## Let two clubs play each other before the season. That does not count as its beginning.
   memory.addFixture(Fixture(date: Date(year: 1997, month: 7, day: 20), teams: [arsenal, chelsea],
                             competition: memory.readGame.friendlies[0], ground: arsenal))
 
-proc giveColds(memory: GuestMemory) =
+proc giveColds(memory: OriginalMemory) =
   ## Let all who are called up be ill, so that others can catch it where they are.
   for id, player in memory.readGame.players:
     if player.callUp notin {inNationalTeam, inUnder21Team}: continue
@@ -73,7 +74,7 @@ proc giveColds(memory: GuestMemory) =
 
 proc compareIll() =
   ## Let a day pass right after the countries have named their squads, of whom all are ill.
-  let days = newWorldDays(mainMenu.makePath, proc (memory: GuestMemory) =
+  let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
     memory.goTo(beforeQualifiers))
   let people = newPeople(days.world, days.display, mistakes)
   days.compareStep("the squads", nameSquads, proc () = people.letCountriesNameSquads)
@@ -85,7 +86,7 @@ proc compareIll() =
 proc compareRelease() =
   ## Let a club that had too few players release one while its page is open.
   const (left, all) = (8, 0)
-  let days = newWorldDays(mainMenu.makePath, proc (memory: GuestMemory) =
+  let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
     var club = memory.readClub(arsenal)
     for i in left ..< club.squadSize: club.squad[i] = none(PlayerId)
     club.squadSize = left
@@ -111,7 +112,7 @@ suite "the life of the players of a world":
     check compareLives(stateFolder / "seasons" / "france-italy-spain" / "1998-06", [10],
                        varyAll) > 10
   test "is that of the original when the season begins":
-    check compareLives(mainMenu.makePath, [16], proc (memory: GuestMemory) =
+    check compareLives(mainMenu.makePath, [16], proc (memory: OriginalMemory) =
       memory.varyAll
       memory.arrangeFriendly) > 10
   test "has the pages of the original when somebody asks to leave":

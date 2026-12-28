@@ -7,7 +7,8 @@ import std/[options, sugar, tables]
 import ../io/bytes
 import ../mode/game_shelf
 import ../sim/[calendar, new_managers]
-import guest_memory, layout, live_competitions, live_fixtures, live_game, live_names
+import addresses, famous_competition_reader, fixture_reader, game_reader, name_table,
+    original_memory
 
 type
   DamagedGameError* = object of CatchableError
@@ -22,17 +23,16 @@ type
   Histories* = array[HistoryFile, string] ## what is in each
   FileReader* = proc (file: string): string {.gcsafe.}
     ## Gives the contents of a file of a saved game, by its name without the slot and the ending.
-  FileWriter* = proc (file, contents: string) {.gcsafe.}
-  StoredPart = object
+  StoredPart* = object
     ## So many bytes from an address, or a table of records.
-    start: Address
-    size: int ## of the whole part, or of a record
-    count: Address ## where the number of records is, for a table
-    countSize: int ## how many bytes that number has: 0 if it is not a table
+    start*: Address
+    size*: int ## of the whole part, or of a record
+    count*: Address ## where the number of records is, for a table
+    countSize*: int ## how many bytes that number has: 0 if it is not a table
     most: int ## for how many records there is room
-    texts: seq[int] ## where a record has the addresses of its texts, in the order of the file
-    innerTexts: seq[int] ## where it has a text itself, which is saved once more in front of it
-  StoredFile = tuple[name: string, parts: seq[StoredPart]]
+    texts*: seq[int] ## where a record has the addresses of its texts, in the order of the file
+    innerTexts*: seq[int] ## where it has a text itself, which is saved once more in front of it
+  StoredFile* = tuple[name: string, parts: seq[StoredPart]]
   Names = Table[string, Address] ## where the text of each is in memory
   Reader = object
     data: string
@@ -53,11 +53,11 @@ const
   dayAt = 3 ## in the first file that is read of a game, and then the month and the year
   firstYear = 1900
   factsFile* = "gndata" ## which every saved game has
-  namesFile: StoredFile = ("nmdata", @[
+  namesFile*: StoredFile = ("nmdata", @[
     StoredPart(start: nameRecords, size: sizeof(NameRecord), count: nameCount, countSize: 4,
                most: mostNames, texts: @[0]),
     StoredPart(start: namePositions, size: mostNames * sizeof(uint32))])
-  otherFiles: seq[StoredFile] = @[
+  otherFiles*: seq[StoredFile] = @[
     (factsFile, @[bytes(0xA44978, 1), bytes(0xA44971, 1), bytes(0xA44970, 1), bytes(0xA4496C, 1),
                   bytes(0xA4496E, 2), bytes(0xA44975, 2), bytes(0x8BC5D0, 0x1A0),
                   bytes(0xA3AF7A, 2), bytes(0xA4496B, 1), bytes(0xA44969, 1), bytes(0xA4496D, 1),
@@ -83,35 +83,11 @@ func nameIn*(file: string; slot: int; program = sixteenMegabytes): string =
   ## What a file of a slot is called.
   file & $slot & "." & $program
 
-func nameIn*(file: HistoryFile; slot: int; program = sixteenMegabytes): string =
-  ($file).nameIn(slot, program)
-
 func item*(contents: string; file: HistoryFile; number: int): string =
   ## What a file with the past has about one match, club, player or manager.
   let size = historySizes[file].size
   if contents.len < (number + 1) * size: raise newException(DamagedGameError, $file & " is cut off")
   contents[number * size ..< (number + 1) * size]
-
-func addText(data: var string; text: string) =
-  ## A text after its length.
-  var length = newString(sizeof(int16))
-  length.write(0, int16(text.len))
-  data.add length & text
-
-proc toFile(memory: GuestMemory; parts: seq[StoredPart]): string =
-  result = ""
-  for part in parts:
-    var start = part.start
-    var count = 1
-    if part.countSize > 0:
-      count = int(memory.read(part.count, uint16)) # there are never more names than that
-      result.add memory.readBytes(part.count, part.countSize)
-    for _ in 1 .. count:
-      for offset in part.texts:
-        result.addText memory.readText(memory.read(start + Address(offset), Address))
-      for offset in part.innerTexts: result.addText memory.readText(start + Address(offset))
-      result.add memory.readBytes(start, part.size)
-      start += Address(part.size)
 
 func take(reader: var Reader; size: int): string =
   if size < 0 or size > reader.data.len - reader.at:
@@ -129,7 +105,7 @@ func takeCount(reader: var Reader; part: StoredPart): string =
               else: int(result.read(0, uint16))
   if count > part.most: raise newException(DamagedGameError, "there are too many records")
 
-proc put(memory: GuestMemory; newTexts: seq[(Address, string)]) =
+proc put(memory: OriginalMemory; newTexts: seq[(Address, string)]) =
   ## Put texts into memory, and their addresses where they are asked for.
   var data = ""
   for (_, text) in newTexts: data.add text & "\0"
@@ -140,7 +116,7 @@ proc put(memory: GuestMemory; newTexts: seq[(Address, string)]) =
     memory.write(asker, place)
     place += Address(text.len + 1)
 
-proc restore(memory: GuestMemory; file: StoredFile; contents: string; names = Names()) =
+proc restore(memory: OriginalMemory; file: StoredFile; contents: string; names = Names()) =
   ## Put the parts of a file where they belong. Texts that are among the names are there already.
   var reader = Reader(data: contents)
   var newTexts: seq[(Address, string)]
@@ -162,7 +138,7 @@ proc restore(memory: GuestMemory; file: StoredFile; contents: string; names = Na
   if reader.at < reader.data.len: raise newException(DamagedGameError, "there is more in a file")
   memory.put(newTexts)
 
-proc findFamous(memory: GuestMemory) =
+proc findFamous(memory: OriginalMemory) =
   ## Note which competitions are the ones that the rules know.
   const englishCodeAt = 4'u32
   var codes: seq[string]
@@ -171,7 +147,7 @@ proc findFamous(memory: GuestMemory) =
     codes.add memory.readText(memory.read(start + englishCodeAt, Address))
   memory.findFamous(codes)
 
-func findNames(memory: GuestMemory): Names =
+func findNames(memory: OriginalMemory): Names =
   let count = int(memory.read(nameCount, uint32))
   let records = memory.view(nameRecords, count, NameRecord)
   result = initTable[string, Address]()
@@ -179,11 +155,6 @@ func findNames(memory: GuestMemory): Names =
     # In front of a name in the book is a space that whoever has it does not see.
     let place = records[number].text + 1
     result[memory.readText(place)] = place
-
-func listStoredFiles*(): seq[string] =
-  ## The files without those with the past, which are changed while the game goes on.
-  result = @[]
-  for file in namesFile & otherFiles: result.add file.name
 
 func findVersion*(facts: string): Option[GameVersion] =
   ## Which version has saved the file with the facts? Each knows a different number of them.
@@ -199,11 +170,7 @@ func readDate*(facts: string): Option[Date] =
   if date.month in 1 .. 12 and date.day in 1 .. monthDays(date.year, date.month): some(date)
   else: none(Date)
 
-proc store*(memory: GuestMemory; write: FileWriter) =
-  ## Hand out what is to be written to each of these files.
-  for file in namesFile & otherFiles: write(file.name, memory.toFile(file.parts))
-
-proc restore*(memory: GuestMemory; read: FileReader) =
+proc restore*(memory: OriginalMemory; read: FileReader) =
   ## Fill the memory with what is in them.
   memory.restore(namesFile, read(namesFile.name))
   let names = memory.findNames

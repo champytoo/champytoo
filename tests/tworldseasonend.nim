@@ -1,7 +1,7 @@
 ## The end of a season in a world, against the hosted game.
 
 import std/[options, os]
-import original_saves/guest_memory
+import original_saves/original_memory
 import host/[computer, processor, stand_ins]
 import offices/[own_people, own_season_end]
 import season_ends, pairs, states, suites, world_days
@@ -13,10 +13,10 @@ const
   everydayPrices = 1.0
   oldMistakes = {forgottenPrime, strangersSkills}
 
-proc compareEnd(path: string; prepare: proc (memory: GuestMemory) = nil): int {.discardable.} =
+proc compareEnd(path: string; prepare: proc (memory: OriginalMemory) = nil): int {.discardable.} =
   ## Returns how many pages there were. There is no bar for how far the work is. The original alone
   ## takes ten times as long for this: `world_beside.nim` compares with it.
-  let days = newWorldDays(path, hosted = portToCompare, prepare = proc (memory: GuestMemory) =
+  let days = newWorldDays(path, hosted = portToCompare, prepare = proc (memory: OriginalMemory) =
     memory.clearSpareRecord
     if prepare != nil: memory.prepare)
   days.hosted.standInFor(showProgress, proc (computer: Computer; registers: Registers): int32 = 0)
@@ -30,7 +30,7 @@ suite "the end of a season in a world":
     else: compareEnd(findSeasonEnd().get)
 
   test "is that of the original when people play":
-    check compareEnd(seasonFolder / "1998-06", proc (memory: GuestMemory) =
+    check compareEnd(seasonFolder / "1998-06", proc (memory: OriginalMemory) =
       memory.varyManagers(seasonsBegun = 3)
       memory.varyClubs(everydayPrices)
       memory.appoint(chelsea, 0)
@@ -39,4 +39,4 @@ suite "the end of a season in a world":
   test "is that of the original with other leagues":
     let path = {netherlands, belgium, portugal}.seasonsFolder / "1998-07"
     if not fileExists(path): skip()
-    else: compareEnd(path, proc (memory: GuestMemory) = memory.varyManagers(seasonsBegun = 1))
+    else: compareEnd(path, proc (memory: OriginalMemory) = memory.varyManagers(seasonsBegun = 1))

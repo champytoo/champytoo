@@ -2,18 +2,18 @@
 
 import std/options
 import mode/[competition_office, match_results]
-import original_saves/[guest_memory, layout, live_fixtures, live_game, live_match, live_random,
-                          live_tables]
+import original_saves/[addresses, game_reader, match_reader, original_memory]
 import sim/[games, matches, prizes, results]
 import ui/display
-import computer, original_competition_office, processor, stand_ins
+import computer, live_fixtures, live_random, live_tables, original_competition_office, processor,
+    stand_ins
 
 const
   settleAt* = 0x2401C'u32
   payAt* = 0x33E6C'u32
   payStack = 7 ## how many arguments of four bytes it gets there
 
-func placesOf(memory: GuestMemory; team: ClubId): seq[MemoryPlace] =
+func placesOf(memory: OriginalMemory; team: ClubId): seq[MemoryPlace] =
   ## A team, its manager and its players.
   result.add team.placeOf
   let club = memory.readClub(team)
@@ -21,7 +21,7 @@ func placesOf(memory: GuestMemory; team: ClubId): seq[MemoryPlace] =
   for member in club.squad:
     if member.isSome: result.add member.get.placeOf
 
-func placesOf(memory: GuestMemory; game: Game; match: Match): seq[MemoryPlace] =
+func placesOf(memory: OriginalMemory; game: Game; match: Match): seq[MemoryPlace] =
   ## Where the result of a match can change something.
   let id = match.competition.get
   result = @[randomPlace, id.placeOf, game.famous[uefaCup].placeOf]
@@ -31,7 +31,7 @@ func placesOf(memory: GuestMemory; game: Game; match: Match): seq[MemoryPlace] =
   of needsReplay: result.add calendarPlaces
   of staysOpen, winsPlayoff, winsTie, winsCup: discard
 
-func readPrize(memory: GuestMemory; registers: Registers): Prize =
+func readPrize(memory: OriginalMemory; registers: Registers): Prize =
   func number(place: int): int = int(memory.read(registers[esp] + uint32(4 * place), int8))
   let (amount, competition) = (memory.read(registers[esp] + 4, float64), CompetitionId(number(4)))
   let reason = PrizeReason(number(3))

@@ -2,10 +2,11 @@
 ## official files do not say, and the clubs plan who is to come.
 
 import std/[options, sugar]
-import original_saves/[guest_memory, layout, live_fixtures, live_game, live_random, live_tables]
+import original_saves/[addresses, fixture_reader, original_memory]
 import sim/[completion, first_contracts, first_day, fixtures, games, habits, market, moves,
                profiles, random]
-import beginnings_bridge, computer, live_books, market_bridge, saving_bridge
+import beginnings_bridge, computer, live_books, live_game, live_random, live_tables, market_bridge,
+    saving_bridge
 
 const
   calendarAt = 0x8BC5D0'u32.listed ## the weekday of each date until the next summer
@@ -22,14 +23,14 @@ const
   usualRatingAt = 0xA3AF78'u32.listed
   firstYear = 1900
 
-proc writeCalendar(memory: GuestMemory) =
+proc writeCalendar(memory: OriginalMemory) =
   var date = startDate
   for _ in 1 .. daysInCalendar:
     let place = Address(date.day * monthsOfDay + date.month)
     memory.write(calendarAt + place, uint8(ord(date.weekday) + 1))
     date = date.dayAfter
 
-proc writeFacts(memory: GuestMemory; game: Game) =
+proc writeFacts(memory: OriginalMemory; game: Game) =
   let today = game.today.get
   for (place, number) in [(dayAt, today.day), (monthAt, today.month),
                           (yearAt, today.year - firstYear), (weekdayAt, ord(game.weekday) + 1),
@@ -40,7 +41,7 @@ proc writeFacts(memory: GuestMemory; game: Game) =
   memory.write(usualRatingAt, int16(game.usualRating))
   for i, id in game.clubsByName: memory.write(clubsByNameAt + Address(2 * i), int16(id))
 
-proc storeTeams(memory: GuestMemory; game: Game) =
+proc storeTeams(memory: OriginalMemory; game: Game) =
   ## Let the original know the date and the teams, with what the port does not keep of these.
   memory.writeCalendar
   memory.writeFacts(game)
@@ -53,7 +54,7 @@ proc storeTeams(memory: GuestMemory; game: Game) =
     for year in 1 ..< pointYears:
       memory.write(start + pointsAt + Address(4 * year), int32(club.europeanPoints))
 
-proc beginTeams(memory: GuestMemory; random: var Random): Market =
+proc beginTeams(memory: OriginalMemory; random: var Random): Market =
   ## Set the date, let all teams be complete, and open the market.
   var game = memory.readGame
   game.beginCalendar
@@ -85,7 +86,7 @@ proc beginPlayers(computer: Computer; market: var Market; forgetsPrime: bool;
       profiles[int(other)] = memory.readProfile(other)
       players[other].ability = ability # the memory does not know yet if he was released
 
-proc beginClubs(memory: GuestMemory; market: var Market; random: var Random) =
+proc beginClubs(memory: OriginalMemory; market: var Market; random: var Random) =
   ## Let the managers come, the clubs train, and their players sign contracts.
   template game: untyped = market.game
   for id in game.managers.ids: game.completeManager(id, random)

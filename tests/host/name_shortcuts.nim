@@ -6,8 +6,8 @@
 ## scratch space for those copies.
 
 import std/options
-import original_saves/[guest_memory, layout, live_names]
-import capitals, computer, processor
+import original_saves/[addresses, original_memory]
+import capitals, computer, live_names, processor
 
 const
   linkedKinds = {3'u8, 4} ## a name of these kinds belongs to one record
@@ -23,7 +23,7 @@ const
   searchRoutine = 0x1BA88'u32
   capitalsRoutine = 0x1C0A8'u32
 
-func recordAt(memory: GuestMemory; position: int): NameRecord =
+func recordAt(memory: OriginalMemory; position: int): NameRecord =
   memory.view(nameRecords, position + 1, NameRecord)[position]
 
 proc makeRoom(computer: Computer) =
@@ -47,10 +47,10 @@ type Search = object
   link: int16 ## the club or person it belongs to
   last: int ## the last record
 
-func compare(memory: GuestMemory; search: Search; position: int): int =
+func compare(memory: OriginalMemory; search: Search; position: int): int =
   memory.compareInCapitals(search.text, memory.recordAt(position).text, search.whole)
 
-func findPlace(memory: GuestMemory; search: Search): int =
+func findPlace(memory: OriginalMemory; search: Search): int =
   ## The position the original's search ends at.
   if memory.compare(search, 0) == 0: return 0
   if memory.compare(search, search.last) == 0: return search.last
@@ -65,13 +65,13 @@ func findPlace(memory: GuestMemory; search: Search): int =
     previous = result
     result = first + (last - first) div 2
 
-func fits(memory: GuestMemory; search: Search; position: int): bool =
+func fits(memory: OriginalMemory; search: Search; position: int): bool =
   ## Is the record of the wanted kind, and does it belong to the same club or person?
   let record = memory.recordAt(position)
   record.kind == search.kind and
     (search.kind notin linkedKinds or search.link < 0 or record.link == search.link)
 
-func findAmongEquals(memory: GuestMemory; search: Search; place: int): Option[int] =
+func findAmongEquals(memory: OriginalMemory; search: Search; place: int): Option[int] =
   ## The first record with the same text as the one at `place` that also fits.
   var position = place
   while position > 0 and memory.compare(search, position - 1) == 0: dec position

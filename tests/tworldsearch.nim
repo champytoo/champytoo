@@ -2,9 +2,9 @@
 ## of a club is left out, as the original takes new random numbers from the clock for it.
 
 import std/[options, os]
-import host/[processor, search_bridge]
+import host/[live_players, processor, search_bridge]
 import offices/[doors, own_backstage, own_people, own_scouting, team_pages]
-import original_saves/[guest_memory, live_players]
+import original_saves/original_memory
 import sim/search_criteria
 import pairs, search_walks, states, suites, world_days
 
@@ -12,7 +12,7 @@ const
   laterMonth = seasonFolder / "1997-10"
   monthsLater = seasonFolder / "1998-03"
 
-proc varyPlayers(memory: GuestMemory) =
+proc varyPlayers(memory: OriginalMemory) =
   ## Let some have no price, whose worth then depends on who asks, and let some be for loan.
   memory.waitForPlayer
   for number in 0 ..< memory.countPlayers:
@@ -27,7 +27,7 @@ type Looking = object
   days: WorldDays
   doors: Doors
 
-proc newLooking(path: string; prepare: proc (memory: GuestMemory) = waitForPlayer): Looking =
+proc newLooking(path: string; prepare: proc (memory: OriginalMemory) = waitForPlayer): Looking =
   let days = newWorldDays(path, prepare)
   let (doors, people) = (newDoors(), newPeople(days.world, days.display))
   doors.connect(people, LastSearch(), keepsWrongAges = true)

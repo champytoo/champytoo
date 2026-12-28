@@ -5,7 +5,7 @@
 ## makes it jump to the next name that fits. The original still takes that one, and draws whether it
 ## may come again.
 
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import computer, processor
 
 const
@@ -34,7 +34,7 @@ type Choice = object
   kind, pass: uint8
   country, countries: int ## that of the player, and how many there are
 
-func fits(memory: GuestMemory; choice: Choice; owner: int): bool =
+func fits(memory: OriginalMemory; choice: Choice; owner: int): bool =
   ## Does this pass want the names of `owner`?
   func isAlike(offset: uint32): bool =
     memory.read(clubs + uint32(owner) * clubSize + offset, int16) ==
@@ -45,7 +45,7 @@ func fits(memory: GuestMemory; choice: Choice; owner: int): bool =
   elif isAlike(groupAt): false
   else: isAlike(regionAt) == (choice.pass == 4)
 
-func stopsAt(memory: GuestMemory; choice: Choice; stack: Address; place, count: int): bool =
+func stopsAt(memory: OriginalMemory; choice: Choice; stack: Address; place, count: int): bool =
   ## Does the original have to look at the name at `place`? It does if the name fits, or if it is
   ## wrong in a way that the original has to report.
   let number = memory.read(nameOrder + 4 * uint32(place), int32)

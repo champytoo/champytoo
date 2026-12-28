@@ -3,11 +3,12 @@
 import std/options
 import io/texts
 import mode/[arranging, fixture_office, news]
-import original_saves/[guest_memory, host_grounds, layout, live_fixtures, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[fixtures, games, grounds]
 import ui/display
 import ui/match_news
-import computer, date_arguments, original_fixture_office, processor, stand_ins
+import computer, date_arguments, live_fixtures, live_grounds, original_fixture_office, processor,
+    stand_ins
 
 const
   arrangeAt* = 0x411B8'u32
@@ -35,7 +36,7 @@ proc takeNamedGround(computer: Computer): Option[ClubId] =
   memory.write(namedGround, 0'u8)
   some(ClubId(id))
 
-func readArrangement(memory: GuestMemory; registers: Registers): Arrangement =
+func readArrangement(memory: OriginalMemory; registers: Registers): Arrangement =
   ## The registers have the day, the month and the year, then the day of the limit; the rest is on
   ## the stack.
   func argument(number: int): uint32 =
@@ -53,7 +54,7 @@ func readArrangement(memory: GuestMemory; registers: Registers): Arrangement =
   if limitDay != 0:
     result.limit = some(Date(day: limitDay, month: small(argument(1)), year: result.start.year))
 
-func readDrawn(memory: GuestMemory; registers: Registers): DrawnTeams =
+func readDrawn(memory: OriginalMemory; registers: Registers): DrawnTeams =
   ## Up to two teams for each side.
   func toTeam(number: int): Option[ClubId] =
     if number < 0: none(ClubId) else: some(ClubId(number))

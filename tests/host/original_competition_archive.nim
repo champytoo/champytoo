@@ -1,12 +1,12 @@
 ## What the pages about a competition show, in the original's memory, and what they lead to.
 
 import mode/[competition_info, fixture_office]
-import original_saves/[guest_memory, layout, live_draws, live_european_points, live_game,
-                          live_tables, live_winners]
+import original_saves/[addresses, european_points_reader, game_reader, league_table_reader,
+                       original_memory, winner_reader]
 import sim/[club_tables, competition_past, cup_draws, european_places, games]
 import ui/page
-import best_players_bridge, club_tables_bridge, computer, original_fixture_office, processor,
-    tables_bridge
+import best_players_bridge, club_tables_bridge, computer, live_draws, original_fixture_office,
+    processor, tables_bridge
 
 type OriginalCompetitionArchive = ref object of CompetitionArchive
   computer: Computer

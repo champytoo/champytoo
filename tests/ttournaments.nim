@@ -2,8 +2,8 @@
 ## countries meet on the same days as in the original.
 
 import std/[options, os]
-import host/[computer, cups_bridge]
-import original_saves/[guest_memory, live_clubs, live_game, live_players]
+import host/[computer, cups_bridge, live_clubs, live_game, live_players]
+import original_saves/original_memory
 import sim/[cup_draws, random, teams, tournaments]
 import sim/games except Player
 import cup_days, filled_tables, leagues, pairs, player, states, suites, walks
@@ -23,7 +23,7 @@ proc runAll(pair: Pair; date: Date) =
   let game = pair.original.computer.memory.readGame
   for name in inOrder: pair.runOn(addressesOf[name], game.famous[name], $name, date)
 
-proc expectLittle(memory: GuestMemory; id: CompetitionId) =
+proc expectLittle(memory: OriginalMemory; id: CompetitionId) =
   ## Let everybody expect about as much of the teams as is enough to go on.
   const expectedPlacesAt = 0xA6'u32 ## in a club, a byte for each competition
   for i, team in memory.readEntrants(id):
@@ -40,12 +40,12 @@ proc finishGroups(pair: Pair; cup: FamousCompetition; seed: int) =
       player.computer.memory.playGroups(id, seed + i, isOver = i == 1)
     pair.runAll(day)
 
-proc readLosers(memory: GuestMemory; cup: CompetitionId): array[2, int16] =
+proc readLosers(memory: OriginalMemory; cup: CompetitionId): array[2, int16] =
   ## Who has lost the semi-finals.
   result = default(array[2, int16])
   for i, place in losersAt: result[i] = memory.read(cup.placeOf.address + place, int16)
 
-proc decide(memory: GuestMemory; cup: CompetitionId; seed: int) =
+proc decide(memory: OriginalMemory; cup: CompetitionId; seed: int) =
   ## Chance decides who wins the matches between two teams, and who has lost the semi-finals.
   var random = Random(state: uint32(seed))
   var ties = memory.readTies(cup)
@@ -89,7 +89,7 @@ proc playSeason(pair: Pair; seed: int) =
     pair.finishGroups(worldCup, seed + 2)
     pair.playKnockouts(worldCup, seed + 3)
 
-proc leaveTraces(memory: GuestMemory) =
+proc leaveTraces(memory: OriginalMemory) =
   ## Let all players have done something for their countries, and somebody have lost a semi-final.
   const internationalsAt = 0x11C'u32
   for number in 0 ..< memory.countPlayers:
@@ -97,7 +97,7 @@ proc leaveTraces(memory: GuestMemory) =
   let cup = memory.readGame.famous[worldCup]
   for i, place in losersAt: memory.write(cup.placeOf.address + place, int16(i + 1))
 
-proc weaken(memory: GuestMemory) =
+proc weaken(memory: OriginalMemory) =
   ## Let the countries that choose first be ones that others do not travel to.
   let game = memory.readGame
   for id in game.clubs.ids:
@@ -106,7 +106,7 @@ proc weaken(memory: GuestMemory) =
     (club.squadQuality, club.reputation, club.extraReputation, club.developed) = (150, 10, 0, 1)
     memory.writeClub(id, club)
 
-proc findManager(memory: GuestMemory; game: Game; team: ClubId) =
+proc findManager(memory: OriginalMemory; game: Game; team: ClubId) =
   ## Let somebody who is free lead a country.
   for id, manager in game.managers:
     if manager.club.isSome or manager.human.isSome or
@@ -118,7 +118,7 @@ proc findManager(memory: GuestMemory; game: Game; team: ClubId) =
     memory.writeManager(id, chosen)
     return
 
-proc appointPeople(memory: GuestMemory) =
+proc appointPeople(memory: OriginalMemory) =
   ## Let people lead some national teams: two that hold a tournament, and one that has to qualify.
   let game = memory.readGame
   var teams = @[game.leagues[england].nations[0]]
@@ -129,7 +129,7 @@ proc appointPeople(memory: GuestMemory) =
     if game.clubs[team].manager.isNone: memory.findManager(game, team)
     memory.appoint(team, number)
 
-proc letHostWin(memory: GuestMemory) =
+proc letHostWin(memory: OriginalMemory) =
   ## Let the country that holds the next World Cup have won the last one.
   let game = memory.readGame
   let cup = game.famous[worldCup]

@@ -2,7 +2,7 @@
 
 import std/[options, os, random]
 import host/[arranging_bridge, computer, processor]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[competition_ranks, games, teams]
 import days, fixture_pairs, pairs, player, states, suites
 

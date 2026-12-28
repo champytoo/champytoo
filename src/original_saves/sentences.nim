@@ -4,7 +4,7 @@
 import std/[options, sets]
 import ../io/official_texts
 import ../world/worlds
-import guest_memory, layout, live_name_book
+import addresses, original_memory, stored_name_book
 
 const
   commentaryFile* = "eng_mtch.txt" ## which the game comes with
@@ -12,7 +12,7 @@ const
   sentenceCountAt = 0xA3AF28'u32.listed
   nobody = ClubId(0)
 
-proc loadCommentary*(memory: GuestMemory; commentary: string) =
+proc loadCommentary*(memory: OriginalMemory; commentary: string) =
   ## Put the sentences of a file into the book.
   let sentences = commentary.readCommentary
   var live = memory.readBook
@@ -22,7 +22,7 @@ proc loadCommentary*(memory: GuestMemory; commentary: string) =
     memory.write(sentencesAt + Address(4 * number), live.find(sentence, places))
   memory.write(sentenceCountAt, int16(sentences.len))
 
-func listSentences(memory: GuestMemory): HashSet[Address] =
+func listSentences(memory: OriginalMemory): HashSet[Address] =
   result = initHashSet[Address]()
   for number in 0 ..< int(memory.read(sentenceCountAt, int16)):
     result.incl memory.read(sentencesAt + uint32(4 * number), Address)
@@ -58,7 +58,7 @@ func renumberNames*(world: World; numbers: seq[int]) =
     annals.best.renumber(numbers)
     for page in annals.past.mitems: page.renumber(numbers)
 
-proc readNamesAlone*(memory: GuestMemory; world: World) =
+proc readNamesAlone*(memory: OriginalMemory; world: World) =
   ## Read the names into a world, and let whoever refers to one have its new number.
   let live = memory.readBook
   let sentences = memory.listSentences

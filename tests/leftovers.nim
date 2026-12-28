@@ -2,7 +2,7 @@
 ## longer writes everything that is read of the new item. So both may have something else there. The
 ## same goes for marks that are taken away before each use, and for the last digit of a fraction.
 
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/games
 
 type Row = object
@@ -19,11 +19,11 @@ const
 
 func place(row: Row; number: int): Address = row.start + uint32(number * row.size)
 
-proc clearRest(memory: GuestMemory; row: Row) =
+proc clearRest(memory: OriginalMemory; row: Row) =
   let rest = (row.most - row.count) * row.size
   if rest > 0: zeroMem(memory.place(row.place(row.count).listed, rest), rest)
 
-proc clearUnusedDeals*(memory: GuestMemory) =
+proc clearUnusedDeals*(memory: OriginalMemory) =
   ## Forget the deals about players that are over, with their bids and exchanges.
   func countAt(place: Address): int = int(memory.read(place.listed, uint8))
   var used = deals
@@ -38,7 +38,7 @@ proc clearUnusedDeals*(memory: GuestMemory) =
       memory.clearRest(Row(start: bid + exchangesAt, size: 0x27, most: 3,
                            count: countAt(bid + exchangeCountAt)))
 
-proc clearUnusedFlags*(memory: GuestMemory) =
+proc clearUnusedFlags*(memory: OriginalMemory) =
   ## Make equal what means the same: in the career in memory, any number says that a tribunal set
   ## the fee. And nothing reads the last byte of a player's contract, which is copied with it.
   const
@@ -50,7 +50,7 @@ proc clearUnusedFlags*(memory: GuestMemory) =
   for player in 0 ..< int(memory.read(playerCountAt.listed, int16)):
     memory.write(listed(contractEndAt + uint32(player * playerSize)), 0'u8)
 
-proc clearMarks*(memory: GuestMemory) =
+proc clearMarks*(memory: OriginalMemory) =
   ## Forget which clubs had their turn, in plans, draws or news. Everybody who marks clubs first
   ## takes all marks away.
   const markAt = 0x32'u32 ## in a club's record

@@ -1,8 +1,8 @@
 ## The port's page of a team's tactics against the original's.
 
 import std/[options, os]
-import host/[computer, input, processor]
-import original_saves/[guest_memory, layout, live_game, live_match]
+import host/[computer, input, live_game, live_match, processor]
+import original_saves/[addresses, original_memory]
 import sim/[clubs, formations, lists, matches]
 import ui/tactics
 import pairs, player, states, suites
@@ -40,7 +40,7 @@ const
   shootoutMarks = [(penaltyTakers + 8, penaltyTakers + 2), (penaltyTakers + 2, nameTarget + 9),
                    (penaltyTakers + 3, penaltyTakers + 10)]
 
-proc dress(memory: GuestMemory; team: ClubId) =
+proc dress(memory: OriginalMemory; team: ClubId) =
   ## Give the first players of the squad the shirts, but one to nobody, and name the captain.
   var club = memory.readClub(team)
   for number, shirt in club.shirts.mpairs:
@@ -49,8 +49,8 @@ proc dress(memory: GuestMemory; team: ClubId) =
   club.isCaptainChosen = false
   memory.writeClub(team, club)
 
-proc newTacticsPair(snapshot: string; change: proc (memory: GuestMemory) = nil): Pair =
-  result = newPair(snapshot, proc (memory: GuestMemory) =
+proc newTacticsPair(snapshot: string; change: proc (memory: OriginalMemory) = nil): Pair =
+  result = newPair(snapshot, proc (memory: OriginalMemory) =
     memory.write(nobodyLeavesAt, 1'u8)
     if change != nil: change(memory))
   result.ignoresAnswers = true
@@ -83,7 +83,7 @@ proc movePlayers(pair: Pair; list: openArray[(int, int, MouseButton)]; where: st
 
 proc checkPage(state: State) =
   ## Everything on the page before a match.
-  let (pair, where) = (newTacticsPair(state.makePath, proc (memory: GuestMemory) =
+  let (pair, where) = (newTacticsPair(state.makePath, proc (memory: OriginalMemory) =
     memory.dress(arsenal)), $state)
   pair.open(arsenal, where)
   pair.dragAll(marks, where)
@@ -97,13 +97,14 @@ proc checkPage(state: State) =
   pair.compareEverything
 
 proc checkShootout() =
-  let pair = newTacticsPair(matchDay.makePath, proc (memory: GuestMemory) = memory.dress(arsenal))
+  let pair = newTacticsPair(matchDay.makePath,
+                              proc (memory: OriginalMemory) = memory.dress(arsenal))
   pair.open(arsenal, "a shootout", isShootout = true)
   pair.dragAll(shootoutMarks, "a shootout")
   require pair.press(doneControl, "a shootout, done").isSome
   pair.compareEverything
 
-proc addDeeds(memory: GuestMemory) =
+proc addDeeds(memory: OriginalMemory) =
   ## Let some players of Arsenal have been shown cards, scored, or be hurt, and one be the best.
   var match = memory.readMatch
   match.bestShirt = 8

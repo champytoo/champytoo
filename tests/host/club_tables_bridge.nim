@@ -1,10 +1,10 @@
 ## The tables of clubs, in the place of the original's.
 
 import mode/[club_tables as pages, front_office]
-import original_saves/[live_game, live_records, live_tables]
+import original_saves/[game_reader, league_table_reader]
 import sim/[bugs, club_tables, games]
 import ui/display
-import computer, original_front_office, processor, stand_ins
+import computer, live_records, original_front_office, processor, stand_ins
 
 const clubTablesAt* = 0x799F0'u32
 

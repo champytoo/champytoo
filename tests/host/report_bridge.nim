@@ -2,7 +2,7 @@
 
 import io/texts
 import mode/match_report
-import original_saves/[guest_memory, live_match]
+import original_saves/[match_reader, original_memory]
 import sim/matches
 import ui/display
 import computer, original_backstage, photos, processor, stand_ins

@@ -1,6 +1,6 @@
 ## The fixed bug of the original: it is gone, and it is there when it is wanted.
 
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import host/[computer, original, processor]
 import player, states, suites
 

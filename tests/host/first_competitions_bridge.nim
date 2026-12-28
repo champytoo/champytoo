@@ -2,10 +2,9 @@
 
 import std/[options, sequtils, tables]
 import io/texts
-import original_saves/[guest_memory, layout, live_competitions, live_facts, live_game,
-                          live_name_book, live_tables]
+import original_saves/[addresses, famous_competition_reader, original_memory, stored_name_book]
 import sim/[games, name_book, official_competitions, past_finals]
-import computer, creation_bridge
+import computer, creation_bridge, live_facts, live_game, live_tables
 
 const
   competitionCount = 0xA3AF2C'u32.listed
@@ -19,7 +18,7 @@ const
   firstYear = 1900
   nobody = -2'i16
 
-proc writeOfficial(memory: GuestMemory; live: LiveBook; number: int;
+proc writeOfficial(memory: OriginalMemory; live: StoredBook; number: int;
                    official: OfficialCompetition) =
   let id = CompetitionId(number)
   let start = id.placeOf.address
@@ -49,7 +48,7 @@ proc loadCompetitions*(computer: Computer) =
   memory.write(competitionCount, int16(officials.len))
   memory.findFamous(marks)
 
-proc writeFinal(memory: GuestMemory; start: Address; final: NamedFinal;
+proc writeFinal(memory: OriginalMemory; start: Address; final: NamedFinal;
                 find: proc (name: string): int16 {.gcsafe.}) =
   memory.write(start, uint8(final.year - firstYear))
   memory.write(start + hostAt, if final.host == "": 0'i16 else: find(final.host))

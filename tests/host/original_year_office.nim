@@ -6,15 +6,19 @@
 
 import std/strutils
 import mode/football_year
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/original_memory
 import ui/[day_notes, display]
-import computer, fixture_list, live_calendar, led_teams, new_names_bridge, page_display, photos,
-    processor, stand_ins
+import computer, fixture_list, layout, led_teams, live_calendar, live_game, new_names_bridge,
+    page_display, photos, processor, stand_ins
 
 type
-  OriginalYearOffice = ref object of YearOffice
+  OriginalYearOffice* = ref object of YearOffice
     computer: Computer
     display: Display
+  Opening* = object
+    ## What the program was told when it was started.
+    isAutomatic*: bool ## nobody plays
+    keepsOutput*: bool ## Is what it prints kept in a file?
   Routine = object
     ## What the main routine calls for a step.
     start, returnsTo: Address
@@ -74,7 +78,7 @@ const
   menuKey = 'M'
   farewellAt = 0x13238'u32
 
-proc newYearOffice*(computer: Computer; display: Display): YearOffice =
+proc newYearOffice*(computer: Computer; display: Display): OriginalYearOffice =
   OriginalYearOffice(computer: computer, display: display)
 
 iterator returns*(office: YearOffice): tuple[step: DayStep, place: Address] =
@@ -85,7 +89,8 @@ iterator returns*(office: YearOffice): tuple[step: DayStep, place: Address] =
 func answer(office: OriginalYearOffice): int = int(office.computer.processor[eax] and 0xFF)
   ## What the last routine has returned.
 
-method prepare(office: OriginalYearOffice; opening: Opening) =
+proc prepare(office: OriginalYearOffice; opening: Opening) =
+  ## Get the computer ready: the mouse, the notes and the random numbers.
   let (computer, memory) = (office.computer, office.computer.memory)
   memory.write(hasMenuKeyAt, 0'u8)
   memory.keepBehindPages(false)
@@ -97,7 +102,9 @@ method prepare(office: OriginalYearOffice; opening: Opening) =
   computer.restartRandom
   office.keepPlan(DayPlan())
 
-method openGame(office: OriginalYearOffice; opening: Opening) =
+proc open*(office: OriginalYearOffice; opening: Opening) =
+  ## Start the program, with its first menu. When there is a game, `goOnAfterStart` is called.
+  office.prepare(opening)
   office.computer.beginRoutine(startGameAt, {eax: ord(opening.isAutomatic)}, startedAt)
 
 func findRoutine*(step: DayStep; today: Date): tuple[start: Address,
@@ -114,7 +121,7 @@ method begin(office: OriginalYearOffice; step: DayStep) =
   let (start, registers) = step.findRoutine(office.computer.memory.readToday.get)
   office.computer.beginRoutine(start, registers, routines[step].returnsTo)
 
-func isSet(memory: GuestMemory; place: Address): bool = memory.read(place, uint8) != 0
+func isSet(memory: OriginalMemory; place: Address): bool = memory.read(place, uint8) != 0
 
 method readDay(office: OriginalYearOffice): YearDay =
   let memory = office.computer.memory

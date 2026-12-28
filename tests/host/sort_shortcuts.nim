@@ -5,7 +5,7 @@
 ## whenever they are the wrong way round. The order this gives to equals decides who is in the game,
 ## so the shortcut makes the same comparisons and swaps.
 
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import computer, processor
 
 type

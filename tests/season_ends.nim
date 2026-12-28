@@ -1,7 +1,8 @@
 ## Clubs and managers to whom a lot happens at the end of a season.
 
 import std/[options, random]
-import original_saves/[guest_memory, layout, live_game]
+import host/live_game
+import original_saves/[addresses, original_memory]
 import sim/games
 import eventful_days
 
@@ -11,7 +12,7 @@ const
   (crowdCountAt, crowdSumAt) = (0x3D1'u32, 0x3D2'u32)
   seasonsBegunAt = 0xA44978'u32.listed
 
-proc varyClubs*(memory: GuestMemory; priceLevel: float) =
+proc varyClubs*(memory: OriginalMemory; priceLevel: float) =
   ## Give clubs all sorts of names, money, grounds and crowds, and some of them people as managers.
   var random = initRand(7)
   memory.write(priceLevelAt, priceLevel)
@@ -36,7 +37,7 @@ proc varyClubs*(memory: GuestMemory; priceLevel: float) =
     let crowd = club.capacity * random.rand(80 .. 100) div 100
     memory.write(record + crowdSumAt, int32(matches * crowd))
 
-proc varyManagers*(memory: GuestMemory; seasonsBegun: int) =
+proc varyManagers*(memory: OriginalMemory; seasonsBegun: int) =
   ## Let them have any success and age, but only some be old. A few lead a country, or did play.
   const oldAge = 45
   var random = initRand(5)

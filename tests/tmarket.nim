@@ -1,9 +1,9 @@
 ## The transfer market of the computer's clubs, against the original's.
 
 import std/[options, os, strutils]
-import host/[computer, fraction_calls, market_bridge, original, processor]
+import host/[computer, fraction_calls, live_random, market_bridge, original, processor]
 import io/[layouts, records, texts]
-import original_saves/[guest_memory, layout, live_game, live_random]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/[amounts, complaints, joining, market, random, scouts, selling, teams, wages, worth]
 import ui/report_texts
 import pairs, player, states, suites

@@ -4,7 +4,7 @@ import std/[options, os]
 import host/[best_managers, computer, processor, stand_ins]
 import io/award_layouts
 import offices/[doors, own_books]
-import original_saves/[guest_memory, layout, live_awards, live_game]
+import original_saves/[addresses, award_reader, game_reader, original_memory]
 import sim/[european_points, manager_tables, teams]
 import sim/games except Player
 import world/game_store
@@ -23,20 +23,20 @@ const
   season = 1997
   ratings = 0x81'u32 ## of a country, for each year
 
-proc fillAwards(memory: GuestMemory) =
+proc fillAwards(memory: OriginalMemory) =
   ## There were awards in each of the last seasons.
   for number in 0 ..< awardsKept:
     memory.write(pastAwards + uint32(number * annualAwardsSize + seasonPlace),
                  uint8(season - 1 - number - firstYear))
 
-proc varyRatings(memory: GuestMemory) =
+proc varyRatings(memory: OriginalMemory) =
   ## The countries of Europe were not equally good each year.
   for id, club in memory.readGame.clubs:
     if not club.isNational: continue
     for year in 0 ..< yearsCounted:
       memory.write(id.placeOf.address + ratings + uint32(4 * year), int32(1000 * year + int(id)))
 
-proc earnFame(memory: GuestMemory) =
+proc earnFame(memory: OriginalMemory) =
   ## Whoever plays has earned a place in the hall of fame.
   let best = memory.readBestManagers
   memory.write(seasonsBegun, lateSeason)
@@ -50,7 +50,7 @@ proc newDoors(store: GameStore): Doors =
   result = newDoors()
   result.enterHallOfFame = proc (people: seq[BestManager]) = store.enter(people)
 
-proc compareBooks(path: string; prepare: proc (memory: GuestMemory) = nil): int {.discardable.} =
+proc compareBooks(path: string; prepare: proc (memory: OriginalMemory) = nil): int {.discardable.} =
   ## Close them, compare the hall of fame too, and return how many pages there were.
   let days = newWorldDays(path, prepare)
   days.hosted.standInFor(showProgress, proc (computer: Computer; registers: Registers): int32 = 0)
@@ -66,7 +66,7 @@ suite "the last day of a season in a world":
     if findSeasonEnd().isNone: skip()
     else: compareBooks(findSeasonEnd().get)
   test "is that of the original when people play":
-    check compareBooks(seasonFolder / "1998-06", proc (memory: GuestMemory) =
+    check compareBooks(seasonFolder / "1998-06", proc (memory: OriginalMemory) =
       memory.appoint(chelsea, 0)
       memory.appoint(brentford, 1)
       memory.fillAwards

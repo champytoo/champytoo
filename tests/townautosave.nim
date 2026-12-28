@@ -5,8 +5,7 @@ import std/[deques, options, os, sequtils, strutils, times]
 import sim/random
 import app/exchange
 import ui/[bars, letters, main_menu, start_menu]
-import world/differences
-import own_games, random_deals, states, suites
+import differences, own_games, random_deals, states, suites
 from player import computer, newFolder
 
 const

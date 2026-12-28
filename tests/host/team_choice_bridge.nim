@@ -2,7 +2,7 @@
 
 import std/options
 import mode/team_choice
-import original_saves/[guest_memory, live_game]
+import original_saves/[game_reader, original_memory]
 import sim/[games, new_managers, team_kinds]
 import ui/display
 import computer, processor, stand_ins
@@ -15,7 +15,7 @@ const
   nationalNumber = 1'u8
   noTeam = 0xFFFF'u32
 
-func readRequest(memory: GuestMemory; registers: Registers; game: Game): TeamRequest =
+func readRequest(memory: OriginalMemory; registers: Registers; game: Game): TeamRequest =
   ## What the original asks for: `eax` is the address of the kind; `edx` which teams only; and `ebx`
   ## a team to leave out, or for a new manager his number.
   let number = registers[ebx] and 0xFFFF

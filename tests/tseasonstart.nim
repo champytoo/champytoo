@@ -1,8 +1,8 @@
 ## The start of a season by the port's rules against the original's.
 
 import std/os
-import host/season_start_bridge
-import original_saves/[guest_memory, live_game]
+import host/[live_game, season_start_bridge]
+import original_saves/original_memory
 import sim/games except Player
 import countries, pairs, states, suites
 
@@ -11,7 +11,7 @@ const
   # The career of the last which the original read only to forget it.
   lastCareer = @[(0x19DB78'u32, 0x2D0)]
 
-proc givePoints(memory: GuestMemory) =
+proc givePoints(memory: OriginalMemory) =
   ## Let each manager have points of both kinds.
   for number in 0 ..< memory.countManagers:
     for start in pointsAt:
@@ -21,7 +21,7 @@ suite "the start of a season":
   test "leaves everything as in the original":
     for (state, seasons) in {mainMenu.makePath: 1, mainMenu.makePath: 2,
                              seasonFolder / "1998-05": 2}:
-      var pair = newPair(state, proc (memory: GuestMemory) =
+      var pair = newPair(state, proc (memory: OriginalMemory) =
         memory.givePoints
         if seasons == 1: memory.leadCountry
         memory.write(0x1A44978'u32, uint8(seasons)))

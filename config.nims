@@ -5,7 +5,7 @@ for package in ["sdl3", "zippy"]: # which `tools/setup.sh` fetches
   switch("path", thisDir() & "/work/packages/" & package & "/src")
 switch("dynlibOverride", "SDL3") # it is linked, see `src/app/sdl.nim`
 switch("threads", "on")
-switch("mm", "atomicArc") # the original runs on a thread of its own and shares its state
+switch("mm", "atomicArc") # the game has a thread beside that of the window, and they share a little
 
 # Fast, but with every check of ranges, indexes and overflow left in: a mistake must not go unseen.
 switch("define", "release")

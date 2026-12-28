@@ -1,15 +1,16 @@
 ## Whether players are there for a match, by the port's rules and the memory of the original.
 
 import std/options
-import original_saves/[guest_memory, live_fixtures, live_game, live_records, live_tables]
+import original_saves/[fixture_reader, game_reader, league_table_reader, original_memory,
+                       season_reader]
 import sim/[availability, bans, fixtures, games, permits]
 import partial_game
 
 type Permits* = ref object
-  memory: GuestMemory
+  memory: OriginalMemory
   partial: PartialGame
 
-proc newPermits*(memory: GuestMemory): Permits =
+proc newPermits*(memory: OriginalMemory): Permits =
   Permits(memory: memory, partial: newPartialGame(memory))
 
 template game(permits: Permits): Game = permits.partial.game

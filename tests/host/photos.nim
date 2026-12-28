@@ -2,10 +2,10 @@
 
 import std/options
 import io/texts
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[game_reader, original_memory]
 import sim/lists
 import ui/[ground_photos, page]
-import computer, disk, processor
+import computer, disk, layout, processor
 
 const
   openOn = 0x14D48'u32 ## with the name of a file; with none, it chooses a photo by chance
@@ -15,11 +15,11 @@ const
 
 type KeptPhoto* = distinct string ## the photo that was behind a page
 
-func keepPhoto*(memory: GuestMemory): KeptPhoto =
+func keepPhoto*(memory: OriginalMemory): KeptPhoto =
   ## Remember which photo is behind the pages now, for `bringBack`.
   KeptPhoto(memory.readText(currentPhoto))
 
-proc bringBack*(memory: GuestMemory; photo: KeptPhoto) =
+proc bringBack*(memory: OriginalMemory; photo: KeptPhoto) =
   memory.writeBytes(currentPhoto, string(photo) & "\0")
 
 proc openPage*(computer: Computer; photo: Photo) =
@@ -36,7 +36,7 @@ proc openPage*(computer: Computer; photo: Photo) =
   else: place = currentPhoto
   computer.call(openOn, {eax: int(place)})
 
-proc keepBehindPages*(memory: GuestMemory; isKept: bool) =
+proc keepBehindPages*(memory: OriginalMemory; isKept: bool) =
   ## Let the photo that is there now stay, whatever pages choose for a club.
   memory.write(photoStaysAt, uint8(ord(isKept)))
 

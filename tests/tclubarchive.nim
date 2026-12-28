@@ -6,7 +6,7 @@ import std/[options, os]
 import host/[club_info_bridge, computer, disk, page_display]
 import mode/club_info
 import offices/[doors, own_club_archive]
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import ui/ground_photos
 import offices as office_pairs
 import fixture_walks, pairs, states, suites
@@ -75,7 +75,7 @@ proc noteBest(offices: Offices; archives: Archives; club: ClubId): int =
     inc result
     answer = offices.pages.press(doneControl, "record " & $result & " of " & $club)
 
-proc letLeadLater(memory: GuestMemory) =
+proc letLeadLater(memory: OriginalMemory) =
   ## Let a person lead Arsenal when there have been some seasons, or nobody hears of records.
   memory.write(seasonsBegunAt, 5'u8)
   memory.employ("Arsenal")

@@ -1,6 +1,6 @@
 ## The schedules of leagues and groups, in the place of the original's.
 
-import original_saves/[guest_memory, layout]
+import original_saves/[addresses, original_memory]
 import sim/[matches, neighbors_apart, round_robin]
 import computer, partial_game, processor, stand_ins, table_places
 
@@ -15,11 +15,11 @@ const
   teamCountAt = 0xA44959'u32.listed
   placeCountAt = 0xA4495B'u32.listed
 
-proc writeTurn(memory: GuestMemory; turn: Turn) =
+proc writeTurn(memory: OriginalMemory; turn: Turn) =
   for i, number in [ord(turn.isReturn), turn.round, turn.team]:
     memory.write(returnAt + uint32(i), uint8(number))
 
-func readTurn(memory: GuestMemory): Turn =
+func readTurn(memory: OriginalMemory): Turn =
   Turn(isReturn: memory.read(returnAt, uint8) != 0, round: int(memory.read(returnAt + 1, uint8)),
        team: int(memory.read(returnAt + 2, uint8)))
 

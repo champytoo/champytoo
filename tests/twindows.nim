@@ -2,7 +2,7 @@
 
 import std/[os, sequtils]
 import host/[computer, deals_bridge, processor]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/games
 import pairs, states, suites
 
@@ -13,7 +13,7 @@ const
   countries = 30 ## enough of them, with all that have a rule of their own
   daysPerMonth = 31
 
-proc setToday(memory: GuestMemory; date: Date) =
+proc setToday(memory: OriginalMemory; date: Date) =
   const places = [0xA4496C'u32, 0xA4496E'u32, 0xA4496F'u32]
   for i, number in [date.day, date.month, date.year - firstYear]:
     memory.write(places[i].listed, uint8(number))

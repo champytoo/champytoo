@@ -3,7 +3,7 @@
 import std/[options, os, random, strutils]
 import host/[computer, processor]
 import host/selection_bridge
-import original_saves/[guest_memory, layout, live_game, live_match]
+import original_saves/[addresses, game_reader, match_reader, original_memory]
 import sim/[foreigners, games, matches, selection, suitability, teams]
 import match_maker, pairs, states, suites
 

@@ -1,7 +1,7 @@
 ## The last day of a season for the books, and small questions about clubs, against the original.
 
 import std/[sequtils, sets]
-import original_saves/[guest_memory, layout, live_game]
+import original_saves/[addresses, game_reader, original_memory]
 import sim/european_points
 import sim/games except Player
 import host/[best_managers, computer, disk, led_teams, processor]
@@ -37,7 +37,7 @@ proc compareHall(pair: Pair) =
   check one.readBestManagers == other.readBestManagers
   for memory in [one, other]: memory.writeBestManagers(one.readBestManagers)
 
-proc fewBooks(memory: GuestMemory) =
+proc fewBooks(memory: OriginalMemory) =
   ## Not all careers, and whoever plays has earned a place in the hall of fame.
   memory.write(careersCount, fewCareers)
   let best = memory.readBestManagers
