@@ -1,7 +1,8 @@
 ## The tables of clubs: how they have played lately, and how many come to see them.
 
 import std/[options, strutils]
-import ../sim/[club_tables, clubs, games, teams]
+import ../sim/[clubs, games, teams]
+import ../sim/competitions/club_tables
 import display, list_pages, page, wording
 
 const

@@ -1,7 +1,8 @@
 ## Show the page of a player until the person leaves it.
 
 import std/[options, sequtils]
-import ../../sim/[bugs, games, team_kinds, teams]
+import ../../sim/[bugs, games, teams]
+import ../../sim/teams/team_kinds
 import ../../ui/[bars, display, page, player]
 import ../../world/[guests, player_facts, worlds]
 import ../doors

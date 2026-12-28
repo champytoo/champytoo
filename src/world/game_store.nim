@@ -2,7 +2,7 @@
 
 import std/[options, os, strutils]
 import ../io/[hall_of_fame_file, official_files, sealed_files, stored_values]
-import ../sim/manager_tables
+import ../sim/managers/manager_tables
 import ../ui/[preferences, start_menu]
 import saved_games, worlds
 

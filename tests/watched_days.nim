@@ -3,7 +3,7 @@
 import known_runs, lucky_display, match_days, mended_slips, states, walks, world_days
 import host/[clock, computer, live_game]
 import original_saves/original_memory
-import sim/squads
+import sim/teams/squads
 
 proc showOn*(days: WorldDays; watch: Watch) =
   ## Let something else see all pages of the world from now on.

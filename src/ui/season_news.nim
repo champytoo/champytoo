@@ -1,6 +1,7 @@
 ## What people are told at the end of a season, and what they see while they wait for the next one.
 
-import ../sim/[amounts, club_years, finances, games]
+import ../sim/[amounts, games]
+import ../sim/clubs/[club_years, finances]
 import display, money, months, names, notices
 
 func describeRetirement*(player: Player; team: ClubId; today: Date): Message =

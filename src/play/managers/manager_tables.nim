@@ -1,7 +1,7 @@
 ## Show who is the best manager, and who may lose their job.
 
 import std/options
-import ../../sim/manager_tables
+import ../../sim/managers/manager_tables
 import ../../ui/[bars, display, hall_of_fame, manager_tables, names]
 import ../../world/[game_store, worlds]
 import ../menus/menus

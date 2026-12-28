@@ -1,7 +1,8 @@
 ## The frame of the pages about a match: the score above, and below it the ways to look at it.
 
 import std/options
-import ../sim/[games, matches, team_spirit, teams]
+import ../sim/[games, teams]
+import ../sim/matches/[matches, team_spirit]
 import bars, page
 
 type

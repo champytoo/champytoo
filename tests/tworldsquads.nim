@@ -6,7 +6,9 @@ import countries, known_runs, pairs, quiet_display, states, suites, world_days
 import host/[computer, hosted_world, live_game, processor]
 import play/countries/[associations, call_up]
 import play/days/everybody
-import sim/[gatherings, squads, teams]
+import sim/teams
+import sim/countries/gatherings
+import sim/teams/squads
 import ui/game_fonts
 import world/bookkeeping
 from player import computer, controlNumbers, doneControl

@@ -4,7 +4,8 @@ import std/options
 import dealings, known_runs, pairs, suites
 import host/live_game
 import original_saves/original_memory
-import sim/[contracts, games, named_values, own_players]
+import sim/[games, named_values]
+import sim/transfers/[contracts, own_players]
 from player import doneControl, has
 from walks import arsenal, barcelona, chelsea
 

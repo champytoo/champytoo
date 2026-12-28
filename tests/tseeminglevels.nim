@@ -4,7 +4,8 @@
 ## Needs nothing of the original.
 
 import std/options
-import sim/[games, impression]
+import sim/games
+import sim/transfers/impression
 import suites
 
 func rateAt(age: int; keeps = false; isGoalkeeper = false): int =

@@ -1,7 +1,8 @@
 ## What the calendar has for the people who play, today and later.
 
 import std/options
-import calendar, fixtures, games
+import competitions/fixtures
+import calendar, games
 
 const mostDaysAhead* = 50 ## that a search looks for how far away a match is
 

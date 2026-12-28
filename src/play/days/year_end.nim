@@ -2,7 +2,7 @@
 ## names for those who are new.
 
 import std/sequtils
-import ../../sim/[new_names, new_players]
+import ../../sim/players/[new_names, new_players]
 import ../../ui/[display, season_news]
 import ../../world/guests
 import everybody

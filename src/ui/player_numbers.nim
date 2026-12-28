@@ -2,7 +2,8 @@
 ## did.
 
 import std/options
-import ../sim/[lineups, matches]
+import ../sim/matches/matches
+import ../sim/teams/lineups
 import appearances, names, page, player_counts, report_frame
 
 type

@@ -1,7 +1,8 @@
 ## Let a manager decide what becomes of one of their players.
 
 import std/options
-import ../../sim/[contracts, games, own_players]
+import ../../sim/games
+import ../../sim/transfers/[contracts, own_players]
 import ../../ui/[bars, display, money, names, player_options]
 import asking_price, contract_offer, trade
 

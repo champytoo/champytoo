@@ -5,7 +5,7 @@ import fixture_walks, known_runs, menu_days, pairs, player, states, suites, worl
 import host/processor
 import play/competitions/best_players
 import original_saves/original_memory
-import sim/best_players as tables
+import sim/competitions/best_players as tables
 import world/worlds except Player
 
 const

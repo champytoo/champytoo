@@ -2,8 +2,10 @@
 ## match has the game itself, so only what is written down elsewhere is done here.
 
 import std/options
-import ../sim/[after_match, contests, crowds, home_grounds, importance, left_out, permits,
-               reactions, season_counts, teams]
+import ../sim/teams
+import ../sim/clubs/home_grounds
+import ../sim/matches/[after_match, contests, crowds, importance, left_out, permits, reactions,
+                       season_counts]
 import ../ui/round_names
 import bookkeeping, guests, player_facts, worlds
 

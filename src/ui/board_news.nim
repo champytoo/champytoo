@@ -1,7 +1,8 @@
 ## What boards of clubs and associations of countries say about managers.
 
 import std/strutils
-import ../sim/[boards, games, job_market, teams]
+import ../sim/[games, teams]
+import ../sim/managers/[boards, job_market]
 import display, money, names
 
 const

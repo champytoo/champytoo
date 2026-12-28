@@ -2,8 +2,13 @@
 ## news about them. What a player's day leads to is settled before the next step begins.
 
 import std/[options, tables]
-import ../../sim/[development, eligibility, fixtures, gatherings, health_days, permits, player_days,
-                  profiles, reports, teams, wishes]
+import ../../sim/teams
+import ../../sim/competitions/[eligibility, fixtures]
+import ../../sim/countries/gatherings
+import ../../sim/matches/permits
+import ../../sim/players/[development, health_days, player_days, reports]
+import ../../sim/start/profiles
+import ../../sim/transfers/wishes
 import ../../ui/[display, national_squads, report_texts]
 import ../../world/bookkeeping
 import ../doors

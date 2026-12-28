@@ -1,7 +1,8 @@
 ## Who takes part in a domestic cup, in the order in which they enter it.
 
 import std/[algorithm, options, sequtils]
-import ../../sim/[competition_ranks, cup_draws, cup_plans, swap_sorting]
+import ../../sim/swap_sorting
+import ../../sim/competitions/[competition_ranks, cup_draws, cup_plans]
 import chosen_entrants, league_season, organizer
 
 proc orderClubs*(organizer: Organizer; country: Country;

@@ -1,7 +1,7 @@
 ## The competitions of a new game.
 
 import std/[sequtils, tables]
-import ../sim/[official_competitions, past_finals]
+import ../sim/competitions/[official_competitions, past_finals]
 import landmarks, worlds
 
 proc addCompetitions*(world: World) =

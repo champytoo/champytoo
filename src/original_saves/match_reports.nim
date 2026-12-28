@@ -2,7 +2,8 @@
 
 import std/options
 import ../io/texts
-import ../sim/[games, matches]
+import ../sim/games
+import ../sim/matches/matches
 import ../ui/round_names
 import game_reader, match_reader, name_table, original_memory
 

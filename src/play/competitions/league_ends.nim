@@ -2,7 +2,7 @@
 ## with the others, and in the Netherlands and Belgium after their playoffs.
 
 import std/options
-import ../../sim/league_verdicts
+import ../../sim/competitions/league_verdicts
 import ../../ui/display
 import league_days, organizer, season_outcomes
 

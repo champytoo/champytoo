@@ -1,7 +1,10 @@
 ## Arranging matches: finding a day and a ground, telling the player, and moving what is in the way.
 
 import std/options
-import ../../sim/[clashes, grounds, home_grounds, match_days, teams]
+import ../../sim/teams
+import ../../sim/clubs/home_grounds
+import ../../sim/competitions/[clashes, match_days]
+import ../../sim/matches/grounds
 import ../../ui/[display, match_news]
 import match_messages, match_planner
 export clashes, match_days

@@ -2,7 +2,10 @@
 ## happens from the first match to the final.
 
 import std/[options, sequtils]
-import ../../sim/[cup_draws, grounds, random, season_days, tournaments]
+import ../../sim/[random, season_days]
+import ../../sim/competitions/cup_draws
+import ../../sim/countries/tournaments
+import ../../sim/matches/grounds
 import ../../ui/display
 import ../competitions/[chosen_entrants, cups, endings, groups, league_season, organizer]
 import ../matches/[arranging, match_planner]

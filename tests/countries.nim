@@ -4,7 +4,8 @@ import std/options
 import host/live_game
 import original_saves/original_memory
 import sim/games except Player
-import sim/[call_ups, teams]
+import sim/teams
+import sim/countries/call_ups
 
 const ledCountry = "England"
 

@@ -1,7 +1,7 @@
 ## The three databases that the game comes with: its teams, players and managers.
 
 import std/[options, parseutils, strutils, tables]
-import ../sim/entries except Table
+import ../sim/start/entries except Table
 import ../sim/games
 import databases, database_words
 

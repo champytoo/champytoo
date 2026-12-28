@@ -4,7 +4,8 @@
 ## of the best clubs, but in the first season it is who was there in truth.
 
 import std/[options, sequtils]
-import ../../sim/[european_cups, random, swap_sorting, teams]
+import ../../sim/[random, swap_sorting, teams]
+import ../../sim/competitions/european_cups
 import chosen_entrants, cup_entrants, european_places, organizer
 
 type Selection = object

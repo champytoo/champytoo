@@ -1,7 +1,9 @@
 ## The words in which a person is told about players.
 
 import std/[options, strutils]
-import ../sim/[complaints, games, injuries, reports, squads, teams]
+import ../sim/[games, teams]
+import ../sim/players/[complaints, injuries, reports]
+import ../sim/teams/squads
 import display, names, wording
 
 const

@@ -4,7 +4,9 @@
 ## Needs nothing of the original.
 
 import std/[math, options, sequtils]
-import sim/[contests, fouls, pitch, players, shots, skills, teams]
+import sim/[players, teams]
+import sim/matches/[contests, fouls, pitch, shots]
+import sim/players/skills
 import made_up_contests, suites
 
 const tries = 1000

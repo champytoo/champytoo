@@ -1,7 +1,9 @@
 ## The part of a player's page about what he can do.
 
 import std/sequtils
-import ../sim/[games, positions, skills, squads]
+import ../sim/games
+import ../sim/players/skills
+import ../sim/teams/[positions, squads]
 import levels, page
 
 type

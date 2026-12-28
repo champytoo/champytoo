@@ -1,7 +1,8 @@
 ## Let a manager offer a player a contract.
 
 import std/options
-import ../../sim/[amounts, contracts, games]
+import ../../sim/[amounts, games]
+import ../../sim/transfers/contracts
 import ../../ui/[bars, contract, display, names, stepper]
 import trade
 

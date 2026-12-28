@@ -3,7 +3,8 @@
 import std/[os, sequtils]
 import host/[computer, layout, live_game, market_bridge, original, processor]
 import original_saves/[deal_reader, original_memory, random_reader]
-import sim/[bids, hindrances, market, named_values, random, teams]
+import sim/[named_values, random, teams]
+import sim/transfers/[bids, hindrances, market]
 import known_runs, leftovers, match_days, pairs, player, states, suites
 
 const

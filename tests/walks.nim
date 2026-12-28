@@ -3,8 +3,9 @@
 import std/[options, sequtils]
 import host/[live_game, processor]
 import original_saves/[addresses, original_memory]
-import sim/[fixtures, games]
-import sim/market as trade
+import sim/games
+import sim/competitions/fixtures
+import sim/transfers/market as trade
 import pairs, player
 
 const

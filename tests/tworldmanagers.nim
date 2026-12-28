@@ -7,8 +7,9 @@ import host/[computer, input, live_game, live_jobs, live_records]
 import busy_clubs, fixture_walks, known_runs, menu_days, pairs, player, states, suites, world_days
 import play/managers/[manager_menu, new_managers]
 import original_saves/[addresses, game_reader, original_memory]
-import sim/new_managers as joining
-import sim/[clubs, team_kinds, teams]
+import sim/managers/new_managers as joining
+import sim/[clubs, teams]
+import sim/teams/team_kinds
 import ui/[main_menu, team_choice]
 import world/worlds except Player
 

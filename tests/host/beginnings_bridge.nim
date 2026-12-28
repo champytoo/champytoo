@@ -2,7 +2,8 @@
 
 import std/options
 import original_saves/original_memory
-import sim/[beginnings, games, profiles, random]
+import sim/[games, random]
+import sim/start/[beginnings, profiles]
 import completion_bridge, computer, injuries_bridge, live_game, live_moves, live_random,
     partial_game, processor, stand_ins
 

@@ -1,7 +1,8 @@
 ## Where the original keeps the numbers of the competitions that it knows by name.
 
 import std/options
-import ../sim/[famous_competitions, lists]
+import ../sim/lists
+import ../sim/competitions/famous_competitions
 import addresses, original_memory
 
 const

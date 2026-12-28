@@ -2,7 +2,8 @@
 ## grounds.
 
 import std/options
-import ../../sim/[club_records, club_years, teams]
+import ../../sim/teams
+import ../../sim/clubs/[club_records, club_years]
 import year_end
 
 proc build(ending: YearEnd; id: ClubId) =

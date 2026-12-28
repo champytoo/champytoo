@@ -4,7 +4,7 @@
 ## after a round, those who are left are drawn again, with a place kept for who wins a replay.
 
 import std/[options, sequtils]
-import ../../sim/[british_cups, cup_draws, cup_plans]
+import ../../sim/competitions/[british_cups, cup_draws, cup_plans]
 import ../../ui/[display, match_news]
 import ../matches/[arranging, match_messages, match_planner]
 import cup_entrants, endings, groups, league_season, organizer

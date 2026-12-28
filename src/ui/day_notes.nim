@@ -1,6 +1,7 @@
 ## Small notes at the upper right edge of whatever page is shown, while the days go by.
 
-import ../sim/[calendar, fixtures]
+import ../sim/calendar
+import ../sim/competitions/fixtures
 import lettering, page, wording
 
 const

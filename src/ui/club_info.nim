@@ -2,7 +2,8 @@
 ## competition, and the records of each season.
 
 import std/[options, sequtils]
-import ../sim/[club_history, games, named_values, teams]
+import ../sim/[games, named_values, teams]
+import ../sim/clubs/club_history
 import awards, bars, club_finances, competition_history, months, names, page, record_texts, wording
 export club_history
 

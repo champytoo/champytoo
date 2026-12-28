@@ -1,7 +1,7 @@
 ## Show the tables of a competition, and of the divisions above and below it.
 
 import std/options
-import ../../sim/table_parts
+import ../../sim/competitions/table_parts
 import ../../ui/[bars, competition_table, display, progress]
 import organizer
 

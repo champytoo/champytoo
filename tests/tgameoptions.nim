@@ -4,7 +4,8 @@
 
 import std/[options, os]
 import app/exchange
-import sim/[games, random, season_outcomes]
+import sim/[games, random]
+import sim/competitions/season_outcomes
 import ui/[bars, display, game_options, letters, main_menu, start_menu]
 import world/[game_store, saved_games]
 import io/official_files

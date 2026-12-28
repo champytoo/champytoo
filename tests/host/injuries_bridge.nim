@@ -3,7 +3,9 @@
 import std/options
 import io/meanings
 import original_saves/original_memory
-import sim/[games, injuring, injuries]
+import sim/games
+import sim/matches/injuring
+import sim/players/injuries
 import completion_bridge, computer, live_game, live_random, partial_game, processor, stand_ins
 
 const

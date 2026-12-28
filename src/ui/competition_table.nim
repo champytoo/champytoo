@@ -1,7 +1,8 @@
 ## The page of a table: a league, or a group of a cup.
 
 import std/[options, strutils]
-import ../sim/[games, table_parts, tables, teams]
+import ../sim/[games, teams]
+import ../sim/competitions/[table_parts, tables]
 import bars, page, wording
 
 type

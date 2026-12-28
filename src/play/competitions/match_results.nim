@@ -2,8 +2,11 @@
 ## and somebody is out; then both teams hear what it was worth.
 
 import std/[options, sequtils]
-import ../../sim/[cup_draws, cup_outcomes, match_verdicts, matches, prizes, results,
-                  season_outcomes, table_results, teams, tournament_hosts]
+import ../../sim/teams
+import ../../sim/competitions/[cup_draws, cup_outcomes, prizes, results, season_outcomes,
+                               table_results]
+import ../../sim/countries/tournament_hosts
+import ../../sim/matches/[match_verdicts, matches]
 import ../../ui/[board_comments, display, prize_news, result_news]
 import ../../world/record_books
 import ../matches/[arranging, match_planner]

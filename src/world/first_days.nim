@@ -3,8 +3,9 @@
 
 import std/sugar
 import ../play/days/squad_plans
-import ../sim/[beginnings, completion, first_contracts, first_day, injuring, market,
-               moves, profiles, wage_limits]
+import ../sim/matches/injuring
+import ../sim/start/[beginnings, completion, first_contracts, first_day, profiles]
+import ../sim/transfers/[market, moves, wage_limits]
 import bookkeeping, worlds
 
 proc beginTeams(world: World) =

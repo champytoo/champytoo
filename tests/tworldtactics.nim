@@ -4,9 +4,11 @@ import std/[options, os]
 import known_runs, pairs, player, states, suites, visits, walks, world_days
 import host/[computer, input, processor]
 import play/matches/tactics as tacticsPage
-import sim/[clubs, formations, lists, matches]
+import sim/[clubs, lists]
+import sim/matches/matches
+import sim/teams/formations
 import ui/tactics
-from sim/lineups import takeFormation
+from sim/teams/lineups import takeFormation
 
 const
   showTacticsAt = 0x6CBDC'u32

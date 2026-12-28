@@ -2,7 +2,7 @@
 
 import ../io/official_files
 import ../sim/bugs
-from ../sim/impression import misjudge
+from ../sim/transfers/impression import misjudge
 import first_days, last_winners, new_competitions, new_people, worlds
 export bugs, official_files
 

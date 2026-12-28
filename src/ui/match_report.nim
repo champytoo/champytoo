@@ -1,7 +1,9 @@
 ## The page about a match, during it or later.
 
 import std/options
-import ../sim/[games, lineups, matches]
+import ../sim/games
+import ../sim/matches/matches
+import ../sim/teams/lineups
 import match_incidents, match_statistics, page, player_numbers, report_frame
 export ReportView, countTargets, isRunning, tacticsTargets
 

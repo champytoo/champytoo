@@ -6,7 +6,8 @@
 import std/[options, os, sequtils, strutils, tables]
 import io/[databases, game_files, official_files, official_texts]
 import sim/games except Table
-import sim/[random, team_names]
+import sim/random
+import sim/teams/team_names
 import world/[creation, database_drafts, new_people, soundness, worlds]
 import invented/[database_file, database_layouts]
 import folders, invented_files, suites

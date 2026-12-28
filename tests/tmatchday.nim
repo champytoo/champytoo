@@ -6,8 +6,11 @@ import original_saves/[fixture_reader, original_memory]
 import play/[doors, game_parts]
 import play/days/[football_year, world_year]
 import io/[comments_file, official_files]
-import sim/[bugs, eligibility, lineups, lists, shirt_colors, squads, team_sheets]
-import sim/contests except Player
+import sim/[bugs, lists]
+import sim/competitions/eligibility
+import sim/matches/shirt_colors
+import sim/teams/[lineups, squads, team_sheets]
+import sim/matches/contests except Player
 import ui/wording
 import known_runs, lucky_display, match_days, match_years, pairs, quick_watcher, states, suites,
     walks, watched_days, world_days

@@ -1,6 +1,7 @@
 ## What the rules of a match do wrongly when a player wants bugs of the original to stay.
 
-import ../../sim/[bugs, contests]
+import ../../sim/bugs
+import ../../sim/matches/contests
 export bugs
 
 const bugsInMatches: array[OldMistake, Bug] = [

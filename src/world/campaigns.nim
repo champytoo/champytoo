@@ -1,6 +1,7 @@
 ## How a competition stands: who takes part, the tables or the draw, and who has won it before.
 
-import ../sim/[competition_past, cup_draws, entered_competitions, games, tables]
+import ../sim/games
+import ../sim/competitions/[competition_past, cup_draws, entered_competitions, tables]
 export competition_past, cup_draws, tables
 
 type

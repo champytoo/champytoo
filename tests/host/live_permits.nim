@@ -3,7 +3,11 @@
 import std/options
 import original_saves/[fixture_reader, game_reader, league_table_reader, original_memory,
                        season_reader]
-import sim/[availability, bans, fixtures, games, permits]
+import sim/games
+import sim/competitions/fixtures
+import sim/matches/permits
+import sim/players/bans
+import sim/teams/availability
 import partial_game
 
 type Permits* = ref object

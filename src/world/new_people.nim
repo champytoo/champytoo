@@ -2,8 +2,9 @@
 
 import std/[options, sequtils]
 import ../io/[databases, older_databases, official_databases, official_files, official_texts]
-import ../sim/[career_intake, database_faults, entries, manager_intake, player_intake, team_intake,
-               teams]
+import ../sim/teams
+import ../sim/start/[career_intake, database_faults, entries, manager_intake, player_intake,
+                     team_intake]
 import landmarks, worlds
 
 proc findFaults*(readOfficial: ReadOfficial; leagues: set[Country]): seq[DatabaseFault] =

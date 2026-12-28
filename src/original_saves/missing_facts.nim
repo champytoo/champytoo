@@ -3,9 +3,10 @@
 ## Nobody who plays is likely to notice.
 
 import std/[options, tables]
-import ../sim/entries
+import ../sim/start/entries
 import ../sim/games except Table
-import ../sim/[teams, wage_limits]
+import ../sim/teams
+import ../sim/transfers/wage_limits
 
 func namePeoples(game: var Game; entries: seq[TeamEntry]) =
   ## What the people of a country are called, such as "Italian", as in the database of the port.

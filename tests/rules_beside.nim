@@ -9,7 +9,7 @@ import std/[options, os, strutils]
 import host/[computer, live_game, processor]
 import invented_rules, new_worlds, recordings, world_days
 import original_saves/[addresses, original_memory]
-import sim/injuring
+import sim/matches/injuring
 import world/worlds except Player
 from folders import gameFolder
 from invented/invented_game import isInvented

@@ -1,7 +1,10 @@
 ## How the names of people are written where there is little room.
 
 import std/[strutils, unicode]
-import ../sim/[awards, career_notes, games, matches]
+import ../sim/games
+import ../sim/competitions/awards
+import ../sim/managers/career_notes
+import ../sim/matches/matches
 
 type Named* = Player | Manager | ReportedName | Winner | Deal
 

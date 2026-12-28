@@ -3,7 +3,8 @@
 
 import std/options
 import ../io/[layouts, meanings, records]
-import ../sim/[games, transfers]
+import ../sim/games
+import ../sim/transfers/transfers
 import addresses, famous_competition_reader, original_memory
 
 type

@@ -3,7 +3,8 @@
 import io/[meanings, texts]
 import play/days/squad_plans
 import original_saves/[addresses, game_reader, original_memory]
-import sim/[games, market, moves, random, shopping, squad_planning]
+import sim/[games, random]
+import sim/transfers/[market, moves, shopping, squad_planning]
 import ui/display
 import computer, live_books, live_market, page_display, processor, stand_ins
 export live_market

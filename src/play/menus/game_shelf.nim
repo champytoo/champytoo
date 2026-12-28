@@ -3,7 +3,8 @@
 import std/[options, os]
 import ../../io/[game_files, official_files]
 import ../../original_saves/original_folder
-import ../../sim/[database_faults, football_year]
+import ../../sim/football_year
+import ../../sim/start/database_faults
 import ../../ui/[start_menu, wording]
 import ../../world/[creation, game_store, landmarks, new_people, saved_games, worlds]
 import ../matches/kept_bugs

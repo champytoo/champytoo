@@ -1,7 +1,8 @@
 ## The tables of managers: the best known, those with most points, and those who may lose their job.
 
 import std/options
-import ../sim/[games, manager_tables]
+import ../sim/games
+import ../sim/managers/manager_tables
 import bars, display, main_menu, names, page, wording
 
 const

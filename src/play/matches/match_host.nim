@@ -6,8 +6,10 @@
 
 import std/[hashes, options, sequtils, tables]
 import ../../io/comments_file
-import ../../sim/[chosen_teams, contests, course, fixtures, match_plans, match_ratings,
-                  shirt_colors, squads, team_sheets, team_spirit, teams]
+import ../../sim/teams
+import ../../sim/competitions/fixtures
+import ../../sim/matches/[contests, course, match_plans, match_ratings, shirt_colors, team_spirit]
+import ../../sim/teams/[chosen_teams, squads, team_sheets]
 import ../../ui/[display, ground_photos, team_sheet]
 import ../../world/[bookkeeping, guests, match_in_progress, match_traces, worlds]
 import ../teams/team_pages

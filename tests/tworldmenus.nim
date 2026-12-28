@@ -8,7 +8,7 @@ from host/new_players_bridge import fillUpAt
 import play/doors
 import play/menus/[competition_menus, main_menu, menus, options_menu]
 import original_saves/[addresses, original_memory]
-import sim/team_names
+import sim/teams/team_names
 import ui/[competition_menus as topics, main_menu as front_menu]
 import world/[game_store, guests]
 import world/worlds except Player

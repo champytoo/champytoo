@@ -2,7 +2,7 @@
 
 import host/[computer, controls]
 import original_saves/[addresses, original_memory]
-import sim/search_criteria
+import sim/transfers/search_criteria
 import ui/search
 import pairs, player
 

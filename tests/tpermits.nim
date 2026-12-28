@@ -3,7 +3,9 @@
 import std/[options, os, sequtils]
 import host/[computer, live_game, processor]
 import original_saves/[addresses, fixture_reader, original_memory, record_tables]
-import sim/[competition_ranks, fixtures, games, named_values, squads, teams]
+import sim/[games, named_values, teams]
+import sim/competitions/[competition_ranks, fixtures]
+import sim/teams/squads
 import match_days, pairs, states, suites
 
 const

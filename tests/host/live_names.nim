@@ -2,7 +2,8 @@
 
 import std/options
 import original_saves/[name_table, original_memory]
-import sim/[games, new_names]
+import sim/games
+import sim/players/new_names
 export name_table
 
 const

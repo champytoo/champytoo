@@ -5,7 +5,10 @@
 
 import std/options
 import ../io/[bytes, meanings, texts]
-import ../sim/[calendar, career_notes, careers, lists, transfers]
+import ../sim/[calendar, lists]
+import ../sim/managers/career_notes
+import ../sim/players/careers
+import ../sim/transfers/transfers
 import name_table, original_memory
 
 const

@@ -1,8 +1,9 @@
 ## The teams and competitions that the rules know by name, found among those of a game.
 
 import std/tables
-import ../sim/[games, name_book, past_finals]
-from ../sim/team_intake import unknownClub
+import ../sim/[games, name_book]
+import ../sim/competitions/past_finals
+from ../sim/start/team_intake import unknownClub
 
 type
   Landmarks = object

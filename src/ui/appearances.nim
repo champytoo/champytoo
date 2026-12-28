@@ -1,6 +1,6 @@
 ## What the lists of those who play in a match have in common.
 
-import ../sim/matches
+import ../sim/matches/matches
 import page
 
 const secondCardShift = 2 ## so that a red card after two yellow ones hides neither

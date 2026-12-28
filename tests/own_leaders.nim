@@ -3,7 +3,9 @@
 
 import std/[deques, options, os, sequtils]
 import app/exchange
-import sim/[clubs, squads, substitutions, teams]
+import sim/[clubs, teams]
+import sim/matches/substitutions
+import sim/teams/squads
 import ui/[bars, letters, main_menu as front_menu, report_frame, squad, tactics]
 import able_players, own_games
 from folders import gameFolder

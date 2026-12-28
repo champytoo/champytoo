@@ -1,6 +1,7 @@
 ## What is written down when a player moves: his career, those of managers and the transfers.
 
-import ../sim/[fee_records, market, moves, teams, wage_limits]
+import ../sim/teams
+import ../sim/transfers/[fee_records, market, moves, wage_limits]
 import guest_seats, worlds
 
 type TellMove* = proc (market: var Market; news: MoveNews; random: var Random) {.

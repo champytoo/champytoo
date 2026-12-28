@@ -7,7 +7,8 @@ import app/[exchange, keyboard, loudspeaker, photos, window_display]
 import io/[comments_file, game_files, sound_files]
 import play/matches/[match_show, match_sounds]
 import play/menus/sound_folder
-import sim/[contests, random]
+import sim/random
+import sim/matches/contests
 import ui/[bars, comments, display, folder_pages, game_fonts, page, sounds]
 import world/game_store
 import invented_files, made_up_contests, scripts, suites

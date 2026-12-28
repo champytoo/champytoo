@@ -2,8 +2,10 @@
 ## what has become certain.
 
 import std/options
-import ../../sim/[finances, league_plans, league_positions, league_verdicts, mutual_points,
-                  season_days, season_outcomes, teams]
+import ../../sim/[season_days, teams]
+import ../../sim/clubs/finances
+import ../../sim/competitions/[league_plans, league_verdicts, mutual_points, season_outcomes]
+import ../../sim/managers/league_positions
 import ../../ui/[display, table_news]
 import ../matches/match_planner
 import organizer, season_outcomes

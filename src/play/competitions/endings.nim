@@ -1,7 +1,8 @@
 ## Whether a competition has just played its last matches so far, so that somebody has to go on.
 
 import std/options
-import ../../sim/[games, season_days, tables]
+import ../../sim/[games, season_days]
+import ../../sim/competitions/tables
 import organizer
 
 type Ending* = enum

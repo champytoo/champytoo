@@ -1,7 +1,8 @@
 ## Find the players that a search is for.
 
 import std/[options, sequtils]
-import ../../sim/[games, search, shortlists, swap_sorting, teams]
+import ../../sim/[games, swap_sorting, teams]
+import ../../sim/transfers/[search, shortlists]
 import ../../ui/names
 import scouting
 

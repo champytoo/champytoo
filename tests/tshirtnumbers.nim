@@ -3,7 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils]
-import sim/[random, squads]
+import sim/random
+import sim/teams/squads
 import ui/[bars, letters, main_menu, mouse, squad, start_menu]
 import invented_files, own_games, own_leaders, suites
 from folders import newFolder

@@ -1,7 +1,8 @@
 ## Telling a team about money that it has won.
 
 import std/strutils
-import ../sim/[games, prizes]
+import ../sim/games
+import ../sim/competitions/prizes
 import display, money, round_names, wording
 
 const

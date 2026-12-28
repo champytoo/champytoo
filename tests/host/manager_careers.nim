@@ -3,7 +3,8 @@
 import std/options
 import io/[bytes, meanings]
 import original_saves/[career_note_reader, original_memory, stored_games]
-import sim/[career_notes, games]
+import sim/games
+import sim/managers/career_notes
 import computer, disk, live_game, processor, slot_storage, stand_ins
 
 const

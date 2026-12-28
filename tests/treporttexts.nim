@@ -3,7 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[options, strutils]
-import sim/[complaints, games, lists, players, reports]
+import sim/[games, lists, players]
+import sim/players/[complaints, reports]
 import suites
 import ui/report_texts
 

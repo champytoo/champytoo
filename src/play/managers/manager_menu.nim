@@ -1,7 +1,8 @@
 ## Let the people who play look at their careers, join, resign, go on holiday or retire.
 
 import std/[options, strutils]
-import ../../sim/[manager_tables, teams]
+import ../../sim/teams
+import ../../sim/managers/manager_tables
 import ../../ui/[bars, display, main_menu, menu, names, notices]
 import ../../world/[jobs, worlds]
 import ../menus/menus

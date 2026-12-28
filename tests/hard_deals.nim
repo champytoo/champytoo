@@ -3,7 +3,8 @@
 import std/[algorithm, math, options, random]
 import host/[live_deals, live_game]
 import original_saves/[original_memory, random_reader]
-import sim/[deals, games, teams, worth]
+import sim/[games, teams]
+import sim/transfers/[deals, worth]
 import random_deals, walks
 
 proc openContest*(turn: int): proc (memory: OriginalMemory) =

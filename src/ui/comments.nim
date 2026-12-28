@@ -1,7 +1,7 @@
 ## What is said about a match while somebody watches it: the comment that fits an event.
 
 import std/[options, sequtils]
-import ../sim/contests
+import ../sim/matches/contests
 import comment_numbers, names
 
 type

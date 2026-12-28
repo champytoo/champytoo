@@ -2,7 +2,9 @@
 
 import std/options
 import play/matches/[match_show, world_stage]
-import sim/[contests, foreigners, obstacles, squads]
+import sim/matches/[contests, obstacles]
+import sim/teams/squads
+import sim/transfers/foreigners
 import world/[match_in_progress, worlds]
 
 proc listAble*(world: World; team: ClubId): seq[PlayerId] =

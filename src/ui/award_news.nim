@@ -1,7 +1,8 @@
 ## What a person is told when somebody of their club wins an award.
 
 import std/options
-import ../sim/[awards, games]
+import ../sim/games
+import ../sim/competitions/awards
 import display, months, names
 
 const awardNames: array[PlayerAward, string] = ["Football Writers", "PFA", "PFA Young"]

@@ -3,7 +3,8 @@
 ##
 ## Needs nothing of the original.
 
-import sim/[bans, calendar, players]
+import sim/[calendar, players]
+import sim/players/bans
 import suites
 
 const

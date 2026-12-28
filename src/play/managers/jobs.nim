@@ -2,7 +2,10 @@
 ## they think of them.
 
 import std/options
-import ../../sim/[boards, finances, fixtures, job_market, tables, teams]
+import ../../sim/teams
+import ../../sim/clubs/finances
+import ../../sim/competitions/[fixtures, tables]
+import ../../sim/managers/[boards, job_market]
 import ../../ui/[board_news, display]
 import ../../world/[bookkeeping, jobs]
 import ../days/everybody

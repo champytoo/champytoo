@@ -5,7 +5,10 @@ import std/[options, sequtils]
 import host/[live_draws, live_game, live_players, live_tables]
 import original_saves/[game_reader, league_table_reader, original_memory]
 import other_seasons, walks
-import sim/[competition_ranks, european_cups, round_robin, team_names, teams, tournaments]
+import sim/teams
+import sim/competitions/[competition_ranks, european_cups, round_robin]
+import sim/countries/tournaments
+import sim/teams/team_names
 import sim/games except Player
 
 const

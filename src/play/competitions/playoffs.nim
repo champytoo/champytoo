@@ -2,7 +2,8 @@
 ## or is champion.
 
 import std/[options, sequtils]
-import ../../sim/[calendar, cup_draws, group_stages, playoffs, season_days]
+import ../../sim/[calendar, season_days]
+import ../../sim/competitions/[cup_draws, group_stages, playoffs]
 import ../../ui/display
 import cup_entrants, cups, endings, groups, organizer, season_outcomes
 

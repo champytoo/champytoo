@@ -1,7 +1,8 @@
 ## The pages about those who made the game.
 
 import std/[options, strutils]
-import ../sim/[games, team_names, teams]
+import ../sim/[games, teams]
+import ../sim/teams/team_names
 import bars, names, page, paragraphs, researchers
 
 const

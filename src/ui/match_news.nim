@@ -1,7 +1,9 @@
 ## What the player is told about matches when they are drawn, arranged, moved or called off.
 
 import std/[options, strutils]
-import ../sim/[competition_ranks, fixtures, games, matches, teams]
+import ../sim/[games, teams]
+import ../sim/competitions/[competition_ranks, fixtures]
+import ../sim/matches/matches
 import dates, months, round_names, wording
 
 type

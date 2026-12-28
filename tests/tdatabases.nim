@@ -6,7 +6,8 @@
 import std/[options, sequtils, strutils]
 import io/official_files
 import play/days/[everybody, football_year, world_year]
-import sim/[database_faults, games, name_book, random, teams]
+import sim/[games, name_book, random, teams]
+import sim/start/database_faults
 import ui/[bars, database_faults, game_fonts, start_menu]
 import world/[creation, new_people, soundness, worlds]
 import invented/[made_up_names, made_up_teams]

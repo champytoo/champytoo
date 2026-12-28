@@ -1,7 +1,9 @@
 ## The organizer of all competitions, who keeps their tables, knows who takes part, and draws.
 
-import ../../sim/[bugs, career_notes, competition_past, competition_ranks, cup_draws, games,
-                  season_books, tables]
+import ../../sim/[bugs, games]
+import ../../sim/clubs/season_books
+import ../../sim/competitions/[competition_past, competition_ranks, cup_draws, tables]
+import ../../sim/managers/career_notes
 import ../../ui/display
 import ../../world/[bookkeeping, worlds]
 import ../matches/match_planner

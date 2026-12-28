@@ -4,7 +4,7 @@
 ## first one has a name here, and those behind it have the same order as the values of an enum.
 
 import std/options
-import ../sim/[contests, pitch]
+import ../sim/matches/[contests, pitch]
 
 type Stops = object
   ## The comments on a ball that is stopped in some way. Those for a goalkeeper come behind these.

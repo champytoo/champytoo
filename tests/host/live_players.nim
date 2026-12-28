@@ -3,7 +3,9 @@
 
 import io/layouts
 import original_saves/[addresses, original_memory, player_reader, record_tables]
-import sim/[games, habits, profiles]
+import sim/games
+import sim/players/habits
+import sim/start/profiles
 export player_reader
 
 const

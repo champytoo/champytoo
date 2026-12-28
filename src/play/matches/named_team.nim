@@ -1,7 +1,9 @@
 ## Can a match begin with the team that a person has named, and what is wrong with it?
 
 import std/options
-import ../../sim/[contests, foreigners, obstacles, team_sheets]
+import ../../sim/matches/[contests, obstacles]
+import ../../sim/teams/team_sheets
+import ../../sim/transfers/foreigners
 import ../../ui/[display, team_sheet]
 
 func describeObstacles(contest: Contest; side: MatchSide; saysTooLate: bool): seq[Message] =

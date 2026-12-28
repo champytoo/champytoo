@@ -5,7 +5,8 @@
 import std/[deques, options, sequtils]
 import io/official_files
 import play/managers/manager_choice
-import sim/[games, new_managers, random, teams]
+import sim/[games, random, teams]
+import sim/managers/new_managers
 import ui/[display, game_fonts, manager_choice, page]
 import world/[creation, jobs, news, saved_games, soundness, worlds]
 import differences, invented_files, suites

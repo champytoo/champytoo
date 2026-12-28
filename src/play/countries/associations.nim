@@ -2,7 +2,10 @@
 ## to do about their own squads.
 
 import std/[options, sequtils]
-import ../../sim/[fixtures, gatherings, national_squads, season_start, squads, teams]
+import ../../sim/[season_start, teams]
+import ../../sim/competitions/fixtures
+import ../../sim/countries/[gatherings, national_squads]
+import ../../sim/teams/squads
 import ../../ui/[display, national_squads as squad_words]
 import ../../world/bookkeeping
 import ../days/everybody

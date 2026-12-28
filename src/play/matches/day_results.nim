@@ -1,7 +1,8 @@
 ## Tell the player about the matches of today, and about the next ones.
 
 import std/[options, sets]
-import ../../sim/[competition_ranks, teams]
+import ../../sim/teams
+import ../../sim/competitions/competition_ranks
 import ../../ui/[display, match_news]
 import day_fixtures, match_planner
 

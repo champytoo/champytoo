@@ -4,7 +4,8 @@
 ## Needs nothing of the original.
 
 import std/options
-import sim/[market, players, wages]
+import sim/players
+import sim/transfers/[market, wages]
 import invented_worlds, suites
 
 const nobody = Player(reputation: -1, level: 20, potential: 60, settled: 0)

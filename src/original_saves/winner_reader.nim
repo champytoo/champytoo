@@ -1,7 +1,8 @@
 ## What a competition has for its winners, and who they were in the last years.
 
 import std/options
-import ../sim/[competition_past, games]
+import ../sim/games
+import ../sim/competitions/competition_past
 import addresses, game_reader, original_memory
 
 const

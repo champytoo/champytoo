@@ -3,7 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import sim/[lists, rounds]
+import sim/lists
+import sim/competitions/rounds
 import differences, suites
 import world/[bookkeeping, worlds]
 

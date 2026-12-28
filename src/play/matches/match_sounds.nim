@@ -3,7 +3,7 @@
 
 import std/[options, times]
 import ../../io/sound_files
-import ../../sim/contests
+import ../../sim/matches/contests
 import ../../ui/[comments, display, sounds]
 import ../../world/game_store
 

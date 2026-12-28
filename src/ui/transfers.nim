@@ -1,7 +1,9 @@
 ## The menu of transfers, and a list of them with the buttons to turn its pages.
 
 import std/strutils
-import ../sim/[careers, games, transfers]
+import ../sim/games
+import ../sim/players/careers
+import ../sim/transfers/transfers
 import bars, menu, money, months, names, page
 
 type

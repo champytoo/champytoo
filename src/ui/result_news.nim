@@ -1,7 +1,8 @@
 ## What is said after a match: about a trophy, a surprise, and to the manager.
 
 import std/strutils
-import ../sim/[games, match_verdicts, matches]
+import ../sim/games
+import ../sim/matches/[match_verdicts, matches]
 import display, round_names, table_news
 
 const

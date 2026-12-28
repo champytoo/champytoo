@@ -5,7 +5,9 @@
 
 import std/[options, sequtils]
 import io/official_files
-import sim/[games, random, team_names, tournament_hosts]
+import sim/[games, random]
+import sim/countries/tournament_hosts
+import sim/teams/team_names
 import world/[creation, worlds]
 import invented_files, suites
 

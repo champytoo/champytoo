@@ -3,7 +3,7 @@
 import std/[sequtils]
 import led_days, match_days, suites, match_leaders, walks
 import original_saves/original_memory
-import sim/[contests]
+import sim/matches/contests
 
 const (england, denmark) = (ClubId(755), ClubId(754))
 

@@ -1,7 +1,7 @@
 ## What all menus share: the game, where it is saved, and the ways to the pages that they lead to.
 
 import std/options
-import ../../sim/team_kinds
+import ../../sim/teams/team_kinds
 import ../../ui/[display, notices]
 import ../../world/[game_store, saved_games, worlds]
 import ../teams/team_choice

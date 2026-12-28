@@ -2,7 +2,8 @@
 ## are not in the list of all players.
 
 import std/[options, sequtils]
-import ../sim/[new_names, new_players, squad_filling, squads]
+import ../sim/players/[new_names, new_players]
+import ../sim/teams/[squad_filling, squads]
 import bookkeeping, guest_seats, worlds
 export guest_seats
 

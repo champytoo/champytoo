@@ -3,7 +3,9 @@
 import std/options
 import host/[clock, computer, layout, processor]
 import original_saves/original_memory
-import sim/[calendar, lists, pitch, rounds]
+import sim/[calendar, lists]
+import sim/competitions/rounds
+import sim/matches/pitch
 import pairs, player, states
 
 const

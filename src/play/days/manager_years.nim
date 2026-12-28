@@ -2,7 +2,8 @@
 ## for him.
 
 import std/options
-import ../../sim/[boards, first_day, manager_years, successors]
+import ../../sim/managers/[boards, manager_years, successors]
+import ../../sim/start/first_day
 import ../../ui/board_comments
 import ../../world/bookkeeping
 import year_end

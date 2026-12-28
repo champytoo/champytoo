@@ -1,7 +1,8 @@
 ## The records of clubs as text: what was done, and when.
 
 import std/[options, strutils]
-import ../sim/[club_history, games, home_grounds]
+import ../sim/games
+import ../sim/clubs/[club_history, home_grounds]
 import money, months, rating, round_names, wording
 
 type

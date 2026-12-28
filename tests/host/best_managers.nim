@@ -2,7 +2,7 @@
 
 import io/hall_of_fame_file
 import original_saves/[addresses, original_memory]
-import sim/manager_tables
+import sim/managers/manager_tables
 
 const
   start = 0x1CF4E8'u32.listed

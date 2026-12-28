@@ -2,7 +2,7 @@
 ## whether it has done better this season than ever before.
 
 import std/options
-import ../../sim/club_history
+import ../../sim/clubs/club_history
 import ../../ui/[bars, club_info as pages, display, ground_photos]
 import ../../world/[news, record_books, worlds]
 import ../doors

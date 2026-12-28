@@ -1,6 +1,6 @@
 ## Letting chance and strength decide who of a country comes into a competition.
 
-import ../../sim/likely_entrants
+import ../../sim/competitions/likely_entrants
 import organizer
 
 export likely_entrants

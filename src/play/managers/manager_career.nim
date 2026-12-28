@@ -1,7 +1,8 @@
 ## Show what a manager has done, until the player leaves the page.
 
 import std/options
-import ../../sim/[career_notes, games]
+import ../../sim/games
+import ../../sim/managers/career_notes
 import ../../ui/[bars, display, manager_career]
 
 proc askForButton(display: Display; career: CareerPage): int =

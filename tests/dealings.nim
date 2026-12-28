@@ -8,7 +8,8 @@ import play/teams/[opened_pages, team_pages]
 import play/transfers/[bid_answers, bid_decision, market_days, trade]
 import original_saves/[addresses, original_memory]
 import known_runs, pairs, player, states, unused_luck, walks, world_days
-import sim/[deals, squads]
+import sim/teams/squads
+import sim/transfers/deals
 from sim/bugs import pageBugs
 
 type Dealing* = object

@@ -1,7 +1,7 @@
 ## `hiscores.bin`: the best managers of all games, as the original keeps them.
 
 import std/[strutils, unicode]
-import ../sim/manager_tables
+import ../sim/managers/manager_tables
 import bytes, texts
 
 const

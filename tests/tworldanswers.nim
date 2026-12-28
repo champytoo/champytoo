@@ -4,7 +4,8 @@ import std/[algorithm, options]
 import dealings, known_runs, pairs, person_story, suites, walks
 import host/[live_deals, live_game]
 import original_saves/[original_memory, random_reader]
-import sim/[deals, games, named_values, worth]
+import sim/[games, named_values]
+import sim/transfers/[deals, worth]
 import ui/[bars, call_up, letters]
 from player import controlNumbers
 from ui/player as player_page import PlayerAction

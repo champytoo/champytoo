@@ -4,7 +4,7 @@
 import std/options
 import original_saves/[addresses, league_table_reader, original_memory]
 import host/live_game
-import sim/awards
+import sim/competitions/awards
 import sim/games except Player
 
 const

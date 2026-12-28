@@ -2,7 +2,8 @@
 ## the match commentary, and what players did in past seasons.
 
 import std/strutils
-import ../sim/[entries, name_book]
+import ../sim/name_book
+import ../sim/start/entries
 import bytes, official_databases, texts
 
 const firstYear = 1900

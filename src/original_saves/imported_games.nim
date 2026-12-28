@@ -2,7 +2,7 @@
 ## it.
 
 import std/options
-from ../sim/boards import mendTrials
+from ../sim/managers/boards import mendTrials
 import ../world/[guests, landmarks, worlds]
 import original_memory, sentences, stored_games, world_reader
 

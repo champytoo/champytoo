@@ -11,7 +11,7 @@ import play/teams/team_pages
 import creations, other_programs, states, suites, world_days
 import original_saves/[addresses, imported_games, original_memory, random_reader,
                        stored_games]
-import sim/contests
+import sim/matches/contests
 import world/game_store
 import world/worlds except Player
 from player import close, computer, gameFolder, newFolder

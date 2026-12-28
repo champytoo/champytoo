@@ -1,7 +1,8 @@
 ## The page about a competition, from which all others about it can be reached.
 
 import std/options
-import ../sim/[competition_ranks, games]
+import ../sim/games
+import ../sim/competitions/competition_ranks
 import display, menu, page, round_names
 
 type CompetitionTopic* = enum

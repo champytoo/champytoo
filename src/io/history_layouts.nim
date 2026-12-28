@@ -1,7 +1,9 @@
 ## Where the original keeps what is written down of the past: transfers, and careers of players.
 ## See `records.nim` for the kinds of fields.
 
-import ../sim/[careers, clubs, lists, transfers]
+import ../sim/[clubs, lists]
+import ../sim/players/careers
+import ../sim/transfers/transfers
 import player_layouts, records
 
 const mostSeasons* = 30 ## in the career of a player. The original forgets what came before those.

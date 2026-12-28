@@ -2,7 +2,8 @@
 ## season cannot begin without: the winners play for the super cups, and in Europe.
 
 import std/[algorithm, options, sequtils]
-import ../sim/[competition_ranks, european_cups, teams]
+import ../sim/teams
+import ../sim/competitions/[competition_ranks, european_cups]
 import worlds
 
 func rankClubs(game: Game; country: Country): seq[ClubId] =

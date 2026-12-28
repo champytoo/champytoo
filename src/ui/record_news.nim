@@ -1,7 +1,8 @@
 ## What a club hears when it has set a record for all its seasons.
 
 import std/strutils
-import ../sim/[best_seasons, club_records, clubs, games, teams]
+import ../sim/[clubs, games, teams]
+import ../sim/clubs/[best_seasons, club_records]
 import display, money, number_words, rating, round_names, wording
 
 const

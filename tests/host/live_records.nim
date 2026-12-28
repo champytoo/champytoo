@@ -2,7 +2,8 @@
 
 import io/club_record_layouts
 import original_saves/[original_memory, season_reader]
-import sim/[club_records, contests]
+import sim/clubs/club_records
+import sim/matches/contests
 export season_reader
 
 func readCrowds*(memory: OriginalMemory; club: ClubId): Crowds =

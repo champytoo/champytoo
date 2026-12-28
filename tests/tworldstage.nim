@@ -7,7 +7,9 @@ import host/[computer, hosted_world, processor]
 import play/doors
 import play/matches/[match_show, world_stage]
 import play/teams/team_pages
-import sim/[availability, contests, course, named_values, team_sheets]
+import sim/named_values
+import sim/matches/[contests, course]
+import sim/teams/[availability, team_sheets]
 import world/match_in_progress
 import world/worlds except Player
 from io/comments_file import readComments

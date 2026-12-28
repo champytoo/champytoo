@@ -1,7 +1,9 @@
 ## The page of a team: its players, their shirts, and the ways to its other pages.
 
 import std/options
-import ../sim/[availability, games, lineups, matches, positions, squads, teams]
+import ../sim/[games, teams]
+import ../sim/matches/matches
+import ../sim/teams/[availability, lineups, positions, squads]
 import bars, levels, money, names, page, rating, wording
 
 type

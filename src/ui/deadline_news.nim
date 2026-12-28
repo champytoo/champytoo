@@ -1,7 +1,8 @@
 ## The news of when clubs may change players.
 
 import std/strutils
-import ../sim/[deadlines, games]
+import ../sim/games
+import ../sim/transfers/deadlines
 import display
 
 const texts: array[DeadlineNews, string] = [

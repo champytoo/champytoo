@@ -1,7 +1,8 @@
 ## The parts of a player's page about what he did in his matches: this season, and before.
 
 import std/options
-import ../sim/[careers, games]
+import ../sim/games
+import ../sim/players/careers
 import months, page, rating, transfers
 
 type CareerView* = object

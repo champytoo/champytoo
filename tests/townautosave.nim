@@ -5,7 +5,8 @@
 
 import std/[deques, options, os, sequtils, strutils, times]
 import app/exchange
-import sim/[deals, random]
+import sim/random
+import sim/transfers/deals
 import ui/[approach, bars, letters, main_menu, start_menu]
 import differences, invented_worlds, own_games, suites
 from folders import newFolder

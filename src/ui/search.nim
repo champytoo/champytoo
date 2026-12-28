@@ -1,7 +1,9 @@
 ## The search for players: what to look for, and a list of who was found.
 
 import std/[math, sequtils, strutils]
-import ../sim/[amounts, games, positions, search, teams]
+import ../sim/[amounts, games, teams]
+import ../sim/teams/positions
+import ../sim/transfers/search
 import bars, money, names, page, rating
 
 type

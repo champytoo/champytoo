@@ -4,7 +4,8 @@
 import std/[options, os]
 import host/[boards_bridge, computer, layout, live_game, live_jobs, processor]
 import original_saves/original_memory
-import sim/[boards, games, teams]
+import sim/[games, teams]
+import sim/managers/boards
 import countries, pairs, player, states, suites
 
 const

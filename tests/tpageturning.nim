@@ -4,7 +4,9 @@
 
 import std/[deques, options, os, sequtils]
 import app/[clickables, controller, exchange, player_event]
-import sim/[games, random, table_parts, tables, team_kinds]
+import sim/[games, random]
+import sim/competitions/[table_parts, tables]
+import sim/teams/team_kinds
 import ui/[bars, club_info, competition_table, controls, credits, game_fonts, letters, main_menu,
            page, squad, start_menu, team_choice]
 import invented_files, own_games, own_leaders, suites

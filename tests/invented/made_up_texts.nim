@@ -3,7 +3,8 @@
 
 import std/[sequtils, strutils]
 import io/[bytes, hall_of_fame_file, texts]
-import sim/[manager_tables, random]
+import sim/random
+import sim/managers/manager_tables
 import made_up_names, made_up_people, made_up_teams
 
 const

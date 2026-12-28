@@ -1,7 +1,8 @@
 ## What a manager hears who would like to have a player of another club.
 
 import std/options
-import ../../sim/[games, hindrances, selling]
+import ../../sim/games
+import ../../sim/transfers/[hindrances, selling]
 import ../../ui/[display, names]
 
 func describeTooMany*(names: seq[string]): string =

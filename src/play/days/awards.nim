@@ -1,7 +1,8 @@
 ## Let the player look at the awards of the seasons and at the managers of the month.
 
 import std/options
-import ../../sim/[awards, games]
+import ../../sim/games
+import ../../sim/competitions/awards
 import ../../ui/[awards as awards_page, bars, display, monthly_awards]
 
 func nextCountry(game: Game; country: Country): Option[Country] =

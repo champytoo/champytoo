@@ -1,7 +1,8 @@
 ## The best managers of all games on this computer.
 
 import std/options
-import ../sim/[games, manager_tables]
+import ../sim/games
+import ../sim/managers/manager_tables
 import bars, notices, page, wording
 
 const

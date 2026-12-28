@@ -2,7 +2,8 @@
 ##
 ## Of the people who won them it has only the names, as numbers in its list of all names.
 
-import ../sim/[awards, games]
+import ../sim/games
+import ../sim/competitions/awards
 
 type WinnerPlace* = object
   ## Where in the awards of a season somebody is who won one.

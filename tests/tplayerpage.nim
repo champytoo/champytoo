@@ -3,7 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[algorithm, options, sequtils, strutils]
-import sim/[careers, games]
+import sim/games
+import sim/players/careers
 import ui/[page, player, player_skills]
 import suites
 

@@ -1,7 +1,9 @@
 ## What is said about national squads: for which matches they are, and who has to go to them.
 
 import std/[options, sequtils]
-import ../sim/[gatherings, games, matches, national_squads]
+import ../sim/games
+import ../sim/countries/[gatherings, national_squads]
+import ../sim/matches/matches
 import display, names, round_names, wording
 
 type SquadProblem* = enum

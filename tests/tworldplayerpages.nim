@@ -4,7 +4,9 @@ import std/[options, os, random]
 import known_runs, pairs, player, states, suites, visits, walks, world_days
 import host/[computer, live_game, processor]
 import original_saves/[addresses, original_memory]
-import sim/[games, injuries, positions, teams]
+import sim/[games, teams]
+import sim/players/injuries
+import sim/teams/positions
 import ui/[player, wording]
 
 const

@@ -1,6 +1,7 @@
 ## All clubs think about their squads, for example near the end of a season.
 
-import ../../sim/[market, planning_order, random, squad_planning]
+import ../../sim/random
+import ../../sim/transfers/[market, planning_order, squad_planning]
 import ../../ui/display
 export market, squad_planning
 

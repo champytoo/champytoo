@@ -6,7 +6,9 @@ import host/[computer, live_game, live_names, processor, team_choice_bridge]
 from io/history_layouts import mostSeasons
 import io/texts
 import original_saves/[addresses, club_reader, match_reader, original_memory, winner_reader]
-import sim/[games, matches, new_managers]
+import sim/games
+import sim/managers/new_managers
+import sim/matches/matches
 from sim/name_book import familyNames, toCapitals
 
 const

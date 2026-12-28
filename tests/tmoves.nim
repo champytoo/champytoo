@@ -4,7 +4,8 @@ import std/[os, sequtils]
 import host/[computer, layout, live_deals, live_game, market_bridge, original, processor]
 import io/texts
 import original_saves/original_memory
-import sim/[bugs, market, moves, random, teams]
+import sim/[bugs, random, teams]
+import sim/transfers/[market, moves]
 import leftovers, pairs, player, states, suites
 
 const

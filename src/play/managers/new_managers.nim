@@ -1,7 +1,8 @@
 ## Let people join the game: each chooses a team and gives a name.
 
 import std/[options, strutils]
-import ../../sim/[new_managers, teams]
+import ../../sim/teams
+import ../../sim/managers/new_managers
 import ../../ui/[display, notices, number_words]
 import ../../world/[jobs, news, worlds]
 import ../menus/menus

@@ -8,7 +8,7 @@ import play/days/everybody
 import play/teams/[opened_pages, team_pages]
 import play/transfers/scouting
 import original_saves/original_memory
-import sim/search_criteria
+import sim/transfers/search_criteria
 import known_runs, pairs, search_walks, states, suites, world_days
 
 const

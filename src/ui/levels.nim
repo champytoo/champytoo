@@ -1,6 +1,6 @@
 ## Words for how a player feels and for how well he plays now.
 
-import ../sim/squads
+import ../sim/teams/squads
 
 const
   moraleLevels*: array[0 .. highestLevel, string] = ["Very Low", "Low", "Ok", "Good", "Very Good",

@@ -7,7 +7,8 @@ import world_days
 import host/[computer, hosted_world, live_game, live_match, new_players_bridge, processor]
 import play/[doors, game_parts]
 import original_saves/[addresses, original_memory]
-import sim/[bugs, matches]
+import sim/bugs
+import sim/matches/matches
 import ui/bars
 import world/[game_store, guests]
 import world/worlds except Player

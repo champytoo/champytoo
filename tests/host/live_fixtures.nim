@@ -2,7 +2,9 @@
 
 import std/options
 import original_saves/[addresses, fixture_reader, original_memory]
-import sim/[calendar, fixtures, matches]
+import sim/calendar
+import sim/competitions/fixtures
+import sim/matches/matches
 export fixture_reader
 
 const

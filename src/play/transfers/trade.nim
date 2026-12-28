@@ -1,7 +1,8 @@
 ## The rules of the market, for the pages on which people deal with players.
 
-import ../../sim/[bids, board_answers, deals, games, hindrances, joining, selling, shortlists,
-                  squad_planning, teams, wages, worth]
+import ../../sim/[games, teams]
+import ../../sim/transfers/[bids, board_answers, deals, hindrances, joining, selling, shortlists,
+                            squad_planning, wages, worth]
 import ../days/everybody except Standing
 export bugs, deals, games, hindrances, selling, shortlists, teams
 

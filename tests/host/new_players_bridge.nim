@@ -2,7 +2,10 @@
 
 import std/options
 import original_saves/[addresses, match_reader, original_memory]
-import sim/[games, matches, new_names, new_players, permits, squad_filling, squads]
+import sim/games
+import sim/matches/[matches, permits]
+import sim/players/[new_names, new_players]
+import sim/teams/[squad_filling, squads]
 import computer, live_game, live_names, live_permits, new_names_bridge, partial_game, processor,
     stand_ins
 

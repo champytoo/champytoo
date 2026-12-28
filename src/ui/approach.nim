@@ -1,7 +1,8 @@
 ## The page on which a person decides about a bid for one of their players.
 
 import std/options
-import ../sim/[deals, games]
+import ../sim/games
+import ../sim/transfers/deals
 import bars, dialog, money, names, offer, page
 
 type ApproachView* = object

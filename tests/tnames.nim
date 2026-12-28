@@ -4,7 +4,8 @@
 
 import std/options
 import suites
-import sim/[games, matches]
+import sim/games
+import sim/matches/matches
 import ui/names
 
 suite "names in a team":

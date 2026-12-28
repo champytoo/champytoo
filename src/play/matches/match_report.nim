@@ -1,7 +1,8 @@
 ## Show what is known of a match, played or going on, until the player leaves the page.
 
 import std/options
-import ../../sim/[games, matches, teams]
+import ../../sim/[games, teams]
+import ../../sim/matches/matches
 import ../../ui/[bars, display, ground_photos, hints, match_report, names, player_counts]
 import ../teams/team_pages
 import ../doors

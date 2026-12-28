@@ -8,7 +8,9 @@
 ## closed.
 
 import std/options
-import ../sim/[lists, manager_tables, matches]
+import ../sim/lists
+import ../sim/managers/manager_tables
+import ../sim/matches/matches
 
 type
   ShowPage* = proc () {.gcsafe.}

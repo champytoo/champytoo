@@ -2,8 +2,11 @@
 ## is worth and what he did for one of his clubs.
 
 import std/[options, sequtils, strutils]
-import ../sim/[availability, bans, bugs, complaints, games, market, permits, shortlists, squads,
-    teams, worth]
+import ../sim/[bugs, games, teams]
+import ../sim/matches/permits
+import ../sim/players/[bans, complaints]
+import ../sim/teams/[availability, squads]
+import ../sim/transfers/[market, shortlists, worth]
 import ../ui/report_texts
 import bookkeeping, guests, worlds
 

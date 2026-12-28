@@ -1,7 +1,7 @@
 ## The deals about players in the original's memory.
 
 import ../io/[deal_layouts, records]
-import ../sim/deals
+import ../sim/transfers/deals
 import addresses, original_memory
 
 type Row* = object

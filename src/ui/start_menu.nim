@@ -2,7 +2,8 @@
 
 import std/[options, strutils]
 import ../io/texts
-import ../sim/[games, leagues]
+import ../sim/games
+import ../sim/competitions/leagues
 import bars, main_menu, menu, names, notices, number_words, page
 
 type

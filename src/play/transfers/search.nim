@@ -1,7 +1,8 @@
 ## Let the player search for others, or look at the shortlist of a team, which is a search too.
 
 import std/options
-import ../../sim/[games, search]
+import ../../sim/games
+import ../../sim/transfers/search
 import ../../ui/[bars, display, names, search]
 import ../typing
 import player_finder, scouting, skill_limits

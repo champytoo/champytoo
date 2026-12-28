@@ -4,7 +4,9 @@
 ## appear one by one. Only when all are over do they count for tables, clubs and players.
 
 import std/[options, sequtils]
-import ../../sim/[fixtures, games, squads, teams]
+import ../../sim/[games, teams]
+import ../../sim/competitions/fixtures
+import ../../sim/teams/squads
 import ../../ui/[day_notes, display]
 import ../../world/worlds
 import ../competitions/[match_results, organizer]

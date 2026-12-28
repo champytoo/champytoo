@@ -2,8 +2,10 @@
 ## of the day before have decided.
 
 import std/options
-import ../../sim/[british_cups, competition_days, continental_cups, european_cups, group_stages,
-                  league_plans, playoffs, season_days, super_cups, tournaments]
+import ../../sim/season_days
+import ../../sim/competitions/[british_cups, competition_days, continental_cups, european_cups,
+                               group_stages, league_plans, playoffs, super_cups]
+import ../../sim/countries/tournaments
 import ../../ui/display
 import ../countries/[national_matches, national_playoffs, qualifiers,
                      tournaments as tournament_days]

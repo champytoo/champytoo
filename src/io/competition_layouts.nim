@@ -1,7 +1,8 @@
 ## Where the original keeps each field of a competition, of its rounds and of its tables.
 
 import std/[math, options]
-import ../sim/[games, named_values, tables]
+import ../sim/[games, named_values]
+import ../sim/competitions/tables
 import club_layouts, records
 
 const noRound = 0xFF ## also the end of a competition's rounds

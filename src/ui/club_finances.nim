@@ -1,6 +1,7 @@
 ## What a club has earned and spent.
 
-import ../sim/[club_history, games]
+import ../sim/games
+import ../sim/clubs/club_history
 import money, page
 
 type LineKind = enum

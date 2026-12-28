@@ -1,6 +1,7 @@
 ## Let the player choose how much of each skill a search is for.
 
-import ../../sim/[search_criteria, skills]
+import ../../sim/players/skills
+import ../../sim/transfers/search_criteria
 import ../../ui/[bars, display, skill_limits]
 import scouting
 

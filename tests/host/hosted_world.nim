@@ -1,7 +1,7 @@
 ## All of the game that the original has in progress, to compare it with one of the port's.
 
 import original_saves/[stored_games, world_reader]
-import sim/contests
+import sim/matches/contests
 import world/worlds
 import computer, disk, live_facts, live_match, slot_storage
 

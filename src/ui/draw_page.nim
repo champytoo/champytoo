@@ -1,7 +1,8 @@
 ## The page with everybody that was drawn for a round of a cup.
 
 import std/options
-import ../sim/[competition_ranks, cup_draws, games, teams]
+import ../sim/[games, teams]
+import ../sim/competitions/[competition_ranks, cup_draws]
 import day_fixtures, list_pages, page, round_names
 
 type SideCells = object

@@ -1,7 +1,10 @@
 ## The page about what a manager has done.
 
 import std/[options, strutils]
-import ../sim/[career_notes, careers, games, transfers]
+import ../sim/games
+import ../sim/managers/career_notes
+import ../sim/players/careers
+import ../sim/transfers/transfers
 import bars, main_menu, money, months, names, page, round_names, wording
 
 type CareerPage* = object

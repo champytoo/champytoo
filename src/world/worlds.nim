@@ -1,7 +1,10 @@
 ## The one place that owns the state of a game. Whoever shows it or changes it does so right here.
 
-import ../sim/[awards, career_notes, contests, deals, football_year, games, matches, name_book,
-               random, transfers]
+import ../sim/[football_year, games, name_book, random]
+import ../sim/competitions/awards
+import ../sim/managers/career_notes
+import ../sim/matches/[contests, matches]
+import ../sim/transfers/[deals, transfers]
 import annals, calendars, campaigns
 export annals, awards, calendars, campaigns, games, matches, name_book, random
 export career_notes except Deal

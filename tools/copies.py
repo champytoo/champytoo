@@ -29,12 +29,12 @@ If the copy is needed, and is not made again and again, add the routine to ALLOW
 RULES = ('src/sim/', 'src/world/')
 KEPT = {
     # The copy is changed, and then takes the place of the player.
-    'src/sim/health_days.nim: injure', 'src/sim/unseen_matches.nim: takePart',
+    'src/sim/players/health_days.nim: injure', 'src/sim/matches/unseen_matches.nim: takePart',
     'src/world/first_days.nim: beginPlayer',
     # Somebody who is made up begins as a copy of a real player.
-    'src/sim/squad_filling.nim: addNewPlayer', 'src/world/guests.nim: fillUpTeam',
+    'src/sim/teams/squad_filling.nim: addNewPlayer', 'src/world/guests.nim: fillUpTeam',
     # The team as it was, while it changes.
-    'src/sim/match_plans.nim: follow', 'src/sim/team_sheets.nim: prepare',
+    'src/sim/matches/match_plans.nim: follow', 'src/sim/teams/team_sheets.nim: prepare',
 }
 KEEPING_ADVICE = """
 If it is only read, write `template player: untyped = game.players[id]` in place of `let`, also with

@@ -1,6 +1,7 @@
 ## The money that teams of a world get for how they do.
 
-import ../../sim/[games, prizes]
+import ../../sim/games
+import ../../sim/competitions/prizes
 import ../../ui/display
 import ../doors
 import match_results, organizer

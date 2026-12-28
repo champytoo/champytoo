@@ -3,7 +3,7 @@
 
 import std/[options, strutils, times]
 import ../../io/comments_file
-import ../../sim/[contests, course, matches]
+import ../../sim/matches/[contests, course, matches]
 import ../../ui/[comment_numbers, comments, display, running_match]
 import ../../world/worlds
 import ../teams/team_pages

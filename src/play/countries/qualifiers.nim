@@ -2,7 +2,9 @@
 ## countries, drawn in one winter and played in the two seasons that follow.
 
 import std/[options, sequtils]
-import ../../sim/[qualifiers_1997, random, round_robin, season_days, teams, tournaments]
+import ../../sim/[random, season_days, teams]
+import ../../sim/competitions/round_robin
+import ../../sim/countries/[qualifiers_1997, tournaments]
 import ../../ui/display
 import ../competitions/[cups, groups, league_season, organizer]
 import ../matches/[arranging, match_planner]

@@ -1,7 +1,7 @@
 ## A match in numbers: shots, set pieces, and who won the ball where.
 
 import std/options
-import ../sim/[matches, pitch]
+import ../sim/matches/[matches, pitch]
 import page, report_frame
 
 const

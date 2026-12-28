@@ -1,7 +1,10 @@
 ## Show the front menu before each day, until the player goes on.
 
 import std/[options, times]
-import ../../sim/[boards, finances, team_kinds, teams]
+import ../../sim/teams
+import ../../sim/clubs/finances
+import ../../sim/managers/boards
+import ../../sim/teams/team_kinds
 import ../../ui/[bars, board_news, display, main_menu, notices]
 import ../../world/[guests, worlds]
 import ../managers/manager_menu

@@ -1,7 +1,8 @@
 ## How a club did in a competition in each of the last seasons.
 
 import std/[options, sequtils]
-import ../sim/[club_history, games]
+import ../sim/games
+import ../sim/clubs/club_history
 import awards, page, round_names, wording
 
 const

@@ -1,7 +1,7 @@
 ## Where the original keeps what in the record of a match. See `records.nim` for the kinds of
 ## fields.
 
-import ../sim/[matches, pitch]
+import ../sim/matches/[matches, pitch]
 import records
 
 func exchange*(record: Record; appearance: var Appearance) =

@@ -1,7 +1,7 @@
 ## One day of a deal: what all who take part in it work with.
 
 import std/options
-import ../../sim/deal_days
+import ../../sim/transfers/deal_days
 import ../../ui/[display, names]
 import trade
 export deal_days

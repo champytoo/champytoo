@@ -1,8 +1,10 @@
 ## What is written down of the past of clubs and players.
 
 import std/options
-import ../sim/[careers, club_records, clubs, eligibility, european_points, habits, lists, rounds,
-               season_books]
+import ../sim/[clubs, lists]
+import ../sim/clubs/[club_records, season_books]
+import ../sim/competitions/[eligibility, european_points, rounds]
+import ../sim/players/[careers, habits]
 export careers, club_records, eligibility, european_points, habits, season_books
 
 const

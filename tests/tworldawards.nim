@@ -5,7 +5,8 @@ import made_up_awards, states, suites, world_days
 import host/[live_game, market_bridge, processor]
 import play/days/[awarding, everybody, football_year, world_year]
 import original_saves/original_memory
-import sim/[honors, squads]
+import sim/competitions/honors
+import sim/teams/squads
 import world/season_records
 from player import computer
 from walks import appoint, brentford, chelsea

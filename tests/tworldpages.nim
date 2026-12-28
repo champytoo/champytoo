@@ -5,7 +5,8 @@ import std/[options, sequtils]
 import host/[manager_career_bridge, processor]
 import play/teams/opened_pages
 import original_saves/original_memory
-import sim/[games, squads, teams]
+import sim/[games, teams]
+import sim/teams/squads
 import ui/[player, squad]
 import countries, known_runs, pairs, states, suites, visits, walks, world_days
 from world/worlds import World

@@ -9,7 +9,8 @@ import play/days/everybody
 import play/managers/[jobs, vacancies]
 import play/teams/[opened_pages, team_pages]
 import original_saves/[addresses, original_memory]
-import sim/[career_notes, games, teams]
+import sim/[games, teams]
+import sim/managers/career_notes
 import ui/[board_news, game_fonts]
 from ui/bars import doneTarget
 from player import close, computer, doneControl, gameFolder, has, perform

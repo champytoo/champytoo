@@ -1,7 +1,8 @@
 ## The rules of a match in words.
 
 import std/strutils
-import ../sim/[competition_ranks, games]
+import ../sim/games
+import ../sim/competitions/competition_ranks
 import wording
 
 const

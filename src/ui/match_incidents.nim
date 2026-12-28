@@ -1,7 +1,8 @@
 ## What happened in a match: the goals, and below them other things of note.
 
 import std/[options, sequtils, strutils]
-import ../sim/[games, matches]
+import ../sim/games
+import ../sim/matches/matches
 import names, page, report_frame
 
 type

@@ -1,7 +1,8 @@
 ## The players in the original's memory.
 
 import ../io/layouts
-import ../sim/[games, habits]
+import ../sim/games
+import ../sim/players/habits
 import addresses, original_memory, record_tables
 
 const

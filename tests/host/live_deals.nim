@@ -2,7 +2,7 @@
 
 import io/deal_layouts
 import original_saves/[deal_reader, original_memory]
-import sim/deals
+import sim/transfers/deals
 export deal_reader
 
 proc writeDeal*(memory: OriginalMemory; number: int; deal: Deal) =

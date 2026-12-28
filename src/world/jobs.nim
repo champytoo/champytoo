@@ -1,7 +1,9 @@
 ## How a manager comes to a team and leaves it, and what is written down about that.
 
 import std/sequtils
-import ../sim/[boards, market, moves, retirement, teams]
+import ../sim/teams
+import ../sim/managers/[boards, retirement]
+import ../sim/transfers/[market, moves]
 import bookkeeping, news, record_books, worlds
 
 func dismiss*(world: World; team: ClubId) = world.game.dismiss(team)

@@ -2,7 +2,11 @@
 
 import std/[options, sequtils]
 import ../io/[club_record_layouts, history_layouts, records]
-import ../sim/[careers, clubs, lineups, lists, matches, season_books]
+import ../sim/[clubs, lists]
+import ../sim/clubs/season_books
+import ../sim/matches/matches
+import ../sim/players/careers
+import ../sim/teams/lineups
 import fixture_reader, game_reader, match_reader, match_reports, original_memory, season_reader,
     stored_games
 

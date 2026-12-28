@@ -2,7 +2,7 @@
 ## years.
 
 import std/sets
-import ../../sim/[club_tables, competition_past, competition_ranks]
+import ../../sim/competitions/[club_tables, competition_past, competition_ranks]
 import ../../ui/[bars, competition_info as pages, display, list_pages, page, past_finals,
                  two_columns]
 import ../../world/worlds except Direction

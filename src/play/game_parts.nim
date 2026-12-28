@@ -1,7 +1,7 @@
 ## All parts of a game, put together, and what they do on each step of a day.
 
 import ../io/comments_file
-from ../sim/manager_tables import BestManager
+from ../sim/managers/manager_tables import BestManager
 import ../ui/display
 import ../world/game_store
 from ../world/worlds import World

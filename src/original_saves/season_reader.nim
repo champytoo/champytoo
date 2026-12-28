@@ -1,7 +1,9 @@
 ## What matches leave in the original's memory: the seasons of clubs, and where players may play.
 
 import ../io/[club_record_layouts, meanings, records]
-import ../sim/[contests, eligibility, season_books]
+import ../sim/clubs/season_books
+import ../sim/competitions/eligibility
+import ../sim/matches/contests
 import addresses, game_reader, original_memory
 
 const

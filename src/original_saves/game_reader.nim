@@ -1,7 +1,8 @@
 ## The game in the original's memory, as `sim/` knows it.
 
 import ../io/layouts
-import ../sim/[games, transfers]
+import ../sim/games
+import ../sim/transfers/transfers
 import addresses, club_reader, fact_reader, original_memory, player_reader, record_tables
 export club_reader, fact_reader, player_reader, record_tables
 

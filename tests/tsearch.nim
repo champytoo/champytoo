@@ -5,7 +5,7 @@
 import std/[deques, options, sequtils]
 import play/days/everybody
 import play/transfers/[player_finder, scouting, search]
-import sim/deals
+import sim/transfers/deals
 import invented_worlds, reader_display, suites
 import ui/[bars, letters, page]
 import ui/search as search_page

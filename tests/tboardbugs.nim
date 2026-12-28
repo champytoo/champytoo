@@ -6,7 +6,8 @@
 import std/options
 import play/days/everybody
 import play/managers/jobs
-import sim/[boards, cup_outcomes]
+import sim/competitions/cup_outcomes
+import sim/managers/boards
 import ui/game_fonts
 import world/[creation, saved_games]
 import invented_worlds, quiet_display, suites

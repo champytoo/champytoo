@@ -1,7 +1,8 @@
 ## Let the player look at the matches of a team, and arrange or call off friendly ones.
 
 import std/options
-import ../../sim/[friendlies, teams]
+import ../../sim/teams
+import ../../sim/competitions/friendlies
 import ../../ui/[bars, dates, display, team_fixtures]
 import arranging, day_fixtures, match_planner
 

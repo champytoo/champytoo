@@ -1,7 +1,8 @@
 ## The best players of a competition.
 
 import std/options
-import ../sim/[best_players, games, teams]
+import ../sim/[games, teams]
+import ../sim/competitions/best_players
 import display, list_pages, menu, names, page, rating, wording
 
 const

@@ -1,7 +1,8 @@
 ## A whole game in progress: everybody and everything in it.
 
 import std/options
-import calendar, clubs, famous_competitions, lists, players, rounds
+import competitions/[famous_competitions, rounds]
+import calendar, clubs, lists, players
 export calendar, clubs, famous_competitions, lists, options, players, rounds
 
 const anyForeigners* = 16 ## a competition that allows so many does not count them

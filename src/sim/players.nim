@@ -1,7 +1,8 @@
 ## Players: what is known about each.
 
 import std/options
-import calendar, injuries, lists
+import players/injuries
+import calendar, lists
 
 const placeCount* = 20 ## of the last matches of a player
 

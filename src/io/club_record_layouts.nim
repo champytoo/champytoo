@@ -4,7 +4,8 @@
 ## Of the players who set records it keeps only the names, as numbers in its list of all names.
 
 import std/options
-import ../sim/[club_records, lists, season_books]
+import ../sim/lists
+import ../sim/clubs/[club_records, season_books]
 import competition_layouts, layouts, records
 
 const

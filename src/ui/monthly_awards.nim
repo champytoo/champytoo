@@ -1,7 +1,8 @@
 ## The managers of the month of a season.
 
 import std/options
-import ../sim/[awards, games]
+import ../sim/games
+import ../sim/competitions/awards
 import awards as annual_awards, bars, months, page
 
 const

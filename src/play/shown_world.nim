@@ -3,7 +3,8 @@
 
 import std/options
 import ../app/[photos, shown_game, window_display]
-import ../sim/[bugs, games, matches, teams]
+import ../sim/[bugs, games, teams]
+import ../sim/matches/matches
 import ../ui/[display, letters, page, senders]
 from ../world/worlds import World
 import teams/[opened_pages, team_pages]

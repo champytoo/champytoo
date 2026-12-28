@@ -1,7 +1,8 @@
 ## The page of a team's way through a league: its place in the table after each match.
 
 import std/options
-import ../sim/[games, tables]
+import ../sim/games
+import ../sim/competitions/tables
 import bars, page
 
 type Scale = object

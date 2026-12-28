@@ -1,7 +1,8 @@
 ## The page of a player.
 
 import std/options
-import ../sim/[availability, games, positions, squads, teams]
+import ../sim/[games, teams]
+import ../sim/teams/[availability, positions, squads]
 import bars, names, page, player_facts, player_records, player_skills, wording
 export CareerView, pageCount
 

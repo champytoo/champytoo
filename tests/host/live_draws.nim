@@ -2,7 +2,8 @@
 
 import std/options
 import original_saves/[draw_reader, game_reader, original_memory]
-import sim/[cup_draws, entered_competitions, games]
+import sim/games
+import sim/competitions/[cup_draws, entered_competitions]
 export draw_reader
 
 const

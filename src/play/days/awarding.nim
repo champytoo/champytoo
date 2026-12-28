@@ -2,7 +2,10 @@
 ## concerns, and show all awards.
 
 import std/options
-import ../../sim/[awards, career_notes, careers, eligibility, games, honors, teams]
+import ../../sim/[games, teams]
+import ../../sim/competitions/[awards, eligibility, honors]
+import ../../sim/managers/career_notes
+import ../../sim/players/careers
 import ../../ui/[award_news, display]
 import ../../world/[bookkeeping, season_awards]
 import awards as awards_pages, everybody

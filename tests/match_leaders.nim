@@ -3,7 +3,8 @@
 
 import std/[options, random, sequtils]
 import host/[computer, input]
-import sim/[contests, squads]
+import sim/matches/contests
+import sim/teams/squads
 import ui/[match_report, squad, tactics]
 import world/[guests, worlds]
 import able_players, pairs, world_days

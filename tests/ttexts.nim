@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import io/[hall_of_fame_file, texts]
-import sim/manager_tables
+import sim/managers/manager_tables
 import suites
 
 suite "the texts of the original's files":

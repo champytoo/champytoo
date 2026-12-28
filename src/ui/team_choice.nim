@@ -1,7 +1,8 @@
 ## The page where a team is chosen from a list, sorted into several kinds.
 
 import std/[options, strutils, unicode]
-import ../sim/[games, team_kinds, teams]
+import ../sim/[games, teams]
+import ../sim/teams/team_kinds
 import bars, page
 
 const

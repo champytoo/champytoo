@@ -1,7 +1,8 @@
 ## What clubs and countries have done in Europe, in the memory of the original.
 
 import std/algorithm
-import ../sim/[european_places, european_points, games]
+import ../sim/games
+import ../sim/competitions/[european_places, european_points]
 import game_reader, original_memory
 
 const

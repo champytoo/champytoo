@@ -3,7 +3,9 @@
 import std/options
 import io/meanings
 import original_saves/match_reader
-import sim/[games, matches, selection]
+import sim/games
+import sim/matches/matches
+import sim/teams/selection
 import computer, live_game, live_random, partial_game, processor, stand_ins
 
 const chooseTeamAt* = 0x704A0'u32

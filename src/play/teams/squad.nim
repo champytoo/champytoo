@@ -1,7 +1,9 @@
 ## Show the page of a team until the player leaves it.
 
 import std/[options, sequtils]
-import ../../sim/[availability, games, lineups, matches, named_values, squads, teams]
+import ../../sim/[games, named_values, teams]
+import ../../sim/matches/matches
+import ../../sim/teams/[availability, lineups, squads]
 import ../../ui/[bars, display, ground_photos, notices, squad]
 import ../../world/[fixture_facts, player_facts, worlds]
 import ../managers/manager_choice

@@ -2,7 +2,8 @@
 
 import std/options
 import ../io/[award_layouts, texts]
-import ../sim/[awards, games]
+import ../sim/games
+import ../sim/competitions/awards
 import addresses, name_table, original_memory
 
 const

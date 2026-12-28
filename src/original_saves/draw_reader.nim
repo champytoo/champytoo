@@ -1,7 +1,8 @@
 ## The draws of cups in the original's memory. Leagues have one too, for the order of their teams.
 
 import std/options
-import ../sim/[competition_past, cup_draws, games]
+import ../sim/games
+import ../sim/competitions/[competition_past, cup_draws]
 import addresses, game_reader, original_memory
 
 type DrawColumn* = enum

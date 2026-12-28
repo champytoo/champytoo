@@ -1,7 +1,7 @@
 ## The countries of the invented game, and how their leagues are made up. The countries are the
 ## real ones, as the port asks for them by name; how good they are is made up.
 
-import sim/famous_competitions
+import sim/competitions/famous_competitions
 
 type
   CountryNames* = object

@@ -2,7 +2,8 @@
 
 import std/options
 import original_saves/[addresses, fixture_reader, original_memory]
-import sim/[days_ahead, fixtures, games]
+import sim/[days_ahead, games]
+import sim/competitions/fixtures
 import computer, partial_game, processor, stand_ins
 
 const

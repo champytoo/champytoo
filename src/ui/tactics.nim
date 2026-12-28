@@ -1,7 +1,9 @@
 ## The page of a team's tactics: its formation, who takes set pieces, and the pitch.
 
 import std/options
-import ../sim/[games, lineups, matches]
+import ../sim/games
+import ../sim/matches/matches
+import ../sim/teams/lineups
 import appearances, bars, names, page, pitch
 
 type

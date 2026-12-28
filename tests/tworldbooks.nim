@@ -6,7 +6,9 @@ import io/award_layouts
 import play/doors
 import play/days/closing_books
 import original_saves/[addresses, award_reader, game_reader, original_memory]
-import sim/[european_points, manager_tables, teams]
+import sim/teams
+import sim/competitions/european_points
+import sim/managers/manager_tables
 import sim/games except Player
 import world/game_store
 import states, suites, world_days

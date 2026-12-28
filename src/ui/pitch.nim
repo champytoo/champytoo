@@ -3,7 +3,8 @@
 ## `formations.nim` explains the places. If the middle of a line is free, the four others share it.
 
 import std/options
-import ../sim/[games, lineups]
+import ../sim/games
+import ../sim/teams/lineups
 import names, page, run_arrow
 
 type PitchTargets* = object

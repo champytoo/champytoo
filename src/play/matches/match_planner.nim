@@ -1,6 +1,9 @@
 ## The calendar of the season: what is needed to arrange a match, and the pages that this leads to.
 
-import ../../sim/[fixtures, games, matches, team_kinds, teams]
+import ../../sim/[games, teams]
+import ../../sim/competitions/fixtures
+import ../../sim/matches/matches
+import ../../sim/teams/team_kinds
 import ../../ui/[display, draw_page, list_pages, page]
 import ../../world/[annals, bookkeeping, calendars, worlds]
 import ../teams/team_choice

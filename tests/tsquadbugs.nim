@@ -5,8 +5,11 @@
 
 import std/[options, sequtils]
 import play/days/everybody
-import sim/[hindrances, loan_days, missing_attributes, national_squads, profiles, reports,
-            squad_planning, squads]
+import sim/countries/national_squads
+import sim/players/reports
+import sim/start/[missing_attributes, profiles]
+import sim/teams/squads
+import sim/transfers/[hindrances, loan_days, squad_planning]
 import ui/game_fonts
 import world/[creation, worlds]
 import invented_worlds, quiet_display, suites

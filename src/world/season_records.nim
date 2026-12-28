@@ -1,6 +1,6 @@
 ## What players have done this season, looked up in their careers.
 
-import ../sim/best_players
+import ../sim/competitions/best_players
 import bookkeeping, worlds
 
 func readLeagueSeasons(world: World; league: CompetitionId): seq[PlayerSeason] =

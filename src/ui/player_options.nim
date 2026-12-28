@@ -1,7 +1,8 @@
 ## The page with all that can be done about a player.
 
 import std/options
-import ../sim/[games, other_players, own_players]
+import ../sim/games
+import ../sim/transfers/[other_players, own_players]
 import bars, menu, names, page
 
 func describe(option: OwnPlayerOption): string =

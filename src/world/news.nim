@@ -1,7 +1,8 @@
 ## Pages that the rules have for people, kept until the rules are done. Then whoever reads them can
 ## look at everything as it is.
 
-import ../sim/[market, moves, random]
+import ../sim/random
+import ../sim/transfers/[market, moves]
 import ../ui/[display, move_news]
 import bookkeeping, worlds
 

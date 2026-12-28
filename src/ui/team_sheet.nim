@@ -1,7 +1,9 @@
 ## The messages about the teams that are named for a match.
 
 import std/strutils
-import ../sim/[bans, contests, obstacles, team_sheets]
+import ../sim/matches/[contests, obstacles]
+import ../sim/players/bans
+import ../sim/teams/team_sheets
 import display, names, round_names, wording
 
 const banWords: array[BanKind, string] = ["domestic", "European", "international"]

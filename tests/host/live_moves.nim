@@ -4,7 +4,8 @@
 ## Other parts of the port ask for this in the middle of their own work, and may have changed the
 ## game's memory just before. So everybody is looked at again each time.
 
-import sim/[games, market, moves, random]
+import sim/[games, random]
+import sim/transfers/[market, moves]
 import live_market
 export live_market
 

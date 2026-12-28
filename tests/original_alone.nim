@@ -5,7 +5,8 @@ import std/options
 import forgotten, pairs
 import host/[computer, live_grounds, live_random, processor, stand_ins]
 import original_saves/[addresses, game_reader, original_memory]
-import sim/[grounds, lists, random]
+import sim/[lists, random]
+import sim/matches/grounds
 from invented/invented_game import isInvented
 from match_days import clearUnknowns
 from player import computer, gameFolder

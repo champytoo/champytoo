@@ -2,7 +2,7 @@
 ## that nothing is copied; everybody else sees it as they have left it.
 
 import std/options
-import ../sim/contests
+import ../sim/matches/contests
 import guests, worlds
 
 proc noteNames(world: World; contest: Contest) =

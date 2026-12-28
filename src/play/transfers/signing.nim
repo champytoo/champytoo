@@ -1,7 +1,7 @@
 ## Let a player choose among the contracts that he is offered.
 
 import std/options
-import ../../sim/likings
+import ../../sim/players/likings
 import ../../ui/[bids, money, names, wording]
 import completion, deal_day, exchange_contracts, trade
 

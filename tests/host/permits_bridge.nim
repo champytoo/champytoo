@@ -1,7 +1,8 @@
 ## Whether players are there for a match, in the place of the original's routines.
 
 import std/options
-import sim/[availability, games]
+import sim/games
+import sim/teams/availability
 import computer, live_permits, processor, stand_ins
 
 const

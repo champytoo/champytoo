@@ -1,6 +1,6 @@
 ## Let the player look at who is best in a competition.
 
-import ../../sim/best_players
+import ../../sim/competitions/best_players
 import ../../ui/[bars, best_players as pages, display, list_pages, page]
 import ../../world/[season_records, worlds]
 import ../menus/menus

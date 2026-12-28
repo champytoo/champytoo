@@ -1,6 +1,7 @@
 ## Small things about clubs that routines of the original still ask for, or have noted.
 
-import sim/[games, recent_form, teams]
+import sim/[games, teams]
+import sim/clubs/recent_form
 import computer, led_teams, live_game, processor, stand_ins
 
 const

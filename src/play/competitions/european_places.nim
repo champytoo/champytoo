@@ -2,7 +2,8 @@
 ## from.
 
 import std/math
-import ../../sim/[european_places, european_records, games, teams]
+import ../../sim/[games, teams]
+import ../../sim/competitions/[european_places, european_records]
 import ../../ui/display
 import ../../world/worlds
 export european_places, european_records

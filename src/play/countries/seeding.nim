@@ -1,7 +1,9 @@
 ## Who is seeded in competitions between countries: those who did best against others from abroad.
 
 import std/[options, sequtils]
-import ../../sim/[european_records, market, swap_sorting, teams]
+import ../../sim/[swap_sorting, teams]
+import ../../sim/competitions/european_records
+import ../../sim/transfers/market
 import ../../ui/[display, draw_news]
 import ../competitions/[european_places, organizer]
 

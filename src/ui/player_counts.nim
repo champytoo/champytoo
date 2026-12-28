@@ -1,6 +1,6 @@
 ## The numbers about what a player did in a match, and what they mean.
 
-import ../sim/matches
+import ../sim/matches/matches
 
 type
   Count* = enum

@@ -5,7 +5,11 @@
 
 import std/[options, sequtils]
 import play/days/[everybody, manager_years, year_end]
-import sim/[bugs, complaints, job_market, market, reinforcements, squads, teams]
+import sim/[bugs, teams]
+import sim/managers/job_market
+import sim/players/complaints
+import sim/teams/squads
+import sim/transfers/[market, reinforcements]
 import ui/game_fonts
 import world/worlds
 import made_up_contests, quiet_display, suites

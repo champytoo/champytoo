@@ -3,7 +3,8 @@
 
 import io/layouts
 import original_saves/[addresses, club_reader, original_memory, record_tables]
-import sim/[games, new_names]
+import sim/games
+import sim/players/new_names
 export club_reader
 
 func countManagers*(memory: OriginalMemory): int = memory.count(managerTable)

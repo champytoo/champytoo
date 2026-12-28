@@ -1,7 +1,8 @@
 ## Let the player look at the lists of transfers.
 
 import std/options
-import ../../sim/[games, transfers]
+import ../../sim/games
+import ../../sim/transfers/transfers
 import ../../ui/[bars, display, months, page, transfers]
 
 const

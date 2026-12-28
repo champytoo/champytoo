@@ -4,7 +4,7 @@
 
 import std/[options, os]
 import play/menus/[autosave, game_shelf]
-import sim/manager_tables
+import sim/managers/manager_tables
 import differences, invented_worlds, suites
 import world/[creation, game_store, worlds]
 from folders import newFolder

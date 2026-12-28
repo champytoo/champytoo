@@ -2,7 +2,8 @@
 ##
 ## Needs nothing of the original.
 
-import sim/[formations, pitch]
+import sim/matches/pitch
+import sim/teams/formations
 import suites
 
 const

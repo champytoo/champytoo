@@ -155,8 +155,6 @@ What fixed tables in memory asked for. Where a comparison needs the old way, tes
   the 1,950 managers. With more leagues more come, see below. More of them in every game would change how the game
   plays, as would more than five bids for a player, or more than five deals of a club at the same time: a question for
   the user.
-- Tidying up with it: folders within `src/sim/`, such as match, transfers and competitions, as 200 files are too many
-  for one.
 
 `swap_sorting` stays: comparing with the original rests on which of two equals comes first, and a player gains nothing.
 
@@ -211,10 +209,10 @@ databases, and the editor. The rest has no fixed order. All from the port's own 
 - **More than three leagues** at once: done, up to all nine. With more than three, more players and managers of the
   database come into the game, so that small clubs have full squads (`player_intake.nim`, `manager_intake.nim`).
 - **Other databases**: people's own work, with any number of teams, and those of the versions for 95/96 and 96/97
-  (`src/io/older_databases.nim`). `src/sim/database_faults.nim` checks one before a new game. `tests/tdatabases.nim` and
-  `tests/tolderdatabase.nim` play some. `Change Directory` on the first menu chooses the folder. Still asked for by
-  name, and left out if missing: rivals, photos, who was hurt or won something in 1997 (`past_finals.txt`,
-  `beginnings.nim`, `european_cups.nim`).
+  (`src/io/older_databases.nim`). `src/sim/start/database_faults.nim` checks one before a new game.
+  `tests/tdatabases.nim` and `tests/tolderdatabase.nim` play some. `Change Directory` on the first menu chooses the
+  folder. Still asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997
+  (`past_finals.txt`, `beginnings.nim`, `european_cups.nim`).
 - **The database editor** is there: `src/play/menus/database_editor.nim`, `src/world/database_drafts.nim` and
   `src/io/database_fields.nim`. It has no sorting and cannot change many records at once, as the original's could.
 - **Sounds of matches**: done, as two options that are off by default. They come from a player's own copy of

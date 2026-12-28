@@ -2,7 +2,9 @@
 
 import std/options
 import original_saves/[addresses, fixture_reader]
-import sim/[bids, fixtures, games, market, moves, random, shopping]
+import sim/[games, random]
+import sim/competitions/fixtures
+import sim/transfers/[bids, market, moves, shopping]
 import computer, followed_game, live_books, live_deals, live_game, live_random, processor
 
 const

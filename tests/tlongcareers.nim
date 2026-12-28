@@ -3,7 +3,8 @@
 ## Needs nothing of the original.
 
 import std/options
-import sim/[careers, games]
+import sim/games
+import sim/players/careers
 import world/[saved_games, worlds]
 import suites
 

@@ -1,6 +1,6 @@
 ## The clubs of a competition in order of their form or of their crowds.
 
-import ../../sim/club_tables
+import ../../sim/competitions/club_tables
 import ../../ui/[club_tables as pages, display, list_pages, page]
 import ../../world/worlds
 import ../page_turning

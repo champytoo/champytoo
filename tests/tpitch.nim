@@ -2,7 +2,8 @@
 
 import host/computer
 import original_saves/[addresses, original_memory]
-import sim/[formations, pitch]
+import sim/matches/pitch
+import sim/teams/formations
 import player, states, suites
 
 const

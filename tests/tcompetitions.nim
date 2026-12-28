@@ -7,8 +7,10 @@ import std/[options, sequtils]
 import play/doors
 import play/competitions/[competitions_today, organizer, playoffs]
 import invented_worlds, quiet_display, suites
-import sim/[competition_past, european_cups, friendlies, grounds, name_book, playoffs, season_days,
-    team_names]
+import sim/[name_book, season_days]
+import sim/competitions/[competition_past, european_cups, friendlies, playoffs]
+import sim/matches/grounds
+import sim/teams/team_names
 import ui/[day_fixtures, display, game_fonts, page]
 import world/calendars
 

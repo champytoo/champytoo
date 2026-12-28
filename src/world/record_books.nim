@@ -1,6 +1,8 @@
 ## What clubs have done this season, and the best that they ever did.
 
-import ../sim/[best_seasons, club_history, fixtures, teams]
+import ../sim/teams
+import ../sim/clubs/[best_seasons, club_history]
+import ../sim/competitions/fixtures
 import ../ui/record_news
 import bookkeeping, news, worlds
 

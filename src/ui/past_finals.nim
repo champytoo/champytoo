@@ -1,7 +1,8 @@
 ## The page with the winners of a competition in earlier years.
 
 import std/options
-import ../sim/[competition_past, games]
+import ../sim/games
+import ../sim/competitions/competition_past
 import display, list_pages, page
 
 const

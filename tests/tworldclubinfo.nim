@@ -10,7 +10,7 @@ import host/[computer, hosted_world, processor]
 import play/doors
 import play/teams/club_info
 import original_saves/[game_reader, original_memory]
-import sim/[club_history, season_books]
+import sim/clubs/[club_history, season_books]
 import sim/games except Player
 import ui/[club_info, game_fonts, record_texts]
 from walks import brentford

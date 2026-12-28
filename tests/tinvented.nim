@@ -6,7 +6,8 @@
 import std/[options, sequtils]
 import play/doors
 import play/days/[everybody, football_year, world_year]
-import sim/[european_cups, manager_tables]
+import sim/competitions/european_cups
+import sim/managers/manager_tables
 import ui/[bars, game_fonts, letters, main_menu, squad, start_menu]
 import world/soundness
 import invented_worlds, own_games, own_leaders, quiet_display, roaming, suites

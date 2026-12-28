@@ -1,7 +1,9 @@
 ## Show the page of a team's tactics until the player leaves it.
 
 import std/[math, options]
-import ../../sim/[games, lineups, matches, substitutions, teams]
+import ../../sim/[games, teams]
+import ../../sim/matches/[matches, substitutions]
+import ../../sim/teams/lineups
 import ../../ui/[bars, display, match_rules, names, number_words, tactics]
 import ../../world/[fixture_facts, worlds]
 import ../teams/team_pages

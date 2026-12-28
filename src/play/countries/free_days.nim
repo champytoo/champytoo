@@ -1,7 +1,7 @@
 ## The days on which no league plays because of matches between countries.
 
 import std/options
-import ../../sim/competition_ranks
+import ../../sim/competitions/competition_ranks
 import ../competitions/organizer
 
 proc keepLeaguesFree*(organizer: Organizer; cup: CompetitionId; rounds: Slice[int];

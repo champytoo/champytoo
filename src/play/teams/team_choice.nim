@@ -1,7 +1,8 @@
 ## Let the player choose a team.
 
 import std/options
-import ../../sim/[games, named_values, team_kinds]
+import ../../sim/[games, named_values]
+import ../../sim/teams/team_kinds
 import ../../ui/[bars, display, team_choice]
 
 type

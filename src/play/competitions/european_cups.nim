@@ -1,7 +1,8 @@
 ## The cups for clubs of all countries of Europe, and the two matches between their winners.
 
 import std/[options, sequtils]
-import ../../sim/[european_cups, random, season_days]
+import ../../sim/[random, season_days]
+import ../../sim/competitions/european_cups
 import ../../ui/[display, draw_news]
 import ../countries/[free_days, seeding]
 import chosen_entrants, cups, endings, european_entrants, european_places, groups, league_season,

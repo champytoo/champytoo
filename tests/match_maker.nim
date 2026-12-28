@@ -3,7 +3,8 @@
 import std/random
 import host/[live_game, live_match]
 import original_saves/[addresses, original_memory]
-import sim/[games, matches]
+import sim/games
+import sim/matches/matches
 
 const
   minuteAt = 0xA41EBC'u32.listed

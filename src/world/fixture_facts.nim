@@ -1,7 +1,8 @@
 ## What the calendar of a world says about a team: its matches, and the competitions that it is in.
 
 import std/options
-import ../sim/[entered_competitions, fixtures, games]
+import ../sim/games
+import ../sim/competitions/[entered_competitions, fixtures]
 import bookkeeping, worlds
 
 const soon = 2 ## days

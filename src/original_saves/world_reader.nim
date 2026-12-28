@@ -1,7 +1,7 @@
 ## All of a game, read out of the original's memory and the files with the past.
 
 import std/[algorithm, options]
-import ../sim/squads
+import ../sim/teams/squads
 import ../world/worlds
 import addresses, award_reader, career_note_reader, deal_reader, draw_reader,
     european_points_reader, fixture_reader, game_reader, history_reader, host_grounds,

@@ -7,7 +7,8 @@ import host/[computer, processor]
 import play/competitions/[organizer, prizes]
 import play/matches/arranging
 import original_saves/original_memory
-import sim/[fixtures, random, teams]
+import sim/[random, teams]
+import sim/competitions/fixtures
 import sim/games except Player
 
 const

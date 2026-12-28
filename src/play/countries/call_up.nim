@@ -2,7 +2,8 @@
 ## short list.
 
 import std/options
-import ../../sim/[call_ups, gatherings, national_squads, shortlists]
+import ../../sim/countries/[call_ups, gatherings, national_squads]
+import ../../sim/transfers/shortlists
 import ../../ui/[bars, call_up, display, national_squads as squad_words]
 import ../../world/bookkeeping
 import ../days/everybody

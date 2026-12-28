@@ -1,7 +1,8 @@
 ## Lists of teams in two columns, such as the seeds of a competition.
 
 import std/options
-import ../sim/[competition_past, european_places, games]
+import ../sim/games
+import ../sim/competitions/[competition_past, european_places]
 import day_fixtures, list_pages, months, page
 
 const

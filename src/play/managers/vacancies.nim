@@ -1,7 +1,9 @@
 ## Teams without a manager in a world: whom they ask, and what people answer.
 
 import std/[options, sequtils]
-import ../../sim/[job_market, joining, teams]
+import ../../sim/teams
+import ../../sim/managers/job_market
+import ../../sim/transfers/joining
 import ../../ui/[board_news, display]
 import ../../world/jobs
 import ../days/everybody

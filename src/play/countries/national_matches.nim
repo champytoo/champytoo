@@ -2,7 +2,8 @@
 ## of a season.
 
 import std/options
-import ../../sim/[games, national_friendlies, season_days, teams]
+import ../../sim/[games, season_days, teams]
+import ../../sim/countries/national_friendlies
 import ../../ui/[display, friendly_news]
 import ../competitions/[cups, organizer]
 import ../matches/[arranging, match_planner]

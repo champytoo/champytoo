@@ -1,7 +1,8 @@
 ## The tables of competitions and who takes part in them, in the original's memory.
 
 import ../io/[layouts, records]
-import ../sim/[games, tables]
+import ../sim/games
+import ../sim/competitions/tables
 import addresses, original_memory
 
 const

@@ -3,7 +3,8 @@
 
 import io/[layouts, records]
 import original_saves/[addresses, game_reader, original_memory, record_tables]
-import sim/[games, transfers]
+import sim/games
+import sim/transfers/transfers
 import live_clubs, live_facts, live_players
 export game_reader, live_clubs, live_facts, live_players
 

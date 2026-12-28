@@ -6,7 +6,9 @@ import std/[options, os, sequtils]
 import io/official_files
 import play/doors
 import play/days/[everybody, football_year, world_year]
-import sim/[games, leagues, manager_tables, teams]
+import sim/[games, teams]
+import sim/competitions/leagues
+import sim/managers/manager_tables
 import ui/[bars, competition_menus, game_fonts, letters, main_menu, start_menu]
 import world/[creation, saved_games, soundness, worlds]
 import invented_files, own_games, quiet_display, suites

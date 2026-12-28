@@ -4,7 +4,8 @@
 ## world. So it goes to and fro, which costs nothing. What the market has worked out about each club
 ## stays there, as that takes longer.
 
-import ../../sim/[bugs, impression, market, moves, random]
+import ../../sim/[bugs, random]
+import ../../sim/transfers/[impression, market, moves]
 import ../../ui/display
 import ../../world/[bookkeeping, guest_seats, news, worlds]
 export bugs, market, moves, news, random, worlds

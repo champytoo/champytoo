@@ -1,7 +1,9 @@
 ## The parts of a player's page about his health and bans, his contract, and his future.
 
 import std/[options, strutils]
-import ../sim/[availability, bans, games, injuries, squads]
+import ../sim/games
+import ../sim/players/[bans, injuries]
+import ../sim/teams/[availability, squads]
 import money, page, wording
 
 type Fact* = tuple[name, text: string]

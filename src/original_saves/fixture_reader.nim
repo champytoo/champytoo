@@ -2,7 +2,9 @@
 
 import std/options
 import ../io/meanings
-import ../sim/[calendar, fixtures, lists, matches]
+import ../sim/[calendar, lists]
+import ../sim/competitions/fixtures
+import ../sim/matches/matches
 import addresses, original_memory
 
 type

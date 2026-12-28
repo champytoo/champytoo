@@ -6,7 +6,11 @@ import host/[careers_bridge, computer, fixture_list, fraction_calls, layout, liv
              live_fixtures, live_game, live_tables, photos, processor, table_places]
 import io/texts
 import original_saves/original_memory
-import sim/[deals, finances, fixtures, games, shortlists, squad_changes]
+import sim/games
+import sim/clubs/finances
+import sim/competitions/fixtures
+import sim/teams/squad_changes
+import sim/transfers/[deals, shortlists]
 import eventful_days, pairs, player, states, suites
 
 const

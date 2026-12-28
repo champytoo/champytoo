@@ -4,7 +4,7 @@
 import std/[hashes, options, os]
 import play/days/football_year except Player
 import original_saves/[addresses, original_memory]
-import sim/team_names
+import sim/teams/team_names
 import host/[computer, graphics_card, live_game]
 import match_days, pairs, player, states, suites, walks, years
 

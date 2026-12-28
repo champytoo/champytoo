@@ -3,7 +3,9 @@
 
 import std/[options, sets]
 import original_saves/addresses
-import sim/[boards, finances, games, teams]
+import sim/[games, teams]
+import sim/clubs/finances
+import sim/managers/boards
 import ui/[board_news, display]
 import computer, live_game, live_jobs, live_tables, partial_game, processor, stand_ins
 

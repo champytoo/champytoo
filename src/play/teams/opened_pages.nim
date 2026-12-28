@@ -1,7 +1,8 @@
 ## The pages of teams, players and managers, and the reports of matches.
 
 import std/options
-import ../../sim/[bugs, games, matches]
+import ../../sim/[bugs, games]
+import ../../sim/matches/matches
 import ../../ui/display
 import ../../world/[guests, worlds]
 import ../managers/manager_career

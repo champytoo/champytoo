@@ -2,7 +2,7 @@
 ## remembers somebody, such as in the reports of matches.
 
 import original_saves/[addresses, game_reader]
-import sim/contests
+import sim/matches/contests
 import computer, processor
 
 const

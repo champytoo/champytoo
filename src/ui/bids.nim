@@ -1,6 +1,7 @@
 ## Bids in words.
 
-import ../sim/[deals, games]
+import ../sim/games
+import ../sim/transfers/deals
 import money, names
 
 func describeBid*(game: Game; player: PlayerId; bid: Bid): string =

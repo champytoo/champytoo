@@ -1,6 +1,6 @@
 ## The talks about players of a world, and the clubs that look for some.
 
-import ../../sim/[bids, shopping]
+import ../../sim/transfers/[bids, shopping]
 import ../days/everybody
 import bid_answers, bid_decision, deal_days, trade
 

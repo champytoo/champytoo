@@ -2,7 +2,9 @@
 ## is offered. See `records.nim` for the kinds of fields.
 
 import std/options
-import ../sim/[games, habits, players, profiles]
+import ../sim/[games, players]
+import ../sim/players/habits
+import ../sim/start/profiles
 import records
 
 func exchangePositions(record: Record; player: var (Player | Profile)) =

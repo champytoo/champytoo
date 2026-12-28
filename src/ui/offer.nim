@@ -1,7 +1,8 @@
 ## The page for offering a club money and players for one of its own.
 
 import std/options
-import ../sim/[amounts, deals, games]
+import ../sim/[amounts, games]
+import ../sim/transfers/deals
 import bars, dialog, money, names, page, stepper
 
 type OfferView* = object

@@ -3,7 +3,8 @@
 import std/options
 import io/texts
 import original_saves/[addresses, original_memory]
-import sim/[club_years, games, teams]
+import sim/[games, teams]
+import sim/clubs/club_years
 import ui/[board_comments, display, season_news, table_news]
 import boards_bridge, computer, partial_game, processor, stand_ins
 

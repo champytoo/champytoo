@@ -5,7 +5,7 @@ import std/[options, sequtils, strutils]
 import io/official_files
 import play/doors
 import play/days/[everybody, football_year, world_year]
-import sim/[manager_tables, new_managers]
+import sim/managers/[manager_tables, new_managers]
 import ui/game_fonts
 import world/[creation, jobs, worlds]
 import invented_files, quiet_display

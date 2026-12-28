@@ -2,7 +2,7 @@
 ## on the way is left to chance.
 
 import std/sequtils
-import sim/[other_players, own_players]
+import sim/transfers/[other_players, own_players]
 import ui/[approach, bars, contract, letters, main_menu, offer, player, squad, team_choice,
     team_fixtures]
 

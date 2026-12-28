@@ -6,7 +6,8 @@ import std/[algorithm, options, os, sequtils]
 import io/official_files
 import known_runs, other_programs, suites
 import original_saves/[original_folder, stored_games]
-import sim/[deals, teams]
+import sim/teams
+import sim/transfers/deals
 import world/worlds except Player
 from player import close, gameFolder
 

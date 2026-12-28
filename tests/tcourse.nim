@@ -7,7 +7,9 @@ import host/[hosted_world, live_random]
 import play/doors
 import play/days/[football_year, world_year]
 import original_saves/original_memory
-import sim/[contests, random, rounds]
+import sim/random
+import sim/competitions/rounds
+import sim/matches/contests
 import world/worlds
 from player import close, computer
 

@@ -2,7 +2,8 @@
 
 import io/meanings
 import original_saves/[addresses, original_memory]
-import sim/[games, new_names]
+import sim/games
+import sim/players/new_names
 import computer, live_game, live_names, processor, stand_ins
 
 const

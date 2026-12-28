@@ -1,7 +1,8 @@
 ## The awards of the seasons: those of this one, and who won each of them before.
 
 import std/[options, sequtils, strutils]
-import ../sim/[awards, games]
+import ../sim/games
+import ../sim/competitions/awards
 import bars, months, names, page
 
 type

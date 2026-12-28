@@ -1,7 +1,7 @@
 ## Let the player look at the matches of a day.
 
 import std/[options, sets]
-import ../../sim/[competition_ranks, fixture_order]
+import ../../sim/competitions/[competition_ranks, fixture_order]
 import ../../ui/[bars, day_fixtures, display, round_names, wording]
 import match_planner
 

@@ -3,7 +3,8 @@
 import std/[options, os, random]
 import host/live_game
 import original_saves/[addresses, original_memory]
-import sim/[games, injuries, named_values, teams]
+import sim/[games, named_values, teams]
+import sim/players/injuries
 import states
 
 const

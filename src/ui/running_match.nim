@@ -2,7 +2,8 @@
 ## appear in the middle of it, and below them is who had the ball near the other's goal lately.
 
 import std/[options, strutils, unicode]
-import ../sim/[games, matches]
+import ../sim/games
+import ../sim/matches/matches
 import bars, comments, match_incidents, page, preferences, report_frame
 
 type

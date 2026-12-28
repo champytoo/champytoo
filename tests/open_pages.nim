@@ -3,7 +3,8 @@
 import host/[computer, controls]
 import play/doors
 import play/teams/[opened_pages, team_pages]
-import sim/[lists, matches]
+import sim/lists
+import sim/matches/matches
 import world_days
 from sim/bugs import pageBugs
 

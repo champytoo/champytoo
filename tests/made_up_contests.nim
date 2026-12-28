@@ -2,7 +2,8 @@
 
 import std/[options, sequtils]
 import io/official_files
-import sim/[contests, course, crowds, match_ratings, selection, team_sheets]
+import sim/matches/[contests, course, crowds, match_ratings]
+import sim/teams/[selection, team_sheets]
 import world/[creation, worlds]
 import invented_files
 

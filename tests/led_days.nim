@@ -6,7 +6,8 @@ import match_leaders, match_years, pairs, states, walks, watched_days, world_day
 import host/live_random
 import original_saves/original_memory
 import play/days/[football_year, world_year]
-import sim/[contests, matches, random]
+import sim/random
+import sim/matches/[contests, matches]
 import world/worlds except Player
 
 type Led* = object

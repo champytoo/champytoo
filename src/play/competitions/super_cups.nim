@@ -1,6 +1,7 @@
 ## The super cups: two teams and one match, or one at home and one away, before the season begins.
 
-import ../../sim/[cup_draws, cup_plans, random, super_cups]
+import ../../sim/random
+import ../../sim/competitions/[cup_draws, cup_plans, super_cups]
 import ../../ui/display
 import cup_entrants, cups, organizer
 

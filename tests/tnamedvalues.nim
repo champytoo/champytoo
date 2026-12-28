@@ -4,7 +4,8 @@
 
 import std/options
 import io/meanings
-import sim/[calendar, match_events, named_values, random]
+import sim/[calendar, named_values, random]
+import sim/matches/match_events
 import suites
 
 suite "named values":

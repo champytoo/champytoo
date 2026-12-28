@@ -1,7 +1,9 @@
 ## The page of the matches of a day, played or not.
 
 import std/options
-import ../sim/[competition_ranks, games, matches, teams]
+import ../sim/[games, teams]
+import ../sim/competitions/competition_ranks
+import ../sim/matches/matches
 import bars, match_news, page, round_names, wording
 
 type

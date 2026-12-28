@@ -5,7 +5,8 @@
 
 import std/[options, sugar, tables]
 import ../io/bytes
-import ../sim/[calendar, new_managers]
+import ../sim/calendar
+import ../sim/managers/new_managers
 import addresses, famous_competition_reader, fixture_reader, game_reader, name_table,
     original_memory
 

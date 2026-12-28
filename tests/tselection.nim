@@ -4,7 +4,10 @@ import std/[options, os, random, strutils]
 import host/[computer, processor]
 import host/selection_bridge
 import original_saves/[addresses, game_reader, match_reader, original_memory]
-import sim/[foreigners, games, matches, named_values, selection, suitability, teams]
+import sim/[games, named_values, teams]
+import sim/matches/matches
+import sim/teams/[selection, suitability]
+import sim/transfers/foreigners
 import match_maker, pairs, states, suites
 
 const

@@ -1,7 +1,8 @@
 ## How much of each skill a search is for.
 
 import std/options
-import ../sim/[games, search_criteria]
+import ../sim/games
+import ../sim/transfers/search_criteria
 import bars, page
 
 type

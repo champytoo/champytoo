@@ -2,8 +2,13 @@
 ## next season, and the news of when players may change clubs.
 
 import std/[options, sequtils, sets]
-import ../../sim/[calendar, club_weeks, deadlines, eligibility, profiles, squad_changes, squads,
-                  teams, transfer_windows, unseen_matches, wage_limits]
+import ../../sim/[calendar, teams]
+import ../../sim/clubs/club_weeks
+import ../../sim/competitions/eligibility
+import ../../sim/matches/unseen_matches
+import ../../sim/start/profiles
+import ../../sim/teams/[squad_changes, squads]
+import ../../sim/transfers/[deadlines, transfer_windows, wage_limits]
 import ../../ui/[deadline_news, display]
 import ../../world/[bookkeeping, record_books]
 import everybody, squad_plans

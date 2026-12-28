@@ -6,8 +6,8 @@ import play/days/[everybody, football_year, world_year]
 import play/matches/match_host
 import play/teams/team_pages
 import original_saves/sentences
-import sim/contests except Player
-import sim/manager_tables
+import sim/matches/contests except Player
+import sim/managers/manager_tables
 import sim/name_book
 import ui/display
 import world/creation

@@ -3,7 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils, strutils]
-import sim/[new_managers, team_kinds]
+import sim/managers/new_managers
+import sim/teams/team_kinds
 import ui/[bars, call_up, dates, letters, main_menu as front_menu, squad, start_menu]
 import invented_worlds, own_games, suites
 import world/fixture_facts

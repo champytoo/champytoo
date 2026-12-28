@@ -1,7 +1,7 @@
 ## Telling the player why no game can be made from a database.
 
 import std/[sequtils, strutils]
-import ../sim/database_faults
+import ../sim/start/database_faults
 import display
 
 const mostFaults = 6 ## that the page has room for

@@ -1,7 +1,9 @@
 ## The page of all matches of a team in a season, or of all its days.
 
 import std/options
-import ../sim/[games, home_grounds, matches]
+import ../sim/games
+import ../sim/clubs/home_grounds
+import ../sim/matches/matches
 import bars, colors, day_fixtures, months, page, round_names, wording
 
 type

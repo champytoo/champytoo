@@ -5,7 +5,10 @@
 ## as the pages, gets the game back for as long as that takes.
 
 import std/options
-import ../../sim/[availability, contests, habits, injuring, profiles]
+import ../../sim/matches/[contests, injuring]
+import ../../sim/players/habits
+import ../../sim/start/profiles
+import ../../sim/teams/availability
 import ../../ui/comments
 import ../../world/[guests, match_in_progress, player_facts, worlds]
 import match_show

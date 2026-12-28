@@ -1,7 +1,8 @@
 ## Where the original keeps what in its records of deals about players.
 
 import std/options
-import ../sim/[deals, games]
+import ../sim/games
+import ../sim/transfers/deals
 import layouts, meanings, records
 
 const

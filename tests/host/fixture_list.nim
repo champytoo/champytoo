@@ -2,7 +2,8 @@
 
 import std/options
 import original_saves/[fixture_reader, league_table_reader, original_memory]
-import sim/[calendar, days_ahead, entered_competitions, fixtures, games]
+import sim/[calendar, days_ahead, games]
+import sim/competitions/[entered_competitions, fixtures]
 import computer, fixtures_bridge, live_draws, partial_game, table_places
 
 template lookAhead(computer: Computer; needsTeams: bool; question: untyped): untyped =

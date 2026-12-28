@@ -2,7 +2,9 @@
 ## pages, and what is worked out for more than one of them.
 
 import std/options
-import ../../sim/[bugs, chosen_teams, contests, match_ratings]
+import ../../sim/bugs
+import ../../sim/matches/[contests, match_ratings]
+import ../../sim/teams/chosen_teams
 import ../../ui/[display, round_names]
 import ../../world/[guests, match_in_progress, player_facts, worlds]
 import ../doors

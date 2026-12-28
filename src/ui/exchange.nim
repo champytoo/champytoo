@@ -1,7 +1,8 @@
 ## The page with the players who can be a part of the price for another one.
 
 import std/options
-import ../sim/[games, positions]
+import ../sim/games
+import ../sim/teams/positions
 import bars, dialog, money, names, offer, page
 
 type

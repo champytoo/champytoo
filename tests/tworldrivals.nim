@@ -4,7 +4,8 @@
 import std/[options, sequtils]
 import known_runs, led_days, match_days, suites, walks
 import original_saves/[fixture_reader, game_reader, original_memory]
-import sim/[contests, matches, rounds]
+import sim/competitions/rounds
+import sim/matches/[contests, matches]
 
 const (chelsea, everton) = (ClubId(620), ClubId(640))
 

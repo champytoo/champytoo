@@ -57,6 +57,21 @@ CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 | `tools/` | the setup, the checks, and what looks into the original |
 | `work/` | all that is built or downloaded; it can be made again and is never committed |
 
+The rules are in folders by what they are about:
+
+| Folder in `src/sim/` | |
+|---|---|
+| none | what all rules share: a game, its clubs and players, dates, names, random numbers, the bugs that can be kept |
+| `matches/` | how a match goes, minute by minute, and what it leaves behind |
+| `teams/` | who can play, and who is chosen for which place |
+| `competitions/` | leagues and cups: their matches, tables, draws and prizes |
+| `countries/` | national teams and their tournaments |
+| `transfers/` | what players are worth and earn, and how they change clubs |
+| `players/` | how players get better, tired, hurt, banned and unhappy, and who comes after them |
+| `clubs/` | the money, the grounds and the records of clubs |
+| `managers/` | boards, jobs and careers |
+| `start/` | how a new game is made from the database |
+
 A rule never draws, and a page never decides. Rules are `func`s: they cannot change anything but what they are given,
 and random numbers are given to them too. So a match ends the same whether somebody watches it or not.
 
@@ -76,18 +91,19 @@ You see something in the game and want to know where it comes from.
 A player gets his 21st disciplinary point in November. He misses three matches, but not at once: the ban begins two
 weeks later. Where is that?
 
-1. **How many matches?** `missedForPoints` in `src/sim/season_counts.nim`:
+1. **How many matches?** `missedForPoints` in `src/sim/matches/season_counts.nim`:
 
    ```nim
    if reaches(21): (if isBefore(12, season): 3 elif isBefore(3): 2 elif isBefore(5): 1 else: 0)
    ```
 
    He misses three matches if it happens before December. Later in the season he misses fewer.
-2. **From when?** `ban` in `src/sim/bans.nim` adds the matches, and lets a ban at home begin after `daysOfGrace`, which
-   is 14 days. The same module says whether somebody is banned today: `notBanned`, `bannedLater` or `bannedNow`.
+2. **From when?** `ban` in `src/sim/players/bans.nim` adds the matches, and lets a ban at home begin after
+   `daysOfGrace`, which is 14 days. The same module says whether somebody is banned today: `notBanned`, `bannedLater` or
+   `bannedNow`.
 3. **Who asks?** `obstacles.nim` asks when a team is picked, and `fouls.nim` asks when a player thinks of his next
    tackle. Search for `.state(` to find the others.
-4. **What does his manager hear?** `src/sim/ban_reports.nim` decides that there is news, and on which day.
+4. **What does his manager hear?** `src/sim/players/ban_reports.nim` decides that there is news, and on which day.
    `src/ui/report_texts.nim` has the words.
 5. **What is on his page?** `describeBan` in `src/ui/player_facts.nim`: "Suspended for three matches starting ...".
 6. **What tests it?** `tests/tbans.nim` tests this rule alone.

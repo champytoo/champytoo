@@ -4,7 +4,7 @@
 import std/options
 import io/[layouts, records]
 import original_saves/[match_reader, original_memory]
-import sim/[contests, match_tasks, matches]
+import sim/matches/[contests, match_tasks, matches]
 export match_reader
 
 func numberOf(task: Task): int =

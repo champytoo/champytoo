@@ -1,7 +1,8 @@
 ## What a team can learn of players that it may want, and do about them.
 
 import std/options
-import ../../sim/[games, hindrances, joining, scouts, search, selling, shortlists, worth]
+import ../../sim/games
+import ../../sim/transfers/[hindrances, joining, scouts, search, selling, shortlists, worth]
 import ../days/everybody except Standing
 export games, search
 

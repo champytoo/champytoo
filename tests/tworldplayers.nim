@@ -8,7 +8,9 @@ import play/countries/associations
 import play/days/[everybody, player_days]
 import play/teams/[opened_pages, team_pages]
 import original_saves/original_memory
-import sim/[fixtures, games, injuries]
+import sim/games
+import sim/competitions/fixtures
+import sim/players/injuries
 import world/guests
 from player import doneControl, has
 from sim/bugs import pageBugs

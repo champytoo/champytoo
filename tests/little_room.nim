@@ -2,7 +2,7 @@
 
 import io/history_layouts
 import original_saves/[career_note_reader, winner_reader]
-import sim/distances
+import sim/clubs/distances
 import world/worlds
 
 proc squeeze*(world: World) =

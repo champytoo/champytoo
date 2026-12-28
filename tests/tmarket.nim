@@ -4,7 +4,9 @@ import std/[options, os, strutils]
 import host/[computer, fraction_calls, live_random, market_bridge, original, processor]
 import io/[layouts, records, texts]
 import original_saves/[addresses, game_reader, original_memory]
-import sim/[complaints, joining, market, random, scouts, selling, teams, wages, worth]
+import sim/[random, teams]
+import sim/players/complaints
+import sim/transfers/[joining, market, scouts, selling, wages, worth]
 import ui/report_texts
 import pairs, player, states, suites
 

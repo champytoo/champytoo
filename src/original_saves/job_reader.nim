@@ -1,6 +1,7 @@
 ## What the original keeps about the jobs of managers besides the records of teams and people.
 
-import ../sim/[games, job_market]
+import ../sim/games
+import ../sim/managers/job_market
 import addresses, game_reader, original_memory
 export JobAnswer
 

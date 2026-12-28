@@ -2,7 +2,8 @@
 
 import std/options
 import ../io/[competition_layouts, layouts, meanings, records]
-import ../sim/[clubs, contests, matches]
+import ../sim/clubs
+import ../sim/matches/[contests, matches]
 import addresses, original_memory
 
 const

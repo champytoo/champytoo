@@ -1,7 +1,7 @@
 ## Let the manager of a club decide what to do about a player of another one.
 
 import std/[options, sequtils]
-import ../../sim/other_players
+import ../../sim/transfers/other_players
 import ../../ui/[bars, bids, display, names, player_options]
 import approach_replies, bid_answers, bid_decision, bidding, trade
 

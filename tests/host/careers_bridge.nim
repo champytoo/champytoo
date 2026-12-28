@@ -4,7 +4,9 @@ import std/[options, sequtils]
 import io/[history_layouts, meanings, records]
 import io/layouts
 import original_saves/[addresses, original_memory]
-import sim/[careers, games, transfers]
+import sim/games
+import sim/players/careers
+import sim/transfers/transfers
 import computer, live_game, processor, stand_ins
 
 const

@@ -8,7 +8,8 @@ import play/competitions/[competitions_today, league_days, league_ends, match_re
                           prizes]
 import play/matches/day_results
 import original_saves/[addresses, original_memory]
-import sim/[days_ahead, football_year, playoffs, results]
+import sim/[days_ahead, football_year]
+import sim/competitions/[playoffs, results]
 import sim/games except Player
 import world/bookkeeping
 import world/worlds except Player

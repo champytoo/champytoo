@@ -1,7 +1,8 @@
 ## What people are told when a player has changed clubs.
 
 import std/strutils
-import ../sim/[games, moves, teams]
+import ../sim/[games, teams]
+import ../sim/transfers/moves
 import display, money, names
 
 const

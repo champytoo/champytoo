@@ -4,7 +4,8 @@
 import std/options
 import io/comments_file
 import play/matches/match_show
-import sim/[contests, random]
+import sim/random
+import sim/matches/contests
 import ui/comments
 import suites
 

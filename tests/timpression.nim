@@ -4,7 +4,8 @@
 import std/[options, random, strutils]
 import host/[computer, live_game, processor]
 import original_saves/[addresses, original_memory]
-import sim/[games, impression]
+import sim/games
+import sim/transfers/impression
 import forgotten, pairs, states, suites
 from player import computer, perform
 

@@ -11,7 +11,7 @@ import std/[algorithm, options, os, sequtils, strformat, strutils, times]
 import io/official_files
 import play/doors
 import play/days/[everybody, football_year, world_year]
-import sim/manager_tables
+import sim/managers/manager_tables
 import ui/game_fonts
 import world/[creation, saved_games, soundness]
 import quiet_display

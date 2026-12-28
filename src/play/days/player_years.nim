@@ -5,7 +5,9 @@
 ## before.
 
 import std/options
-import ../../sim/[contract_days, development, newcomers, profiles, season_review, shortlists]
+import ../../sim/players/[development, newcomers, season_review]
+import ../../sim/start/profiles
+import ../../sim/transfers/[contract_days, shortlists]
 import ../../world/[bookkeeping, first_days]
 import year_end
 

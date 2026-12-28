@@ -4,7 +4,8 @@ import std/[options, os, random, sequtils, strutils]
 import host/[computer, live_game]
 import io/[club_record_layouts, records]
 import original_saves/[addresses, original_memory]
-import sim/[club_records, games, season_books]
+import sim/games
+import sim/clubs/[club_records, season_books]
 import busy_clubs, pairs, player, states, suites, walks, world_days
 
 const

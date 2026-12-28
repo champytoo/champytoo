@@ -2,7 +2,10 @@
 ##
 ## Needs nothing of the original.
 
-import sim/[amounts, call_ups, games, european_points, gatherings, national_squads, worth]
+import sim/[amounts, games]
+import sim/competitions/european_points
+import sim/countries/[call_ups, gatherings, national_squads]
+import sim/transfers/worth
 import ui/national_squads
 import suites
 

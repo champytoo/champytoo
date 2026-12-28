@@ -2,7 +2,10 @@
 ## board says.
 
 import std/options
-import ../../sim/[competition_ranks, finances, season_outcomes, teams, wage_limits]
+import ../../sim/teams
+import ../../sim/clubs/finances
+import ../../sim/competitions/[competition_ranks, season_outcomes]
+import ../../sim/transfers/wage_limits
 import ../../ui/[display, names, table_news]
 import ../../world/[bookkeeping, jobs]
 import chosen_entrants, organizer

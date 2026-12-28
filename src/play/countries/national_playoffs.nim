@@ -2,7 +2,9 @@
 ## Cup.
 
 import std/[options, sequtils]
-import ../../sim/[cup_draws, random, season_days, tournaments]
+import ../../sim/[random, season_days]
+import ../../sim/competitions/cup_draws
+import ../../sim/countries/tournaments
 import ../../ui/display
 import ../competitions/[cups, endings, organizer, season_outcomes]
 

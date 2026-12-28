@@ -4,7 +4,8 @@
 import std/options
 import io/layouts
 import original_saves/[league_table_reader, original_memory]
-import sim/[games, tables]
+import sim/games
+import sim/competitions/tables
 export league_table_reader
 
 const

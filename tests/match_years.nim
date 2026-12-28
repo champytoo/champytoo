@@ -7,7 +7,7 @@ import play/doors
 import play/days/[everybody, football_year, world_year]
 import play/matches/match_host
 import play/teams/[opened_pages, team_pages]
-import sim/contests
+import sim/matches/contests
 import ui/display
 import world/worlds
 from io/official_files import commentaryFile

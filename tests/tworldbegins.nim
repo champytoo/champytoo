@@ -7,7 +7,8 @@ import std/[options, sequtils]
 import play/doors
 import play/competitions/organizer
 import play/days/[everybody, football_year, season_end, world_year]
-import sim/[new_managers, teams]
+import sim/teams
+import sim/managers/new_managers
 import ui/game_fonts
 import world/[jobs, soundness]
 import invented_worlds, quiet_display, suites

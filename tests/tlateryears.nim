@@ -4,7 +4,7 @@
 
 import std/[options, sequtils]
 import play/days/[football_year, world_year]
-import sim/tournaments
+import sim/countries/tournaments
 import world/[saved_games, soundness]
 import differences, invented_worlds, moved_years, suites
 
