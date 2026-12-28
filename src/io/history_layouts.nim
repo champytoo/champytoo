@@ -4,6 +4,8 @@
 import ../sim/[careers, clubs, lists, transfers]
 import player_layouts, records
 
+const mostSeasons* = 30 ## in the career of a player. The original forgets what came before those.
+
 func exchangeFeeOrigin*(record: Record; offset: int; arrival: var Arrival) =
   ## Who set the fee, where -1 stands for a player who was given in exchange.
   const (byClubs, byTribunal, inExchange) = (0, 1, -1)

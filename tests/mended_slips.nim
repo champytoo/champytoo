@@ -3,8 +3,9 @@
 
 import std/[options, sequtils, tables]
 import host/[computer, live_game, live_names, processor, team_choice_bridge]
+from io/history_layouts import mostSeasons
 import original_saves/[addresses, club_reader, original_memory]
-import sim/[careers, games, new_managers]
+import sim/[games, new_managers]
 from sim/name_book import familyNames
 
 const

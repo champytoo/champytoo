@@ -1,7 +1,7 @@
 ## The careers of players: where the original has one in memory, and how it is kept up to date.
 
 import std/[options, sequtils]
-import io/[meanings, records]
+import io/[history_layouts, meanings, records]
 import io/layouts
 import original_saves/[addresses, original_memory]
 import sim/[careers, games, transfers]
@@ -49,6 +49,7 @@ proc noteSeason*(computer: Computer; id: PlayerId; arrival = none(Arrival)) =
   if team.get in game.standIns or club.continent == some(defunct): return
   var career = memory.readCareer
   career.noteSeason(player, memory.readSeasonYear, arrival)
+  career.setLen(min(career.len, mostSeasons))
   memory.writeCareer(career)
 
 proc countSeason*(memory: OriginalMemory; id: PlayerId; team: ClubId) =

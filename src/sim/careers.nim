@@ -21,7 +21,6 @@ type
   Career* = seq[CareerSeason]
 
 const
-  mostSeasons* = 30 ## what came before those is forgotten
   mostRealGoals = 10 ## of a goalkeeper, in a hundred games
   firstPossibleYear = 1901
 
@@ -37,7 +36,6 @@ func findOrStart(career: var Career; wanted: CareerSeason): int =
         (season.isLoan or not wanted.isLoan):
       return i
   career.insert wanted
-  if career.len > mostSeasons: career.setLen(mostSeasons)
   0
 
 func noteSeason*(career: var Career; player: Player; year: int; arrival = none(Arrival)) =

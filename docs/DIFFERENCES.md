@@ -45,8 +45,11 @@ why it changed, and the setting that restores it if there is one.
 
 - **The career has no empty last page.** In the original one came after each career that fills its pages,
   such as one of twelve seasons, with nothing but the total.
-  After one of thirty, the most there can be, such as Peter Fox's, there were several: the original
-  counted on in whatever lay behind it. `--keep-bug=empty-career-page` restores it.
+  After one of thirty seasons there were several: the original counted on in whatever lay behind it.
+  `--keep-bug=empty-career-page` restores it.
+
+- **A career keeps all its seasons.** The original had room for thirty, and forgot the first ones of
+  whoever played for longer, such as Ray Wilkins, who begins with thirty. Then the total was less too.
 
 - **The page of a player shows at once how he takes the news.** If he was put on the transfer list from
   there, the original showed his morale from before until the page was opened again.

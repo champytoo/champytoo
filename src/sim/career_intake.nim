@@ -33,6 +33,7 @@ func findTeam(reader: Reader; name: string): ClubId =
 
 func readCareer(reader: Reader; spells: seq[Spell]): Career =
   ## The seasons with the clubs of this game. Those before the first club that has a name are lost.
+  result = @[]
   var club = none(ClubId)
   for spell in spells:
     if spell.club != "": club = some(reader.findTeam(spell.club))
@@ -42,7 +43,6 @@ func readCareer(reader: Reader; spells: seq[Spell]): Career =
     season.record = PlayingRecord(games: spell.games, goals: spell.goals)
     result.insert season
   if not reader.keepsWrongYears: result.correctYears(lastYear)
-  if result.len > mostSeasons: result.setLen(mostSeasons)
 
 func findPlayer(reader: Reader; game: Game; entry: CareerEntry;
                 lastClub: ClubId): Option[PlayerId] =

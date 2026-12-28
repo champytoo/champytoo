@@ -1,6 +1,7 @@
 ## Days of a world that nobody plays in, done just as the original does them, with its mistakes.
 
 import std/[algorithm, options, tables]
+from io/history_layouts import mostSeasons
 import mode/football_year
 import offices/[doors, own_backstage, own_match_day, own_people, own_year_office]
 import original_saves/sentences
@@ -45,6 +46,8 @@ proc putInOrder*(world: World) =
   ## has too little room for.
   world.shareNumbers
   for club in world.game.clubs.items.mitems: club.matchesToProve = wrapByte(club.matchesToProve)
+  for annals in world.playerAnnals.items.mitems:
+    annals.career.setLen(min(annals.career.len, mostSeasons))
   world.sortGuests
 
 proc playDay*(office: OwnYearOffice; world: World; compare: proc () {.gcsafe.}) =
