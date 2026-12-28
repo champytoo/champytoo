@@ -1,21 +1,21 @@
-## Playing with a game controller.
+## Playing without a mouse: what the commands of the player do to the pointer, to buttons and keys.
 ##
-## The directions jump from control to control and the left stick moves the pointer freely. A and X
-## are the mouse buttons, so holding A while moving drags. B goes one step back.
-## Start is the Escape key, which goes back to the main menu at once. L1 and R1 turn the pages of a
-## screen that has several, and the same row stays selected. In a list L2 and R2 go to the top and
-## the bottom of a column. At an end with nothing beyond it, the directions go to the other end.
+## A controller has a button for each command, and `steering.nim` tells which keys stand for them.
+## The left stick moves the pointer freely, and the directions jump from control to control. The
+## action command is the left mouse button and the alternate command the right one. So something is
+## dragged when the pointer moves before the action command ends. When the page is turned, the same
+## row stays selected. At an end with nothing beyond it, the directions go to the other end.
 ##
 ## With the directions something is always selected: what the pointer is on, or else what is nearest
 ## to it. On a new screen the pointer goes to the place to begin at, which `visits.nim` finds. It
 ## never jumps for a player who has moved it with the stick last.
-## Y is the space bar, which makes a match go faster.
-## While a text is typed, up and down change its last letter, right adds one, left takes one away, A
-## accepts the text and B gives up.
+##
+## While a text is typed, up and down change its last letter, right adds one, left takes one away,
+## the action command and Done accept the text and to go back gives up.
 
 import std/[math, options, strutils]
 import ../ui/[controls, mouse, pictures, typing]
-import keyboard, letters, navigation, player_action, visits
+import keyboard, letters, navigation, player_event, visits
 
 type
   Screen* = object
@@ -50,7 +50,7 @@ func pointAt(screen: Screen; control: Control): MouseState =
   let (x, y) = control.middle
   MouseState(x: x, y: y, buttons: screen.mouse.buttons)
 
-func click(mouse: MouseState): seq[PlayerAction] =
+func click(mouse: MouseState): seq[PlayerEvent] =
   ## Press and release the left button there.
   @[toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons + {leftButton})),
     toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons - {leftButton}))]
@@ -62,25 +62,25 @@ func findSelected*(controller: Controller; screen: Screen): Option[Control] =
   elif controller.movesFreely: screen.controls.findAt(x, y)
   else: screen.controls.findNearest(x, y)
 
-func settle(controller: Controller; screen: Screen): seq[PlayerAction] =
+func settle(controller: Controller; screen: Screen): seq[PlayerEvent] =
   ## Move the pointer to what is selected, if it is not there.
   let selected = controller.findSelected(screen)
   if selected.isNone or screen.controls.findAt(screen.mouse.x, screen.mouse.y).isSome: @[]
   else: @[toMouse(screen.pointAt(selected.get))]
 
-func pressDown(controller: Controller; screen: Screen; button: MouseButton): seq[PlayerAction] =
+func pressDown(controller: Controller; screen: Screen; button: MouseButton): seq[PlayerEvent] =
   ## Press a mouse button on what is selected.
   result = controller.settle(screen)
   var mouse = if result.len > 0: result[^1].mouse else: screen.mouse
   mouse.buttons.incl button
   result.add toMouse(mouse)
 
-func comeUp(screen: Screen; button: MouseButton): seq[PlayerAction] =
+func comeUp(screen: Screen; button: MouseButton): seq[PlayerEvent] =
   var mouse = screen.mouse
   mouse.buttons.excl button
   @[toMouse(mouse)]
 
-func replaceLetter(controller: var Controller; last: Option[char]; step: int): seq[PlayerAction] =
+func replaceLetter(controller: var Controller; last: Option[char]; step: int): seq[PlayerEvent] =
   ## Put another letter in the place of the last one, with the same case.
   if last.isNone:
     controller.typesCapitals = true
@@ -89,7 +89,7 @@ func replaceLetter(controller: var Controller; last: Option[char]; step: int): s
   let next = nextLetter(last.get, step, controller.typesCapitals)
   @[toKey(backspaceKey), toKey(uint16(next))]
 
-func addLetter(controller: var Controller; last: Option[char]): seq[PlayerAction] =
+func addLetter(controller: var Controller; last: Option[char]): seq[PlayerEvent] =
   ## Add a letter, a capital at the start of a word.
   controller.typesCapitals = last.isNone or last.get == ' '
   @[toKey(uint16(firstLetter(1, controller.typesCapitals)))]
@@ -101,7 +101,7 @@ func findNext(screen: Screen; direction: Direction): Option[Control] =
     some(screen.controls.findNextInList(here.get, direction))
   else: screen.controls.findNext(screen.mouse.x, screen.mouse.y, direction)
 
-func go(controller: var Controller; screen: Screen; direction: Direction): seq[PlayerAction] =
+func go(controller: var Controller; screen: Screen; direction: Direction): seq[PlayerEvent] =
   ## Do what a direction means now.
   if screen.typing.isTyping:
     let last = screen.typing.lastLetter
@@ -113,7 +113,7 @@ func go(controller: var Controller; screen: Screen; direction: Direction): seq[P
   let next = screen.findNext(direction)
   if next.isSome: @[toMouse(screen.pointAt(next.get))] else: @[]
 
-func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerAction] =
+func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerEvent] =
   ## Click the button that turns the pages, if there is one, and let the pointer be where it was.
   if screen.typing.isTyping or screen.mouse.buttons != {}: return @[]
   for control in screen.controls:
@@ -127,77 +127,78 @@ func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq
       return @[toMouse(mouse)] & click(mouse) & toMouse(screen.mouse)
   @[]
 
-func goToEnd(controller: Controller; screen: Screen; direction: Direction): seq[PlayerAction] =
+func goToEnd(controller: Controller; screen: Screen; direction: Direction): seq[PlayerEvent] =
   ## Go to the top or the bottom of the column that is selected.
   let selected = controller.findSelected(screen)
   if selected.isNone: @[]
   else: @[toMouse(screen.pointAt(screen.controls.findEnd(selected.get, direction)))]
 
-func toDirection(button: GamepadButton): Option[Direction] =
-  case button
-  of padLeft: some(toLeft)
-  of padRight: some(toRight)
-  of padUp: some(up)
-  of padDown: some(down)
-  of padA, padB, padX, padY, padStart, padL1, padR1, padL2, padR2: none(Direction)
+func toDirection(command: Command): Option[Direction] =
+  case command
+  of leftCommand: some(toLeft)
+  of rightCommand: some(toRight)
+  of upCommand: some(up)
+  of downCommand: some(down)
+  else: none(Direction)
 
-func press*(controller: var Controller; screen: Screen; button: GamepadButton): seq[PlayerAction] =
-  ## What a button that went down does.
+func press*(controller: var Controller; screen: Screen; command: Command): seq[PlayerEvent] =
+  ## What a command does when it begins.
   let isTyping = screen.typing.isTyping
   controller.turned.isLeft = false
-  case button
-  of padLeft, padRight, padUp, padDown:
-    controller.held = button.toDirection
+  case command
+  of leftCommand, rightCommand, upCommand, downCommand:
+    controller.held = command.toDirection
     controller.movesFreely = false
     controller.repeatIn = firstRepeat
     controller.go(screen, controller.held.get)
-  of padA: (if isTyping: @[toKey(enterKey)] else: controller.pressDown(screen, leftButton))
-  of padX: controller.pressDown(screen, rightButton)
-  of padY: @[toKey(uint16(' '))]
-  of padL1: controller.turnPage(screen, backward)
-  of padR1: controller.turnPage(screen, onward)
-  of padL2: controller.goToEnd(screen, up)
-  of padR2: controller.goToEnd(screen, down)
-  of padB: @[toKey(backKey)]
-  of padStart: @[toKey(if isTyping: enterKey else: escapeKey)]
+  of actionCommand: (if isTyping: @[toKey(enterKey)] else: controller.pressDown(screen, leftButton))
+  of alternateCommand: controller.pressDown(screen, rightButton)
+  of doneCommand: @[toKey(enterKey)]
+  of speedCommand: @[toKey(uint16(' '))]
+  of previousPageCommand: controller.turnPage(screen, backward)
+  of nextPageCommand: controller.turnPage(screen, onward)
+  of topCommand: controller.goToEnd(screen, up)
+  of bottomCommand: controller.goToEnd(screen, down)
+  of backCommand: @[toKey(backKey)]
+  of mainMenuCommand: @[toKey(if isTyping: enterKey else: escapeKey)]
+  of quitCommand, fullScreenCommand, pictureCommand, screenshotCommand: @[] # for the window
 
 func release*(controller: var Controller; screen: Screen;
-              button: GamepadButton): seq[PlayerAction] =
-  ## What a button that came up does.
-  case button
-  of padLeft, padRight, padUp, padDown:
-    if controller.held == button.toDirection: controller.held = none(Direction)
+              command: Command): seq[PlayerEvent] =
+  ## What a command does when it ends.
+  case command
+  of leftCommand, rightCommand, upCommand, downCommand:
+    if controller.held == command.toDirection: controller.held = none(Direction)
     @[]
-  of padA: screen.comeUp(leftButton)
-  of padX: screen.comeUp(rightButton)
-  of padB, padY, padStart, padL1, padR1, padL2, padR2: @[]
+  of actionCommand: screen.comeUp(leftButton)
+  of alternateCommand: screen.comeUp(rightButton)
+  else: @[]
 
 func push(stick: StickPosition): float = min(1.0, hypot(stick.x, stick.y))
   ## How far a stick is from its middle.
 
-func isPlayedWith*(before: bool; actions: seq[PlayerAction]): bool =
+func isPlayedWith*(before: bool; events: seq[PlayerEvent]): bool =
   ## Does the player use the controller, or the keys that stand for it, after this? It begins with
   ## a button or the stick, unless that only trembles, and ends when the mouse is used.
   result = before
-  for action in actions:
-    case action.kind
-    of gamepadPressed: result = true
+  for event in events:
+    case event.kind
+    of commandBegun: result = result or event.command notin windowCommands
     of stickMoved:
-      if action.stick.push > deadZone: result = true
-    of mouseAction, gamepadRemoved: result = false
-    of keyAction, gamepadReleased, fullscreenAction, switchPictureAction, savePictureAction,
-       leaveAction, folderAction, steeringPressed, steeringReleased: discard
+      if event.stick.push > deadZone: result = true
+    of mouseEvent, gamepadRemoved: result = false
+    of keyEvent, commandEnded, folderEvent, steeringPressed, steeringReleased: discard
 
 func moveStick*(controller: var Controller; position: StickPosition) =
   controller.stick = position
   if position.push > deadZone: controller.movesFreely = true
 
-func letGo*(controller: var Controller; screen: Screen): seq[PlayerAction] =
+func letGo*(controller: var Controller; screen: Screen): seq[PlayerEvent] =
   ## The controller is gone: nothing is held any more.
   controller = Controller()
   @[toMouse(MouseState(x: screen.mouse.x, y: screen.mouse.y))]
 
-func followStick(controller: var Controller; screen: Screen; seconds: float): seq[PlayerAction] =
+func followStick(controller: var Controller; screen: Screen; seconds: float): seq[PlayerEvent] =
   ## Move the pointer the way the stick points, faster the further it is pushed.
   let push = controller.stick.push
   if push <= deadZone: return
@@ -210,7 +211,7 @@ func followStick(controller: var Controller; screen: Screen; seconds: float): se
   mouse.y = clamp(mouse.y + int(y), 0, pictureHeight - 1)
   if mouse == screen.mouse: @[] else: @[toMouse(mouse)]
 
-func update*(controller: var Controller; screen: Screen; seconds: float): seq[PlayerAction] =
+func update*(controller: var Controller; screen: Screen; seconds: float): seq[PlayerEvent] =
   ## What happens by itself when `seconds` have gone by.
   result = controller.followStick(screen, seconds)
   if controller.held.isNone: return
@@ -228,7 +229,7 @@ func findOnTurned(controller: var Controller; screen: Screen): Option[Place] =
   controller.turned.pointer = control.get.middle
   some(controller.turned.pointer)
 
-func rest*(controller: var Controller; screen: Screen; isUsed = true): seq[PlayerAction] =
+func rest*(controller: var Controller; screen: Screen; isUsed = true): seq[PlayerEvent] =
   ## Select something on a page that waits for the player, unless they are dragging something. On a
   ## new page a button that is down does not matter, as it was pressed on the one before. Where they
   ## are is remembered also when it is the mouse that is used, and not the controller.

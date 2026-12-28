@@ -1,51 +1,97 @@
-## Playing with the keyboard alone: some keys do what the buttons of a controller do.
+## Playing with the keyboard alone: which commands the keys stand for.
 ##
-## The arrow keys are the directions, Enter is A, Backspace is X, Page Up and Page Down are L1 and
-## R1, Home and End are L2 and R2, and Delete is B. While a text is typed, Enter and Backspace
-## belong to it, and the others do nothing. For a player who uses the mouse, Enter presses the
-## page's Done, as in the original.
+## A tap on Ctrl is the action command, and one on Alt the alternate one. They only count when they
+## come up without another key in between, as the system has uses for both, such as Alt+Tab. On a
+## button that counts again and again, Ctrl begins earlier and can be held. With Ctrl or Shift held,
+## the arrow keys drag what is selected: a Mac keeps Ctrl and the arrows for itself, so that Shift
+## is needed there.
+##
+## While a text is typed, Backspace belongs to it, and the others do nothing. For a player who uses
+## the mouse, Ctrl and Alt do nothing. Enter is none of these keys: it always presses the page's
+## Done, as in the original.
 
-import keyboard, player_action
+import std/options
+import keyboard, player_event
 
 type Steering* = object
-  held: set[GamepadButton] ## that keys stand for
+  held: set[SteeringKey] ## whose commands have begun
+  tapped: Option[SteeringKey] ## one of the `modifiers`, if no other key was pressed since
+  down: set[SteeringKey] ## the `modifiers` that are held
+  acting: Option[SteeringKey] ## the one whose action command has begun and lasts
+  tappedFor: float ## seconds that the tapped one has been held
 
-func toCode(key: SteeringKey): seq[PlayerAction] =
-  ## What a key is for a text, or for a page when nothing is selected.
+const
+  modifiers = {ctrlSteers, altSteers, shiftSteers}
+  draggers = {ctrlSteers, shiftSteers}
+  holdTime = 0.2 ## seconds until Ctrl counts as held
+  arrows = {leftSteers, rightSteers, upSteers, downSteers}
+
+func toCommand(key: SteeringKey): Command =
   case key
-  of enterSteers: @[toKey(enterKey)]
-  of backspaceSteers: @[toKey(backspaceKey)]
+  of leftSteers: leftCommand
+  of rightSteers: rightCommand
+  of upSteers: upCommand
+  of downSteers: downCommand
+  of ctrlSteers, shiftSteers: actionCommand
+  of backspaceSteers, altSteers: alternateCommand
+  of pageUpSteers: previousPageCommand
+  of pageDownSteers: nextPageCommand
+  of homeSteers: topCommand
+  of endSteers: bottomCommand
+  of deleteSteers: backCommand
+
+func press(steering: var Steering; event: PlayerEvent; isTyping: bool): seq[PlayerEvent] =
+  let key = event.key
+  if key in modifiers:
+    if not event.isRepeated:
+      steering.tapped = if steering.down == {}: some(key) else: none(SteeringKey)
+      steering.tappedFor = 0
+      steering.down.incl key
+    return @[]
+  steering.tapped = none(SteeringKey)
+  if isTyping: return if key == backspaceSteers: @[toKey(backspaceKey)] else: @[]
+  if event.isRepeated or key in steering.held: return @[] # commands repeat in their own way
+  result = @[]
+  let draggersDown = steering.down * draggers
+  if key in arrows and draggersDown != {} and steering.acting.isNone:
+    for dragger in draggersDown: steering.acting = some(dragger)
+    result.add steering.acting.get.toCommand.begin
+  steering.held.incl key
+  result.add key.toCommand.begin
+
+func release(steering: var Steering; event: PlayerEvent;
+             isTyping, hasSelected: bool): seq[PlayerEvent] =
+  let key = event.key
+  if key notin modifiers:
+    if key notin steering.held: return @[]
+    steering.held.excl key
+    return @[key.toCommand.finish]
+  let isTap = steering.tapped == some(key) and key != shiftSteers and not event.isLost
+  steering.down.excl key
+  steering.tapped = none(SteeringKey)
+  if steering.acting == some(key):
+    steering.acting = none(SteeringKey)
+    @[key.toCommand.finish]
+  elif isTap and hasSelected and not isTyping: @[key.toCommand.begin, key.toCommand.finish]
   else: @[]
 
-func toButton(key: SteeringKey): GamepadButton =
-  case key
-  of leftSteers: padLeft
-  of rightSteers: padRight
-  of upSteers: padUp
-  of downSteers: padDown
-  of enterSteers: padA
-  of backspaceSteers: padX
-  of pageUpSteers: padL1
-  of pageDownSteers: padR1
-  of homeSteers: padL2
-  of endSteers: padR2
-  of deleteSteers: padB
-
-func steer*(steering: var Steering; action: PlayerAction;
-            isTyping, hasSelected: bool): seq[PlayerAction] =
-  ## What an action stands for, if it comes from one of these keys. The others stay what they are.
+func steer*(steering: var Steering; event: PlayerEvent;
+            isTyping, hasSelected: bool): seq[PlayerEvent] =
+  ## What an event stands for, if it comes from one of these keys. The others stay what they are.
   ## `hasSelected` tells whether the player has selected something without the mouse.
-  case action.kind
-  of steeringPressed:
-    let button = action.key.toButton
-    if isTyping or action.key == enterSteers and not hasSelected and button notin steering.held:
-      return action.key.toCode
-    if action.isRepeated or button in steering.held: return @[] # the controller has its own way
-    steering.held.incl button
-    @[PlayerAction(kind: gamepadPressed, button: button)]
-  of steeringReleased:
-    let button = action.key.toButton
-    if button notin steering.held: return @[]
-    steering.held.excl button
-    @[PlayerAction(kind: gamepadReleased, button: button)]
-  else: @[action]
+  case event.kind
+  of steeringPressed: steering.press(event, isTyping)
+  of steeringReleased: steering.release(event, isTyping, hasSelected)
+  else:
+    if event.kind != stickMoved: steering.tapped = none(SteeringKey) # a stick often trembles
+    @[event]
+
+func update*(steering: var Steering; seconds: float; canRepeat: bool): seq[PlayerEvent] =
+  ## What happens by itself when `seconds` have gone by. `canRepeat` tells whether a button is
+  ## selected that counts again and again.
+  steering.tappedFor += seconds
+  if steering.tapped != some(ctrlSteers) or steering.tappedFor < holdTime or not canRepeat:
+    return @[]
+  steering.tapped = none(SteeringKey)
+  steering.acting = some(ctrlSteers)
+  @[actionCommand.begin]

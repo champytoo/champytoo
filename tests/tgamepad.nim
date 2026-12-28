@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import app/[controller, keyboard, navigation, player_action]
+import app/[controller, keyboard, navigation, player_event]
 import ui/[controls, mouse, typing]
 import suites
 
@@ -13,40 +13,44 @@ suite "the buttons and the stick":
     var screen = Screen(mouse: MouseState(x: 320, y: 240))
     controller.moveStick((0.25, 0.0))
     for _ in 1 .. 120: # one second
-      for action in controller.update(screen, 1 / 120): screen.mouse = action.mouse
+      for event in controller.update(screen, 1 / 120): screen.mouse = event.mouse
     check screen.mouse.x in 350 .. 352
     check screen.mouse.y == 240
 
   test "goes on in a direction that is held":
     var controller: Controller
     var screen = Screen(typing: Typing(isTyping: true, lastLetter: some('b')))
-    discard controller.press(screen, padUp)
+    discard controller.press(screen, upCommand)
     check controller.update(screen, 0.3).len == 0
     check controller.update(screen, 0.1).len == 2 # one letter less, one more
-    discard controller.release(screen, padUp)
+    discard controller.release(screen, upCommand)
     check controller.update(screen, 1.0).len == 0
 
-  test "makes a match go faster with Y, as the space bar does":
+  test "does the same as the space bar and Enter for the speed of a match and Done":
     for isTyping in [false, true]: # where it adds a space
       var controller: Controller
       let screen = Screen(typing: Typing(isTyping: isTyping))
-      check controller.press(screen, padY).mapIt(it.code) == [uint16(' ')]
-      check controller.release(screen, padY).len == 0
+      check controller.press(screen, speedCommand).mapIt(it.code) == [uint16(' ')]
+      check controller.release(screen, speedCommand).len == 0
+      check controller.press(screen, doneCommand).mapIt(it.code) == [uint16(enterKey)]
+      check controller.release(screen, doneCommand).len == 0
 
   test "goes one step back with B, and to the main menu with Start, which also accepts a text":
-    for (button, isTyping, key) in [(padB, false, backKey), (padB, true, backKey),
-                                    (padStart, false, escapeKey), (padStart, true, enterKey)]:
+    for (command, isTyping, key) in [
+        (backCommand, false, backKey), (backCommand, true, backKey),
+        (mainMenuCommand, false, escapeKey), (mainMenuCommand, true, enterKey)]:
       var controller: Controller
       let screen = Screen(typing: Typing(isTyping: isTyping))
-      check controller.press(screen, button).mapIt(it.code) == [uint16(key)]
-      check controller.release(screen, button).len == 0
+      check controller.press(screen, command).mapIt(it.code) == [uint16(key)]
+      check controller.release(screen, command).len == 0
 
   test "is known from the mouse, but not by a stick that trembles":
-    let (button, mouse) = (PlayerAction(kind: gamepadPressed, button: padUp), toMouse(MouseState()))
-    func stick(x: float): PlayerAction = PlayerAction(kind: stickMoved, stick: (x, 0.0))
+    let (button, mouse) = (PlayerEvent(kind: commandBegun, command: upCommand),
+                           toMouse(MouseState()))
+    func stick(x: float): PlayerEvent = PlayerEvent(kind: stickMoved, stick: (x, 0.0))
     check false.isPlayedWith(@[button]) and false.isPlayedWith(@[stick(-0.5)])
     check not false.isPlayedWith(@[stick(0.1)])
-    check false.isPlayedWith(@[PlayerAction(kind: gamepadPressed, button: padA)])
+    check false.isPlayedWith(@[PlayerEvent(kind: commandBegun, command: actionCommand)])
     check true.isPlayedWith(@[]) and true.isPlayedWith(@[toKey(enterKey)])
     check not true.isPlayedWith(@[mouse]) and not true.isPlayedWith(@[mouse, stick(0.1)])
 
@@ -65,22 +69,22 @@ suite "the shoulder buttons":
 
   test "click what turns the pages, and leave the pointer where it is":
     var controller = Controller()
-    let actions = controller.press(screen, padR1)
-    check actions.mapIt((it.mouse.x, it.mouse.y)) == [(125, 210), (125, 210), (125, 210), (5, 5)]
-    check actions.mapIt(it.mouse.buttons) == [{}, {leftButton}, {}, {}]
-    check controller.release(screen, padR1).len == 0
+    let events = controller.press(screen, nextPageCommand)
+    check events.mapIt((it.mouse.x, it.mouse.y)) == [(125, 210), (125, 210), (125, 210), (5, 5)]
+    check events.mapIt(it.mouse.buttons) == [{}, {leftButton}, {}, {}]
+    check controller.release(screen, nextPageCommand).len == 0
 
   test "do nothing without such a button, while something is dragged or a text is typed":
     var controller = Controller()
-    check controller.press(screen, padL1).len == 0
+    check controller.press(screen, previousPageCommand).len == 0
     var other = screen
     other.mouse.buttons = {leftButton}
-    check controller.press(other, padR1).len == 0
+    check controller.press(other, nextPageCommand).len == 0
     other = screen
     other.typing.isTyping = true
-    check controller.press(other, padR1).len == 0
+    check controller.press(other, nextPageCommand).len == 0
 
-func restAt(controller: Controller; screen: Screen): seq[PlayerAction] =
+func restAt(controller: Controller; screen: Screen): seq[PlayerEvent] =
   ## What a controller does that forgets it at once.
   var forgetful = controller
   forgetful.rest(screen)
@@ -98,8 +102,8 @@ suite "what a controller has selected":
     check Controller().findSelected(Screen()).isNone
 
   test "is where the pointer goes on a new page":
-    let actions = Controller().restAt(at(400, 300))
-    check actions.len == 1 and (actions[0].mouse.x, actions[0].mouse.y) == controls[1].middle
+    let events = Controller().restAt(at(400, 300))
+    check events.len == 1 and (events[0].mouse.x, events[0].mouse.y) == controls[1].middle
     check Controller().restAt(at(110, 105)).len == 0 # it stays where it was, if that is a control
     check Controller().restAt(Screen()).len == 0
 
@@ -112,7 +116,7 @@ suite "what a controller has selected":
     check controller.rest(at(400, 300)).len == 0
     check controller.findSelected(at(400, 300)).isNone
     check controller.findSelected(at(110, 105)) == some(controls[0])
-    discard controller.press(at(400, 300), padUp)
+    discard controller.press(at(400, 300), upCommand)
     check controller.rest(at(400, 300)).len == 1
 
   test "does not change while something is dragged":
@@ -120,9 +124,9 @@ suite "what a controller has selected":
 
   test "is what A clicks":
     var controller: Controller
-    let actions = controller.press(at(400, 300), padA)
-    check actions[^1].mouse.buttons == {leftButton}
-    check (actions[^1].mouse.x, actions[^1].mouse.y) == controls[1].middle
+    let events = controller.press(at(400, 300), actionCommand)
+    check events[^1].mouse.buttons == {leftButton}
+    check (events[^1].mouse.x, events[^1].mouse.y) == controls[1].middle
 
   test "is nothing while a text is typed":
     var screen = at(400, 300)
@@ -146,12 +150,12 @@ suite "where a controller begins on a new page":
     inc player.screen.page.number
     player.screen.page.controls = controls
     player.screen.page.opening = Opening(screen: name, start: start, isHome: isHome)
-    for action in player.controller.rest(player.screen, isUsed): player.screen.mouse = action.mouse
+    for event in player.controller.rest(player.screen, isUsed): player.screen.mouse = event.mouse
 
-  proc press(player: var Player; button: GamepadButton) =
-    for action in player.controller.press(player.screen, button): player.screen.mouse = action.mouse
-    for action in player.controller.release(player.screen, button):
-      player.screen.mouse = action.mouse
+  proc press(player: var Player; button: Command) =
+    for event in player.controller.press(player.screen, button): player.screen.mouse = event.mouse
+    for event in player.controller.release(player.screen, button):
+      player.screen.mouse = event.mouse
     discard player.controller.rest(player.screen)
 
   func selected(player: Player): int =
@@ -169,7 +173,8 @@ suite "where a controller begins on a new page":
   test "is so at once, also while A is still down from the page before":
     var player: Player
     player.see("list", some(1))
-    for action in player.controller.press(player.screen, padA): player.screen.mouse = action.mouse
+    for event in player.controller.press(player.screen, actionCommand):
+      player.screen.mouse = event.mouse
     player.see("question", some(2))
     check player.selected == 2
     check player.screen.mouse.buttons == {leftButton} # until A comes up
@@ -179,15 +184,15 @@ suite "where a controller begins on a new page":
   test "is where the player is already, if it is the same screen":
     var player: Player
     player.see("list", some(1))
-    player.press(padDown)
+    player.press(downCommand)
     player.see("list", some(1))
     check player.selected == 2
 
   test "is where the player was, when they come back":
     var player: Player
     player.see("squad", some(1))
-    player.press(padDown)
-    player.press(padDown)
+    player.press(downCommand)
+    player.press(downCommand)
     player.see("somebody")
     player.see("", some(1)) # a message
     check player.selected == 1
@@ -199,10 +204,10 @@ suite "where a controller begins on a new page":
     for _ in 1 .. 2:
       player.see("menu", some(99), isHome = true)
       check player.selected == 99
-      player.press(padUp)
+      player.press(upCommand)
       player.see("squad", some(1))
       check player.selected == 1
-      player.press(padDown)
+      player.press(downCommand)
 
   test "does not matter to who uses the stick or the mouse":
     var player: Player

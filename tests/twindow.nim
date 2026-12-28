@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils]
-import app/[fading, folder_dialog, player_action, sdl, window]
+import app/[fading, folder_dialog, player_event, sdl, window]
 import ui/[areas, draw_commands, folder_answer, game_fonts, mouse, pictures]
 import suites
 from folders import newFolder
@@ -89,52 +89,72 @@ suite "the window":
   let window = new GameWindow
   window[].open("test", readGameFonts())
   doAssert $getCurrentVideoDriver() == "dummy", "an earlier suite has not closed the library"
-  discard window[].nextActions
+  discard window[].nextEvents
 
   test "the mouse is where it is on the picture":
     pushMotion(480, 360)
     pushButton(EVENT_MOUSE_BUTTON_DOWN, BUTTON_LEFT, 957, 717)
     pushButton(EVENT_MOUSE_BUTTON_UP, BUTTON_LEFT, 5000, -5)
-    let states = window[].nextActions.filterIt(it.kind == mouseAction).mapIt(it.mouse)
+    let states = window[].nextEvents.filterIt(it.kind == mouseEvent).mapIt(it.mouse)
     check states == [MouseState(x: 320, y: 240), MouseState(x: 638, y: 478, buttons: {leftButton}),
                      MouseState(x: 639, y: 0)]
 
   test "keys reach the game by the codes that the original knows":
-    pushKey(SDLK_ESCAPE)
+    for key in [SDLK_ESCAPE, SDLK_RETURN, SDLK_KP_ENTER]: pushKey(key)
     pushText("a*Z")
     pushKey(SDLK_F11)
-    let actions = window[].nextActions
-    check actions.filterIt(it.kind == keyAction).mapIt(it.code) == [0x011B'u16, 0x61, 0x2A, 0x5A]
-    check actions.countIt(it.kind == fullscreenAction) == 1
+    let events = window[].nextEvents
+    check events.filterIt(it.kind == keyEvent).mapIt(it.code) == [0x011B'u16, 0x1C0D, 0x1C0D,
+                                                                    0x61, 0x2A, 0x5A]
+    check events.countIt(it.kind == commandBegun and it.command == fullScreenCommand) == 1
 
   test "the keys that stand for a controller are known when they go down and come up":
     pushKey(SDLK_UP)
     pushKey(SDLK_UP, isRepeated = true)
     pushKey(SDLK_UP, isDown = false)
-    pushKey(SDLK_KP_ENTER)
+    pushKey(SDLK_LCTRL)
     pushKey(SDLK_DELETE)
-    let actions = window[].nextActions
-    check actions.mapIt(it.kind) == [steeringPressed, steeringPressed, steeringReleased,
+    let events = window[].nextEvents
+    check events.mapIt(it.kind) == [steeringPressed, steeringPressed, steeringReleased,
                                      steeringPressed, steeringPressed]
-    check actions.mapIt(it.key) == [upSteers, upSteers, upSteers, enterSteers, deleteSteers]
-    check actions.mapIt(it.isRepeated) == [false, true, false, false, false]
+    check events.mapIt(it.key) == [upSteers, upSteers, upSteers, ctrlSteers, deleteSteers]
+    check events.mapIt(it.isRepeated) == [false, true, false, false, false]
+
+  test "Select changes the speed when it comes up, unless it was held with Start to quit":
+    pushGamepadButton(GAMEPAD_BUTTON_BACK, isDown = true)
+    check window[].nextEvents.len == 0
+    pushGamepadButton(GAMEPAD_BUTTON_BACK, isDown = false)
+    check window[].nextEvents.mapIt((it.kind, it.command)) == [(commandBegun, speedCommand)]
+    for (first, second) in [(GAMEPAD_BUTTON_BACK, GAMEPAD_BUTTON_START),
+                            (GAMEPAD_BUTTON_START, GAMEPAD_BUTTON_BACK)]:
+      for isDown in [true, false]:
+        for button in [first, second]: pushGamepadButton(button, isDown)
+      let commands = window[].nextEvents.mapIt(it.command)
+      check commands.count(quitCommand) == 1 and speedCommand notin commands
 
   test "a game controller is understood":
     pushGamepadButton(GAMEPAD_BUTTON_SOUTH, isDown = true)
     pushGamepadButton(GAMEPAD_BUTTON_SOUTH, isDown = false)
     pushStick(GAMEPAD_AXIS_LEFTX, int16.high)
     pushStick(GAMEPAD_AXIS_LEFTY, -int16.high)
-    let actions = window[].nextActions
-    check actions.mapIt(it.kind) == [gamepadPressed, gamepadReleased, stickMoved, stickMoved]
-    check actions[0].button == padA
+    let events = window[].nextEvents
+    check events.mapIt(it.kind) == [commandBegun, commandEnded, stickMoved, stickMoved]
+    check events[0].command == actionCommand
     pushGamepadButton(GAMEPAD_BUTTON_NORTH, isDown = true)
-    check window[].nextActions.mapIt(it.button) == [padY]
-    check actions[3].stick == (1.0, -1.0)
+    check window[].nextEvents.mapIt(it.command) == [doneCommand]
+    check events[3].stick == (1.0, -1.0)
+    for (button, isDown) in [(GAMEPAD_BUTTON_BACK, true), (GAMEPAD_BUTTON_START, true),
+                             (GAMEPAD_BUTTON_SOUTH, true), (GAMEPAD_BUTTON_START, false),
+                             (GAMEPAD_BUTTON_BACK, false), (GAMEPAD_BUTTON_START, true)]:
+      pushGamepadButton(button, isDown)
+    let chord = window[].nextEvents
+    check chord.mapIt(it.kind) == [commandBegun, commandBegun, commandEnded, commandBegun]
+    check chord.mapIt(it.command) == [quitCommand, actionCommand, mainMenuCommand, mainMenuCommand]
     for far in [0.4, 0.6, 0.4, 0.6, 0.1]:
       pushStick(GAMEPAD_AXIS_RIGHT_TRIGGER, int16(far * int16.high.float))
-    let pulls = window[].nextActions
-    check pulls.mapIt(it.kind) == [gamepadPressed, gamepadReleased]
-    check pulls.allIt(it.button == padR2)
+    let pulls = window[].nextEvents
+    check pulls.mapIt(it.kind) == [commandBegun, commandEnded]
+    check pulls.allIt(it.command == bottomCommand)
 
   test "what the player answers in the dialog for a folder arrives":
     prepare()
@@ -143,11 +163,11 @@ suite "the window":
       let list = allocCStringArray(folders)
       defer: deallocCStringArray(list)
       tellAnswer(nil, list, -1)
-      window[].nextActions.filterIt(it.kind == folderAction)[0].answer
+      window[].nextEvents.filterIt(it.kind == folderEvent)[0].answer
     check answer(["/games/für mich"]).folder == "/games/für mich"
     check answer([]).kind == noFolder
     tellAnswer(nil, nil, -1)
-    check window[].nextActions[0].answer.kind == noDialog
+    check window[].nextEvents[0].answer.kind == noDialog
 
   test "what is painted, the pointer and each single pixel are shown":
     const middle = (480, 360) # of the window; a pixel of the original is one and a half of it
@@ -162,7 +182,7 @@ suite "the window":
     check window[].colorAt(middle) == colors[red]
 
     pushKey(SDLK_F9)
-    check window[].nextActions.anyIt(it.kind == switchPictureAction)
+    check window[].nextEvents.mapIt(it.command) == [Command.pictureCommand]
     let stripes = repeat(char(red) & char(blue), pictureWidth * pictureHeight div 2)
     window[].paint(@[DrawCommand(kind: pictureCommand, isPhoto: true,
                                  picture: PixelPicture(area: wholePage, pixels: stripes)),

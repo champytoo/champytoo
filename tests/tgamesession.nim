@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/[monotimes, options, os, sequtils, times]
-import app/[controller, game_session, player_action, window_display]
+import app/[controller, game_session, player_event, window_display]
 import io/game_files
 import mode/typing as typing_mode
 import sim/random
@@ -59,12 +59,12 @@ proc press(session: GameSession; number: int) =
 proc endsAs(session: GameSession; reason: EndReason): bool =
   session.becomes(proc (): bool = session.ending.isSome) and session.ending.get.reason == reason
 
-proc act(session: GameSession; mouse: var MouseState; actions: seq[PlayerAction]) =
-  for action in actions:
-    if action.kind == mouseAction:
-      mouse = action.mouse
+proc act(session: GameSession; mouse: var MouseState; events: seq[PlayerEvent]) =
+  for event in events:
+    if event.kind == mouseEvent:
+      mouse = event.mouse
       session.sendMouse(mouse)
-    elif action.kind == keyAction: session.sendKey(action.code)
+    elif event.kind == keyEvent: session.sendKey(event.code)
 
 func isOn(mouse: MouseState; control: Control): bool =
   mouse.x in control.x ..< control.x + control.width and
@@ -79,12 +79,12 @@ proc typeByController(session: GameSession): Option[char] =
   let ask = session.page.controls.filterIt(it.number == askButton)[0]
   for _ in 1 .. failButton + 1:
     if mouse.isOn(ask): break
-    session.act(mouse, controller.press(screen(), padUp))
-    session.act(mouse, controller.release(screen(), padUp))
-  session.act(mouse, controller.press(screen(), padA))
-  session.act(mouse, controller.release(screen(), padA))
+    session.act(mouse, controller.press(screen(), upCommand))
+    session.act(mouse, controller.release(screen(), upCommand))
+  session.act(mouse, controller.press(screen(), actionCommand))
+  session.act(mouse, controller.release(screen(), actionCommand))
   if session.becomes(proc (): bool = session.typing.isTyping):
-    session.act(mouse, controller.press(screen(), padUp))
+    session.act(mouse, controller.press(screen(), upCommand))
     discard session.becomes(proc (): bool = session.typing.lastLetter.isSome)
     session.typing.lastLetter
   else: none(char)

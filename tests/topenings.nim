@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils]
-import app/[controller, exchange, player_action, visits]
+import app/[controller, exchange, player_event, visits]
 import sim/random
 import ui/[bars, controls, letters, main_menu, mouse, squad, start_menu]
 import invented_files, own_games, own_leaders, suites
@@ -39,7 +39,7 @@ proc followTour(): tuple[selected: seq[int], pages: seq[ShownPage]] =
       elif selected[].len == tour.len: clicker.leave
       else:
         var screen = Screen(page: clicker.exchange.readPage)
-        for action in controller[].rest(screen): screen.mouse = action.mouse
+        for event in controller[].rest(screen): screen.mouse = event.mouse
         pages[].add screen.page
         selected[].add controller[].findSelected(screen).get.number
         let target = tour[selected[].high][1]
@@ -51,11 +51,11 @@ proc followTour(): tuple[selected: seq[int], pages: seq[ShownPage]] =
                           gameFolder = inventedFolder)
   (selected[], pages[])
 
-proc press(page: ShownPage; start: Control; button: GamepadButton): Control =
+proc press(page: ShownPage; start: Control; button: Command): Control =
   ## Where a direction leads to from something on a page.
   var (controller, screen) = (Controller(), Screen(page: page))
   (screen.mouse.x, screen.mouse.y) = start.middle
-  for action in controller.press(screen, button): screen.mouse = action.mouse
+  for event in controller.press(screen, button): screen.mouse = event.mouse
   controller.findSelected(screen).get
 
 suite "what a controller selects":
@@ -72,8 +72,8 @@ suite "what a controller selects":
     let names = squad.controls.filterIt(it.number in nameTarget ..< shirtTarget)
     let rows = (names.len + 1) div 2 # in the left half of the list
     for i in rows ..< names.len: # the right half
-      check squad.press(names[i], padRight) != names[i] # the numbers beside the list
-      check squad.press(names[i], padLeft) == boxes[i]
-      check squad.press(boxes[i], padLeft) == names[i - rows]
-      check squad.press(names[i - rows], padRight) == boxes[i]
-      check squad.press(names[i - rows], padLeft) == boxes[i - rows]
+      check squad.press(names[i], rightCommand) != names[i] # the numbers beside the list
+      check squad.press(names[i], leftCommand) == boxes[i]
+      check squad.press(boxes[i], leftCommand) == names[i - rows]
+      check squad.press(names[i - rows], rightCommand) == boxes[i]
+      check squad.press(names[i - rows], leftCommand) == boxes[i - rows]

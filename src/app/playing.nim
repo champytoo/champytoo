@@ -2,7 +2,7 @@
 
 import std/[monotimes, options, os, sequtils, times]
 import ../ui/[areas, controls, mouse]
-import controller, folders, game_session, keyboard, player_action, steering, window
+import controller, folders, game_session, keyboard, player_event, steering, window
 
 type Playing = object
   window: ref GameWindow
@@ -22,38 +22,45 @@ proc screen(playing: Playing): Screen =
   ## What the controller works with now.
   Screen(page: playing.page, mouse: playing.mouse, typing: playing.session.typing)
 
-proc nextActions(playing: var Playing): seq[PlayerAction] =
-  ## What the player does. One key means the same as closing the window, and others are the buttons
-  ## of a controller.
+proc nextEvents(playing: var Playing): seq[PlayerEvent] =
+  ## What the player does. One key means the same as closing the window, and others stand for
+  ## commands.
   let isTyping = playing.session.typing.isTyping
   result = @[]
-  for action in playing.window[].nextActions:
-    if action.kind == keyAction and action.code.isLeaving(isTyping):
-      result.add PlayerAction(kind: leaveAction)
+  for event in playing.window[].nextEvents:
+    if event.kind == keyEvent and event.code.isLeaving(isTyping):
+      result.add quitCommand.begin
       continue
-    let meant = playing.steering.steer(action, isTyping, playing.usesController)
+    let meant = playing.steering.steer(event, isTyping, playing.usesController)
     playing.usesController = playing.usesController.isPlayedWith(meant)
     result.add meant
 
-proc act(playing: var Playing; actions: seq[PlayerAction]) =
+proc perform(playing: var Playing; command: Command) =
+  ## Do what a command asks of the window.
+  case command
+  of fullScreenCommand: playing.window[].toggleFullscreen
+  of pictureCommand: playing.window[].switchPicture
+  of screenshotCommand:
+    playing.window[].savePicture(
+      saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
+  of quitCommand: playing.session.leave
+  else: discard
+
+proc act(playing: var Playing; events: seq[PlayerEvent]) =
   ## Do what the player asks. Most of what a controller asks for is done with mouse and keys.
-  for action in actions:
-    case action.kind
-    of mouseAction:
-      playing.mouse = action.mouse
-      playing.session.sendMouse(action.mouse)
-    of keyAction: playing.session.sendKey(action.code)
-    of gamepadPressed: playing.act(playing.controller.press(playing.screen, action.button))
-    of gamepadReleased: playing.act(playing.controller.release(playing.screen, action.button))
-    of stickMoved: playing.controller.moveStick(action.stick)
+  for event in events:
+    case event.kind
+    of mouseEvent:
+      playing.mouse = event.mouse
+      playing.session.sendMouse(event.mouse)
+    of keyEvent: playing.session.sendKey(event.code)
+    of commandBegun:
+      playing.perform(event.command)
+      playing.act(playing.controller.press(playing.screen, event.command))
+    of commandEnded: playing.act(playing.controller.release(playing.screen, event.command))
+    of stickMoved: playing.controller.moveStick(event.stick)
     of gamepadRemoved: playing.act(playing.controller.letGo(playing.screen))
-    of fullscreenAction: playing.window[].toggleFullscreen
-    of switchPictureAction: playing.window[].switchPicture
-    of savePictureAction:
-      playing.window[].savePicture(
-        saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
-    of leaveAction: playing.session.leave
-    of folderAction: playing.session.sendFolder(action.answer)
+    of folderEvent: playing.session.sendFolder(event.answer)
     of steeringPressed, steeringReleased: discard # `steering.nim` has put others in their place
 
 func selected(playing: Playing; isBusy: bool): Option[Area] =
@@ -63,6 +70,11 @@ func selected(playing: Playing; isBusy: bool): Option[Area] =
   if control.isSome:
     some(area(control.get.x, control.get.y, control.get.width, control.get.height))
   else: none(Area)
+
+func canRepeat(playing: Playing): bool =
+  ## Has the player selected a button that counts again and again as long as it is held?
+  let control = playing.controller.findSelected(playing.screen)
+  playing.usesController and control.isSome and control.get.repeats
 
 proc showNews(playing: var Playing) =
   ## Show what the game has drawn since the last time. On a new page the right thing is selected
@@ -88,13 +100,14 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
   var lastTime = getMonoTime()
   while true:
     let now = getMonoTime()
-    let actions = playing.nextActions
-    playing.act(actions)
+    let events = playing.nextEvents
+    playing.act(events)
     let seconds = (now - lastTime).inMicroseconds.float / 1_000_000
     playing.window[].letPass(seconds)
+    playing.act(playing.steering.update(seconds, playing.canRepeat))
     playing.act(playing.controller.update(playing.screen, seconds))
     lastTime = now
-    if actions.anyIt(it.kind == leaveAction):
+    if events.anyIt(it.kind == commandBegun and it.command == quitCommand):
       if leaveBy.isSome: return Ending(reason: left)
       leaveBy = some(now + mostPatience)
     if leaveBy.isSome and now > leaveBy.get: return Ending(reason: left)

@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import app/[controller, player_action]
+import app/[controller, player_event]
 import ui/[controls, mouse]
 import suites
 
@@ -26,43 +26,44 @@ suite "a page that a shoulder button leads to":
   proc show(controller: var Controller; screen: var Screen; page: ShownPage): int =
     ## The number of what is selected when the page is there.
     screen.page = page
-    for action in controller.rest(screen): screen.mouse = action.mouse
+    for event in controller.rest(screen): screen.mouse = event.mouse
     controller.findSelected(screen).get.number
 
-  proc push(controller: var Controller; screen: var Screen; button: GamepadButton) =
-    for action in controller.press(screen, button): screen.mouse = action.mouse
+  proc push(controller: var Controller; screen: var Screen; button: Command) =
+    for event in controller.press(screen, button): screen.mouse = event.mouse
 
   test "has the same row selected, or the last while there is no such row":
     var (controller, screen) = (Controller(), Screen())
     check controller.show(screen, page(1, listLength, listLength)) == leftList
-    for button in [padRight, padDown, padDown, padDown]: controller.push(screen, button)
-    controller.push(screen, padR1)
+    for command in [rightCommand, downCommand, downCommand, downCommand]:
+      controller.push(screen, command)
+    controller.push(screen, nextPageCommand)
     check controller.show(screen, page(2, listLength, listLength)) == rightList + 3
-    controller.push(screen, padR1)
+    controller.push(screen, nextPageCommand)
     check controller.show(screen, page(3, listLength, 2)) == rightList + 1
-    controller.push(screen, padR1)
+    controller.push(screen, nextPageCommand)
     check controller.show(screen, page(4, 3, 0)) == leftList + 2
-    controller.push(screen, padL1)
+    controller.push(screen, previousPageCommand)
     check controller.show(screen, page(5, listLength, listLength)) == rightList + 3
-    for button in [padL2, padR1]: controller.push(screen, button)
+    for button in [topCommand, nextPageCommand]: controller.push(screen, button)
     check controller.show(screen, page(6, 3, 0)) == leftList + 2 # and not the nearest
 
   test "has the new row selected, if the player has gone to another":
     var (controller, screen) = (Controller(), Screen())
     discard controller.show(screen, page(1, listLength, listLength))
-    for button in [padDown, padDown, padR1]: controller.push(screen, button)
+    for button in [downCommand, downCommand, nextPageCommand]: controller.push(screen, button)
     check controller.show(screen, page(2, 1, 0)) == leftList
-    controller.push(screen, padR1)
+    controller.push(screen, nextPageCommand)
     check controller.show(screen, page(3, listLength, 0)) == leftList + 2
-    for button in [padUp, padL1]: controller.push(screen, button)
+    for button in [upCommand, previousPageCommand]: controller.push(screen, button)
     check controller.show(screen, page(4, listLength, 0)) == leftList + 1
 
   test "has the same row selected if it has another name, but other new pages begin anew":
     var (controller, screen) = (Controller(), Screen())
     discard controller.show(screen, page(1, listLength, 0, "one table"))
-    for button in [padDown, padR1]: controller.push(screen, button)
+    for button in [downCommand, nextPageCommand]: controller.push(screen, button)
     check controller.show(screen, page(2, listLength, 0, "another table")) == leftList + 1
-    controller.push(screen, padA)
+    controller.push(screen, actionCommand)
     screen.mouse.buttons = {}
     check controller.show(screen, page(3, listLength, 0, "a team")) == leftList
 
@@ -73,20 +74,21 @@ suite "the triggers":
   let screen = Screen(page: ShownPage(controls: @[
     row(1, 0, 10, height = 31), row(2, 0, 100), row(3, 0, 121, height = 21), row(4, 0, 163),
     row(5, 100, 100), row(6, 100, 121), row(9, 0, 400, height = 31)]))
-  proc jump(x, y: int; button: GamepadButton): (int, int) =
+  proc jump(x, y: int; button: Command): (int, int) =
     var (controller, screen) = (Controller(), screen)
     screen.mouse = MouseState(x: x, y: y)
     let mouse = controller.press(screen, button)[^1].mouse
     (mouse.x, mouse.y)
 
   test "go to the top and the bottom of the column that is selected":
-    check jump(10, 130, padR2) == screen.page.controls[3].middle
-    check jump(10, 170, padL2) == screen.page.controls[1].middle
-    check jump(150, 105, padR2) == screen.page.controls[5].middle
-    check jump(10, 105, padL2) == screen.page.controls[1].middle
+    check jump(10, 130, bottomCommand) == screen.page.controls[3].middle
+    check jump(10, 170, topCommand) == screen.page.controls[1].middle
+    check jump(150, 105, bottomCommand) == screen.page.controls[5].middle
+    check jump(10, 105, topCommand) == screen.page.controls[1].middle
 
   test "stay on what is in no list":
-    for button in [padL2, padR2]: check jump(10, 15, button) == screen.page.controls[0].middle
+    for command in [topCommand, bottomCommand]:
+      check jump(10, 15, command) == screen.page.controls[0].middle
 
 suite "the directions in a list":
   # Two columns of teams, the second with a row less, and two buttons above and below.
@@ -100,33 +102,33 @@ suite "the directions in a list":
 
   let lonely = Screen(page: ShownPage(controls: screen.page.controls.filterIt(it.isEntry)))
 
-  proc walk(screen: Screen; start: int; buttons: varargs[GamepadButton]): seq[int] =
+  proc walk(screen: Screen; start: int; buttons: varargs[Command]): seq[int] =
     ## The numbers of what is selected after each button.
     result = @[]
     var (controller, screen) = (Controller(), screen)
     let first = screen.page.controls.filterIt(it.number == start)[0].middle
     (screen.mouse.x, screen.mouse.y) = (first.x, first.y)
     for button in buttons:
-      for action in controller.press(screen, button): screen.mouse = action.mouse
+      for event in controller.press(screen, button): screen.mouse = event.mouse
       result.add controller.findSelected(screen).get.number
 
   test "lead to the buttons beyond its ends":
-    check screen.walk(11, padUp, padUp, padDown) == [10, 1, 10]
-    check screen.walk(11, padDown, padDown, padUp) == [12, 3, 12]
-    check screen.walk(21, padDown) == [4] # and not to the longer column
+    check screen.walk(11, upCommand, upCommand, downCommand) == [10, 1, 10]
+    check screen.walk(11, downCommand, downCommand, upCommand) == [12, 3, 12]
+    check screen.walk(21, downCommand) == [4] # and not to the longer column
 
   test "go from one end to the other where nothing is beyond":
-    check lonely.walk(10, padDown, padDown, padDown) == [11, 12, 10]
-    check lonely.walk(20, padUp, padUp, padUp) == [21, 20, 21]
-    check screen.walk(10, padRight, padRight) == [20, 10] # the buttons are above and below
-    check screen.walk(11, padLeft, padLeft) == [21, 11]
+    check lonely.walk(10, downCommand, downCommand, downCommand) == [11, 12, 10]
+    check lonely.walk(20, upCommand, upCommand, upCommand) == [21, 20, 21]
+    check screen.walk(10, rightCommand, rightCommand) == [20, 10] # the buttons are above and below
+    check screen.walk(11, leftCommand, leftCommand) == [21, 11]
     var other = screen
     other.page.controls.add Control(number: 5, x: 200, y: 130, width: 40, height: 30)
-    check other.walk(10, padRight, padRight) == [20, 5]
+    check other.walk(10, rightCommand, rightCommand) == [20, 5]
 
   test "lead to the next column also from a row that it does not have":
-    check screen.walk(12, padRight) == [21]
+    check screen.walk(12, rightCommand) == [21]
 
   test "do not go around among buttons":
-    check screen.walk(2, padRight) == [2]
-    check screen.walk(3, padDown) == [3]
+    check screen.walk(2, rightCommand) == [2]
+    check screen.walk(3, downCommand) == [3]

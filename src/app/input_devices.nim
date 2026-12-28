@@ -2,13 +2,15 @@
 
 import std/options
 import ../ui/[mouse, pictures]
-import keyboard, player_action, sdl
+import keyboard, player_event, sdl
 
 type InputDevices* = object
   mouse: MouseState
   place: tuple[x, y: float] ## of the mouse on the picture, between its pixels too
   stick: StickPosition
-  pulled: set[padL2 .. padR2] ## the triggers, which tell how far they are pulled
+  holdsSelect, holdsStart: bool
+  isSelectAlone: bool ## Has Start not been held since Select went down?
+  pulled: set[topCommand .. bottomCommand] ## the triggers, which tell how far they are pulled
 
 const (pulledFrom, releasedFrom) = (0.5, 0.3) ## so that one that trembles counts once
 
@@ -30,33 +32,37 @@ func toSteeringKey(code: uint32): Option[SteeringKey] =
   of SDLK_RIGHT: some(rightSteers)
   of SDLK_UP: some(upSteers)
   of SDLK_DOWN: some(downSteers)
-  of SDLK_RETURN, SDLK_KP_ENTER: some(enterSteers)
   of SDLK_BACKSPACE: some(backspaceSteers)
   of SDLK_PAGEUP: some(pageUpSteers)
   of SDLK_PAGEDOWN: some(pageDownSteers)
   of SDLK_HOME: some(homeSteers)
   of SDLK_END: some(endSteers)
   of SDLK_DELETE: some(deleteSteers)
+  of SDLK_LCTRL, SDLK_RCTRL: some(ctrlSteers)
+  of SDLK_LALT, SDLK_RALT: some(altSteers)
+  of SDLK_LSHIFT, SDLK_RSHIFT: some(shiftSteers)
   else: none(SteeringKey)
 
-func toAction(event: KeyboardEvent): Option[PlayerAction] =
+proc toPlayerEvent(event: KeyboardEvent): Option[PlayerEvent] =
   ## What a key that is not a character asks for.
   let key = event.key.toSteeringKey
   let withAlt = (event.`mod` and KMOD_ALT) != 0
   if not event.down:
-    return key.map(func (key: SteeringKey): PlayerAction =
-      PlayerAction(kind: steeringReleased, key: key))
-  if event.key == SDLK_RETURN and withAlt: return some(PlayerAction(kind: fullscreenAction))
+    if key.isNone: return none(PlayerEvent)
+    return some(PlayerEvent(kind: steeringReleased, key: key.get,
+                             isLost: getKeyboardFocus() == nil))
+  if event.key == SDLK_RETURN and withAlt: return some(fullScreenCommand.begin)
   if key.isSome:
-    return some(PlayerAction(kind: steeringPressed, key: key.get, isRepeated: event.repeat))
+    return some(PlayerEvent(kind: steeringPressed, key: key.get, isRepeated: event.repeat))
   case event.key
-  of SDLK_F9: some(PlayerAction(kind: switchPictureAction))
-  of SDLK_F11: some(PlayerAction(kind: fullscreenAction))
-  of SDLK_F12: some(PlayerAction(kind: savePictureAction))
+  of SDLK_F9: some(pictureCommand.begin)
+  of SDLK_F11: some(fullScreenCommand.begin)
+  of SDLK_F12: some(screenshotCommand.begin)
   of SDLK_ESCAPE: some(toKey(escapeKey))
-  else: none(PlayerAction)
+  of SDLK_RETURN, SDLK_KP_ENTER: some(toKey(enterKey))
+  else: none(PlayerEvent)
 
-func toActions(text: string): seq[PlayerAction] =
+func toPlayerEvents(text: string): seq[PlayerEvent] =
   ## The keys for a typed text.
   result = @[]
   for character in text:
@@ -69,58 +75,70 @@ proc changeButton(devices: var InputDevices; event: MouseButtonEvent; isDown: bo
   if button.isNone: return
   if isDown: devices.mouse.buttons.incl button.get else: devices.mouse.buttons.excl button.get
 
-func toGamepadButton(number: uint8): Option[GamepadButton] =
+func toCommand(number: uint8): Option[Command] =
   case number
-  of uint8(GAMEPAD_BUTTON_SOUTH): some(padA)
-  of uint8(GAMEPAD_BUTTON_EAST): some(padB)
-  of uint8(GAMEPAD_BUTTON_WEST): some(padX)
-  of uint8(GAMEPAD_BUTTON_NORTH): some(padY)
-  of uint8(GAMEPAD_BUTTON_START): some(padStart)
-  of uint8(GAMEPAD_BUTTON_LEFT_SHOULDER): some(padL1)
-  of uint8(GAMEPAD_BUTTON_RIGHT_SHOULDER): some(padR1)
-  of uint8(GAMEPAD_BUTTON_DPAD_UP): some(padUp)
-  of uint8(GAMEPAD_BUTTON_DPAD_DOWN): some(padDown)
-  of uint8(GAMEPAD_BUTTON_DPAD_LEFT): some(padLeft)
-  of uint8(GAMEPAD_BUTTON_DPAD_RIGHT): some(padRight)
-  else: none(GamepadButton)
+  of uint8(GAMEPAD_BUTTON_SOUTH): some(actionCommand)
+  of uint8(GAMEPAD_BUTTON_EAST): some(backCommand)
+  of uint8(GAMEPAD_BUTTON_WEST): some(alternateCommand)
+  of uint8(GAMEPAD_BUTTON_NORTH): some(doneCommand)
+  of uint8(GAMEPAD_BUTTON_START): some(mainMenuCommand)
+  of uint8(GAMEPAD_BUTTON_LEFT_SHOULDER): some(previousPageCommand)
+  of uint8(GAMEPAD_BUTTON_RIGHT_SHOULDER): some(nextPageCommand)
+  of uint8(GAMEPAD_BUTTON_DPAD_UP): some(upCommand)
+  of uint8(GAMEPAD_BUTTON_DPAD_DOWN): some(downCommand)
+  of uint8(GAMEPAD_BUTTON_DPAD_LEFT): some(leftCommand)
+  of uint8(GAMEPAD_BUTTON_DPAD_RIGHT): some(rightCommand)
+  else: none(Command)
 
-func toAction(event: GamepadButtonEvent): Option[PlayerAction] =
-  let button = event.button.toGamepadButton
-  if button.isNone: none(PlayerAction)
-  elif event.down: some(PlayerAction(kind: gamepadPressed, button: button.get))
-  else: some(PlayerAction(kind: gamepadReleased, button: button.get))
+func toPlayerEvent(devices: var InputDevices; event: GamepadButtonEvent): Option[PlayerEvent] =
+  ## Select and Start together end the program. So Select alone only counts when it comes up.
+  let (isSelect, isStart) = (event.button == uint8(GAMEPAD_BUTTON_BACK),
+                             event.button == uint8(GAMEPAD_BUTTON_START))
+  if isSelect: devices.holdsSelect = event.down
+  if isStart: devices.holdsStart = event.down
+  if isSelect and event.down: devices.isSelectAlone = true
+  if devices.holdsStart: devices.isSelectAlone = false
+  if event.down and (isSelect and devices.holdsStart or isStart and devices.holdsSelect):
+    return some(quitCommand.begin)
+  if isSelect and not event.down and devices.isSelectAlone:
+    devices.isSelectAlone = false
+    return some(speedCommand.begin)
+  let command = event.button.toCommand
+  if command.isNone: none(PlayerEvent)
+  elif event.down: some(command.get.begin)
+  else: some(command.get.finish)
 
-func pull(devices: var InputDevices; trigger: GamepadButton; far: float): Option[PlayerAction] =
+func pull(devices: var InputDevices; trigger: Command; far: float): Option[PlayerEvent] =
   ## A trigger is a button that goes down when it is pulled far enough.
   if trigger notin devices.pulled and far > pulledFrom:
     devices.pulled.incl trigger
-    some(PlayerAction(kind: gamepadPressed, button: trigger))
+    some(trigger.begin)
   elif trigger in devices.pulled and far < releasedFrom:
     devices.pulled.excl trigger
-    some(PlayerAction(kind: gamepadReleased, button: trigger))
-  else: none(PlayerAction)
+    some(trigger.finish)
+  else: none(PlayerEvent)
 
-func moveAxis(devices: var InputDevices; event: GamepadAxisEvent): Option[PlayerAction] =
+func moveAxis(devices: var InputDevices; event: GamepadAxisEvent): Option[PlayerEvent] =
   ## Remember where the left stick is, or the triggers.
   let position = event.value.float / int16.high.float
   case event.axis
   of uint8(GAMEPAD_AXIS_LEFTX): devices.stick.x = position
   of uint8(GAMEPAD_AXIS_LEFTY): devices.stick.y = position
-  of uint8(GAMEPAD_AXIS_LEFT_TRIGGER): return devices.pull(padL2, position)
-  of uint8(GAMEPAD_AXIS_RIGHT_TRIGGER): return devices.pull(padR2, position)
-  else: return none(PlayerAction)
-  some(PlayerAction(kind: stickMoved, stick: devices.stick))
+  of uint8(GAMEPAD_AXIS_LEFT_TRIGGER): return devices.pull(topCommand, position)
+  of uint8(GAMEPAD_AXIS_RIGHT_TRIGGER): return devices.pull(bottomCommand, position)
+  else: return none(PlayerEvent)
+  some(PlayerEvent(kind: stickMoved, stick: devices.stick))
 
-func toSeq(action: Option[PlayerAction]): seq[PlayerAction] =
-  if action.isSome: @[action.get] else: @[]
+func toSeq(event: Option[PlayerEvent]): seq[PlayerEvent] =
+  if event.isSome: @[event.get] else: @[]
 
-proc toActions*(devices: var InputDevices; event: Event): seq[PlayerAction] =
+proc toPlayerEvents*(devices: var InputDevices; event: Event): seq[PlayerEvent] =
   ## What the player asks for with an event, whose places are those on the picture.
   result = @[]
   case event.`type`
-  of EVENT_QUIT: result.add PlayerAction(kind: leaveAction)
-  of EVENT_KEY_DOWN, EVENT_KEY_UP: result = event.key.toAction.toSeq
-  of EVENT_TEXT_INPUT: result = toActions($event.text.text)
+  of EVENT_QUIT: result.add quitCommand.begin
+  of EVENT_KEY_DOWN, EVENT_KEY_UP: result = event.key.toPlayerEvent.toSeq
+  of EVENT_TEXT_INPUT: result = toPlayerEvents($event.text.text)
   of EVENT_MOUSE_MOTION:
     let before = devices.mouse
     devices.moveMouse(event.motion.x, event.motion.y)
@@ -130,8 +148,11 @@ proc toActions*(devices: var InputDevices; event: Event): seq[PlayerAction] =
     devices.changeButton(event.button, isDown = event.`type` == EVENT_MOUSE_BUTTON_DOWN)
     result.add toMouse(devices.mouse)
   of EVENT_GAMEPAD_ADDED: discard openGamepad(event.gdevice.which) # or it reports nothing
-  of EVENT_GAMEPAD_REMOVED: result.add PlayerAction(kind: gamepadRemoved)
-  of EVENT_GAMEPAD_BUTTON_DOWN, EVENT_GAMEPAD_BUTTON_UP: result = event.gbutton.toAction.toSeq
+  of EVENT_GAMEPAD_REMOVED:
+    (devices.holdsSelect, devices.holdsStart, devices.isSelectAlone) = (false, false, false)
+    result.add PlayerEvent(kind: gamepadRemoved)
+  of EVENT_GAMEPAD_BUTTON_DOWN, EVENT_GAMEPAD_BUTTON_UP:
+    result = devices.toPlayerEvent(event.gbutton).toSeq
   of EVENT_GAMEPAD_AXIS_MOTION: result = devices.moveAxis(event.gaxis).toSeq
   else: discard
 

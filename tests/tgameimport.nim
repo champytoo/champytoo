@@ -1,7 +1,7 @@
 ## The pages on which the player finds a game of the original and keeps it.
 
 import std/[options, os, sequtils, strutils]
-import app/[navigation, player_action]
+import app/[navigation, player_event]
 import io/texts
 import mode/game_shelf
 import other_programs, own_games, port_display, suites

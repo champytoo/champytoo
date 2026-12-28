@@ -11,6 +11,7 @@ type
     x*, y*, width*, height*: int
     turning*: Option[Turning]
     isEntry*: bool ## of a list, and not a button
+    repeats*: bool ## as long as the button is held
   Opening* = object
     ## Where somebody without a mouse begins on a page.
     screen*: string ## Pages with the same one are one screen, on which the selection stays where it

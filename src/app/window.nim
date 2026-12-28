@@ -4,7 +4,7 @@
 
 import std/[math, options]
 import ../ui/[areas, draw_commands, game_fonts, mouse, pictures]
-import fading, folder_dialog, glow, input_devices, painter, pixel_canvas, player_action, sdl,
+import fading, folder_dialog, glow, input_devices, painter, pixel_canvas, player_event, sdl,
        shrinking, textures
 
 type
@@ -160,18 +160,18 @@ proc savePicture*(window: GameWindow; path: string) =
   ensure savePNG(surface, cstring(path))
 
 proc askForFolder*(window: var GameWindow; start: string) =
-  ## Let the player choose a folder in a dialog. The answer comes as one of their actions.
+  ## Let the player choose a folder in a dialog. The answer comes as one of their events.
   discard setCursor(getDefaultCursor())
   window.dialog.open(window.window, start)
 
-proc takeAnswer(window: var GameWindow; event: Event): seq[PlayerAction] =
+proc takeAnswer(window: var GameWindow; event: Event): seq[PlayerEvent] =
   ## What was chosen in the dialog, if this event says so.
   let answer = window.dialog.takeAnswer(event)
   if answer.isNone: return @[]
   discard setCursor(window.waitCursor)
-  @[PlayerAction(kind: folderAction, answer: answer.get)]
+  @[PlayerEvent(kind: folderEvent, answer: answer.get)]
 
-proc nextActions*(window: var GameWindow): seq[PlayerAction] =
+proc nextEvents*(window: var GameWindow): seq[PlayerEvent] =
   ## What the player has done since the last time. Waits a moment if that is nothing.
   var event: Event
   var isThere = waitEventTimeout(event, patience)
@@ -179,9 +179,9 @@ proc nextActions*(window: var GameWindow): seq[PlayerAction] =
   while isThere:
     if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST: window.hasNews = true
     discard convertEventToRenderCoordinates(window.renderer, event)
-    let actions = window.devices.toActions(event) & window.takeAnswer(event)
+    let events = window.devices.toPlayerEvents(event) & window.takeAnswer(event)
     if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels
-    result.add actions
+    result.add events
     isThere = pollEvent(event)
 
 proc showProblem*(title, message: string) =

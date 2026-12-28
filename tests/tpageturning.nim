@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils]
-import app/[clickables, controller, exchange, player_action]
+import app/[clickables, controller, exchange, player_event]
 import sim/[games, random, table_parts, tables, team_kinds]
 import ui/[bars, club_info, competition_table, controls, credits, game_fonts, letters, main_menu,
            page, squad, start_menu, team_choice]
@@ -99,13 +99,14 @@ suite "the way through the pages of a screen":
       for target in page.targets: clickables.add target
       screen.page = ShownPage(number: screen.page.number + 1, opening: page.findOpening,
                               controls: clickables.listControls(OpenPages.default))
-      for action in controller.rest(screen): screen.mouse = action.mouse
+      for event in controller.rest(screen): screen.mouse = event.mouse
       controller.findSelected(screen).get.number
     check show(1) == 0
     let row = screen.page.controls.filterIt(it.number == chosen)[0].middle
     (screen.mouse.x, screen.mouse.y) = (row.x, row.y)
-    for (button, shown, selected) in [(padR1, 2, teamsOnLast - 1), (padL1, 1, chosen)]:
-      for action in controller.press(screen, button): screen.mouse = action.mouse
+    for (command, shown, selected) in [(nextPageCommand, 2, teamsOnLast - 1),
+                                       (previousPageCommand, 1, chosen)]:
+      for event in controller.press(screen, command): screen.mouse = event.mouse
       check show(shown) == selected
 
   test "goes through the credits":

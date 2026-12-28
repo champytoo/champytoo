@@ -2,7 +2,7 @@
 
 import std/[options, sequtils]
 import ../ui/controls
-import player_action
+import player_event
 
 const
   sidewaysCost = 3 ## a control straight ahead beats a nearer one off to the side

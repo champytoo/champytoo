@@ -2,62 +2,63 @@
 
 The [README](../README.md) says how to start the game. This page has what the manual of the original cannot tell you.
 
-## Keys
+## Controls
 
-| Key | |
-|---|---|
-| `*` | ends the game, and keeps it for `Restore Game`; when you type a text, it is a letter like any other |
-| F9 | changes between the sharper picture and the original's own pixels |
-| F11, Alt+Enter | changes between the whole screen and a window |
-| F12 | saves a picture of the game |
-
-You can also play with the keyboard alone. These keys do what the buttons of a [controller](#controller) do:
-
-| Key | Button | |
+| Command | Keyboard | Controller |
 |---|---|---|
-| arrows | directions | jump from button to button |
-| Enter | A | left mouse button |
-| Backspace | X | right mouse button |
-| Delete | B | goes one step back |
-| Escape | Start | goes back to the main menu |
-| Page Up, Page Down | L1, R1 | turn to the page before or after |
-| Home, End | L2, R2 | go to the top or the bottom of a column |
-| space bar | Y | during a match, changes how fast it goes |
+| **Move**: jump from button to button | arrows | directions |
+| **Point**: move the pointer freely | mouse | left stick |
+| **Action**: the left mouse button | Ctrl | A |
+| **Drag**: move what is selected | Ctrl or Shift, and the arrows | hold A, and move |
+| **Alternate Action**: the right mouse button | Alt or Backspace | X |
+| **Done**: press `Done` | Enter | Y |
+| **Back**: go one step back | Delete | B |
+| **Main Menu**: go all the way back | Escape | Start |
+| **Previous Page**, **Next Page** | Page Up, Page Down | L1, R1 |
+| **Top**, **Bottom**: of the column of a list | Home, End | L2, R2 |
+| **Match Speed**: how fast a match goes | space bar | Select |
+| **Quit**: end the game, and keep it for `Restore Game` | `*` | Select and Start |
+| **Picture**: change between the sharper picture and the original's own pixels | F9 | |
+| **Full Screen**: change between the whole screen and a window | F11, Alt+Enter | |
+| **Screenshot**: save a picture of the game | F12 | |
 
-As long as you use the mouse, Enter presses `Done`, as in the original. It becomes the left mouse button when you use
-the arrows or one of the other keys, except for the space bar and Escape. When you move the mouse, it is `Done` again.
-While you type a text, Enter accepts it, Backspace deletes a letter, and the arrows and Delete do nothing. On a Mac
-without a Delete key of its own, press Fn and Backspace.
+**Done** works on every page that has `Done`, whatever is selected, as Enter did in the original. Where another button
+has its place, it presses that, such as `Cancel`, or `Quit Program` on the first menu. In the main menu it does nothing:
+use **Action** on `Done` there.
 
-When you hold down a `-` or `+` button on a page, it goes on counting. `Print` does nothing, since there is no printer.
+On the keyboard:
 
-## Controller
+- Ctrl and Alt count for what is selected. As long as you use the mouse they do nothing, until you use the arrows or
+  another key of this table that does something on a page. They count when you let them go, and only if you have pressed
+  no other key meanwhile.
+- A Mac uses Ctrl with the arrows to change between desktops, so use Shift to drag there. If a Mac has no Delete key of
+  its own, press Fn and Backspace.
 
-| On the controller | On a page | While you type |
+When you hold **Action** on a `-` or `+` button, it goes on counting. `Print` does nothing, since there is no printer.
+
+While you type a text:
+
+| Command | Keyboard | Controller |
 |---|---|---|
-| directions | jump from button to button | up and down change the letter, right adds one, left deletes one |
-| left stick | moves the pointer | |
-| A | left mouse button; hold it and move to drag | accepts the text |
-| X | right mouse button | |
-| Y | during a match, changes how fast it goes | adds a space |
-| B | goes one step back | cancels |
-| Start | goes back to the main menu | accepts the text |
-| L1, R1 | turn to the page before or after, on a screen with several pages | |
-| L2, R2 | in a list, go to the top or the bottom of the column that you are in | |
+| accept it | Enter | A, Y, Start |
+| cancel | Escape | B |
+| delete a letter | Backspace | left |
+| add a letter | the letter | right |
+| change the last letter | | up, down |
+| add a space | space bar | Select |
 
-Each press of Y, or of the space bar, leads to the next speed: normal, 3, 6 and 12 times as fast, and then normal again.
-The page says for a moment which one it is. The next match begins with the speed that you used last.
+**Match Speed** leads to the next speed: normal, 3, 6 and 12 times as fast, and then normal again. The page says for a
+moment which one it is. The next match begins with the speed that you used last.
 
-B leads back from every page that you have opened yourself, such as from the page of a player to his team, and from
-there to the main menu. It cancels where a page has `Cancel`, and answers a question with `No`. On the main menu, and on
-pages that the game shows by itself, such as results and news, it does nothing. There you go on with `Done`.
+**Back** leads back from every page that you have opened yourself, such as from the page of a player to his team, and
+from there to the main menu. It cancels where a page has `Cancel`, and answers a question with `No`. On the main menu,
+and on pages that the game shows by itself, such as results and news, it does nothing. There you go on with `Done`.
 
-Start, and Escape on the keyboard, lead back to the main menu at once from any page that you have opened from there.
-They also cancel what you do on that page. Elsewhere, such as in the first menus or after a match, they do the same as
-B.
+**Main Menu** leads back there at once from any page that you have opened from it. It also cancels what you do on that
+page. Elsewhere, such as in the first menus or after a match, it does the same as **Back**.
 
-If a page has no buttons, such as the logos, you can go on with A, B or Start, or with Enter. When you select something
-with the controller or the arrow keys, it glows until you move the mouse.
+If a page has no buttons, such as the logos, you can go on with Enter, or with A, B, Y or Start. When you select
+something without the mouse, it glows until you move the mouse.
 
 If you use the directions, something fitting is selected when a new screen comes:
 
@@ -70,8 +71,8 @@ If you use the directions, something fitting is selected when a new screen comes
 At the end of a list the directions lead to the buttons beyond it. If there are none on that side, they lead to the
 other end of the list, such as from the last column to the first.
 
-When you turn the pages with L1 and R1, the same place in the list stays selected. If the last page is too short for
-that, its last entry is, and when you turn back you are where you were.
+When you go to the previous or the next page, the same place in the list stays selected. If the last page is too short
+for that, its last entry is, and when you turn back you are where you were.
 
 When you come back to a screen, what you had selected there is selected again. That lasts until you are in the main
 menu. If you have used the left stick last, the pointer stays where it is.
@@ -79,8 +80,8 @@ menu. If you have used the left stick last, the pointer stays where it is.
 ## Numbers of the shirts
 
 On the page of your squad you can drag a number to a player, as in the original. When a player has no number, you can
-also click the box in front of his name. Then he gets the lowest number that is free. A right click on the box, or X on
-a controller, takes his number away.
+also click the box in front of his name. Then he gets the lowest number that is free. **Alternate Action** on the box,
+such as a right click, takes his number away.
 
 ## The files of the original
 
