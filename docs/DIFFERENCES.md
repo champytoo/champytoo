@@ -246,7 +246,9 @@ why it changed, and the setting that restores it if there is one.
 
 - **Friendly matches between countries are played where they should be.** A country looks at many others,
   and works out for each who would be at home. The original then took what it had worked out for the last
-  one it looked at, not for the one it had chosen. `--keep-bug=mixed-up-hosts` restores it.
+  one it looked at, not for the one it had chosen. It also asked each country whether it wants to play as if
+  the match were on the other's ground. So those that would have to travel agreed too easily, and those at
+  home not easily enough. `--keep-bug=mixed-up-hosts` restores both.
 
 ## Files
 

@@ -203,8 +203,6 @@ Not before the implementation is complete (the user, 2026-12-27). For Linux and 
   besides naming another output file is not known.
 - 105 jump tables are unresolved in the decompilation; the relocations should supply them.
 - Unicorn is GPLv2, which matters if a hosted build is ever distributed. Game files never are.
-- In friendlies between countries each opponent is asked as if it were at home when it is away, and the other way
-  round: kept as in the original.
 - One mistake changes the balance of the game if it is fixed, so it stays until the user decides. Wages after a
   success were meant to rise by the third power of the standard. The original takes `standard xor 3`, so that the rise
   is always the least one (`season_outcomes.nim`, `cup_outcomes.nim`).

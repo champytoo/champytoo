@@ -55,9 +55,9 @@ func isWorthIt(club, opponent: Club; isAtHome: bool; random: var Random): bool =
 func findOffer*(game: Game; search: FriendlySearch; fixturesOn: FixturesOn;
                 leagueDays: LeagueDays; random: var Random;
                 mixesUpHosts = false): Option[FriendlyOffer] =
-  ## The best opponent that has nothing against it. The original lets the last one that it looks at
-  ## decide who is at home, not the one that it takes, if `mixesUpHosts`. It also asks each as if it
-  ## were the other way round, which stays.
+  ## The best opponent that has nothing against it. The original makes two mistakes, which stay if
+  ## `mixesUpHosts`: it asks each opponent as if the match were on the other's ground. And the last
+  ## one that it looks at decides where the match is, not the one that it takes.
   template team: untyped = game.clubs[search.team]
   let looksInEurope = random.below(3) > 0
   var best: Option[FriendlyOffer]
@@ -70,7 +70,8 @@ func findOffer*(game: Game; search: FriendlySearch; fixturesOn: FixturesOn;
     let isAtHome = team.rate > club.rate and random.below(8) > 0 or
       search.awayMatches > mostAwayMatches
     isLastAtHome = isAtHome
-    if not game.wantsFriendly(id, search.team, isAway = not isAtHome, search.date, fixturesOn):
+    if not game.wantsFriendly(id, search.team, isAway = isAtHome != mixesUpHosts,
+                              search.date, fixturesOn):
       continue
     if best.isSome and club.standing <= game.clubs[best.get.opponent].standing: continue
     if team.isWorthIt(club, isAtHome, random):

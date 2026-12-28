@@ -4,7 +4,7 @@
 import std/[options, sequtils]
 import mode/football_year
 import offices/[doors, own_people, own_year_office]
-import sim/[famous_competitions, national_friendlies, rounds]
+import sim/[famous_competitions, friendlies, national_friendlies, rounds]
 import ui/[competition_info, display, draw_page, game_fonts, list_pages, page]
 import world/[bookkeeping, creation]
 import quiet_display, suites
@@ -23,21 +23,26 @@ proc newWorld(leagues: set[Country]): World =
 func rate(club: Club): int = (club.developed - 1) * 30 + club.standing
   ## By this it is decided who is at home.
 
-proc countWrongHosts(world: World; mixesUpHosts: bool): int =
+proc countMistakes(world: World; mixesUpHosts: bool): tuple[hosts, answers: int] =
   ## How many countries would be at home against one that ranks as high as they do or higher?
+  ## And how many opponents would not want to play where the match is?
   let friendlies = world.game.famous[internationalFriendlies]
   world.game.competitions[friendlies].rounds = friendlyDays.mapIt(
     CompetitionRound(date: some(it)))
   var random = Random(state: 7)
-  result = 0
+  result = (0, 0)
   for date in friendlyDays:
     for team in world.game.clubs.ids:
       if not world.game.hasFriendlies(team) or not world.game.isGoodEnough(team): continue
       let search = FriendlySearch(team: team, date: date)
       let offer = world.game.findOffer(search, world.fixturesOn, world.leagueDays, random,
                                        mixesUpHosts)
-      if offer.isSome and offer.get.isAtHome and
-          world.game.clubs[team].rate <= world.game.clubs[offer.get.opponent].rate: inc result
+      if offer.isNone: continue
+      let (opponent, isAtHome) = (offer.get.opponent, offer.get.isAtHome)
+      if isAtHome and world.game.clubs[team].rate <= world.game.clubs[opponent].rate:
+        inc result.hosts
+      if not world.game.wantsFriendly(opponent, team, isAway = isAtHome, date, world.fixturesOn):
+        inc result.answers
 
 proc playToDutchCup(world: World; display: Display) =
   ## Let days go by until teams have been drawn for the cup.
@@ -53,10 +58,11 @@ proc playToDutchCup(world: World; display: Display) =
       office.goOn(step)
 
 suite "the bugs of the original about competitions":
-  test "let the wrong country be at home in a friendly match":
+  test "let the wrong country be at home in a friendly match, and ask for the wrong place":
     let world = newWorld({england})
-    check world.countWrongHosts(mixesUpHosts = false) == 0
-    check world.countWrongHosts(mixesUpHosts = true) > 0
+    check world.countMistakes(mixesUpHosts = false) == (0, 0)
+    let mistakes = world.countMistakes(mixesUpHosts = true)
+    check mistakes.hosts > 0 and mistakes.answers > 0
 
   test "hide the draw of the Dutch Cup":
     let world = newWorld({netherlands})
