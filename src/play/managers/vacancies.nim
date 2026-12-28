@@ -37,8 +37,7 @@ proc chooseManager(people: People; team: ClubId): Option[ManagerId] =
       wouldPlay: proc (player: PlayerId; liking: int): bool =
         people.market.findReluctance(Invitation(player: player, buyer: team, bonus: liking,
                                                 countsSettled: true)).isNone)
-    result = game.chooseManager(vacancy, inquiries, people.random,
-                                overflowingTrust in people.kept)
+    result = game.chooseManager(vacancy, inquiries, people.random, people.kept)
 
 proc askPerson(people: People; team: ClubId; id: ManagerId): bool =
   ## Offer the job to a person, who can look at the players as if they were his already.

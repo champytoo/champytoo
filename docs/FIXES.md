@@ -192,6 +192,10 @@ those.
   players have a clause that lets them leave to become a manager. If the club had insisted on keeping such a
   player, the original asked the same question, but he always went. `--keep-bug=wrong-approach` restores it.
 
+- ●●○ **Managers without a job take teams that they like.** In the original they were less willing the more they liked
+  a team. So hardly anybody without a job came to lead his own country. Clubs also find a new manager sooner now.
+  `--keep-bug=reluctant-managers` restores it.
+
 - ●○○ **When a country gets a manager, its Football Association appoints him.** The original had that news, but
   always showed the news for clubs: `The England directors have appointed`. `--keep-bug=directors-of-country`
   restores it.

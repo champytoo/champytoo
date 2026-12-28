@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/options
-import sim/[bugs, complaints, market]
+import sim/[bugs, complaints, job_market, market]
 import world/worlds
 import made_up_contests, suites
 
@@ -22,8 +22,28 @@ proc countLeftOut(suitors: int; kept: set[Bug]): int =
     if player.club.isSome and market[player.club.get].isReal and
         market.findComplaint(id, random) == some(wantsToPlay): inc result
 
+proc findsManager(kept: set[Bug]): bool =
+  ## Does somebody famous without a job come to lead his own country, if nobody else can?
+  let world = newWorld()
+  template game: untyped = world.game
+  let country = game.specialNations[theEnglish].get
+  const (someone, favorite) = (ManagerId(0), ClubId(592))
+  for manager in game.managers.items.mitems: manager.hasRetired = true
+  game.managers[someone] = Manager(nation: some(country), yearsInGame: 10,
+                                   reputation: game.clubs[country].standing,
+                                   favoriteClub: some(favorite))
+  var random = Random(state: 1)
+  let nothing = Inquiries(
+    wasDismissed: proc (id: ManagerId): bool = false,
+    wouldPlay: proc (player: PlayerId; liking: int): bool = true)
+  game.chooseManager(Vacancy(team: country), nothing, random, kept) == some(someone)
+
 suite "the balance between clubs and people":
   test "makes a player whom others want less patient":
     const many = 3
     check countLeftOut(many, {}) > countLeftOut(0, {})
     check countLeftOut(many, {reversedPatience}) < countLeftOut(0, {reversedPatience})
+
+  test "brings managers to the country that they like":
+    check findsManager({})
+    check not findsManager({reluctantManagers})

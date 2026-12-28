@@ -27,7 +27,8 @@ const
   springDay = Date(year: 1998, month: 2, day: 10)
   lastOfMonth = Date(year: 1998, month: 2, day: 28)
   person = HumanId(0)
-  slips = {directorsOfCountry, wrongApproach, overflowingTrust, overflowingDemands}
+  slips = {directorsOfCountry, wrongApproach, overflowingTrust, overflowingDemands,
+           reluctantManagers}
   (noControl, yesControl, squadControl) = (0, 1, 2)
 
 type Jobs = object

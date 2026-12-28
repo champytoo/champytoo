@@ -4,7 +4,7 @@
 ## the one that they have.
 
 import std/options
-import boards, games, random, teams
+import boards, bugs, games, random, teams
 
 type
   JobAnswer* = enum
@@ -102,12 +102,15 @@ func likingOfPlayer(game: Game; id: PlayerId; present: Option[ClubId]): int =
   else: 0
 
 func countLiking(game: Game; team: ClubId; manager: Manager; random: var Random;
-                 overflows: bool): int =
-  ## How much more than its standing makes a team attractive to a manager.
+                 kept: set[Bug]): int =
+  ## How much more than its standing makes a team attractive to a manager. With `reluctantManagers`
+  ## somebody who has neither a job nor a favorite club seems to work for his favorite one.
+  let overflows = overflowingTrust in kept
   let isNational = game.isNational(team)
   let present = manager.present(isNational)
   if not isNational and manager.favoriteClub == some(team): result += special
-  if manager.favoriteClub == present: result -= special # also if he has neither
+  if manager.favoriteClub == present and (present.isSome or reluctantManagers in kept):
+    result -= special
   if isNational and (manager.nation == some(team) or manager.human.isSome): result += special
   if present.isSome:
     result -= game.security(present.get, overflows) div securityStep - usualSecurity
@@ -115,14 +118,17 @@ func countLiking(game: Game; team: ClubId; manager: Manager; random: var Random;
   result += game.likingForPlace(team, manager, present, random, overflows)
   if manager.player.isSome: result += game.likingOfPlayer(manager.player.get, present)
 
-func wouldCome(game: Game; vacancy: Vacancy; manager: Manager; liking: int): bool =
-  ## Does he want the job? One without any does not take what is far below him.
+func wouldCome(game: Game; vacancy: Vacancy; manager: Manager; liking: int;
+               kept: set[Bug]): bool =
+  ## Does he want the job? One without any does not take what is far below him, unless he likes the
+  ## team. With `reluctantManagers` he would rather take it if he does not.
   if manager.human.isSome and manager.human.get in vacancy.applicants: return true
   let present = manager.present(game.isNational(vacancy.team))
   if present.isSome:
     game.wealthyStanding(present.get) < game.wealthyStanding(vacancy.team) + liking
   else:
-    liking + manager.reputation - game.clubs[vacancy.team].standing < wideLiking
+    let excess = manager.reputation - game.clubs[vacancy.team].standing
+    (if reluctantManagers in kept: excess + liking else: excess - liking) < wideLiking
 
 func rate(game: Game; team: ClubId; manager: Manager; luck: int; random: var Random): int =
   ## How much a team wants a manager. People who play are taken as they are.
@@ -135,18 +141,18 @@ func rate(game: Game; team: ClubId; manager: Manager; luck: int; random: var Ran
   if manager.style != game.clubs[team].style: result -= random.below(special)
 
 func chooseManager*(game: Game; vacancy: Vacancy; inquiries: Inquiries;
-                    random: var Random; overflows = false): Option[ManagerId] =
-  ## The best of those who would come. For what `overflows`, see `security`.
+                    random: var Random; kept: set[Bug]): Option[ManagerId] =
+  ## The best of those who would come.
   let isNational = game.isNational(vacancy.team)
   var best, luck = 0
   result = none(ManagerId)
   for id, manager in game.managers:
     var isWilling = false
     if game.canBeAsked(vacancy, manager) and not inquiries.wasDismissed(id):
-      let liking = game.countLiking(vacancy.team, manager, random, overflows)
+      let liking = game.countLiking(vacancy.team, manager, random, kept)
       # Those who love the club have luck, and by a slip also who comes next if he cannot be asked.
       luck = if not isNational and manager.favoriteClub == some(vacancy.team): special else: 0
-      isWilling = game.wouldCome(vacancy, manager, liking - luck)
+      isWilling = game.wouldCome(vacancy, manager, liking - luck, kept)
       if manager.player.isSome and not inquiries.wouldPlay(manager.player.get, liking):
         isWilling = false
     let rating = game.rate(vacancy.team, manager, luck, random)
