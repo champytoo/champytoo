@@ -178,8 +178,6 @@ have not been measured. Clear mistakes, to be fixed one after another:
 
 - **The Czech Republic has 7 points for a win and a draw** (`qualifiers_1997.nim`). It should have 4.
 - **France's second division has no winter break** (`league_plans.nim`): its pause names the first division.
-- **Reserves release talent** (`leaveReserves` in `loan_days.nim`): a player who is listed for loan and then joins the
-  reserves gets a free transfer.
 - **Released players are still counted** (`decide` in `offers.nim`), so a squad can become too small. In `takeStock` a
   foreigner who leaves is taken off the players from the club's own country.
 - **The limit of five loans** (`findLoanHindrance` in `hindrances.nim`) only holds at exactly five.

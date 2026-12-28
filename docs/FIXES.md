@@ -102,6 +102,11 @@ those.
   change again, but it stayed as it was. It also stayed fixed at his next club. Now it follows his worth in
   both cases. `--keep-bug=stuck-price` restores it.
 
+- **Reserves keep the players whom the club would lend.** When a club of the computer wants to lend somebody
+  and has a reserve team, he goes there. But reserves lend nobody, and in the original they let him go on a
+  free transfer on the same day. So clubs with reserves lost their talents for nothing. Now he stays, and is
+  not listed any more. `--keep-bug=released-reserves` restores it.
+
 ## New games
 
 - **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named

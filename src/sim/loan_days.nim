@@ -40,7 +40,7 @@ func joinReserves*(market: Market; id: PlayerId): Outcome =
     result.aftermath = joinsReserves
 
 func leaveReserves*(market: Market; id: PlayerId): Outcome =
-  ## Reserves lend nobody.
+  ## Reserves lend nobody. They let go whom they do not need.
   template player: untyped = market.game.players[id]
   result = Outcome()
   if player.transferStatus == forLoan and market.club(player.club.get).isReserveTeam:

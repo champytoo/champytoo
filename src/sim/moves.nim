@@ -198,6 +198,8 @@ func transfer*(market: var Market; move: Move; books: Books; random: var Random)
   market.rate(newClub)
   let isWithinClub = market.areTied(oldClub, newClub)
   if not isWithinClub: market.sign(move, random)
+  elif player.transferStatus == forLoan and releasedReserves notin market.kept:
+    player.transferStatus = undecided # else the reserves let him go for nothing
   player.refusedOffer = 0
   if not isWithinClub:
     market.bar(MoveNews(move: move, oldClub: oldClub, kind: waitsForSeason), books, random)
