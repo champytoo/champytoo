@@ -176,8 +176,6 @@ included. Most mistakes in `docs/FIXES.md` were found by chance on the way. So:
 Step 1 is done (2026-12-28). All of these are the original's own mistakes. The effects are worked out from the code and
 have not been measured. Clear mistakes, to be fixed one after another:
 
-- **A shared title** (`payForPlaces` in `league_days.nim`): before a playoff for the title one club is paid twice, and
-  the other nothing.
 - **The Czech Republic has 7 points for a win and a draw** (`qualifiers_1997.nim`). It should have 4.
 - **France's second division has no winter break** (`league_plans.nim`): its pause names the first division.
 - **Clauses for missed promotion** (`missPromotion`): they do not count for clubs that lose the playoffs, nor in Spain.

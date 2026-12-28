@@ -5,7 +5,7 @@
 
 import std/options
 import io/official_files
-import offices/[competition_office, competitions_today, doors, season_outcomes]
+import offices/[competition_office, competitions_today, doors, league_days, season_outcomes]
 import sim/finances
 import ui/[display, game_fonts]
 import world/[creation, worlds]
@@ -21,6 +21,7 @@ type
 
 const
   (premierMoney, scottishMoney) = (5e6, 2.5e5)
+  wins = 10
 
 proc newLeague(country: Country; division: FamousCompetition; kept: set[Bug] = {}): League =
   let world = create(NewWorld(leagues: {country}, random: Random(state: 1997),
@@ -58,6 +59,23 @@ proc goUpAsChampion(isPromotedFirst: bool; kept: set[Bug] = {}): tuple[money: fl
     check receiver == club
     result.money += amount
 
+proc shareTitle(kept: set[Bug] = {}): tuple[clubs: seq[ClubId]; amounts: seq[float]; notes: int] =
+  ## Who gets the first two shares if two clubs of Italy have the same points, and in how many
+  ## careers of their two managers that is written.
+  let league = newLeague(italy, italianFirst, kept)
+  for line in league.office.tableOf(league.division).lines.mitems: line.points = wins
+  league.office.payForPlaces(league.division, isShared = true)
+  let clubs = [league.club(0), league.club(1)]
+  for (club, amount) in league.payments[][0 .. 1]:
+    result.clubs.add club
+    result.amounts.add amount
+  let world = league.office.world
+  for club in clubs:
+    let notes = world.managerNotes[world.game.clubs[club].manager.get]
+    if notes.len > 0 and notes[0].event == finishedLeague and notes[0].number == 1:
+      inc result.notes
+  check result.clubs[0] == clubs[0]
+
 suite "money of the leagues":
   test "goes to the Premier Division of Scotland, and not to the First":
     let game = newLeague(scotland, scottishPremier).office.world.game
@@ -74,3 +92,12 @@ suite "money of the leagues":
     check goUpAsChampion(isPromotedFirst = true) == titleFirst
     check goUpAsChampion(isPromotedFirst = false, {unpaidChampions}) == (0.0, titleFirst.points)
     check goUpAsChampion(isPromotedFirst = true, {unpaidChampions}) == (premierMoney, 0)
+
+  test "is paid to both clubs that still play for a title":
+    let shared = shareTitle()
+    check shared.clubs[0] != shared.clubs[1]
+    check shared.amounts[0] == shared.amounts[1]
+    check shared.notes == 2
+    let uneven = shareTitle({unevenSharedTitle})
+    check uneven.clubs[0] == uneven.clubs[1]
+    check uneven.notes == 1

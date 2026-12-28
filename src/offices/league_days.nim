@@ -55,6 +55,7 @@ proc carryOut(office: CompetitionOffice; display: Display; division: Competition
 
 proc payForPlaces*(office: CompetitionOffice; division: CompetitionId; isShared = false) =
   ## Give every club its share for the season. If two still play for the title, both are first.
+  ## With `unevenSharedTitle` one of them gets what both have earned.
   let table = office.tableOf(division)
   let (standard, extra) = (office.game.competitions[division].standard,
                            office.game.competitions[division].placeMoney)
@@ -62,11 +63,11 @@ proc payForPlaces*(office: CompetitionOffice; division: CompetitionId; isShared 
   for i, line in table.lines:
     let place = if isShared and i == 1: 0 else: i
     let behind = table.lines.len - place
-    let team = table.lines[place].club
+    let stand = if unevenSharedTitle in office.kept: table.lines[place] else: line
+    let (team, sum) = (stand.club, stand.total)
     let amount = office.game.moneyFor(division, office.kept) + float(behind) * extra
     if amount != 0: office.doors.payForPlace(team, amount, division, place + 1)
     office.game.praiseManager(team, standard * mostPoints * behind div table.lines.len)
-    let (stand, sum) = (table.lines[place], table.lines[place].total)
     office.noteInCareer(team, finishedLeague, @[int(division), place + 1, stand.played, sum.won,
                                                 sum.drawn, sum.lost, sum.scored, sum.conceded,
                                                 stand.points])

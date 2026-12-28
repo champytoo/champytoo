@@ -200,6 +200,11 @@ those.
   did not count for its manager. Now there are both, whichever comes first. `--keep-bug=unpaid-champions`
   restores it.
 
+- **When two clubs still play for the title, both are paid for the season.** In Italy and Portugal there is a
+  match for the title if the first two have the same points. Before that match everybody gets the money for
+  their place. The original gave the share of both clubs to one of them, and wrote it into the career of its
+  manager twice. The other club got nothing. `--keep-bug=uneven-shared-title` restores it.
+
 ## Saved games
 
 - **When you restore a game, it still knows the dearest transfer of the world.** The original saved it, but
