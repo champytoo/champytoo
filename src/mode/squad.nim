@@ -57,10 +57,12 @@ func findMember(squad: Squad; target: int): Option[PlayerId] =
 
 func moveShirt(club: var Club; squad: Squad; picked: int; target: Option[int]): bool =
   ## Do what dragging one target onto another means. True if that changed anything. A number that is
-  ## dragged away from its player is free again.
+  ## dragged away from its player is free again. When a player without a number is only clicked, he
+  ## gets the lowest free one.
   let isFromList = picked < shirtTarget
-  let number = if isFromList: club.findShirt(squad.findMember(picked).get)
+  var number = if isFromList: club.findShirt(squad.findMember(picked).get)
                else: some(picked - shirtTarget + 1)
+  if number.isNone and target == some(picked): number = club.findFreeShirt
   let player = if target.isSome: squad.findMember(target.get) else: none(PlayerId)
   if number.isNone: return false
   if player.isSome: club.giveShirt(number.get, player.get)

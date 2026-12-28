@@ -27,6 +27,11 @@ When you hold down a `-` or `+` button on a page, it goes on counting. `Print` d
 If a page has no buttons, such as the logos, you can also go on with B or Start. When you select something with the
 controller, it glows until you move the mouse.
 
+## Numbers of the shirts
+
+On the page of your squad you can drag a number to a player, as in the original. When a player has no number, you can
+also click the box in front of his name. Then he gets the lowest number that is free.
+
 ## The files of the original
 
 ChampyToo starts without them, and then uses fonts and a photo of its own. To begin a new game you need `TMDATA.DB1`,
