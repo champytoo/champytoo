@@ -1,6 +1,6 @@
 ## The mouse, the keyboard and the controller: what their events mean for the game.
 
-import std/[math, options]
+import std/[math, options, unicode]
 import ../ui/[mouse, pictures]
 import keyboard, player_event, sdl
 
@@ -93,9 +93,8 @@ proc toPlayerEvent(event: KeyboardEvent): Option[PlayerEvent] =
 func toPlayerEvents(text: string): seq[PlayerEvent] =
   ## The keys for a typed text.
   result = @[]
-  for character in text:
-    let code = character.toKeyCode
-    if code.isSome: result.add toKey(code.get)
+  for letter in text.runes:
+    if letter.isTypeable: result.add toKey(letter.code)
 
 proc changeButton(devices: var InputDevices; event: MouseButtonEvent; isDown: bool) =
   ## Remember that a mouse button went down or came up.

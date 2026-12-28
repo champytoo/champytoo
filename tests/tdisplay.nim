@@ -62,7 +62,7 @@ proc finishMatches(player: Player) =
 proc typeSomething(player: Player) =
   player.perform(proc () = discard player.computer.newHostDisplay.letType(request))
   for letter in "Goal": player.computer.input.pressKey(uint16(letter))
-  player.computer.input.pressKey(uint16(backspaceKey))
+  player.computer.input.pressKey(backspaceKey.toBios)
   player.typeText("x")
 
 suite "both displays":

@@ -35,7 +35,7 @@ type
   PlayerEvent* = object
     case kind*: PlayerEventKind
     of mouseEvent: mouse*: MouseState
-    of keyEvent: code*: uint16
+    of keyEvent: code*: KeyCode
     of commandBegun, commandEnded: command*: Command
     of stickMoved: stick*: StickPosition
     of gamepadRemoved, windowLeft: discard
@@ -53,6 +53,8 @@ func begin*(command: Command): PlayerEvent = PlayerEvent(kind: commandBegun, com
 
 func finish*(command: Command): PlayerEvent = PlayerEvent(kind: commandEnded, command: command)
 
-func toKey*(code: uint16): PlayerEvent = PlayerEvent(kind: keyEvent, code: code)
+func toKey*(code: KeyCode): PlayerEvent = PlayerEvent(kind: keyEvent, code: code)
 
-func toKey*(key: SpecialKey): PlayerEvent = toKey(uint16(key))
+func toKey*(key: SpecialKey): PlayerEvent = toKey(key.code)
+
+func toKey*(letter: char): PlayerEvent = toKey(letter.code)

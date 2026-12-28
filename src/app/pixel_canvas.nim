@@ -60,12 +60,12 @@ proc paintSlanted(canvas: PixelCanvas; line: DrawCommand) =
 
 proc write(canvas: PixelCanvas; command: DrawCommand) =
   var left = command.textX
-  let font = canvas.fonts[command.size]
-  for place, letter in command.text:
-    let character = font.characters[letter]
+  template font: untyped = canvas.fonts[command.size]
+  for letter, gap in command.text.lettersWithGaps(font.slantGap):
+    let character = font.characters.findLetter(letter)
     for (x, y) in character.pixels:
       canvas.pictures[command.canvas].put(left + x, command.textY + y, command.color)
-    left += max(character.width, command.leastRoom) + command.text.gapAfter(place, font.slantGap)
+    left += max(character.width, command.leastRoom) + gap
 
 proc keep(canvas: PixelCanvas; command: DrawCommand) =
   let (part, picture) = (command.part, canvas.pictures[command.canvas])

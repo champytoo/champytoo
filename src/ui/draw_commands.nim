@@ -30,7 +30,7 @@ type
       pattern*: uint16 ## sixteen pixels of the line; those of a 0 are left out
     of textCommand:
       textX*, textY*: int
-      text*: string ## in the game's own letters, as its fonts have them
+      text*: string
       size*: TextSize
       leastRoom*: int ## no letter takes less
     of keepCommand, putBackCommand:

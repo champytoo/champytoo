@@ -17,7 +17,7 @@ suite "bugs of the page of a player":
     check [count(0, true), count(11, true), count(12, true), count(24, true)] == [1, 1, 2, 3]
 
   test "the worst form and morale have names":
-    let page = newPage(default(Lettering))
+    let page = newPage(new(Lettering))
     for hidesWorstMood in [false, true]:
       var shown = page
       shown.addPlayerSkills(games.Player(), age = 20, hidesWorstMood)
@@ -31,7 +31,7 @@ suite "the colors of skills":
     for skill in [1, 5, 6, 10, 11, 15, 16, 20]:
       var player = games.Player()
       player.attributes[attribute] = skill
-      var page = newPage(default(Lettering))
+      var page = newPage(new(Lettering))
       page.addPlayerSkills(player, age = 25, hidesWorstMood = false, hasColors)
       let texts = page.strokes.filterIt(it.kind == textStroke and it.color != photoBlack)
       for i, text in texts:

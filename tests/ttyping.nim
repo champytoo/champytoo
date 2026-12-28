@@ -32,7 +32,7 @@ proc press(pair: Pair; key: uint16): Answer {.discardable.} =
     player.computer.input.pressKey(key)
     player.wait)
 
-proc press(pair: Pair; key: SpecialKey): Answer {.discardable.} = pair.press(uint16(key))
+proc press(pair: Pair; key: SpecialKey): Answer {.discardable.} = pair.press(key.toBios)
 
 proc press(pair: Pair; letters: string) =
   for letter in letters: pair.press(uint16(letter))

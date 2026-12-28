@@ -95,8 +95,9 @@ proc typeValue(editor: Editor; database: Database; field, before: string;
                                                       mostLetters: most, text: text))
     if typed.isNone: return
     text = typed.get.strip
-    if rule.isValid(text) and text.readable == text: return some(text)
-    editor.tell("Not Possible", "<" & text.readable & "> cannot be here. >" & rule.describe & ".")
+    if rule.isValid(text) and text.canEncode: return some(text)
+    let reason = if text.canEncode: rule.describe else: "The database has no room for these letters"
+    editor.tell("Not Possible", "<" & text & "> cannot be here. >" & reason & ".")
 
 proc askForValue(editor: Editor; kind: DatabaseKind; row: int; field: string): Option[string] =
   ## What a field is to have from now on. One with two or three numbers goes on to the next.

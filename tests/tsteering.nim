@@ -35,7 +35,7 @@ func steerAll(events: openArray[PlayerEvent]; isTyping = false;
     for meant in steering.steer(event, isTyping, hasSelected):
       result.add (meant.kind, meant.command)
 
-func codes(events: seq[PlayerEvent]): seq[uint16] = events.mapIt(it.code)
+func codes(events: seq[PlayerEvent]): seq[KeyCode] = events.mapIt(it.code)
 
 suite "the keys that stand for a controller":
   test "are its buttons, as long as they are held":
@@ -74,7 +74,7 @@ suite "the keys that stand for a controller":
       if key != backspaceSteers: check press(key).steer(isTyping = true).len == 0
     for isRepeated in [false, true]:
       check press(backspaceSteers, isRepeated).steer(isTyping = true).codes ==
-        [uint16(backspaceKey)]
+        [backspaceKey.code]
 
   test "hold a button that counts again and again with Ctrl":
     for (key, canRepeat, count) in [(ctrlSteers, true, 1), (ctrlSteers, false, 0),
@@ -96,7 +96,7 @@ suite "the keys that stand for a controller":
     check events.mapIt(it.kind) == [commandEnded]
 
   test "do not change what is done otherwise":
-    let events = [toKey(uint16('a')), toMouse(MouseState(x: 3, y: 4))]
+    let events = [toKey('a'), toMouse(MouseState(x: 3, y: 4))]
     for event in events: check event.steer.mapIt(it.kind) == [event.kind]
 
   test "select something and click it":

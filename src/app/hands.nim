@@ -5,7 +5,7 @@
 
 import std/[deques, options, times]
 import ../ui/[areas, mouse]
-import player_input
+import keyboard, player_input
 
 type
   PlayerLeft* = object of CatchableError
@@ -16,7 +16,7 @@ type
     held*: set[MouseButton] ## and have not done yet what they were pressed for
     pressedLast*: MouseButton
     moves: Deque[MouseState] ## the steps to come
-    keys: Deque[uint16]
+    keys: Deque[KeyCode]
     hasLeft: bool
 
 const
@@ -54,14 +54,14 @@ proc wait*(hands: var Hands; patience: Option[Duration]) =
   if input.isSome: hands.remember(input.get)
   hands.gather
 
-proc takeKey*(hands: var Hands): Option[uint16] =
+proc takeKey*(hands: var Hands): Option[KeyCode] =
   ## The next key, if one was pressed.
   hands.gather
-  if hands.keys.len > 0: some(hands.keys.popFirst) else: none(uint16)
+  if hands.keys.len > 0: some(hands.keys.popFirst) else: none(KeyCode)
 
 proc takeCharacter*(hands: var Hands): Option[char] =
   ## The same key, as a character.
-  hands.takeKey.map(func (key: uint16): char = char(key and 0xFF))
+  hands.takeKey.map(character)
 
 proc findKeyWithin*(hands: var Hands; time: Duration): tuple[key: Option[char], passed: Duration] =
   ## Wait for a key, but no longer than some time.

@@ -84,15 +84,15 @@ func replaceLetter(controller: var Controller; last: Option[char]; step: int): s
   ## Put another letter in the place of the last one, with the same case.
   if last.isNone:
     controller.typesCapitals = true
-    return @[toKey(uint16(firstLetter(step, capital = true)))]
+    return @[toKey(firstLetter(step, capital = true))]
   if last.get.isAlphaAscii: controller.typesCapitals = last.get.isUpperAscii
   let next = nextLetter(last.get, step, controller.typesCapitals)
-  @[toKey(backspaceKey), toKey(uint16(next))]
+  @[toKey(backspaceKey), toKey(next)]
 
 func addLetter(controller: var Controller; last: Option[char]): seq[PlayerEvent] =
   ## Add a letter, a capital at the start of a word.
   controller.typesCapitals = last.isNone or last.get == ' '
-  @[toKey(uint16(firstLetter(1, controller.typesCapitals)))]
+  @[toKey(firstLetter(1, controller.typesCapitals))]
 
 func findNext(screen: Screen; direction: Direction): Option[Control] =
   ## What a direction leads to.
@@ -154,7 +154,7 @@ func press*(controller: var Controller; screen: Screen; command: Command): seq[P
   of actionCommand: (if isTyping: @[toKey(enterKey)] else: controller.pressDown(screen, leftButton))
   of alternateCommand: controller.pressDown(screen, rightButton)
   of doneCommand: @[toKey(enterKey)]
-  of speedCommand: @[toKey(uint16(' '))]
+  of speedCommand: @[toKey(' ')]
   of previousPageCommand: controller.turnPage(screen, backward)
   of nextPageCommand: controller.turnPage(screen, onward)
   of topCommand: controller.goToEnd(screen, up)

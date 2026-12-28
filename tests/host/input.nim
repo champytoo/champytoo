@@ -1,6 +1,7 @@
 ## The keyboard and the mouse as the program sees them, which is only when it asks for them.
 
 import std/[deques, options]
+import app/keyboard
 import original_saves/addresses
 import ui/mouse
 import processor
@@ -23,6 +24,23 @@ type
     interrupted*: Option[Registers] ## where the program was when its mouse handler was called
 
 const lookoutsBetweenButtons = 3 ## the program must see a press before its release
+
+const biosCodes: array[SpecialKey, uint16] = [
+  0x001B, # which no real key has: the original takes it for Escape
+  0x011B, 0x0E08, 0x1C0D]
+
+func toBios*(key: SpecialKey): uint16 = biosCodes[key]
+
+func toBios*(code: KeyCode): uint16 =
+  for key, bios in biosCodes:
+    if code == key.code: return bios
+  uint16(code.character)
+
+func toKeyCode*(bios: uint16): KeyCode =
+  ## The key that has this code.
+  for key, code in biosCodes:
+    if code == bios: return key.code
+  char(bios).code
 
 func newInput*(): Input =
   ## No keys waiting, the mouse in the middle.

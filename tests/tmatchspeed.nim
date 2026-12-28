@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils, times]
-import app/[exchange, photos, window_display]
+import app/[exchange, keyboard, photos, window_display]
 import io/[comments_file, game_files]
 import play/matches/match_show
 import sim/[contests, course, random]
@@ -11,7 +11,7 @@ import ui/[comments, display, draw_commands, game_fonts, page, running_match]
 import invented_files, scripts, suites
 
 const
-  space = uint16(' ')
+  space = ' '.code
   usualMinute = passagesInMinute * 150 ## milliseconds
   tolerance = 25 ## The game looks at the clock every few milliseconds.
   longComment = 2400

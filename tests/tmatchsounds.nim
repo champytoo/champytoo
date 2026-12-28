@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils, times]
-import app/[exchange, loudspeaker, photos, window_display]
+import app/[exchange, keyboard, loudspeaker, photos, window_display]
 import io/[comments_file, game_files, sound_files]
 import play/matches/[match_show, match_sounds]
 import play/menus/sound_folder
@@ -109,7 +109,7 @@ suite "spoken comments":
     check fast.say(goal) in longPauses div 3 .. longPauses div 3 + 10
     check fast.exchange.takeSounds.mapIt(it.kind) == [crowdBegins]
     let listener = newListener({spokenComments})
-    listener.script.press(uint16(' '), initDuration(seconds = 1))
+    listener.script.press(' '.code, initDuration(seconds = 1))
     check listener.say(goal) < 2000
     check listener.exchange.takeSounds.mapIt(it.kind) == [speechBegins, speechEnds]
 

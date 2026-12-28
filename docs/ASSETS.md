@@ -54,17 +54,17 @@ thin. The "1" of `subtitle.bdf` and `title.bdf` has a slant at its top instead o
 in the original, which has almost a dash there.
 
 **In four of the fonts the program puts one more pixel between some letters**, such as the "y" and "w" of "Haywood",
-because their slanted strokes would touch. The original does not do that. `gapAfter` in `src/io/fonts.nim` has the
-letters.
+because their slanted strokes would touch. The original does not do that. `lettersWithGaps` in `src/io/fonts.nim` has
+the letters.
 
-**The files with `-more` in their names** have letters that the other fonts lack. The program does not use them
-yet. They are files of their own because the Open Font License asks for that: letters under it must not be passed on
-under another license, such as Wine's.
+**The files with `-more` in their names** have letters that the other fonts lack, and the program looks there when
+one is missing. They are files of their own because the Open Font License asks for that: letters under it must not be
+passed on under another license, such as Wine's.
 
 ### Letters
 
-So far the program only uses the letters of Windows-1252, for Western Europe. The files have more, for translations.
-"More" says that the letters are in the file with `-more` in its name:
+These languages can be written. "More" says that the letters are in the file with `-more` in its name. The program
+shows a question mark for a letter that is in neither file.
 
 | | tiny, small, medium | the four larger ones |
 |---|---|---|
@@ -77,7 +77,7 @@ So far the program only uses the letters of Windows-1252, for Western Europe. Th
 | Hebrew, Arabic, Chinese, Japanese, Korean | no | no |
 
 Some capitals with two marks above each other, such as Ẫ, are higher than the room for a row in `large.bdf`,
-`larger.bdf` and `subtitle.bdf`. The program cuts them off at the top, up to three pixels.
+`larger.bdf` and `subtitle.bdf`. The program lets them reach into the row above, by up to four pixels.
 
 ### Where they are from
 

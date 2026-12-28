@@ -32,7 +32,7 @@ proc act(gamepad: Gamepad; events: seq[PlayerEvent]) =
     if event.kind == mouseEvent:
       gamepad.mouse = event.mouse
       gamepad.player.moveMouse(event.mouse)
-    elif event.kind == keyEvent: gamepad.player.computer.input.pressKey(event.code)
+    elif event.kind == keyEvent: gamepad.player.computer.input.pressKey(event.code.toBios)
   gamepad.player.wait
 
 proc hold(gamepad: Gamepad; button: Command) =

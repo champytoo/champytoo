@@ -2,7 +2,7 @@
 ## the game waits, so that nothing takes as long as it says.
 
 import std/[deques, options, times]
-import app/player_input
+import app/[keyboard, player_input]
 import ui/mouse
 
 type
@@ -24,7 +24,7 @@ func add*(script: Script; input: PlayerInput; pause = DurationZero) =
 func move*(script: Script; mouse: MouseState; pause = DurationZero) =
   script.add(PlayerInput(kind: mouseInput, mouse: mouse), pause)
 
-func press*(script: Script; key: uint16; pause = DurationZero) =
+func press*(script: Script; key: KeyCode; pause = DurationZero) =
   script.add(PlayerInput(kind: keyInput, code: key), pause)
 
 func isOver*(script: Script): bool = script.steps.len == 0

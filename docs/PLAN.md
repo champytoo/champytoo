@@ -223,11 +223,9 @@ databases, and the editor. The rest has no fixed order. All from the port's own 
 - **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put
   together; plurals and genders; pages with room for longer words; comments of a match from files, as `ENG_MTCH.TXT` is
   already; and a `World` that keeps what happened, not how it was said, so that a save can change its language.
-- **Letters of other languages.** The game writes in the letters of Windows-1252: Western Europe with Iceland, but no
-  Polish, Czech, Turkish, Greek or Russian. The fonts in `assets/fonts/` already have those and more, up to
-  Vietnamese; see `docs/ASSETS.md`. `Lettering`, `readBdf` and the painter know characters of one byte today, and
-  would have to know all of Unicode. The letters that some fonts lack are in files of their own, as `large-more.bdf`,
-  which the program does not read yet.
+- **Letters of other languages**: done. Everything between a text and the screen knows all of Unicode, and so does
+  typing. The files of the original's databases only have the letters of Windows-1252, and the database editor says so.
+  A controller types the letters of English. `docs/ASSETS.md` lists the languages that the fonts can write.
 - **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck: `src/app/shrinking.nim` mixes colors as
   light, on Macs. For Linux and the Steam Deck its program has to be compiled for Vulkan (SPIR-V), which belongs to the
   other systems below; until then colors are mixed by their numbers there. The user wants to compare on the device

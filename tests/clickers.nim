@@ -65,9 +65,9 @@ proc drag*(clicker: Clicker; number, onto: int) =
 proc write(clicker: Clicker; word: string) =
   ## A `\b` takes a letter away.
   for letter in word:
-    let code = if letter == '\b': uint16(backspaceKey) else: uint16(letter)
+    let code = if letter == '\b': backspaceKey.code else: letter.code
     clicker.inputs.addLast PlayerInput(kind: keyInput, code: code)
-  clicker.inputs.addLast PlayerInput(kind: keyInput, code: uint16(enterKey))
+  clicker.inputs.addLast PlayerInput(kind: keyInput, code: enterKey.code)
 
 proc enter*(clicker: Clicker; word: string) =
   ## Type an answer to a question.
@@ -101,7 +101,7 @@ proc act(clicker: Clicker) =
     if number >= 0: clicker.click(number)
     else:
       let key = if number == escape: escapeKey else: backKey
-      clicker.inputs.addLast PlayerInput(kind: keyInput, code: uint16(key))
+      clicker.inputs.addLast PlayerInput(kind: keyInput, code: key.code)
   elif clicker.wanders > 0 and (isTyping or controls.len > 0):
     dec clicker.wanders
     if isTyping: clicker.enter(clicker.chance.sample(someWords))

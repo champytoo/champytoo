@@ -70,7 +70,7 @@ suite "the main menu of a world":
     let menus = newMenuDays(State.mainMenu.makePath, offerClub)
     check menus.world.game.offeredClub.isSome
     menus.walk("the main menu", mainMenuAt, showMainMenu, proc (pages: Pair) =
-      pages.typeKey(uint16(enterKey), "the main menu after Enter")
+      pages.typeKey(enterKey.toBios, "the main menu after Enter")
       pages.visit(allButtons, "the main menu", skipped = @[ord(goOnItem)])
       pages.goOn)
     check menus.world.game.offeredClub.isNone
@@ -143,7 +143,7 @@ suite "the main menu of a world":
     menus.walk("the main menu", mainMenuAt, showMainMenu, proc (pages: Pair) =
       for path in [@[], @[1], @[1, 2, 0], @[2, 0], @[3, 0], @[4, 2], @[6, 1]]:
         for number in path: pages.press(number, "to a page of " & $path)
-        pages.typeKey(uint16(escapeKey), "Escape after " & $path)
+        pages.typeKey(escapeKey.toBios, "Escape after " & $path)
         check pages.port.controlNumbers == mainMenuControls
       pages.goOn)
     menus.close

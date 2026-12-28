@@ -2,6 +2,7 @@
 
 import std/[options, times]
 import ../ui/mouse
+import keyboard
 
 type
   PlayerInputKind* = enum
@@ -10,7 +11,7 @@ type
   PlayerInput* = object
     case kind*: PlayerInputKind
     of mouseInput: mouse*: MouseState
-    of keyInput: code*: uint16 ## of `keyboard.nim`
+    of keyInput: code*: KeyCode
     of leaveInput: discard
   InputSource* = ref object of RootObj
     ## Where the game gets them from: the window with a clock, or a script with its own time.

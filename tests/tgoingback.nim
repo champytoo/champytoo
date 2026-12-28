@@ -58,7 +58,7 @@ proc givesUpAlone(key: SpecialKey): bool =
   ## Does a key only end a text that is typed above the main menu, and not leave the page too?
   let (script, display) = newStudio()
   var isGivenUp = false
-  script.press(uint16(key))
+  script.press(key.code)
   display.untilBack(proc () = isGivenUp = display.askForKey("abc").kind == givesUp)
   isGivenUp
 
@@ -73,7 +73,7 @@ suite "going back":
     for key in backKeys:
       let (script, display) = newStudio()
       display.showDone
-      script.press(uint16(key))
+      script.press(key.code)
       expect ScriptOver: discard display.ask
 
   test "is the same as Done on a page that the player has opened":
@@ -81,22 +81,22 @@ suite "going back":
       let (script, display) = newStudio()
       display.visit:
         display.showDone
-        script.press(uint16(key))
+        script.press(key.code)
         check display.ask == doneTarget
       display.showDone
-      script.press(uint16(key))
+      script.press(key.code)
       expect ScriptOver: discard display.ask
 
   test "is the answer that changes nothing":
     for key in backKeys:
       let (script, display) = newStudio()
-      script.press(uint16(key))
+      script.press(key.code)
       check not display.confirm(Message(title: "Title", text: "Really?"))
 
   test "leads from the choice of leagues, whose Done leads on":
     for key in backKeys:
       let (script, display) = newStudio()
-      script.press(uint16(key))
+      script.press(key.code)
       check display.chooseLeagues("folder").isNone
 
   test "gives up a text, and with the Escape key also what is above the main menu":

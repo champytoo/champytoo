@@ -156,7 +156,7 @@ proc pictureChecksum*(player: Player): uint32 =
 proc typeText*(player: Player; text: string) =
   ## Type `text` and press Enter.
   for letter in text: player.computer.input.pressKey(uint16(letter))
-  player.computer.input.pressKey(uint16(enterKey))
+  player.computer.input.pressKey(enterKey.toBios)
   player.wait
 
 proc close*(player: Player) =

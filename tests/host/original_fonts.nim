@@ -1,8 +1,8 @@
 ## The original's own fonts: Windows bitmap fonts, in its `.FNT` files. The port has others, so only
 ## tests that compare pages with those of the original need these.
 
-import std/options
-import io/[bytes, fonts, game_files]
+import std/[options, tables, unicode]
+import io/[bytes, fonts, game_files, texts]
 import ui/game_fonts
 
 const
@@ -28,7 +28,7 @@ func readFont(data: string): Font =
     let entry = widthsAt + entrySize * int(code - first)
     let width = int(data.read(entry, uint16))
     let pixelsAt = int(data.read(entry + 2, uint16))
-    result.characters[char(code)] =
+    result.characters[($char(code)).decode.runeAt(0)] =
       Character(width: width, pixels: data.readPixels(pixelsAt, width, result.height))
 
 proc readOriginalFonts*(files: GameFiles): GameFonts =

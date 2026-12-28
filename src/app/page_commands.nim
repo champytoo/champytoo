@@ -1,6 +1,5 @@
 ## What to paint for a page, as commands for a painter.
 
-import ../io/texts
 import ../ui/[areas, colors, draw_commands, page, pictures]
 
 const
@@ -21,7 +20,7 @@ func toCommand*(stroke: Stroke; pitch: PixelPicture): DrawCommand =
          if stroke.isDashed: dashes[0] else: wholeLine)
   of textStroke:
     DrawCommand(kind: textCommand, textX: stroke.textX, textY: stroke.textY,
-                text: stroke.text.encode, size: stroke.size, leastRoom: stroke.leastRoom,
+                text: stroke.text, size: stroke.size, leastRoom: stroke.leastRoom,
                 color: uint8(stroke.color))
   of pictureStroke:
     case stroke.picture

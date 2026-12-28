@@ -103,8 +103,8 @@ proc handOn*(twin: Twin) =
       inc twin.pressCount
       if twin.questions.len > 0: twin.questions[^1].isPressed = true
   for i in twin.keyCount ..< input.keys.len:
-    twin.script.press(input.keys[i])
-    if input.keys[i] == uint16(enterKey): inc twin.enterCount
+    twin.script.press(input.keys[i].toKeyCode)
+    if input.keys[i] == enterKey.toBios: inc twin.enterCount
   twin.keyCount = input.keys.len
 
 proc listen*(twin: Twin) =

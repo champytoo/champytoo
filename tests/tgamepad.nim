@@ -30,9 +30,9 @@ suite "the buttons and the stick":
     for isTyping in [false, true]: # where it adds a space
       var controller: Controller
       let screen = Screen(typing: Typing(isTyping: isTyping))
-      check controller.press(screen, speedCommand).mapIt(it.code) == [uint16(' ')]
+      check controller.press(screen, speedCommand).mapIt(it.code) == [' '.code]
       check controller.release(screen, speedCommand).len == 0
-      check controller.press(screen, doneCommand).mapIt(it.code) == [uint16(enterKey)]
+      check controller.press(screen, doneCommand).mapIt(it.code) == [enterKey.code]
       check controller.release(screen, doneCommand).len == 0
 
   test "goes one step back with B, and to the main menu with Start, which also accepts a text":
@@ -41,7 +41,7 @@ suite "the buttons and the stick":
         (mainMenuCommand, false, escapeKey), (mainMenuCommand, true, enterKey)]:
       var controller: Controller
       let screen = Screen(typing: Typing(isTyping: isTyping))
-      check controller.press(screen, command).mapIt(it.code) == [uint16(key)]
+      check controller.press(screen, command).mapIt(it.code) == [key.code]
       check controller.release(screen, command).len == 0
 
   test "is known from the mouse, but not by a stick that trembles":

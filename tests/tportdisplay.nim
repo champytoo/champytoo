@@ -125,7 +125,7 @@ suite "the port's display":
   test "takes the Enter key, or a click anywhere if there is nothing else, for the button Done":
     let studio = newStudio()
     studio.show(button(4, one), button(doneTarget, other))
-    studio.script.press(uint16(enterKey))
+    studio.script.press(enterKey.code)
     check studio.display.ask == doneTarget
     studio.script.click(area(500, 400, 10, 10))
     expect ScriptOver: discard studio.display.ask
@@ -205,10 +205,10 @@ suite "the port's display":
 
   test "takes a text":
     let studio = newStudio()
-    for letter in "Goalx": studio.script.press(uint16(letter))
-    for key in [backspaceKey, enterKey]: studio.script.press(uint16(key))
+    for letter in "Goalx": studio.script.press(letter.code)
+    for key in [backspaceKey, enterKey]: studio.script.press(key.code)
     check studio.display.letType(TextRequest(title: "Title", mostLetters: 8)) == "Goal"
-    studio.script.press(uint16(escapeKey))
+    studio.script.press(escapeKey.code)
     check studio.display.askForText(TextRequest(title: "Title", mostLetters: 8)).isNone
 
   test "asks questions":

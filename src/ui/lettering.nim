@@ -1,7 +1,7 @@
 ## The sizes of letters, and how much room texts take.
 
-import std/unicode
-import ../io/[fonts, texts]
+import std/[tables, unicode]
+import ../io/fonts
 
 type
   TextSize* = enum
@@ -9,9 +9,9 @@ type
     tiny = 1, small = 2, medium = 3, large = 4, larger = 5, subtitle = 6, title = 7
   LetterRoom* = object
     ## How much room the letters of a font take.
-    widths*: array[char, int]
+    widths*: Table[Rune, int]
     slantGap*: int ## between two that would touch
-  Lettering* = array[TextSize, LetterRoom]
+  Lettering* = ref array[TextSize, LetterRoom] ## nobody changes it any more
   SizeRules = object
     rise: int ## the room above the capitals
     height: int ## of the capitals
@@ -30,9 +30,8 @@ const sizes: array[TextSize, SizeRules] = [
 func width*(lettering: Lettering; text: string; size: TextSize; leastRoom = 0): int =
   ## How wide a text is, if no letter takes less than some room.
   result = 0
-  let (room, letters) = (lettering[size], text.encode)
-  for place, letter in letters:
-    result += max(room.widths[letter], leastRoom) + letters.gapAfter(place, room.slantGap)
+  for letter, gap in text.lettersWithGaps(lettering[size].slantGap):
+    result += max(lettering[size].widths.findLetter(letter), leastRoom) + gap
 
 func endOf*(lettering: Lettering; text: string; size: TextSize; width: int): string =
   ## A text, or if it is too wide as much of its end as there is room for behind three dots.

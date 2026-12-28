@@ -69,7 +69,7 @@ proc enter(pages: Pair; text, where: string) =
 
 proc escape(pages: Pair; where: string) =
   discard pages.act(where, proc (player: Player) =
-    player.computer.input.pressKey(uint16(escapeKey))
+    player.computer.input.pressKey(escapeKey.toBios)
     player.wait)
 
 proc sign(pages: Pair; menus: MenuDays; team: ClubId; firstName, secondName: string) =

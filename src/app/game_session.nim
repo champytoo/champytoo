@@ -5,7 +5,7 @@ import std/[options, times]
 import ../io/game_files
 import ../sim/random
 import ../ui/[controls, display, ending, game_fonts, mouse, sounds, typing]
-import exchange, photos, player_input, window_display
+import exchange, keyboard, photos, player_input, window_display
 export ending, News
 
 type
@@ -52,8 +52,8 @@ proc sendMouse*(session: GameSession; mouse: MouseState) =
   ## The mouse is somewhere else, or its buttons are.
   session.send(PlayerInput(kind: mouseInput, mouse: mouse))
 
-proc sendKey*(session: GameSession; code: uint16) =
-  ## A key was pressed: its code in `keyboard.nim`.
+proc sendKey*(session: GameSession; code: KeyCode) =
+  ## A key was pressed.
   session.send(PlayerInput(kind: keyInput, code: code))
 
 proc leave*(session: GameSession) = session.send(PlayerInput(kind: leaveInput))

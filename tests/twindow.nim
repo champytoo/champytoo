@@ -2,8 +2,8 @@
 ##
 ## Needs nothing of the original.
 
-import std/[options, os, sequtils, strutils]
-import app/[fading, player_event, sdl, window]
+import std/[options, os, sequtils, strutils, unicode]
+import app/[fading, keyboard, player_event, sdl, window]
 import ui/[areas, draw_commands, game_fonts, mouse, pictures]
 import suites
 from folders import newFolder
@@ -123,13 +123,14 @@ suite "the window":
     pushButton(EVENT_MOUSE_BUTTON_UP, BUTTON_LEFT, 63, 3)
     check window[].nextEvents.mapIt(it.mouse.buttons) == [{leftButton}, {}]
 
-  test "keys reach the game by the codes that the original knows":
+  test "keys and letters reach the game":
     for key in [SDLK_ESCAPE, SDLK_RETURN, SDLK_KP_ENTER]: pushKey(key)
-    pushText("a*Z")
+    pushText("a*Zð")
     pushKey(SDLK_F11)
     let events = window[].nextEvents
-    check events.filterIt(it.kind == keyEvent).mapIt(it.code) == [0x011B'u16, 0x1C0D, 0x1C0D,
-                                                                    0x61, 0x2A, 0x5A]
+    check events.filterIt(it.kind == keyEvent).mapIt(it.code) ==
+      [escapeKey.code, enterKey.code, enterKey.code, 'a'.code, '*'.code, 'Z'.code,
+       "ð".runeAt(0).code]
     check events.countIt(it.kind == commandBegun and it.command == fullScreenCommand) == 1
 
   test "the keys that stand for a controller are known when they go down and come up":
