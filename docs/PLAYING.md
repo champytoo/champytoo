@@ -58,7 +58,7 @@ and on pages that the game shows by itself, such as results and news, it does no
 page. Elsewhere, such as in the first menus or after a match, it does the same as **Back**.
 
 If a page has no buttons, such as the logos, you can go on with Enter, or with A, B, Y or Start. When you select
-something without the mouse, it glows until you move the mouse.
+something without the mouse, it glows until you move the mouse. It still glows when you come back from another window.
 
 If you use the directions, something fitting is selected when a new screen comes:
 

@@ -2,7 +2,7 @@
 
 import std/[monotimes, options, os, sequtils, times]
 import ../ui/[areas, controls, mouse]
-import controller, folders, game_session, keyboard, player_event, steering, window
+import controller, device_use, folders, game_session, keyboard, player_event, steering, window
 
 type Playing = object
   window: ref GameWindow
@@ -12,7 +12,7 @@ type Playing = object
   steering: Steering
   mouse: MouseState
   hasGlow: bool ## around what the controller has selected
-  usesController: bool ## or the keys that stand for it
+  use: DeviceUse
 
 const
   busyAfter = initDuration(milliseconds = 250) ## without waiting, the pointer says "busy"
@@ -31,9 +31,8 @@ proc nextEvents(playing: var Playing): seq[PlayerEvent] =
     if event.kind == keyEvent and event.code.isLeaving(isTyping):
       result.add quitCommand.begin
       continue
-    let meant = playing.steering.steer(event, isTyping, playing.usesController)
-    playing.usesController = playing.usesController.isPlayedWith(meant)
-    result.add meant
+    let meant = playing.steering.steer(event, isTyping, playing.use.isController)
+    result.add playing.use.follow(meant, playing.mouse)
 
 proc perform(playing: var Playing; command: Command) =
   ## Do what a command asks of the window.
@@ -61,11 +60,12 @@ proc act(playing: var Playing; events: seq[PlayerEvent]) =
     of stickMoved: playing.controller.moveStick(event.stick)
     of gamepadRemoved: playing.act(playing.controller.letGo(playing.screen))
     of folderEvent: playing.session.sendFolder(event.answer)
+    of windowLeft: discard
     of steeringPressed, steeringReleased: discard # `steering.nim` has put others in their place
 
 func selected(playing: Playing; isBusy: bool): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
-  if not (playing.hasGlow and playing.usesController) or isBusy: return none(Area)
+  if not (playing.hasGlow and playing.use.isController) or isBusy: return none(Area)
   let control = playing.controller.findSelected(playing.screen)
   if control.isSome:
     some(area(control.get.x, control.get.y, control.get.width, control.get.height))
@@ -74,7 +74,7 @@ func selected(playing: Playing; isBusy: bool): Option[Area] =
 func canRepeat(playing: Playing): bool =
   ## Has the player selected a button that counts again and again as long as it is held?
   let control = playing.controller.findSelected(playing.screen)
-  playing.usesController and control.isSome and control.get.repeats
+  playing.use.isController and control.isSome and control.get.repeats
 
 proc showNews(playing: var Playing) =
   ## Show what the game has drawn since the last time. On a new page the right thing is selected
@@ -84,7 +84,7 @@ proc showNews(playing: var Playing) =
   playing.page = news.page
   playing.window[].paint(news.drawings)
   if isNew or playing.session.silence == DurationZero: # else the page is an old one
-    playing.act(playing.controller.rest(playing.screen, playing.usesController))
+    playing.act(playing.controller.rest(playing.screen, playing.use.isController))
   let isBusy = playing.session.silence > busyAfter
   playing.window[].select(playing.selected(isBusy))
   playing.window[].showPointer(playing.mouse, isBusy)

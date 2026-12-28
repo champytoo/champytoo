@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import app/[controller, keyboard, player_event, steering]
+import app/[controller, device_use, keyboard, player_event, steering]
 import ui/[controls, mouse]
 import suites
 
@@ -103,12 +103,12 @@ suite "the keys that stand for a controller":
     let controls = @[Control(number: 1, x: 0, y: 0, width: 20, height: 20),
                      Control(number: 2, x: 100, y: 0, width: 20, height: 20)]
     var screen = Screen(page: ShownPage(controls: controls), mouse: MouseState(x: 5, y: 5))
-    var (steering, controller, isUsed) = (Steering(), Controller(), false)
+    var (steering, controller, use) = (Steering(), Controller(), DeviceUse())
     var clicked: seq[Option[Control]] = @[]
     for key in [rightSteers, ctrlSteers]:
       for event in [press(key), release(key)]:
-        for meant in steering.steer(event, isTyping = false, isUsed):
-          isUsed = isUsed.isPlayedWith(@[meant])
+        for meant in steering.steer(event, isTyping = false, use.isController):
+          discard use.follow(@[meant], screen.mouse)
           check meant.kind in pressKinds
           let done = if meant.kind == commandBegun: controller.press(screen, meant.command)
                      else: controller.release(screen, meant.command)

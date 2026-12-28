@@ -1,24 +1,52 @@
 ## The mouse, the keyboard and the controller: what their events mean for the game.
 
-import std/options
+import std/[math, options]
 import ../ui/[mouse, pictures]
 import keyboard, player_event, sdl
 
-type InputDevices* = object
-  mouse: MouseState
-  place: tuple[x, y: float] ## of the mouse on the picture, between its pixels too
-  stick: StickPosition
-  holdsSelect, holdsStart: bool
-  isSelectAlone: bool ## Has Start not been held since Select went down?
-  pulled: set[topCommand .. bottomCommand] ## the triggers, which tell how far they are pulled
+type
+  MouseTrust = enum
+    ## What it means when the system says that the mouse is somewhere else.
+    isMoved ## by the player
+    hasNewPlace ## The window has changed, so that this is only where the mouse has been.
+    mayBeKnocked ## It is only moved by the player if it goes some way.
+  InputDevices* = object
+    mouse: MouseState
+    place: tuple[x, y: float] ## of the mouse on the picture, between its pixels too
+    trust: MouseTrust
+    restsAt: tuple[x, y: float] ## the place in case it may be knocked
+    isAway: bool ## Does the player use another window?
+    stick: StickPosition
+    holdsSelect, holdsStart: bool
+    isSelectAlone: bool ## Has Start not been held since Select went down?
+    pulled: set[topCommand .. bottomCommand] ## the triggers, which tell how far they are pulled
 
-const (pulledFrom, releasedFrom) = (0.5, 0.3) ## so that one that trembles counts once
+const
+  (pulledFrom, releasedFrom) = (0.5, 0.3) ## so that one that trembles counts once
+  leastMove = 8.0 ## of the mouse, when it may be knocked
+  windowChanges = [EVENT_WINDOW_FOCUS_GAINED, EVENT_WINDOW_RESIZED, EVENT_WINDOW_PIXEL_SIZE_CHANGED,
+                   EVENT_WINDOW_ENTER_FULLSCREEN, EVENT_WINDOW_LEAVE_FULLSCREEN]
 
 proc moveMouse(devices: var InputDevices; x, y: float) =
   ## Remember where the mouse is, on the picture.
   devices.place = (clamp(x, 0, pictureWidth - 1), clamp(y, 0, pictureHeight - 1))
   devices.mouse.x = int(devices.place.x)
   devices.mouse.y = int(devices.place.y)
+
+proc followMouse(devices: var InputDevices; x, y: float): bool =
+  ## Remember where the mouse is now. Has the player moved it? Not when another window is used.
+  let before = devices.mouse
+  devices.moveMouse(x, y)
+  if devices.isAway: return false
+  case devices.trust
+  of isMoved: devices.mouse != before # a table that shakes is no move
+  of hasNewPlace:
+    (devices.trust, devices.restsAt) = (mayBeKnocked, devices.place)
+    false
+  of mayBeKnocked:
+    let distance = hypot(devices.place.x - devices.restsAt.x, devices.place.y - devices.restsAt.y)
+    if distance >= leastMove: devices.trust = isMoved
+    devices.trust == isMoved
 
 func toButton(number: uint8): Option[MouseButton] =
   case number
@@ -137,14 +165,19 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event): seq[PlayerEvent] 
   result = @[]
   case event.`type`
   of EVENT_QUIT: result.add quitCommand.begin
+  of EVENT_WINDOW_FOCUS_LOST:
+    devices.isAway = true
+    result.add PlayerEvent(kind: windowLeft)
+  of windowChanges:
+    if event.`type` == EVENT_WINDOW_FOCUS_GAINED: devices.isAway = false
+    devices.trust = hasNewPlace
   of EVENT_KEY_DOWN, EVENT_KEY_UP: result = event.key.toPlayerEvent.toSeq
   of EVENT_TEXT_INPUT: result = toPlayerEvents($event.text.text)
   of EVENT_MOUSE_MOTION:
-    let before = devices.mouse
-    devices.moveMouse(event.motion.x, event.motion.y)
-    if devices.mouse != before: result.add toMouse(devices.mouse) # a table that shakes is no move
+    if devices.followMouse(event.motion.x, event.motion.y): result.add toMouse(devices.mouse)
   of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP:
     devices.moveMouse(event.button.x, event.button.y)
+    devices.trust = isMoved
     devices.changeButton(event.button, isDown = event.`type` == EVENT_MOUSE_BUTTON_DOWN)
     result.add toMouse(devices.mouse)
   of EVENT_GAMEPAD_ADDED: discard openGamepad(event.gdevice.which) # or it reports nothing

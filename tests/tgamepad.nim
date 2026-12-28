@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import app/[controller, keyboard, navigation, player_event]
+import app/[controller, device_use, keyboard, navigation, player_event]
 import ui/[controls, mouse, typing]
 import suites
 
@@ -45,14 +45,26 @@ suite "the buttons and the stick":
       check controller.release(screen, command).len == 0
 
   test "is known from the mouse, but not by a stick that trembles":
-    let (button, mouse) = (PlayerEvent(kind: commandBegun, command: upCommand),
-                           toMouse(MouseState()))
+    let (button, mouse) = (actionCommand.begin, toMouse(MouseState()))
     func stick(x: float): PlayerEvent = PlayerEvent(kind: stickMoved, stick: (x, 0.0))
-    check false.isPlayedWith(@[button]) and false.isPlayedWith(@[stick(-0.5)])
-    check not false.isPlayedWith(@[stick(0.1)])
-    check false.isPlayedWith(@[PlayerEvent(kind: commandBegun, command: actionCommand)])
-    check true.isPlayedWith(@[]) and true.isPlayedWith(@[toKey(enterKey)])
-    check not true.isPlayedWith(@[mouse]) and not true.isPlayedWith(@[mouse, stick(0.1)])
+    func isUsedAfter(events: varargs[PlayerEvent]): bool =
+      var use = DeviceUse()
+      discard use.follow(@events, MouseState())
+      use.isController
+    check isUsedAfter(button) and isUsedAfter(stick(-0.5)) and not isUsedAfter(stick(0.1))
+    check not isUsedAfter(screenshotCommand.begin)
+    check isUsedAfter(button, toKey(enterKey))
+    check not isUsedAfter(button, mouse) and not isUsedAfter(button, mouse, stick(0.1))
+
+  test "is still used after another window, unless the mouse has clicked something":
+    let (place, away) = (MouseState(x: 7, y: 8), PlayerEvent(kind: windowLeft))
+    let moved = toMouse(MouseState(x: 300, y: 5))
+    let clicked = toMouse(MouseState(x: 300, y: 5, buttons: {leftButton}))
+    var use = DeviceUse()
+    check use.follow(@[actionCommand.begin, moved, moved, away], place)[^1].mouse == place
+    check use.isController
+    check use.follow(@[away], place).len == 1 and use.isController
+    check use.follow(@[moved, clicked, moved, away], place).len == 4 and not use.isController
 
   test "selects what a click would count for":
     let controls = @[Control(number: 1, x: 10, y: 10, width: 5, height: 5),

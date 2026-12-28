@@ -177,21 +177,12 @@ func release*(controller: var Controller; screen: Screen;
 func push(stick: StickPosition): float = min(1.0, hypot(stick.x, stick.y))
   ## How far a stick is from its middle.
 
-func isPlayedWith*(before: bool; events: seq[PlayerEvent]): bool =
-  ## Does the player use the controller, or the keys that stand for it, after this? It begins with
-  ## a button or the stick, unless that only trembles, and ends when the mouse is used.
-  result = before
-  for event in events:
-    case event.kind
-    of commandBegun: result = result or event.command notin windowCommands
-    of stickMoved:
-      if event.stick.push > deadZone: result = true
-    of mouseEvent, gamepadRemoved: result = false
-    of keyEvent, commandEnded, folderEvent, steeringPressed, steeringReleased: discard
+func isPushed*(stick: StickPosition): bool = stick.push > deadZone
+  ## Is it not only trembling?
 
 func moveStick*(controller: var Controller; position: StickPosition) =
   controller.stick = position
-  if position.push > deadZone: controller.movesFreely = true
+  if position.isPushed: controller.movesFreely = true
 
 func letGo*(controller: var Controller; screen: Screen): seq[PlayerEvent] =
   ## The controller is gone: nothing is held any more.

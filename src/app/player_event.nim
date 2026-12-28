@@ -30,14 +30,15 @@ type
   StickPosition* = tuple[x, y: float] ## -1 to 1 each
   PlayerEventKind* = enum
     mouseEvent, keyEvent, commandBegun, commandEnded, stickMoved, gamepadRemoved, folderEvent,
-    steeringPressed, steeringReleased
+    steeringPressed, steeringReleased,
+    windowLeft ## for another one
   PlayerEvent* = object
     case kind*: PlayerEventKind
     of mouseEvent: mouse*: MouseState
     of keyEvent: code*: uint16
     of commandBegun, commandEnded: command*: Command
     of stickMoved: stick*: StickPosition
-    of gamepadRemoved: discard
+    of gamepadRemoved, windowLeft: discard
     of folderEvent: answer*: FolderAnswer
     of steeringPressed, steeringReleased:
       key*: SteeringKey

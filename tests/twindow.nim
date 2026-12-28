@@ -28,6 +28,13 @@ proc pushMotion(x, y: float) =
   event.motion.y = y
   discard pushEvent(event)
 
+proc pushChange(kind: EventType) =
+  ## Something about the window itself.
+  var event: Event
+  event.`type` = kind
+  event.window.windowID = onlyWindow()
+  discard pushEvent(event)
+
 proc pushButton(kind: EventType; button: uint8; x, y: float) =
   var event: Event
   event.`type` = kind
@@ -92,12 +99,29 @@ suite "the window":
   discard window[].nextEvents
 
   test "the mouse is where it is on the picture":
+    pushMotion(100, 100) # where it was when the window opened
     pushMotion(480, 360)
     pushButton(EVENT_MOUSE_BUTTON_DOWN, BUTTON_LEFT, 957, 717)
     pushButton(EVENT_MOUSE_BUTTON_UP, BUTTON_LEFT, 5000, -5)
     let states = window[].nextEvents.filterIt(it.kind == mouseEvent).mapIt(it.mouse)
     check states == [MouseState(x: 320, y: 240), MouseState(x: 638, y: 478, buttons: {leftButton}),
                      MouseState(x: 639, y: 0)]
+
+  test "the mouse is not moved by a window that comes and goes, but by the player after that":
+    pushMotion(200, 200)
+    for change in [EVENT_WINDOW_FOCUS_LOST, EVENT_WINDOW_FOCUS_GAINED,
+                   EVENT_WINDOW_ENTER_FULLSCREEN]:
+      pushChange(change)
+      pushMotion(-5, -5)
+      pushMotion(3, 0)
+    check window[].nextEvents.mapIt(it.kind) == [mouseEvent, windowLeft]
+    pushMotion(60, 0)
+    pushMotion(61, 3)
+    check window[].nextEvents.mapIt((it.mouse.x, it.mouse.y)) == [(40, 0), (40, 2)]
+    pushChange(EVENT_WINDOW_FOCUS_GAINED)
+    pushButton(EVENT_MOUSE_BUTTON_DOWN, BUTTON_LEFT, 63, 3)
+    pushButton(EVENT_MOUSE_BUTTON_UP, BUTTON_LEFT, 63, 3)
+    check window[].nextEvents.mapIt(it.mouse.buttons) == [{leftButton}, {}]
 
   test "keys reach the game by the codes that the original knows":
     for key in [SDLK_ESCAPE, SDLK_RETURN, SDLK_KP_ENTER]: pushKey(key)
