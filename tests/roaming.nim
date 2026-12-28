@@ -4,7 +4,7 @@
 
 import std/[algorithm, deques, os, random, sequtils, strutils, times]
 import app/exchange
-import offices/own_autosave
+import play/menus/autosave
 import sim/football_year
 import ui/[bars, controls, letters, main_menu, squad, start_menu]
 import differences, directions, own_games, suites

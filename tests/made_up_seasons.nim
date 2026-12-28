@@ -4,8 +4,9 @@
 import std/[options, sequtils]
 import known_runs, other_seasons, world_days
 import host/[computer, live_fixtures, live_match, processor]
-import offices/[competition_office, competitions_today, day_results, league_days, league_ends,
-                match_results, own_prizes]
+import play/competitions/[competitions_today, league_days, league_ends, match_results, organizer,
+                          prizes]
+import play/matches/day_results
 import original_saves/[addresses, original_memory]
 import sim/[days_ahead, football_year, playoffs, results]
 import sim/games except Player
@@ -14,7 +15,7 @@ import world/worlds except Player
 
 type MadeUpSeason* = ref object
   days*: WorldDays
-  competitions*: CompetitionOffice
+  organizer*: Organizer
   chance: Random ## how matches end
   hasTies: bool ## Do all clubs in some leagues have the same points in the end?
   pagesRead*: int ## that people were shown
@@ -36,10 +37,10 @@ proc newMadeUpSeason*(path: string; seed: int; hasTies = false;
   ## Go on from a snapshot.
   let days = newWorldDays(path, prepare)
   let doors = days.newPhotoDoors
-  let competitions = days.world.newCompetitionOffice(days.display, doors, pageBugs)
-  competitions.letsBannedHolderPlay = true
-  doors.connectPrizes(days.display, competitions)
-  MadeUpSeason(days: days, competitions: competitions, chance: Random(state: uint32(seed)),
+  let organizer = days.world.newOrganizer(days.display, doors, pageBugs)
+  organizer.letsBannedHolderPlay = true
+  doors.connectPrizes(days.display, organizer)
+  MadeUpSeason(days: days, organizer: organizer, chance: Random(state: uint32(seed)),
                hasTies: hasTies)
 
 proc newMadeUpSeason*(path: string; season, seed: int; hasTies = false;
@@ -108,7 +109,7 @@ proc writeDown(season: MadeUpSeason; fixture: Fixture; match: Match) =
 
 proc settleMatches(season: MadeUpSeason) =
   ## Let the results of today count, one after the other.
-  let (days, competitions) = (season.days, season.competitions)
+  let (days, organizer) = (season.days, season.organizer)
   let fixtures = days.world.calendar.fixturesOn(season.game.today.get)
   if fixtures.len == 0: return
   const isForTableOnly = false ## and not for the teams
@@ -120,26 +121,26 @@ proc settleMatches(season: MadeUpSeason) =
       days.hosted.memory.writeMatch(match)
       discard days.hosted.call(settleAt, {eax: ord(isForTableOnly)}),
     own = proc () =
-      for match in matches: competitions.settle(days.display, match))
+      for match in matches: organizer.settle(days.display, match))
 
 proc goOn(season: MadeUpSeason) =
-  let (display, competitions) = (season.days.display, season.competitions)
-  season.compare("the competitions", playTodayAt, proc () = competitions.playToday(display))
+  let (display, organizer) = (season.days.display, season.organizer)
+  season.compare("the competitions", playTodayAt, proc () = organizer.playToday(display))
 
 proc orderTables(season: MadeUpSeason) =
-  let (display, competitions) = (season.days.display, season.competitions)
-  season.compare("the tables", orderTablesAt, proc () = competitions.orderTables(display))
+  let (display, organizer) = (season.days.display, season.organizer)
+  season.compare("the tables", orderTablesAt, proc () = organizer.orderTables(display))
 
 proc playDay(season: MadeUpSeason) =
   ## What a day has for competitions, after they have gone on in the morning.
-  let (display, competitions) = (season.days.display, season.competitions)
+  let (display, organizer) = (season.days.display, season.organizer)
   let today = season.game.today.get
   season.compare("the next matches", tellNextMatchesAt,
-                 proc () = competitions.fixtures.tellNextMatches(display))
+                 proc () = organizer.planner.tellNextMatches(display))
   season.settleMatches
   season.orderTables
   season.compare("the results", showResultsAt,
-                 proc () = competitions.fixtures.showResults(display),
+                 proc () = organizer.planner.showResults(display),
                  @[(eax, today.day), (edx, today.month), (ebx, today.year - firstYear)])
 
 proc isLastDay(season: MadeUpSeason): bool =
@@ -151,15 +152,15 @@ proc isLastDay(season: MadeUpSeason): bool =
 
 proc finishLeagues(season: MadeUpSeason) =
   ## What some leagues only settle when everything has been played.
-  let (display, competitions) = (season.days.display, season.competitions)
+  let (display, organizer) = (season.days.display, season.organizer)
   for ending in lastSteps:
     if not season.game.leagues[ending.country].isPlayed: continue
     let country = ending.country
     season.compare("the end in " & $country, ending.listing, proc () =
       case country
-      of belgium: competitions.finishBelgium(display)
-      of netherlands: competitions.finishNetherlands(display)
-      else: competitions.finishSpain(display))
+      of belgium: organizer.finishBelgium(display)
+      of netherlands: organizer.finishNetherlands(display)
+      else: organizer.finishSpain(display))
 
 proc playOn*(season: MadeUpSeason) =
   ## Let days go by until the season is over, with all that its last day decides.

@@ -3,8 +3,8 @@
 import std/[deques, os, sequtils, strutils]
 import app/[exchange, photos, window_display]
 import io/[game_files, official_files]
-from offices/game_shelf import Place
-import offices/own_game
+from play/menus/game_shelf import Place
+import play/whole_game
 import sim/[bugs, random]
 import ui/[game_fonts, start_menu]
 import world/[game_store, worlds]
@@ -33,7 +33,7 @@ proc playWith*(folder: string; autosave: Autosave; luck: Random;
   let exchange = newExchange()
   let clicker = newClicker(exchange)
   let display = newWindow(exchange, clicker, luck, openGameFiles(gameFolder))
-  let game = display.newOwnGame(gameFolder, folder, luck, autosave, places, kept, remember)
+  let game = display.newWholeGame(gameFolder, folder, luck, autosave, places, kept, remember)
   result = Played(clicker: clicker, world: game.world, display: display)
   prepare(clicker, game.world)
   try: game.play

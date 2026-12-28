@@ -4,13 +4,14 @@
 import std/[hashes, options, os, sequtils, strutils, times]
 import host/[clock, computer, live_game, graphics_card, input, processor]
 import io/[comments_file, official_files]
-import mode/football_year except Player
-import offices/[doors, own_offices, own_year_office]
+import play/days/football_year except Player
+import play/[doors, game_parts]
+import play/days/world_year
 import original_saves/[addresses, fixture_reader, original_memory]
 import sim/clubs except Player
 import sim/[bugs, lists, matches, random, rounds]
 import ui/[match_report, tactics]
-import differences, known_runs, match_days, match_offices, pairs, player, quick_watcher, states,
+import differences, known_runs, match_days, match_years, pairs, player, quick_watcher, states,
     suites, walks, watched_days, world_days
 from host/hosted_world import readWorld
 from world/game_store import newGameStore
@@ -91,7 +92,7 @@ proc lendFromArsenal(memory: OriginalMemory) =
 proc playInParts() =
   ## A match with a stop, a change of speed, an injury and all breaks.
   let days = newWatchedDays(mainMenu.makePath)
-  let own = days.newMatchOffice(differsWhenWatched = true)
+  let own = days.newMatchYear(differsWhenWatched = true)
   days.goTo(firstMatchDay)
   days.vary(proc (memory: OriginalMemory) =
     memory.healArsenal
@@ -117,7 +118,7 @@ proc comparePages(watched: Watched) =
   ## Watch a match in both.
   let (month, day, match, rule) = watched
   let days = newWatchedDays(seasonFolder / month)
-  let own = days.newMatchOffice(differsWhenWatched = true)
+  let own = days.newMatchYear(differsWhenWatched = true)
   days.goTo(day)
   days.vary(proc (memory: OriginalMemory) =
     if rule.isSome: memory.setRule(day, match, rule.get)
@@ -157,7 +158,7 @@ proc playAlone(watched: Watched; isWatched: bool; kept: set[Bug] = {};
   template fixture: untyped = fixtures[0]
   (fixture.place, fixture.isToBeShown) = (0, isWatched)
   let lines = readFile(gameFolder / commentaryFile).readComments
-  world.newOffices(result.watcher, newDoors(), newGameStore(newFolder()), lines, kept).perform(
+  world.newGameParts(result.watcher, newDoors(), newGameStore(newFolder()), lines, kept).perform(
     matchesArePlayed)
   check fixture.isPlayed
   fixture.isToBeShown = false

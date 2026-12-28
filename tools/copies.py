@@ -16,9 +16,9 @@ CACHE = Path(__file__).resolve().parent.parent / 'work/nimcache'
 BIG = {'Game', 'Market', 'World'}
 ALLOWED = {
     # It reads a game to keep it.
-    'src/offices/own_backstage.nim: readGame',
+    'src/play/teams/team_pages.nim: readGame',
     # Only for a player who is in no list yet: he gets a place in the copy.
-    'src/offices/player.nim: draw',
+    'src/play/teams/player.nim: draw',
 }
 ADVICE = """
 Such a copy takes long. If a routine within the one named here uses the game, make it a template, or a

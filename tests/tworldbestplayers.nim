@@ -3,7 +3,7 @@
 import std/os
 import fixture_walks, known_runs, menu_days, pairs, player, states, suites, world_days
 import host/processor
-import offices/best_players
+import play/competitions/best_players
 import original_saves/original_memory
 import sim/best_players as tables
 import world/worlds except Player
@@ -28,10 +28,9 @@ proc readTable(pages: Pair; where: string): int =
   pages.press(doneControl, where & ", the end")
 
 proc openTables(menus: MenuDays; name: FamousCompetition; look: proc (pages: Pair)) =
-  let front = menus.offices.front
   let id = menus.world.game.famous[name]
-  menus.days.comparePage($name, playerTablesAt, proc () = front.showPlayerTables(id),
-                         @[(eax, int(id))], look)
+  menus.days.comparePage($name, playerTablesAt, proc () =
+    menus.parts.menus.showPlayerTables(id), @[(eax, int(id))], look)
 
 proc readTables(menus: MenuDays; name: FamousCompetition): seq[int] =
   ## Returns how many pages each table has.

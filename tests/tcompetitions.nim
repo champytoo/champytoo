@@ -3,7 +3,8 @@
 
 import std/[options, sequtils]
 import io/official_files
-import offices/[competition_office, competitions_today, doors, playoffs]
+import play/doors
+import play/competitions/[competitions_today, organizer, playoffs]
 import quiet_display, suites
 import sim/[competition_past, european_cups, friendlies, grounds, playoffs, random, season_days,
     team_names]
@@ -24,8 +25,8 @@ suite "competitions without the original":
       lastLeagueDay = Date(year: 1998, month: 5, day: 4)
       nextSunday = Date(year: 1998, month: 5, day: 10)
     let (world, display) = (newWorld({italy}), newDisplay())
-    let office = world.newCompetitionOffice(display, newDoors())
-    office.playToday(display) # which begins the season
+    let organizer = world.newOrganizer(display, newDoors())
+    organizer.playToday(display) # which begins the season
     world.game.today = some(lastLeagueDay.dayAfter)
     for plan in deciderPlans:
       if plan.league != italianFirst: continue
@@ -35,7 +36,7 @@ suite "competitions without the original":
       for line in table.lines.mitems: line.played = table.matches
       let line = plan.upperLine(table)
       for tied in [line, line + 1]: table.lines[tied].fate = inPlayoffs
-      office.holdDecider(display, plan)
+      organizer.holdDecider(display, plan)
       let fixtures = world.calendar.fixturesOn(nextSunday).filterIt(it.competition == cup)
       check fixtures.len == 1 and
         fixtures[0].teams == [table.lines[line].club, table.lines[line + 1].club]
@@ -44,16 +45,16 @@ suite "competitions without the original":
     # The original never came to an end when it was the holder of the Champions League.
     const season = 1998
     let (world, display) = (newWorld({netherlands, belgium, portugal}), newDisplay())
-    let office = world.newCompetitionOffice(display, newDoors())
+    let organizer = world.newOrganizer(display, newDoors())
     (world.game.season, world.game.today) = (season, some(seasonStart.dateIn(season)))
-    let banned = office.findTeamNamed(bannedClubIn(season)).get
+    let banned = organizer.findTeamNamed(bannedClubIn(season)).get
     let cups = [championsLeaguePlan, cupWinnersCupPlan, uefaCupPlan]
     for cup in cups:
       world.campaigns[world.game.famous[cup.plan.cup]].finals.insert PastFinal(
         year: season, winner: some(banned), runnerUp: some(banned))
     for cup in cups:
-      office.playToday(display, cup.plan.cup)
-      let entrants = office.entrantsOf(world.game.famous[cup.plan.cup])
+      organizer.playToday(display, cup.plan.cup)
+      let entrants = organizer.entrantsOf(world.game.famous[cup.plan.cup])
       check entrants.len == cup.plan.teams
       check banned notin entrants
 

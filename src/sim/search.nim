@@ -1,7 +1,7 @@
 ## Which players a search finds, and in which order.
 ##
 ## Some of it depends on what others think: what a player is worth, whether he would come, what a
-## scout says of him. The search asks them in between, see `mode/player_finder.nim`.
+## scout says of him. The search asks them in between, see `play/transfers/player_finder.nim`.
 
 import games, search_criteria, skills, teams
 export search_criteria

@@ -2,7 +2,7 @@
 ## plan who is to come.
 
 import std/sugar
-import ../mode/squad_plans
+import ../play/days/squad_plans
 import ../sim/[beginnings, completion, first_contracts, first_day, injuring, market,
                moves, profiles, wage_limits]
 import bookkeeping, worlds

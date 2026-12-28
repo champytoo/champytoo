@@ -4,7 +4,10 @@ import std/[options, os, strutils]
 import candidates, countries, other_seasons, pairs, quiet_display, states, suites, vacancies,
     world_days
 import host/[computer, live_game, live_jobs, manager_careers, processor]
-import offices/[doors, own_backstage, own_jobs, own_people, own_vacancies, team_pages]
+import play/doors
+import play/days/everybody
+import play/managers/[jobs, vacancies]
+import play/teams/[opened_pages, team_pages]
 import original_saves/[addresses, original_memory]
 import sim/[career_notes, games, teams]
 import ui/[board_news, game_fonts]
@@ -30,7 +33,7 @@ const
 type Jobs = object
   ## Both at the same day.
   days: WorldDays
-  people: OwnPeople
+  people: People
   doors: Doors
 
 proc newJobs(path: string; prepare: proc (memory: OriginalMemory) = nil): Jobs =
@@ -38,9 +41,9 @@ proc newJobs(path: string; prepare: proc (memory: OriginalMemory) = nil): Jobs =
   days.hosted.onReaching(beginsChoice, proc (computer: Computer) =
     computer.memory.write(computer.processor[esp] + luckAt, 0'u16))
   let doors = days.newPhotoDoors
-  let backstage = days.world.newBackstage(days.display, doors)
-  backstage.overflowsDemands = true
-  doors.openSquad = proc (team: ClubId) = backstage.showTeam(team)
+  let teamPages = days.world.newTeamPages(days.display, doors)
+  teamPages.overflowsDemands = true
+  doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
   days.openBy(doors)
   Jobs(days: days, people: newPeople(days.world, days.display, slips), doors: doors)
 

@@ -1,7 +1,9 @@
 ## Awards of all kinds in a world, given and shown, against the original.
 
 import std/sequtils
-import offices/[doors, own_awards, own_backstage, own_people, team_pages]
+import play/doors
+import play/days/[awarding, everybody]
+import play/teams/[opened_pages, team_pages]
 import original_saves/[addresses, original_memory]
 import made_up_awards, pairs, states, suites, world_days
 from player import controls, doneControl
@@ -15,13 +17,13 @@ const
 
 type AwardDays = object
   days: WorldDays
-  people: OwnPeople
+  people: People
 
 proc newAwardDays(state: State): AwardDays =
   let days = newWorldDays(state.makePath)
   let doors = newDoors()
-  let backstage = days.world.newBackstage(days.display, doors)
-  doors.openManager = proc (manager: ManagerId) = backstage.showManager(manager)
+  let teamPages = days.world.newTeamPages(days.display, doors)
+  doors.openManager = proc (manager: ManagerId) = teamPages.showManager(manager)
   days.openBy(doors)
   AwardDays(days: days,
             people: newPeople(days.world, days.display, {foulPlayAward, rareEuropeanMatches}))
@@ -59,7 +61,7 @@ proc lookAtMonths(awards: AwardDays; month: int; leagues: seq[Country]) =
       if leagues.len > 1: pages.press(nextCountry, "the country after " & $country))
 
 proc give(awards: AwardDays; choice: int; listing: Address; month: int;
-          own: proc (people: OwnPeople) {.nimcall, gcsafe.}): int =
+          own: proc (people: People) {.nimcall, gcsafe.}): int =
   ## Let everybody have played a season, and return how many messages there were.
   let people = awards.people
   awards.days.vary(proc (memory: OriginalMemory) =

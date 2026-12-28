@@ -6,9 +6,11 @@ import std/[options, os, strutils, tables]
 import host/original_fonts
 import display_logs, lone_days, recordings, replay_display
 import io/[comments_file, game_files, official_files, packing, stored_values]
-import mode/football_year
+import play/[doors, game_parts]
+import play/days/football_year
+import play/matches/match_host
+import play/teams/opened_pages
 from ui/start_menu import SlotNumber
-import offices/[doors, own_match_day, own_offices, team_pages]
 import sim/[bugs, name_book]
 import ui/game_fonts
 import world/[creation, game_store]
@@ -38,13 +40,13 @@ proc openStore*(slot: SlotNumber; name, gameFolder: string): GameStore =
   result.slot = some(slot)
   result.name(slot, name)
 
-proc openPages(doors: Doors; offices: OwnOffices) =
+proc openPages(doors: Doors; parts: GameParts) =
   ## Let the names lead to pages.
-  let backstage {.cursor.} = offices.backstage
-  doors.openSquad = proc (team: ClubId) = backstage.showTeam(team)
-  doors.openPlayer = proc (player: PlayerId) = backstage.showPlayer(player, pageBugs)
-  doors.openManager = proc (manager: ManagerId) = backstage.showManager(manager, pageBugs)
-  doors.openReport = proc (report: MatchReport) = backstage.showReport(report)
+  let teamPages {.cursor.} = parts.teamPages
+  doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
+  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player, pageBugs)
+  doors.openManager = proc (manager: ManagerId) = teamPages.showManager(manager, pageBugs)
+  doors.openReport = proc (report: MatchReport) = teamPages.showReport(report)
   doors.showPhoto = proc (files: seq[string]) = discard
   doors.showOnPhoto = proc (files: seq[string]; page: ShowPage) = page()
 
@@ -72,9 +74,9 @@ proc offerPlayers*(world: World) =
   for id in world.game.players.ids:
     world.game.players[id].transferStatus = id.offerOf(world.game.players[id])
 
-proc playDay(offices: OwnOffices; world: World) =
+proc playDay(parts: GameParts; world: World) =
   let today = world.game.today
-  while world.game.today == today: offices.playStep
+  while world.game.today == today: parts.playStep
 
 proc play*(recording: PersonRecording; gameFolder: string) =
   ## Play it all again. Fails on the first day that is not the same.
@@ -88,17 +90,17 @@ proc play*(recording: PersonRecording; gameFolder: string) =
   let doors = newDoors()
   let store = openStore(SlotNumber(1), recording.slotName, gameFolder)
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
-  let offices = world.newOffices(display, doors, store, lines, kept = pageBugs)
-  offices.backstage.ignoresShirtClicks = true
-  offices.front.hasChoices = false
-  offices.matchDay.useOldSpeeds
-  display.connect(offices.desk, doors)
-  doors.openPages(offices)
-  offices.year.goOnAfterStart(isSavedGame = false)
+  let parts = world.newGameParts(display, doors, store, lines, kept = pageBugs)
+  parts.teamPages.ignoresShirtClicks = true
+  parts.menus.hasChoices = false
+  parts.matchHost.useOldSpeeds
+  display.connect(parts.shownWorld, doors)
+  doors.openPages(parts)
+  parts.year.goOnAfterStart(isSavedGame = false)
   var reading = recording.marks.read
   while not reading.isOver:
     let today = $world.game.today.get
-    try: offices.playDay(world)
+    try: parts.playDay(world)
     except ValueError as problem: raise newException(ValueError, today & ": " & problem.msg)
     world.putInOrder
     let differences = reading.findDifferences(world)

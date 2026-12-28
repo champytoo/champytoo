@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, os]
-import offices/[own_autosave, game_shelf]
+import play/menus/[autosave, game_shelf]
 import sim/manager_tables
 import differences, invented_files, suites
 import world/[creation, game_store, worlds]

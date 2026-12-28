@@ -31,7 +31,7 @@ A pure rewrite would again be unplayable until most of 858 functions were done. 
 3. Since 2026-12-28 nothing calls into the original any more, and the app has no emulator. It serves the tests
    (`tests/host/`), where the original stays the measure for every rule.
 
-Layers: `io/` files, `sim/` rules, `ui/` what a screen shows, `mode/` running it, `app/` the window. Data is
+Layers: `io/` files, `sim/` rules, `ui/` what a screen shows, `play/` running it, `app/` the window. Data is
 split by lifetime: the saved season, the current matchday, fixed rules. The rules report what happened
 and the screens show it, so a match gives the same result watched or skipped.
 
@@ -87,35 +87,33 @@ passed.
 
 ## Without the original
 
-Pages (`src/ui/`), what runs them (`src/mode/`) and rules (`src/sim/`) know nothing of the original. They reach it
-through types with methods: `Display`, `Stage`, and `YearOffice` in `src/mode/`. All else that holds a page and the
-world together is in `src/offices/`, in one version, such as `CompetitionOffice` or the match day. So the port stands by
-itself when each of them needs no original:
+Pages (`src/ui/`), what runs them (`src/play/`) and rules (`src/sim/`) know nothing of the original. They reach it
+through types with methods: `Display`, `Stage`, and `FootballYear` in `src/play/days/football_year.nim`. All else in
+`src/play/` has one version, which works on the world. So the port stands by itself when each of them needs no original:
 
 1. **Display** (`src/app/window_display.nim`): done, and compared with every page and click of the tests. A game of the
-   port runs in it by `startSession`; what it asks about the game goes through a `Desk`.
+   port runs in it by `startSession`; what it asks about the game goes through a `ShownGame`.
 2. **World** (`src/world/`): the one place that owns the state, with the generator of random numbers. It can be
-   created from the official databases, read from the original's memory, and compared field by field. The offices that
-   read and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus, the
+   created from the official databases, read from the original's memory, and compared field by field. What
+   reads and writes it directly is in `src/play/`: done are saved games, the past of clubs, the front menus, the
    fixtures, transfers, the search for players, the pages of teams, players and managers, competitions with their
-   draws, tables and history, and every step of a day and a season (`own_year_office.nim`; a step that is not there
+   draws, tables and history, and every step of a day and a season (`world_year.nim`; a step that is not there
    yet raises `UnfinishedStep`). Matches of a person's team are compared too (`tests/led_days.nim`), other days that
-   a person plays not yet. `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another;
-   whoever starts the program fills them in.
+   a person plays not yet. `Doors` lead from one to another; whoever starts the program fills them in.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
-   readable, in slots that `game_store.nim` keeps. The autosave (`own_autosave.nim`) is a copy of the World from
+   readable, in slots that `game_store.nim` keeps. The autosave (`autosave.nim`) is a copy of the World from
    between two steps of a day or from the main menu, and one more choice in "Restore Game".
 4. **Import** of saved games of the original, as a `World`, without the emulator: `GameShelf` lists and imports the
    games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
    four kinds, v2.81 and v2.93, `.s16` and `.s8`: `older_games.nim` first turns the files into those of a
    `.s16` of v2.93, and says what the older ones lack. "Import Game" on the first menu leads there
-   (`src/offices/game_import.nim`).
+   (`src/play/menus/game_import.nim`).
    - The readers are in `src/original_saves/`. They put the files into a plain block of memory, as the original has it,
      and read a `World` out of that (`world_reader.nim`). They need nothing of `tests/host/`, which uses them for
      the memory of the running original.
    - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,
      `work/cm9798-v281` or `CM9798_V281`, and leaves it out otherwise.
-5. **Start** (`own_game.nim`): done. The user did not want this to wait until they had played a whole season
+5. **Start** (`whole_game.nim`): done. The user did not want this to wait until they had played a whole season
    (2026-12-28). The tag `with-original` is the last version with `--original`, which ran the hosted game.
    Whole seasons that nobody plays have been the same as in the original alone, compared by `tests/world_beside.nim`.
    It records them, so `tests/trecordings.nim` holds the port against them in seconds, without the original. After a
@@ -127,11 +125,11 @@ itself when each of them needs no original:
   emulator stays a tool for recording. In a `comparedTest` (`tests/known_runs.nim`) the original plays only if the
   port does something that was not held against it before; what was is noted in `work/compared/`. The slowest tests
   are such ones; the others still play the original each time. `COMPARE_ALL=1` compares all again.
-- **One version of each office**: done. Matches were the last, with their reports and tactics. `tests/tmatchday.nim`,
-  `tests/twatchedmatch.nim`, `tests/tworldstage.nim` and `tests/tcourse.nim` hold them against the original. Only
-  `YearOffice`, which goes from step to step, still has a second version in `tests/host/`, for tests that let the
-  original's days go by. Next, give what is in `src/offices/` names for what it does. "Office" and `own_` say nothing to
-  a newcomer.
+- **One version of everything in `src/play/`**: done. Matches were the last, with their reports and tactics.
+  `tests/tmatchday.nim`, `tests/twatchedmatch.nim`, `tests/tworldstage.nim` and `tests/tcourse.nim` hold them against
+  the original. Only `FootballYear`, which goes from step to step, still has a second version in `tests/host/`, for
+  tests that let the original's days go by. The files, folders and types have names for what they do now, and
+  `docs/CONTRIBUTING.md` explains to a newcomer how a game runs.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
   original: those with the line `## Needs nothing of the original.` run without a copy of it. Move over what only
   reads the game's files. The original can play the invented game too: `tests/world_beside.nim` compares and records
@@ -197,8 +195,8 @@ Perhaps meant so, and left as they are:
 - One club goes down from the second divisions of Germany and Spain, where it is about four in reality.
 - New Year's Day is no holiday for fixtures. Portugal's playoff for the title counts as a cup match.
 - Heading only helps those who have a run (`findPresence` in `duels.nim`). A leader only steadies higher shirt numbers.
-- `dismiss` in `src/offices/season_outcomes.nim` shows news that is always empty; that can go. The list of teams for a
-  new manager has those that people lead already.
+- `dismiss` in `src/play/competitions/season_outcomes.nim` shows news that is always empty; that can go. The list of
+  teams for a new manager has those that people lead already.
 
 ## Wanted later (the user, 2026-12-27)
 

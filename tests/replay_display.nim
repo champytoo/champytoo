@@ -2,15 +2,15 @@
 
 import std/[options, times]
 import display_logs
-import app/desk
-import offices/doors
+import app/shown_game
+import play/doors
 import ui/[display, letters, lettering, page]
-import world/worlds except Desk
+import world/worlds
 
 type ReplayDisplay* = ref object of Display
   log: DisplayLog
   world: World ## whose luck decides on photos
-  desk: Desk
+  game: ShownGame
   doors: Doors ## for names that are clicked
 
 const opened = {teamOpened, playerOpened, managerOpened}
@@ -18,8 +18,8 @@ const opened = {teamOpened, playerOpened, managerOpened}
 func newReplayDisplay*(lettering: Lettering; log: DisplayLog; world: World): ReplayDisplay =
   ReplayDisplay(lettering: lettering, log: log, world: world)
 
-proc connect*(display: ReplayDisplay; desk: Desk; doors: Doors) =
-  (display.desk, display.doors) = (desk, doors)
+proc connect*(display: ReplayDisplay; game: ShownGame; doors: Doors) =
+  (display.game, display.doors) = (game, doors)
 
 proc takeLuck(display: ReplayDisplay) =
   if display.log.isNext({luckChanged}):
@@ -91,4 +91,4 @@ method askForKey(display: ReplayDisplay; typed: string): TypedKey = display.log.
 method time(display: ReplayDisplay): Duration = display.log.takeTime
 
 method address(display: ReplayDisplay; message: Message; answers: Answers): Letter =
-  display.desk.address(message, answers)
+  display.game.address(message, answers)

@@ -3,8 +3,7 @@
 
 import std/os
 import host/live_game
-import mode/football_year
-import offices/[own_people, own_year_office]
+import play/days/[everybody, football_year, world_year]
 import countries, known_runs, new_worlds, other_seasons, states, suites, world_days
 import original_saves/[addresses, original_memory]
 
@@ -29,12 +28,12 @@ proc giveTraces(memory: OriginalMemory) =
 proc beginSeason(days: WorldDays; where: string; hasEnded: bool) =
   ## Compare the steps that only the first day of a season has, or that have most to do then.
   let doors = days.newPhotoDoors
-  let office = newPeople(days.world, days.display, pageBugs).newYearOffice(doors)
+  let year = newPeople(days.world, days.display, pageBugs).newWorldYear(doors)
   days.compareStep(where & ", everybody", startSeasonAt,
-                   proc () = office.perform(newSeasonBegins))
+                   proc () = year.perform(newSeasonBegins))
   if hasEnded: # else clubs still know how far they came in the last one
     days.compareStep(where & ", competitions", competitionsAt,
-                     proc () = office.perform(competitionsGoOn))
+                     proc () = year.perform(competitionsGoOn))
 
 suite "a season of a world":
   comparedTest "begins as in the original":

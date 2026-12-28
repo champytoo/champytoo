@@ -3,7 +3,7 @@
 import std/[options, os, sequtils, strutils]
 import app/[navigation, player_event]
 import io/texts
-from offices/game_shelf import Place
+from play/menus/game_shelf import Place
 import other_programs, own_games, port_display, suites
 import original_saves/[original_folder, stored_games]
 import ui/[bars, controls, display, import_pages, letters, list_pages, main_menu, page,

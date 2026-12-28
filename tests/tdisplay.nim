@@ -7,7 +7,7 @@
 import std/options
 import app/keyboard
 import host/[computer, input, original, page_display]
-import mode/typing
+import play/typing
 import ui/[display, match_report, tactics]
 import following, player, states, suites, display_twins
 

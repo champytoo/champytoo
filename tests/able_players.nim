@@ -1,15 +1,14 @@
 ## Who can play in the match that a world is about to hold.
 
 import std/options
-import offices/match_show
-import offices/own_stage
+import play/matches/[match_show, world_stage]
 import sim/[contests, foreigners, obstacles, squads]
 import world/[match_in_progress, worlds]
 
 proc listAble*(world: World; team: ClubId): seq[PlayerId] =
   ## All of a team who can play now, but not more foreigners than are allowed.
   result = @[]
-  world.withContest(world.newStage(MatchShow()), {}, contest):
+  world.withContest(world.newWorldStage(MatchShow()), {}, contest):
     let side = contest.match.findSide(team).get
     var foreigners = contest.game.competitions[contest.match.competition.get].foreigners
     for id in contest.game.clubs[team].squadPlayers:

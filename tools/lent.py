@@ -23,16 +23,16 @@ from pathlib import Path
 
 from copies import readable, read_sources
 
-LENDERS = ('src/mode/', 'src/offices/', 'src/world/')   # rules get all they need, and the app only draws
+LENDERS = ('src/play/', 'src/world/')   # rules get all they need, and the app only draws
 ALLOWED = {
-    'src/offices/own_autosave.nim: write -> src/io/sealed_files.nim: replaceFile (string)',
-    'src/offices/own_game.nim: start -> src/offices/game_shelf.nim: newShelf (seq)',
-    'src/offices/own_game.nim: start -> src/offices/game_shelf.nim: newShelf (string)',
-    'src/offices/game_shelf.nim: beginNew -> src/io/official_files.nim: openOfficial (string)',
-    'src/offices/game_shelf.nim: importGame -> src/io/official_files.nim: openOfficial (string)',
-    'src/offices/game_shelf.nim: readShared -> src/io/official_files.nim: openOfficial (string)',
+    'src/play/menus/autosave.nim: write -> src/io/sealed_files.nim: replaceFile (string)',
+    'src/play/whole_game.nim: start -> src/play/menus/game_shelf.nim: newShelf (seq)',
+    'src/play/whole_game.nim: start -> src/play/menus/game_shelf.nim: newShelf (string)',
+    'src/play/menus/game_shelf.nim: beginNew -> src/io/official_files.nim: openOfficial (string)',
+    'src/play/menus/game_shelf.nim: importGame -> src/io/official_files.nim: openOfficial (string)',
+    'src/play/menus/game_shelf.nim: readShared -> src/io/official_files.nim: openOfficial (string)',
     # The page of a report takes a copy of the match before it shows anything.
-    'src/offices/day_fixtures.nim: openReport -> openReport (seq_)',
+    'src/play/matches/day_fixtures.nim: openReport -> openReport (seq_)',
     # It only asks whether a player is injured.
     'src/world/guests.nim: colonanonymous_ -> canPlay_1 (seq_)',
 }

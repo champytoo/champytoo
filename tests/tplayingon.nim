@@ -3,10 +3,11 @@
 
 import std/[options, os, sequtils]
 import host/[computer, disk, live_calendar, live_clubs, live_facts, live_game, live_players,
-             original, original_year_office, page_display, processor, slot_storage]
+             original, original_year, page_display, processor, slot_storage]
 import io/official_files
-import mode/football_year
-import offices/[own_backstage, own_match_day, own_people, own_year_office]
+import play/days/[everybody, football_year, world_year]
+import play/matches/match_host
+import play/teams/team_pages
 import creations, other_programs, states, suites, world_days
 import original_saves/[addresses, imported_games, original_memory, random_reader,
                        stored_games]
@@ -67,34 +68,34 @@ proc sharePlan(days: WorldDays) =
   ## Only the main routine of the original makes one for the day, and here it does not run.
   days.hosted.memory.write(waitsForPlayerAt, uint8(days.world.plan.waitsForPlayer))
 
-proc perform(days: WorldDays; office: OwnYearOffice; step: DayStep) =
+proc perform(days: WorldDays; year: WorldYear; step: DayStep) =
   ## Let both do a step.
   let today = days.world.game.today.get
   if step in {menuOpens, longGameIsSaved}: return
   for (known, routine) in routines:
     if known == step:
-      days.compareStep($step & " on " & $today, routine[0], proc () = office.perform(step),
+      days.compareStep($step & " on " & $today, routine[0], proc () = year.perform(step),
                        @[(eax, routine[1])])
       return
   doAssert step in {matchesAreMoved, moreMatchesAreMoved}, $step
-  days.compareStep($step & " on " & $today, 0x44414'u32, proc () = office.perform(step),
+  days.compareStep($step & " on " & $today, 0x44414'u32, proc () = year.perform(step),
                    @[(eax, today.day), (edx, today.month), (ebx, today.year - firstYear)])
 
-proc newOffice(days: WorldDays): OwnYearOffice =
+proc newPlayedYear(days: WorldDays): WorldYear =
   ## With all that the hosted game does by mistake.
   let doors = days.newPhotoDoors
-  let backstage = days.world.newBackstage(days.display, doors)
-  backstage.mistakes = {low(OldMistake) .. high(OldMistake)}
-  backstage.overflowsDemands = true
-  let matches = days.world.newMatchDay(days.display, backstage, doors,
-                                       mistakes = backstage.mistakes, callsLateCupTied = true)
-  newPeople(days.world, days.display, pageBugs).newYearOffice(doors, matches)
+  let teamPages = days.world.newTeamPages(days.display, doors)
+  teamPages.mistakes = {low(OldMistake) .. high(OldMistake)}
+  teamPages.overflowsDemands = true
+  let host = days.world.newMatchHost(days.display, teamPages, doors,
+                                     mistakes = teamPages.mistakes, callsLateCupTied = true)
+  newPeople(days.world, days.display, pageBugs).newWorldYear(doors, host)
 
 proc playOn(days: WorldDays; lastDay: Date): int =
   ## Let the days go by in both, step by step, and compare the games after each. Returns how many
   ## matches there were.
-  let hosted = days.hosted.newYearOffice(days.hosted.newHostDisplay)
-  let own = days.newOffice
+  let hosted = days.hosted.newOriginalYear(days.hosted.newHostDisplay)
+  let own = days.newPlayedYear
   own.goOnAfterStart(isSavedGame = true)
   days.sharePlan
   result = 0

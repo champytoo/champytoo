@@ -5,7 +5,8 @@
 
 import std/options
 import io/official_files
-import offices/[competition_office, competitions_today, doors, league_days, season_outcomes]
+import play/doors
+import play/competitions/[competitions_today, league_days, organizer, season_outcomes]
 import sim/finances
 import ui/[display, game_fonts]
 import world/[creation, worlds]
@@ -14,7 +15,7 @@ import invented_files, quiet_display, suites
 type
   League = object
     ## A league that has not begun, and all that it pays.
-    office: CompetitionOffice
+    organizer: Organizer
     display: Display
     division: CompetitionId
     payments: ref seq[(ClubId, float)]
@@ -30,18 +31,18 @@ proc newLeague(country: Country; division: FamousCompetition; kept: set[Bug] = {
                                     new seq[(ClubId, float)])
   doors.payForPlace = proc (team: ClubId; amount: float; competition: CompetitionId; place: int) =
     payments[].add (team, amount)
-  let office = world.newCompetitionOffice(display, doors, kept)
-  office.playToday(display) # which begins the season
+  let organizer = world.newOrganizer(display, doors, kept)
+  organizer.playToday(display) # which begins the season
   payments[].setLen(0)
-  League(office: office, display: display, division: world.game.famous[division],
+  League(organizer: organizer, display: display, division: world.game.famous[division],
          payments: payments)
 
 template club(league: League; line: int): ClubId =
-  league.office.tableOf(league.division).lines[line].club
+  league.organizer.tableOf(league.division).lines[line].club
 
 proc pointsOf(league: League; club: ClubId): int =
   ## What the manager of a club has earned.
-  template game: untyped = league.office.world.game
+  template game: untyped = league.organizer.world.game
   game.managers[game.clubs[club].manager.get].points
 
 proc goUpAsChampion(isPromotedFirst: bool; kept: set[Bug] = {}): tuple[money: float; points: int] =
@@ -50,10 +51,10 @@ proc goUpAsChampion(isPromotedFirst: bool; kept: set[Bug] = {}): tuple[money: fl
   let spot = Spot(competition: league.division, line: 0)
   let club = league.club(0)
   let before = league.pointsOf(club)
-  template fate: untyped = league.office.lineOf(spot).fate
-  if isPromotedFirst: league.office.winPromotion(league.display, spot, fate)
-  league.office.winLeague(league.display, spot, fate)
-  league.office.winPromotion(league.display, spot, fate)
+  template fate: untyped = league.organizer.lineOf(spot).fate
+  if isPromotedFirst: league.organizer.winPromotion(league.display, spot, fate)
+  league.organizer.winLeague(league.display, spot, fate)
+  league.organizer.winPromotion(league.display, spot, fate)
   result = (0.0, league.pointsOf(club) - before)
   for (receiver, amount) in league.payments[]:
     check receiver == club
@@ -63,13 +64,13 @@ proc shareTitle(kept: set[Bug] = {}): tuple[clubs: seq[ClubId]; amounts: seq[flo
   ## Who gets the first two shares if two clubs of Italy have the same points, and in how many
   ## careers of their two managers that is written.
   let league = newLeague(italy, italianFirst, kept)
-  for line in league.office.tableOf(league.division).lines.mitems: line.points = wins
-  league.office.payForPlaces(league.division, isShared = true)
+  for line in league.organizer.tableOf(league.division).lines.mitems: line.points = wins
+  league.organizer.payForPlaces(league.division, isShared = true)
   let clubs = [league.club(0), league.club(1)]
   for (club, amount) in league.payments[][0 .. 1]:
     result.clubs.add club
     result.amounts.add amount
-  let world = league.office.world
+  let world = league.organizer.world
   for club in clubs:
     let notes = world.managerNotes[world.game.clubs[club].manager.get]
     if notes.len > 0 and notes[0].event == finishedLeague and notes[0].number == 1:
@@ -78,7 +79,7 @@ proc shareTitle(kept: set[Bug] = {}): tuple[clubs: seq[ClubId]; amounts: seq[flo
 
 suite "money of the leagues":
   test "goes to the Premier Division of Scotland, and not to the First":
-    let game = newLeague(scotland, scottishPremier).office.world.game
+    let game = newLeague(scotland, scottishPremier).organizer.world.game
     let (premier, first) = (game.famous[scottishPremier], game.famous[scottishFirst])
     check game.moneyFor(premier, {}) == scottishMoney
     check game.moneyFor(first, {}) == 0

@@ -5,7 +5,7 @@
 import std/[options, sequtils, times]
 import app/[exchange, photos, window_display]
 import io/[comments_file, game_files]
-import offices/match_show
+import play/matches/match_show
 import sim/[contests, course, random]
 import ui/[comments, display, draw_commands, game_fonts]
 import invented_files, scripts, suites

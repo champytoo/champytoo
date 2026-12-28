@@ -3,8 +3,7 @@
 import std/[options, os, sequtils]
 import made_up_awards, states, suites, world_days
 import host/[live_game, market_bridge, processor]
-import mode/football_year
-import offices/[own_awards, own_people, own_year_office]
+import play/days/[awarding, everybody, football_year, world_year]
 import original_saves/original_memory
 import sim/[honors, squads]
 import world/season_records
@@ -31,7 +30,7 @@ proc appointTwo(memory: OriginalMemory) =
 proc compareAwards(path: string; prepare: proc (memory: OriginalMemory) = nil): int =
   ## Give and show all of them, twice for the year. Returns how many pages there were.
   let days = newWorldDays(path, prepare)
-  let office = newPeople(days.world, days.display, oldMistakes).newYearOffice
+  let year = newPeople(days.world, days.display, oldMistakes).newWorldYear
   result = 0
   for (step, listing) in {awardsOfMonthAreGiven: giveMonthlyAwardsAt,
                           awardsOfMonthAreShown: monthlyAwardsAt,
@@ -39,7 +38,7 @@ proc compareAwards(path: string; prepare: proc (memory: OriginalMemory) = nil): 
                           awardsOfYearAreShown: annualAwardsAt,
                           awardsOfYearAreGiven: giveAnnualAwardsAt}:
     let step = step
-    result += days.compareStep($step, listing, proc () = office.perform(step))
+    result += days.compareStep($step, listing, proc () = year.perform(step))
   days.close
 
 func findScorer(world: World; division: CompetitionId): PlayerId =
@@ -60,7 +59,7 @@ func findBest(world: World): PlayerId =
         player.club == some(winner.club):
       result = id
 
-proc release(days: WorldDays; people: OwnPeople; player: PlayerId) =
+proc release(days: WorldDays; people: People; player: PlayerId) =
   ## Let a club do without a player.
   let freeTransfer = days.world.game.freeTransfer.get
   days.compareStep("the release", releaseAt, registers = @[(eax, int(player)),

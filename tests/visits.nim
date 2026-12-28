@@ -5,7 +5,7 @@ import std/options
 import differences, known_runs, match_days, mended_slips, open_pages, pairs, player, states
 import world_days
 import host/[computer, hosted_world, live_game, live_match, new_players_bridge, processor]
-import offices/[doors, own_offices]
+import play/[doors, game_parts]
 import original_saves/[addresses, original_memory]
 import sim/[bugs, matches]
 import ui/bars
@@ -15,7 +15,7 @@ from walks import arsenal
 
 type TeamVisit* = object
   days*: WorldDays
-  offices*: OwnOffices
+  parts*: GameParts
   hasMatch: bool
 
 const
@@ -29,12 +29,12 @@ proc newTeamVisit*(path: string; prepare: proc (memory: OriginalMemory) = nil): 
     memory.lengthenDash
     if prepare != nil: prepare(memory))
   if not isAlone(): days.hosted.mendSlips
-  let offices = days.world.newOffices(days.display, days.newPhotoDoors, newGameStore(newFolder()),
+  let parts = days.world.newGameParts(days.display, days.newPhotoDoors, newGameStore(newFolder()),
                                       lines = @[], kept = pageBugs)
-  offices.backstage.ignoresShirtClicks = true
-  days.openPages(offices.doors, offices.backstage)
-  days.display.desk = offices.desk
-  TeamVisit(days: days, offices: offices)
+  parts.teamPages.ignoresShirtClicks = true
+  days.openPages(parts.doors, parts.teamPages)
+  days.display.game = parts.shownWorld
+  TeamVisit(days: days, parts: parts)
 
 template world*(visit: TeamVisit): World = visit.days.world
 
@@ -43,12 +43,12 @@ template game*(visit: TeamVisit): untyped = visit.days.world.game
 proc close*(visit: TeamVisit) = visit.days.close
 
 proc openSquad*(visit: TeamVisit; team: ClubId; where: string; walk: proc (pages: Pair)) =
-  let (days, doors) = (visit.days, visit.offices.doors)
+  let (days, doors) = (visit.days, visit.parts.doors)
   days.walkStep(where, proc () = discard days.hosted.call(showSquadAt, {eax: int(team)}),
                 proc () = doors.openSquad(team), walk)
 
 proc openPlayer*(visit: TeamVisit; id: PlayerId; where: string; walk: proc (pages: Pair)) =
-  let (days, doors) = (visit.days, visit.offices.doors)
+  let (days, doors) = (visit.days, visit.parts.doors)
   days.walkStep(where, proc () = discard days.hosted.call(showPlayerAt, {eax: int(id)}),
                 proc () = doors.openPlayer(id), walk)
 
@@ -104,7 +104,7 @@ proc newTeamVisit*(state: State; prepare: proc (memory: OriginalMemory) = nil): 
   if not result.hasMatch: return
   result.world.current = result.days.screen.readCurrentMatch
   # Whatever is looked at until the end of a match has the same photo, see `playOnPhoto`.
-  result.offices.doors.showPhoto = proc (files: seq[string]) = discard
+  result.parts.doors.showPhoto = proc (files: seq[string]) = discard
 
 proc compareGames*(visit: TeamVisit; where: string) =
   ## Also the match that is played, but not the names in it, which are only noted with the ratings.

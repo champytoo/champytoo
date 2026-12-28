@@ -127,7 +127,7 @@ proc useButtons(isInDeal: bool) =
   let visit = newTeamVisit(mainMenu, proc (memory: OriginalMemory) =
     memory.leadEngland
     if isInDeal: memory.write(dealingAt, 1'u8))
-  visit.offices.doors.isDealing = isInDeal
+  visit.parts.doors.isDealing = isInDeal
   let ours = visit.game.clubs[arsenal].squad[3].get
   let capped = visit.game.clubs[england].squad[0].get
   for id in [ours, capped, PlayerId(1000)]:

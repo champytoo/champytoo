@@ -3,7 +3,10 @@
 
 import std/[options, os]
 import host/[live_players, processor]
-import offices/[doors, own_backstage, own_people, person_doors, scouting, team_pages]
+import play/[doors, person_doors]
+import play/days/everybody
+import play/teams/[opened_pages, team_pages]
+import play/transfers/scouting
 import original_saves/original_memory
 import sim/search_criteria
 import known_runs, pairs, search_walks, states, suites, world_days
@@ -32,9 +35,9 @@ proc newLooking(path: string; prepare: proc (memory: OriginalMemory) = waitForPl
   let days = newWorldDays(path, prepare)
   let (doors, people) = (newDoors(), newPeople(days.world, days.display, pageBugs))
   doors.connect(people, LastSearch(), keepsWrongAges = true)
-  let backstage = days.world.newBackstage(days.display, doors)
-  doors.openSquad = proc (team: ClubId) = backstage.showTeam(team)
-  doors.openPlayer = proc (player: PlayerId) = backstage.showPlayer(player)
+  let teamPages = days.world.newTeamPages(days.display, doors)
+  doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
+  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player)
   days.openBy(doors)
   Looking(days: days, doors: doors)
 

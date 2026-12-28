@@ -91,7 +91,7 @@ button, and a stick moves the pointer. So there is one set of pages to make and 
 
 ## How the code is arranged
 
-**Rules, pages, running and window are apart** (`src/sim/`, `src/ui/`, `src/mode/`, `src/app/`). A rule gets what it
+**Rules, pages, running and window are apart** (`src/sim/`, `src/ui/`, `src/play/`, `src/app/`). A rule gets what it
 needs, random numbers too, and returns what happened. So it can be tested alone, a match ends the same whether it is
 watched or not, and nobody has to understand drawing to change a rule.
 

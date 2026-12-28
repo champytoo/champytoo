@@ -24,7 +24,7 @@ import std/[options, os, posix, sequtils, strutils, tables]
 import deeds, display_logs, errands, led_years, lucky_display, new_worlds, pairs
 import person_recordings, person_story, recordings, states, world_days
 import host/computer
-import mode/football_year
+import play/days/football_year
 import original_saves/[addresses, original_memory]
 import ui/pictures
 import world/worlds except Player

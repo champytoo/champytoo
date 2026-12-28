@@ -3,7 +3,8 @@
 import std/[options, sequtils]
 import dealings, known_runs, pairs, reader_display, suites, walks, world_days
 import host/[live_deals, live_game]
-import offices/[own_people, other_player, transfer_office]
+import play/days/everybody
+import play/transfers/[other_player, trade]
 import original_saves/[addresses, original_memory]
 import sim/deals
 from player import doneControl
@@ -113,7 +114,7 @@ proc cancelChange(kept: set[Bug]): bool =
     memory.addBusiness)
   let deal = world.deals[0]
   let display = newReader([adjustControl, moreControl, doneControl, doneControl])
-  display.decideAboutOther(newPeople(world, display, kept).newTransferOffice, deal.player,
+  display.decideAboutOther(newPeople(world, display, kept).newTrade, deal.player,
                            arsenal)
   world.deals[0] != deal
 

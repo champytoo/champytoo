@@ -3,7 +3,7 @@
 
 import std/[options, sequtils]
 import host/[manager_career_bridge, processor]
-import offices/team_pages
+import play/teams/opened_pages
 import original_saves/original_memory
 import sim/[games, squads, teams]
 import ui/[player, squad]
@@ -21,13 +21,13 @@ proc newMeeting(prepare: proc (memory: OriginalMemory) = nil): TeamVisit =
 
 proc showCareers(meeting: TeamVisit) =
   ## Look at some managers, and at all persons.
-  let (game, backstage) = (meeting.world.game, meeting.offices.backstage)
+  let (game, teamPages) = (meeting.world.game, meeting.parts.teamPages)
   var managers = game.humans.items.mapIt(it.manager)
   for number in countup(0, game.managers.len - 1, someManagers): managers.add ManagerId(number)
   for manager in managers:
     let id = manager
     meeting.days.compareStep("manager " & $int(id), showCareerAt,
-                             proc () = backstage.showManager(id), @[(eax, int(id))],
+                             proc () = teamPages.showManager(id), @[(eax, int(id))],
                              some(int(id)))
 
 proc apply(meeting: TeamVisit; team: ClubId; seed: int) =

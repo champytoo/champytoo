@@ -5,8 +5,8 @@
 
 import std/[options, sequtils, strutils]
 import io/official_files
-import mode/football_year
-import offices/[doors, own_people, own_year_office]
+import play/doors
+import play/days/[everybody, football_year, world_year]
 import sim/[european_cups, manager_tables]
 import ui/[bars, game_fonts, letters, main_menu, squad, start_menu]
 import world/[creation, soundness]
@@ -26,22 +26,22 @@ const
   clicksOfWalk = 30
   leaguesOfWalks = [@[0, 1, 8], @[2, 3, 4], @[5, 6, 7]] ## by their places in the list
 
-proc beginYear(world: World): OwnYearOffice =
+proc beginYear(world: World): WorldYear =
   ## The days of a world in which nobody plays.
   let display = newQuietDisplay(readGameFonts().measure)
   let doors = newDoors()
   doors.enterHallOfFame = proc (people: seq[BestManager]) = discard
-  result = newPeople(world, display).newYearOffice(doors)
+  result = newPeople(world, display).newWorldYear(doors)
   result.goOnAfterStart(isSavedGame = false)
 
-proc playDay(office: OwnYearOffice; world: World) =
+proc playDay(year: WorldYear; world: World) =
   ## Do all steps until the page of the calendar is turned.
   let day = world.game.today
   while world.game.today == day:
-    let step = office.nextStep.get
-    try: office.perform(step)
+    let step = year.nextStep.get
+    try: year.perform(step)
     except UnfinishedStep: discard # menus and saves
-    office.goOn(step)
+    year.goOn(step)
 
 proc hasPlayed(clicker: Clicker; world: World): bool =
   let team = world.findLed
@@ -52,9 +52,9 @@ suite "an invented game":
     let world = create(NewWorld(leagues: {england}, random: Random(state: 1997),
                                 readOfficial: openOfficial(inventedFolder)))
     check world.findFault == ""
-    let office = world.beginYear
+    let year = world.beginYear
     for _ in 1 .. days:
-      office.playDay(world)
+      year.playDay(world)
       let fault = world.findFault
       doAssert fault == "", "on " & $world.game.today.get & fault
     let league = world.campaigns[world.game.famous[englishPremier]].tables[0]

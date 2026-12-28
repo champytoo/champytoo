@@ -4,7 +4,8 @@
 import std/[options, os]
 import countries, known_runs, pairs, quiet_display, states, suites, world_days
 import host/[computer, hosted_world, live_game, processor]
-import offices/[own_associations, own_call_up, own_people]
+import play/countries/[associations, call_up]
+import play/days/everybody
 import sim/[call_ups, gatherings, national_squads, squads, teams]
 import ui/[game_fonts, national_squads]
 import world/bookkeeping
@@ -36,7 +37,7 @@ proc shareSquads(days: WorldDays) =
     if memory.readPlayer(id).callUp != player.callUp or player.daysInjured > 0:
       memory.writePlayer(id, player)
 
-proc visit(days: WorldDays; people: OwnPeople; where: string) =
+proc visit(days: WorldDays; people: People; where: string) =
   ## See if somebody forgot a squad, and then let all countries name theirs.
   var hosted, own: bool
   days.compareStep(where & ", checks",
@@ -73,7 +74,7 @@ proc choose(pages: Pair; action: int; where: string) =
   while pages.port.controlNumbers.len < buttonsOfPage:
     pages.press(pages.port.controlNumbers[^1], where)
 
-proc callUp(days: WorldDays; people: OwnPeople; player: PlayerId; where: string) =
+proc callUp(days: WorldDays; people: People; player: PlayerId; where: string) =
   ## Click all that the page of a player offers.
   proc clickAll(pages: Pair) =
     for action in [0, 1, 0, 2, 3, 2]: pages.choose(action, where & ", " & $action)

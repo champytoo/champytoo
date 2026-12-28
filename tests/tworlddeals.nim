@@ -4,7 +4,8 @@ import std/[options, os, sequtils, strutils]
 import dealings, hard_deals, known_runs, pairs, random_deals, reader_display, states, suites,
     world_days
 import host/computer
-import offices/[own_club_days, own_people, own_transfer_office]
+import play/days/[club_days, everybody]
+import play/transfers/market_days
 import original_saves/[addresses, original_memory]
 import world/worlds
 from player import doneControl

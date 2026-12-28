@@ -9,7 +9,8 @@
 import std/[os, times]
 import app/[folders, game_session, playing, settings, window, window_display]
 import io/game_files
-import offices/[game_shelf, own_game]
+import play/whole_game
+import play/menus/game_shelf
 import sim/random
 import ui/[ending, game_fonts]
 
@@ -21,9 +22,9 @@ proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Endin
   let places = @[Place(name: "Your Copy Of The Game", folder: gameFolder)]
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let session = startSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
-    display.newOwnGame(gameFolder, folder, luck,
-                       newAutosave(folder / "autosave"), places, settings.keptBugs,
-                       proc (folder: string) = remember(folder)).play)
+    display.newWholeGame(gameFolder, folder, luck,
+                         newAutosave(folder / "autosave"), places, settings.keptBugs,
+                         proc (folder: string) = remember(folder)).play)
   window.play(session, settings.hasGlow)
 
 proc main() =

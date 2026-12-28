@@ -5,7 +5,8 @@ import app/keyboard
 import differences, known_runs, menu_days, pairs, player, states, suites, world_days
 import host/[clock, computer, input, live_clubs, live_game, processor]
 from host/new_players_bridge import fillUpAt
-import offices/[competition_menus, doors, front_office, main_menu, options_menu]
+import play/doors
+import play/menus/[competition_menus, main_menu, menus, options_menu]
 import original_saves/[addresses, original_memory]
 import sim/team_names
 import ui/[competition_menus as topics, main_menu as front_menu]
@@ -55,7 +56,7 @@ proc visitAwards(pages: Pair) =
 proc noteLeaving(menus: MenuDays): ref bool =
   ## Note that the world ends the program.
   let hasLeft = new bool
-  menus.offices.doors.leave = proc () = hasLeft[] = true
+  menus.parts.doors.leave = proc () = hasLeft[] = true
   hasLeft
 
 proc fillUp(days: WorldDays; team: ClubId) =
@@ -209,7 +210,7 @@ suite "the menu of options of a world":
       pages.press(ord(saveItem), "saving")
       pages.press(no, "not quitting")
       pages.pressLast(doneControl, "leaving"))
-    let store = menus.offices.front.store
+    let store = menus.parts.menus.store
     check menus.world.lastSave == menus.world.game.today
     check findDifference(store.restore(store.slot.get), menus.world) == ""
     check not hasLeft[]

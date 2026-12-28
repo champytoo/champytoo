@@ -6,7 +6,9 @@ import host/[computer, disk, hosted_world, input, live_random, processor, slot_s
 import creations, differences, forgotten, known_runs, lone_days, mended_slips, new_worlds, pairs,
     player, states, suites, world_days
 import io/stored_values
-import offices/[doors, front_office, game_shelf, kept_bugs, new_game, own_autosave, own_desk, start]
+import play/[doors, shown_world]
+import play/matches/kept_bugs
+import play/menus/[autosave, game_shelf, menus, new_game, start]
 import original_saves/[addresses, original_memory]
 import sim/games except Player
 import ui/[letters, start_menu]
@@ -25,7 +27,7 @@ const
 
 type Start = object
   days: WorldDays
-  front: FrontOffice
+  menus: Menus
   shelf: GameShelf
   saved: array[2, ref bool] ## whether the game is one that was saved, as each of them says
 
@@ -48,13 +50,13 @@ proc newStart(luck = 7'u32): Start =
     days.hosted.onReaching(logosBegin, proc (computer: Computer) =
       computer.processor[eip] = logosEnd.listed)
     days.hosted.mendSlips
-  let front = days.world.newFrontOffice(newGameStore(newFolder()), days.display, days.newPhotoDoors)
-  front.writesWrongPlaces = true
-  let shelf = days.world.newShelf(front.store, originalsFolder, newAutosave(""),
+  let menus = days.world.newMenus(newGameStore(newFolder()), days.display, days.newPhotoDoors)
+  menus.writesWrongPlaces = true
+  let shelf = days.world.newShelf(menus.store, originalsFolder, newAutosave(""),
                                  kept = {Bug.low .. Bug.high})
   shelf.additions = {}
-  days.display.desk = days.world.newDesk(newDoors())
-  Start(days: days, front: front, shelf: shelf, saved: [new bool, new bool])
+  days.display.game = days.world.newShownWorld(newDoors())
+  Start(days: days, menus: menus, shelf: shelf, saved: [new bool, new bool])
 
 proc walk(start: Start; go: proc (pages: Pair)) =
   ## Go from the first menu to a game.
@@ -63,7 +65,7 @@ proc walk(start: Start; go: proc (pages: Pair)) =
     start.days.walkStep("the start",
       hosted = proc () =
         start.saved[0][] = (start.days.hosted.call(startAt, {eax: 0}) and 0xFF) != 0,
-      own = proc () = start.saved[1][] = start.front.showStart(start.shelf, rules),
+      own = proc () = start.saved[1][] = start.menus.showStart(start.shelf, rules),
       walk = proc (pages: Pair) =
         pages.setForgotten
         go(pages))
@@ -85,7 +87,7 @@ proc fill(start: Start; slots: openArray[int]) =
   ## Have something in these slots.
   let world = restore(mainMenu).readWorld
   for slot in slots:
-    start.front.store.put(slot, "Unused Game #" & $slot, world)
+    start.menus.store.put(slot, "Unused Game #" & $slot, world)
     if isAlone(): continue
     for file in slotFiles:
       start.days.hosted.disk.replaceWritten(file & $slot & ".s16", "a game")
@@ -97,7 +99,7 @@ proc saveGame(start: Start) =
   if not isAlone(): start.days.hosted.putGame(saved.computer, slot)
   let world = saved.readWorld
   world.game.offeredClub = none(ClubId) # which the files do not have
-  start.front.store.put(slot, "Unused Game #" & $slot, world)
+  start.menus.store.put(slot, "Unused Game #" & $slot, world)
 
 func forgetUnsaved(hosted, own: World) =
   ## The original does not keep its random numbers in a saved game. In the port nobody has offered
@@ -140,7 +142,7 @@ suite "the start of the program in a world":
       pages.enter("Porter", "more teams")
       pages.finish(doneControl))
     start.compare(isSaved = false)
-    check start.front.store.nameOf(3) == "Saved Game #3!"
+    check start.menus.store.nameOf(3) == "Saved Game #3!"
     start.days.close
 
   comparedTest "leads everywhere and back without a saved game":

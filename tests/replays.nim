@@ -3,8 +3,8 @@
 import std/[os, strutils]
 import io/official_files
 import lone_days, quiet_display, recordings
-import mode/football_year
-import offices/doors
+import play/doors
+import play/days/football_year
 import ui/game_fonts
 import world/[creation, worlds]
 
@@ -24,13 +24,13 @@ proc play(recording: Recording; gameFolder: string) =
   let world = create(NewWorld(leagues: recording.leagues, random: recording.luck,
                               readOfficial: openOfficial(gameFolder), kept: pageBugs))
   let display = newQuietDisplay(readGameFonts().measure)
-  let office = world.newOldOffice(display, newDoors())
-  office.goOnAfterStart(isSavedGame = false)
+  let year = world.newFaithfulYear(display, newDoors())
+  year.goOnAfterStart(isSavedGame = false)
   var reading = recording.read
   while not reading.isOver:
     let today = world.game.today.get.nameOf
     var differences: seq[string]
-    office.playDay(world, proc () =
+    year.playDay(world, proc () =
       world.putInOrder
       differences = reading.findDifferences(world))
     if differences.len > 0:

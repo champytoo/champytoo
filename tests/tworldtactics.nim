@@ -3,7 +3,7 @@
 import std/[options, os]
 import known_runs, pairs, player, states, suites, visits, walks, world_days
 import host/[computer, input, processor]
-import offices/tactics as tacticsPage
+import play/matches/tactics as tacticsPage
 import sim/[clubs, formations, lists, matches]
 import ui/tactics
 from sim/lineups import takeFormation
@@ -46,11 +46,11 @@ proc dress(club: var Club) =
   club.isCaptainChosen = false
 
 proc open(visit: TeamVisit; request: TacticsRequest; where: string; walk: proc (pages: Pair)) =
-  let backstage = visit.offices.backstage
+  let teamPages = visit.parts.teamPages
   visit.days.walkStep(where, proc () =
     discard visit.days.hosted.call(showTacticsAt, {
       eax: int(request.team), edx: ord(request.side), ebx: ord(request.isShootout)}),
-    proc () = backstage.showTactics(request), walk)
+    proc () = teamPages.showTactics(request), walk)
 
 proc pressButtons(pages: Pair; where: string) =
   ## Every formation and style, there and back.

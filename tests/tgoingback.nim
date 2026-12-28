@@ -5,7 +5,7 @@
 import std/[options, os, sequtils]
 import app/[exchange, keyboard, photos, window_display]
 import io/game_files
-import offices/new_game
+import play/menus/new_game
 import sim/random
 import ui/[bars, display, game_fonts, letters, main_menu, page, start_menu]
 import invented_files, own_games, scripts, suites

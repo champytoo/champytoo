@@ -9,8 +9,8 @@
 
 import std/[algorithm, options, os, sequtils, strformat, strutils, times]
 import io/official_files
-import mode/football_year
-import offices/[doors, own_people, own_year_office]
+import play/doors
+import play/days/[everybody, football_year, world_year]
 import sim/manager_tables
 import ui/game_fonts
 import world/[creation, saved_games, soundness]
@@ -34,22 +34,22 @@ func nameOfMonth(world: World): string =
   let today = world.game.today.get
   &"{today.year}-{today.month:02}"
 
-proc playDay(office: OwnYearOffice; world: World) =
+proc playDay(year: WorldYear; world: World) =
   ## Do all steps until the page of the calendar is turned.
   let day = world.game.today
   while world.game.today == day:
-    let step = office.nextStep.get
-    try: office.perform(step)
+    let step = year.nextStep.get
+    try: year.perform(step)
     except UnfinishedStep: discard # menus and saves
-    office.goOn(step)
+    year.goOn(step)
 
-proc playMonth(office: OwnYearOffice; world: World): Timing =
+proc playMonth(year: WorldYear; world: World): Timing =
   ## Play until the first day of the next one.
   let month = world.game.today.get.month
   result = @[]
   while world.game.today.get.month == month:
     let start = cpuTime()
-    office.playDay(world)
+    year.playDay(world)
     result.add (cpuTime() - start) * milliseconds
   let fault = world.findFault
   doAssert fault == "", "on " & $world.game.today.get & fault
@@ -82,10 +82,10 @@ proc begin(folder: string; leagues: set[Country]; seed: uint32): World =
   else: create(NewWorld(leagues: leagues, random: Random(state: seed),
                         readOfficial: openOfficial(gameFolder)))
 
-proc beginDay(office: OwnYearOffice; world: World) =
+proc beginDay(year: WorldYear; world: World) =
   ## A month is kept before the first step of its first day.
-  if world.game.daysPlayed == 0: office.goOnAfterStart(isSavedGame = false)
-  else: office.resume(if world.game.today.get.isYearStart: newSeasonBegins else: competitionsGoOn)
+  if world.game.daysPlayed == 0: year.goOnAfterStart(isSavedGame = false)
+  else: year.resume(if world.game.today.get.isYearStart: newSeasonBegins else: competitionsGoOn)
 
 proc main() =
   let names = if paramCount() > 0: paramStr(1) else: $england
@@ -99,11 +99,11 @@ proc main() =
   let display = newQuietDisplay(readGameFonts().measure)
   let doors = newDoors()
   doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
-  let office = newPeople(world, display).newYearOffice(doors)
-  office.beginDay(world)
+  let year = newPeople(world, display).newWorldYear(doors)
+  year.beginDay(world)
   while world.game.today.get.year < firstYear + years or world.game.today.get.month < lastMonth:
     let name = world.nameOfMonth
-    let timing = office.playMonth(world)
+    let timing = year.playMonth(world)
     echo &"{name}: usually {timing.share(0.5):.1f} ms a day, 90% at most ",
          &"{timing.share(0.9):.1f}, the longest {timing.max:.1f}"
     if world.game.today.get.month == lastMonth - 1:

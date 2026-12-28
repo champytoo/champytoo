@@ -3,8 +3,9 @@
 
 import std/options
 import host/original_fonts
-import mode/football_year
-import offices/[competition_office, doors, own_people, own_season_end, own_year_office]
+import play/doors
+import play/competitions/organizer
+import play/days/[everybody, football_year, season_end, world_year]
 import io/game_files
 import sim/[new_managers, teams]
 import ui/game_fonts
@@ -25,7 +26,7 @@ func findTeam(game: Game): ClubId =
     if club.division == some(division): return id
   raise newException(KeyError, "there is no such club")
 
-proc begin(leagues: set[Country]): OwnPeople =
+proc begin(leagues: set[Country]): People =
   ## A new game in which a person leads the first team of the first league.
   let world = create(NewWorld(leagues: leagues, random: Random(state: 1997),
                               readOfficial: openOfficial(gameFolder)))
@@ -36,13 +37,13 @@ proc begin(leagues: set[Country]): OwnPeople =
   world.join(team, world.game.newManager(team, "Ada", "Lovelace"), news)
   news.show(result.display)
 
-proc beginYears(people: OwnPeople): OwnYearOffice =
+proc beginYears(people: People): WorldYear =
   ## The money from competitions belongs to their matches, which are not played yet.
-  people.newYearOffice(newDoors(refuse = proc (what: string) = discard))
+  people.newWorldYear(newDoors(refuse = proc (what: string) = discard))
 
-proc perform(office: OwnYearOffice; people: OwnPeople; step: DayStep): bool {.discardable.} =
+proc perform(year: WorldYear; people: People; step: DayStep): bool {.discardable.} =
   ## Do a step if anybody does it yet, and see whether the world still hangs together.
-  try: office.perform(step)
+  try: year.perform(step)
   except UnfinishedStep: return false
   let fault = people.world.findFault
   doAssert fault == "", "after " & $step & " on " & $people.world.game.today.get & fault
@@ -51,25 +52,25 @@ proc perform(office: OwnYearOffice; people: OwnPeople; step: DayStep): bool {.di
 proc playDays(leagues: set[Country]) =
   ## Play what there is of the first days, in the usual order.
   let people = begin(leagues)
-  let office = people.beginYears
-  office.goOnAfterStart(isSavedGame = false)
+  let year = people.beginYears
+  year.goOnAfterStart(isSavedGame = false)
   var played = 0
   doAssert people.world.game.hasLeader
   while played < days:
-    let step = office.nextStep.get
-    office.perform(people, step)
+    let step = year.nextStep.get
+    year.perform(people, step)
     if step == talksGoOn: inc played # the last one that every day has
-    office.goOn(step)
+    year.goOn(step)
 
 proc playEverything(leagues: set[Country]) =
   ## Do every step on the first day, also those of other days. Only the end of a league needs its
   ## whole table.
   let people = begin(leagues)
-  let office = people.beginYears
+  let year = people.beginYears
   for step in DayStep:
-    if step notin endsOfLeagues: office.perform(people, step)
+    if step notin endsOfLeagues: year.perform(people, step)
 
-proc comeAndGo(people: OwnPeople; count: int) =
+proc comeAndGo(people: People; count: int) =
   ## So many people lead the first team after each other, and stop playing.
   let (world, news) = (people.world, News())
   let team = world.game.findTeam
@@ -115,11 +116,11 @@ suite "a game that a world has created":
   test "keeps the winners of all years":
     const count = 40
     let people = begin({england})
-    let office = newCompetitionOffice(people.world, people.display, newDoors())
+    let organizer = newOrganizer(people.world, people.display, newDoors())
     let cup = people.world.game.famous[faCup]
     let before = people.world.campaigns[cup].finals
     for number in 1 .. count:
-      office.keepHistory(cup, ClubId(number), ClubId(0), hasFinal = true, isShared = false)
+      organizer.keepHistory(cup, ClubId(number), ClubId(0), hasFinal = true, isShared = false)
     let finals = people.world.campaigns[cup].finals
     check finals.len == before.len + count
     check finals[0].winner == some(ClubId(count))
@@ -131,9 +132,9 @@ suite "a game that a world has created":
     people.comeAndGo(count)
     check people.world.game.managers.len == before + count
     check people.world.game.humans.len == 1
-    let office = people.beginYears
-    office.goOnAfterStart(isSavedGame = false)
+    let organizer = people.beginYears
+    organizer.goOnAfterStart(isSavedGame = false)
     while people.world.game.daysPlayed < days:
-      let step = office.nextStep.get
-      office.perform(people, step)
-      office.goOn(step)
+      let step = organizer.nextStep.get
+      organizer.perform(people, step)
+      organizer.goOn(step)

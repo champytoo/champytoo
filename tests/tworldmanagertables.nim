@@ -3,7 +3,7 @@
 import std/[options, os]
 import host/live_game
 import known_runs, menu_days, pairs, player, states, suites
-import offices/manager_menu
+import play/managers/manager_menu
 import original_saves/original_memory
 import sim/games except Player
 import ui/main_menu

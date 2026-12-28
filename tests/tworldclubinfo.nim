@@ -7,7 +7,8 @@ import std/[options, os, strutils]
 import busy_clubs, competition_visits, fixture_walks, known_runs, pairs, player, quiet_display,
     states, suites, world_days
 import host/[computer, hosted_world, processor]
-import offices/[club_info, doors]
+import play/doors
+import play/teams/club_info
 import original_saves/[game_reader, original_memory]
 import sim/[club_history, season_books]
 import sim/games except Player

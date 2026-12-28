@@ -4,7 +4,7 @@
 import std/[options, os, strutils, times]
 import host/[computer, disk, hosted_world, live_facts, slot_index, slot_storage]
 import io/official_files
-import offices/[own_autosave, game_shelf]
+import play/menus/[autosave, game_shelf]
 import differences, imports, suites
 import original_saves/[imported_games, original_folder, stored_games]
 import world/[game_store, saved_games, soundness]

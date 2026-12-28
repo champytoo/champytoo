@@ -5,7 +5,7 @@
 
 import std/[options, times]
 import ../ui/[areas, bars, controls, display, letters, mouse, page, typing]
-import clickables, desk, drawing_board, exchange, grip, hands, keyboard, photos, player_input,
+import clickables, drawing_board, exchange, grip, hands, keyboard, photos, player_input, shown_game,
        ways_back
 export PageKind, PlayerLeft
 
@@ -14,7 +14,7 @@ type
     exchange: Exchange
     board: DrawingBoard
     hands: Hands
-    desk*: Desk
+    game*: ShownGame
     clickables: Clickables
     pageCount: int
     opening: Opening ## of the page that is shown
@@ -33,11 +33,11 @@ const
   glance = initDuration(milliseconds = 5) ## for a question that is asked again and again
 
 proc newWindowDisplay*(exchange: Exchange; source: InputSource; photos: Photos;
-                       lettering: Lettering; desk = Desk()): WindowDisplay =
+                       lettering: Lettering; game = ShownGame()): WindowDisplay =
   ## A display for the window at the other end of the exchange. The input comes from there too,
   ## unless there is another source.
   WindowDisplay(exchange: exchange, board: newDrawingBoard(exchange, photos),
-                hands: newHands(source), desk: desk, lettering: lettering)
+                hands: newHands(source), game: game, lettering: lettering)
 
 func photos*(display: WindowDisplay): Photos = display.board.photos
   ## What is behind the pages, for whoever chooses it by other rules.
@@ -75,7 +75,7 @@ proc add(display: WindowDisplay; page: Page) =
 proc begin(display: WindowDisplay; photo: Photo) =
   ## Begin a page on which nothing can be clicked yet.
   if display.shownAt.isSome: display.hands.letPassUntil(display.shownAt.get + display.leastTime)
-  display.board.beginPage(photo, display.desk.today, fades = screenFades in display.preferences)
+  display.board.beginPage(photo, display.game.today, fades = screenFades in display.preferences)
   display.clickables = Clickables()
   inc display.pageCount
   display.opening = Opening()
@@ -171,7 +171,7 @@ proc click(display: WindowDisplay; target: Target) =
       return
     display.letGo(target)
   display.hands.letGo
-  display.desk.openPage(target, display.opened)
+  display.game.openPage(target, display.opened)
 
 proc drop(display: WindowDisplay): Option[int] =
   ## What is dragged follows the pointer. When it is let go, the target below its middle counts.
@@ -222,7 +222,7 @@ proc step(display: WindowDisplay): Option[int] =
 
 proc turnsByItself(display: WindowDisplay): bool =
   ## Is this one of the pages that nobody has to answer, as nobody leads a team?
-  not display.isVisiting and display.desk.isUnattended and
+  not display.isVisiting and display.game.isUnattended and
     display.clickables.find(doneTarget, display.openPages).isSome
 
 proc waitForAnswer(display: WindowDisplay; ignored: Option[int];
@@ -267,7 +267,7 @@ method wasLeftHalf(display: WindowDisplay): bool = display.wasLeft
 # Texts
 
 method address(display: WindowDisplay; message: Message; answers: Answers): Letter =
-  display.desk.address(message, answers)
+  display.game.address(message, answers)
 
 method askForKey(display: WindowDisplay; typed: string): TypedKey =
   display.exchange.tellTyping(typingOf(typed))

@@ -3,7 +3,7 @@
 
 import std/options
 import io/comments_file
-import offices/match_show
+import play/matches/match_show
 import sim/[contests, random]
 import ui/comments
 import suites

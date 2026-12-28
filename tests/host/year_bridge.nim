@@ -1,9 +1,9 @@
 ## The program's own course from day to day, in the place of the original's main routine.
 
-import mode/football_year
+import play/days/football_year
 import original_saves/[addresses, original_memory]
 import ui/display
-import computer, original_year_office, processor, stand_ins
+import computer, original_year, processor, stand_ins
 
 const
   mainBegunAt = 0x10017'u32 ## the main routine has made room for what it remembers
@@ -20,13 +20,13 @@ proc readOpening(computer: Computer): Opening =
     if word in automaticGames: result.isAutomatic = true
     if word == outputToFile: result.keepsOutput = true
 
-proc liveOn(computer: Computer; office: YearOffice; done: DayStep; place: Address) =
-  computer.takeOverAt(place, proc () = office.goOn(done))
+proc liveOn(computer: Computer; year: FootballYear; done: DayStep; place: Address) =
+  computer.takeOverAt(place, proc () = year.goOn(done))
 
 proc runYears*(computer: Computer; display: Display) =
   ## Take over from the start of the program on.
-  let office = computer.newYearOffice(display)
-  computer.takeOverAt(mainBegunAt, proc () = office.open(computer.readOpening))
+  let year = computer.newOriginalYear(display)
+  computer.takeOverAt(mainBegunAt, proc () = year.open(computer.readOpening))
   computer.takeOverAt(startedAt, proc () =
-    office.goOnAfterStart(isSavedGame = (computer.processor[eax] and 0xFF) == 1))
-  for step, place in office.returns: computer.liveOn(office, step, place)
+    year.goOnAfterStart(isSavedGame = (computer.processor[eax] and 0xFF) == 1))
+  for step, place in year.returns: computer.liveOn(year, step, place)

@@ -8,8 +8,7 @@
 
 import std/[math, options, os, sequtils, strformat, strutils, times]
 import host/[hosted_world, page_display]
-import mode/football_year
-import offices/[own_people, own_year_office]
+import play/days/[everybody, football_year, world_year]
 import quiet_display, states
 from player import close, computer
 
@@ -25,20 +24,20 @@ proc add(times: var Times; time: float) =
   times.all += time
   times.longest = max(times.longest, time)
 
-proc playDays(office: OwnYearOffice; count: int): array[DayStep, Times] =
+proc playDays(year: WorldYear; count: int): array[DayStep, Times] =
   ## Play all steps of some days, but for those that nobody does yet.
   var days = 0
-  office.goOnAfterStart(isSavedGame = true)
+  year.goOnAfterStart(isSavedGame = true)
   result = default(array[DayStep, Times])
   while days < count:
-    let step = office.nextStep.get
+    let step = year.nextStep.get
     let start = cpuTime()
     try:
-      office.perform(step)
+      year.perform(step)
       result[step].add cpuTime() - start
     except UnfinishedStep: discard
     if step == talksGoOn: inc days # the last one that every day has
-    office.goOn(step)
+    year.goOn(step)
 
 proc print(times: array[DayStep, Times]; days: int) =
   const milliseconds = 1000
@@ -56,7 +55,7 @@ proc main() =
   let player = restoreFrom(path)
   let world = player.computer.readWorld
   let display = newQuietDisplay(player.computer.newHostDisplay.lettering)
-  newPeople(world, display).newYearOffice.playDays(days).print(days)
+  newPeople(world, display).newWorldYear.playDays(days).print(days)
   player.close
 
 main()

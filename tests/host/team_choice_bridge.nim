@@ -2,7 +2,7 @@
 
 import std/options
 import io/meanings
-import mode/team_choice
+import play/teams/team_choice
 import original_saves/[game_reader, original_memory]
 import sim/[games, new_managers, team_kinds]
 import ui/display

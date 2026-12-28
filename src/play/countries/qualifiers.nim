@@ -1,0 +1,144 @@
+## The qualifiers for the World Cup and the European Championship: nine groups of European
+## countries, drawn in one winter and played in the two seasons that follow.
+
+import std/[options, sequtils]
+import ../../sim/[qualifiers_1997, random, round_robin, season_days, teams, tournaments]
+import ../../ui/display
+import ../competitions/[cups, groups, league_season, organizer]
+import ../matches/[arranging, match_planner]
+import free_days, national_matches, seeding
+
+const
+  drawDay = on(1, 2)
+  knownYear = 1997 ## In this one, the qualifiers are halfway through when the game begins.
+  notMoved = {5, 6} ## months in which the matches stay on their days
+
+func isPlayedHere(plan: QualifierPlan; season: int): bool = season.inFourYears in plan.seasons
+
+proc findCountries(organizer: Organizer; plan: QualifierPlan): seq[ClubId] =
+  ## All of Europe, except those who are in the finals anyway.
+  let finals = organizer.game.famous[plan.finals]
+  var without = @[organizer.game.competitions[finals].host]
+  if plan.hasHolder: without.add some(organizer.lastFinalOf(finals).winner)
+  result = @[]
+  for id, club in organizer.game.clubs:
+    if club.continent == some(europe) and not club.isUnder21 and some(id) notin without:
+      result.add id
+
+proc makeGroupsSmaller(organizer: Organizer; cup: CompetitionId; plan: QualifierPlan;
+                       entrants: int) =
+  ## The first groups have one team less if there are not enough for all.
+  let places = organizer.game.competitions[cup].groups * plan.groups.size
+  for group in 0 ..< organizer.game.competitions[cup].groups:
+    if entrants >= places - group: continue
+    template table: untyped = organizer.tableOf(cup, group)
+    table.lines.setLen(plan.groups.size - 1)
+    table.matches -= 2
+
+proc listTeams(organizer: Organizer; cup: CompetitionId): seq[ClubId] =
+  ## The teams of all groups. The matches are found by this list, as the tables change.
+  result = @[]
+  for group in 0 ..< organizer.game.competitions[cup].groups:
+    result.add organizer.tableOf(cup, group).lines.mapIt(it.club)
+
+proc drawQualifiers(organizer: Organizer; display: Display; plan: QualifierPlan) =
+  let cup = organizer.game.famous[plan.cup]
+  organizer.startSeason(cup, organizer.findCountries(plan))
+  organizer.prepareGroups(cup, plan.groups)
+  let entrants = organizer.entrantsOf(cup)
+  organizer.makeGroupsSmaller(cup, plan, entrants.len)
+  organizer.expect(cup, entrants)
+  organizer.orderByRecord(cup)
+  var levels: seq[int]
+  for line in 0 ..< plan.groups.size:
+    for group in 0 ..< organizer.game.competitions[cup].groups:
+      if line < organizer.tableOf(cup, group).lines.len: levels.add line + 1
+  organizer.seed(display, cup, levels)
+  organizer.enterDraw(cup, organizer.entrantsOf(cup))
+  organizer.fillGroups(cup, plan.groups)
+  organizer.beginKnockout(cup, 0, organizer.listTeams(cup))
+  organizer.tellGroups(display, cup)
+
+proc spread(organizer: Organizer; drift: Drift; teams: array[MatchSide, ClubId];
+            date: Date): Date =
+  ## Matches of countries whose leagues are not played need not all be on the same day.
+  template game: untyped = organizer.game
+  const mostDays = 5
+  result = date
+  if game.isPlayed(teams[homeSide]) or game.isPlayed(teams[awaySide]): return
+  let isMoved = drift == always or organizer.random.below(2) != 0
+  if isMoved and date.month notin notMoved:
+    result = date.daysLater(-organizer.random.below(mostDays))
+
+proc arrangeSeason(organizer: Organizer; display: Display; plan: QualifierPlan;
+                   rounds: Slice[int]) =
+  ## Put the matches of one season into the calendar.
+  let cup = organizer.game.famous[plan.cup]
+  let teams = organizer.contendersOf(cup).mapIt(it.team.get)
+  let sizes = toSeq(0 ..< organizer.game.competitions[cup].groups).mapIt(
+    organizer.tableOf(cup, it).lines.len)
+  var first = 0
+  for size in sizes:
+    for i, lines in listMatches(size, meetings = 2):
+      let round = i div (size div 2)
+      if round >= 2 * (sizes[^1] - 1): break
+      if round notin rounds: continue
+      let match = [teams[first + lines[homeSide]], teams[first + lines[awaySide]]]
+      let date = organizer.spread(plan.drift, match,
+                                  organizer.game.competitions[cup].rounds[round].date.get)
+      organizer.arrangeWithUnder21(
+        display, Proposal(competition: cup, round: round, teams: match), date)
+    first += size
+
+proc beginSeason(organizer: Organizer; display: Display; plan: QualifierPlan) =
+  ## Half of the matches are in each season.
+  let season = organizer.game.season.inFourYears
+  if season == plan.seasons[0]:
+    for name in plan.replaced: organizer.startSeason(organizer.game.famous[name], @[])
+    for player in organizer.game.players.items.mitems: reset player.nationalSeason
+  let cup = organizer.game.famous[plan.cup]
+  let own = plan.matchesOf(season)
+  organizer.planRounds(cup, plan.rounds)
+  for round in 0 .. plan.rounds.high:
+    if round notin own: organizer.game.competitions[cup].rounds[round].date = none(Date)
+  organizer.keepLeaguesFree(cup, 0 .. plan.rounds.high, aroundInternationals, isPause = true)
+  organizer.arrangeSeason(display, plan, own)
+
+proc fillKnownTables(organizer: Organizer; cup: CompetitionId; plan: GroupPlan) =
+  ## Begin with the tables as they were in truth.
+  organizer.startSeason(cup, @[])
+  organizer.prepareGroups(cup, plan)
+  for group, standings in tablesOf1997:
+    template table: untyped = organizer.tableOf(cup, group)
+    table.lines.setLen(standings.len)
+    table.matches -= 2 * (plan.size - standings.len)
+    for i, known in standings:
+      template line: untyped = table.lines[i]
+      line.club = organizer.findCountryNamed(known.country)
+      line.home = Balance(won: known.won, drawn: known.drawn, lost: known.lost,
+                          scored: known.scored, conceded: known.conceded)
+      line.played = known.played
+      line.points = known.points(hasExtraPoints = extraCzechPoints in organizer.kept)
+
+proc beginAsKnown(organizer: Organizer; display: Display; plan: QualifierPlan) =
+  ## Go on from where the qualifiers were in truth when the game begins.
+  let cup = organizer.game.famous[plan.cup]
+  organizer.fillKnownTables(cup, plan.groups)
+  organizer.planRounds(cup, roundsOf1997)
+  organizer.keepLeaguesFree(cup, 0 .. roundsOf1997.high, aroundInternationals, isPause = true)
+  for match in matchesOf1997:
+    let teams = [organizer.findCountryNamed(match.home), organizer.findCountryNamed(match.away)]
+    organizer.arrangeWithUnder21(display, Proposal(competition: cup, teams: teams),
+                                 Date(day: match.day, month: match.month, year: knownYear))
+
+proc playQualifiers*(organizer: Organizer; display: Display; plan: QualifierPlan) =
+  ## What the qualifiers do every day.
+  let today = organizer.game.today.get
+  let season = organizer.game.season
+  let isKnown = plan.cup == worldCupQualifiers and season == knownYear
+  if today.isOn(seasonStart) and isKnown: organizer.beginAsKnown(display, plan)
+  if season.inFourYears == plan.drawnIn and today.isOn(drawDay):
+    organizer.drawQualifiers(display, plan)
+  if not plan.isPlayedHere(season): return
+  if today.isOn(seasonStart) and not isKnown: organizer.beginSeason(display, plan)
+  organizer.judgeGroups(display, organizer.game.famous[plan.cup], plan.groups)

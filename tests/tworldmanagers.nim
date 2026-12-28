@@ -5,7 +5,7 @@ import std/[options, os]
 import app/keyboard
 import host/[computer, input, live_game, live_jobs, live_records]
 import busy_clubs, fixture_walks, known_runs, menu_days, pairs, player, states, suites, world_days
-import offices/[manager_menu, new_managers]
+import play/managers/[manager_menu, new_managers]
 import original_saves/[addresses, game_reader, original_memory]
 import sim/new_managers as joining
 import sim/[clubs, team_kinds, teams]

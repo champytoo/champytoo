@@ -2,8 +2,10 @@
 
 import std/sequtils
 import host/[computer, hosted_world, processor]
-import offices/[bid_answers, bid_decision, doors, own_backstage, own_people, own_transfer_office,
-                person_doors, team_pages, transfer_office]
+import play/[doors, person_doors]
+import play/days/everybody
+import play/teams/[opened_pages, team_pages]
+import play/transfers/[bid_answers, bid_decision, market_days, trade]
 import original_saves/[addresses, original_memory]
 import known_runs, pairs, player, states, unused_luck, walks, world_days
 import sim/[deals, squads]
@@ -13,7 +15,7 @@ type Dealing* = object
   ## A day on which people deal with players.
   days*: WorldDays
   doors*: Doors
-  people*: OwnPeople
+  people*: People
 
 const
   decideAboutOwnAt = 0x7D4A4'u32
@@ -31,9 +33,9 @@ proc newDealing*(prepare: proc (memory: OriginalMemory) = nil;
   let (world, doors) = (days.world, newDoors())
   let people = newPeople(world, days.display, pageBugs)
   doors.connect(people)
-  let backstage = world.newBackstage(days.display, doors)
-  backstage.overflowsDemands = true
-  doors.openPlayer = proc (player: PlayerId) = backstage.showPlayer(player, pageBugs)
+  let teamPages = world.newTeamPages(days.display, doors)
+  teamPages.overflowsDemands = true
+  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player, pageBugs)
   days.openBy(doors)
   Dealing(days: days, doors: doors, people: people)
 
@@ -80,9 +82,9 @@ proc walkOn*(where: string; seed: int; first = -1): proc (pages: Pair) =
   ## Somebody who clicks here and there, but may know what to click `first`.
   result = proc (pages: Pair) = pages.walkOn(seed, where, first)
 
-proc openOffice(dealing: Dealing): TransferOffice =
+proc openTrade(dealing: Dealing): Trade =
   ## Where all clubs are known as they are now.
-  result = dealing.people.newTransferOffice
+  result = dealing.people.newTrade
   result.look
 
 proc decideAboutBid*(dealing: Dealing; place: BidPlace; moment: BidMoment; where: string;
@@ -91,7 +93,7 @@ proc decideAboutBid*(dealing: Dealing; place: BidPlace; moment: BidMoment; where
   let (computer, display) = (dealing.days.hosted, dealing.days.display)
   dealing.days.walkStep(where, proc () = discard computer.call(decideAboutBidAt, {
     eax: place.deal, edx: place.bid, ebx: ord(moment)}),
-    proc () = display.decideAboutBid(dealing.openOffice, place, moment), walk)
+    proc () = display.decideAboutBid(dealing.openTrade, place, moment), walk)
 
 proc answerBid*(dealing: Dealing; place: BidPlace; moment: BidMoment; where: string;
                 walk: proc (pages: Pair)) =
@@ -99,7 +101,7 @@ proc answerBid*(dealing: Dealing; place: BidPlace; moment: BidMoment; where: str
   let (computer, display) = (dealing.days.hosted, dealing.days.display)
   dealing.days.walkStep(where, proc () = discard computer.call(answerBidAt, {
     eax: place.deal, edx: place.bid, ebx: ord(moment)}),
-    proc () = display.letClubAnswer(dealing.openOffice, place, moment), walk)
+    proc () = display.letClubAnswer(dealing.openTrade, place, moment), walk)
 
 proc goOnByThemselves*(dealing: Dealing) =
   ## Let the days go by without a click again.

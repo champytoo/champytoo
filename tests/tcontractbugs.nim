@@ -5,9 +5,10 @@
 
 import std/options
 import io/official_files
-import mode/football_year
-import offices/[competition_office, competitions_today, doors, league_ends, own_people, own_player,
-                playoffs, transfer_office]
+import play/doors
+import play/competitions/[competitions_today, league_ends, organizer, playoffs]
+import play/days/[everybody, football_year]
+import play/transfers/[own_player, trade]
 import sim/[contracts, own_players, playoffs, wages]
 import ui/[asking_price, bars, game_fonts]
 import world/[creation, worlds]
@@ -25,24 +26,24 @@ proc newWorld(country: Country): World =
 
 template player(world: World): untyped = world.game.players[someone]
 
-proc newSeason(country: Country; kept: set[Bug]): CompetitionOffice =
+proc newSeason(country: Country; kept: set[Bug]): Organizer =
   ## The first day of a season. All players may leave if their club is not promoted.
   let (world, doors) = (newWorld(country), newDoors())
   doors.payForPlace = proc (team: ClubId; amount: float; competition: CompetitionId; place: int) =
     discard
   let display = newQuietDisplay(readGameFonts().measure)
-  result = world.newCompetitionOffice(display, doors, kept)
+  result = world.newOrganizer(display, doors, kept)
   result.playToday(display)
   for player in world.game.players.items.mitems:
     (player.clauses, player.isContractOver) = (leavers, false)
 
-proc mayLeave(office: CompetitionOffice; division: FamousCompetition; line: int): bool =
+proc mayLeave(organizer: Organizer; division: FamousCompetition; line: int): bool =
   ## May the players of a club leave now because it has not been promoted?
-  let club = office.tableOf(office.world.game.famous[division]).lines[line].club
-  let member = office.world.game.clubs[club].squad[0].get
-  nonPromotionRelease in office.world.game.players[member].dueClauses
+  let club = organizer.tableOf(organizer.world.game.famous[division]).lines[line].club
+  let member = organizer.world.game.clubs[club].squad[0].get
+  nonPromotionRelease in organizer.world.game.players[member].dueClauses
 
-proc endPlayoffs(kept: set[Bug]): CompetitionOffice =
+proc endPlayoffs(kept: set[Bug]): Organizer =
   ## Let the first of the four of England's First Division that play for promotion win.
   result = newSeason(england, kept)
   let (plan, game) = (englishPlayoffPlan, result.world.game)
@@ -81,24 +82,24 @@ proc limitWages(world: World; kept: set[Bug]): seq[float] =
 proc choosePrice(world: World; kept: set[Bug]; target: int) =
   ## Let a person click something on the page for the price of a player.
   let display = newReader([ord(setAskingPrice), target, doneTarget, doneTarget])
-  display.decideAboutPlayer(newPeople(world, display, kept).newTransferOffice, someone)
+  display.decideAboutPlayer(newPeople(world, display, kept).newTrade, someone)
 
 suite "contracts and prices":
   test "let players leave when their club loses the playoffs, but not when it wins them":
     let (now, before) = (endPlayoffs({}), endPlayoffs({forgottenClauses}))
     let first = now.tableOf(now.world.game.famous[englishFirst]).goUp
-    for office in [now, before]: check not office.mayLeave(englishFirst, first)
+    for organizer in [now, before]: check not organizer.mayLeave(englishFirst, first)
     check now.mayLeave(englishFirst, first + 1)
     check not before.mayLeave(englishFirst, first + 1)
 
   test "let players leave when their club is not promoted in Spain":
     for kept in [set[Bug]({}), {forgottenClauses}]:
-      let office = newSeason(spain, kept)
-      office.finishSpain(newQuietDisplay(readGameFonts().measure))
-      let table = office.tableOf(office.world.game.famous[spanishSecond])
+      let organizer = newSeason(spain, kept)
+      organizer.finishSpain(newQuietDisplay(readGameFonts().measure))
+      let table = organizer.tableOf(organizer.world.game.famous[spanishSecond])
       for i, line in table.lines:
-        if office.world.game.clubs[line.club].isReserveTeam: continue
-        check office.mayLeave(spanishSecond, i) == (kept == {} and line.fate != goesUp)
+        if organizer.world.game.clubs[line.club].isReserveTeam: continue
+        check organizer.mayLeave(spanishSecond, i) == (kept == {} and line.fate != goesUp)
 
   test "let nobody go to a big club in the first year of a contract":
     check not isReleased(age = 364, {})

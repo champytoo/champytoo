@@ -3,13 +3,13 @@
 import std/[options, os, sets, strutils, tables]
 import host/[computer, live_game, live_match, processor]
 import original_saves/[fixture_reader, original_memory]
-import mode/football_year
+import play/[doors, game_parts]
+import play/days/[football_year, world_year]
 import io/[comments_file, official_files]
-import offices/[doors, own_offices, own_year_office]
 import sim/[bugs, eligibility, lineups, lists, shirt_colors, squads, team_sheets]
 import sim/contests except Player
 import ui/wording
-import known_runs, lucky_display, match_days, match_offices, pairs, quick_watcher, states, suites,
+import known_runs, lucky_display, match_days, match_years, pairs, quick_watcher, states, suites,
     walks, watched_days, world_days
 import world/calendars
 import world/worlds except Player
@@ -116,7 +116,7 @@ proc nameBadly(days: WorldDays; pages: Pair) =
 
 proc nameBadly() =
   let days = newWatchedDays(mainMenu.makePath)
-  let own = days.newMatchOffice(differsWhenWatched = true)
+  let own = days.newMatchYear(differsWhenWatched = true)
   days.goTo(firstMatchDay)
   days.prepareNotes
   days.compareWalk("the matches", playMatchesAt, proc () = own.perform(matchesArePlayed),
@@ -137,7 +137,7 @@ proc tellOfGuests(wantsReport: bool): tuple[questions, reports: int] =
   const title = "Team Named"
   let days = newWatchedDays(seasonFolder / guestMonth, proc (memory: OriginalMemory) =
     memory.appoint(barcelona, 0))
-  let own = days.newMatchOffice(differsWhenWatched = true)
+  let own = days.newMatchYear(differsWhenWatched = true)
   days.goTo(guestDay)
   days.vary(proc (memory: OriginalMemory) = memory.sellHalf(barcelona))
   days.prepareNotes
@@ -182,7 +182,7 @@ proc tellResults(month: string; day: int) =
   player.close
   let today = world.game.today.get
   world.calendar.days[today.month][today.day].fixtures[seenMatch].isToBeShown = true
-  world.newMatchOffice(watcher, newDoors()).perform(matchesArePlayed)
+  world.newMatchYear(watcher, newDoors()).perform(matchesArePlayed)
   let matches = world.calendar.fixturesOn(today)
   var expected: seq[string] = @[]
   for i, match in matches:
@@ -210,7 +210,8 @@ proc nameTooLate(kept: set[Bug]): QuickWatcher =
       if visits == 1: waitsForNextSeason else: isFree
   result = newQuickWatcher()
   let lines = readFile(gameFolder / commentaryFile).readComments
-  world.newOffices(result, doors, newGameStore(newFolder()), lines, kept).perform(matchesArePlayed)
+  let parts = world.newGameParts(result, doors, newGameStore(newFolder()), lines, kept)
+  parts.perform(matchesArePlayed)
   check visits == 2
 
 suite "a match day":

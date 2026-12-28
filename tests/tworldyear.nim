@@ -3,10 +3,9 @@
 import std/[options, os]
 import states, suites, world_days
 import original_saves/original_memory
-import host/[live_calendar, live_fixtures, original_year_office, page_display, processor]
+import host/[live_calendar, live_fixtures, original_year, page_display, processor]
 from walks import appoint, brentford, chelsea
-import mode/football_year
-import offices/[own_people, own_year_office]
+import play/days/[everybody, football_year, world_year]
 
 const
   tellNextMatches = 0x43874'u32
@@ -20,10 +19,10 @@ func registers(date: Date): seq[(Register, int)] =
 
 proc compareDays(path: string; daysOfMonth: seq[int];
                  prepare: proc (memory: OriginalMemory) = nil) =
-  ## Compare what both offices know of some days, and how they go on to the next one.
+  ## Compare what both years know of some days, and how they go on to the next one.
   let days = newWorldDays(path, prepare)
-  let hosted = days.hosted.newYearOffice(days.hosted.newHostDisplay)
-  let own = newPeople(days.world, days.display).newYearOffice
+  let hosted = days.hosted.newOriginalYear(days.hosted.newHostDisplay)
+  let own = newPeople(days.world, days.display).newWorldYear
   for day in daysOfMonth:
     days.goTo(day)
     let today = days.world.game.today.get
@@ -48,7 +47,7 @@ proc compareDays(path: string; daysOfMonth: seq[int];
 proc compareQuietDays(path: string; daysOfMonth: seq[int]) =
   ## Compare the steps about matches on days that have none.
   let days = newWorldDays(path)
-  let own = newPeople(days.world, days.display).newYearOffice
+  let own = newPeople(days.world, days.display).newWorldYear
   for day in daysOfMonth:
     days.goTo(day)
     let today = days.world.game.today.get
@@ -71,7 +70,7 @@ proc compareShopping(path: string; daysOfMonth: seq[int]) =
   const seed = 11
   let days = newWorldDays(path, appointTwo)
   let own = newPeople(days.world, days.display,
-                      pageBugs).newYearOffice
+                      pageBugs).newWorldYear
   for day in daysOfMonth:
     days.goTo(day)
     days.compareStep("the shopping of day " & $day, goShopping,
@@ -108,9 +107,9 @@ suite "the days of a world":
   test "leave to others what belongs to the pages of the game":
     let days = newWorldDays(seasonFolder / "1998-02")
     days.goTo(day.day)
-    let office = newPeople(days.world, days.display).newYearOffice
-    office.goOnAfterStart(isSavedGame = true)
-    let step = office.nextStep.get
-    expect UnfinishedStep: office.playStep
-    check office.nextStep == some(step)
+    let year = newPeople(days.world, days.display).newWorldYear
+    year.goOnAfterStart(isSavedGame = true)
+    let step = year.nextStep.get
+    expect UnfinishedStep: year.playStep
+    check year.nextStep == some(step)
     days.close

@@ -2,7 +2,8 @@
 
 import std/[deques, options, sequtils]
 import host/hosted_world
-import offices/[own_people, player_finder, scouting, search]
+import play/days/everybody
+import play/transfers/[player_finder, scouting, search]
 import original_saves/original_memory
 import player, reader_display, states, suites
 import ui/[bars, letters, page]

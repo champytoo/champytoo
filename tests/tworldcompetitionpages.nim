@@ -4,7 +4,8 @@
 import std/[options, os]
 import competition_visits, filled_tables, fixture_walks, known_runs, other_seasons, pairs, states,
     suites
-import offices/[day_fixtures, doors]
+import play/doors
+import play/matches/day_fixtures
 import original_saves/original_memory
 import sim/games except Player
 import ui/competition_info

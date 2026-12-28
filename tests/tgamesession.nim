@@ -6,7 +6,7 @@
 import std/[monotimes, options, os, sequtils, times]
 import app/[controller, game_session, player_event, window_display]
 import io/game_files
-import mode/typing as typing_mode
+import play/typing as text_typing
 import sim/random
 import ui/[areas, bars, controls, display, draw_commands, folder_answer, mouse, page, typing]
 import invented_files, suites

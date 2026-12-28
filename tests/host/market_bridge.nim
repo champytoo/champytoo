@@ -1,7 +1,7 @@
 ## The transfer market of the computer's clubs, in the place of the original's.
 
 import io/[meanings, texts]
-import mode/squad_plans
+import play/days/squad_plans
 import original_saves/[addresses, game_reader, original_memory]
 import sim/[games, market, moves, random, shopping, squad_planning]
 import ui/display

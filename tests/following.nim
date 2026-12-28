@@ -2,10 +2,10 @@
 
 import std/[options, random, sequtils]
 import host/[computer, disk, drawing, original_fonts]
-import canvas, display_twins, match_days, match_offices, menu_days, pairs, player, states,
+import canvas, display_twins, match_days, match_years, menu_days, pairs, player, states,
     watched_days, world_days
-import mode/football_year except Player
-import offices/own_year_office
+import play/days/football_year except Player
+import play/days/world_year
 
 type Follower* = ref object
   player*: Player
@@ -55,7 +55,7 @@ proc followMatchDay*(): Follower =
   result.follow(days)
   days.goTo(firstMatchDay)
   days.vary(healArsenal)
-  let own = days.newMatchOffice
+  let own = days.newMatchYear
   let port = new Option[Player]
   days.walkStep("the matches", proc () = discard days.hosted.call(playMatchesAt, []),
                 proc () = own.perform(matchesArePlayed),

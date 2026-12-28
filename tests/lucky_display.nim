@@ -2,14 +2,14 @@
 ## of the game, which are the world's then.
 
 import std/[options, strutils, tables, times]
-import app/desk
+import app/shown_game
 import display_logs
 import host/[clock, computer, live_random, page_display]
 import ui/[display, letters, page]
-import world/worlds except Desk
+import world/worlds
 
 type LuckyDisplay* = ref object of Display
-  desk*: Desk ## that knows the world, or else the screen's game is asked
+  game*: ShownGame ## that knows the world, or else the screen's game is asked
   titles*: CountTable[string] ## of the messages that were shown
   lastTitle*, lastText*: string
   turnsBackClock*: bool
@@ -119,7 +119,7 @@ method letPass(display: LuckyDisplay; time: Duration) =
 method address(display: LuckyDisplay; message: Message; answers: Answers): Letter =
   (display.lastTitle, display.lastText) = (message.title, message.text)
   display.titles.inc message.title
-  if display.desk != nil: display.desk.address(message, answers)
+  if display.game != nil: display.game.address(message, answers)
   else: display.shown.address(message, answers)
 
 method isTold(display: LuckyDisplay; message: Message): bool =

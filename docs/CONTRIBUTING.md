@@ -48,9 +48,8 @@ CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 |---|---|
 | `src/sim/` | the rules: who is banned, what a player is worth, how a match goes |
 | `src/ui/` | what is on each page, as a list of texts, boxes and buttons |
-| `src/mode/` | what happens page after page, and day after day |
 | `src/world/` | the whole state of a game, and saving it |
-| `src/offices/` | connects those: gives rules and pages what they need of the world |
+| `src/play/` | what happens in a game, day after day and page after page; it connects the three above |
 | `src/app/` | the window, mouse, keyboard and controller; only this folder calls SDL |
 | `src/io/`, `src/original_saves/` | the files of the original, and its saved games |
 | `assets/` | the fonts, and a photo and comments for when the original's are missing; see [ASSETS.md](ASSETS.md) |
@@ -68,7 +67,7 @@ You see something in the game and want to know where it comes from.
 1. **Search for its text.** `git grep -n 'Suspended for' src` leads to `src/ui/player_facts.nim`. Many texts are put
    together from pieces, so search for a part without names and numbers.
 2. **Or look for the page by its name.** `src/ui/squad.nim` says what is on the page of a squad, and
-   `src/offices/squad.nim` what a click there does. Many pages have such a pair.
+   `src/play/teams/squad.nim` what a click there does. Many pages have such a pair.
 3. **Go on to the rule.** The page gets its values from somewhere. Follow their names into `src/sim/`.
 4. **Find its tests.** `git grep -l bans tests` names those that have to do with bans.
 
@@ -108,6 +107,46 @@ original did. It names the day and the value:
 ```
 
 So you can change code without fear: if a rule is no longer the original's, you hear of it.
+
+## How a game runs
+
+The rules and the pages do nothing by themselves. `src/play/` calls them, when it is their turn:
+
+| In `src/play/` | |
+|---|---|
+| `whole_game.nim`, `game_parts.nim` | the game from its start to its end, and what puts all parts together |
+| `days/` | the days of a year, and what they bring for clubs, players and managers |
+| `matches/` | the calendar, and the matches of a day with what the player sees of them |
+| `competitions/`, `countries/` | leagues and cups; the teams of countries, their tournaments and squads |
+| `transfers/` | bids, contracts, and the search for players |
+| `teams/`, `managers/` | the pages of teams, players and clubs; managers and their jobs |
+| `menus/` | the main menu and what it leads to, new games and saved ones |
+
+**A day has steps.** `DayStep` in `src/sim/football_year.nim` lists them: draws are made, clubs look for players, the
+main menu opens, matches are played. `playSteps` in `whole_game.nim` does one step after the other until the player
+quits. `perform` in `days/world_year.nim` says who does each of them. For `matchesArePlayed` it calls `playDay` in
+`matches/match_day.nim`.
+
+**A page is a loop.** A routine shows the page, waits for a click, does what was clicked, and shows the page again. When
+the player clicks "Done", the routine returns to whoever has called it. While a page is open, its step is not over, and
+the day waits.
+
+**One part reaches another through a door.** `Doors` in `doors.nim` has a routine for each thing that other parts may
+want, such as `openSquad` or `payPrize`. The part that calls it does not know who does it.
+
+Here is one click from its beginning to its end. You are on the page of Arsenal's squad and click "General Info":
+
+1. `showSquad` in `teams/squad.nim` has shown the page. `squadPage` in `src/ui/squad.nim` has said what is on it, also
+   that there is a button with the number `generalButton`.
+2. `showSquad` waits in `waitForClick`, which returns that number. It gives the button to `follow`.
+3. `follow` has a line for each button. The one for yours is `doors.openClubInfo(team)`.
+4. `connectClubs` in `game_parts.nim` has put a routine behind this door when the game began. It calls `showClubInfo` in
+   `teams/club_info.nim`.
+5. `showClubInfo` reads the history of the club from the world. It shows its own page, and waits for clicks on that.
+6. You click "Done". `showClubInfo` returns, then `follow` returns, and `showSquad` shows the squad again.
+
+If you want a new button on that page, you need three things: a name in `SquadButton`, a place for it in `squadPage`,
+and a line in `follow`. The compiler reminds you of the last one.
 
 ## Make a change
 

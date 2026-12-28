@@ -4,7 +4,8 @@
 import std/[options, os, sequtils]
 import known_runs, other_seasons, states, suites, world_days
 import host/[computer, processor]
-import offices/[arranging, competition_office, own_prizes]
+import play/competitions/[organizer, prizes]
+import play/matches/arranging
 import original_saves/original_memory
 import sim/[fixtures, random, teams]
 import sim/games except Player
@@ -65,8 +66,8 @@ proc arrange(memory: OriginalMemory; computer: Computer; wish: Arrangement) =
 proc arrangeMany(path: string) =
   let days = newWorldDays(path, hearNews)
   let doors = days.newPhotoDoors
-  let competitions = days.world.newCompetitionOffice(days.display, doors, pageBugs)
-  doors.connectPrizes(days.display, competitions)
+  let organizer = days.world.newOrganizer(days.display, doors, pageBugs)
+  doors.connectPrizes(days.display, organizer)
   var chance = Random(state: 2)
   let teams = [chance.pickTeams(days.world.game, false), chance.pickTeams(days.world.game, true)]
   var pagesRead = 0
@@ -74,7 +75,7 @@ proc arrangeMany(path: string) =
     let wish = chance.draw(days.world.game, teams, number)
     pagesRead += days.doStep("match " & $number & ", " & $wish,
       hosted = proc () = days.hosted.memory.arrange(days.hosted, wish),
-      own = proc () = competitions.fixtures.arrange(days.display, wish))
+      own = proc () = organizer.planner.arrange(days.display, wish))
   check pagesRead > 0
   days.compareWorlds("all matches")
   days.close

@@ -1,7 +1,7 @@
 ## Bugs of the original in the port alone: they are gone, unless a player wants to keep them.
 
 import std/[deques, options, os, sequtils, strutils]
-import offices/game_shelf
+import play/menus/game_shelf
 import sim/[calendar, transfers]
 import ui/[bars, letters, main_menu, start_menu]
 import own_games, states, suites

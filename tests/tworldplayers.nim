@@ -3,8 +3,10 @@
 import std/[options, os, sequtils]
 import eventful_days, known_runs, other_seasons, pairs, states, suites, world_days
 import host/[computer, live_fixtures, live_game, new_players_bridge, processor]
-import offices/[doors, own_associations, own_backstage, own_people, own_player_days,
-                team_pages]
+import play/doors
+import play/countries/associations
+import play/days/[everybody, player_days]
+import play/teams/[opened_pages, team_pages]
 import original_saves/original_memory
 import sim/[fixtures, games, injuries]
 import world/guests
@@ -19,11 +21,11 @@ const
   dayBeforeMatches = 19
 
 proc newPlayerDays(path: string; vary: proc (memory: OriginalMemory)): tuple[days: WorldDays,
-                                                                           people: OwnPeople] =
+                                                                           people: People] =
   let days = newWorldDays(path, vary)
   (days, newPeople(days.world, days.display, pageBugs))
 
-proc compareDay(days: WorldDays; people: OwnPeople; day: int): int {.discardable.} =
+proc compareDay(days: WorldDays; people: People; day: int): int {.discardable.} =
   ## Returns how many pages there were.
   days.goTo(day)
   days.compareStep("day " & $day, passDays, proc () = people.letPlayersLive(newDoors()))
@@ -42,15 +44,15 @@ proc lookAtAskers(pages: Pair): tuple[pages, askers: int] =
                  elif result.askers mod 2 == 0: no
                  else: yes), "the answer")
 
-proc openPlayersFrom(doors: Doors; backstage: OwnBackstage) =
-  doors.openPlayer = proc (player: PlayerId) = backstage.showPlayer(player, pageBugs)
+proc openPlayersFrom(doors: Doors; teamPages: TeamPages) =
+  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player, pageBugs)
 
-proc compareWishes(days: WorldDays; people: OwnPeople; day: int) =
+proc compareWishes(days: WorldDays; people: People; day: int) =
   ## A day on which some players ask to leave.
   let doors = newDoors()
-  let backstage = days.world.newBackstage(days.display, doors)
-  backstage.overflowsDemands = true
-  doors.openPlayersFrom(backstage)
+  let teamPages = days.world.newTeamPages(days.display, doors)
+  teamPages.overflowsDemands = true
+  doors.openPlayersFrom(teamPages)
   days.openBy(doors)
   days.goTo(day)
   var seen: tuple[pages, askers: int]
@@ -90,7 +92,7 @@ proc giveColds(memory: OriginalMemory) =
     (ill.injury, ill.daysInjured, ill.isInjuryKnown) = (cold, 5, true)
     memory.writePlayer(id, ill)
 
-proc compareSquads(days: WorldDays; people: OwnPeople) =
+proc compareSquads(days: WorldDays; people: People) =
   days.compareStep("the squads", nameSquads, proc () = people.letCountriesNameSquads)
 
 proc compareIll() =
@@ -137,14 +139,14 @@ proc checkOldReports() =
   let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
     for team in [arsenal, chelsea]: memory.leaveFew(team))
   let world = days.world
-  let backstage = world.newBackstage(days.display, newDoors())
+  let teamPages = world.newTeamPages(days.display, newDoors())
   world.fillUpTeam(arsenal)
   let guest = world.guests[0]
   world.current.match.competition = some(world.game.friendlies[0])
   world.current.match.teams[homeSide].appearances[1].wearer = some(guest.id)
   world.current.names[homeSide][1] = ReportedName(player: some(guest.id),
     firstName: guest.player.firstName, secondName: guest.player.secondName)
-  template leadsTo: untyped = backstage.readReport.names[homeSide][1].player
+  template leadsTo: untyped = teamPages.readReport.names[homeSide][1].player
   check leadsTo == some(guest.id)
   world.sendGuestsAway
   check world.guests.len == 0

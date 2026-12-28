@@ -1,6 +1,6 @@
 ## The page of what a manager has done, in the place of the original's.
 
-import mode/manager_career
+import play/managers/manager_career
 import original_saves/[addresses, game_reader, original_memory]
 import sim/[bugs, lists]
 import ui/display

@@ -2,18 +2,17 @@
 
 import std/options
 import lone_days, spare_record, world_days
-import host/[computer, history_files, live_calendar, original_year_office, page_display, processor,
+import host/[computer, history_files, live_calendar, original_year, page_display, processor,
              stand_ins]
-import mode/football_year
-import offices/own_year_office
+import play/days/[football_year, world_year]
 import original_saves/[addresses, original_memory]
 import world/worlds except Player
 
 type Beside* = object
   ## Both of them, and who does what a day brings.
   days*: WorldDays
-  own: OwnYearOffice
-  hosted: YearOffice
+  own: WorldYear
+  hosted: FootballYear
 
 const
   showProgressAt = 0x184E4'u32
@@ -31,8 +30,8 @@ proc prepare(days: WorldDays): Beside =
   # The port sends the guests of a match that could not be held home at once. Those of the next
   # matches would else get other numbers.
   days.hosted.addStep(holdMatchAt, proc (computer: Computer) = days.sendGuestsAway)
-  Beside(days: days, own: newOldOffice(days.world, days.display, days.newPhotoDoors),
-         hosted: days.hosted.newYearOffice(days.hosted.newHostDisplay))
+  Beside(days: days, own: newFaithfulYear(days.world, days.display, days.newPhotoDoors),
+         hosted: days.hosted.newOriginalYear(days.hosted.newHostDisplay))
 
 proc beginGame*(days: WorldDays): Beside =
   ## With the first day of a new game.

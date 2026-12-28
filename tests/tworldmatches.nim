@@ -2,10 +2,9 @@
 ## tables, news and luck.
 
 import std/[options, os]
-import known_runs, match_offices, new_worlds, states, suites, world_days
+import known_runs, match_years, new_worlds, states, suites, world_days
 import host/[computer, hosted_world, live_game]
-import mode/football_year
-import offices/own_year_office
+import play/days/[football_year, world_year]
 import original_saves/[addresses, original_memory]
 import sim/contests except Player
 import sim/squads
@@ -41,7 +40,7 @@ proc compareDays(path: string; daysOfMonth: seq[int]; hasDraws = false;
   ## Play the matches of some days of a month and order the tables, or let the competitions go on
   ## in the morning too.
   let days = newWorldDays(path, prepare)
-  let own = days.newMatchOffice
+  let own = days.newMatchYear
   var matches = 0
   for day in daysOfMonth:
     days.goTo(day)
@@ -73,7 +72,7 @@ proc compareUnheldMatch() =
         player.daysInjured = injury
         memory.writePlayer(member, player))
   days.prepareNotes
-  let own = days.newMatchOffice
+  let own = days.newMatchYear
   days.compareStep("the matches with one that is not held", proc () =
     discard days.hosted.call(playMatchesAt, noRegisters)
     days.sendGuestsAway,
@@ -86,7 +85,7 @@ proc compareUnheldMatch() =
 proc compareNewGame(leagues: set[Country]; count: int) =
   ## Let the first days of a new game go by, but only with what is about matches.
   let days = newWorldDays(NewGame(leagues: leagues, luck: usualLuck))
-  let own = days.newMatchOffice
+  let own = days.newMatchYear
   let first = days.world.game.today.get
   var (date, matches) = (first, 0)
   proc compare(step: DayStep; listing: Address) =

@@ -3,13 +3,14 @@
 import std/options
 import host/[computer, controls, layout, processor]
 import known_runs, led_years, mended_slips, pairs, player, watched_days, world_days
-import offices/[doors, front_office, main_menu, own_offices]
+import play/[doors, game_parts]
+import play/menus/[main_menu, menus]
 import original_saves/[addresses, original_memory]
 import sim/lists
 
 type MenuDays* = object
   days*: WorldDays
-  offices*: OwnOffices
+  parts*: GameParts
 
 const
   mainMenuAt* = 0x106F4'u32
@@ -45,22 +46,21 @@ proc newMenuDays*(path: string; prepare: proc (memory: OriginalMemory) = nil;
     if prepare != nil: prepare(memory))
   if not isAlone(): days.hosted.mendSlips
   if watch != nil: days.showOn(watch)
-  result = MenuDays(days: days, offices: days.openOffices)
-  days.letEscape(result.offices.doors)
+  result = MenuDays(days: days, parts: days.openParts)
+  days.letEscape(result.parts.doors)
 
 template world*(menus: MenuDays): untyped = menus.days.world
 
 proc walk*(menus: MenuDays; where: string; listing: Address;
-           own: proc (front: FrontOffice) {.nimcall, gcsafe.}; walk: proc (pages: Pair)) =
+           own: proc (menus: Menus) {.nimcall, gcsafe.}; walk: proc (pages: Pair)) =
   ## Open a page in both, go through it, and compare the games. The walk has to end it.
-  let front = menus.offices.front
-  menus.days.compareWalk(where, listing, proc () = front.own, walk)
+  menus.days.compareWalk(where, listing, proc () = menus.parts.menus.own, walk)
 
 proc openMainMenu*(menus: MenuDays): Player =
   ## Open it in both. Returns whoever sits before that of the world.
   let port = new Option[Player]
   menus.days.walkStep("the main menu", proc () = discard menus.days.hosted.call(mainMenuAt, []),
-                      proc () = menus.offices.front.showMainMenu,
+                      proc () = menus.parts.menus.showMainMenu,
                       proc (pages: Pair) = port[] = some(pages.port))
   port[].get
 
@@ -81,7 +81,7 @@ proc visit*(pages: Pair; numbers: Slice[int]; where: string; skipped: seq[int] =
 proc noteCompetitions*(menus: MenuDays): tuple[hosted, own: ref seq[CompetitionId]] =
   ## Note which competitions are opened, instead of showing them.
   let (hosted, own) = (new seq[CompetitionId], new seq[CompetitionId])
-  menus.offices.doors.openCompetition = proc (id: CompetitionId) = own[].add id
+  menus.parts.doors.openCompetition = proc (id: CompetitionId) = own[].add id
   if not isAlone():
     menus.days.hosted.onReaching(competitionPageAt, proc (computer: Computer) =
       hosted[].add CompetitionId(computer.processor[eax] and 0xFFFF)

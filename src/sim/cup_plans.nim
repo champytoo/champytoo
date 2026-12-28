@@ -1,5 +1,5 @@
 ## What tells one cup from another: who enters when, on which days its rounds are, and how they are
-## drawn. All of them follow the same rules, which are in `mode/cups.nim`.
+## drawn. All of them follow the same rules, which are in `play/competitions/cups.nim`.
 
 import std/options
 import famous_competitions, games, rounds, season_days

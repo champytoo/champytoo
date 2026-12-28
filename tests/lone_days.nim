@@ -1,8 +1,10 @@
 ## Days of a world that nobody plays in, done just as the original does them, with its mistakes.
 
 import std/[algorithm, options, strformat, tables]
-import mode/football_year
-import offices/[doors, own_backstage, own_match_day, own_people, own_year_office]
+import play/doors
+import play/days/[everybody, football_year, world_year]
+import play/matches/match_host
+import play/teams/team_pages
 import original_saves/sentences
 import sim/contests except Player
 import sim/manager_tables
@@ -17,16 +19,16 @@ const
 
 func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
 
-proc newOldOffice*(world: World; display: Display; doors: Doors): OwnYearOffice =
-  ## Who does what a day brings.
+proc newFaithfulYear*(world: World; display: Display; doors: Doors): WorldYear =
+  ## A year in which the port makes all mistakes that the original makes.
   doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
-  let backstage = world.newBackstage(display, doors)
-  backstage.mistakes = {low(OldMistake) .. high(OldMistake)}
-  backstage.overflowsDemands = true
-  let day = world.newMatchDay(display, backstage, doors, mistakes = backstage.mistakes,
-                              callsLateCupTied = true)
+  let teamPages = world.newTeamPages(display, doors)
+  teamPages.mistakes = {low(OldMistake) .. high(OldMistake)}
+  teamPages.overflowsDemands = true
+  let host = world.newMatchHost(display, teamPages, doors, mistakes = teamPages.mistakes,
+                                callsLateCupTied = true)
   let people = newPeople(world, display, pageBugs)
-  people.newYearOffice(doors, day)
+  people.newWorldYear(doors, host)
 
 proc shareNumbers(world: World) =
   ## A name that people of several countries have is in the book for each of them. Which of these a
@@ -51,12 +53,12 @@ proc putInOrder*(world: World) =
   world.squeeze
   world.sortGuests
 
-proc playDay*(office: OwnYearOffice; world: World; compare: proc () {.gcsafe.}) =
+proc playDay*(year: WorldYear; world: World; compare: proc () {.gcsafe.}) =
   ## Do all steps until the next day begins.
   let today = world.game.today
   while world.game.today == today:
-    let step = office.nextStep.get
-    try: office.perform(step)
+    let step = year.nextStep.get
+    try: year.perform(step)
     except UnfinishedStep: discard # menus and saves
     if step == comparedAfter: compare()
-    office.goOn(step)
+    year.goOn(step)

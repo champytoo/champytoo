@@ -4,13 +4,13 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils, strutils, times]
-import app/[desk, keyboard, photos, window_display]
-import mode/typing
+import app/[keyboard, photos, shown_game, window_display]
+import play/typing
 import sim/[calendar, lists]
 import ui/[areas, bars, controls, display, mouse, page, pictures]
 import invented_files, port_display, scripts, suites
 
-type CountingDesk = ref object of Desk
+type CountingGame = ref object of ShownGame
   ## Notes which pages the display opens.
   opened: seq[string]
   now: Date
@@ -22,20 +22,20 @@ const
   somePlayer = PlayerId(77)
   second = initDuration(seconds = 1)
 
-method openClub(desk: CountingDesk; club: ClubId): bool =
-  desk.opened.add "club " & $club
+method openClub(shown: CountingGame; club: ClubId): bool =
+  shown.opened.add "club " & $club
   true
 
-method openPlayer(desk: CountingDesk; player: PlayerId) = desk.opened.add "player " & $player
+method openPlayer(shown: CountingGame; player: PlayerId) = shown.opened.add "player " & $player
 
-method today(desk: CountingDesk): Option[Date] = some(desk.now)
+method today(shown: CountingGame): Option[Date] = some(shown.now)
 
-method isUnattended(desk: CountingDesk): bool = desk.isEmpty
+method isUnattended(shown: CountingGame): bool = shown.isEmpty
 
 func button(number: int; area: Area; box = some(box(green))): Target =
   Target(number: number, area: area, box: box)
 
-proc newStudio(desk = Desk()): Studio = newStudio(desk, inventedFolder)
+proc newStudio(game = ShownGame()): Studio = newStudio(game, inventedFolder)
 
 proc show(studio: Studio; targets: varargs[Target]) =
   var page = newPage(studio.display.lettering, Photo(file: "gen_3.pcx"))
@@ -134,14 +134,14 @@ suite "the port's display":
     check studio.display.ask == doneTarget
 
   test "leaves a page by itself if nobody leads a team":
-    let desk = CountingDesk(isEmpty: true)
-    let studio = newStudio(desk)
+    let shown = CountingGame(isEmpty: true)
+    let studio = newStudio(shown)
     studio.show(button(doneTarget, other))
     check studio.display.ask == doneTarget
     check studio.display.time == initDuration(milliseconds = 2500)
     studio.show(button(4, one))
     expect ScriptOver: discard studio.display.ask
-    desk.isEmpty = false
+    shown.isEmpty = false
     studio.show(button(doneTarget, other))
     expect ScriptOver: discard studio.display.ask
 
@@ -157,21 +157,21 @@ suite "the port's display":
     check studio.display.time == 9 * second
 
   test "opens the page of a name before it answers, but not too many":
-    let desk = CountingDesk()
-    let studio = newStudio(desk)
+    let shown = CountingGame()
+    let studio = newStudio(shown)
     var names = @[button(1, one, none(BoxColor)), button(2, other)]
     names[0].club = some(someClub)
     names[1].player = some(somePlayer)
     studio.show(names)
     for area in [one, other]: studio.script.click(area)
     check [studio.display.ask, studio.display.ask] == [1, 2]
-    check desk.opened == ["club 592", "player 77"]
+    check shown.opened == ["club 592", "player 77"]
     check studio.askBelowClubs(names) == @[2]
     check studio.controls.mapIt(it.number) == [2]
     studio.display.letPlayersOpen(false)
     studio.script.click(other)
     check studio.display.ask == 2
-    check desk.opened == ["club 592", "player 77", "player 77"]
+    check shown.opened == ["club 592", "player 77", "player 77"]
 
   test "drags what can be dragged, to what wakes meanwhile":
     let studio = newStudio()

@@ -5,7 +5,8 @@
 
 import std/options
 import io/official_files
-import offices/[own_jobs, own_people]
+import play/days/everybody
+import play/managers/jobs
 import sim/[boards, cup_outcomes]
 import ui/game_fonts
 import world/[creation, saved_games]

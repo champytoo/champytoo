@@ -3,7 +3,9 @@
 import std/[options, os]
 import known_runs, pairs, player, states, suites, visits, walks, world_days
 import host/[computer, controls, input, layout, live_facts, processor]
-import offices/[doors, match_report, own_backstage]
+import play/doors
+import play/matches/match_report
+import play/teams/team_pages
 import original_saves/original_memory
 import sim/[clubs, matches]
 import ui/[match_report, player_counts, tactics]
@@ -42,7 +44,7 @@ proc lookThrough(pages: Pair; where: string) =
 
 proc openReport(visit: TeamVisit; number: int) =
   ## The original reads a report into the place of the current match.
-  let (days, doors, where) = (visit.days, visit.offices.doors, "report " & $number)
+  let (days, doors, where) = (visit.days, visit.parts.doors, "report " & $number)
   let report = visit.world.reports[number - 1]
   days.walkStep(where,
     proc () =
@@ -71,14 +73,14 @@ func pickReports(world: World): seq[int] =
 
 proc stopMatch(visit: TeamVisit; title: string; walk: proc (pages: Pair)) =
   ## Look at the match that is played now.
-  let (days, backstage) = (visit.days, visit.offices.backstage)
+  let (days, teamPages) = (visit.days, visit.parts.teamPages)
   days.walkStep(title, proc () =
     discard days.hosted.call(rateMatchAt, {eax: ord(false)})
     days.hosted.memory.writeBytes(textPlace, title & "\0")
     discard days.hosted.call(showReportAt, {eax: int(textPlace)}),
     proc () =
-      backstage.ratePlayers
-      backstage.showMatch(title), walk)
+      teamPages.ratePlayers
+      teamPages.showMatch(title), walk)
 
 suite "the page about a match in a world":
   for month in ["1998-03", "1998-06"]:

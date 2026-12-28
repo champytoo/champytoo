@@ -2,11 +2,10 @@
 ## same pages all the time, the same luck, and the same game afterwards.
 
 import std/[options, os, sequtils]
-import match_leaders, match_offices, pairs, states, walks, watched_days, world_days
+import match_leaders, match_years, pairs, states, walks, watched_days, world_days
 import host/live_random
 import original_saves/original_memory
-import mode/football_year
-import offices/own_year_office
+import play/days/[football_year, world_year]
 import sim/[contests, matches, random]
 import world/worlds except Player
 
@@ -24,7 +23,7 @@ proc playLed*(month: string; day: int; teams: seq[ClubId]; luck = 1;
              change: proc (memory: OriginalMemory) = nil): Led =
   ## Let persons lead these teams through a day of a month. `change` can do something before it.
   let days = month.newLedDays(teams, luck)
-  let own = days.newMatchOffice(differsWhenWatched = true)
+  let own = days.newMatchYear(differsWhenWatched = true)
   days.goTo(day)
   days.prepareNotes
   if change != nil: days.vary(change)

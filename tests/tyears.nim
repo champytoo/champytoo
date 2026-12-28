@@ -1,7 +1,7 @@
 ## The course of the days against the original's main routine.
 
 import std/[hashes, options, os, sequtils]
-import mode/football_year except Player
+import play/days/football_year except Player
 import original_saves/[addresses, original_memory]
 import sim/team_names
 import host/[computer, graphics_card, live_game]

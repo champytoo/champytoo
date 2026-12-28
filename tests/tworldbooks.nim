@@ -3,7 +3,8 @@
 import std/[algorithm, options, os, sequtils]
 import host/[best_managers, computer, processor, stand_ins]
 import io/award_layouts
-import offices/[doors, own_books]
+import play/doors
+import play/days/closing_books
 import original_saves/[addresses, award_reader, game_reader, original_memory]
 import sim/[european_points, manager_tables, teams]
 import sim/games except Player

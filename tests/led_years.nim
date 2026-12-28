@@ -3,13 +3,13 @@
 ## have to be the same.
 
 import std/[options, strformat, tables]
-import host/[clock, computer, live_calendar, live_game, live_random, original_year_office,
+import host/[clock, computer, live_calendar, live_game, live_random, original_year,
              page_display, processor, slot_index, stand_ins]
 import io/[comments_file, official_files]
 import deeds, display_logs, errands, lucky_display, match_days, mended_slips, open_pages, pairs,
        person_recordings, person_walks, spare_record, states, world_days
-import mode/football_year
-import offices/[own_offices, own_year_office]
+import play/game_parts
+import play/days/[football_year, world_year]
 import original_saves/[addresses, original_memory]
 import sim/[bugs, random]
 import world/game_store
@@ -22,8 +22,8 @@ type LedYear* = ref object
   days*: WorldDays
   steps*: set[DayStep] ## that have come up
   deeds*: Deeds ## of the persons
-  offices: OwnOffices
-  hosted: YearOffice
+  parts: GameParts
+  hosted: FootballYear
   walk: PersonWalk
 
 const
@@ -39,15 +39,15 @@ proc openStore(days: WorldDays): GameStore =
   let slot = SlotNumber(max(days.hosted.memory.readSlot, 1))
   openStore(slot, days.hosted.memory.readSlotName(slot), gameFolder)
 
-proc openOffices*(days: WorldDays): OwnOffices =
+proc openParts*(days: WorldDays): GameParts =
   ## All that the port has for a game, in the world and with the bugs of the original.
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
-  result = days.world.newOffices(days.display, days.newPhotoDoors, days.openStore, lines,
-                                 kept = pageBugs)
-  result.backstage.ignoresShirtClicks = true
-  result.front.hasChoices = false
-  days.openPages(result.doors, result.backstage)
-  days.display.desk = result.desk
+  result = days.world.newGameParts(days.display, days.newPhotoDoors, days.openStore, lines,
+                                   kept = pageBugs)
+  result.teamPages.ignoresShirtClicks = true
+  result.menus.hasChoices = false
+  days.openPages(result.doors, result.teamPages)
+  days.display.game = result.shownWorld
 
 proc newLedYear*(days: WorldDays; next: Option[DayStep]; seed, errands: int): LedYear =
   ## Begin with this step, or with a new game. The `seed` decides on all clicks, and somebody has so
@@ -58,11 +58,11 @@ proc newLedYear*(days: WorldDays; next: Option[DayStep]; seed, errands: int): Le
   for computer in [days.hosted, days.screen]: computer.clock.setStep(matchStep)
   days.hosted.onReaching(minuteBegins, proc (computer: Computer) = computer.clock.turnBack)
   days.display.turnsBackClock = true
-  let offices = days.openOffices
-  if next.isSome: offices.year.resume(next.get)
-  else: offices.year.goOnAfterStart(isSavedGame = false)
-  LedYear(days: days, offices: offices, walk: days.newPersonWalk(seed, errands),
-          hosted: days.hosted.newYearOffice(days.hosted.newHostDisplay))
+  let parts = days.openParts
+  if next.isSome: parts.year.resume(next.get)
+  else: parts.year.goOnAfterStart(isSavedGame = false)
+  LedYear(days: days, parts: parts, walk: days.newPersonWalk(seed, errands),
+          hosted: days.hosted.newOriginalYear(days.hosted.newHostDisplay))
 
 proc prepareLed*(memory: OriginalMemory; luck: int) =
   memory.write(leaveAloneAt, 1'u8)
@@ -82,7 +82,7 @@ proc prepareCreated*(memory: OriginalMemory) =
 
 proc doStep(year: LedYear; step: DayStep; where: string) =
   ## Let both do it with the same clicks.
-  let (days, offices, walk) = (year.days, year.offices, year.walk)
+  let (days, parts, walk) = (year.days, year.parts, year.walk)
   let (start, registers) = step.findRoutine(days.world.game.today.get)
   var answer = new int32
   walk.beginStep
@@ -90,30 +90,30 @@ proc doStep(year: LedYear; step: DayStep; where: string) =
   days.walkStep(where, proc () =
     answer[] = days.hosted.call(start, registers)
     if step == matchesArePlayed: days.sendGuestsAway,
-    proc () = offices.perform(step), proc (pages: Pair) = walk.walkOn(pages, step, where))
+    proc () = parts.perform(step), proc (pages: Pair) = walk.walkOn(pages, step, where))
   if step == menuOpens: year.deeds.noteFriendlies(days.world, before)
   year.deeds.note(days.world, before)
   if step == squadsAreChecked and
-      ((answer[] and 0xFF) != 0) != offices.year.hasEverybodyNamedSquads:
+      ((answer[] and 0xFF) != 0) != parts.year.hasEverybodyNamedSquads:
     raise newException(Mismatch, where & ": only one lets the days go by")
 
 proc playDay*(year: LedYear; seesSteps = false) =
   ## Do each step in both, until the next day begins. With `seesSteps` the games are compared after
   ## each of them.
-  let (days, office) = (year.days, year.offices.year)
+  let (days, own) = (year.days, year.parts.year)
   let today = days.world.game.today.get
   days.prepareNotes
   for computer in [days.hosted, days.screen]: computer.clock.turnBack
   year.walk.beginDay(days.world.game.daysPlayed)
   while days.world.game.today.get == today:
-    let step = office.nextStep.get
+    let step = own.nextStep.get
     let where = $step & " on " & today.nameOf
     days.hosted.memory.write(waitsForPlayerAt, uint8(days.world.plan.waitsForPlayer))
     days.hosted.memory.withClearSpareRecord(isWanted = step == seasonEnds):
       if step notin atOnce: year.doStep(step, where)
     year.steps.incl step
     if seesSteps: days.compareWorlds(where)
-    office.goOn(step)
+    own.goOn(step)
   year.deeds.noteDay(days.world)
   year.hosted.turnPage(today)
   days.screen.memory.beginDay(today.dayAfter) # which its pages tell

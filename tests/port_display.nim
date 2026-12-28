@@ -2,7 +2,7 @@
 ## painted goes to a canvas.
 
 import std/times
-import app/[desk, exchange, photos, pixel_canvas, window_display]
+import app/[exchange, photos, pixel_canvas, shown_game, window_display]
 import io/game_files
 import sim/random
 import ui/[areas, controls, draw_commands, game_fonts, mouse, pictures]
@@ -18,13 +18,13 @@ type Studio* = object
 
 const photoLuck = 1997'u32
 
-proc newStudio*(desk = Desk(); gameFolder = gameFolder): Studio =
+proc newStudio*(game = ShownGame(); gameFolder = gameFolder): Studio =
   result = Studio(files: openGameFiles(gameFolder), script: newScript(), exchange: newExchange())
   let fonts = readGameFonts()
   result.canvas = newPixelCanvas(fonts)
   result.display = newWindowDisplay(result.exchange, result.script,
                                     newPhotos(result.files, Random(state: photoLuck)),
-                                    fonts.measure, desk)
+                                    fonts.measure, game)
 
 proc paint*(studio: Studio): ref Picture =
   ## What the player sees now.

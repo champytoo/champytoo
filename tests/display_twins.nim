@@ -9,7 +9,7 @@ import host/photos as host_photos
 import sim/[games, random]
 import ui/[bars, display, draw_commands, letters]
 import ui/page except Picture
-import host_desk, pixel_search, scripts, display_twin_state
+import display_twin_state, pixel_search, scripts, shown_original
 export display_twin_state
 
 const photoSeed = 5'u32
@@ -205,7 +205,7 @@ proc newTwin(computer: Computer; host: Display): Twin =
   result = Twin(computer: computer, host: host, script: script, exchange: exchange,
                 lettering: host.lettering, canvas: newPixelCanvas(files.readOriginalFonts),
                 window: newWindowDisplay(exchange, script, photos, host.lettering,
-                                         HostDesk(computer: computer)),
+                                         ShownOriginal(computer: computer)),
                 lastMouse: restingMouse())
 
 proc watchWithTwin*(prepare: proc (twin: Twin) {.gcsafe.} = nil): Watch =

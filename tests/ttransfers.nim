@@ -4,7 +4,7 @@
 import std/[options, sets, strutils]
 import host/original_fonts
 import io/game_files
-import mode/transfers
+import play/transfers/transfers
 import sim/[games, transfers]
 import ui/[display, game_fonts, page]
 import player, states, suites

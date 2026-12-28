@@ -10,7 +10,7 @@ import host/[computer, disk, hosted_world, live_game, manager_career_bridge, new
 import io/[stored_values, texts]
 import differences, display_logs, known_runs, lone_days, lucky_display, original_alone, pairs,
     states
-import offices/doors
+import play/doors
 import original_saves/[addresses, draw_reader, original_memory]
 import ui/display
 import world/[guests, player_facts]

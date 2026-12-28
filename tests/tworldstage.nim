@@ -4,7 +4,9 @@
 import std/[options, os, sequtils]
 import known_runs, quick_watcher, states, suites, visits, world_days
 import host/[computer, hosted_world, processor]
-import offices/[doors, match_show, own_backstage, own_stage]
+import play/doors
+import play/matches/[match_show, world_stage]
+import play/teams/team_pages
 import sim/[availability, contests, course, named_values, team_sheets]
 import world/match_in_progress
 import world/worlds except Player
@@ -41,9 +43,9 @@ proc watchWithoutTakers(): QuickWatcher =
   world.current = player.computer.readCurrentMatch
   player.close
   result = newQuickWatcher()
-  let show = MatchShow(display: result, backstage: world.newBackstage(result, newDoors()),
+  let show = MatchShow(display: result, pages: world.newTeamPages(result, newDoors()),
                        lines: readFile(gameFolder / commentaryFile).readComments)
-  world.withContest(world.newStage(show), {}, contest): contest.playWithoutTakers
+  world.withContest(world.newWorldStage(show), {}, contest): contest.playWithoutTakers
 
 func hitInTurn(match: Match; blow: int): tuple[player: PlayerId, isHead: bool] =
   ## Who is hurt next.
@@ -72,7 +74,7 @@ proc hurtMany(): int =
       let (player, isHead) = match.hitInTurn(blow)
       days.hosted.call(injureAt, {eax: int(player), edx: ord(isHead), ebx: -1, ecx: ord(true)}),
     proc () =
-      world.withContest(world.newStage(MatchShow()), {}, contest):
+      world.withContest(world.newWorldStage(MatchShow()), {}, contest):
         for blow in 1 .. blows:
           let (player, isHead) = match.hitInTurn(blow)
           contest.stage.injure(contest, player, isHead))
@@ -85,7 +87,7 @@ proc hurtMany(): int =
 proc askAboutAll(world: World; members: seq[PlayerId]; cups: seq[CompetitionId]): Known =
   ## What the stage knows of these, as if each played for his club in every cup.
   var known = Known()
-  world.withContest(world.newStage(MatchShow()), {}, contest):
+  world.withContest(world.newWorldStage(MatchShow()), {}, contest):
     for player in members:
       if contest.stage.isWithCountry(contest, player): known.away.add player
       contest.team(homeSide).club = contest.game.players[player].club

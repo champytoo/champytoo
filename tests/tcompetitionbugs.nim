@@ -2,8 +2,8 @@
 ## is no original behind these games.
 
 import std/[options, sequtils]
-import mode/football_year
-import offices/[doors, own_people, own_year_office]
+import play/doors
+import play/days/[everybody, football_year, world_year]
 import sim/[famous_competitions, friendlies, national_friendlies, rounds]
 import ui/[competition_info, display, draw_page, game_fonts, list_pages, page]
 import world/[bookkeeping, creation]
@@ -46,16 +46,16 @@ proc countMistakes(world: World; mixesUpHosts: bool): tuple[hosts, answers: int]
 
 proc playToDutchCup(world: World; display: Display) =
   ## Let days go by until teams have been drawn for the cup.
-  let office = newPeople(world, display).newYearOffice(newDoors())
-  office.goOnAfterStart(isSavedGame = false)
+  let year = newPeople(world, display).newWorldYear(newDoors())
+  year.goOnAfterStart(isSavedGame = false)
   for day in 1 .. mostDays:
     if world.campaigns[world.game.famous[dutchCup]].ties.len >= leastTies: return
     let today = world.game.today
     while world.game.today == today:
-      let step = office.nextStep.get
-      try: office.perform(step)
+      let step = year.nextStep.get
+      try: year.perform(step)
       except UnfinishedStep: discard # menus and saves
-      office.goOn(step)
+      year.goOn(step)
 
 suite "the bugs of the original about competitions":
   test "let the wrong country be at home in a friendly match, and ask for the wrong place":

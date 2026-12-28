@@ -5,7 +5,7 @@
 
 import std/[options, sequtils]
 import io/official_files
-import offices/own_people
+import play/days/everybody
 import sim/[hindrances, loan_days, missing_attributes, national_squads, profiles, reports,
             squad_planning, squads]
 import ui/game_fonts
@@ -19,13 +19,13 @@ const
   (poor, weak) = (5, 20) ## an attribute, and how good somebody is
   spares = 25 ## players
 
-proc newPeople(country: Country; kept: set[Bug]): OwnPeople =
+proc newPeople(country: Country; kept: set[Bug]): People =
   ## The people of a new game.
   let world = create(NewWorld(leagues: {country}, random: Random(state: 1997),
                               readOfficial: openOfficial(inventedFolder)))
   newPeople(world, newQuietDisplay(readGameFonts().measure), kept)
 
-template game(people: OwnPeople): untyped = people.world.game
+template game(people: People): untyped = people.world.game
 
 proc joinReserves(kept: set[Bug]): bool =
   ## Do the reserves keep a player whom his club wanted to lend?
@@ -44,7 +44,7 @@ func findClub(game: Game): ClubId =
     if club.division == some(game.famous[englishFirst]): return id
   raise newException(ValueError, "nobody plays there")
 
-proc planSquad(people: OwnPeople; club: ClubId): seq[PlayerId] =
+proc planSquad(people: People; club: ClubId): seq[PlayerId] =
   ## Let a club think about everybody. Returns who is left.
   people.onNewMarket:
     people.market.planSquad(club, everything, people.books.releaser, people.random)

@@ -7,7 +7,8 @@ import pairs
 import original_saves/[addresses, original_memory]
 import sim/[calendar, deadlines, games]
 from walks import appoint, arsenal, barcelona, chelsea
-import offices/[own_club_days, own_people, own_transfer_office]
+import play/days/[club_days, everybody]
+import play/transfers/market_days
 from player import close, computer
 
 const

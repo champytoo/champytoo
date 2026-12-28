@@ -3,7 +3,7 @@
 import std/[options, os]
 import original_saves/[addresses, original_memory]
 import host/[computer, processor, stand_ins]
-import offices/[own_people, own_season_end]
+import play/days/[everybody, season_end]
 import sim/games except Player
 import sim/players
 import ui/game_fonts

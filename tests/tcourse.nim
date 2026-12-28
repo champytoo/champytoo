@@ -2,10 +2,10 @@
 ## the luck that is left.
 
 import std/[options, os, sequtils, strutils]
-import differences, known_runs, match_days, match_offices, quick_watcher, states, suites, world_days
+import differences, known_runs, match_days, match_years, quick_watcher, states, suites, world_days
 import host/[hosted_world, live_random]
-import mode/football_year
-import offices/[doors, own_year_office]
+import play/doors
+import play/days/[football_year, world_year]
 import original_saves/original_memory
 import sim/[contests, random, rounds]
 import world/worlds
@@ -21,7 +21,7 @@ proc compareDays(month: string; daysOfMonth: Slice[int]; rule = none(AfterDraw))
   ## Play all matches of some days of a recorded month, each with this rule for draws if there is
   ## one. Returns how many had a shootout.
   let days = newWorldDays(seasonFolder / month)
-  let own = days.newMatchOffice
+  let own = days.newMatchYear
   let before = days.world.reports.len
   for day in daysOfMonth:
     days.goTo(day)
@@ -41,7 +41,7 @@ proc playFinal(mistakes: set[OldMistake]): World =
   player.computer.memory.write(dayAt, 13'u8)
   result = player.computer.readWorld
   player.close
-  result.newMatchOffice(newQuickWatcher(), newDoors(), mistakes).perform(matchesArePlayed)
+  result.newMatchYear(newQuickWatcher(), newDoors(), mistakes).perform(matchesArePlayed)
 
 suite "the course of a match":
   comparedTest "is the original's":
