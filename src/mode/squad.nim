@@ -106,10 +106,11 @@ proc showTables(display: Display; backstage: Backstage; team: ClubId) =
   if competitions.len == 0: display.tell(Message(team: team, text: "No tables found"))
 
 proc showRelated(backstage: Backstage; game: Game; team: ClubId) =
-  ## Show a country's younger team, or for other teams who came and went.
+  ## Show a country's younger team, or who came to a club and left it. A country without such a team
+  ## has the button too, and nothing happens.
   let under21 = game.findUnder21(team)
   if under21.isSome: backstage.open(squadOf, under21.get)
-  else: backstage.open(transfersOf, team)
+  elif not game.isNational(team): backstage.open(transfersOf, team)
 
 proc follow(display: Display; backstage: Backstage; game: Game; squad: Squad;
             button: SquadButton) =

@@ -108,17 +108,17 @@ func addQuestion(page: var Page; view: SearchView; game: Game; question: Questio
   page.targets.add Target(number: firstQuestionTarget + ord(question), area: area,
                           box: some(box(background)))
 
-func addLeftButton(page: var Page; view: SearchView; button: LeftButton) =
+func addLeftButton(page: var Page; view: SearchView; button: LeftButton): Target =
   ## One of the buttons at the left above the list. The one to remove players is white while it
-  ## counts.
+  ## counts. Returns what can be clicked.
   let count = if view.isShortlist: 4 else: 3
   var bar = leftBar
   bar.width += count * leftButtonWidth
   let area = bar.columns(count)[ord(button)]
   let isWhite = button == removeButton and view.isRemoving
-  page.addButton(area, [$button], none(int), style(tiny, if isWhite: black else: white),
-                 box(if isWhite: white else: gray))
-  page.targets.add Target(number: ord(button), area: area, box: some(box(gray)))
+  let background = box(if isWhite: white else: gray)
+  page.addButton(area, [$button], none(int), style(tiny, if isWhite: black else: white), background)
+  Target(number: ord(button), area: area, box: some(background))
 
 func addRightBar(page: var Page; view: SearchView; game: Game) =
   ## What a club can spend, and the button to replace the scout whose advice is shown.
@@ -209,7 +209,7 @@ func searchPage*(lettering: Lettering; game: Game; view: SearchView): Page =
   result.addDate(game.weekday, game.today.get)
   if view.pageCount > 1: result.addPageCount(view.shown, view.pageCount)
   for button in resetButton .. (if view.isShortlist: removeButton else: skillsButton):
-    result.addLeftButton(view, button)
+    result.targets.add result.addLeftButton(view, button)
   result.addRightBar(view, game)
   result.addList(view, game)
   result.addBottom(previousTarget, nextTarget)
@@ -222,6 +222,6 @@ func questionButtons*(lettering: Lettering; game: Game; view: SearchView;
   for question in questions: result.addQuestion(view, game, question)
 
 func removeButtonAlone*(lettering: Lettering; view: SearchView): Page =
-  ## Only the button that changes what a click does.
+  ## Only the button that changes what a click does. It can be clicked as before.
   result = newPage(lettering)
-  result.addLeftButton(view, removeButton)
+  discard result.addLeftButton(view, removeButton)

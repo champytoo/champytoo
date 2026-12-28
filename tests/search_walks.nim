@@ -123,6 +123,8 @@ proc tryShortlist*(pair: Pair) =
     for number in [removeTarget, firstPlayerTarget + 2, answer]:
       pair.press(number, "removing " & $number)
     if answer == yes: pair.press(doneControl, "removed")
+  for number in [removeTarget, searchTarget, removeTarget, skillsTarget, doneControl]:
+    pair.press(number, "removing and " & $number)
   pair.press(resetTarget, "shortlist, reset")
   pair.press(searchTarget, "shortlist, search")
 
