@@ -31,7 +31,7 @@ proc showOptions*(office: FrontOffice) =
   ## Show the menu until the player leaves it.
   while true:
     let game = office.readGame
-    office.display.show(menuPage(office.display.lettering, game, optionsMenu()))
+    office.display.show(menuPage(office.display.lettering, game, optionsMenu(office.hasChoices)))
     let number = office.display.ask
     if number == doneTarget: return
     case OptionsItem.clicked(number)

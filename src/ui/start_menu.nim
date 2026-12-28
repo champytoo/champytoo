@@ -9,7 +9,7 @@ type
   StartItem* = enum
     newGameItem = "New Game", restoreItem = "Restore Game", deleteItem = "Delete Game"
     changeFolderItem = "Change Directory", bestManagersItem = "Hall Of Fame"
-    importItem = "Import Game" ## which the original did not have, nor the next one
+    importItem = "Import Game" ## which the original did not have, nor what follows
     choicesItem = "Game Options"
   SlotNumber* = range[1..7]
   Slot* = object
@@ -21,6 +21,7 @@ type
 const
   autosaveTarget* = 0 ## beside the slots
   startTargets*: array[StartItem, int] = [0, 4, 5, 6, 7, 8, 9]
+  newItems* = {importItem .. choicesItem}
   version = "9798 v2.93 GBR"
   (versionLeft, versionTop) = (5, 0)
   (folderRight, folderTop) = (635, 57)
@@ -39,11 +40,12 @@ func addNotes(page: var Page; folder: string) =
                toLeft = true)
   page.addNote(versionLeft, versionTop, version)
 
-func startPage*(lettering: Lettering; folder: string; canImport: bool): Page =
-  ## What to begin with.
+func startPage*(lettering: Lettering; folder: string; additions: set[StartItem]): Page =
+  ## What to begin with. The `additions` are items that the original did not have.
   var menu = Menu(photo: managersPhoto, title: gameName, subtitle: "Options")
   for item, number in startTargets:
-    if item != importItem or canImport: menu.items.add MenuItem(text: $item, number: number)
+    if item notin newItems or item in additions:
+      menu.items.add MenuItem(text: $item, number: number)
   result = menuPage(lettering, Game(), menu,
                     bottom = barButton(some(doneTarget), @["Quit Program"], large))
   result.addNotes(folder)

@@ -35,6 +35,8 @@ method readShared(shelf: OwnShelf) = shelf.store.open(openOfficial(shelf.folder)
 
 method endStart(shelf: OwnShelf) = shelf.world.endSetUp
 
+method additions(shelf: OwnShelf): set[StartItem] = newItems
+
 method readFolder(shelf: OwnShelf): string = shelf.folder
 
 method missingFiles(shelf: OwnShelf; folder: string): seq[string] =

@@ -18,7 +18,7 @@ proc newFrontOffice*(world: World; store: GameStore; display: Display; doors: Do
                      beforeMenu: proc () {.gcsafe.} = nil): FrontOffice =
   ## `beforeMenu` is done each time that the main menu opens, also after a page.
   OwnFrontOffice(world: world, store: store, display: display, doors: doors,
-                 beforeMenu: beforeMenu)
+                 beforeMenu: beforeMenu, hasChoices: true)
 
 method readGame(office: OwnFrontOffice): Game = office.world.game
 

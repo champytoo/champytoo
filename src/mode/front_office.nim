@@ -12,6 +12,7 @@ type
     keepsWrongYear*: bool ## in the lists of transfers, once the player has gone back beyond January
     writesWrongPlaces*: bool ## `111st` and the like, as the original does
     overflowsTrust*: bool ## After much success the job of a manager is less safe.
+    hasChoices*: bool ## Can the player see what was decided before the game began?
     lacksSpace*: bool ## Nobody can join once 400 managers have been in the game.
   OfficePage* = enum
     ## The pages that belong to no team or competition.

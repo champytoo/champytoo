@@ -56,6 +56,9 @@ method endStart*(shelf: GameShelf) {.base, gcsafe.} =
   ## A game is there now, and can be played.
   fail()
 
+method additions*(shelf: GameShelf): set[StartItem] {.base, gcsafe.} = {}
+  ## What the first menu offers beyond what the original did.
+
 method readFolder*(shelf: GameShelf): string {.base, gcsafe.} =
   ## Where the files of the game are.
   fail()

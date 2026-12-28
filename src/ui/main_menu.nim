@@ -38,5 +38,7 @@ func mainMenuPage*(lettering: Lettering; game: Game): Page =
 func managersMenu*(): Menu =
   Menu(photo: managersPhoto, title: "Manager Information", items: listItems(ManagersItem))
 
-func optionsMenu*(): Menu =
-  Menu(title: "Save Game & Options", items: listItems(OptionsItem))
+func optionsMenu*(hasChoices: bool): Menu =
+  ## `hasChoices` offers what the original did not have: a look at what was decided about the game.
+  result = Menu(title: "Save Game & Options", items: listItems(OptionsItem))
+  if not hasChoices: result.items.setLen(ord(choicesItem))

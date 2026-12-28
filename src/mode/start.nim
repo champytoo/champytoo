@@ -13,9 +13,8 @@ const
 proc chooseStart(display: Display; shelf: GameShelf; isAutomatic: bool): Option[StartItem] =
   ## What to begin with; none to leave the program. When nobody plays the page opens anew now and
   ## then.
-  let canImport = shelf.listPlaces.len > 0
   while true:
-    display.show(startPage(display.lettering, shelf.readFolder, canImport))
+    display.show(startPage(display.lettering, shelf.readFolder, shelf.additions))
     let number = display.askFor(if isAutomatic: some(patience) else: none(Duration))
     if number == some(doneTarget): break
     for item, target in startTargets:
