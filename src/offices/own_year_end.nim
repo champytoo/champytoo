@@ -1,5 +1,5 @@
-## What players, managers and clubs of a world have in common at the end of a season: pages, and names
-## for those who are new.
+## What players, managers and clubs of a world have in common at the end of a season: pages, and
+## names for those who are new.
 
 import std/sequtils
 import ../sim/[new_names, new_players]

@@ -132,8 +132,10 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
   finds any more. Then remove the bridge. In this order: national squads, and last fixtures with competitions.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
   original: those with the line `## Needs nothing of the original.` run without a copy of it. Move over what only
-  reads the game's files. Can the original play the invented game too? Then its days can be recorded for these tests.
-- A formatter, and a guide for contributors with an example. `.github/workflows/check.yml` checks what needs no
+  reads the game's files. The original can play the invented game too: `tests/world_beside.nim` compares and records
+  it, and `tests/tinventedseason.nim` replays that. When the generator changes, its files do, and that test asks for
+  a new recording.
+- A formatter. `CONTRIBUTING.md` is the guide for contributors. `.github/workflows/check.yml` checks what needs no
   original, for pull requests and when somebody starts it.
 
 ## Limits of the original to drop
@@ -146,8 +148,6 @@ What fixed tables in memory asked for. Where a comparison needs the old way, tes
   was hopeless can count as easy then. Without that, some penalties could not be scored: it is left as it is.
 - **Most of anything**: 400 managers, 200 deals at once, 2,300 teams. A squad of 35 and 16 shirts stay: they are how
   the game plays.
-- **`swap_sorting`**, which decides who of two equals comes first: a usual sort that names its second criterion. It
-  matters most in league tables, seeding, whom a club sells and who comes into a new game, so recordings change.
 - Tidying up with it: one name for each limit (32 players has several), clearer names than `whim` and `clubTune`, and
   folders within `src/sim/`, such as match, transfers and competitions, as 200 files are too many for one.
 
@@ -163,7 +163,7 @@ Once the port runs without the original, in no fixed order. All from the port's 
 - **Other databases**: those of Championship Manager 2 and of 96/97, and people's own. `tests/invented/` shows what one
   has to have. Still asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997
   (`past_finals.txt`, `beginnings.nim`, `european_cups.nim`). Countries that are missing end the game with an error,
-  and without a ground for 60,000 in Europe `chooseHost` in `european_cups.nim` looks for one without an end.
+  and so does the first European final if Europe has no ground for 60,000.
 - **The database editor** (`CM2ED.EXE`; `EDITHELP.TXT` explains it), as a part of the port. It should also check a
   database for mistakes, which importing one needs too.
 - **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put

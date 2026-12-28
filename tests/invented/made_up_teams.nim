@@ -2,7 +2,7 @@
 
 import std/options
 import sim/random
-import database_file, made_up_names, world_map
+import database_file, database_layouts, made_up_names, world_map
 
 type
   Team* = object
@@ -18,6 +18,7 @@ type
     x*, y*: int ## on the map; 0 for nowhere
   TeamList* = object
     countries*, clubs*: seq[Team]
+    extinct: seq[Team] ## countries that are no more
 
 const
   standIns = ["Minor Team", "Retired", "Non League", "Free Transfer", "Schoolboy"]
@@ -77,8 +78,9 @@ func addClubs(teams: var TeamList; maker: var NameMaker; country: Team; count: i
     teams.clubs.add maker.makeClub(country, "", level, place)
 
 func addUnder21(teams: var TeamList; country: Team) =
+  ## The original finds it by this name.
   var team = country
-  team.name = country.name & " Under 21"
+  team.name = country.name & " U21"
   (team.shortName, team.home, team.isUnder21) = (team.name, country.name, true)
   teams.clubs.add team
 
@@ -98,6 +100,9 @@ func makeTeams*(maker: var NameMaker): TeamList =
       let country = maker.toTeam(names, continent, maker.random.between(3, 18))
       result.countries.add country
       result.addClubs(maker, country, clubsOverseas)
+  for names in extinct:
+    result.extinct.add Team(name: names.name, shortName: names.shortName, home: "EXTINCT",
+                            region: names.region)
 
 func toRecord(team: Team; random: var Random): seq[Field] =
   let isCountry = team.region != ""
@@ -125,5 +130,5 @@ func toRecord(team: Team; random: var Random): seq[Field] =
 func toDatabase*(teams: TeamList; random: var Random): string =
   ## `TMDATA.DB1`. The clubs that stand for something come first.
   var records: seq[seq[Field]]
-  for team in teams.clubs & teams.countries: records.add team.toRecord(random)
-  records.toDatabase
+  for team in teams.clubs & teams.countries & teams.extinct: records.add team.toRecord(random)
+  records.toDatabase(teamLayout)

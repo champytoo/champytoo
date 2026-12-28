@@ -1,18 +1,22 @@
 ## Days of a world that nobody plays in, done just as the original does them, with its mistakes.
 
-import std/[algorithm, options, tables]
-from io/history_layouts import mostSeasons
+import std/[algorithm, options, strformat, tables]
 import mode/football_year
 import offices/[doors, own_backstage, own_match_day, own_people, own_year_office]
 import original_saves/sentences
 import sim/contests except Player
-import sim/distances
 import sim/manager_tables
 import sim/name_book
 import ui/display
+import world/creation
 import world/worlds except Player
+import little_room
 
-const comparedAfter* = talksGoOn ## the step of a day after which all of it can be compared
+const
+  comparedAfter* = talksGoOn ## the step of a day after which all of it can be compared
+  allMistakes* = {low(CreationMistake) .. high(CreationMistake)} ## of the original in a new game
+
+func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
 
 proc newOldOffice*(world: World; display: Display; doors: Doors): OwnYearOffice =
   ## Who does what a day brings.
@@ -45,9 +49,7 @@ proc putInOrder*(world: World) =
   ## Leave out what may be one way or another, before two worlds are compared, and what the original
   ## has too little room for.
   world.shareNumbers
-  for club in world.game.clubs.items.mitems: club.matchesToProve = wrapByte(club.matchesToProve)
-  for annals in world.playerAnnals.items.mitems:
-    annals.career.setLen(min(annals.career.len, mostSeasons))
+  world.squeeze
   world.sortGuests
 
 proc playDay*(office: OwnYearOffice; world: World; compare: proc () {.gcsafe.}) =

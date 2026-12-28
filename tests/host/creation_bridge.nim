@@ -79,15 +79,17 @@ proc loadTeams*(computer: Computer; mixesUpClubs: bool) =
   memory.writeRandom(random)
 
 proc writeDearestTransfer(memory: OriginalMemory; live: StoredBook; game: Game) =
-  ## The dearest one of the world so far.
+  ## The dearest one of the world so far. A database without the player has none.
   let clubsByName = live.book.index(clubs)
   let nation = int(game.leagues[england].nations[0])
-  var transfer = FeeRecord(
-    date: some(Date(year: 1997, month: 7, day: 26)), fee: 15_000_000,
-    firstName: live.book.numberOf("Alan", firstNames, nation).get,
-    secondName: live.book.numberOf("Shearer", familyNames, nation).get,
-    otherClub: clubsByName.findTeam("Blackburn"),
-    newClub: clubsByName.findTeam("Newcastle"))
+  let firstName = live.book.numberOf("Alan", firstNames, nation)
+  let secondName = live.book.numberOf("Shearer", familyNames, nation)
+  var transfer = FeeRecord()
+  if firstName.isSome and secondName.isSome:
+    transfer = FeeRecord(
+      date: some(Date(year: 1997, month: 7, day: 26)), fee: 15_000_000,
+      firstName: firstName.get, secondName: secondName.get,
+      otherClub: clubsByName.findTeam("Blackburn"), newClub: clubsByName.findTeam("Newcastle"))
   let place = memory.place(dearestTransferAt.listed, dearestTransferSize)
   openRecord(place, dearestTransferSize, isWriting = true).exchange(transfer)
 

@@ -104,6 +104,12 @@ const
                        land("Ecuador", "Ecuadorian", "SOUTH AMERICA"),
                        land("Bolivia", "Bolivian", "SOUTH AMERICA")]}
 
+  extinct* = @[
+    ## Those that are no more, but were in the finals of tournaments.
+    land("West Germany", "", "WESTERN EUROPE", shortName = "W Germany"),
+    land("Soviet Union", "", "EASTERN EUROPE", shortName = "USSR"),
+    land("Czechoslovakia", "", "EASTERN EUROPE")]
+
   withLeagues* = @[
     leagues("England", shape(englishPremier, 20), shape(englishFirst, 24),
             shape(englishSecond, 24), shape(englishThird, 24), lower("ENL")),

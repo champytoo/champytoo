@@ -7,6 +7,7 @@
 import std/options
 import ../mode/match_show
 import ../sim/[availability, contests, habits, injuring, profiles]
+import ../ui/comments
 import ../world/[guests, match_in_progress, player_facts, worlds]
 
 type OwnStage* = ref object of Stage
@@ -24,12 +25,21 @@ template share(stage: OwnStage; contest: var Contest; work: untyped) =
 
 # What is shown:
 
+proc reportBetweenMatches(stage: OwnStage; contest: var Contest; event: Event) =
+  ## The same with the luck of the match, and others can be played while something is said.
+  if event.isByNobody: return
+  var luck = contest.random
+  stage.show.beginReport(event)
+  let taker = contest.nameTaker(event)
+  stage.share(contest): stage.show.say(contest.match, taker, luck)
+  let comment = contest.commentOn(event, luck)
+  stage.share(contest): stage.show.say(contest.match, comment, luck)
+  stage.show.endReport(event)
+  contest.random = luck
+
 method report*(stage: OwnStage; contest: var Contest; event: Event) =
   var luck = contest.random # the comments have their own, so that the match stays as it is
-  if stage.show.changesMatch: # another match can be played meanwhile
-    let shown = contest # a copy, which takes long, but only a comparison needs it
-    stage.share(contest): stage.show.report(shown, event, luck)
-    contest.random = luck
+  if stage.show.changesMatch: stage.reportBetweenMatches(contest, event)
   else: stage.show.report(contest, event, luck)
 
 method beginPart*(stage: OwnStage; contest: var Contest) =

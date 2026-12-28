@@ -61,8 +61,9 @@ func readDrawn(memory: OriginalMemory; registers: Registers): DrawnTeams =
   [homeSide: [registers.readShort(edx).toTeam, registers.readShort(ebx).toTeam],
    awaySide: [registers.readShort(ecx).toTeam, memory.readArgument(registers, 1).toTeam]]
 
-proc chooseHostGrounds(computer: Computer) =
-  ## Choose where a great competition of countries is played.
+proc chooseHostGrounds*(computer: Computer) =
+  ## Choose where a great competition of countries is played. The original ends the program if one
+  ## of the clubs in France that it names for 1998 is missing.
   computer.standInFor(chooseHostGroundsAt,
                       proc (computer: Computer; registers: Registers) =
     let memory = computer.memory

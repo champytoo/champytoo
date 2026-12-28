@@ -1,8 +1,10 @@
 ## The window must get whole pictures, and nothing twice.
+##
+## Needs nothing of the original.
 
 import std/sequtils
 import app/drawing_queue
-import host/drawing
+import ui/draw_commands
 import suites
 
 func fill(color: uint8): DrawCommand = DrawCommand(kind: fillCommand, color: color)

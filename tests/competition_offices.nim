@@ -10,7 +10,7 @@ import sim/[cup_draws, playoffs, random]
 import sim/games except Player
 import ui/[display, page]
 import world/worlds except Player
-import cup_days, differences, leagues, lucky_display, offices, pairs
+import cup_days, differences, leagues, little_room, lucky_display, offices, pairs
 from player import doneControl
 
 type
@@ -64,6 +64,7 @@ proc doBoth*(contest: Contest; where: string; hosted, own: proc () {.gcsafe.}) =
 
 proc compare*(contest: Contest; where: string) =
   ## The two games are the same now, their luck too.
+  contest.offices.world.squeeze
   let difference = findDifference(contest.offices.hosted.readWorld, contest.offices.world)
   if difference != "": raise newException(Mismatch, where & difference)
 

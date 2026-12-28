@@ -87,6 +87,8 @@ The code should be easy to follow for somebody who knows football and a little p
 - A test that needs nothing of the original has the line `## Needs nothing of the original.` in its first comment
   and takes its files from `tests/invented_files.nim`. The checks run these without the game and the emulator, on
   GitHub too. Prefer this kind for what the port alone does.
+- When `tests/invented/` changes, record its season again: `tests/tinventedseason.nim` tells how. The folder where
+  the original's program plays it is never committed.
 
 ## Commands
 

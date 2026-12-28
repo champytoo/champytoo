@@ -1,13 +1,14 @@
-## Saved and new games without the original: the answers are those that the original's files give.
+## Saved and new games without the original.
+##
+## Needs nothing of the original.
 
 import std/[options, os]
-import host/[best_managers, original_shelf]
 import mode/game_shelf
 import offices/[own_autosave, own_shelf]
 import sim/manager_tables
-import differences, suites
+import differences, invented_files, suites
 import world/[creation, game_store, worlds]
-from player import close, computer, gameFolder, newFolder, newPlayer, perform, start
+from folders import newFolder
 
 const leagues = {england}
 
@@ -18,7 +19,7 @@ type Setting = object
 
 proc newSetting(folder = newFolder()): Setting =
   result = Setting(world: World(random: Random(state: 11)), store: newGameStore(folder))
-  result.shelf = result.world.newShelf(result.store, gameFolder, newAutosave(""))
+  result.shelf = result.world.newShelf(result.store, inventedFolder, newAutosave(""))
   result.shelf.beginStart
   result.shelf.readShared
 
@@ -37,23 +38,7 @@ func listUsed(slots: Slots): seq[int] =
   for number, slot in slots:
     if slot.isUsed: result.add number
 
-proc askOriginal(): tuple[slots: Slots, best: seq[BestManager]] =
-  ## What the original's files say when nobody has played yet.
-  let (player, slots) = (newPlayer(), new Slots)
-  player.start
-  let shelf = player.computer.newShelf(keptBugs = {})
-  player.perform(proc () =
-    shelf.readShared
-    slots[] = shelf.readSlots)
-  result = (slots[], player.computer.memory.readBestManagers)
-  player.close
-
 suite "the shelf of the port":
-  test "has free places and the best managers at first, as the original's":
-    let own = newSetting()
-    let (slots, best) = askOriginal()
-    check own.shelf.readSlots == slots
-    check own.store.bestManagers == best
   test "keeps a game and what it is called":
     let folder = newFolder()
     let one = newSetting(folder)
@@ -73,7 +58,7 @@ suite "the shelf of the port":
     let setting = newSetting()
     setting.beginGame(1, "A game")
     let world = create(NewWorld(leagues: leagues, random: Random(state: 11),
-                                readOfficial: openOfficial(gameFolder)))
+                                readOfficial: openOfficial(inventedFolder)))
     check findDifference(setting.world, world) == ""
     check not setting.world.game.isBeingSetUp
   test "shows a damaged game, and says why it cannot be opened":
@@ -85,8 +70,9 @@ suite "the shelf of the port":
   test "keeps the best managers of all games":
     let folder = newFolder()
     let store = newSetting(folder).store
+    check store.bestManagers[0].name != ""
     store.bestManagers[0] = BestManager(name: "Somebody New", club: "Leyton Orient", points: 9999)
     store.saveHall
     check newSetting(folder).store.bestManagers == store.bestManagers
     writeFile(folder / "hall-of-fame", "nonsense")
-    check newSetting(folder).store.bestManagers[0].name == "Dobs"
+    check newSetting(folder).store.bestManagers == newSetting().store.bestManagers

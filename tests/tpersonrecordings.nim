@@ -1,0 +1,10 @@
+## Weeks that persons have played beside the original, played again by the port alone.
+
+import std/os
+import person_recordings, suites
+from player import gameFolder
+
+suite "recorded weeks of persons":
+  for file in walkFiles(personFolder / "*"):
+    test "are the same again in " & file.extractFilename:
+      readPersonRecording(file).play(gameFolder)

@@ -6,6 +6,8 @@ import io/bytes
 const
   (width, height) = (640, 480) ## of a page
   headerSize = 128
+  start = "\x0A\5\1\x08" ## of every such file with 256 colors
+  colorsFollow = '\x0C'
   (edgesAt, planesAt, rowSizeAt) = (4, 65, 66)
   mostRepeats = 0x3F
   repeatMark = 0xC0
@@ -23,12 +25,13 @@ func pack(row: string): string =
 
 func makePhoto*(red, green, blue: int): string =
   ## A `.PCX` file that is darkest at the top.
-  result = '\0'.repeat(headerSize)
+  result = start & '\0'.repeat(headerSize - start.len)
   for (edge, value) in [(2, width - 1), (3, height - 1)]:
     result.write edgesAt + 2 * edge, uint16(value)
   result.write planesAt, 1'u8
   result.write rowSizeAt, uint16(width)
   for y in 0 ..< height: result.add char(y * shades div height).repeat(width).pack
+  result.add colorsFollow
   for shade in 0 .. 255:
     for part in [red, green, blue]: result.add char(part * min(shade, shades) div shades)
 

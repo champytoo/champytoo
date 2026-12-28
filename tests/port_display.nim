@@ -6,7 +6,8 @@ import app/[desk, exchange, photos, pixel_canvas, window_display]
 import io/game_files
 import sim/random
 import ui/[areas, controls, draw_commands, game_fonts, mouse, pictures]
-import player, scripts
+import scripts
+from folders import gameFolder
 
 type Studio* = object
   files*: GameFiles
@@ -17,7 +18,7 @@ type Studio* = object
 
 const photoLuck = 1997'u32
 
-proc newStudio*(desk = Desk()): Studio =
+proc newStudio*(desk = Desk(); gameFolder = gameFolder): Studio =
   result = Studio(files: openGameFiles(gameFolder), script: newScript(), exchange: newExchange())
   let fonts = result.files.readGameFonts
   result.canvas = newPixelCanvas(fonts)

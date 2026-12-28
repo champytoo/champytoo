@@ -95,7 +95,9 @@ method load(shelf: OriginalShelf; slot: SlotNumber; step: LoadingStep) =
                            keepsWrongYears = wrongCareerYears in shelf.keptBugs)
   of loadManagerHistories: computer.createEmpty(managerHistories, slot)
   of loadCommentary: computer.readCommentary
-  of beginGame: computer.beginGame(forgetsPrime = forgottenPrime in shelf.keptBugs)
+  of beginGame:
+    computer.beginGame(forgetsPrime = forgottenPrime in shelf.keptBugs,
+                       overflowsDemands = overflowingDemands in shelf.keptBugs)
 
 method restore(shelf: OriginalShelf; slot: SlotNumber) =
   let computer = shelf.computer

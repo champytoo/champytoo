@@ -100,7 +100,7 @@ func choose(lines: seq[CommentLine]; comment: Comment; chance: var Random): Opti
         if any.fits: return some(any)
   none(CommentLine)
 
-proc say(show: MatchShow; match: Match; comment: Option[Comment]; ofMatch: var Random) =
+proc say*(show: MatchShow; match: Match; comment: Option[Comment]; ofMatch: var Random) =
   ## Show a comment if it is time for it, or keep it.
   if comment.isNone: return
   let line = if show.changesMatch: show.lines.choose(comment.get, ofMatch)
@@ -110,6 +110,9 @@ proc say(show: MatchShow; match: Match; comment: Option[Comment]; ofMatch: var R
   if show.telling == tells:
     for said in show.waiting: show.tell(match, said, ofMatch)
     show.waiting.setLen(0)
+
+func isByNobody*(event: Event): bool = event.shirt < 0
+  ## Was nobody near the ball?
 
 func isAnnouncement(event: Event): bool =
   ## Is it something that ends all talk of what was before?
@@ -124,16 +127,22 @@ func isWorthTelling(event: Event): bool =
   of cardShown: event.card != noCard
   else: event.isAnnouncement
 
-proc report*(show: MatchShow; contest: Contest; event: Event; ofMatch: var Random) =
-  ## Say something about an event, or note it until something comes of it.
-  if event.shirt < 0: return # nobody was near the ball
+proc beginReport*(show: MatchShow; event: Event) =
   if event.isAnnouncement: show.waiting.setLen(0)
   if event.isWorthTelling: show.telling = tells
+
+proc endReport*(show: MatchShow; event: Event) =
+  if event.isAnnouncement: show.telling = waitsAgain
+
+proc report*(show: MatchShow; contest: Contest; event: Event; ofMatch: var Random) =
+  ## Say something about an event, or note it until something comes of it.
+  if event.isByNobody: return
+  show.beginReport(event)
   show.say(contest.match, contest.nameTaker(event), ofMatch)
   let comment = if show.changesMatch: contest.commentOn(event, ofMatch)
                 else: contest.commentOn(event, show.chance)
   show.say(contest.match, comment, ofMatch)
-  if event.isAnnouncement: show.telling = waitsAgain
+  show.endReport(event)
 
 proc beginPart*(show: MatchShow; contest: Contest) =
   if contest.match.period == firstHalf: # nothing is left of the match before

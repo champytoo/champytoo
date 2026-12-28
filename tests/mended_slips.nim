@@ -4,9 +4,9 @@
 import std/[options, sequtils, tables]
 import host/[computer, live_game, live_names, processor, team_choice_bridge]
 from io/history_layouts import mostSeasons
-import original_saves/[addresses, club_reader, original_memory]
-import sim/[games, new_managers]
-from sim/name_book import familyNames
+import original_saves/[addresses, club_reader, match_reader, original_memory]
+import sim/[games, matches, new_managers]
+from sim/name_book import familyNames, toCapitals
 
 const
   familyNameAt = 4 ## in the record of a player
@@ -21,12 +21,14 @@ const
 proc shareFamilyNames*(memory: OriginalMemory) =
   ## The original has some family names twice in its list, and takes players with the one and the
   ## other for no namesakes. The port knows better: let there be only one of each. That goes for
-  ## players who are made up later too.
+  ## players who are made up later too. It also writes a name in club records as whoever had it
+  ## first, such as `de Sousa` for `De Sousa`, so there is one for all of these too.
   var first: Table[string, Address]
   proc share(place: Address; space = 0'u32) =
     ## In the list each name has a space in front of it.
     let text = memory.read(place, Address) + space
-    memory.write(place, first.mgetOrPut(memory.readText(text), text) - space)
+    let name = memory.readText(text)
+    memory.write(place, first.mgetOrPut(name.toCapitals, text) - space)
   let count = int(memory.read(nameCount, uint32))
   let names = memory.view(nameRecords, count, NameRecord)
   for i in 0 ..< count:
@@ -40,10 +42,18 @@ func countShirtsInUse(memory: OriginalMemory; club: ClubId): int =
   let competition = memory.read(currentCompetitionAt, uint8)
   playersAtOnce + int(memory.read(substitutesAt + competition * competitionSize, uint8))
 
+func listAppearing(memory: OriginalMemory; club: ClubId): seq[Option[PlayerId]] =
+  ## Those whom the match knows of a team, whatever becomes of its shirts meanwhile.
+  result = @[]
+  for team in memory.readMatch.teams:
+    if team.club == some(club):
+      result = team.appearances[1 .. memory.countShirtsInUse(club)].mapIt(it.wearer)
+
 proc tellNamesakesApart*(hosted: Computer) =
   ## The original takes the same name for two if it has it twice, as it does for players who are
   ## made up later. And while a team is changed, it does not count whoever is about to get a shirt:
-  ## it writes `Kooiman` for one who comes on, though another one plays.
+  ## it writes `Kooiman` for one who comes on, though another one plays. Then its shirts are in
+  ## disorder too, but the record of the match is not.
   const hasNamesakeAt = 0x6786C'u32
   hosted.onReaching(hasNamesakeAt, proc (computer: Computer) =
     let memory = computer.memory
@@ -52,7 +62,9 @@ proc tellNamesakesApart*(hosted: Computer) =
     let id = PlayerId(computer.processor[eax] and 0xFFFF)
     let club = ClubId(computer.processor[edx] and 0xFFFF)
     let shirts = memory.readClub(club).shirts
-    let inUse = (1 .. memory.countShirtsInUse(club)).mapIt(shirts[it].wearer).filterIt(it.isSome)
+    var inUse = (1 .. memory.countShirtsInUse(club)).mapIt(shirts[it].wearer).filterIt(it.isSome)
+    if some(id) notin inUse and memory.read(club.placeOf.address + isPlayingAt, uint8) != 0:
+      inUse = memory.listAppearing(club).filterIt(it.isSome)
     let sharers = inUse.countIt(it.get.nameOf == id.nameOf)
     let own = if some(id) in inUse: 1 else: 0
     computer.processor[eax] = uint32(sharers > own)
@@ -69,16 +81,20 @@ proc drawNothingForChoice*(hosted: Computer) =
 
 proc clearDesks*(hosted: Computer) =
   ## Whoever leaves the game leaves all that was theirs to the next one who joins it, such as what
-  ## they looked for in the search, and that they are on holiday. Let all begin like the last one,
-  ## whose place nobody ever has.
+  ## they looked for in the search, and that they are on holiday. Let all begin like the last place
+  ## was before anybody had it.
   func placeOf(number: int): tuple[address: Address, size: int] = HumanId(number).placeOf
-  var count = mostHumans
+  let (lastPlace, size) = placeOf(mostHumans - 1)
+  var
+    count = mostHumans
+    fresh: string
+    wasFull = false
   hosted.onReaching(askControlAt, proc (computer: Computer) =
     let memory = computer.memory
     let now = memory.listHumans.len
-    let (fresh, size) = placeOf(mostHumans - 1)
-    for number in now ..< count:
-      memory.writeBytes(placeOf(number).address, memory.readBytes(fresh, size))
+    wasFull = wasFull or now == mostHumans
+    if not wasFull or fresh.len == 0: fresh = memory.readBytes(lastPlace, size)
+    for number in now ..< count: memory.writeBytes(placeOf(number).address, fresh)
     count = now)
 
 proc endCareers*(hosted: Computer) =
@@ -121,10 +137,58 @@ proc refreshMoods*(hosted: Computer) =
     let player = PlayerId(memory.read(own + shownPlayerAt, uint16))
     memory.write(own + shownMoodAt, memory.read(player.placeOf.address + moodAt, uint8)))
 
+proc keepCareers*(hosted: Computer) =
+  ## The page of a player's career reads it once, but other pages that are opened from there read
+  ## those of other players to the same place. Coming back, it shows whichever was read last. Let
+  ## it show the one it is about.
+  const
+    (careerIsReadAt, careerIsShownAt) = (0x62801'u32, 0x61425'u32)
+    (careerAt, careerSize) = (0x19DB78'u32.listed, 30 * 24)
+    shownPlayerAt = 0x3A'u32 ## in the routine's own memory
+  var careers: Table[uint16, string]
+  func shownPlayer(computer: Computer): uint16 =
+    computer.memory.read(Address(computer.processor[ebp]) + shownPlayerAt, uint16)
+  hosted.onReaching(careerIsReadAt, proc (computer: Computer) =
+    careers[computer.shownPlayer] = computer.memory.readBytes(careerAt, careerSize))
+  hosted.onReaching(careerIsShownAt, proc (computer: Computer) =
+    if computer.shownPlayer in careers:
+      computer.memory.writeBytes(careerAt, careers[computer.shownPlayer]))
+
+proc knowAllAbsences*(hosted: Computer) =
+  ## The original has no words for exactly 285 days, and says whatever it said last. Let it take
+  ## them for one day less.
+  const (describeAbsenceAt, lostAbsence) = (0x35E84'u32, 285'u32)
+  hosted.onReaching(describeAbsenceAt, proc (computer: Computer) =
+    if (computer.processor[eax] and 0xFFFF) == lostAbsence:
+      computer.processor[eax] = lostAbsence - 1)
+
+proc takeOneCountryForOne*(hosted: Computer) =
+  ## A squad is for one match or for several, and the original takes any text with an `and` for
+  ## several opponents, even `Trinidad and Tobago`.
+  const (severalAreFoundAt, opponentsAt) = (0x4DCBD'u32, 0x190'u32) # in the routine's own memory
+  hosted.onReaching(severalAreFoundAt, proc (computer: Computer) =
+    let opponents = computer.memory.readText(Address(computer.processor[esp]) + opponentsAt)
+    if computer.memory.readGame.clubs.items.anyIt(it.englishLongName == opponents):
+      computer.processor[eax] = 0)
+
+proc findCornerTaker*(hosted: Computer) =
+  ## Until a person names somebody, shirt 0 takes the corners of a team in a new game. The original
+  ## finds that one on the pitch if the home team's No. 16 has come on, whose record is before
+  ## those of the away team. Nobody takes the corner then, again and again.
+  const isOnPitchAt = 0x72A0C'u32
+  hosted.onReaching(isOnPitchAt, proc (computer: Computer) =
+    if (computer.processor[ebx] and 0xFF) == 0:
+      computer.processor[eax] = 0
+      computer.returnFromRoutine)
+
 proc mendSlips*(hosted: Computer) =
   hosted.drawNothingForChoice
   hosted.tellNamesakesApart
   hosted.clearDesks
   hosted.endCareers
   hosted.beginLines
+  hosted.keepCareers
+  hosted.knowAllAbsences
+  hosted.findCornerTaker
+  hosted.takeOneCountryForOne
   hosted.refreshMoods

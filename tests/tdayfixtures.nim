@@ -1,13 +1,14 @@
 ## The page of the matches of a day: pictures, controls and answers have to be the original's.
 
 import std/[os, sequtils]
-import host/[fixture_pages_bridge, live_fixtures, processor]
+import host/[fixture_pages_bridge, live_fixtures, page_display, processor]
 import original_saves/[game_reader, original_memory]
-import sim/[fixtures, games]
+import sim/[fixtures, friendlies, games]
+import ui/[day_fixtures, display, page]
 import fixture_pairs, fixture_walks, pairs, player, states, suites
 
 const
-  (tableButton, earlierDate, laterDate) = (2, 3, 4)
+  (viewTableButton, earlierDate, laterDate) = (2, 3, 4)
   (toBeShown, report) = (30, 50) ## the first control of these kinds
   months = ["1997-08", "1998-02", "1998-05"]
   daysOfSeason = 364
@@ -72,8 +73,8 @@ suite "the matches of a day":
           pair.finish($date)
         if pair.openDay(date, team = id):
           pair.readReports(report, $date)
-          if pair.original.has(tableButton):
-            pair.press(tableButton, $date & " table")
+          if pair.original.has(viewTableButton):
+            pair.press(viewTableButton, $date & " table")
             pair.press(doneControl, $date & " after table")
           pair.finish($date)
       pair.compareEverything
@@ -96,3 +97,21 @@ suite "the matches of a day":
       check shown > 4
       pair.compareEverything
     else: skip()
+
+  test "say of friendly matches only that they are matches":
+    # The original writes the last word of another list first, see `tests/original_alone.nim`.
+    let pair = newFixturePair(severalManagers.makePath)
+    let game = pair.port.computer.memory.readGame
+    let teams = [game.findTeam("Arsenal"), game.findTeam("Barnsley")]
+    let competition = game.findFriendlyCompetition(teams)
+    let lettering = pair.port.computer.newHostDisplay.lettering
+    # A game that is read has a round without a name there, one that the port made has none.
+    for round in [0, game.competitions[competition].rounds.len]:
+      let match = Fixture(competition: competition, round: round, teams: teams)
+      var played = match
+      played.isPlayed = true
+      for (fixtures, line) in [(@[match], "Fixture"), (@[match, match], "Fixtures"),
+                               (@[played], "Result"), (@[played, played], "Results")]:
+        let page = lettering.dayPage(game, DayView(
+          part: fixtures.mapIt(ListedMatch(fixture: it)), rows: 12, buttons: tableButton))
+        check page.strokes.anyIt(it.kind == textStroke and it.text == line)

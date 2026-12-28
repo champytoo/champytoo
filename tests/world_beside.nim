@@ -10,17 +10,23 @@
 ##
 ## Without `steps`, the days on which both were the same are recorded in `tests/recordings`. With
 ## these `tests/trecordings.nim` plays the seasons again in seconds, without the original.
+##
+## It also plays an invented game, if `CM9798` is a folder with one and the original's program:
+## `tests/tinventedseason.nim` tells how, and replays the recording.
 
 import std/[algorithm, options, os, posix, sequtils, strutils]
-import beside, created_days, pairs, recordings, world_days
+import beside, created_days, lone_days, pairs, recordings, world_days
 import host/computer
 import original_saves/original_memory
 import ui/pictures
 import world/saved_games
 import world/worlds except Player
+from folders import gameFolder
+from invented/invented_game import isInvented
 
 const
   besideFolder = currentSourcePath.parentDir.parentDir / "work" / "beside"
+  inventedPrefix = "invented-"
   luck = Random(state: 1997) ## of every new game
 
 proc keepPages(days: WorldDays; folder: string) =
@@ -40,19 +46,21 @@ proc begin(folder: string; leagues: set[Country]): Beside =
 
 proc openRecording(path: string; leagues: set[Country]; today: Option[Date]): Recording =
   ## What there is until today.
-  if not fileExists(path): return newRecording(leagues, luck)
+  if not fileExists(path): return newRecording(leagues, luck, gameFolder)
   result = readRecording(path)
+  if not result.isOf(gameFolder): raise newException(ValueError, "it is of another invented game")
   result.cutAt(today.get)
 
 proc main() =
   discard alarm(0) # the limit on how long tests may take, as three seasons take half an hour
-  let folder = besideFolder / paramStr(1)
+  let game = if gameFolder.isInvented: inventedPrefix & paramStr(1) else: paramStr(1)
+  let folder = besideFolder / game
   createDir(folder)
   var leagues: set[Country]
   for name in paramStr(1).split('-'): leagues.incl parseEnum[Country](name)
   let beside = begin(folder, leagues)
   let world = beside.days.world
-  let path = recordingFolder / paramStr(1)
+  let path = (if gameFolder.isInvented: inventedRecordings else: recordingFolder) / paramStr(1)
   var recording = openRecording(path, leagues, world.game.today)
   let seesSteps = paramCount() > 2
   for number in 1 .. (if paramCount() > 1: parseInt(paramStr(2)) else: 31):

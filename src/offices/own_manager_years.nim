@@ -1,5 +1,5 @@
-## The end of a season for the managers of a world: who becomes known, who retires, and who comes for
-## him.
+## The end of a season for the managers of a world: who becomes known, who retires, and who comes
+## for him.
 
 import std/options
 import ../sim/[boards, first_day, manager_years, successors]

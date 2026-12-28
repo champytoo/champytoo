@@ -1,7 +1,7 @@
 ## Whole days of a world, against those of the original alone.
 
 import std/[options, os]
-import beside, states, suites, world_days
+import beside, lone_days, states, suites, world_days
 import world/worlds except Player
 
 const count = 2 ## days; for more, and for those of a new game, see `world_beside.nim`

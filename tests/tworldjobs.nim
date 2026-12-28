@@ -17,14 +17,14 @@ const
   askToApply = 0x51C2C'u32
   hasLeftAt = 0x51678'u32
   (beginsChoice, luckAt) = (0x50E6B'u32, 0x14'u32)
-    ## The original begins to choose a manager with the luck that is left on the stack from something
-    ## else, until somebody can be asked. The port begins without any.
+    ## The original begins to choose a manager with the luck that is left on the stack from
+    ## something else, until somebody can be asked. The port begins without any.
   seasonsBegunAt = 0xA44978'u32.listed
   dayCountAt = 0xA3AF7A'u32.listed
   springDay = Date(year: 1998, month: 2, day: 10)
   lastOfMonth = Date(year: 1998, month: 2, day: 28)
   person = HumanId(0)
-  slips = {directorsOfCountry, wrongApproach, overflowingTrust}
+  slips = {directorsOfCountry, wrongApproach, overflowingTrust, overflowingDemands}
   (noControl, yesControl, squadControl) = (0, 1, 2)
 
 type Jobs = object
@@ -39,6 +39,7 @@ proc newJobs(path: string; prepare: proc (memory: OriginalMemory) = nil): Jobs =
     computer.memory.write(computer.processor[esp] + luckAt, 0'u16))
   let doors = days.newPhotoDoors
   let backstage = days.world.newBackstage(days.display, doors)
+  backstage.overflowsDemands = true
   doors.openSquad = proc (team: ClubId) = backstage.showTeam(team)
   days.openBy(doors)
   Jobs(days: days, people: newPeople(days.world, days.display, slips), doors: doors)
@@ -159,7 +160,8 @@ suite "the jobs of a world":
     var pages = 0
     for (path, date) in {
         seasonFolder / "1997-11": Date(year: 1997, month: 11, day: 20),
-        stateFolder / "seasons" / "france-italy-spain" / "1998-05": Date(year: 1998, month: 5, day: 2),
+        stateFolder / "seasons" / "france-italy-spain" / "1998-05":
+          Date(year: 1998, month: 5, day: 2),
         seasonFolder / "1998-06": Date(year: 1998, month: 6, day: 30)}:
       let jobs = newJobs(path, proc (memory: OriginalMemory) =
         memory.displease(every = 5)

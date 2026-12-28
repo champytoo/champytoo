@@ -8,7 +8,7 @@ import io/game_files
 import sim/games except Player
 import sim/players
 import ui/game_fonts
-import quiet_display, season_ends, states, suites, world_days
+import quiet_display, season_ends, spare_record, states, suites, world_days
 from player import computer, gameFolder
 from walks import appoint, brentford, chelsea
 

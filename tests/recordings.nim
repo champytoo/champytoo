@@ -3,6 +3,7 @@
 ## which both were the same, it keeps the marks of the world.
 
 import std/[options, os]
+import invented/invented_game
 import io/[packing, stored_values]
 import marks
 import world/[guests, worlds]
@@ -14,6 +15,7 @@ type
   Recording* = object
     leagues*: set[Country]
     luck*: Random ## with which the game was created
+    invented: string ## which invented game it was, or "" for that of the original's files
     places: seq[string] ## what the marks stand for
     days: seq[RecordedDay]
   Reading* = object
@@ -23,10 +25,16 @@ type
     marks: seq[Mark] ## of the day before
     known: seq[int] ## where the marks of today's worlds are in the recording; below 0 for none
 
-const recordingFolder* = currentSourcePath.parentDir / "recordings"
+const
+  recordingFolder* = currentSourcePath.parentDir / "recordings"
+  inventedRecordings* = recordingFolder / "invented" ## of the game that `tests/invented` writes
 
-proc newRecording*(leagues: set[Country]; luck: Random): Recording =
-  Recording(leagues: leagues, luck: luck, places: listPlaces())
+proc newRecording*(leagues: set[Country]; luck: Random; gameFolder: string): Recording =
+  Recording(leagues: leagues, luck: luck, invented: gameFolder.readNote, places: listPlaces())
+
+proc isOf*(recording: Recording; gameFolder: string): bool =
+  ## Was it made with the same files?
+  recording.invented == gameFolder.readNote
 
 func apply(marks: var seq[Mark]; day: RecordedDay) =
   for i, change in day.changes: marks[i] = marks[i] xor Mark(change)

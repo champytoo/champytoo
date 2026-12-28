@@ -5,6 +5,7 @@ import std/[options, os, strutils, times]
 import host/[clock, hosted_world, original, snapshot]
 import sim/games except Player
 import days, player
+from invented/invented_game import isInvented
 from world/worlds import World
 
 type State* = enum
@@ -31,6 +32,9 @@ const
   yesControl* = 1
   (managersControl, addControl) = (3, 3)
   matchStep* = initDuration(milliseconds = 50) ## the match waits by the clock, so let it run
+
+let keptFolder = if gameFolder.isInvented: newFolder() else: stateFolder
+  ## Those of an invented game are not kept, as nobody would notice that it became another.
 
 func seasonsFolder*(leagues: set[Country]): string =
   ## Where the days of a season with these leagues are, if `league_seasons` recorded it.
@@ -109,7 +113,7 @@ proc restoreFrom*(path: string; options = OriginalOptions()): Player =
 
 proc makePath*(state: State): string =
   ## Where the snapshot of a state is, which is made if it is missing.
-  result = stateFolder / $state & "-" & $snapshotVersion
+  result = keptFolder / $state & "-" & $snapshotVersion
   if not fileExists(result):
     let player = state.make
     player.save(result)

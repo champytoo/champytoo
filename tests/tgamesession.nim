@@ -1,5 +1,7 @@
 ## A game of the port's own beside the window, but without one: what goes from one thread to the
 ## other.
+##
+## Needs nothing of the original.
 
 import std/[monotimes, options, os, sequtils, times]
 import app/[controller, game_session, player_action, window_display]
@@ -7,7 +9,7 @@ import io/game_files
 import mode/typing as typing_mode
 import sim/random
 import ui/[areas, bars, controls, display, draw_commands, mouse, page, typing]
-import player, suites
+import invented_files, suites
 
 const
   timeLimit = initDuration(seconds = 20)
@@ -31,7 +33,7 @@ proc playMenu(display: WindowDisplay) {.gcsafe.} =
     else: return
 
 proc start(): GameSession =
-  startSession(openGameFiles(gameFolder), Random(state: 1997), playMenu)
+  startSession(openGameFiles(inventedFolder), Random(state: 1997), playMenu)
 
 proc becomes(session: GameSession; isSo: proc (): bool): bool =
   ## Is it so before long?

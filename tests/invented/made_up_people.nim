@@ -1,7 +1,7 @@
 ## The players and managers of the invented game.
 
 import sim/random
-import database_file, made_up_names, made_up_teams
+import database_file, database_layouts, made_up_names, made_up_teams
 
 type
   Role = enum goalkeeper, defender, midfielder, attacker
@@ -23,10 +23,6 @@ const
   roleFields: array[Role, string] = ["Goalkeeper", "Defence", "Midfield", "Attack"]
   betweenFields = ["Sweeper", "Anchor", "Support"]
   sideFields = ["Right Sided", "Left Sided", "Central"]
-  attributes = ["Aggression", "Big-Occasion", "Character", "Consistency", "Creativity",
-                "Determination", "Dirtyness", "Dribbling", "Flair", "Heading", "Influence",
-                "Inj Prone", "Adaptability", "Off the ball", "Pace", "Passing", "Positioning",
-                "Set Pieces", "Shooting", "Stamina", "Strength", "Tackling", "Technique"]
   mostForeigners = 12 ## One player in so many is from abroad.
   mostSkill = 200
 
@@ -77,13 +73,13 @@ func toRecord(person: Person; random: var Random): seq[Field] =
   for name in betweenFields: result.add field(name, 0)
   for number, name in sideFields:
     result.add field(name, 2 * ord(person.role != goalkeeper and number == side))
-  for name in attributes: result.add field(name, random.between(5, 18))
+  for name in attributes: result.add field(name[1 .. ^1], random.between(5, 18))
 
 func toDatabase*(players: seq[Person]; random: var Random): string =
   ## `PLAYERS.DB1`.
   var records: seq[seq[Field]]
   for player in players: records.add player.toRecord(random)
-  records.toDatabase
+  records.toDatabase(playerLayout)
 
 func toRecord(person: Person; club, nationalJob: string; level: int;
               random: var Random): seq[Field] =
@@ -106,4 +102,4 @@ func makeManagers*(maker: var NameMaker; teams: TeamList): string =
     if club.isInLeague: maker.add(club.home, club.name, "", club.level)
   for country in teams.countries: maker.add(country.name, "", country.name, country.level)
   for _ in 1 .. unemployed: maker.add(maker.random.pick(teams.countries).name, "", "", 5)
-  records.toDatabase
+  records.toDatabase(managerLayout)

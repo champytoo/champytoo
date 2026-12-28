@@ -1,14 +1,13 @@
 ## The port's own saved games: nothing gets lost, later versions can open them, and a file that
 ## is no whole saved game is refused in plain words.
+##
+## Needs nothing of the original.
 
 import std/[options, os, strutils]
-import host/hosted_world
 import io/[counts, packing, sealed_files, stored_values]
 import sim/lists
-import differences, suites
+import differences, invented_files, suites
 import world/[creation, saved_games, worlds]
-from states import restoreFrom, seasonFolder
-from player import close, computer, gameFolder
 
 type
   Foot = enum left, right
@@ -47,7 +46,7 @@ proc refusal(data: string): string =
 
 proc newGame(): World =
   create(NewWorld(leagues: {england}, random: Random(state: 7),
-                  readOfficial: openOfficial(gameFolder)))
+                  readOfficial: openOfficial(inventedFolder)))
 
 func findOtherNumbers(one, other: NameBook): seq[SharedName] =
   ## The names that are in another place, or not to be found at all.
@@ -110,14 +109,6 @@ suite "a saved game of the port":
     world.save("My game", path)
     check findDifference(world, restore(path)) == ""
     check not fileExists(path & ".new")
-  test "keeps all of a late season":
-    if not fileExists(seasonFolder / "1998-05"): skip()
-    else:
-      let player = restoreFrom(seasonFolder / "1998-05")
-      let late = player.computer.readWorld
-      player.close
-      check late.transfers.len > 0 and late.reports.len > 0
-      check findDifference(late, readSavedGame(late.toSavedGame("Late"))) == ""
   test "is refused if it is damaged":
     for place in [saved.high, saved.len div 2, 60]:
       var damaged = saved

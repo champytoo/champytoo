@@ -1,8 +1,9 @@
 ## The life of the players of a world, against that in the original.
 
-import std/[options, os]
+import std/[options, os, sequtils]
 import countries, eventful_days, pairs, states, suites, world_days
 import host/[computer, live_fixtures, live_game, new_players_bridge, processor]
+import mode/backstage
 import offices/[doors, own_associations, own_backstage, own_people, own_player_days,
                 team_pages]
 import original_saves/original_memory
@@ -15,7 +16,8 @@ from walks import arsenal, chelsea
 const
   nameSquads = 0x4C400'u32
   releaseAt = 0x88528'u32
-  mistakes = {forgottenPrime, markedExchanges, wrongDayForUnder21, overflowingDemands} ## that the original has
+  mistakes = {forgottenPrime, markedExchanges, wrongDayForUnder21, overflowingDemands}
+    ## that the original has
   beforeQualifiers = Date(year: 1997, month: 8, day: 10)
   dayBeforeMatches = 19
 
@@ -105,15 +107,20 @@ proc compareIll() =
   days.compareStep("the day", passDays, proc () = people.letPlayersLive(newDoors()))
   days.close
 
+proc leaveFew(memory: OriginalMemory; team: ClubId) =
+  ## Let a club have too few players.
+  const left = 8
+  var club = memory.readClub(team)
+  for i in left ..< club.squadSize: club.squad[i] = none(PlayerId)
+  club.squadSize = left
+  for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
+  memory.writeClub(team, club)
+
 proc compareRelease() =
   ## Let a club that had too few players release one while its page is open.
-  const (left, all) = (8, 0)
+  const all = 0
   let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
-    var club = memory.readClub(arsenal)
-    for i in left ..< club.squadSize: club.squad[i] = none(PlayerId)
-    club.squadSize = left
-    for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
-    memory.writeClub(arsenal, club))
+    memory.leaveFew(arsenal))
   let (world, hosted) = (days.world, days.hosted)
   let people = newPeople(world, days.display, mistakes)
   let id = world.game.clubs[arsenal].squad[0].get
@@ -125,6 +132,29 @@ proc compareRelease() =
       people.onNewMarket:
         people.market.release(id, people.market.game.freeTransfer.get, people.books))
   check world.guests.len > 0
+  days.close
+
+proc checkOldReports() =
+  ## A report leads to somebody who was made up for the match, even when he is gone, but not to the
+  ## next one with his number.
+  let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
+    for team in [arsenal, chelsea]: memory.leaveFew(team))
+  let world = days.world
+  let backstage = world.newBackstage(days.display, newDoors())
+  world.fillUpTeam(arsenal)
+  let guest = world.guests[0]
+  world.current.match.competition = some(world.game.friendlies[0])
+  world.current.match.teams[homeSide].appearances[1].wearer = some(guest.id)
+  world.current.names[homeSide][1] = ReportedName(player: some(guest.id),
+    firstName: guest.player.firstName, secondName: guest.player.secondName)
+  template leadsTo: untyped = backstage.readReport.names[homeSide][1].player
+  check leadsTo == some(guest.id)
+  world.sendGuestsAway
+  check world.guests.len == 0
+  check leadsTo == some(guest.id)
+  world.fillUpTeam(chelsea)
+  check world.guests.anyIt(it.id == guest.id)
+  check leadsTo.isNone
   days.close
 
 suite "the life of the players of a world":
@@ -154,6 +184,8 @@ suite "the life of the players of a world":
     days.close
   test "goes on elsewhere for one who is released while others are made up for his team":
     compareRelease()
+  test "lead from old reports to those who were made up for the match":
+    checkOldReports()
 
   test "is that of the original when somebody is ill at his country":
     compareIll()

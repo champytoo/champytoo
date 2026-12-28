@@ -2,7 +2,7 @@
 
 import std/[options, os, times]
 import app/keyboard
-import original_saves/[addresses, original_memory]
+import original_saves/[addresses, club_reader, game_reader, original_memory]
 import host/[clock, computer, input, live_game, menus_bridge, processor]
 import comparison, pairs, player, states, suites
 
@@ -47,6 +47,16 @@ proc leaveTraces(memory: OriginalMemory) =
 proc waitForPlayer(memory: OriginalMemory) =
   memory.closeMenu
   memory.write(settingUpAt, 1'u8)
+
+proc takeNames(memory: OriginalMemory) =
+  ## Let whoever plays have given no name.
+  const lastNameAt = 4
+  memory.closeMenu
+  for human in memory.readGame.humans.items:
+    let record = human.manager.placeOf.address
+    for place in [record, record + lastNameAt]:
+      let text = memory.read(place, Address)
+      memory.write(place, text + Address(memory.readText(text).len)) # where it ends
 
 proc newMenuPair[T: State | string](snapshot: T;
                                     prepare: proc (memory: OriginalMemory) = closeMenu): Pair =
@@ -180,6 +190,13 @@ suite "the menu of managers":
       pair.press(5, "holiday")
       pair.press(answer, "holiday, answer")
     pair.compareEverything(menuScratch)
+
+  test "asks somebody without a name about a holiday":
+    let pair = newMenuPair(mainMenu, takeNames)
+    pair.begin(managersAt, noRegisters, "managers")
+    for answer in [yes, no]:
+      pair.press(5, "holiday")
+      pair.press(answer, "holiday, answer")
 
   test "lets one resign":
     let pair = newMenuPair(mainMenu)

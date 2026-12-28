@@ -5,7 +5,7 @@ import std/os
 import host/[computer, live_game, season_start_bridge]
 import mode/[football_year, game_shelf]
 import offices/[own_people, own_year_office]
-import countries, cup_days, new_games, pairs, states, suites, world_days
+import countries, cup_days, lone_days, new_games, pairs, states, suites, world_days
 import original_saves/[addresses, original_memory, random_reader]
 import sim/bugs
 import world/creation

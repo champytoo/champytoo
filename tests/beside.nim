@@ -1,7 +1,7 @@
 ## Whole days of a world beside the same ones of the original alone, step by step. Nobody plays.
 
-import std/[options, strformat]
-import leagues, lone_days, world_days
+import std/options
+import leagues, lone_days, spare_record, world_days
 import host/[computer, history_files, live_calendar, original_year_office, page_display, processor,
              stand_ins]
 import mode/football_year
@@ -17,6 +17,7 @@ type Beside* = object
 
 const
   showProgressAt = 0x184E4'u32
+  holdMatchAt = 0x537B4'u32
   waitsForPlayerAt = 0xA44961'u32.listed
   othersSteps = {newYearIsSaved, dayIsPlanned, menuOpens, menuCloses, seasonIsSaved,
                  longGameIsSaved, gameIsOver, dayEnds} ## that ask a person or are done at once
@@ -27,6 +28,9 @@ proc prepare(days: WorldDays): Beside =
   days.hosted.keepHistories
   days.hosted.standInFor(showProgressAt, proc (computer: Computer; registers: Registers): int32 =
     0)
+  # The port sends the guests of a match that could not be held home at once. Those of the next
+  # matches would else get other numbers.
+  days.hosted.addStep(holdMatchAt, proc (computer: Computer) = days.sendGuestsAway)
   Beside(days: days, own: newOldOffice(days.world, days.display, days.newPhotoDoors),
          hosted: days.hosted.newYearOffice(days.hosted.newHostDisplay))
 
@@ -41,8 +45,6 @@ proc goOnWithDays*(days: WorldDays): Beside =
   let isFirst = days.world.game.today.get.isYearStart
   result.own.resume(if isFirst: newSeasonBegins else: competitionsGoOn)
 
-func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
-
 proc playDay*(beside: Beside; seesSteps = false;
               compared: proc () = nil) =
   ## Do each step in both, until the next day begins. Once they turned out to be the same this day,
@@ -56,11 +58,11 @@ proc playDay*(beside: Beside; seesSteps = false;
     if step notin othersSteps:
       let routine = step.findRoutine(today)
       let where = $step & " on " & today.nameOf
-      if step == seasonEnds: days.hosted.memory.clearSpareRecord
-      days.doStep(where, proc () =
-        discard days.hosted.call(routine.start, routine.registers)
-        if step == matchesArePlayed: days.sendGuestsAway,
-        proc () = beside.own.perform(step))
+      days.hosted.memory.withClearSpareRecord(isWanted = step == seasonEnds):
+        days.doStep(where, proc () =
+          discard days.hosted.call(routine.start, routine.registers)
+          if step == matchesArePlayed: days.sendGuestsAway,
+          proc () = beside.own.perform(step))
       if seesSteps or step == comparedAfter: days.compareWorlds(where)
       if step == comparedAfter and compared != nil: compared()
     beside.own.goOn(step)

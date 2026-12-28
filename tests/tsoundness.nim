@@ -1,9 +1,10 @@
 ## A world in which something leads nowhere is told from a good one.
+##
+## Needs nothing of the original.
 
 import std/[options, strutils]
-import suites
+import invented_files, suites
 import world/[creation, soundness, worlds]
-from player import gameFolder
 
 func findSquad(game: Game): ClubId =
   ## A club with players and a manager.
@@ -13,7 +14,7 @@ func findSquad(game: Game): ClubId =
 
 suite "a sound world":
   let world = create(NewWorld(leagues: {england}, random: Random(state: 7),
-                              readOfficial: openOfficial(gameFolder)))
+                              readOfficial: openOfficial(inventedFolder)))
   let division = world.game.leagues[england].divisions[0]
   let team = world.game.findSquad
 
@@ -28,18 +29,18 @@ suite "a sound world":
   test "has nothing that leads nowhere":
     check world.findFault == ""
   test "has everybody and everything that something points to":
-    template arsenal: untyped = world.game.clubs[team]
+    template club: untyped = world.game.clubs[team]
     let path = ".game.clubs[" & $team & "]"
-    check faultWith(arsenal.manager, some(ManagerId(999))) ==
+    check faultWith(club.manager, some(ManagerId(999))) ==
       path & ".manager: there is no ManagerId 999"
-    check faultWith(arsenal.division, some(CompetitionId(-1))) ==
+    check faultWith(club.division, some(CompetitionId(-1))) ==
       path & ".division: there is no CompetitionId -1"
-    check faultWith(arsenal.squad[0], none(PlayerId)) == path & ".squad: nobody is at 0"
+    check faultWith(club.squad[0], none(PlayerId)) == path & ".squad: nobody is at 0"
     let gone = some(PlayerId(world.game.players.len))
-    check faultWith(arsenal.squad[0], gone) == path & ".squad[0]: there is no PlayerId " & $gone.get
-    check faultWith(arsenal.squad[arsenal.squadSize], gone) == "" # behind the squad
-    check faultWith(arsenal.squadSize, 99) == path & ".squadSize: it is 99"
-    check faultWith(arsenal.captain, 17) == path & ": there is no shirt 17"
+    check faultWith(club.squad[0], gone) == path & ".squad[0]: there is no PlayerId " & $gone.get
+    check faultWith(club.squad[club.squadSize], gone) == "" # behind the squad
+    check faultWith(club.squadSize, 99) == path & ".squadSize: it is 99"
+    check faultWith(club.captain, 17) == path & ": there is no shirt 17"
     let never = some(Date(year: 1997, month: 13, day: 1))
     check faultWith(world.lastSave, never).startsWith ".lastSave"
   test "has sums that are numbers":

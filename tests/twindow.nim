@@ -1,11 +1,13 @@
 ## The window without a screen: where clicks land on the picture, what keys mean, what is drawn.
+##
+## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils]
 import app/[player_action, sdl, window]
-import host/[drawing, graphics_card, input]
 import io/game_files
-import ui/[areas, game_fonts, pictures]
-import player, suites
+import ui/[areas, draw_commands, game_fonts, mouse, pictures]
+import invented_files, suites
+from folders import newFolder
 
 putEnv("SDL_VIDEO_DRIVER", "dummy")
 putEnv("SDL_RENDER_DRIVER", "software")
@@ -85,7 +87,7 @@ proc colorAt(window: var GameWindow; place: (int, int)): Color =
 
 suite "the window":
   let window = new GameWindow
-  window[].open("test", openGameFiles(gameFolder).readGameFonts)
+  window[].open("test", openGameFiles(inventedFolder).readGameFonts)
   discard window[].nextActions
 
   test "the mouse is where it is on the picture":

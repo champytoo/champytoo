@@ -3,7 +3,7 @@
 import std/[options, sequtils, tables]
 import io/texts
 import original_saves/[addresses, famous_competition_reader, original_memory, stored_name_book]
-import sim/[games, name_book, official_competitions, past_finals]
+import sim/[competition_past, games, name_book, official_competitions, past_finals]
 import computer, creation_bridge, live_facts, live_game, live_tables
 
 const
@@ -55,6 +55,12 @@ proc writeFinal(memory: OriginalMemory; start: Address; final: NamedFinal;
   memory.write(start + winnerAt, if final.winner.isSome: find(final.winner.get) else: nobody)
   memory.write(start + runnerUpAt, find(final.runnerUp))
   memory.write(start + isSharedAt, uint8(final.isShared))
+
+proc writeLastFinal*(memory: OriginalMemory; id: CompetitionId; final: PastFinal) =
+  ## Let these two have won it and lost it last.
+  let start = id.placeOf.address + finalsAt
+  memory.write(start + winnerAt, int16(final.winner.get))
+  memory.write(start + runnerUpAt, int16(final.runnerUp.get))
 
 proc loadPastFinals*(computer: Computer; mixesUpClubs: bool) =
   ## Who has won each competition in the years before, now that there are teams.

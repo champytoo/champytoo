@@ -8,7 +8,7 @@ import mode/game_shelf
 import offices/[own_autosave, own_shelf]
 import differences, suites
 import original_saves/[imported_games, original_folder, sentences, stored_games]
-import world/[game_store, soundness]
+import world/[game_store, saved_games, soundness]
 import world/worlds except Player
 from player import close, computer, gameFolder, newFolder
 from states import restoreFrom, seasonFolder, seasonsFolder
@@ -155,6 +155,16 @@ suite "a saved game of the original":
             ("Visentin", @[1997, 1900, 1995, 1994], @[1997, 1996, 1995, 1994])]}:
       if not fileExists(snapshot): skip()
       else: check findChangedCareers(snapshot) == changed
+
+suite "a late season":
+  test "is the same after the port has saved it":
+    if not fileExists(seasonFolder / "1998-05"): skip()
+    else:
+      let player = restoreFrom(seasonFolder / "1998-05")
+      let late = player.computer.readWorld
+      player.close
+      check late.transfers.len > 0 and late.reports.len > 0
+      check findDifference(late, readSavedGame(late.toSavedGame("Late"))) == ""
 
 suite "the folder of the original":
   let isRecorded = fileExists(seasonFolder / months[1])

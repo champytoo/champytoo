@@ -43,6 +43,12 @@ why it changed, and the setting that restores it if there is one.
   is the one after the season before it. It takes a new game to see them, or one that is imported.
   `--keep-bug=wrong-career-years` restores it.
 
+- **There are words for every length of an injury.** For somebody who was out for exactly 285 days, the
+  original said whatever it had said last, such as `will be out for Sharpe`. Now it is `about nine months`.
+
+- **A player's career stays his own.** Whoever opened other players from the page of his options, and came
+  back to his career, saw that of the last one in the original.
+
 - **The career has no empty last page.** In the original one came after each career that fills its pages,
   such as one of twelve seasons, with nothing but the total.
   After one of thirty seasons there were several: the original counted on in whatever lay behind it.
@@ -200,6 +206,9 @@ why it changed, and the setting that restores it if there is one.
 - **The Dutch Cup has a `Draw` button too.** The main cup of each other country had one in the original.
   `--keep-bug=no-dutch-draw` restores it.
 
+- **The page of friendly matches is headed `Fixtures` or `Results`.** The original wrote
+  `Area Final, L2 Results` above those of clubs, which it had from another list, as they have no rounds.
+
 - **Friendly matches between countries are played where they should be.** A country looks at many others,
   and works out for each who would be at home. The original then took what it had worked out for the last
   one it looked at, not for the one it had chosen. `--keep-bug=mixed-up-hosts` restores it.
@@ -262,6 +271,10 @@ why it changed, and the setting that restores it if there is one.
 - **A player who was signed too late is said to be so.** Whoever joined his club after the deadline of a
   competition cannot play in it. The original has a message for that, but told the manager who named
   him that he is cup tied. `--keep-bug=late-signings-cup-tied` restores it.
+
+- **Somebody always takes a corner.** In a new game a person may not have named anybody for it. The original
+  could then take nobody, for an away team once the No. 16 of the home team had come on, and the same
+  corner was taken over and over again.
 
 - **A comment goes without a trace.** After a long one the original left a thin black line at the right
   edge. `--keep-bug=comment-traces` restores it.

@@ -10,7 +10,6 @@ from player import computer, newFolder
 const
   (englishLeague, slot, astonVilla, first) = (0, 1, 1, 0) ## places in lists
   usualName = "" ## the one that is there already
-  lastLetterAway = "\b"
   creation = [startTargets[newGameItem], englishLeague, doneTarget, slot, astonVilla, yesTarget,
               doneTarget]
   names = [usualName, "Ada", "Lovelace"]
@@ -82,10 +81,6 @@ suite "a game of the port alone":
     let england = world.game.findCountry
     check after.clubs[england].squadSize == world.game.clubs[england].squadSize - 1
 
-  test "ends at the first menu":
-    let start = newFolder().play([], startTargets[restoreItem], doneTarget, doneTarget)
-    check start.findPages("No saved games exist").len == 1
-
   test "goes on when it cannot be saved, and says so":
     let folder = newFolder()
     folder.putGame(restore(mainMenu).readWorld, slot)
@@ -94,8 +89,3 @@ suite "a game of the port alone":
     check played.clicker.findPages("The game could not be saved.").len == 1
     check played.wasClosed
     check readFile(folder.saveOf(slot)) == before
-
-  test "is only created from a folder that has the files for it":
-    let start = newFolder().play([lastLetterAway], startTargets[changeFolderItem], doneTarget,
-                                 doneTarget)
-    check start.findPages("The files of the game are not in").len == 1

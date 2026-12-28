@@ -1,7 +1,8 @@
 ## The end of a season for the players of a world: who gets better or worse, who retires, and the
 ## young player who comes for him.
 ##
-## Hundreds of people change one after the other, and what happens to one can depend on those before.
+## Hundreds of people change one after the other, and what happens to one can depend on those
+## before.
 
 import std/options
 import ../sim/[contract_days, development, newcomers, profiles, season_review, shortlists]

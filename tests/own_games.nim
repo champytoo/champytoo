@@ -39,13 +39,14 @@ proc playWith*(folder: string; autosave: Autosave; luck: Random;
 
 proc playUntilClosed*(folder: string; autosave: Autosave; words: openArray[string];
                       clicks: openArray[int]; wanders = 0; leaves = true;
-                      places: seq[Place] = @[]): Played =
+                      places: seq[Place] = @[]; gameFolder = gameFolder): Played =
   ## Type and click all this, and so many things at random, and then close the window.
   let (words, clicks) = (words.toDeque, clicks.toDeque)
   proc prepare(clicker: Clicker; world: World) =
     (clicker.numbers, clicker.words) = (clicks, words)
     (clicker.wanders, clicker.leaves) = (wanders, leaves)
-  result = folder.playWith(autosave, Random(state: 1997), prepare, places)
+  result = folder.playWith(autosave, Random(state: 1997), prepare, places,
+                           gameFolder = gameFolder)
   doAssert result.clicker.numbers.len == 0, "the program ended too soon"
 
 proc play*(folder: string; words: openArray[string]; clicks: varargs[int]): Clicker =
@@ -53,7 +54,7 @@ proc play*(folder: string; words: openArray[string]; clicks: varargs[int]): Clic
   folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks,
                          leaves = false).clicker
 
-proc putGame*(folder: string; world: World; slot: SlotNumber) =
+proc putGame*(folder: string; world: World; slot: SlotNumber; gameFolder = gameFolder) =
   ## Let a game be the only saved one. It was saved last when it says so itself.
   let store = newGameStore(folder)
   store.open(openOfficial(gameFolder))

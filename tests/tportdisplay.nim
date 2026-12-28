@@ -1,12 +1,14 @@
 ## The port's display without the original: what a script does has to give the right answers, at the
 ## right time.
+##
+## Needs nothing of the original.
 
 import std/[options, sequtils, strutils, times]
 import app/[desk, keyboard, photos, window_display]
 import mode/typing
 import sim/[calendar, lists]
 import ui/[areas, bars, controls, display, mouse, page, pictures]
-import port_display, scripts, suites
+import invented_files, port_display, scripts, suites
 
 type CountingDesk = ref object of Desk
   ## Notes which pages the display opens.
@@ -32,6 +34,8 @@ method isUnattended(desk: CountingDesk): bool = desk.isEmpty
 
 func button(number: int; area: Area; box = some(box(green))): Target =
   Target(number: number, area: area, box: box)
+
+proc newStudio(desk = Desk()): Studio = newStudio(desk, inventedFolder)
 
 proc show(studio: Studio; targets: varargs[Target]) =
   var page = newPage(studio.display.lettering, Photo(file: "gen_3.pcx"))

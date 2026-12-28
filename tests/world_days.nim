@@ -5,10 +5,10 @@
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[monotimes, options, sequtils, tables, times]
-import host/[computer, disk, hosted_world, live_game, manager_career_bridge, new_players_bridge,
-             photos, player_bridge, processor, squad_bridge, stand_ins]
+import host/[arranging_bridge, computer, disk, hosted_world, live_game, manager_career_bridge,
+             new_players_bridge, photos, player_bridge, processor, squad_bridge, stand_ins]
 import io/texts
-import differences, lone_days, lucky_display, original_alone, pairs, states
+import differences, display_logs, lone_days, lucky_display, original_alone, pairs, states
 import mode/competition_office except Player
 import offices/doors
 import original_saves/[addresses, draw_reader, original_memory]
@@ -17,7 +17,8 @@ import world/[guests, player_facts]
 import world/worlds except Player
 from cup_days import setToday
 from eventful_days import setDay
-from player import Player, close, computer, doneControl, has, perform, press
+from invented/invented_game import isInvented
+from player import Player, close, computer, doneControl, gameFolder, has, perform, press
 from walks import walkOn
 
 type
@@ -42,6 +43,7 @@ proc newWorldDays*(path: string; prepare: proc (memory: OriginalMemory) = nil;
   if prepare != nil:
     for player in [pages.original, pages.port]: prepare(player.computer.memory)
   pages.prepareOriginal
+  if gameFolder.isInvented: pages.original.computer.chooseHostGrounds
   let screen = pages.port.computer
   let world = if created == nil: screen.readWorld else: created
   WorldDays(pages: pages, world: world, display: screen.newLuckyDisplay(world))
@@ -50,10 +52,13 @@ proc openBy*(days: WorldDays; doors: Doors) =
   ## Let a click on a name in the world open its page through these doors.
   let screen = days.pages.port.computer
   screen.standInFor(showSquadAt, proc (computer: Computer; registers: Registers) =
+    days.display.log.note(teamOpened, registers.readShort(eax))
     doors.openSquad(ClubId(registers.readShort(eax))))
   screen.standInFor(showPlayerAt, proc (computer: Computer; registers: Registers) =
+    days.display.log.note(playerOpened, registers.readShort(eax))
     doors.openPlayer(PlayerId(registers.readShort(eax))))
   screen.standInFor(showCareerAt, proc (computer: Computer; registers: Registers) =
+    days.display.log.note(managerOpened, registers.readShort(eax))
     doors.openManager(ManagerId(registers.readShort(eax))))
 
 proc close*(days: WorldDays) = days.pages.close
@@ -99,12 +104,6 @@ proc goTo*(days: WorldDays; day: int) =
   for player in [days.pages.original, days.pages.port]: player.computer.memory.setDay(day)
   days.world.game.today.get.day = day
   days.world.game.weekday = days.world.game.today.get.weekday
-
-proc clearSpareRecord*(memory: OriginalMemory) =
-  ## The original takes the skills of a new manager from the record behind the last player. What is
-  ## left there from earlier is not in a world.
-  let (place, size) = PlayerId(memory.countPlayers).placeOf
-  zeroMem(memory.place(place, size), size)
 
 proc sendGuestsAway*(days: WorldDays) =
   ## The original keeps those of a match that could not be held until the main menu opens.
@@ -198,13 +197,16 @@ proc shareUnplannedRounds(hosted, own: World) =
       hosted.rounds = hosted.rounds[0 ..< common] & own.rounds[common .. ^1]
 
 proc shareUnusedFlags(hosted, own: World) =
-  ## Nothing reads whether somebody has extended his contract, and the original copies it with what
-  ## it has never set.
+  ## Nothing reads whether somebody has extended his contract, or what a guest was in the team once
+  ## he is gone. The original can leave there what it has never set, or what an earlier guest was.
   for id, player in hosted.game.players.items.mpairs:
     if id < own.game.players.len: player.hasExtended = own.game.players.items[id].hasExtended
   for guest in hosted.formerGuests.mitems:
-    if not own.isForgotten(guest.id):
-      guest.player.hasExtended = own.findGuest(guest.id).player.hasExtended
+    if own.isForgotten(guest.id): continue
+    let same = own.findGuest(guest.id).player
+    guest.player.hasExtended = same.hasExtended
+    guest.player.isUnavailable = same.isUnavailable
+    guest.player.matchShirt = same.matchShirt
 
 proc noteFirstLosers(days: WorldDays; hosted: World) =
   ## Until the first semi-finals ever the original remembers nobody who has lost a match.

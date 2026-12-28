@@ -64,7 +64,7 @@ proc beginTeams(memory: OriginalMemory; random: var Random): Market =
   game.sortByName
   memory.storeTeams(game)
   openMarket(game, proc (date: Date; club: Option[ClubId]): seq[Fixture] =
-    memory.readFixtures(date, club), overflowsDemands = true)
+    memory.readFixtures(date, club))
 
 proc beginPlayers(computer: Computer; market: var Market; forgetsPrime: bool;
                   random: var Random) =
@@ -103,11 +103,12 @@ proc beginClubs(memory: OriginalMemory; market: var Market; random: var Random) 
   for id, manager in game.managers: memory.writeManager(id, manager)
   for id, player in game.players: memory.writePlayer(id, player)
 
-proc beginGame*(computer: Computer; forgetsPrime: bool) =
+proc beginGame*(computer: Computer; forgetsPrime, overflowsDemands: bool) =
   ## Do all of it, and save the game.
   let memory = computer.memory
   var random = memory.readRandom
   var market = memory.beginTeams(random)
+  market.overflowsDemands = overflowsDemands
   computer.beginPlayers(market, forgetsPrime, random)
   memory.beginClubs(market, random)
   memory.writeRandom(random)

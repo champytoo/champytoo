@@ -7,7 +7,9 @@ import sim/[manager_tables, random]
 import made_up_names, made_up_people, made_up_teams
 
 const
-  extraNames = 20 ## of each country
+  extraNames = 70
+    ## Of each country. The original counts the comments among the names, and a list of names begins
+    ## at a place by chance, up to 32767. With so many names that is the same person without them.
   careerOdds = 4 ## The past of one player in so many is known.
   noMore = '\xFF'
   commentNumbers = [

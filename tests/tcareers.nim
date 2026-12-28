@@ -3,7 +3,7 @@
 import std/[options, os, random]
 import host/[computer, live_game, processor]
 import original_saves/[addresses, original_memory]
-import sim/[careers, games, lists, transfers]
+import sim/[careers, games, transfers]
 import world/[saved_games, worlds]
 import pairs, states, suites
 
@@ -66,7 +66,8 @@ suite "careers":
       career.noteSeason(player, year)
     check career.len == years.len
     check (career[0].year, career[^1].year) == (years.b, years.a)
-    let world = World(playerAnnals: List[PlayerId, PlayerAnnals](items: @[PlayerAnnals(career: career)]))
+    let world = World()
+    world.playerAnnals.add PlayerAnnals(career: career)
     check readSavedGame(world.toSavedGame("long")).playerAnnals[PlayerId(0)].career == career
 
   test "get this season as in the original":
