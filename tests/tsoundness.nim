@@ -58,3 +58,9 @@ suite "a sound world":
     reported.report = some(1)
     check faultWith(matches, @[late]).endsWith ".round: there is no round 99"
     check faultWith(matches, @[reported]).endsWith ".report: there is no report 1"
+  test "can have reports of players who were made up for the match":
+    let gone = PlayerId(world.game.players.len + 5)
+    var report: MatchReport
+    report.names[homeSide][1].player = some(gone)
+    check faultWith(world.reports, @[report]) == ""
+    check faultWith(world.formerGuests, @[Guest(id: gone)]) == ""

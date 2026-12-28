@@ -67,7 +67,8 @@ func findFault[T](thing: T; world: World): string =
   elif T is HumanId: result = thing.inspect(world.game.humans.len)
   elif T is CompetitionId: result = thing.inspect(world.game.competitions.len)
   elif T is Date | float: result = thing.inspect
-  elif T is Appearance: discard # A player who was made up for the match is no longer there.
+  elif T is Appearance | ReportedName: discard # A player who was made up may be long gone.
+  elif T is Guest: examine(".player", thing.player) # his number is behind those of all others
   elif T is Option:
     if thing.isSome: examine("", thing.get)
   elif T is List: examine("", thing.items)
