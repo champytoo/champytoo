@@ -19,29 +19,28 @@ proc refreshFor(partial: PartialGame; memory: OriginalMemory; id: PlayerId): Pla
     if nation.isSome: partial.refresh(nation.get)
 
 proc begin*(memory: OriginalMemory; game: Game; id: PlayerId; somebody: Player; others: Others;
-            isNewcomer, forgetsPrime: bool; random: var Random): Beginning =
-  ## Store what a player is like. `forgetsPrime` leaves out the age of those in their best years, as
-  ## the original does.
+            isNewcomer: bool; misjudged: set[Misjudgement]; random: var Random): Beginning =
+  ## Store what a player is like. What is `misjudged` stays wrong.
   var player = somebody
-  result = game.begin(id, player, others, isNewcomer, forgetsPrime, random)
+  result = game.begin(id, player, others, isNewcomer, misjudged, random)
   if result.exchange.isSome: memory.write(result.exchange.get)
   memory.writePlayer(id, player)
   memory.writeHabits(id, result.habits)
 
 proc beginPlayer*(live: LiveMarket; partial: PartialGame; id: PlayerId;
-                  isNewcomer, forgetsPrime: bool) =
+                  isNewcomer: bool; misjudged: set[Misjudgement]) =
   ## Decide what a player is like now. A newcomer comes for somebody who retired.
   let memory = live.computer.memory
   let player = partial.refreshFor(memory, id)
   var random = memory.readRandom
   let beginning = memory.begin(partial.game, id, player, memory.readOthers, isNewcomer,
-                               forgetsPrime, random)
+                               misjudged, random)
   memory.writeRandom(random)
   if beginning.wayOut.isSome: live.release(id, beginning.wayOut.get)
 
-proc beginPlayers*(live: LiveMarket; forgetsPrime: bool) =
+proc beginPlayers*(live: LiveMarket; misjudged: set[Misjudgement]) =
   ## Take over from now on. `eax` is the player; `edx` says if he comes for somebody who retired.
   let partial = live.computer.memory.newPartialGame
   live.computer.standInFor(beginAt, proc (computer: Computer; registers: Registers) =
     live.beginPlayer(partial, PlayerId(registers.readShort(eax)),
-                     isNewcomer = (registers[edx] and 0xFF) != 0, forgetsPrime))
+                     isNewcomer = (registers[edx] and 0xFF) != 0, misjudged))

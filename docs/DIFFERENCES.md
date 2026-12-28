@@ -72,6 +72,12 @@ why it changed, and the setting that restores it if there is one.
   and took whatever number was left in its memory: mostly none, but for some the most there is, and
   not the same every day. Now it is none for all of them.
 
+- **All skills count for how good a player seems.** The game keeps a number for that. Prices, wages and the
+  clubs that want a player depend on it. The original skipped each skill that can lower the number as much
+  as raise it. So stamina never counted, and pace counted for few. Passing, tackling, creativity and
+  positioning did not count for midfielders. Now David Beckham seems better than before, and Claudio Reyna
+  seems worse. `--keep-bug=ignored-skills` restores it.
+
 - **An old player who becomes a manager is as good as he was a player.** When a manager retires, a
   former player may come for him. The original took how well he judges and motivates from the record
   behind that of the last player, where nobody is, so that only luck decided.

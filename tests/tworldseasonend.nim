@@ -19,7 +19,8 @@ const
     ## Between these the original prints who retires, where nobody ever sees it.
   showProgress = 0x184E4'u32 ## a bar, which a world does not need
   (playsEngland, playsScotland) = (0xA448FB'u32.listed, 0xA448FC'u32.listed)
-  oldMistakes = {forgottenPrime, strangersSkills, overflowingDemands, mistakenRetirement}
+  oldMistakes = {forgottenPrime, ignoredSkills, strangersSkills, overflowingDemands,
+                 mistakenRetirement}
 
 proc varyAll(memory: OriginalMemory; seasonsBegun: int) =
   ## Let much happen to everybody, and two people more lead a club.

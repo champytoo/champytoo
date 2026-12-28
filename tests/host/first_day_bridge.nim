@@ -7,6 +7,7 @@ import sim/[completion, first_contracts, first_day, fixtures, games, habits, mar
                profiles, random]
 import beginnings_bridge, computer, live_books, live_game, live_random, live_tables, market_bridge,
     saving_bridge
+from sim/impression import Misjudgement
 
 const
   calendarAt = 0x8BC5D0'u32.listed ## the weekday of each date until the next summer
@@ -66,7 +67,7 @@ proc beginTeams(memory: OriginalMemory; random: var Random): Market =
   openMarket(game, proc (date: Date; club: Option[ClubId]): seq[Fixture] =
     memory.readFixtures(date, club))
 
-proc beginPlayers(computer: Computer; market: var Market; forgetsPrime: bool;
+proc beginPlayers(computer: Computer; market: var Market; misjudged: set[Misjudgement];
                   random: var Random) =
   ## Make up what is not known of anybody. The later ones are made after those before them too.
   let memory = computer.memory
@@ -77,7 +78,7 @@ proc beginPlayers(computer: Computer; market: var Market; forgetsPrime: bool;
   for id in players.ids:
     let player = market.game.complete(id, others, random)
     let beginning = memory.begin(market.game, id, player, others, isNewcomer = false,
-                                 forgetsPrime, random)
+                                 misjudged, random)
     memory.refresh(id, players[id])
     if beginning.wayOut.isSome: market.release(id, beginning.wayOut.get, books)
     profiles[int(id)] = memory.readProfile(id)
@@ -103,13 +104,13 @@ proc beginClubs(memory: OriginalMemory; market: var Market; random: var Random) 
   for id, manager in game.managers: memory.writeManager(id, manager)
   for id, player in game.players: memory.writePlayer(id, player)
 
-proc beginGame*(computer: Computer; forgetsPrime, overflowsDemands: bool) =
+proc beginGame*(computer: Computer; misjudged: set[Misjudgement]; overflowsDemands: bool) =
   ## Do all of it, and save the game.
   let memory = computer.memory
   var random = memory.readRandom
   var market = memory.beginTeams(random)
   market.overflowsDemands = overflowsDemands
-  computer.beginPlayers(market, forgetsPrime, random)
+  computer.beginPlayers(market, misjudged, random)
   memory.beginClubs(market, random)
   memory.writeRandom(random)
   computer.call(planAllSquadsAt, noRegisters)

@@ -176,8 +176,9 @@ method isPressed(twin: Twin): bool =
   elif twin.computer.input.mouse.buttons == {}: twin.dropInput
 
 method pressedKey(twin: Twin): Option[char] =
+  ## A test can press a key when the original has just found none. The port hears of it next time.
   result = twin.host.pressedKey
-  twin.handOn
+  if result.isSome: twin.handOn
   let other = twin.window.pressedKey
   expect(result == other, "has the key ", other, ", not ", result)
 

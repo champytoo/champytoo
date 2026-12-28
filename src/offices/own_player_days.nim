@@ -106,12 +106,12 @@ proc settle(days: PlayerDays; id: PlayerId; step: DayStep; outcome: Outcome) =
       discard days.tell(id, step, outcome.report.get)
   days.follow(id, outcome.aftermath)
 
-proc live(days: PlayerDays; id: PlayerId; forgetsPrime: bool) =
-  ## Let a player live his day. `forgetsPrime` keeps a mistake, see `seemingLevel`.
+proc live(days: PlayerDays; id: PlayerId; misjudged: set[Misjudgement]) =
+  ## Let a player live his day. What is `misjudged` stays wrong.
   let people = days.people
   for step in DayStep:
     if people.market.player(id).isIdle(step): continue
-    days.settle(id, step, people.market.takeStep(id, step, days.help, forgetsPrime, people.random))
+    days.settle(id, step, people.market.takeStep(id, step, days.help, misjudged, people.random))
 
 proc swapAbilities(days: PlayerDays) =
   ## At the end of the day.
@@ -128,5 +128,5 @@ proc letPlayersLive*(people: OwnPeople; doors: Doors) =
     let today = people.market.today
     if (today.month, today.day) == europeanSpring: days.letIn
     for number in 0 ..< days.help.others.count: # not those who are made up for a while
-      days.live(PlayerId(number), forgottenPrime in people.mistakes)
+      days.live(PlayerId(number), people.misjudged)
     days.swapAbilities

@@ -4,7 +4,7 @@
 ## world. So it goes to and fro, which costs nothing. What the market has worked out about each club
 ## stays there, as that takes longer.
 
-import ../sim/[market, moves, random]
+import ../sim/[impression, market, moves, random]
 import ../ui/display
 import ../world/[bookkeeping, guest_seats, news, worlds]
 export market, moves, news, random, worlds
@@ -13,6 +13,7 @@ type
   YearMistake* = enum
     ## What the original does wrongly while the days go by, if it is to stay.
     forgottenPrime ## players in their best years seem to be worth less
+    ignoredSkills ## stamina and other skills do not count for how good a player seems
     markedExchanges ## a player who comes in exchange looks as if a tribunal had decided it
     forgottenReopening ## nobody hears that clubs may change players again
     keptCancelledOffers ## leaving the page of a bid that is adjusted keeps the changes
@@ -42,6 +43,10 @@ proc newPeople*(world: World; display: Display; mistakes: set[YearMistake] = {})
   OwnPeople(world: world, display: display, news: news, mistakes: mistakes,
             market: openMarket(Game(), world.fixturesOn, overflowingDemands in mistakes),
             books: world.openBooks(marksExchanges = markedExchanges in mistakes, news.tellMoves))
+
+func misjudged*(people: OwnPeople): set[Misjudgement] =
+  ## What stays wrong when it is judged how good a player seems.
+  misjudge(forgottenPrime in people.mistakes, ignoredSkills in people.mistakes)
 
 proc enterMarket*(people: OwnPeople) =
   ## Let the rules have the game. The templates below are safer.

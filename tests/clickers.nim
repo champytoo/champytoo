@@ -3,7 +3,7 @@
 
 import std/[deques, options, random, sequtils, times]
 import app/[exchange, keyboard, player_input]
-import ui/[controls, draw_commands, mouse]
+import ui/[bars, controls, draw_commands, mouse]
 
 type Clicker* = ref object of InputSource
   exchange*: Exchange
@@ -11,6 +11,7 @@ type Clicker* = ref object of InputSource
   watchesFast*: bool ## Does more time go by while a match is played?
   goesOn*: bool ## The game does not stop to wait, so that nothing has to be done.
   numbers*: Deque[int] ## still to be clicked
+  skipsNews*: bool ## Are pages closed that come before the one with what is clicked next?
   wanders*: int ## so many clicks at random come after those
   chance: Rand
   leaves*: bool ## when all is clicked: then the window is closed
@@ -78,12 +79,18 @@ proc press*(clicker: Clicker) = clicker.write("")
 proc leave*(clicker: Clicker) = clicker.inputs.addLast PlayerInput(kind: leaveInput)
   ## Close the window.
 
+func seesNews(clicker: Clicker; next: int): bool =
+  ## Does a page come first that was not reckoned with? How many there are is a matter of chance.
+  clicker.skipsNews and not clicker.has(next) and clicker.has(doneTarget)
+
 proc act(clicker: Clicker) =
   ## Do the next thing.
   let isTyping = clicker.exchange.readTyping.isTyping
   let controls = clicker.exchange.readControls
   if isTyping and clicker.words.len > 0: clicker.enter(clicker.words.popFirst)
-  elif clicker.numbers.len > 0 and controls.len > 0: clicker.click(clicker.numbers.popFirst)
+  elif clicker.numbers.len > 0 and controls.len > 0:
+    let isNews = clicker.seesNews(clicker.numbers.peekFirst)
+    clicker.click(if isNews: doneTarget else: clicker.numbers.popFirst)
   elif clicker.wanders > 0 and (isTyping or controls.len > 0):
     dec clicker.wanders
     if isTyping: clicker.enter(clicker.chance.sample(someWords))

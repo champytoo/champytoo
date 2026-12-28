@@ -39,6 +39,7 @@ type Bug* = enum
   overflowingDemands = "overflowing-demands"
   mistakenRetirement = "mistaken-retirement"
   noSpaceForManagers = "no-space-for-managers"
+  ignoredSkills = "ignored-skills"
   deadCompetitionButton = "dead-competition-button"
 
 const pageBugs* = {keptCancelledOffers .. deadCompetitionButton} ## of what the port does itself

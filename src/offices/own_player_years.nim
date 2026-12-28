@@ -17,7 +17,7 @@ proc begin(ending: YearEnd; id: PlayerId) =
   let others = Others(count: ending.game.players.len, look: proc (id: PlayerId): Profile =
     people.market.game.profile(id))
   discard ending.world.beginPlayer(people.market, id, others, people.books, isNewcomer = true,
-                                   forgottenPrime in people.mistakes, people.random)
+                                   people.misjudged, people.random)
   people.market.lookAgain
 
 proc replace(ending: YearEnd; id: PlayerId) =

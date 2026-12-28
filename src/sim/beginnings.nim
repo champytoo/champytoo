@@ -4,6 +4,7 @@
 import std/options
 import formations, games, habits, impression, injuries, injuring, profiles, random, skills,
     suitability, teams
+export impression.Misjudgement, impression.misjudge
 
 type KnownPatient = tuple
   name: string
@@ -134,11 +135,10 @@ func findWayOut*(game: Game; player: Player): Option[ClubId] =
   else: game.freeTransfer
 
 func begin*(game: Game; id: PlayerId; player: var Player; others: Others;
-            isNewcomer, forgetsPrime: bool; random: var Random): Beginning =
-  ## Make up what a player is like who comes into the game. `forgetsPrime` leaves out the age of
-  ## those in their best years, as the original does.
+            isNewcomer: bool; misjudged: set[Misjudgement]; random: var Random): Beginning =
+  ## Make up what a player is like who comes into the game. What is `misjudged` stays wrong.
   game.beginLevels(player, isNewcomer, random)
-  player.level = game.seemingLevel(player, forgetsPrime)
+  player.level = game.seemingLevel(player, misjudged)
   game.beginCondition(player, isNewcomer, random)
   result.exchange = game.beginHealth(id, player, others, random)
   result.habits = game.beginForm(player, random)

@@ -18,11 +18,12 @@ proc beginTeams(world: World) =
   game.sortByName
 
 proc beginPlayer*(world: World; market: var Market; id: PlayerId; others: Others; books: Books;
-                  isNewcomer, forgetsPrime: bool; random: var Random): Option[PlayerId] =
+                  isNewcomer: bool; misjudged: set[Misjudgement];
+                  random: var Random): Option[PlayerId] =
   ## Make up what is not known of somebody who comes into the game. Returns who else has changed.
   template game: untyped = market.game
   var player = game.complete(id, others, random)
-  let beginning = game.begin(id, player, others, isNewcomer, forgetsPrime, random)
+  let beginning = game.begin(id, player, others, isNewcomer, misjudged, random)
   result = none(PlayerId)
   if beginning.exchange.isSome:
     let (other, ability) = (beginning.exchange.get.player, beginning.exchange.get.ability)
@@ -46,9 +47,8 @@ proc beginClubs(world: World; market: var Market) =
     market.signFirstContract(id, world.random)
     game.players[id].lastPlaces = world.playerAnnals[id].habits.places
 
-proc beginGame*(world: World; forgetsPrime, overflowsDemands: bool) =
-  ## Do all of it. `forgetsPrime` leaves out the age of players in their best years, as the original
-  ## does. For `overflowsDemands` see `wages`.
+proc beginGame*(world: World; misjudged: set[Misjudgement]; overflowsDemands: bool) =
+  ## Do all of it. What is `misjudged` stays wrong. For `overflowsDemands` see `wages`.
   world.beginTeams
   let books = world.openBooks(marksExchanges = false, tell = nil)
   world.withMarket(market):
@@ -59,7 +59,7 @@ proc beginGame*(world: World; forgetsPrime, overflowsDemands: bool) =
       profiles[int(id)])
     for id in market.game.players.ids:
       let other = world.beginPlayer(market, id, others, books, isNewcomer = false,
-                                    forgetsPrime, world.random)
+                                    misjudged, world.random)
       profiles[int(id)] = market.game.profile(id)
       if other.isSome: profiles[int(other.get)] = market.game.profile(other.get)
     world.beginClubs(market)

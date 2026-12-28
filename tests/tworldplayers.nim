@@ -16,7 +16,8 @@ from walks import arsenal, chelsea
 const
   nameSquads = 0x4C400'u32
   releaseAt = 0x88528'u32
-  mistakes = {forgottenPrime, markedExchanges, wrongDayForUnder21, overflowingDemands}
+  mistakes = {forgottenPrime, ignoredSkills, markedExchanges, wrongDayForUnder21,
+              overflowingDemands}
     ## that the original has
   beforeQualifiers = Date(year: 1997, month: 8, day: 10)
   dayBeforeMatches = 19

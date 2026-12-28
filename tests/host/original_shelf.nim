@@ -8,6 +8,7 @@ import ui/page
 import io/texts
 import computer, creation_bridge, first_competitions_bridge, first_day_bridge, history_files,
     live_game, pitch_tables, saving_bridge, slot_index, slot_storage
+from sim/impression import misjudge
 
 type
   OriginalShelf = ref object of GameShelf
@@ -96,7 +97,7 @@ method load(shelf: OriginalShelf; slot: SlotNumber; step: LoadingStep) =
   of loadManagerHistories: computer.createEmpty(managerHistories, slot)
   of loadCommentary: computer.readCommentary
   of beginGame:
-    computer.beginGame(forgetsPrime = forgottenPrime in shelf.keptBugs,
+    computer.beginGame(misjudge(forgottenPrime in shelf.keptBugs, ignoredSkills in shelf.keptBugs),
                        overflowsDemands = overflowingDemands in shelf.keptBugs)
 
 method restore(shelf: OriginalShelf; slot: SlotNumber) =

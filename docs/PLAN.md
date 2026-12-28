@@ -205,9 +205,6 @@ Not before the implementation is complete (the user, 2026-12-27). For Linux and 
 - Unicorn is GPLv2, which matters if a hosted build is ever distributed. Game files never are.
 - In friendlies between countries each opponent is asked as if it were at home when it is away, and the other way
   round: kept as in the original.
-- Two mistakes that change the balance of the game if they are fixed, so they stay until the user decides:
-  - The game keeps a number for how good each player is now, by which clubs buy, players choose clubs and wages are set
-    (`src/sim/impression.nim`). Stamina never counts for it, and neither do passing, tackling and creativity of pure
-    midfielders: it leaves out each skill that can do as much harm as good.
-  - Wages after a success were meant to rise by the third power of the standard. The original takes `standard xor 3`,
-    so that the rise is always the least one (`season_outcomes.nim`, `cup_outcomes.nim`).
+- One mistake changes the balance of the game if it is fixed, so it stays until the user decides. Wages after a
+  success were meant to rise by the third power of the standard. The original takes `standard xor 3`, so that the rise
+  is always the least one (`season_outcomes.nim`, `cup_outcomes.nim`).

@@ -13,9 +13,7 @@ const
   creation = [startTargets[newGameItem], englishLeague, doneTarget, slot, astonVilla, yesTarget,
               doneTarget]
   names = [usualName, "Ada", "Lovelace"]
-  firstNews = 9 ## more pages about what the competitions have planned
   pagesToMenu = 5 ## from the news that somebody is out of a squad
-  dayNews = 4 ## pages until the menu opens again
 
 proc saveInVain(folder: string): Played =
   ## Go on with the saved game, and try to save it when nobody may write to the folder. Go on again,
@@ -34,11 +32,11 @@ proc saveInVain(folder: string): Played =
 suite "a game of the port alone":
   test "is created, looked at, saved and restored":
     let folder = newFolder()
-    let game = folder.play(names, creation.toSeq & doneTarget.repeat(firstNews) & @[
+    let game = folder.play(names, creation.toSeq & @[
       ord(squadsItem), first, nameTarget, ord(manage), doneTarget, doneTarget,
       ord(generalButton), doneTarget, ord(fixturesButton), doneTarget, doneTarget, doneTarget,
       ord(transfersItem), ord(playerSearch), first, doneTarget, doneTarget,
-      ord(goOnItem), doneTarget, ord(optionsItem), ord(saveItem), yesTarget])
+      ord(goOnItem), ord(optionsItem), ord(saveItem), yesTarget])
     check game.findPages("Player #1 to manage Aston Villa ?").len == 1
     check game.findPages("Aston Villa Squad").len == 4
     check game.findPages("Asking Price").len == 1 # among what can be done about the player
@@ -50,7 +48,7 @@ suite "a game of the port alone":
     check game.findPages("Wednesday 23rd July 1997").len == 1
     check game.findPages("Reset").len == 1 # the search for players
     let restored = folder.play([], startTargets[restoreItem], slot, ord(squadsItem), first,
-                               doneTarget, doneTarget, ord(goOnItem), doneTarget,
+                               doneTarget, doneTarget, ord(goOnItem),
                                ord(optionsItem), ord(saveItem), yesTarget)
     check restored.findPages(" / 100%").len == 1 # the last of the results of the day
     check restored.findPages("Thursday 24th July 1997").len == 1
@@ -61,8 +59,7 @@ suite "a game of the port alone":
     folder.putGame(restore(mainMenu).readWorld, slot)
     let game = folder.play([], @[startTargets[restoreItem], ord(competitionsItem),
                            ord(internationalTopic), first, doneTarget, doneTarget, doneTarget,
-                           ord(goOnItem)] & doneTarget.repeat(dayNews) &
-                           @[ord(optionsItem), ord(saveItem), yesTarget])
+                           ord(goOnItem), ord(optionsItem), ord(saveItem), yesTarget])
     check game.findPages("Competition Info").len > 0
     check game.findPages("Wednesday 16th July 1997").len > 0
     check game.findPages("Sunday 20th July 1997").len == 1

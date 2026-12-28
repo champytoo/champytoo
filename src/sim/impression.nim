@@ -6,6 +6,10 @@
 import games, skills
 
 type
+  Misjudgement* = enum
+    ## What the original does wrongly here, if it is to stay.
+    noPrime ## it leaves out the age of players in their best years
+    skippedSkills ## and each skill that can do as much harm as good, such as stamina
   Effect = tuple
     ## What an attribute takes from a player who has none of it, and gives to one who has all, for
     ## each point that he is worth at a position.
@@ -25,6 +29,12 @@ const
   mostBonus = 35 ## for his skills
   mostDoubt = 20 ## how far he can be from his reputation
 
+func misjudge*(forgetsPrime, ignoresSkills: bool): set[Misjudgement] =
+  ## Those that are to stay.
+  result = {}
+  if forgetsPrime: result.incl noPrime
+  if ignoresSkills: result.incl skippedSkills
+
 func demand(attribute: Attribute; keeper, back, middle, front: Effect): Demand =
   Demand(attribute: attribute, effects: [goalkeeper: keeper, sweeper: (0, 0), defender: back,
          anchor: (0, 0), midfielder: middle, support: (0, 0), attacker: front])
@@ -43,7 +53,7 @@ const demands = [
 
 func extraYears(player: Player): int = (if player.isGoalkeeper: keeperYears else: 0)
 
-func growthAtAge(player: Player; age: int; forgetsPrime: bool): int =
+func growthAtAge(player: Player; age: int; misjudged: set[Misjudgement]): int =
   ## How much better known he gets in a year. The original forgot to say so of those in their best
   ## years, for whom it took any number that was still in its memory.
   const (young, stillYoung, primeEnd, old, veryOld, perYear) = (15, 26, 29, 31, 33, 5)
@@ -51,12 +61,12 @@ func growthAtAge(player: Player; age: int; forgetsPrime: bool): int =
   if years >= veryOld: -20
   elif years >= old: -10
   elif age <= stillYoung: young
-  elif forgetsPrime: 0
+  elif noPrime in misjudged: 0
   else: min(young, perYear * (primeEnd - years))
 
-func expectedGrowth(game: Game; player: Player; age: int; forgetsPrime: bool): int =
+func expectedGrowth(game: Game; player: Player; age: int; misjudged: set[Misjudgement]): int =
   ## How much better known he will be by the end of the season.
-  let growth = player.growthAtAge(age, forgetsPrime)
+  let growth = player.growthAtAge(age, misjudged)
   let today = game.today.get
   if today.month == seasonEnd.month or
       today.month == seasonEnd.month + 1 and today.day < seasonEnd.day: return growth
@@ -91,13 +101,12 @@ func effect(player: Player; demand: Demand): Effect =
     result.worst = min(result.worst, effect.worst * fit)
     result.best = max(result.best, effect.best * fit)
 
-func bonus(player: Player; age: int): int =
-  ## What his skills, his character and the number of his places add. An attribute that can do as
-  ## much harm as good does not count at all, which must be a mistake.
+func bonus(player: Player; age: int; misjudged: set[Misjudgement]): int =
+  ## What his skills, his character and the number of his places add.
   const (weight, leastPlaces) = (24, 40)
   for demand in demands:
     let (worst, best) = player.effect(demand)
-    if best + worst == 0: continue
+    if skippedSkills in misjudged and best + worst == 0: continue
     let skill = if demand.attribute == pace: player.skill(pace, age)
                 else: player.attributes[demand.attribute]
     result += skill * (best - worst) div mostSteadiness + worst
@@ -108,14 +117,13 @@ func bonus(player: Player; age: int): int =
   for fit in player.sides: places += fit
   clamp((result + (10 * places - leastPlaces) div 6) div 2, -mostBonus, mostBonus)
 
-func seemingLevel*(game: Game; player: Player; forgetsPrime = false): int =
+func seemingLevel*(game: Game; player: Player; misjudged: set[Misjudgement] = {}): int =
   ## How good he seems, from 1 to 200. The younger he is, the more counts what he may become.
-  ## `forgetsPrime` leaves out the age of those in their best years, as the original does.
   let age = player.age(game.today.get)
-  let known = min(player.reputation + game.expectedGrowth(player, age, forgetsPrime), most)
+  let known = min(player.reputation + game.expectedGrowth(player, age, misjudged), most)
   let promise = if age < grownUp: 5 * (grownUp - age) else: 0
   let best = (known * (100 - promise) + player.potential * promise) div 100
   let steadiness = game.steadiness(player, age)
   let usual = (best * steadiness + best.onBadDay * (mostSteadiness - steadiness)) div mostSteadiness
-  let level = min(usual + player.bonus(age), player.reputation + mostDoubt)
+  let level = min(usual + player.bonus(age, misjudged), player.reputation + mostDoubt)
   clamp(max(level, player.reputation - mostDoubt), worst, most)

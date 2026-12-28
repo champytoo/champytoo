@@ -2,6 +2,7 @@
 
 import ban_reports, contract_days, health, health_days, impression, loan_days, market,
     random, reports, wishes, worth
+export impression.Misjudgement, impression.misjudge
 
 const
   usualMorale = 10
@@ -44,11 +45,11 @@ func reconsider(market: var Market; id: PlayerId) =
       not market[player.club.get].isLedByHuman:
     player.transferStatus = undecided
 
-func endDay(market: var Market; id: PlayerId; forgetsPrime: bool; random: var Random) =
+func endDay(market: var Market; id: PlayerId; misjudged: set[Misjudgement]; random: var Random) =
   ## What nobody is told of.
   market.growUp(id)
   market.changeMood(id, random)
-  market.game.players[id].level = market.game.seemingLevel(market.player(id), forgetsPrime)
+  market.game.players[id].level = market.game.seemingLevel(market.player(id), misjudged)
   market.followWorth(id, random)
   market.reconsider(id)
 
@@ -64,8 +65,8 @@ func isIdle*(player: Player; step: DayStep): bool =
      wishStep, loanStep, moodStep: false
 
 func takeStep*(market: var Market; id: PlayerId; step: DayStep; help: HealthHelp;
-               forgetsPrime: bool; random: var Random): Outcome =
-  ## Do one step of a player's day. `forgetsPrime` keeps a mistake, see `seemingLevel`.
+               misjudged: set[Misjudgement]; random: var Random): Outcome =
+  ## Do one step of a player's day. What is `misjudged` stays wrong.
   result = Outcome()
   case step
   of healthStep: result = market.passHealthDay(id, help, random)
@@ -86,4 +87,4 @@ func takeStep*(market: var Market; id: PlayerId; step: DayStep; help: HealthHelp
   of fameStep: market.forget(id)
   of wishStep: result = market.passWishDay(id, random)
   of loanStep: result = market.passLoanDay(id)
-  of moodStep: market.endDay(id, forgetsPrime, random)
+  of moodStep: market.endDay(id, misjudged, random)

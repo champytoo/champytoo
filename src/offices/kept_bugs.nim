@@ -9,7 +9,8 @@ const
   bugsInMatches: array[OldMistake, Bug] = [
     foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer]
   bugsInYear: array[YearMistake, Bug] = [
-    forgottenPrime: Bug.forgottenPrime, markedExchanges: exchangeByTribunal,
+    forgottenPrime: Bug.forgottenPrime, ignoredSkills: Bug.ignoredSkills,
+    markedExchanges: exchangeByTribunal,
     forgottenReopening: silentReopening, keptCancelledOffers: Bug.keptCancelledOffers,
     cutBosmanNews: Bug.cutBosmanNews, wrongDayForUnder21: Bug.wrongDayForUnder21,
     directorsOfCountry: Bug.directorsOfCountry, wrongApproach: Bug.wrongApproach,
@@ -20,7 +21,8 @@ const
   bugsInCreation: array[CreationMistake, Bug] = [
     mixedUpClubs: Bug.mixedUpClubs, mixedUpStartDates: Bug.mixedUpStartDates,
     lostCareers: Bug.lostCareers, wrongCareerYears: Bug.wrongCareerYears,
-    forgottenPrime: Bug.forgottenPrime, overflowingDemands: Bug.overflowingDemands]
+    forgottenPrime: Bug.forgottenPrime, ignoredSkills: Bug.ignoredSkills,
+    overflowingDemands: Bug.overflowingDemands]
 
 func choose[Mistake](bugs: array[Mistake, Bug]; kept: set[Bug]): set[Mistake] =
   result = {}
