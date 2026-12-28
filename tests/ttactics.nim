@@ -5,6 +5,7 @@ import host/[computer, input, live_game, live_match, processor]
 import original_saves/[addresses, original_memory]
 import sim/[clubs, formations, lists, matches]
 import ui/tactics
+from sim/lineups import takeFormation
 import pairs, player, states, suites
 
 const
@@ -139,6 +140,25 @@ proc checkMatch(answer: int) =
   require pair.press(answer, where & ", answer").isSome
   pair.compareEverything
 
+proc checkGap() =
+  ## Without No. 8 a team that attacks in 5-3-2 stands like one that does not. The page still knows
+  ## which it was if he goes while it is open, as he does when he is lent from his own page.
+  const (attacking, tellsApart) = (14, 8)
+  let pair = newTacticsPair(mainMenu.makePath, proc (memory: OriginalMemory) =
+    memory.dress(arsenal)
+    var club = memory.readClub(arsenal)
+    club.takeFormation(attacking)
+    memory.writeClub(arsenal, club))
+  pair.open(arsenal, "a gap")
+  pair.press(nameTarget, "a gap, the page of a player")
+  for player in [pair.original, pair.port]:
+    var club = player.computer.memory.readClub(arsenal)
+    club.shirts[tellsApart].wearer = none(PlayerId)
+    player.computer.memory.writeClub(arsenal, club)
+  pair.press(doneControl, "a gap, back")
+  pair.press(doneControl, "a gap, done")
+  pair.compareEverything
+
 proc checkTeams(snapshot: string) =
   ## Every so many teams from everywhere: some with shirts, some of these with made-up players.
   let pair = newTacticsPair(snapshot)
@@ -155,6 +175,9 @@ proc checkTeams(snapshot: string) =
 suite "the page of tactics":
   test "is the original's before a match":
     for state in [mainMenu, matchDay]: checkPage(state)
+
+  test "keeps the formation when a player goes meanwhile":
+    checkGap()
 
   test "is the original's before a shootout":
     checkShootout()

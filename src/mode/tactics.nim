@@ -16,7 +16,9 @@ type
     clubBefore: Club
     matchBefore: Match
     comingOn, goingOff: seq[string] ## the players that were exchanged
-    chosenFormation: Option[int] ## with the button; another one may have the same places
+    formation: Option[int]
+      ## The one that was found or chosen. It stays until somebody is moved, though another one may
+      ## have the same places.
 
 func shirtRange(first: int): Slice[int] = first .. first + shirtCount - 1
   ## The targets of all shirts, from the first one on.
@@ -33,8 +35,8 @@ proc prepare(backstage: Backstage; game: Game; session: Session): Tactics =
                    lineup: newLineup(game.clubs[request.team], substitutes,
                                      match.teams[request.side].appearances),
                    nextMatch: backstage.findNextMatch(request.team, game.today.get))
-  result.formation = if session.chosenFormation.isSome: session.chosenFormation
-                     else: result.lineup.findFormation
+  result.formation = session.formation
+  if result.formation.isNone: result.formation = result.lineup.findFormation
 
 proc moveDuty(display: Display; tactics: var Tactics; duty: Duty; picked: int) =
   ## Let another player do what the mark that is dragged stands for.
@@ -67,7 +69,7 @@ proc movePlayer(display: Display; tactics: var Tactics; session: var Session; pi
     if place != goalPlace: tactics.lineup.club.shirts[number].run = place
   elif place != tactics.lineup.club.shirts[number].place:
     tactics.lineup.movePlayer(number, place)
-    session.chosenFormation = none(int)
+    session.formation = none(int)
 
 func describePlayer(game: Game; lineup: Lineup; number: int): string =
   ## The number and name of a player, as a message names him.
@@ -128,7 +130,7 @@ proc useButton(display: Display; backstage: Backstage; game: Game; tactics: var 
   of formationTarget:
     let formation = display.turn(tactics.formation.get(-1), allFormations.len)
     tactics.lineup.useFormation(formation, game.players)
-    session.chosenFormation = some(formation)
+    session.formation = some(formation)
     return true
   of styleTarget:
     club.currentStyle = 1 + display.turn(club.currentStyle - 1, styles.len)
@@ -174,6 +176,7 @@ proc showTactics*(display: Display; backstage: Backstage; request: TacticsReques
   while number != doneTarget:
     let now = backstage.readGame(team)
     var tactics = backstage.prepare(now, session)
+    session.formation = tactics.formation
     display.show(tacticsPage(display.lettering, now, tactics))
     number = display.waitForChange(backstage, now, tactics, session)
   display.confirmSubstitutions(backstage, session)
