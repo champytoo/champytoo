@@ -124,7 +124,9 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 ## Stricter checks (agreed with the user, 2026-12-27)
 
 - **Recordings in place of the original** wherever a test compares with it, as `tests/trecordings.nim` does. The
-  emulator stays a tool for recording.
+  emulator stays a tool for recording. In a `comparedTest` (`tests/known_runs.nim`) the original plays only if the
+  port does something that was not held against it before; what was is noted in `work/compared/`. The slowest tests
+  are such ones; the others still play the original each time. `COMPARE_ALL=1` compares all again.
 - **One version of each office.** Many offices in `src/mode/` still have a second version in `tests/host/`, and
   methods that do nothing in the app. Books, awards, the end of a season, days of players and clubs, and jobs no
   longer do (such as `own_jobs.nim`). For each of the others: write the office directly on the world, put about

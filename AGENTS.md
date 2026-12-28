@@ -30,6 +30,7 @@ A pass is one coherent piece of work, small enough to describe in one commit.
   it. `work/` is regenerable output.
 - Work on what a player can reach. Reading, writing and comparing a feature are one pass, not three.
 - Addresses are listing addresses (Ghidra's), in hex. The host runs the image 1000000 higher.
+- In prose, keep things readable by not relying too much on dependent clauses, and not eliding verbs too often.
 - Record a fact once, in the module or tool that uses it. Do not add ledgers, journals or status files.
 - Write a new tool only when an existing one cannot answer the question.
 
@@ -90,6 +91,8 @@ The code should be easy to follow for somebody who knows football and a little p
 - A test that needs nothing of the original has the line `## Needs nothing of the original.` in its first comment
   and takes its files from `tests/invented_files.nim`. The checks run these without the game and the emulator, on
   GitHub too. Prefer this kind for what the port alone does.
+- A test that holds the port against the original is a `comparedTest`. The original plays only if the port does
+  something new. Such a test has to `note` what it compares by itself, without `pairs.nim` or `world_days.nim`.
 - When `tests/invented/` changes, record its season again: `tests/tinventedseason.nim` tells how. The folder where
   the original's program plays it is never committed.
 
@@ -102,6 +105,7 @@ tools/bin/nim c -r src/champytoo.nim                 # play
 tools/bin/nim c -r tests/toriginal.nim               # one test
 tools/bin/nim c -r tests/invent.nim work/invented    # an invented game: CM9798=work/invented plays it
 sh tools/check.sh                                    # every check, one to two minutes
+COMPARE_ALL=1 sh tools/check.sh                      # the original plays in every test: after a change in tests/host/
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do
 tools/bin/nim c -r tests/trecordings.nim             # the port alone against recorded seasons, one minute
 tools/bin/nim c -r tests/world_beside.nim england 31 # record more of them, beside the original

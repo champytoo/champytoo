@@ -62,11 +62,11 @@ suite "matches in which a manager can prove himself":
     let reopened = readSavedGame(world.toSavedGame("many"))
     check reopened.game.clubs[someClub].matchesToProve == club.matchesToProve
 
-  test "are mended in a game that was saved with too little room for them":
+  test "are mended in a game of the original, which had too little room for them":
     let world = newWorld()
     world.game.clubs[someClub].matchesToProve = -126
-    let reopened = readSavedGame(world.toSavedGame("too many"))
-    check reopened.game.clubs[someClub].matchesToProve == 130
+    world.game.mendTrials
+    check world.game.clubs[someClub].matchesToProve == 130
 
 suite "bugs of boards":
   test "are fixed: another cup does not make a job at a club less safe":

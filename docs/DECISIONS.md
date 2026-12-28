@@ -133,6 +133,10 @@ conflict with it: every author has to agree to that, so it was added while there
 `sdl3` (both MIT) go together with it. Unicorn is under the GPL too, version 2, and only used by tests, which nobody
 distributes.
 
+**Nothing of the original's files goes along with the game** (the user, 2026-12-28): whoever plays has a copy, and the
+fonts are read from that as well. Without a copy, ChampyToo is to start with free fonts and a free photo of its own, as
+others may play with another database. The original's fonts are no choice for that: they belong to Microsoft and others.
+
 ## Order of work
 
 **The Mac first, other systems when the game is complete.** Every change would otherwise have to be tried on all.

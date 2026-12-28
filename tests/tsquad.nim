@@ -6,7 +6,7 @@ import original_saves/[addresses, game_reader, original_memory]
 import sim/[clubs, lists, squads, teams]
 from sim/games import Game
 import ui/squad
-import match_days, pairs, player, states, suites
+import known_runs, match_days, pairs, player, states, suites
 
 const
   showSquad = 0x76154'u32
@@ -147,15 +147,15 @@ proc apply(pair: Pair; where: string) =
   pair.compareEverything
 
 suite "the page of a team":
-  test "is the original's on the first day":
+  comparedTest "is the original's on the first day":
     checkTeam(mainMenu.makePath, arsenal, "Arsenal")
     checkTeam(mainMenu.makePath, england, "England")
 
-  test "is the original's before a match":
+  comparedTest "is the original's before a match":
     checkTeam(matchDay.makePath, arsenal, "Arsenal")
     checkTeam(matchDay.makePath, england, "England")
 
-  test "is the original's during a match":
+  comparedTest "is the original's during a match":
     let pair = newSquadPair(inMatch.makePath)
     for team in [arsenal, england]:
       require pair.open(team, "in a match, team " & $team)
@@ -163,19 +163,19 @@ suite "the page of a team":
       require pair.press(doneControl, "in a match").isSome
     pair.compareEverything
 
-  test "leads to a job as the original's does":
+  comparedTest "leads to a job as the original's does":
     newSquadPair(mainMenu.makePath).apply("a job")
 
-  test "has no job for anybody if nobody plays":
+  comparedTest "has no job for anybody if nobody plays":
     newSquadPair(unattended.makePath).apply("no job")
 
-  test "is the original's for teams from everywhere":
+  comparedTest "is the original's for teams from everywhere":
     checkTeams(mainMenu.makePath, 211)
 
-  test "is the original's in the middle of a season":
+  comparedTest "is the original's in the middle of a season":
     if fileExists(seasonState): checkTeams(seasonState, 211) else: skip()
 
-  test "is not clicked by a button that was held while it opened":
+  comparedTest "is not clicked by a button that was held while it opened":
     let pair = newSquadPair(mainMenu.makePath)
     for number in [squadControl, firstChoice, doneControl]:
       pair.act("holding the button on " & $number, proc (player: Player) = player.hold(number))

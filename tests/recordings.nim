@@ -4,7 +4,7 @@
 
 import std/[options, os, strutils]
 import invented/invented_game
-import io/[packing, renamed_fields, stored_values]
+import io/[packing, stored_values]
 import marks
 import world/[guests, worlds]
 
@@ -28,6 +28,8 @@ type
 const
   recordingFolder* = currentSourcePath.parentDir / "recordings"
   removed* = @[".game.priceLevel"] ## kinds of values that worlds had when seasons were recorded
+  renamed = [("whim", "personality"), ("clubTune", "clubAdaptation"),
+             ("nationalTune", "nationalAdaptation")] ## since then
   inventedRecordings* = recordingFolder / "invented" ## of the game that `tests/invented` writes
 
 proc newRecording*(leagues: set[Country]; luck: Random; gameFolder: string): Recording =
@@ -75,6 +77,11 @@ func cutAt*(recording: var Recording; date: Date) =
       return
 
 proc write*(recording: Recording; path: string) = writeFile(path, pack(toStored(recording)))
+
+func currentName(name: string): string =
+  for (before, now) in renamed:
+    if name == before: return now
+  name
 
 func currentPlace(place: string): string =
   ## What a place such as `.game.players.items[].wage` is called now.

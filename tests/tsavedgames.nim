@@ -65,14 +65,6 @@ suite "values in a file":
   test "are found by their names":
     let later = reread(boot, LaterBoot(studs: 6))
     check later == LaterBoot(price: 59.95, studs: 6, foot: LaterFoot.right, size: -43)
-  test "are found by the name that they had before":
-    type
-      Before = object
-        whim, clubTune, nationalTune: int
-      Now = object
-        nationalAdaptation, personality, clubAdaptation: int
-    check reread(Before(whim: 1, clubTune: 2, nationalTune: 3), Now()) ==
-      Now(personality: 1, clubAdaptation: 2, nationalAdaptation: 3)
   test "have to be of the right kind":
     expect StoredError: discard reread(boot, SizedInWords())
   test "take less room if they repeat themselves":

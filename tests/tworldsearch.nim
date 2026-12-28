@@ -6,7 +6,7 @@ import host/[live_players, processor, search_bridge]
 import offices/[doors, own_backstage, own_people, own_scouting, team_pages]
 import original_saves/original_memory
 import sim/search_criteria
-import pairs, search_walks, states, suites, world_days
+import known_runs, pairs, search_walks, states, suites, world_days
 
 const
   laterMonth = seasonFolder / "1997-10"
@@ -45,12 +45,12 @@ proc look(looking: Looking; where: string; walk: proc (pages: Pair); team = sear
                            @[(eax, team), (edx, ord(isShortlist))], walk)
 
 suite "the search for players of a world":
-  test "finds the same players for each answer":
+  comparedTest "finds the same players for each answer":
     let looking = newLooking(matchDay.makePath, varyPlayers)
     looking.look("answers", proc (pages: Pair) = pages.tryAnswers(statusQuestion .. orderQuestion))
     looking.days.close
 
-  test "finds the same by words, scouts and skills, and knows the last search":
+  comparedTest "finds the same by words, scouts and skills, and knows the last search":
     let looking = newLooking(matchDay.makePath)
     for words in ["ar", "adams t"]:
       looking.look("words", proc (pages: Pair) = pages.tryWords(words))
@@ -60,14 +60,14 @@ suite "the search for players of a world":
     looking.look("skills again", trySkillsAgain)
     looking.days.close
 
-  test "is the same for a national team and for the shortlist":
+  comparedTest "is the same for a national team and for the shortlist":
     let looking = newLooking(matchDay.makePath, fillShortlist)
     let england = looking.days.world.game.specialNations[theEnglish].get
     looking.look("England", proc (pages: Pair) = pages.tryPlaces("England"), team = int(england))
     looking.look("shortlist", tryShortlist, isShortlist = true)
     looking.days.close
 
-  test "is the same later in the season":
+  comparedTest "is the same later in the season":
     for month in [laterMonth, monthsLater]:
       if not fileExists(month): skip()
       else:

@@ -3,11 +3,12 @@
 
 import std/options
 import forgotten, pairs
-import host/[competition_info_bridge, computer, live_random, processor]
+import host/[arranging_bridge, competition_info_bridge, computer, live_random, processor]
 import original_saves/[addresses, game_reader, original_memory]
 import sim/[lists, random]
+from invented/invented_game import isInvented
 from match_days import clearUnknowns
-from player import computer
+from player import computer, gameFolder
 
 const (restartRandomAt, readClockAt) = (0x1E358'u32, 0x1E368'u32)
 
@@ -51,9 +52,11 @@ proc leaveOutFriendlyRounds(computer: Computer) =
 
 proc prepareOriginal*(pages: Pair) =
   ## Let the original go the same way as the port, wherever it goes by what it cannot know.
+  if pages.isAlone: return
   let computer = pages.original.computer
   pages.clearUnknowns
   pages.setForgotten
   computer.keepLuck
   computer.leaveOutUnplannedRounds
+  if gameFolder.isInvented: computer.chooseHostGrounds
   computer.leaveOutFriendlyRounds

@@ -4,7 +4,7 @@ import std/[os, sequtils]
 import host/[computer, layout, live_game, market_bridge, original, processor]
 import original_saves/[deal_reader, original_memory, random_reader]
 import sim/[bids, hindrances, market, named_values, random, teams]
-import leftovers, match_days, pairs, player, states, suites
+import known_runs, leftovers, match_days, pairs, player, states, suites
 
 const
   goOnWithTalksAt = 0x7C590'u32
@@ -34,7 +34,7 @@ proc shopForDays(path: string) =
   var pair = newPair(path, nil)
   pair.ignoresAnswers = true
   for day in 1 .. days:
-    for player in [pair.original, pair.port]:
+    for player in pair.players:
       let memory = player.computer.memory
       memory.write(weekdayAt, uint8(monday + day mod workingDays))
       memory.write(daysPlayedAt, memory.read(daysPlayedAt, int16) + 1)
@@ -43,7 +43,9 @@ proc shopForDays(path: string) =
       var answer = pair.begin(routine, noRegisters, what & $day)
       while answer.isNone:
         answer = pair.press(pair.original.controls[^1].number, "a page of " & what & $day)
-      if pair.original.computer.memory.readMarket != pair.port.computer.memory.readMarket:
+      let market = pair.port.computer.memory.readMarket
+      note(market)
+      if pair.original.computer.memory.readMarket != market:
         raise newException(Mismatch, what & $day)
   pair.compareEverything(timesOfDay)
 
@@ -148,7 +150,7 @@ proc answerAll() =
     answer = pair.press(choice, "page " & $pages)
   if decisions < fewestDecisions: raise newException(Mismatch, $decisions & " decisions")
   # The original turns the pointer while the clubs think.
-  for player in [pair.original, pair.port]: player.computer.memory.clearPage
+  for player in pair.players: player.computer.memory.clearPage
   pair.compareEverything(timesOfDay)
 
 proc compareAnswers(computer: Computer) =
@@ -168,6 +170,7 @@ proc compareAnswers(computer: Computer) =
           raise newException(Mismatch, where & ": the club remembers something else")
         if random != memory.readRandom:
           raise newException(Mismatch, where & ": other random draws")
+        note($market.deals[number] & $market.player(deal.player).refusedOffer & $random)
 
 func listInvolved(deals: seq[Deal]): seq[tuple[player: PlayerId, replaces: Option[PlayerId]]] =
   ## All players in the talks, and those whose place they are to take.
@@ -202,14 +205,16 @@ proc compareHindrances(computer: Computer) =
                                  int(halves[0]), int(halves[1]), 0, nobody, nobody, int(textPlace))
       if ord(view) != (boards and 0xFF):
         raise newException(Mismatch, $player & " for " & $club & ": " & $view)
+      note($found & $view)
 
 proc checkRules(snapshot: string) =
-  ## Ask about the talks that have begun after some days.
-  let player = restoreFrom(snapshot, originalOnly)
+  ## Ask about the talks that have begun after some days. If the port is alone, it takes the place
+  ## of the original there too.
+  let player = restoreFrom(snapshot, if isAlone(): portToCompare else: originalOnly)
   complicate(player.computer.memory)
   let computer = player.computer
   player.perform(proc () =
-    discard computer.shopAlone
+    for day in computer.shopAlone: note(day.result)
     computer.compareHindrances
     computer.compareAnswers)
   player.original.close
@@ -222,18 +227,18 @@ proc check(snapshot: string; prepare: proc (memory: OriginalMemory);
 
 suite "the clubs' search for players":
   for month in months:
-    test "goes as in the original in " & month:
+    comparedTest "goes as in the original in " & month:
       let path = seasonFolder / month
       if fileExists(path): shopForDays(path) else: skip()
-  test "follows the original's rules about talks and bids":
+  comparedTest "follows the original's rules about talks and bids":
     let path = seasonFolder / rulesMonth
     if fileExists(path): checkRules(path) else: skip()
-  test "asks the person whom it concerns":
+  comparedTest "asks the person whom it concerns":
     answerAll()
   for month in busiestMonths:
-    test "copes with rare cases as the original does in " & month:
+    comparedTest "copes with rare cases as the original does in " & month:
       let path = seasonFolder / month
       if fileExists(path): check(path, complicate, shopAlone) else: skip()
-    test "plans before a season as the original does in " & month:
+    comparedTest "plans before a season as the original does in " & month:
       let path = seasonFolder / month
       if fileExists(path): check(path, complicate, planAll) else: skip()

@@ -8,7 +8,7 @@ import io/game_files
 import sim/games except Player
 import sim/players
 import ui/game_fonts
-import quiet_display, season_ends, spare_record, states, suites, world_days
+import known_runs, quiet_display, season_ends, spare_record, states, suites, world_days
 from player import computer, gameFolder
 from walks import appoint, brentford, chelsea
 
@@ -66,10 +66,10 @@ proc checkSkills(month: string) =
   check newManagers > 0
 
 suite "the end of a season in a world":
-  test "is that of the original":
+  comparedTest "is that of the original":
     check compareEnd("1998-06", proc (memory: OriginalMemory) =
       memory.varyAll(seasonsBegun = 3)) > 0
-  test "is that of the original with the leagues of Scotland and not of England":
+  comparedTest "is that of the original with the leagues of Scotland and not of England":
     check compareEnd("1997-11", proc (memory: OriginalMemory) =
       memory.varyAll(seasonsBegun = 1) # with people who lead clubs of England
       memory.write(playsEngland, 0'u8)

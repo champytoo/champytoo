@@ -7,7 +7,7 @@ import original_saves/[addresses, game_reader, original_memory]
 import sim/games except Player
 import sim/search
 import ui/search
-import pairs, player, search_walks, states, suites
+import known_runs, pairs, player, search_walks, states, suites
 
 type FreeForAll = ref object of Scouting
   ## Nobody costs anything.
@@ -42,15 +42,15 @@ proc check(pair: Pair; walk: proc (pair: Pair)) =
   pair.finish
 
 suite "the search for players":
-  test "finds the original's players for each answer":
+  comparedTest "finds the original's players for each answer":
     for questions in [statusQuestion .. valueQuestion, placeQuestion .. orderQuestion]:
       openPage(matchDay).check(proc (pair: Pair) = pair.tryAnswers(questions))
 
-  test "finds the original's players by words":
+  comparedTest "finds the original's players by words":
     for words in ["ar", "A.SH", "adams t", "wright,i", "ian wr"]:
       openPage(matchDay).check(proc (pair: Pair) = pair.tryWords(words))
 
-  test "has the original's scouts, skills and ways to other pages":
+  comparedTest "has the original's scouts, skills and ways to other pages":
     openPage(matchDay).check(tryScouts)
     openPage(matchDay).check(tryWays)
     openPage(matchDay).check(tryClub)
@@ -60,7 +60,7 @@ suite "the search for players":
       pair.begin(arsenal, where = "remembered")
       pair.trySkillsAgain)
 
-  test "is the original's for a national team and for the shortlist":
+  comparedTest "is the original's for a national team and for the shortlist":
     # A national team has no money and no scouts, and looks for players of its country.
     let england = restore(matchDay).computer.memory.read(englandAt, int16)
     openPage(matchDay, team = int(england)).check(proc (pair: Pair) = pair.tryPlaces("England"))
@@ -68,7 +68,7 @@ suite "the search for players":
       pair.tryClub
       pair.tryShortlist)
 
-  test "is the original's later in the season":
+  comparedTest "is the original's later in the season":
     if not fileExists(laterMonth): skip()
     else:
       for question in [orderQuestion, placeQuestion, availabilityQuestion]:

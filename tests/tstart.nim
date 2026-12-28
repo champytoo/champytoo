@@ -5,7 +5,7 @@ import app/keyboard
 import host/[computer, disk, input, processor, start_bridge]
 import sim/games except Player
 import ui/start_menu
-import creations, forgotten, pairs, player, states, suites
+import creations, forgotten, known_runs, pairs, player, states, suites
 
 const
   (newGame, restoreGame, deleteGame, changeFolder, bestManagers) = (0, 4, 5, 6, 7)
@@ -15,14 +15,12 @@ const
   tooManyLeagues = [0, 1, 2, 3]
   neighbours = [[0, 5, 1], [1, 3, 4], [4, 2, 6], [6, 8, 7]] ## in the title of a game
 
-proc both(pair: Pair): array[2, Player] = [pair.original, pair.port]
-
 proc openStart(prepare: proc (player: Player) = nil; automatic = 0): Pair =
   ## Both in the first menu. What the original prints on the console nobody sees.
   result = newPair(starting)
   result.ignoresAnswers = true # only one byte of them counts
   result.setForgotten
-  for player in result.both:
+  for player in result.players:
     player.computer.onReaching(printOnConsole, proc (computer: Computer) =
       computer.returnFromRoutine)
     if prepare != nil: prepare(player)
@@ -43,7 +41,7 @@ proc checkAnswer(player: Player; isSaved: bool) =
   check (player.answer[].get and 0xFF) == int32(isSaved)
 
 proc checkAnswers(pair: Pair; isSaved: bool) =
-  for player in pair.both: player.checkAnswer(isSaved)
+  for player in pair.players: player.checkAnswer(isSaved)
 
 proc fill(player: Player; slots: openArray[int]) =
   ## Have something in these slots.
@@ -51,7 +49,7 @@ proc fill(player: Player; slots: openArray[int]) =
     for file in slotFiles: player.computer.disk.replaceWritten(file & $slot & ".s16", "a game")
 
 suite "the start of the program":
-  test "leads to a new game":
+  comparedTest "leads to a new game":
     let pair = openStart()
     pair.press(newGame, "leagues")
     for number in [0, 2, 0, 1, 8]: pair.press(number, "league " & $number)
@@ -80,7 +78,7 @@ suite "bugs of the first menu":
       "English, Italian and Spanish Game"
 
 suite "the first menu":
-  test "leads everywhere and back without a saved game":
+  comparedTest "leads everywhere and back without a saved game":
     let pair = openStart()
     pair.press(bestManagers, "hall of fame")
     pair.press(doneControl, "hall of fame, done")
@@ -109,7 +107,7 @@ suite "the first menu":
     pair.press(doneControl, "leaving the leagues")
     pair.compareEverything
 
-  test "loads and deletes saved games":
+  comparedTest "loads and deletes saved games":
     let saved = restore(mainMenu)
     let pair = openStart(proc (player: Player) =
       player.fill([2])
@@ -127,11 +125,11 @@ suite "the first menu":
     for number in [deleteGame, no]: pair.press(number, "a single one")
     require pair.press(restoreGame, "restoring").isSome
     pair.checkAnswers(isSaved = true)
-    pair.original.computer.memory.exchangeClubNames
+    if not pair.isAlone: pair.original.computer.memory.exchangeClubNames
     check pair.findDifference(isRestored = true) == ""
     pair.close
 
-  test "creates a game without a player in the place of another":
+  comparedTest "creates a game without a player in the place of another":
     let pair = openStart(proc (player: Player) = player.fill([1]), automatic = 1)
     for number in [newGame, 2, 3, 7, doneControl]: pair.press(number, "a slot in use")
     pair.port.press(yes) # `tcreation` compares how both create games

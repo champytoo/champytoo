@@ -9,7 +9,7 @@ import mode/day_matches
 import original_saves/[addresses, fixture_reader, original_memory]
 import sim/[games, squads, teams]
 import ui/[day_notes, display]
-import computer, led_teams, live_game, processor, stand_ins
+import computer, led_teams, live_game, partial_game, processor, stand_ins
 
 type
   HostedMatches = ref object of MatchOffice
@@ -56,7 +56,10 @@ method hasPlayersOfPerson(office: HostedMatches; team: ClubId): bool =
   false
 
 method isInPlayedLeague(office: HostedMatches; team: ClubId): bool =
-  office.computer.memory.readGame.isPlayed(team)
+  let partial = office.computer.memory.newPartialGame # all of it takes too long, many times a match
+  partial.refreshFacts
+  partial.refresh(team)
+  partial.game.isPlayed(team)
 
 method playAtOnce(office: HostedMatches; place: int) =
   office.computer.call(playAt, {eax: place})

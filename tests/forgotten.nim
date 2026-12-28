@@ -47,7 +47,8 @@ proc setForgotten*(port: Player) =
 
 proc setForgotten*(pair: Pair) =
   ## In both.
-  for player in [pair.original, pair.port]: player.setForgotten
+  for player in pair.players: player.setForgotten
+  if pair.isAlone: return
   pair.original.computer.onReaching(choiceBegun, setFirstLuck)
   pair.original.computer.onReaching(complete, setCompletion) # the port does this itself
   for place in tooFewFound: pair.original.computer.onReaching(place, compareTeams)

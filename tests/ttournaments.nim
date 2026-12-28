@@ -6,7 +6,7 @@ import host/[computer, cups_bridge, live_clubs, live_game, live_players]
 import original_saves/original_memory
 import sim/[cup_draws, random, teams, tournaments]
 import sim/games except Player
-import cup_days, filled_tables, leagues, pairs, player, states, suites, walks
+import cup_days, filled_tables, known_runs, leagues, pairs, player, states, suites, walks
 
 const
   losersAt = [0x5CB'u32, 0x5CD] ## in a competition
@@ -34,9 +34,9 @@ proc finishGroups(pair: Pair; cup: FamousCompetition; seed: int) =
   let memory = pair.original.computer.memory
   let id = memory.readGame.famous[cup]
   let last = memory.readGame.competitions[id].lastMatch.get
-  for player in [pair.original, pair.port]: player.computer.memory.expectLittle(id)
+  for player in pair.players: player.computer.memory.expectLittle(id)
   for i, day in [last, last.dayAfter]:
-    for player in [pair.original, pair.port]:
+    for player in pair.players:
       player.computer.memory.playGroups(id, seed + i, isOver = i == 1)
     pair.runAll(day)
 
@@ -62,9 +62,11 @@ proc playKnockouts(pair: Pair; cup: FamousCompetition; seed: int) =
   let id = memory.readGame.famous[cup]
   var next = seed
   while memory.readContenders(id).len > 0:
-    if memory.readLosers(id) != pair.port.computer.memory.readLosers(id):
+    let losers = pair.port.computer.memory.readLosers(id)
+    note($losers)
+    if memory.readLosers(id) != losers:
       raise newException(Mismatch, $cup & ": others have lost the semi-finals")
-    for player in [pair.original, pair.port]: player.computer.memory.decide(id, next)
+    for player in pair.players: player.computer.memory.decide(id, next)
     pair.runAll(memory.readGame.competitions[id].lastMatch.get.dayAfter)
     inc next
     if memory.readGame.competitions[id].currentRound == 0: break # after the playoffs
@@ -151,11 +153,11 @@ const
 
 suite "Tournaments of countries":
   for i, (countries, snapshot, season, hasPeople, isHolderHost) in cases:
-    test "are the same in " & $season & " for " & $countries:
+    comparedTest "are the same in " & $season & " for " & $countries:
       let path = countries.seasonsFolder / snapshot
       if fileExists(path):
         let pair = newLeaguePair(path)
-        for player in [pair.original, pair.port]:
+        for player in pair.players:
           player.setSeason(season)
           player.computer.memory.leaveTraces
           if season == 1998: player.computer.memory.weaken

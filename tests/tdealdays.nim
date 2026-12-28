@@ -4,7 +4,7 @@ import std/[algorithm, math, options, os, random]
 import host/[computer, deals_bridge, live_deals, live_game, original]
 import original_saves/[addresses, original_memory, random_reader]
 import sim/[bugs, deals, games, teams, worth]
-import match_days, pairs, player, random_deals, states, suites, walks
+import known_runs, match_days, pairs, player, random_deals, states, suites, walks
 
 const
   daysPerTurn = 5
@@ -170,39 +170,39 @@ proc passMonth(month: string) =
 
 suite "deals":
   for seed in 0 .. 13:
-    test "go on from day to day as in the original, " & $seed:
+    comparedTest "go on from day to day as in the original, " & $seed:
       let pair = openMenu(openMarket(seed, 25))
       for day in 1 .. daysPerTurn:
-        for player in [pair.original, pair.port]:
+        for player in pair.players:
           player.computer.memory.write(weekdayAt, uint8((seed + day) mod 7 + 1))
         pair.walk(passDayOfDealsAt, [], 100 * seed + day, most = mostClicks)
       pair.compareEverything(notCompared)
 
-  test "have to end when the last day has come for one of the clubs":
+  comparedTest "have to end when the last day has come for one of the clubs":
     for turn, club in [arsenal, barcelona]:
       let pair = openMenu(openLastDay(club, turn))
       pair.walk(passDayOfDealsAt, [], turn, most = mostClicks)
       pair.compareEverything(notCompared)
 
-  test "depend on what the boards think of the price":
+  comparedTest "depend on what the boards think of the price":
     for turn in 0 .. 5:
       let pair = openMenu(openPricey(turn))
       pair.walk(passDayOfDealsAt, [], turn, most = mostClicks)
       pair.compareEverything(notCompared)
 
-  test "let a club pay with players when it raises its bid":
+  comparedTest "let a club pay with players when it raises its bid":
     for turn in 0 .. 2:
       let pair = openMenu(openSwaps(turn))
       pair.walk(passDayOfDealsAt, [], turn, most = mostClicks)
       pair.compareEverything(notCompared)
 
-  test "end with the club that the player likes most":
+  comparedTest "end with the club that the player likes most":
     for turn in 0 .. 2:
       let pair = openMenu(openContest(turn))
       pair.walk(passDayOfDealsAt, [], turn, most = mostClicks)
       pair.compareEverything(notCompared)
 
-  test "let a manager look at a player before the last word":
+  comparedTest "let a manager look at a player before the last word":
     const (yes, factfile) = (1, 2)
     let pair = openMenu(agreeOnTransfer("Hanmer", otherClub, 500_000))
     pair.begin(passDayOfDealsAt, [], "the question")
@@ -220,5 +220,5 @@ suite "deals":
     check page != askAboutFree(whole)
 
   for month in ["1997-08", "1997-11", "1998-03", "1998-06"]:
-    test "go on in a real season, " & month:
+    comparedTest "go on in a real season, " & month:
       if fileExists(seasonFolder / month): passMonth(month) else: skip()

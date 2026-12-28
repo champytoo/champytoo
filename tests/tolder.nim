@@ -1,11 +1,11 @@
 ## Games that the other programs of the original have saved: the latest one, which opens them after
-## their conversion, has to show the same as they do.
+## their conversion, has to show the same as they do. The port has only a part in the conversion.
 
 import std/[os, random, sequtils, strutils, tables]
 import host/slot_storage
 import io/official_files
 import mode/game_shelf
-import other_programs, suites
+import known_runs, other_programs, suites
 import original_saves/[older_games, original_folder, stored_games]
 import sim/teams
 import world/soundness
@@ -29,12 +29,14 @@ proc convert(folder: string; format: SaveFormat): string =
   ## The same game in a new folder, for the latest program.
   result = newFolder()
   for file in listStoredFiles() & toSeq(HistoryFile).mapIt($it):
-    writeFile(result / file.nameIn(slot),
-              readFile(folder / file.nameIn(slot, format.program)).toLatest(file, format))
+    let saved = readFile(folder / file.nameIn(slot, format.program))
+    let converted = saved.toLatest(file, format)
+    note(saved)
+    note(converted)
+    writeFile(result / file.nameIn(slot), converted)
 
-proc openBoth(format: SaveFormat; folder: string): Both =
-  ## This changes the game in the folder.
-  let converted = folder.convert(format)
+proc openBoth(format: SaveFormat; folder, converted: string): Both =
+  ## This changes the game in both folders.
   result = Both(other: openGame(format, folder), latest: openGame(latest, converted))
 
 proc press(both: Both; number: int) =
@@ -79,7 +81,9 @@ proc walk(both: Both; seed: int): string =
   ""
 
 proc findDifferenceInPages(format: SaveFormat; folder: string): string =
-  let both = openBoth(format, folder)
+  let converted = folder.convert(format)
+  if isAlone(): return ""
+  let both = openBoth(format, folder, converted)
   result = both.walk(seed = 1)
   both.close
 
@@ -109,23 +113,26 @@ proc isRefusedWhenCut(folder: string; format: SaveFormat; file: string): bool =
   writeFile(path, contents)
 
 suite "a game of another program":
-  test "is the same if the one for 8 megabytes has saved it":
+  comparedTest "is the same if the one for 8 megabytes has saved it":
     let folder = saveGame(small)
     check findFaultInImport(small, folder) == ""
     for file in listStoredFiles(): check folder.isRefusedWhenCut(small, file)
     check findDifferenceInPages(small, folder) == ""
-  test "has the same numbers if version 2.81 has saved it":
+  comparedTest "has the same numbers if version 2.81 has saved it":
     for format in [oldSmall, old]:
       if not format.isThere: skip()
       else:
         let folder = saveGame(format)
         check findFaultInImport(format, folder) == ""
         check findDifferenceInPages(format, folder) == ""
-  test "goes on in the same way":
+  comparedTest "goes on in the same way":
     ## Up to the first match, where they use what is before the start of a table.
-    let both = openBoth(small, saveGame(small))
-    for program in [both.other, both.latest]:
-      program.setRandom(7)
-      program.goOn(firstDraws)
-    check both.other.heard.draws[0 ..< firstDraws] == both.latest.heard.draws[0 ..< firstDraws]
-    both.close
+    let folder = saveGame(small)
+    let converted = folder.convert(small)
+    if not isAlone():
+      let both = openBoth(small, folder, converted)
+      for program in [both.other, both.latest]:
+        program.setRandom(7)
+        program.goOn(firstDraws)
+      check both.other.heard.draws[0 ..< firstDraws] == both.latest.heard.draws[0 ..< firstDraws]
+      both.close

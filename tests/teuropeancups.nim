@@ -6,12 +6,12 @@ import host/[computer, cups_bridge, live_tables, processor]
 import original_saves/[addresses, game_reader, original_memory]
 import sim/european_cups
 import sim/games except Player
-import cup_days, leagues, pairs, player, states, suites, walks
+import cup_days, known_runs, leagues, pairs, player, states, suites, walks
 
 proc sendOver(pair: Pair) =
   ## Let clubs that are out of the Champions League join the UEFA Cup. Matches do that.
   const losers = 8 .. 23
-  for player in [pair.original, pair.port]:
+  for player in pair.players:
     let memory = player.computer.memory
     let game = memory.readGame
     let cup = game.famous[uefaCup]
@@ -77,12 +77,12 @@ const cases: seq[Case] = @[
 
 suite "European cups":
   for i, (countries, snapshot, season, isBannedHolder) in cases:
-    test "are the same for " & $countries & " in " & $season &
+    comparedTest "are the same for " & $countries & " in " & $season &
         (if isBannedHolder: " with holders who cannot take part" else: ""):
       let path = countries.seasonsFolder / snapshot
       if fileExists(path):
         let pair = newLeaguePair(path)
-        for player in [pair.original, pair.port]:
+        for player in pair.players:
           player.setSeason(season)
           player.computer.memory.appointPeople
           if isBannedHolder: player.computer.memory.letBannedWin

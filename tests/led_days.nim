@@ -2,7 +2,8 @@
 ## same pages all the time, the same luck, and the same game afterwards.
 
 import std/[options, os, sequtils]
-import match_days, match_leaders, match_offices, mended_slips, pairs, states, walks, world_days
+import known_runs, match_days, match_leaders, match_offices, mended_slips, pairs, states, walks,
+    world_days
 import host/[clock, computer, live_random]
 import original_saves/original_memory
 import mode/football_year
@@ -22,7 +23,7 @@ proc newLedDays(month: string; teams: seq[ClubId]; luck: int): WorldDays =
     memory.writeRandom(Random(state: uint32(luck)))
     for person, team in teams: memory.appoint(team, person)
   result = newWorldDays(seasonFolder / month, prepare)
-  result.hosted.tellNamesakesApart
+  if not isAlone(): result.hosted.tellNamesakesApart
   for computer in [result.hosted, result.screen]: computer.clock.setStep(matchStep)
 
 proc playLed*(month: string; day: int; teams: seq[ClubId]; luck = 1;

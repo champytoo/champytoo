@@ -5,7 +5,7 @@ import host/[arranging_bridge, computer, cups_bridge, layout, leagues_bridge, pa
 import original_saves/[game_reader, original_memory]
 import sim/games except Player
 import sim/bugs
-import comparison, pairs, player, states
+import comparison, pairs, player
 
 const
   printAt = 0xBE168'u32
@@ -23,9 +23,9 @@ proc silencePrinting*(computer: Computer) =
 
 proc newLeaguePair*(snapshot: string; keptBugs = pageBugs): Pair =
   ## Only the competitions and the arranging of matches are the port's. So nothing else can differ.
-  result = Pair(original: restoreFrom(snapshot, originalOnly),
-                port: restoreFrom(snapshot, originalOnly), ignoresAnswers: true)
-  for player in [result.original, result.port]: player.computer.silencePrinting
+  result = restorePair(snapshot, port = originalOnly)
+  result.ignoresAnswers = true
+  for player in result.players: player.computer.silencePrinting
   let display = result.port.computer.newHostDisplay
   result.port.computer.arrangeMatches(display)
   result.port.computer.playLeagues(display)
@@ -52,5 +52,5 @@ proc clearUnusedDays(memory: OriginalMemory) =
 
 proc compareLeagues*(pair: Pair; scratch: seq[Part] = @[]) =
   ## Compare all memory, but for what means nothing.
-  for player in [pair.original, pair.port]: player.computer.memory.clearUnusedDays
+  for player in pair.players: player.computer.memory.clearUnusedDays
   pair.compareEverything(tableScratch & planScratch & pair.listScratch & scratch)

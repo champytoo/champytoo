@@ -3,7 +3,7 @@
 
 import host/[arranging_bridge, computer, fixture_pages_bridge, fixtures_bridge,
     friendlies_bridge, page_display, processor, schedules_bridge, stand_ins]
-import pairs, player, states
+import pairs, player
 
 const printAt = 0xBE168'u32
 
@@ -13,9 +13,9 @@ proc silencePrinting(computer: Computer) =
 
 proc newFixturePair*(snapshot: string): Pair =
   ## The answers do not matter: most of these routines return nothing.
-  result = Pair(original: restoreFrom(snapshot, originalOnly),
-                port: restoreFrom(snapshot, originalOnly), ignoresAnswers: true)
-  for player in [result.original, result.port]: player.computer.silencePrinting
+  result = restorePair(snapshot, port = originalOnly)
+  result.ignoresAnswers = true
+  for player in result.players: player.computer.silencePrinting
   let computer = result.port.computer
   let display = computer.newHostDisplay
   computer.findFixtures

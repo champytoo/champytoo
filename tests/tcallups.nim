@@ -4,7 +4,7 @@ import std/options
 import host/[call_up_bridge, processor]
 import original_saves/game_reader
 import sim/games
-import countries, pairs, states, suites
+import countries, known_runs, pairs, states, suites
 from player import computer, controlNumbers, doneControl
 
 type Occasion = tuple[date: Date, squadSize, missing: int]
@@ -30,7 +30,7 @@ proc choose(pair: Pair; id: PlayerId; action: int) =
 
 suite "calling up a player":
   for occasion in occasions:
-    test $occasion:
+    comparedTest $occasion:
       var pair = newPair(mainMenu, leadCountry)
       pair.ignoresAnswers = true
       pair.goTo(occasion.date)

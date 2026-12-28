@@ -19,7 +19,7 @@ proc goTo*(memory: OriginalMemory; date: Date) =
   memory.write(weekdayAt, uint8(ord(date.weekday) + 1))
 
 proc goTo*(pair: Pair; date: Date) =
-  for player in [pair.original, pair.port]: player.computer.memory.goTo(date)
+  for player in pair.players: player.computer.memory.goTo(date)
 
 func findCountry*(game: Game): ClubId =
   for id, club in game.clubs:
@@ -45,7 +45,7 @@ func listGoodOnes*(game: Game): seq[PlayerId] =
 proc nameSquad*(pair: Pair; size, missing: int) =
   ## Name the last of the good ones for England, which misses some, and some others for the team
   ## below.
-  for player in [pair.original, pair.port]:
+  for player in pair.players:
     let memory = player.computer.memory
     let game = memory.readGame
     let (id, members) = (game.findCountry, game.listGoodOnes)

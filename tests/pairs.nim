@@ -2,17 +2,18 @@
 ##
 ## A pair is two players in the same state: the first sees the original's pages. After each step the
 ## pages, the targets and the state of the random numbers have to be equal, in the end all memory.
+## In a `comparedTest` the port can be alone: then it takes both places.
 
 import std/[options, sequtils, strutils]
 import original_saves/original_memory
 import host/[computer, graphics_card, history_files, layout, original, processor]
 import sim/bugs
-import comparison, leftovers, player, states
+import comparison, known_runs, leftovers, player, states
 from sim/lists import PlayerId
 
 type
   Pair* = object
-    original*, port*: Player
+    original*, port*: Player ## the same one if the port is alone
     ignoresAnswers*: bool ## the routine returns nothing, and leaves any number where answers are
   Mismatch* = object of CatchableError
   Note* = object
@@ -101,40 +102,63 @@ func readPlayer*(pair: Pair; number: int): PlayerId =
   let start = controlTable + uint32(number * controlSize)
   PlayerId(pair.original.computer.memory.read(start + playerAt, int16))
 
+func isAlone*(pair: Pair): bool = pair.original == pair.port
+
+func players*(pair: Pair): seq[Player] =
+  ## Both, or the port if it is alone.
+  if pair.isAlone: @[pair.port] else: @[pair.original, pair.port]
+
 proc comparePages*(pair: Pair; where: string) =
   ## Raise unless both show the same page with the same controls.
   expect(pair.isSame(pageAt, sizeof(Picture)), where, ": the page differs at ", pair.findPixel)
   for number in 0 ..< controlCount:
     expect(pair.hasSameControl(number), where, ": another control ", number)
+  let memory = pair.port.computer.memory
+  memory.note(pageAt, sizeof(Picture))
+  memory.note(controlTable, controlCount * controlSize)
 
 const
   originalOnly* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
   portToCompare* = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: pageBugs)
+
+proc noteMemory*(player: Player) =
+  ## Note all of its memory, as something that is compared.
+  let memory = player.computer.memory
+  memory.note(0, int(memory.heapTop))
+
+proc restorePair*(snapshot: string; port = portToCompare; original = originalOnly): Pair =
+  ## Both in the state of a snapshot, or only the port if it is alone.
+  result.port = restoreFrom(snapshot, port)
+  result.original = if isAlone(): result.port else: restoreFrom(snapshot, original)
 
 proc newPair*(snapshot: string; prepare: proc (memory: OriginalMemory) = nil;
               readsHistories = false): Pair =
   ## The original and the port in the state of a snapshot, such as one of a recorded season, which
   ## `prepare` may change. The port keeps the bugs of its pages. If the original does not read and
   ## write the histories itself, which `tslots` compares, its C library leaves nothing behind.
-  result = Pair(original: restoreFrom(snapshot, originalOnly),
-                port: restoreFrom(snapshot, portToCompare))
-  if not readsHistories: result.original.computer.keepHistories
+  result = restorePair(snapshot)
+  if not readsHistories and not result.isAlone: result.original.computer.keepHistories
   if prepare != nil:
-    for player in [result.original, result.port]: prepare(player.computer.memory)
+    for player in result.players: prepare(player.computer.memory)
+  result.port.noteMemory
 
 proc newPair*(state: State; prepare: proc (memory: OriginalMemory) = nil): Pair =
   newPair(state.makePath, prepare)
 
-proc compareAnswers(pair: Pair; answers: array[2, Answer]; where: string): Answer =
+proc compareAnswers(pair: Pair; answers: seq[Answer]; where: string): Answer =
   ## Raise unless both have answered the same, or both wait on the same page.
-  expect(answers[0].isSome == answers[1].isSome, where, ": only one has returned")
-  if answers[0].isSome:
-    expect(pair.ignoresAnswers or (answers[0].get and 0xFFFF) == (answers[1].get and 0xFFFF),
+  let (first, last) = (answers[0], answers[^1])
+  expect(first.isSome == last.isSome, where, ": only one has returned")
+  note(ord(last.isSome))
+  if first.isSome:
+    expect(pair.ignoresAnswers or (first.get and 0xFFFF) == (last.get and 0xFFFF),
            where, ": other answers")
+    if not pair.ignoresAnswers: note(last.get and 0xFFFF)
   else:
     pair.comparePages(where)
     expect(pair.isSame(randomAt, 4), where, ": other random draws")
-  answers[0]
+    pair.port.computer.memory.note(randomAt, 4)
+  first
 
 proc begin(player: Player; listing: Address; registers: seq[(Register, int)];
            stackArguments: seq[int]) =
@@ -147,10 +171,10 @@ proc begin(player: Player; listing: Address; registers: seq[(Register, int)];
 proc begin*(pair: Pair; listing: Address; registers: openArray[(Register, int)];
             stackArguments: seq[int]; where: string): Answer {.discardable.} =
   ## Call the routine of a page in both, up to where it waits or returns, and compare.
-  var answers: array[2, Answer]
-  for i, player in [pair.original, pair.port]:
+  var answers: seq[Answer]
+  for player in pair.players:
     player.begin(listing, @registers, stackArguments)
-    answers[i] = player.answer[]
+    answers.add player.answer[]
   pair.compareAnswers(answers, where)
 
 proc begin*(pair: Pair; listing: Address; registers: openArray[(Register, int)];
@@ -160,10 +184,10 @@ proc begin*(pair: Pair; listing: Address; registers: openArray[(Register, int)];
 
 proc act*(pair: Pair; where: string; action: proc (player: Player)): Answer {.discardable.} =
   ## Do the same in both, and compare.
-  var answers: array[2, Answer]
-  for i, player in [pair.original, pair.port]:
+  var answers: seq[Answer]
+  for player in pair.players:
     action(player)
-    if player.answer != nil: answers[i] = player.answer[]
+    answers.add(if player.answer != nil: player.answer[] else: none(int32))
   pair.compareAnswers(answers, where)
 
 proc press*(pair: Pair; number: int; where: string): Answer {.discardable.} =
@@ -184,15 +208,16 @@ proc compareNotes(expected, found: seq[Note]) =
 
 proc doBoth*(pair: Pair; work: proc (computer: Computer): seq[Note] {.gcsafe.}) =
   ## Call routines that show nothing in both, and compare what they left each time.
-  var notes: array[2, ref seq[Note]]
-  for i, player in [pair.original, pair.port]:
+  var notes: seq[ref seq[Note]]
+  for player in pair.players:
     let (list, isOver, computer) = (new seq[Note], new bool, player.computer)
-    notes[i] = list
+    notes.add list
     player.perform(proc () =
       list[] = work(computer)
       isOver[] = true)
     expect(isOver[], "a routine waits for the player")
-  compareNotes(notes[0][], notes[1][])
+  compareNotes(notes[0][], notes[^1][])
+  for found in notes[^1][]: note(found.result)
 
 proc inComputer*(player: Player; work: proc (computer: Computer) {.nimcall, gcsafe.}) =
   ## Do something in a computer that is of no use after it.
@@ -210,7 +235,7 @@ func listPrinted(pair: Pair): seq[Part] =
   @[outputPart, (buffer.toListed, bufferSize)]
 
 proc close*(pair: Pair) =
-  for player in [pair.original, pair.port]: player.close
+  for player in pair.players: player.close
 
 proc clearPage*(memory: OriginalMemory) =
   ## Forget the page that is shown, where the two may show another one last.
@@ -221,11 +246,12 @@ proc clearPage*(memory: OriginalMemory) =
 proc compareEverything*(pair: Pair; scratch: seq[Part] = @[]) =
   ## Compare all memory, but for what a test says means nothing. The two are of no use after it, and
   ## closed.
-  for player in [pair.original, pair.port]:
+  for player in pair.players:
     player.computer.memory.clearUnusedDeals
     player.computer.memory.clearUnusedFlags
     player.computer.memory.clearMarks
   let meaningless = pageScratch & savingScratch & swappedLine & pair.listPrinted & scratch
   let difference = firstDifference(pair.original, pair.port, meaningless, wholeStack = true)
+  pair.port.noteMemory
   pair.close
   expect(difference == "", "the memory differs at ", difference)

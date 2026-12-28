@@ -15,7 +15,7 @@ proc createDays*(leagues: set[Country]; luck = none(Random)): WorldDays =
   ## A new game, created in the hosted game and beside it by a world alone.
   let pair = newStartingPair()
   if luck.isSome:
-    for player in [pair.original, pair.port]: player.computer.memory.writeRandom(luck.get)
+    for player in pair.players: player.computer.memory.writeRandom(luck.get)
   let luck = pair.port.computer.memory.readRandom
   doAssert pair.findDifferenceInLoading(leagues, last = loadCommentary) == ""
   let world = create(NewWorld(leagues: leagues, random: luck, mistakes: allMistakes,

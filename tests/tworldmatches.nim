@@ -2,7 +2,7 @@
 ## tables, news and luck.
 
 import std/[options, os]
-import created_days, match_offices, states, suites, world_days
+import created_days, known_runs, match_offices, states, suites, world_days
 import host/[computer, hosted_world, live_game, season_start_bridge]
 import mode/football_year
 import offices/own_year_office
@@ -116,33 +116,33 @@ func findWrongReport(world: World): string =
   ""
 
 suite "the matches of a world":
-  test "are those of the original when nobody plays":
+  comparedTest "are those of the original when nobody plays":
     compareDays(seasonFolder / "1998-02", @[28])
     compareDays(seasonFolder / "1998-04", @[1, 12])
 
-  test "are those of the original in other countries, with finals and a tournament":
+  comparedTest "are those of the original in other countries, with finals and a tournament":
     for (leagues, month, days) in [({france, italy, spain}, "1998-05", @[4]),
                                    ({netherlands, belgium, portugal}, "1998-05", @[17]),
                                    ({england, scotland, germany}, "2000-06", @[16, 17])]:
       let path = leagues.seasonsFolder / month
       if fileExists(path): compareDays(path, days)
 
-  test "are those of the original when teams are paid for the next round":
+  comparedTest "are those of the original when teams are paid for the next round":
     let path = seasonsFolder({england, scotland, germany}) / "1997-12"
     if fileExists(path): compareDays(path, @[9, 10], hasDraws = true)
 
-  test "are those of the original when some play for a club and their country on one day":
+  comparedTest "are those of the original when some play for a club and their country on one day":
     let path = seasonsFolder({england, scotland, germany}) / "1997-12"
     if fileExists(path): compareDays(path, @[13], prepare = leaveShirts)
 
-  test "are those of the original up to the final of a tournament":
+  comparedTest "are those of the original up to the final of a tournament":
     let path = seasonsFolder({france, italy, spain}) / "1998-07"
     if fileExists(path): compareDays(path, @[2, 3, 4, 5, 7, 8, 9, 11, 12], hasDraws = true)
 
-  test "are those of the original when the world has created its own game":
+  comparedTest "are those of the original when the world has created its own game":
     compareNewGame({scotland, germany, france}, 16)
 
-  test "are those of the original when a team has too few players":
+  comparedTest "are those of the original when a team has too few players":
     compareUnheldMatch()
 
   test "each have their own report":

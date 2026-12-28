@@ -143,6 +143,8 @@ proc holdClockAside(computer: Computer) =
 
 proc clearUnknowns*(pair: Pair) =
   ## Where the original reads what it does not know, let it know what the port takes.
+  for player in pair.players: player.stopTime
+  if pair.isAlone: return
   let original = pair.original.computer
   original.onReaching(courseBegun, noteStart)
   original.onReaching(shotBegun, noteBlock)
@@ -152,8 +154,6 @@ proc clearUnknowns*(pair: Pair) =
   original.onReaching(distanceForPass, notePassDistance)
   original.onReaching(distanceForTackle, noteTackleDistance)
   original.holdClockAside
-  for player in [pair.original, pair.port]:
-    player.stopTime
 
 func findDay*(memory: OriginalMemory; day: int): Address =
   ## Where the matches of a day of this month are, or 0 if there are none.
@@ -223,7 +223,7 @@ func findArsenalsMatch*(memory: OriginalMemory): Fixture =
 proc goToFirstDay*(pair: Pair) =
   ## Get ready for the matches of that day, from the main menu.
   pair.clearUnknowns
-  for player in [pair.original, pair.port]:
+  for player in pair.players:
     let memory = player.computer.memory
     memory.write(leaveAloneAt, 1'u8)
     memory.write(dayAt, uint8(firstMatchDay.day))

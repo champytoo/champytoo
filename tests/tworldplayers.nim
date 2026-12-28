@@ -1,7 +1,7 @@
 ## The life of the players of a world, against that in the original.
 
 import std/[options, os, sequtils]
-import countries, eventful_days, pairs, states, suites, world_days
+import countries, eventful_days, known_runs, pairs, states, suites, world_days
 import host/[computer, live_fixtures, live_game, new_players_bridge, processor]
 import mode/backstage
 import offices/[doors, own_associations, own_backstage, own_people, own_player_days,
@@ -176,13 +176,13 @@ suite "the life of the players of a world":
     days.vary(hurtCalledUp)
     days.compareDay(people, 11)
     days.close
-  test "is that of the original when the season begins, with all that players ask":
+  comparedTest "is that of the original when the season begins, with all that players ask":
     let (days, people) = newPlayerDays(mainMenu.makePath, proc (memory: OriginalMemory) =
       memory.varyAll
       memory.arrangeFriendly)
     days.compareWishes(people, 16)
     days.close
-  test "goes on elsewhere for one who is released while others are made up for his team":
+  comparedTest "goes on elsewhere for one who is released while others are made up for his team":
     compareRelease()
   test "lead from old reports to those who were made up for the match":
     checkOldReports()

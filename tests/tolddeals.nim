@@ -2,10 +2,10 @@
 ## exchange, so one is written into a saved game: what the port reads of it has to be what version
 ## 2.81 makes of it on the next day.
 
-import std/[options, os, sequtils]
+import std/[algorithm, options, os, sequtils]
 import io/official_files
 import mode/game_shelf
-import other_programs, suites
+import known_runs, other_programs, suites
 import original_saves/[original_folder, stored_games]
 import sim/[deals, teams]
 import world/worlds except Player
@@ -83,7 +83,7 @@ proc passDayWith(format: SaveFormat; folder: string): World =
   version.player.close
 
 suite "a deal of version 2.81":
-  test "pays the players what that version pays them":
+  comparedTest "pays the players what that version pays them":
     for program in OriginalProgram:
       let format = SaveFormat(program: program, version: version281)
       if not format.isThere: skip()
@@ -91,11 +91,14 @@ suite "a deal of version 2.81":
         let folder = saveGame(format)
         let trades = folder.read(program).game.findTrades
         for trade in trades: folder.addDeal(format, trade)
+        for path in toSeq(folder.walkDirRec).sorted: note(readFile(path))
         let before = folder.read(program)
+        for trade in trades:
+          check before.readWages(trade) == [float(wage), float(exchangedWage)]
+        if isAlone(): continue
         let after = passDayWith(format, folder).game
         let done = trades.filterIt(after.isDone(it)) # Some do not like the other club.
         check done.len > 1
         for trade in done:
           check before.readWages(trade) ==
             [after.players[trade.player].wage, after.players[trade.exchanged].wage]
-          check before.readWages(trade) == [float(wage), float(exchangedWage)]

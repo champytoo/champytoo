@@ -4,7 +4,7 @@ import std/[options, sequtils]
 import host/[computer, deals_bridge, live_deals, live_game, original, processor]
 import original_saves/[addresses, original_memory]
 import sim/[bugs, deals, games]
-import pairs, player, states, suites, walks
+import known_runs, pairs, player, states, suites, walks
 
 const
   buyControl = 0
@@ -64,7 +64,7 @@ proc approachAll(pair: Pair; club: ClubId; turn: int; step = 1) =
     pair.walk(decideAboutOtherAt, {eax: int(squad[i].get), edx: int(arsenal)}, i + 100 * turn,
               first = if i mod 3 == 2: loanControl else: buyControl)
     # Nobody may be in talks about too many players.
-    for player in [pair.original, pair.port]:
+    for player in pair.players:
       player.computer.memory.write(0xA3AF24'u32.listed, int16(talks))
   pair.compareEverything
 
@@ -84,14 +84,14 @@ proc cancelChange(keptBugs: set[Bug]): bool =
 
 suite "a bid for a player of another club":
   for turn in 0 .. 1:
-    test "is made as in the original, " & $turn:
+    comparedTest "is made as in the original, " & $turn:
       openMenu().approachAll([brentford, barcelona][turn], turn, step = 4)
 
   for turn in 0 .. 5:
-    test "meets all kinds of trouble, " & $turn:
+    comparedTest "meets all kinds of trouble, " & $turn:
       openMenu(prepareChelsea(turn)).approachAll(chelsea, turn, step = 2)
 
-  test "is for a player of the reserves":
+  comparedTest "is for a player of the reserves":
     const count = 6
     let pair = openMenu(proc (memory: OriginalMemory) = memory.fillReserves(count))
     let squad = pair.original.computer.memory.readClub(barcelonaReserves).squad
@@ -99,7 +99,7 @@ suite "a bid for a player of another club":
       pair.walk(decideAboutOtherAt, {eax: int(squad[i].get), edx: int(barcelona)}, i)
     pair.compareEverything
 
-  test "is for a player of a team of which little is known":
+  comparedTest "is for a player of a team of which little is known":
     const (count, shortlistControl) = (4, 5)
     let pair = openMenu()
     let game = pair.original.computer.memory.readGame
@@ -109,7 +109,7 @@ suite "a bid for a player of another club":
                 first = if i mod 2 == 0: buyControl else: shortlistControl)
     pair.compareEverything
 
-  test "has no more money in it than there is a limit for":
+  comparedTest "has no more money in it than there is a limit for":
     const (adjustControl, moreControl) = (3, 4)
     let pair = openMenu(proc (memory: OriginalMemory) =
       memory.addBusiness

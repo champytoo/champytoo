@@ -6,7 +6,7 @@ import host/[computer, live_draws, live_fixtures, live_tables, processor]
 import original_saves/[addresses, game_reader, original_memory, random_reader]
 import sim/[competition_past, cup_draws, cup_plans, random, season_days]
 import sim/games except Player
-import filled_tables, pairs, player
+import filled_tables, known_runs, pairs, player
 
 export live_draws, season_days
 
@@ -70,6 +70,7 @@ proc runOn*(pair: Pair; address: Address; cup: CompetitionId; name: string; date
   pair.goThrough(address, where)
   proc expectSame[T](what: string; read: proc (memory: OriginalMemory): T) =
     let (expected, found) = (read(memories[0]), read(memories[1]))
+    note($found)
     if expected != found:
       raise newException(Mismatch, where & ": other " & what & ": " & $expected & " and " & $found)
   expectSame("entrants", proc (memory: OriginalMemory): seq[ClubId] = memory.readEntrants(cup))
@@ -87,7 +88,7 @@ proc finishGroups(pair: Pair; address: Address; cup: CompetitionId; name: string
   let last = competition.lastMatch.get
   let next = if competition.kind == international: last.dayAfter else: last.nextWorkingDay
   for i, day in [last, next]:
-    for player in [pair.original, pair.port]:
+    for player in pair.players:
       player.computer.memory.playGroups(cup, seed + i, isOver = i == 1)
     pair.runOn(address, cup, name, day)
 
@@ -104,8 +105,9 @@ proc playOn*(pair: Pair; address: Address; plan: CupPlan; seed: int) =
     if plan.areGroupsAt(round):
       pair.finishGroups(address, cup, $plan.cup, seed)
       continue
-    var once = random
-    pair.port.computer.memory.playRound(cup, plan, once)
+    if not pair.isAlone:
+      var same = random
+      pair.port.computer.memory.playRound(cup, plan, same)
     memory.playRound(cup, plan, random)
     let last = if rounds[round].leg == firstLeg: round + 1 else: round
     let day = if not plan.isQuiet: rounds[last].date.get.nextWorkingDay

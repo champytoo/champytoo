@@ -5,7 +5,7 @@ import std/os
 import host/[computer, live_game, season_start_bridge]
 import mode/[football_year, game_shelf]
 import offices/[own_people, own_year_office]
-import countries, cup_days, lone_days, new_games, pairs, states, suites, world_days
+import countries, cup_days, known_runs, lone_days, new_games, pairs, states, suites, world_days
 import original_saves/[addresses, original_memory, random_reader]
 import sim/bugs
 import world/creation
@@ -39,7 +39,7 @@ proc beginSeason(days: WorldDays; where: string; hasEnded: bool) =
                      proc () = office.perform(competitionsGoOn))
 
 suite "a season of a world":
-  test "begins as in the original":
+  comparedTest "begins as in the original":
     for (path, seasons) in {mainMenu.makePath: 1, mainMenu.makePath: 2,
                             seasonFolder / "1998-05": 2}:
       let begun = seasons
@@ -51,7 +51,7 @@ suite "a season of a world":
       days.beginSeason(path & " for the time " & $seasons, hasEnded = false)
       days.close
 
-  test "begins after another one, with what the competitions plan":
+  comparedTest "begins after another one, with what the competitions plan":
     let path = {france, italy, spain}.seasonsFolder / "1998-07-16"
     if not fileExists(path): skip()
     else:
@@ -59,7 +59,7 @@ suite "a season of a world":
       days.beginSeason(path, hasEnded = true)
       days.close
 
-  test "begins in a game that was created without the original":
+  comparedTest "begins in a game that was created without the original":
     let pair = newStartingPair()
     let random = pair.port.computer.memory.readRandom
     check pair.findDifferenceInLoading(newLeagues, last = loadCommentary) == ""

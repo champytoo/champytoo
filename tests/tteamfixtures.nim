@@ -5,7 +5,7 @@ import std/[os, random]
 import host/[arranging_bridge, computer, fixture_pages_bridge, live_fixtures, processor]
 import original_saves/[game_reader, original_memory]
 import sim/[fixtures, games]
-import fixture_pairs, fixture_walks, pairs, player, states, suites
+import fixture_pairs, fixture_walks, known_runs, pairs, player, states, suites
 
 const
   (homeButton, awayButton, cancelButton, playedButton, seasonButton) = (1, 2, 3, 4, 5)
@@ -38,7 +38,7 @@ proc forgetAnnouncements(memory: OriginalMemory) =
 
 suite "the matches of a team":
   for month in months:
-    test "show the matches of a team from " & month:
+    comparedTest "show the matches of a team from " & month:
       if fileExists(seasonFolder / month):
         let pair = newFixturePair(seasonFolder / month)
         let game = pair.original.computer.memory.readGame
@@ -55,7 +55,7 @@ suite "the matches of a team":
         pair.compareEverything
       else: skip()
 
-  test "let the player arrange friendly matches and call them off":
+  comparedTest "let the player arrange friendly matches and call them off":
     let pair = newFixturePair(severalManagers.makePath)
     let game = pair.original.computer.memory.readGame
     let team = game.findTeam(arsenal)
@@ -92,12 +92,12 @@ suite "the matches of a team":
     check pair.original.computer.memory.readGame.clubs[team].cancelledFriendlies > 1
     pair.compareEverything
 
-  test "tell when the next match is":
+  comparedTest "tell when the next match is":
     let pair = newFixturePair(severalManagers.makePath)
-    for player in [pair.original, pair.port]: player.computer.memory.forgetAnnouncements
+    for player in pair.players: player.computer.memory.forgetAnnouncements
     var told = 0
     for (day, month) in daysToTell():
-      for player in [pair.original, pair.port]: player.computer.memory.goTo(day, month)
+      for player in pair.players: player.computer.memory.goTo(day, month)
       let where = "next match after " & $day & "." & $month
       if pair.open(nextMatchesAt, @[], @[], where):
         inc told
@@ -105,7 +105,7 @@ suite "the matches of a team":
     check told > 1
     pair.compareEverything
 
-  test "show the rules of the matches of each round":
+  comparedTest "show the rules of the matches of each round":
     let pair = newFixturePair(mainMenu.makePath)
     let game = pair.original.computer.memory.readGame
     for id, competition in game.competitions:
@@ -115,7 +115,7 @@ suite "the matches of a team":
         if pair.open(rulesAt, @[(eax, int(id)), (edx, number)], @[], where): pair.finish(where)
     pair.compareEverything
 
-  test "tell who was drawn":
+  comparedTest "tell who was drawn":
     let pair = newFixturePair(mainMenu.makePath)
     let game = pair.original.computer.memory.readGame
     var random = initRand(3)

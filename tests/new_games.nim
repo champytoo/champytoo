@@ -7,7 +7,7 @@ import mode/game_shelf
 import original_saves/[addresses, original_memory]
 import sim/games except Player
 import sim/[bugs, lists]
-import creations, differences, forgotten, pairs, states
+import creations, differences, forgotten, known_runs, pairs, states
 from lone_days import allMistakes
 from player import Player, close, computer, gameFolder, perform
 import world/creation
@@ -33,8 +33,9 @@ proc findDifferentHistory(pair: Pair; step: LoadingStep): string =
   for name in ["mchfax", "clhist", "plhist", "mghist"]:
     let file = name & $slot & ".s16"
     if step == beginGame and name == "mghist": continue
-    if pair.original.computer.disk.readWritten(file) != pair.port.computer.disk.readWritten(file):
-      return file
+    let written = pair.port.computer.disk.readWritten(file)
+    note(written)
+    if pair.original.computer.disk.readWritten(file) != written: return file
   ""
 
 proc begin*(computer: Computer; shelf: GameShelf; leagues: set[Country]) =
@@ -77,12 +78,13 @@ proc findDifferentWorld*(player: Player; leagues: set[Country]; random: Random;
 proc forgetNamelessTransfer(pair: Pair) =
   ## If nobody in the database has the name of the dearest player, the port notes no transfer, and
   ## the original one of a player without a name.
+  if pair.isAlone: return
   if pair.port.computer.memory.readGame.dearestTransfer.date.isNone:
     pair.original.computer.memory.writeDearestTransfer(FeeRecord())
 
 proc findDifferenceInLoading*(pair: Pair; leagues: set[Country]; last: LoadingStep): string =
   ## Create a game in both ways up to a step, and tell what differs first, or "".
-  for player in [pair.original, pair.port]:
+  for player in pair.players:
     let computer = player.computer
     let shelf = computer.newShelf(pageBugs)
     player.perform(proc () = computer.begin(shelf, leagues))
@@ -90,8 +92,8 @@ proc findDifferenceInLoading*(pair: Pair; leagues: set[Country]; last: LoadingSt
   result = ""
   for step in loadCompetitions .. last:
     if step == beginGame:
-      for player in [pair.original, pair.port]: player.computer.memory.keepSome
-    pair.original.create(step)
+      for player in pair.players: player.computer.memory.keepSome
+    if not pair.isAlone: pair.original.create(step)
     let next = step
     pair.port.perform(proc () = shelf.load(SlotNumber(slot), next))
     if step == loadPlayers: pair.forgetNamelessTransfer

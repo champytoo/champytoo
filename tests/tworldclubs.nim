@@ -1,7 +1,7 @@
 ## What the days bring to the clubs of a world, against the same in the original.
 
 import std/[options, os]
-import eventful_days, states, suites, world_days
+import eventful_days, known_runs, states, suites, world_days
 import host/live_game
 import pairs
 import original_saves/[addresses, original_memory]
@@ -71,17 +71,17 @@ proc compareDeadlines(dates: openArray[Date]): int =
   days.close
 
 suite "the days of the clubs of a world":
-  test "are those of the original on Sundays, and at the ends of months":
+  comparedTest "are those of the original on Sundays, and at the ends of months":
     compareClubs(findState("1998-02"), [Date(day: 22, month: 2, year: 1998),
       Date(day: 28, month: 2, year: 1998), Date(day: 30, month: 11, year: 1997),
       Date(day: 5, month: 7, year: 1998)], callFamous)
-  test "are those of the original when season tickets are sold":
+  comparedTest "are those of the original when season tickets are sold":
     compareClubs(stateFolder / "seasons" / "netherlands-belgium-portugal" / "1997-08",
                  [Date(day: 31, month: 8, year: 1997)])
-  test "are those of the original when all plan the next season":
+  comparedTest "are those of the original when all plan the next season":
     compareClubs(stateFolder / "seasons" / "france-italy-spain" / "1998-05",
                  [Date(day: 25, month: 5, year: 1998), Date(day: 31, month: 5, year: 1998)])
-  test "bring the news of deadlines, once for each country":
+  comparedTest "bring the news of deadlines, once for each country":
     check compareDeadlines([Date(day: 13, month: 3, year: 1998),
       Date(day: 26, month: 3, year: 1998), Date(day: 27, month: 3, year: 1998),
       Date(day: 28, month: 3, year: 1998), Date(day: 21, month: 5, year: 1998),

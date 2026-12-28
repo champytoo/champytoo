@@ -6,7 +6,7 @@ import host/[clock, computer, graphics_card, input, original, processor]
 import original_saves/[addresses, game_reader, match_reader, original_memory]
 import sim/[bugs, clubs, matches, rounds]
 import ui/[match_report, tactics]
-import match_days, pairs, player, states, suites
+import known_runs, match_days, pairs, player, states, suites
 
 const
   speedStep = 5 ## when somebody presses the space bar, which lets the match go faster
@@ -75,11 +75,11 @@ proc prepare(player: Player; day, match: int; rule: Option[AfterDraw]) =
   memory.write(leaveAloneAt, 1'u8)
   player.computer.clock.setStep(matchStep)
 
-proc prepare(pair: Pair; day, match: int; rule: Option[AfterDraw]): array[2, Film] =
-  result = default(array[2, Film])
-  for i, player in [pair.original, pair.port]:
+proc prepare(pair: Pair; day, match: int; rule: Option[AfterDraw]): seq[Film] =
+  result = @[]
+  for player in pair.players:
     player.prepare(day, match, rule)
-    result[i] = player.film
+    result.add player.film
 
 proc playAlone(month: string; day, match: int; rule: Option[AfterDraw]; kept: set[Bug];
                isWatched: bool): string =
@@ -95,7 +95,7 @@ proc playAlone(month: string; day, match: int; rule: Option[AfterDraw]; kept: se
   result[isShownAt] = '\0'
 
 suite "a match that somebody watches":
-  test "goes as in the original, with a stop, a change of speed, an injury and all breaks":
+  comparedTest "goes as in the original, with a stop, a change of speed, an injury and all breaks":
     var pair = newPair(matchDay)
     pair.ignoresAnswers = true
     pair.goToFirstDay
@@ -105,16 +105,17 @@ suite "a match that somebody watches":
     pair.lookAround
     pair.replaceCaptain
     var step = 1
-    var fast: array[2, Duration]
+    var fast = newSeq[Duration](pair.players.len)
     while not pair.goOn(step):
-      for i, player in [pair.original, pair.port]:
+      for i, player in pair.players:
         if step == speedStep: fast[i] -= player.timePlayed
         elif step == speedStep + fastSteps: fast[i] += player.timePlayed
       inc step
-    check abs((fast[1] - fast[0]).inMilliseconds) < fast[0].inMilliseconds div 20
+    check abs((fast[^1] - fast[0]).inMilliseconds) < fast[0].inMilliseconds div 20
+    note(int(fast[^1].inMilliseconds))
     pair.compareEverything(scratch = timesOfDay)
 
-  test "is said and shown the same all the time, in league and cup":
+  comparedTest "is said and shown the same all the time, in league and cup":
     for (month, day, match, rule) in watched:
       var pair = newPair(seasonFolder / month)
       pair.ignoresAnswers = true
@@ -122,7 +123,8 @@ suite "a match that somebody watches":
       let films = pair.prepare(day, match, rule)
       let where = month & ", match " & $match
       if pair.begin(playMatchAt, {eax: match}, where).isNone: pair.watchToEnd(where)
-      check films[0].pages == films[1].pages
+      check films[0].pages == films[^1].pages
+      for page in films[^1].pages: note(page)
       pair.compareEverything(scratch = timesOfDay)
 
   test "goes the same way when nobody watches, unless that is to stay as it was":

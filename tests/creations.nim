@@ -6,7 +6,7 @@ import host/[computer, disk, layout, live_names]
 import original_saves/[game_reader, original_memory, stored_name_book]
 import sim/games except Player
 import sim/name_book
-import comparison, pairs
+import comparison, known_runs, pairs
 from player import Player, computer
 
 type
@@ -209,12 +209,18 @@ func findDifference(one, other: View): string =
         ord(value).toHex(2)
   ""
 
+proc note(view: View) =
+  note(view.data)
+  for name in view.names: note($name)
+  for number in view.order: note(number)
+
 proc findDifference*(pair: Pair; hasBegun = true; isRestored = false): string =
   ## What is not the same for the original and the port, or "". Before the game has begun some of it
   ## means nothing yet. The port sorts new names better than the original, but those of a saved game
   ## keep their order.
-  let one = pair.original.look(hasBegun, isRestored)
   let other = pair.port.look(hasBegun, isRestored)
+  let one = if pair.isAlone: other else: pair.original.look(hasBegun, isRestored)
+  note(other)
   if (if isRestored: one.order == other.order else: other.isSorted): findDifference(one, other)
   else: "the names are in disorder"
 

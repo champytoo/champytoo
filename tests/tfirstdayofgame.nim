@@ -3,10 +3,10 @@
 
 import sim/games
 import mode/game_shelf
-import new_games, pairs, suites
+import known_runs, new_games, pairs, suites
 
 suite "the first day of a new game":
-  test "is the original's":
+  comparedTest "is the original's":
     # In the second game somebody without a club becomes as good as an injured player was.
     for leagues in [{england, germany}, {england, germany, italy}]:
       checkpoint $leagues
