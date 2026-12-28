@@ -18,7 +18,8 @@ type Menus* = ref object
   keepsWrongYear*: bool ## in the lists of transfers, once the player has gone back beyond January
   writesWrongPlaces*: bool ## `111st` and the like
   overflowsTrust*: bool ## After much success the job of a manager is less safe.
-  lacksSpace*: bool ## Nobody can join once 400 managers have been in the game.
+  lacksSpace*: bool
+    ## Nobody can join if sixteen people play, or once 400 managers have been in the game.
 
 proc newMenus*(world: World; store: GameStore; display: Display; doors: Doors;
                beforeMenu: proc () {.gcsafe.} = nil): Menus =

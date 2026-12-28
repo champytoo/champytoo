@@ -4,14 +4,14 @@ import std/options
 import games, team_kinds, teams
 
 const
-  mostHumans* = 16 ## people who play the same game, as each has to take turns
+  mostHumans* = 16 ## people who play the same game, in the original
   startReputation = 85
 
-func requestVacantTeam*(game: Game; number: int): TeamRequest =
-  ## The teams for the person with this number. One too many can look, but gets none.
+func requestVacantTeam*(game: Game; number: int; mostHumans = int.high): TeamRequest =
+  ## The teams for the person with this number. In the original one too many could look for a team,
+  ## but got none.
   result.kind = vacantTeams
-  if game.humans.len < mostHumans:
-    result.newManager = some(number)
+  if game.humans.len < mostHumans: result.newManager = some(number)
 
 func mayLead*(game: Game; team: ClubId; firstName, secondName: string): bool =
   ## Can somebody with this name begin at a team? At a national team only its own manager can.

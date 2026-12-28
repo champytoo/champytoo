@@ -57,12 +57,13 @@ proc addManagers*(menus: Menus) =
   ## Let people join until nobody wants to any more. There has to be at least one.
   while true:
     template game: untyped = menus.game
-    let request = game.requestVacantTeam(number = game.humans.len + 1)
+    let request = game.requestVacantTeam(number = game.humans.len + 1,
+                                         if menus.lacksSpace: mostHumans else: int.high)
     let team = menus.display.chooseTeam(game, request).team
     if team.isNone:
       if game.humans.len > 0: return
       menus.display.tell(noParticipants)
-    elif game.humans.len >= mostHumans:
+    elif menus.lacksSpace and game.humans.len >= mostHumans:
       menus.display.tell(tooManyPeople)
       menus.display.waitForRelease
     elif menus.lacksSpace and game.managers.len >= mostWithLittleSpace:
