@@ -60,6 +60,10 @@ method takeOffShortlist(scouting: LiveScouting; player: PlayerId) =
 proc openLastSearch(memory: OriginalMemory; isWriting: bool): Record =
   openRecord(memory.place(lastSearch, lastSearchSize), lastSearchSize, isWriting)
 
+proc forgetLastSearch*(memory: OriginalMemory) =
+  ## As if the original's program had just been started.
+  memory.write(lastSearch, 0'u8)
+
 method recall(scouting: LiveScouting): Option[Criteria] =
   if scouting.memory.read(lastSearch, uint8) != ownForm: return none(Criteria)
   var criteria: Criteria

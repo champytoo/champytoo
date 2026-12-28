@@ -5,7 +5,7 @@ import std/[options, sequtils, strutils, tables]
 import host/[computer, live_game, live_names, processor, team_choice_bridge]
 from io/history_layouts import mostSeasons
 import io/texts
-import original_saves/[addresses, club_reader, match_reader, original_memory]
+import original_saves/[addresses, club_reader, match_reader, original_memory, winner_reader]
 import sim/[games, matches, new_managers]
 from sim/name_book import familyNames, toCapitals
 
@@ -167,10 +167,11 @@ proc takeOneCountryForOne*(hosted: Computer) =
   ## A squad is for one match or for several, and the original takes any text with an `and` for
   ## several opponents, even `Trinidad and Tobago`.
   const (severalAreFoundAt, opponentsAt) = (0x4DCBD'u32, 0x190'u32) # in the routine's own memory
+  var names: seq[string] # once, as this is reached for each country
   hosted.onReaching(severalAreFoundAt, proc (computer: Computer) =
+    if names.len == 0: names = computer.memory.readGame.clubs.items.mapIt(it.englishLongName)
     let opponents = computer.memory.readText(Address(computer.processor[esp]) + opponentsAt)
-    if computer.memory.readGame.clubs.items.anyIt(it.englishLongName == opponents):
-      computer.processor[eax] = 0)
+    if opponents in names: computer.processor[eax] = 0)
 
 proc listOneCountryAsOne*(hosted: Computer) =
   ## Whoever is added to a list comes behind an `and`, and the one before that becomes a comma, even
@@ -202,6 +203,39 @@ proc nameSquadWithoutMatches*(hosted: Computer) =
     if caller - callUpPageAt.listed < callUpPageSize:
       computer.memory.writeBytes(Address(computer.processor[edx]), "squad\0"))
 
+proc findCupPhotos*(hosted: Computer) =
+  ## The name of a photo of a cup that fills all its room, such as that of the Coupe de France, goes
+  ## on in what is behind it, so that the original finds no such file. Let the name end there.
+  const
+    (openPageAt, currentPhotoAt) = (0x14D48'u32, 0x97F400'u32.listed)
+    longestPhoto = 12
+    belowStack = 0x800'u32 ## where nothing is yet
+  var photos: seq[string]
+  hosted.onReaching(openPageAt, proc (computer: Computer) =
+    let (memory, place) = (computer.memory, Address(computer.processor[eax]))
+    if photos.len == 0:
+      for id in memory.readGame.competitions.ids:
+        let photo = memory.readRewards(id).photo
+        if photo.len > longestPhoto: photos.add photo[0 ..< longestPhoto]
+    let name = memory.readText(place)
+    if name.len <= longestPhoto or name[0 ..< longestPhoto] notin photos: return
+    let copy = if place == currentPhotoAt: place else: Address(computer.processor[esp]) - belowStack
+    memory.writeBytes(copy, name[0 ..< longestPhoto] & "\0")
+    computer.processor[eax] = copy)
+
+proc nameWithoutFirstName*(hosted: Computer) =
+  ## Where the original puts one letter of the first name before the second one, nothing is left of
+  ## the name of somebody without a first name. Let it write the second one alone.
+  const
+    formIsChosenAt = [0x6760A'u32, 0x67769'u32] ## for players, and for names in a report
+    (initialed, secondOnly) = (1'u32, 3'u32)
+    firstNameAt = 0x2E'u32 ## in the routine's own memory
+  for place in formIsChosenAt:
+    hosted.onReaching(place, proc (computer: Computer) =
+      let first = computer.memory.read(Address(computer.processor[ebp]) + firstNameAt, uint8)
+      if (computer.processor[ebx] and 0xFF) == initialed and first == 0:
+        computer.processor[ebx] = secondOnly)
+
 proc findCornerTaker*(hosted: Computer) =
   ## Until a person names somebody, shirt 0 takes the corners of a team in a new game. The original
   ## finds that one on the pitch if the home team's No. 16 has come on, whose record is before
@@ -224,4 +258,6 @@ proc mendSlips*(hosted: Computer) =
   hosted.takeOneCountryForOne
   hosted.listOneCountryAsOne
   hosted.nameSquadWithoutMatches
+  hosted.findCupPhotos
+  hosted.nameWithoutFirstName
   hosted.refreshMoods

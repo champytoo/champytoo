@@ -41,7 +41,7 @@ proc newWorldDays*(path: string; prepare: proc (memory: OriginalMemory) = nil;
   ## Both in the state of a snapshot, which `prepare` may change. The world is read from there too,
   ## if there is none that was `created` in the same state. The `hosted` game is the original alone,
   ## as a mistake in what both take from the port would not show.
-  let pages = restorePair(path, original = hosted)
+  let pages = restorePair(path, original = hosted, mayBeAhead = true)
   if prepare != nil:
     for player in pages.players: prepare(player.computer.memory)
   pages.prepareOriginal

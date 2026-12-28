@@ -10,6 +10,7 @@ type
   Errand* = enum
     ## What it is about.
     wander ## nothing, but to look around
+    explore ## to click what has been clicked least so far
     seeOwn ## a player of their own: to sell or lend him, or to give him a contract
     getOther ## a player of somebody else
     renewContract
@@ -70,7 +71,7 @@ func inRange(choices: seq[int]; first, last: int): seq[int] =
 
 func leadOnMenu(errand: Errand): seq[int] =
   case errand
-  of wander: @[]
+  of wander, explore: @[]
   of aboutOwn, getOther, borrowOther, exchangePlayers, arrangeFriendly, changeTeams:
     @[ord(squadsItem)]
   of findPlayer: @[ord(transfersItem)]
@@ -81,7 +82,7 @@ func leadOnManagers(errand: Errand): seq[int] =
   of changeJobs: @[ord(jobNewsItem), ord(resignItem)]
   of takeHoliday: @[ord(holidayItem)]
   of joinGame: @[ord(addItem)]
-  of wander, findPlayer, changeTeams, dealing, arrangeFriendly: @[]
+  of wander, explore, findPlayer, changeTeams, dealing, arrangeFriendly: @[]
 
 func leadOnTeams(errand: Errand; situation: Situation): seq[int] =
   template choices: untyped = situation.choices
@@ -103,8 +104,8 @@ func leadOnOptions(errand: Errand): seq[int] =
   of lendOwn: @[ord(listForLoan)]
   of borrowOther: @[ord(approachForLoan)]
   of exchangePlayers: @[ord(approachToBuy)]
-  of wander, seeOwn, getOther, arrangeFriendly, findPlayer, changeTeams, changeJobs, takeHoliday,
-      joinGame: @[]
+  of wander, explore, seeOwn, getOther, arrangeFriendly, findPlayer, changeTeams, changeJobs,
+      takeHoliday, joinGame: @[]
 
 func leadOnFixtures(errand: Errand; choices: seq[int]): seq[int] =
   if errand != arrangeFriendly: return
@@ -122,6 +123,7 @@ func leadOnExchange(situation: Situation): seq[int] =
 func leadOn*(errand: Errand; situation: Situation): seq[int] =
   ## The buttons that are good for an errand, or none if all are.
   template choices: untyped = situation.choices
+  if errand == explore: return @[]
   let good = case choices.recognize
     of menuPage: errand.leadOnMenu
     of managersPage: errand.leadOnManagers

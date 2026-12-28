@@ -90,14 +90,16 @@ proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
   show.wait(pauses[said.line.pause], ofMatch, isShort = said.line.pause == shortPause)
 
 func choose(lines: seq[CommentLine]; comment: Comment; chance: var Random): Option[CommentLine] =
-  ## One of the lines for a comment. Like the original it takes any line until one fits.
+  ## One of the lines for a comment. Like the original it takes any line until one fits, and says
+  ## nothing if it had no luck for very long. The match goes on with the numbers that are drawn here.
+  const mostTries = 8001
   func fits(line: CommentLine): bool =
     line.number == comment.number and not (comment.isSingle and partMark in line.text)
-  for line in lines:
-    if line.fits:
-      while true:
-        let any = lines[chance.below(lines.len)]
-        if any.fits: return some(any)
+  if lines.len == 0: return none(CommentLine)
+  for _ in 1 .. mostTries:
+    let any = lines[chance.below(lines.len)]
+    if any.fits: return some(any)
+  discard chance.below(lines.len) # whatever this one is
   none(CommentLine)
 
 proc say*(show: MatchShow; match: Match; comment: Option[Comment]; ofMatch: var Random) =

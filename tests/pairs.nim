@@ -15,6 +15,7 @@ type
   Pair* = object
     original*, port*: Player ## the same one if the port is alone
     ignoresAnswers*: bool ## the routine returns nothing, and leaves any number where answers are
+    pagesAhead*: ref int ## see `compareDraws`; without it the port may never be ahead
   Mismatch* = object of CatchableError
   Note* = object
     ## What a routine left.
@@ -146,6 +147,16 @@ proc newPair*(state: State; prepare: proc (memory: OriginalMemory) = nil): Pair 
   newPair(state.makePath, prepare)
 
 proc compareAnswers(pair: Pair; answers: seq[Answer]; where: string): Answer =
+proc compareDraws(pair: Pair; where: string) =
+  ## A world finishes a transfer before it tells of it, and the original tells of it meanwhile. So
+  ## until the last page of such news the world may have drawn more random numbers.
+  const mostNews = 4 ## in a row about one transfer
+  if pair.isSame(randomAt, 4):
+    if pair.pagesAhead != nil: pair.pagesAhead[] = 0
+  elif pair.pagesAhead != nil and pair.pagesAhead[] < mostNews: inc pair.pagesAhead[]
+  else: raise newException(Mismatch, where & ": other random draws")
+
+proc compareAnswers(pair: Pair; answers: array[2, Answer]; where: string): Answer =
   ## Raise unless both have answered the same, or both wait on the same page.
   let (first, last) = (answers[0], answers[^1])
   expect(first.isSome == last.isSome, where, ": only one has returned")

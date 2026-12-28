@@ -4,9 +4,10 @@
 ##
 ## START is `july` for the first days of a game with several managers, a month of a season like
 ## `1998-03`, at whose beginning three persons are appointed, or `new` for a new game of England,
-## which three persons join. The SEED decides on all that is clicked, and in the main menu somebody
-## has ERRANDS each day at most: they buy and sell, talk about contracts, change tactics, resign,
-## apply for jobs and go on holiday. After each click both have to show the same page, and after
+## or `new:belgium+netherlands` for one with these leagues, which three persons join. The SEED
+## decides on all that is clicked, and in the main menu somebody has ERRANDS each day at most: they
+## buy and sell, talk about contracts, change tactics, resign, apply for jobs and go on holiday.
+## After each click both have to show the same page, and after
 ## each day the games have to be the same. The program ends with the first difference, and leaves
 ## both pages in `work/beside/SEED`. At the end it tells what came of it.
 ##
@@ -22,7 +23,7 @@
 import std/[options, os, posix, sequtils, strutils, tables]
 import created_days, deeds, display_logs, errands, led_years, lucky_display, pairs
 import person_recordings, person_story, recordings, states, world_days
-import host/computer
+import host/[computer, live_scouting]
 import mode/football_year
 import original_saves/original_memory
 import ui/pictures
@@ -34,14 +35,22 @@ const
   usualTeams = @["Arsenal", "Chelsea", "Brentford"]
   daysAway = 14
   people = 3
-  lastGame = "last-game"
+  (lastGame, triedButtons) = ("last-game", "tried-buttons")
   daysUntilSave = 10
+
+func isNew(start: string): bool = start.startsWith("new")
+
+func leaguesOf(start: string): set[Country] =
+  ## `new` is a game of England, and `new:belgium+netherlands` one of these.
+  result = {}
+  if ':' notin start: return {england}
+  for name in start.split(':')[1].split('+'): result.incl parseEnum[Country](name)
 
 func folderOf(seed: int): string = besideFolder / $seed
 
 proc begin(start: string; seed, errands: int; teams: seq[string]): LedYear =
-  if start == "new":
-    let days = createDays({england}, some(Random(state: uint32(seed))))
+  if start.isNew:
+    let days = createDays(start.leaguesOf, some(Random(state: uint32(seed))))
     for computer in [days.hosted, days.screen]: computer.memory.prepareCreated
     days.world.shareSpellings
     days.world.offerPlayers
@@ -74,6 +83,19 @@ proc plan(year: LedYear; options: seq[string]) =
     of "without": year.wish(Errand.toSeq.filterIt(it notin value.toErrands))
     else: raise newException(ValueError, "nobody knows what this means: " & option)
 
+proc keep(year: LedYear; folder: string) =
+  ## Keep all that is needed to go on from here.
+  year.days.save(folder / lastGame)
+  var lines: seq[string]
+  for button, count in year.tried: lines.add button & "=" & $count
+  writeFile(folder / triedButtons, lines.join("\n"))
+
+proc recall(year: LedYear; folder: string) =
+  for line in lines(folder / triedButtons):
+    let parts = line.split('=')
+    year.tried[parts[0]] = parseInt(parts[1])
+  year.days.hosted.memory.forgetLastSearch # the port has none either
+
 func findTeams(options: seq[string]): seq[string] =
   result = usualTeams
   for option in options:
@@ -97,9 +119,10 @@ proc main() =
   createDir(seed.folderOf)
   let year = begin(start, seed, errands = parseInt(paramStr(4)), options.findTeams)
   year.plan(options)
+  if start == "again": year.recall(seed.folderOf)
   let world = year.days.world
   var recording = PersonRecording(slotName: year.slotName,
-                                  marks: newRecording({england}, Random(state: uint32(seed)),
+                                  marks: newRecording(start.leaguesOf, Random(state: uint32(seed)),
                                                       gameFolder))
   year.record
   var posts: Posts
@@ -115,9 +138,9 @@ proc main() =
     recording.marks.add(world)
     for line in world.tellMatches(today): echo "  ", line
     echo year.today.nameOf
-    if number mod daysUntilSave == 0: year.days.save(seed.folderOf / lastGame)
+    if number mod daysUntilSave == 0: year.keep(seed.folderOf)
   recording.events = year.days.display.log.events
-  if start == "new": recording.write(personFolder / $seed)
+  if start.isNew: recording.write(personFolder / $seed)
   year.tell
   year.close
 

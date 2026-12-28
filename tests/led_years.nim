@@ -2,7 +2,7 @@
 ## original alone. After each step they have to see the same pages, and after each day the games
 ## have to be the same.
 
-import std/[options, strformat]
+import std/[options, strformat, tables]
 import host/[clock, computer, controls, live_calendar, live_game, live_random,
              original_year_office, page_display, processor, slot_index,
              stand_ins]
@@ -147,6 +147,9 @@ proc awaitPeople*(year: LedYear; count: int) = year.walk.people = count
   ## Let so many join before the days go by.
 
 proc slotName*(year: LedYear): string = year.days.hosted.memory.readSlotName(SlotNumber(1))
+
+proc tried*(year: LedYear): var CountTable[string] = year.walk.tried
+  ## How often each button was clicked.
 
 proc wish*(year: LedYear; errands: seq[Errand]) = year.walk.wishes = errands
   ## Let the persons have only these errands.

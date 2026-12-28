@@ -1,7 +1,7 @@
 ## Somebody who plays the hosted game and a world at once, and clicks at random what there is on
 ## each page, but mostly with some errand in mind: the same in both, from one number.
 
-import std/[options, random, sequtils, strutils]
+import std/[options, random, sequtils, strutils, tables]
 import host/text_field
 from sim/football_year import DayStep, matchesArePlayed
 import sim/lists
@@ -21,6 +21,7 @@ type
     people*: int ## how many have to be there before the days go on
     wishes*: seq[Errand] ## those that somebody can have
     trail*: seq[string] ## what was done in this step
+    tried*: CountTable[string] ## how often each button was clicked, of pages with the same ones
     today: int ## how many days of the game have been played
     holiday*: Slice[int] ## the days on which all are away; none if it ends with day 0
     isForFriendly: bool ## a team that is chosen now would be an opponent
@@ -89,6 +90,23 @@ func answerHoliday(walk: PersonWalk): Option[int] =
   let isWanted = walk.today >= walk.holiday.a and isLeaving == walk.isHolidayTime
   some(if isWanted: yesTarget else: noTarget)
 
+func nameOf(choices: seq[int]; choice: int): string =
+  ## A button of a page with these.
+  let page = choices.recognize
+  (if page == otherPage: choices.join(" ") else: $page) & ": " & $choice
+
+proc listNew(walk: PersonWalk; choices: seq[int]): seq[int] =
+  ## Those that were clicked least.
+  let others = choices.filterIt(it notin [doneTarget, noTarget] or choices.len == 1)
+  result = @[]
+  var least = int.high
+  for choice in others:
+    let count = walk.tried.getOrDefault(choices.nameOf(choice))
+    if count < least:
+      result.setLen(0)
+      least = count
+    if count == least: result.add choice
+
 proc choose(walk: PersonWalk; choices: seq[int]): int =
   ## What to click next. After many clicks mostly what leads back.
   walk.followWay(choices)
@@ -104,6 +122,9 @@ proc choose(walk: PersonWalk; choices: seq[int]): int =
   let good = walk.errand.leadOn(Situation(choices: choices, lastClick: walk.lastClick,
                                           isForFriendly: walk.isForFriendly))
   if good.len > 0 and not isGoingBack and not walk.isOneIn(3): return walk.luck.sample(good)
+  if walk.errand == explore and not isGoingBack and not walk.isOneIn(8):
+    let new = walk.listNew(if choices == frontMenu: choices[1 .. ^1] else: choices)
+    if new.len > 0: return walk.luck.sample(new)
   if choices == frontMenu: return walk.luck.rand(ord(goOnItem) + 1 .. choices.high)
   if doneTarget in choices and (isGoingBack or walk.isOneIn(4)): return doneTarget
   if isGoingBack and refuseOffer in choices: return refuseOffer
@@ -119,6 +140,7 @@ proc click(walk: PersonWalk; pages: Pair; where: string) =
   if choices.len == 0: raise newException(Mismatch, where & ": nothing can be clicked")
   let choice = walk.choose(choices)
   walk.trail.add $choice
+  walk.tried.inc choices.nameOf(choice)
   walk.lastClick = choice
   pages.press(choice, where & " to " & $choice)
 
