@@ -1,25 +1,12 @@
-## Countries for the tests of national squads: the day it is, and a person who leads England.
+## A person who leads England, for the tests of national squads.
 
 import std/options
 import host/live_game
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/games except Player
 import sim/[call_ups, teams]
-import pairs, player
 
-const
-  dateAt = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]
-  weekdayAt = 0xA44970'u32.listed
-  firstYear = 1900
-  ledCountry = "England"
-
-proc goTo*(memory: OriginalMemory; date: Date) =
-  for i, part in [date.day, date.month, date.year - firstYear]:
-    memory.write(dateAt[i], uint8(part))
-  memory.write(weekdayAt, uint8(ord(date.weekday) + 1))
-
-proc goTo*(pair: Pair; date: Date) =
-  for player in pair.players: player.computer.memory.goTo(date)
+const ledCountry = "England"
 
 func findCountry*(game: Game): ClubId =
   for id, club in game.clubs:
@@ -42,40 +29,38 @@ func listGoodOnes*(game: Game): seq[PlayerId] =
   for id, player in game.players:
     if player.nation == some(country) and player.reputation > goodEnough: result.add id
 
-proc nameSquad*(pair: Pair; size, missing: int) =
+proc nameSquad*(game: var Game; size, missing: int) =
   ## Name the last of the good ones for England, which misses some, and some others for the team
-  ## below.
-  for player in pair.players:
-    let memory = player.computer.memory
-    let game = memory.readGame
-    let (id, members) = (game.findCountry, game.listGoodOnes)
-    var country = game.clubs[id]
-    country.missing = missing
-    country.squadSize = size
-    for i in 0 ..< size: country.squad[i] = some(members[^(i + 1)])
-    memory.writeClub(id, country)
-    for i, member in members:
-      var other = game.players[member]
-      if i >= members.len - size: other.callUp = inNationalTeam
-      elif i mod 3 == 0: other.callUp = inUnder21Team
-      if i mod 4 == 0: other.daysInjured = 20
-      memory.writePlayer(member, other)
+  ## below. A few have gone home.
+  let (id, members) = (game.findCountry, game.listGoodOnes)
+  game.clubs[id].missing = missing
+  game.clubs[id].squadSize = size
+  for i in 0 ..< size: game.clubs[id].squad[i] = some(members[^(i + 1)])
+  for i, member in members:
+    template player: untyped = game.players[member]
+    player.callUp = if i >= members.len - size: inNationalTeam
+                    elif i mod 3 == 0: inUnder21Team
+                    elif i mod 8 == 1: sentHomeInjured
+                    else: notCalledUp
+    if i mod 4 == 0: player.daysInjured = 20
 
-proc withdrawSome*(memory: OriginalMemory) =
+proc injureMany*(game: var Game) =
+  ## Let every second player be out for some days: some of them until the first match of a
+  ## tournament, others until a later one.
+  const mostDays = 12
+  for id in game.players.ids:
+    if int(id) mod 2 == 0: game.players[id].daysInjured = 1 + int(id) div 2 mod mostDays
+
+proc withdrawSome*(game: var Game) =
   ## Let some of those who are called up be injured, as the page of a player does it.
   const (every, daysOut) = (9, 60)
-  let game = memory.readGame
   var number = 0
-  for id, member in game.players:
-    if member.callUp notin {inNationalTeam, inUnder21Team}: continue
+  for id in game.players.ids:
+    template player: untyped = game.players[id]
+    if player.callUp notin {inNationalTeam, inUnder21Team}: continue
     inc number
     if number mod every != 0: continue
-    var injured = member
-    injured.callUp = sentHomeInjured
-    injured.daysInjured = daysOut
-    memory.writePlayer(id, injured)
-    for team, club in game.clubs:
-      if game.isNational(team) and club.isInSquad(id):
-        var other = memory.readClub(team)
-        inc other.missing
-        memory.writeClub(team, other)
+    player.callUp = sentHomeInjured
+    player.daysInjured = daysOut
+    for team in game.clubs.ids:
+      if game.isNational(team) and game.clubs[team].isInSquad(id): inc game.clubs[team].missing

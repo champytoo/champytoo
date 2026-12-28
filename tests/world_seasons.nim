@@ -8,7 +8,7 @@
 ## took, and for each season who won what.
 
 import std/[algorithm, options, os, sequtils, strformat, strutils, times]
-import io/[game_files, official_files]
+import io/official_files
 import mode/football_year
 import offices/[doors, own_people, own_year_office]
 import sim/manager_tables

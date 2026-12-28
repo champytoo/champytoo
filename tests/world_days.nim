@@ -10,13 +10,12 @@ import host/[computer, disk, hosted_world, live_game, manager_career_bridge, new
 import io/[stored_values, texts]
 import differences, display_logs, known_runs, lone_days, lucky_display, original_alone, pairs,
     states
-import mode/competition_office except Player
 import offices/doors
 import original_saves/[addresses, draw_reader, original_memory]
 import ui/display
 import world/[guests, player_facts]
 import world/worlds except Player
-from cup_days import setToday
+from other_seasons import setToday
 from eventful_days import setDay
 from player import Player, close, computer, doneControl, has, perform, press
 from walks import walkOn

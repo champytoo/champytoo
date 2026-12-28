@@ -1,17 +1,15 @@
 ## The course of the days against the original's main routine.
 
-import std/[hashes, options, os, sequtils, strutils]
+import std/[hashes, options, os, sequtils]
 import mode/football_year except Player
 import original_saves/[addresses, original_memory]
 import sim/team_names
-import host/[competition_days_bridge, computer, graphics_card, live_facts, live_game, processor,
-             stand_ins]
-import leagues, match_days, pairs, player, states, suites, walks, years
+import host/[computer, graphics_card, live_game]
+import match_days, pairs, player, states, suites, walks, years
 
 const
   todayAt = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]
   lastSavedAt = [0xA44974'u32.listed, 0xA44968'u32.listed, 0xA44967'u32.listed]
-  competitionsGoOnAt = 0x31EE0'u32
   settleMatch = 0x2401C'u32
   ordinaryDay = @[competitionsGoOn, clubsLiveOn, playersLiveOn, boardsDecide, nextMatchesAreTold,
                   countriesNameSquads, clubsLookForPlayers, dayIsPlanned, matchesAreMoved,
@@ -29,18 +27,6 @@ func on(day: YearDay; date, lastTurn: Date; plan = DayPlan()): YearDay =
   (result.today, result.lastTurn, result.lastSaved, result.plan) = (date, lastTurn, date, plan)
 
 func date(day, month, year: int): Date = Date(day: day, month: month, year: year)
-
-proc listCompetitions(computer: Computer): seq[Note] =
-  ## Which routines the day of the competitions calls.
-  var called: seq[Note]
-  let calls = addr called
-  proc noteCall(start: Address) =
-    computer.standInFor(start, proc (computer: Computer; registers: Registers): int32 =
-      result = 0
-      calls[].add Note(what: "competition " & $calls[].len, result: start.toHex))
-  for routine in competitionRoutines: noteCall(routine.start)
-  computer.call(competitionsGoOnAt, noRegisters)
-  called
 
 proc notePages(player: Player): ref seq[Hash] =
   ## What the page looks like whenever a match is settled, but for the pointer of the mouse.
@@ -74,18 +60,6 @@ suite "the course of the days":
     check ends(1, 6, 1997)
     check not ends(1, 6, 1998) and not ends(14, 7, 1998) and ends(15, 7, 1998)
 
-  test "calls the competitions one after the other":
-    let path = seasonFolder / "1997-09"
-    let pair = Pair(original: restoreFrom(path, originalOnly),
-                    port: restoreFrom(path, originalOnly))
-    pair.port.computer.runCompetitions
-    for leagues in [{low(Country) .. high(Country)}, {england, italy}, {portugal}, {}]:
-      pair.doBoth(proc (computer: Computer): seq[Note] =
-        computer.memory.writePlayedLeagues(leagues)
-        result = computer.listCompetitions
-        check result.len > 0)
-    pair.compareEverything
-
   test "is the original's at the end of a month":
     let pair = newPair(seasonFolder / "1997-09", proc (memory: OriginalMemory) =
       memory.write(todayAt[0], 30'u8)
@@ -93,18 +67,18 @@ suite "the course of the days":
     let pages = [pair.original.notePages, pair.port.notePages]
     pair.goThroughDays(clicks = 12)
     check pages[0][].len > 0 and pages[0][] == pages[1][]
-    pair.compareLeagues(scratch = timesOfDay & awardScratch)
+    pair.compareEverything(timesOfDay & awardScratch)
 
   test "stops after a quiet week, and saves a game that was not saved for long":
     let pair = newPair(seasonFolder / "1998-07", proc (memory: OriginalMemory) =
       memory.leadArsenal
       for i, part in [10'u8, 6, 98]: memory.write(lastSavedAt[i], part))
     pair.goToDay(date(12, 7, 1998))
-    pair.compareLeagues(scratch = timesOfDay & awardScratch)
+    pair.compareEverything(timesOfDay & awardScratch)
 
   test "stops ten days before a match of a country":
     let pair = newPair(seasonFolder / "1997-09", proc (memory: OriginalMemory) =
       memory.write(todayAt[0], 30'u8)
       memory.appoint(memory.readGame.findTeam("England").get, 0))
     pair.goToDay(date(2, 10, 1997))
-    pair.compareLeagues(scratch = timesOfDay & awardScratch)
+    pair.compareEverything(timesOfDay & awardScratch)

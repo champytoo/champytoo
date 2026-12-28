@@ -4,14 +4,13 @@
 ## between two steps, and the days do not pile up as calls within calls.
 
 import std/[options, strutils]
-import ../mode/[competition_office, competitions_today, day_results, fixture_office, football_year,
-                league_days, league_ends]
+import ../mode/football_year
 import ../sim/[calendar, days_ahead, teams]
 import ../ui/[day_notes, display, months, notices]
 import ../world/[bookkeeping, new_season]
-import doors, own_associations, own_awards, own_backstage, own_books, own_club_days,
-    own_competition_office, own_jobs, own_match_day, own_matches, own_people, own_player_days,
-    own_prizes, own_season_end, own_transfer_office
+import competition_office, competitions_today, day_results, doors, league_days, league_ends,
+    own_associations, own_awards, own_backstage, own_books, own_club_days, own_jobs, own_match_day,
+    own_matches, own_people, own_player_days, own_prizes, own_season_end, own_transfer_office
 
 type
   UnfinishedStep* = object of CatchableError
@@ -21,7 +20,6 @@ type
     people: OwnPeople
     doors: Doors
     competitions: CompetitionOffice
-    fixtures: FixtureOffice
     matches: OwnMatches
     next: Option[DayStep] ## the one that has begun, if there is a game
     hasSquads: bool ## Do all persons have the squads that they need, as far as was checked?
@@ -39,7 +37,6 @@ proc newYearOffice*(people: OwnPeople; doors: Doors; day: OwnMatchDay;
   competitions.mixesUpHosts = mixedUpHosts in people.mistakes
   doors.connectPrizes(display, competitions)
   OwnYearOffice(people: people, doors: doors, competitions: competitions,
-                fixtures: competitions.fixtures,
                 matches: world.newMatches(display, day, competitions))
 
 proc newYearOffice*(people: OwnPeople; doors = newDoors()): OwnYearOffice =
@@ -82,9 +79,9 @@ proc perform*(office: OwnYearOffice; step: DayStep) =
   of clubsLiveOn: people.letClubsLive
   of playersLiveOn: people.letPlayersLive(office.doors)
   of boardsDecide: people.letBoardsDecide
-  of nextMatchesAreTold: office.fixtures.tellNextMatches(people.display)
+  of nextMatchesAreTold: office.competitions.fixtures.tellNextMatches(people.display)
   of matchesAreMoved, moreMatchesAreMoved:
-    office.fixtures.showResults(people.display)
+    office.competitions.fixtures.showResults(people.display)
   of countriesNameSquads: people.letCountriesNameSquads
   of clubsLookForPlayers:
     office.doors.whileDealing:

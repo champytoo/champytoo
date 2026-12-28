@@ -1,11 +1,11 @@
 ## What the original does wrongly when it creates a game, and the port does not.
 
 import std/options
-import host/[computer, disk, original_competition_archive, original_shelf]
-import mode/[competition_info, game_shelf]
-import original_saves/[game_reader, random_reader]
+import host/[computer, disk, original_shelf]
+import mode/game_shelf
+import original_saves/[game_reader, random_reader, winner_reader]
 import sim/games except Player
-import sim/[competition_past, teams]
+import sim/teams
 import new_games, suites
 from player import Player, close, computer, gameFolder, newPlayer, perform, start
 import world/creation
@@ -43,7 +43,7 @@ proc winnerOf(computer: Computer; name: string; year: int): string =
   let game = computer.memory.readGame
   for id, competition in game.competitions:
     if competition.name != name: continue
-    for final in computer.newCompetitionArchive.readFinals(id):
+    for final in computer.memory.readFinals(id):
       if final.year == year: return game.clubs[final.winner.get].englishLongName
   ""
 

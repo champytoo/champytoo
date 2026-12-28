@@ -107,9 +107,10 @@ method change(twin: Twin; page: Page) =
   inc twin.changeCount
 
 method addNote(twin: Twin; page: Page; area: Area) =
+  let isOnSamePage = twin.hasSamePage # and not on one that the original has drawn by itself
   twin.host.addNote(page, area)
   twin.window.addNote(page, area)
-  if twin.pageCount == 0: return # what is below it was drawn before there was a twin
+  if not isOnSamePage: return
   twin.comparePage("a note")
   inc twin.noteCount
 

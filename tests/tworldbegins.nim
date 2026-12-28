@@ -3,8 +3,8 @@
 
 import std/options
 import host/original_fonts
-import mode/[competition_office, football_year]
-import offices/[doors, own_competition_office, own_people, own_season_end, own_year_office]
+import mode/football_year
+import offices/[competition_office, doors, own_people, own_season_end, own_year_office]
 import io/game_files
 import sim/[new_managers, retirement, teams]
 import ui/game_fonts

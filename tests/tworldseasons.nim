@@ -2,16 +2,17 @@
 ## competitions plan on its first day.
 
 import std/os
-import host/[computer, live_game, season_start_bridge]
+import host/[computer, live_game]
 import mode/[football_year, game_shelf]
 import offices/[own_people, own_year_office]
-import countries, cup_days, known_runs, lone_days, new_games, pairs, states, suites, world_days
+import countries, known_runs, lone_days, new_games, other_seasons, pairs, states, suites, world_days
 import original_saves/[addresses, original_memory, random_reader]
 import sim/bugs
 import world/creation
 from player import close, computer, gameFolder, newFolder
 
 const
+  startSeasonAt = 0x46B38'u32
   competitionsAt = 0x31EE0'u32
   pointsAt = [0x1F'u32, 0x23]
   cancelledAt = 0xD9'u32 ## in a club

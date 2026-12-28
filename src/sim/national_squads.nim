@@ -84,6 +84,12 @@ func findBest(game: Game; matches: Matches; members: openArray[PlayerId]; wanted
       result = some(id)
       best = judgement
 
+func findYoungTeam*(game: Game; country: ClubId): Option[ClubId] =
+  ## The team of the players under 21.
+  for id, club in game.clubs:
+    if club.isUnder21 and club.nation == some(country): return some(id)
+  none(ClubId)
+
 func please*(game: var Game; id: PlayerId; pleasure: int; random: var Random) =
   ## Somebody is glad to be called up.
   template player: untyped = game.players[id]

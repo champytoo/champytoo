@@ -1,7 +1,7 @@
 ## Where teams are in the tables of the original's memory.
 
 import std/options
-import mode/fixture_office
+import sim/games
 import original_saves/[addresses, game_reader, original_memory]
 
 const
@@ -27,11 +27,11 @@ proc writeTeams*(memory: OriginalMemory; table: int; teams: seq[ClubId]) =
     memory.write(tableStart(table) + teamsAt + uint32(line * lineSize), int16(team))
 
 func findTablePlace*(memory: OriginalMemory; team: ClubId; competition: CompetitionId):
-                     Option[TablePlace] =
+                     Option[tuple[group, place: int]] =
   ## The place of a team in the tables of a competition.
   let start = competition.placeOf.address
   let first = int(memory.read(start + firstTableAt, int8))
   for group in 0 ..< int(memory.read(start + groupsAt, int8)):
     let place = memory.readTeams(first + group).find(team)
-    if place >= 0: return some(TablePlace(group: group, place: place))
-  none(TablePlace)
+    if place >= 0: return some((group, place))
+  none(tuple[group, place: int])

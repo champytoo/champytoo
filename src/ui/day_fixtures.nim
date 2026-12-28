@@ -68,7 +68,7 @@ func countRoom*(game: Game; fixtures, last: seq[Fixture]): int =
   ## How many rows a page is divided into. On all pages of a day they are a little higher the more
   ## matches after the first one of the `last` page say where they are, as long as all have room.
   let others = last[1 .. ^1]
-  max(mostRows + others.len - game.countRows(others), game.countRows(fixtures))
+  max(mostRows + others.len - game.countRows(others), game.countRows(fixtures) - 1)
 
 func findRow*(matches: seq[ListedMatch]; game: Game; wanted: int): ListedMatch =
   ## The match on a row of the page.

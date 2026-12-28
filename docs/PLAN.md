@@ -89,7 +89,8 @@ passed.
 
 Pages (`src/ui/`), what runs them (`src/mode/`) and rules (`src/sim/`) know nothing of the original. They reach it
 through types with methods: `Display`, `Stage`, and the offices in `src/mode/` such as `Backstage`, `MatchDay` or
-`TransferOffice`. So the port stands by itself when each of them has a second version that needs no original:
+`TransferOffice`. Offices without such a second version are in `src/offices/`, such as `CompetitionOffice`. So the port
+stands by itself when each of them has a version that needs no original:
 
 1. **Display** (`src/app/window_display.nim`): done, and compared with every page and click of the tests. A game of the
    port runs in it by `startSession`; what it asks about the game goes through a `Desk`.
@@ -127,12 +128,13 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
   port does something that was not held against it before; what was is noted in `work/compared/`. The slowest tests
   are such ones; the others still play the original each time. `COMPARE_ALL=1` compares all again.
 - **One version of each office.** Many offices in `src/mode/` still have a second version in `tests/host/`, and
-  methods that do nothing in the app. Books, awards, the end of a season, days of players and clubs, and jobs no
-  longer do (such as `own_jobs.nim`). For each of the others: write the office directly on the world, put about
-  ten mistakes into it and the rules behind it, one at a time, and write a test of the world for those that nothing
-  finds any more. Then remove the bridge. In this order: national squads, and last fixtures with competitions. When
-  that is done, give what is left in `src/offices/` names for what it does. "Office" and `own_` say nothing to a
-  newcomer.
+  methods that do nothing in the app. Books, awards, the end of a season, days of players and clubs, jobs,
+  national squads, fixtures and competitions no longer do (such as `competition_office.nim`). For each of the
+  others: write the office directly on the world, put about ten mistakes into it and the rules behind it, one at a
+  time, and write a test of the world for those that nothing finds any more. Then remove the bridge. These are left:
+  the squad and the pages of teams and players (`Backstage`), the records of clubs (`ClubArchive`), the menus
+  (`FrontOffice`), transfers, the search for players, matches, and saved games (`GameShelf`). When that is done,
+  give what is left in `src/offices/` names for what it does. "Office" and `own_` say nothing to a newcomer.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
   original: those with the line `## Needs nothing of the original.` run without a copy of it. Move over what only
   reads the game's files. The original can play the invented game too: `tests/world_beside.nim` compares and records

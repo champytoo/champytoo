@@ -131,9 +131,6 @@ proc findDay(name, month: string; day: int): Option[string] =
   player.close
   some(path)
 
-proc findSeasonStart*(): Option[string] = findDay("season-start", "1998-07", 16)
-  ## The day on which the original makes the calendar of a new season.
-
 proc findSeasonEnd*(): Option[string] = findDay("season-end", "1998-07", 15)
   ## The day before that. The season ends then, as a world championship comes first.
 

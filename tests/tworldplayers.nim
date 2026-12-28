@@ -1,7 +1,7 @@
 ## The life of the players of a world, against that in the original.
 
 import std/[options, os, sequtils]
-import countries, eventful_days, known_runs, pairs, states, suites, world_days
+import eventful_days, known_runs, other_seasons, pairs, states, suites, world_days
 import host/[computer, live_fixtures, live_game, new_players_bridge, processor]
 import mode/backstage
 import offices/[doors, own_associations, own_backstage, own_people, own_player_days,
@@ -100,7 +100,7 @@ proc compareSquads(days: WorldDays; people: OwnPeople) =
 proc compareIll() =
   ## Let a day pass right after the countries have named their squads, of whom all are ill.
   let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
-    memory.goTo(beforeQualifiers))
+    memory.setToday(beforeQualifiers))
   let people = newPeople(days.world, days.display, mistakes)
   days.compareSquads(people)
   days.goTo(dayBeforeMatches)

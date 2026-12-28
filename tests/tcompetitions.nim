@@ -1,0 +1,83 @@
+## Competitions in a game that was created without the original: what no season beside the original
+## shows, or what the port does better there.
+
+import std/[options, sequtils]
+import io/official_files
+import offices/[competition_office, competitions_today, doors, playoffs]
+import quiet_display, suites
+import sim/[competition_past, european_cups, friendlies, grounds, playoffs, random, season_days,
+    team_names]
+import sim/games except Player
+import ui/[day_fixtures, display, game_fonts, page]
+import world/[calendars, creation, worlds]
+from player import gameFolder
+
+proc newWorld(leagues: set[Country]): World =
+  create(NewWorld(leagues: leagues, random: Random(state: 5),
+                  readOfficial: openOfficial(gameFolder)))
+
+proc newDisplay(): Display = newQuietDisplay(readGameFonts().measure)
+
+suite "competitions without the original":
+  test "let two clubs of Italy play for the title and against relegation":
+    const
+      lastLeagueDay = Date(year: 1998, month: 5, day: 4)
+      nextSunday = Date(year: 1998, month: 5, day: 10)
+    let (world, display) = (newWorld({italy}), newDisplay())
+    let office = world.newCompetitionOffice(display, newDoors())
+    office.playToday(display) # which begins the season
+    world.game.today = some(lastLeagueDay.dayAfter)
+    for plan in deciderPlans:
+      if plan.league != italianFirst: continue
+      let (cup, league) = (world.game.famous[plan.cup], world.game.famous[plan.league])
+      world.game.competitions[league].lastMatch = some(lastLeagueDay)
+      template table: untyped = world.campaigns[league].tables[0]
+      for line in table.lines.mitems: line.played = table.matches
+      let line = plan.upperLine(table)
+      for tied in [line, line + 1]: table.lines[tied].fate = inPlayoffs
+      office.holdDecider(display, plan)
+      let fixtures = world.calendar.fixturesOn(nextSunday).filterIt(it.competition == cup)
+      check fixtures.len == 1 and
+        fixtures[0].teams == [table.lines[line].club, table.lines[line + 1].club]
+
+  test "do without a holder who is banned":
+    # The original never came to an end when it was the holder of the Champions League.
+    const season = 1998
+    let (world, display) = (newWorld({netherlands, belgium, portugal}), newDisplay())
+    let office = world.newCompetitionOffice(display, newDoors())
+    (world.game.season, world.game.today) = (season, some(seasonStart.dateIn(season)))
+    let banned = office.findTeamNamed(bannedClubIn(season)).get
+    let cups = [championsLeaguePlan, cupWinnersCupPlan, uefaCupPlan]
+    for cup in cups:
+      world.campaigns[world.game.famous[cup.plan.cup]].finals.insert PastFinal(
+        year: season, winner: some(banned), runnerUp: some(banned))
+    for cup in cups:
+      office.playToday(display, cup.plan.cup)
+      let entrants = office.entrantsOf(world.game.famous[cup.plan.cup])
+      check entrants.len == cup.plan.teams
+      check banned notin entrants
+
+suite "friendly matches without the original":
+  test "are said to be matches on the page of a day":
+    # The original writes the last word of another list first, see `tests/original_alone.nim`.
+    let (world, display) = (newWorld({england}), newDisplay())
+    template game: untyped = world.game
+    let teams = [game.findTeam("Arsenal").get, game.findTeam("Barnsley").get]
+    let competition = game.findFriendlyCompetition(teams)
+    # A game that is read has a round without a name there, one that the port made has none.
+    for round in [0, game.competitions[competition].rounds.len]:
+      let match = Fixture(competition: competition, round: round, teams: teams)
+      var played = match
+      played.isPlayed = true
+      for (fixtures, line) in [(@[match], "Fixture"), (@[match, match], "Fixtures"),
+                               (@[played], "Result"), (@[played, played], "Results")]:
+        let page = display.lettering.dayPage(game, DayView(
+          part: fixtures.mapIt(ListedMatch(fixture: it)), rows: 12, buttons: tableButton))
+        check page.strokes.anyIt(it.kind == textStroke and it.text == line)
+
+  test "stay friendly when young countries move to a ground":
+    # In a new game they have no rounds at first.
+    var matches = Competition()
+    matches.moveToCountry(1)
+    check matches.rounds == @[CompetitionRound(stage: friendlyMatch),
+                              CompetitionRound(stage: friendlyMatch, groundRule: inHostCountry)]

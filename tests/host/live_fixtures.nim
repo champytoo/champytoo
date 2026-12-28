@@ -2,7 +2,7 @@
 
 import std/options
 import original_saves/[addresses, fixture_reader, original_memory]
-import sim/[calendar, fixtures, lists, matches]
+import sim/[calendar, fixtures, matches]
 export fixture_reader
 
 const
@@ -72,26 +72,6 @@ proc countReport*(memory: OriginalMemory): int =
   result = memory.countReports + 1
   if result > mostReports: raise newException(ValueError, "there are too many reports of matches")
   memory.write(reportCountAt, int16(result))
-
-proc removeFixture*(memory: OriginalMemory; date: Date; place: int) =
-  ## Take a match off its day. The last one takes its place.
-  let start = memory.findSheet(date).get
-  let count = memory.countFixtures(date)
-  let records = memory.view(start, count, FixtureRecord)
-  records[place] = records[count - 1]
-  memory.write(start + countAt, int16(count - 1))
-
-proc orderFixtures*(memory: OriginalMemory; date: Date; order: seq[int]) =
-  ## Give the matches of a day another order: first the one that is at the first of these places.
-  let start = memory.findSheet(date)
-  if start.isNone: return
-  let records = memory.view(start.get, order.len, FixtureRecord)
-  var ordered: seq[FixtureRecord]
-  for place in order: ordered.add records[place]
-  for i, record in ordered: records[i] = record
-
-proc writeLeagueUse*(memory: OriginalMemory; date: Date; division: CompetitionId; use: LeagueUse) =
-  memory.write(date.leagueUsePlace(division), uint8(ord(use)))
 
 proc clearCalendar*(memory: OriginalMemory) =
   ## Make room for the matches of a new season.

@@ -16,14 +16,15 @@ func listOpponents*(gathering: Gathering; team: ClubId): seq[ClubId] =
   gathering.fixtures.mapIt(it.opponentOf(team))
 
 func describe*(game: Game; gathering: Gathering; team: ClubId): string =
-  ## A squad by its matches, such as `squad to play Italy and Malta`.
+  ## A squad by its matches, such as `squad to play Italy and Malta`. The original has no words for
+  ## one without matches, and shows what is left in its memory.
   for fixture in gathering.fixtures:
     for tournament in tournaments:
       if fixture.competition == game.famous[tournament]:
         return game.competitions[fixture.competition].name & " squad"
   let opponents = gathering.listOpponents(team).mapIt(game.clubs[it].englishLongName)
   case opponents.len
-  of 0: ""
+  of 0: "squad"
   of 1:
     let match = gathering.fixtures[0]
     "squad for the " & game.nameRound(match.competition, match.round, fullForm) &

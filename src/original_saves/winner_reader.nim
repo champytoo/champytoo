@@ -1,7 +1,6 @@
 ## What a competition has for its winners, and who they were in the last years.
 
 import std/options
-import ../mode/competition_office
 import ../sim/[competition_past, games]
 import addresses, game_reader, original_memory
 
@@ -13,6 +12,11 @@ const
   finalSize* = 8
   (hostAt*, winnerAt*, runnerUpAt*, isSharedAt*) = (1'u32, 3'u32, 5'u32, 7'u32)
   firstYear = 1900
+
+type Rewards* = object
+  ## What a competition has for those who do well.
+  photo*: string ## to show with the winner; empty if any will do
+  perPoint*, forWinner*: float
 
 func readRewards*(memory: OriginalMemory; id: CompetitionId): Rewards =
   let start = id.placeOf.address

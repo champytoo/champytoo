@@ -86,16 +86,3 @@ proc fillGroups*(memory: OriginalMemory; stage: CompetitionId; seed: int) =
     memory.writeTable(stage, group, table)
   memory.write((competitionsAt + uint32(int(stage) * competitionSize)).listed + teamsLeftAt,
                random.sample([2'u8, 4, 8, 16, 32, 64]))
-
-proc playGroups*(memory: OriginalMemory; stage: CompetitionId; seed: int; isOver: bool) =
-  ## Give the teams in all groups results, but for one match each if it is not over.
-  var random = initRand(seed)
-  for group in 0 ..< memory.readGame.competitions[stage].groups:
-    var table = memory.readTable(stage, group)
-    for line in table.lines.mitems:
-      line.played = if isOver: table.matches else: table.matches - 1
-      line.home = random.drawBalance(line.played div 2)
-      line.away = random.drawBalance(line.played - line.played div 2)
-      line.points = random.rand(line.played * 3)
-    table.news = newOrder
-    memory.writeTable(stage, group, table)

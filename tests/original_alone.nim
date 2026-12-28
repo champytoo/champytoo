@@ -3,14 +3,17 @@
 
 import std/options
 import forgotten, pairs
-import host/[arranging_bridge, competition_info_bridge, computer, live_random, processor]
+import host/[computer, live_grounds, live_random, processor, stand_ins]
 import original_saves/[addresses, game_reader, original_memory]
-import sim/[lists, random]
+import sim/[grounds, lists, random]
 from invented/invented_game import isInvented
 from match_days import clearUnknowns
 from player import computer, gameFolder
 
-const (restartRandomAt, readClockAt) = (0x1E358'u32, 0x1E368'u32)
+const
+  (restartRandomAt, readClockAt) = (0x1E358'u32, 0x1E368'u32)
+  (nameRoundAt, nextTextPlace) = (0x43FF4'u32, 0x1BE94'u32)
+  chooseHostGroundsAt = 0x40410'u32
 
 proc keepLuck(computer: Computer) =
   ## The original looks for names with a luck of their own, and then lets chance begin anew by the
@@ -49,6 +52,14 @@ proc leaveOutFriendlyRounds(computer: Computer) =
   computer.onReaching(kindIsReadAt, proc (computer: Computer) =
     let kind = computer.processor[edx]
     if (kind and 0xFF) == noRound: computer.processor[edx] = kind and not 0xFF'u32)
+
+proc chooseHostGrounds(computer: Computer) =
+  ## Choose where a great competition of countries is played. The original ends the program if one
+  ## of the clubs in France that it names for 1998 is missing.
+  computer.standInFor(chooseHostGroundsAt, proc (computer: Computer; registers: Registers) =
+    let memory = computer.memory
+    memory.writeHostGrounds(memory.readGame.chooseHostGrounds(
+      CompetitionId(registers[eax] and 0xFF))))
 
 proc prepareOriginal*(pages: Pair) =
   ## Let the original go the same way as the port, wherever it goes by what it cannot know.

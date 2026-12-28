@@ -45,17 +45,9 @@ proc refreshWithNames*(partial: PartialGame; id: ClubId) =
   partial.refresh(id)
   partial.game.clubs[id] = partial.memory.readClub(id)
 
-proc refreshWithNames*(partial: PartialGame; id: PlayerId) =
-  partial.refresh(id)
-  partial.game.players[id] = partial.memory.readPlayer(id)
-
 proc refreshWithNames*(partial: PartialGame; id: ManagerId) =
   partial.refresh(id)
   partial.game.managers[id] = partial.memory.readManager(id)
-
-proc refreshWithNames*(partial: PartialGame; id: CompetitionId) =
-  partial.refresh(id)
-  partial.game.competitions[id] = partial.memory.readCompetition(id)
 
 proc refreshCompetitions*(partial: PartialGame) =
   ## All competitions, with their names.

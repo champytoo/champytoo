@@ -32,14 +32,6 @@ func exchangeStage*(record: Record; offset: int; round: var CompetitionRound) =
   record.number offset, uint8, code
   (round.stage, round.leg) = code.toRound
 
-func exchange*(record: Record; progress: var Progress) =
-  ## How far a team came in a competition, in which season.
-  const firstYear = 1900
-  var season = if progress.season.isSome: progress.season.get - firstYear else: 0
-  record.number 0, uint16, season
-  progress.season = if season == 0: none(int) else: some(firstYear + season)
-  record.exchangeStage 2, progress.round
-
 func exchangeGround(record: Record; offset: int; round: var CompetitionRound) =
   ## A number that means nothing, as in the final of one cup, is for the home team's ground.
   var number = ord(round.groundRule)

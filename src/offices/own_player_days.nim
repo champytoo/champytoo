@@ -82,18 +82,16 @@ proc tell(days: PlayerDays; id: PlayerId; step: DayStep; report: Report): bool =
   else: people.whileOthersAct: people.display.tell(page)
 
 proc follow(days: PlayerDays; id: PlayerId; aftermath: Aftermath) =
-  ## Do what comes after a report. Some of it is for the transfer market, with news about it.
+  ## Do what comes after a report. Some of it is for the transfer market. That has no news about it:
+  ## people hear of transfers between clubs, and nobody gets the player here but his own reserves.
   let people = days.people
   template market: untyped = people.market
   case aftermath
-  of nothingFollows: return
-  of accepts, refuses:
-    market.takeAnswer(id, aftermath == accepts, people.random)
-    return
+  of nothingFollows: discard
+  of accepts, refuses: market.takeAnswer(id, aftermath == accepts, people.random)
   of isReleased: market.release(id, days.game.freeTransfer.get, people.books)
   of returnsFromLoan: market.endLoan(id, people.books)
   of joinsReserves: market.moveToReserves(id, people.books, people.random)
-  people.whileOthersAct: people.showNews
 
 proc settle(days: PlayerDays; id: PlayerId; step: DayStep; outcome: Outcome) =
   ## Tell of what has happened, and let happen what follows.

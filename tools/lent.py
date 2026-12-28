@@ -35,10 +35,10 @@ ALLOWED = {
     'src/offices/own_shelf.nim: importGame -> src/io/official_files.nim: openOfficial (string)',
     'src/offices/own_shelf.nim: readShared -> src/io/official_files.nim: openOfficial (string)',
     # The page of a report takes a copy of the match before it shows anything.
-    'src/offices/own_fixture_office.nim: showReport -> openReport (seq_)',
+    'src/offices/day_fixtures.nim: openReport -> openReport (seq_)',
     'src/offices/team_pages.nim: openReport -> src/offices/team_pages.nim: showReport (MatchReport)',
     # The matches of a day stay as they are until all of them are settled.
-    'src/offices/own_matches.nim: settle -> src/mode/match_results.nim: settle (Match)',
+    'src/offices/own_matches.nim: settle -> src/offices/match_results.nim: settle (Match)',
     # A rule, to which the market and its luck are given to be changed.
     'src/offices/own_transfer_office.nim: consult -> rule_p1 (Market)',
     'src/offices/own_transfer_office.nim: consult -> rule_p1 (seq_)',

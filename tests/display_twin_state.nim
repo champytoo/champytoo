@@ -62,13 +62,23 @@ proc findControl*(twin: Twin; number: Option[int]): Option[Control] =
     if some(control.number) == number: return some(control)
   none(Control)
 
-proc comparePage*(twin: Twin; where: string; pressed = none(Control)) =
-  ## The page that both have drawn has to be the same, with the same colors. When a button was
-  ## `pressed`, the original has drawn its edges anew, over what else may be there.
+proc catchUp(twin: Twin) =
+  ## Paint what the port's display has drawn.
   twin.window.finish
   for command in twin.exchange.takeDrawings:
     twin.canvas.carryOut(command)
     if twin.onCommand != nil: twin.onCommand(command)
+
+proc hasSamePage*(twin: Twin): bool =
+  ## Have both drawn the page that is there? Some the original draws by itself.
+  twin.catchUp
+  equalMem(twin.computer.memory.view(pageAt, pictureSize, uint8),
+           addr twin.canvas.pictures[hiddenPage][], pictureSize)
+
+proc comparePage*(twin: Twin; where: string; pressed = none(Control)) =
+  ## The page that both have drawn has to be the same, with the same colors. When a button was
+  ## `pressed`, the original has drawn its edges anew, over what else may be there.
+  twin.catchUp
   let page = twin.computer.memory.view(pageAt, pictureSize, uint8)
   let copy = twin.canvas.pictures[hiddenPage]
   if not equalMem(page, addr copy[], pictureSize):

@@ -1,11 +1,11 @@
 ## All matches of a day in a world, one after the other.
 
 import std/options
-import ../mode/[competition_office, day_matches, match_results]
+import ../mode/day_matches
 import ../sim/[games, squads, teams]
 import ../ui/[day_notes, display]
 import ../world/worlds
-import own_backstage, own_match_day
+import competition_office, match_results, own_backstage, own_match_day
 
 type
   OwnMatches* = ref object of MatchOffice

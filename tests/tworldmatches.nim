@@ -3,7 +3,7 @@
 
 import std/[options, os]
 import created_days, known_runs, match_offices, states, suites, world_days
-import host/[computer, hosted_world, live_game, season_start_bridge]
+import host/[computer, hosted_world, live_game]
 import mode/football_year
 import offices/own_year_office
 import original_saves/[addresses, original_memory]
@@ -14,6 +14,7 @@ import world/worlds except Player
 from player import computer
 
 const
+  startSeasonAt = 0x46B38'u32
   playTodayAt = 0x31EE0'u32
 
 proc varyTrials(memory: OriginalMemory) =

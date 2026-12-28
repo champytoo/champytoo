@@ -11,8 +11,6 @@ const
   (isUsedAt, competitionAt) = (0'u32, 1'u32)
   groupsAt = 0x4F'u32 ## in a competition
   tableCount = 80
-  newsAt = 0x67A'u32
-  clearedLines = 25
 
 proc writeEntrants*(memory: OriginalMemory; competition: CompetitionId; teams: seq[ClubId]) =
   let start = competition.startOf
@@ -21,13 +19,6 @@ proc writeEntrants*(memory: OriginalMemory; competition: CompetitionId; teams: s
 
 func countGroups*(memory: OriginalMemory; competition: CompetitionId): int =
   int(memory.read(competition.startOf + groupsAt, int8))
-
-proc clearTables*(memory: OriginalMemory; competition: CompetitionId) =
-  ## Forget everything in the tables of a competition but their rules.
-  for group in 0 ..< memory.countGroups(competition):
-    let start = tablesAt + uint32(memory.findTable(competition, group) * tableSize)
-    zeroMem(memory.place(start + linesAt, clearedLines * lineSize), clearedLines * lineSize)
-    memory.write(start + newsAt, 0'u8)
 
 proc shareOutTables*(memory: OriginalMemory; groups: openArray[int]) =
   ## Give each competition as many empty tables as it has groups, one after the other.

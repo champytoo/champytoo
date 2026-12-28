@@ -1,7 +1,8 @@
 ## The jobs of managers in a world, against those of the original.
 
 import std/[options, os, strutils]
-import candidates, countries, pairs, quiet_display, states, suites, vacancies, world_days
+import candidates, countries, other_seasons, pairs, quiet_display, states, suites, vacancies,
+    world_days
 import host/[computer, live_game, live_jobs, manager_careers, processor]
 import offices/[doors, own_backstage, own_jobs, own_people, own_vacancies, team_pages]
 import original_saves/[addresses, original_memory]
@@ -46,7 +47,7 @@ proc newJobs(path: string; prepare: proc (memory: OriginalMemory) = nil): Jobs =
 proc change(jobs: Jobs; date: Date; count: int; prepare: proc (memory: OriginalMemory) = nil) =
   ## Go to a day, which is counted from the start of the game, and change something.
   jobs.days.vary(proc (memory: OriginalMemory) =
-    memory.goTo(date)
+    memory.setToday(date)
     memory.write(dayCountAt, int16(count))
     if prepare != nil: memory.prepare)
 
@@ -118,7 +119,7 @@ proc readDay(prepare: proc (memory: OriginalMemory)): World =
   let start = restoreFrom(mainMenu.makePath)
   let memory = start.computer.memory
   memory.prepare
-  memory.goTo(springDay)
+  memory.setToday(springDay)
   memory.write(dayCountAt, int16(daysOfGame))
   result = start.readWorld
   start.close

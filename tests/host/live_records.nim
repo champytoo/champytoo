@@ -17,10 +17,6 @@ func readBook*(memory: OriginalMemory; club: ClubId): ClubRecords =
   ## The records of a club in this season.
   memory.openBook(club, isWriting = false).exchange(result)
 
-proc writeSeason*(memory: OriginalMemory; club: ClubId; season: SeasonBook) =
-  var fields = season
-  memory.openBook(club, isWriting = true).exchange(fields)
-
 func readPastSeasons*(memory: OriginalMemory): seq[SeasonBook] =
   ## The seasons before this one, from the last one back, of the club whose were loaded last.
   result = @[]
