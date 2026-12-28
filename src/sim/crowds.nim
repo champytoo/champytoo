@@ -1,7 +1,7 @@
 ## How many people come to a match, and what they pay.
 
 import std/options
-import competition_ranks, contests, distances, team_spirit, teams
+import competition_ranks, contests, team_spirit, teams
 
 const
   # How the ground is divided between the fans of both sides, if there are too many.
@@ -97,10 +97,8 @@ func takeMoney*(contest: var Contest) =
        else: float(payers) * neutralPrice)
 
 func countMatch*(contest: var Contest) =
-  ## Note that both clubs have played once more. After much success a manager can have more matches
-  ## to prove himself in than fit into a byte. The number is below 0 then, and the original counts
-  ## on from there.
+  ## Note that both clubs have played once more.
   for side in MatchSide:
     template club: untyped = contest.clubOf(side)
-    if club.matchesToProve != 0: club.matchesToProve = wrapByte(club.matchesToProve - 1)
+    if club.matchesToProve != 0: dec club.matchesToProve
     inc club.matchesPlayed

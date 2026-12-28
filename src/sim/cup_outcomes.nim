@@ -2,7 +2,7 @@
 ## and its board. Who goes out is in `season_outcomes.nim`.
 
 import std/options
-import amounts, distances, games, random, season_outcomes
+import amounts, games, random, season_outcomes
 
 const
   (cupPoints, tiePoints) = (5000, 500) ## of a manager, times the standard of the cup
@@ -43,7 +43,7 @@ func winCup*(game: var Game; id: ClubId; cup: CompetitionId; random: var Random)
   game.praiseManager(id, cupPoints * standard)
   result.confidence = confidence * importance
   club.changeConfidence(result.confidence)
-  club.matchesToProve = wrapByte(club.matchesToProve + matchesToProve * importance)
+  club.matchesToProve += matchesToProve * importance
 
 func winTie*(game: var Game; id: ClubId; cup: CompetitionId; expected, teamsLeft: int): Outcome =
   ## A team goes on, and so many are left in the cup. The board only cares about a team that has
@@ -57,4 +57,4 @@ func winTie*(game: var Game; id: ClubId; cup: CompetitionId; expected, teamsLeft
   if expected > 0 and expected > teamsLeft:
     result.confidence = importance * weight
     club.changeConfidence(result.confidence)
-    club.matchesToProve = wrapByte(club.matchesToProve + importance * weight div proofShare)
+    club.matchesToProve += importance * weight div proofShare

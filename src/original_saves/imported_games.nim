@@ -2,6 +2,7 @@
 ## it.
 
 import std/options
+from ../sim/boards import mendTrials
 import ../world/[guests, landmarks, worlds]
 import original_memory, sentences, stored_games, world_reader
 
@@ -17,6 +18,7 @@ proc importGame*(read: FileReader; commentary: string; random: Random;
   for file, contents in histories.mpairs: contents = read($file)
   result = memory.readWorld(histories)
   result.random = random
+  result.game.mendTrials
   result.game.findTeams(result.names, mixesUpClubs)
   if not keepsWrongYears:
     for annals in result.playerAnnals.items.mitems: annals.career.correctYears(result.game.season)

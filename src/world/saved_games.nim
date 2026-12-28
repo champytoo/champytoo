@@ -6,6 +6,7 @@
 import std/options
 import ../io/[counts, packing, sealed_files, stored_values]
 import ../mode/game_shelf
+from ../sim/boards import mendTrials
 import worlds
 export SavedGameError
 
@@ -61,6 +62,7 @@ func readSavedGame*(data: string): World =
     let packed = contents.takeBytes(contents.left)
     let isOld = data.versionOf(signature) == versionWithSteps
     readStored(if isOld: unpackSteps(packed) else: unpack(packed), result[])
+  result.game.mendTrials
 
 proc save*(world: World; name, path: string) =
   ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was

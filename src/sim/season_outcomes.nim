@@ -2,7 +2,7 @@
 ## group of a cup or not: for its players, its manager and its board.
 
 import std/options
-import amounts, competition_ranks, distances, games, morale, random, teams
+import amounts, competition_ranks, games, morale, random, teams
 
 type
   Success* = enum
@@ -106,7 +106,7 @@ func succeed*(game: var Game; id: ClubId; division: CompetitionId; success: Succ
     if success == divisionTitle: game.praiseManager(id, divisionPoints * standard)
     else: result.prize = game.moneyFor(above.get)
     result.confidence = promotionConfidence * importance
-  club.matchesToProve = wrapByte(club.matchesToProve + matchesForPromotion[success] * importance)
+  club.matchesToProve += matchesForPromotion[success] * importance
   club.changeConfidence(result.confidence)
 
 func makeDue(game: var Game; id: ClubId; clause: ReleaseClause) =
@@ -164,7 +164,7 @@ func comeThrough*(game: var Game; id: ClubId; competition: CompetitionId;
   let (standard, importance) = (game.competitions[competition].standard,
                                 game.competitions[competition].importance)
   if game.finalStageOf(competition).isSome: game.impress(id, competition)
-  club.matchesToProve = wrapByte(club.matchesToProve + importance * weight div proofShare)
+  club.matchesToProve += importance * weight div proofShare
   game.praiseManager(id, standard * weight * points div 100)
   result = Outcome()
   if expected > 0 and expected > places:

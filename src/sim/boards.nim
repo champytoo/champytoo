@@ -24,7 +24,7 @@ const
   # So many matches the board looks more at what it expected of the manager than at what he does.
   clubTrial = 50
   countryTrial = 5
-  mostToProve = 127 ## matches, as more are counted from below zero on
+  mostToProve = 127 ## matches: more of them do not make a job safer
   confidencePerReputation = 25 ## a club has at least that much in a well known manager
 
   usualDemands = 2500
@@ -50,13 +50,21 @@ func security*(game: Game; team: ClubId; overflows = false): int =
   ## job. The numbers then "overflow", and the job of one who has won a lot is not safe at all.
   template club: untyped = game.clubs[team]
   let trial = if club.isNational: countryTrial else: clubTrial
-  let toProve = if club.matchesToProve >= 0 or overflows: club.matchesToProve else: mostToProve
+  let toProve = if overflows: wrapByte(club.matchesToProve)
+                else: min(club.matchesToProve, mostToProve)
   result = max(club.confidence, club.pastConfidence)
   if result < club.trust:
     result = (result * (trial - toProve) + club.trust * toProve) div trial
     if overflows: result = wrapShort(result)
   if not club.isNational and club.manager.isSome:
     result = max(result, game.managers[club.manager.get].reputation * confidencePerReputation)
+
+func mendTrials*(game: var Game) =
+  ## The original counts at most 127 matches in which a manager can prove himself, and goes on below
+  ## 0, as did the port once: 130 were -126. Make them what they should be in a saved game.
+  const byteValues = 256
+  for club in game.clubs.items.mitems:
+    if club.matchesToProve < 0: club.matchesToProve += byteValues
 
 func findFinances*(game: Game; team: ClubId; lastProfit: float): Finances =
   const (comfortable, mostDebt) = ([1e7, 3e6, 5e5, 2.5e5], -5e4) # by division, from the first

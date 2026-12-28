@@ -65,7 +65,7 @@ func exchange*(record: Record; club: var Club) =
   record.link 0x25, club.manager
   record.link 0x27, club.lastManager
   record.number 0x29, int8, club.monthsInCharge
-  record.number 0x2A, int8, club.matchesToProve
+  record.overflowing 0x2A, club.matchesToProve
   record.number 0x2B, int8, club.daysVacant
   record.number 0x2C, int16, club.confidence
   record.number 0x2E, int16, club.pastConfidence

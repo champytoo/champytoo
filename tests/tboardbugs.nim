@@ -6,7 +6,7 @@ import io/[game_files, official_files]
 import offices/[own_jobs, own_people]
 import sim/[boards, cup_outcomes]
 import ui/game_fonts
-import world/creation
+import world/[creation, saved_games]
 import quiet_display, suites
 from player import gameFolder
 
@@ -49,6 +49,23 @@ proc keepsManager(mistakes: set[YearMistake]): bool =
     people.letBoardsDecide
     if country.manager != manager: return false
   true
+
+suite "matches in which a manager can prove himself":
+  test "are counted however many they are":
+    let world = newWorld()
+    var random = Random(state: 1)
+    template club: untyped = world.game.clubs[arsenal]
+    club.matchesToProve = matchesLeft
+    for cup in 1 .. 50: discard world.game.winCup(arsenal, world.game.famous[faCup], random)
+    check club.matchesToProve > 256
+    let reopened = readSavedGame(world.toSavedGame("many"))
+    check reopened.game.clubs[arsenal].matchesToProve == club.matchesToProve
+
+  test "are mended in a game that was saved with too little room for them":
+    let world = newWorld()
+    world.game.clubs[arsenal].matchesToProve = -126
+    let reopened = readSavedGame(world.toSavedGame("too many"))
+    check reopened.game.clubs[arsenal].matchesToProve == 130
 
 suite "bugs of boards":
   test "are fixed: another cup does not make a job at a club less safe":
