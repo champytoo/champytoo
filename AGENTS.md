@@ -5,7 +5,7 @@ the next step. `docs/DECISIONS.md` has the reasons: read it before you propose a
 approach, and change its entry when the user decides something else.
 
 The port is written in Nim: `src/` and `tests/`. An earlier version in Fennel, which did less, ends at the tag
-`fennel-version`.
+`fennel-version`. Until the tag `with-original` the app could also run the original in an emulator (`--original`).
 
 ## Every pass
 
@@ -38,8 +38,8 @@ A pass is one coherent piece of work, small enough to describe in one commit.
 - Written fresh, not translated: the original decides what happens, the port chooses its own modules,
   data and names. Plain objects with named fields, and enums instead of small numbers.
 - Offsets, addresses and storage widths live only in `src/io/`, in `src/original_saves/`, which reads saved games of the
-  original, and in the temporary `src/host/`, on which nothing in the other two depends. An unknown field keeps an
-  offset name there. SDL is called only from `src/app/`.
+  original, and in `tests/host/`, which runs the original in an emulator for the tests. An unknown field keeps an offset
+  name there. SDL is called only from `src/app/`.
 - Name things for what the player sees, in whole words. One job per module.
 - Compare a replaced feature with the original from a snapshot: result, all memory written, and random
   draws in order. Try each comparison once with a deliberate mistake: it has to fail.
@@ -69,7 +69,7 @@ The code should be easy to follow for somebody who knows football and a little p
   `template player: untyped = game.players[id]`. A copy is right where it is changed, or has to stay as it was: then
   `tools/copies.py`, which finds them, wants the reason.
 - Exceptions for what should not happen, `Option` or `bool` for what may.
-- Templates only where a routine cannot do it, no macros. No pointers or `cast` outside of `src/host/`,
+- Templates only where a routine cannot do it, no macros. No pointers or `cast` outside of `tests/host/`,
   `src/original_saves/`, `src/io/` and `src/app/`.
 - Routines of at most about 40 lines, modules of at most about 300.
 - Range, index and overflow checks stay on in every build.
@@ -81,8 +81,7 @@ The code should be easy to follow for somebody who knows football and a little p
 ```sh
 pip3 install --user unicorn && sh tools/setup.sh     # once: the emulator, Nim and libraries, to work/
 brew install sdl3 pkg-config                         # once: the window, on a Mac
-tools/bin/nim c -r src/championship_manager.nim      # play; --original runs the original in an emulator,
-                                                     # where --verbose prints what it asks DOS
+tools/bin/nim c -r src/championship_manager.nim      # play
 tools/bin/nim c -r tests/toriginal.nim               # one test
 sh tools/check.sh                                    # every check, one to two minutes
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do

@@ -5,7 +5,7 @@ import ../ui/display
 export european_places, european_records
 
 type PlaceOffice* = ref object of RootObj
-  ## Where the places are kept. As long as the original is there, it keeps them.
+  ## Where the places are kept. `src/offices/` keeps them; in the tests the original can.
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "nobody keeps the places")
 

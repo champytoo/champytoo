@@ -1,6 +1,6 @@
 ## What goes on behind the menus: the game that they are about, and all that they lead to.
 ##
-## As long as the original is there, it does this.
+## `src/offices/` does this; in the tests the original can.
 
 import std/options
 import ../sim/[games, manager_tables, team_kinds, transfers]

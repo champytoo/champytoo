@@ -1,6 +1,6 @@
 ## Where competitions are kept: their tables, who takes part, and what somebody gets out of them.
 ##
-## As long as the original is there, it keeps all this.
+## `src/offices/` keeps all this; in the tests the original can.
 
 import ../sim/[career_notes, competition_past, cup_draws, games, random,
     season_books, tables]

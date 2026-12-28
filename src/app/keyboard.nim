@@ -1,6 +1,6 @@
-## Which keys reach the original, and as what.
+## Which keys reach the game, and as what: with the numbers that the original has for them.
 ##
-## `*` ends it at once without saving, and `&` writes a picture of the screen to the game's folder.
+## `*` ended the original at once without saving, and `&` wrote a picture of the screen to its folder.
 ## Neither is sent.
 
 import std/options

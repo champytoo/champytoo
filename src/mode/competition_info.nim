@@ -7,7 +7,7 @@ import ../ui/[bars, competition_info as pages, display, draw_page, list_pages, p
 import day_fixtures, fixture_office, page_turning
 
 type CompetitionArchive* = ref object of RootObj
-  ## Where all that is kept. As long as the original is there, it keeps it.
+  ## Where all that is kept. `src/offices/` keeps it; in the tests the original can.
   fixtures*: FixtureOffice
   forgetsDutchDraw*: bool ## as the original did, see `isDrawn`
 

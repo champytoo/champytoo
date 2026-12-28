@@ -1,6 +1,6 @@
 ## What a team can learn of players that it may want, and do about them, beyond what is in `sim/`.
 ##
-## As long as the original is there, it does all this.
+## `src/offices/` does all this; in the tests the original can.
 
 import std/options
 import ../sim/[games, search]

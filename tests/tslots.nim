@@ -1,10 +1,11 @@
 ## Saved games as the original writes and reads them, in the files and in memory.
 
 import std/[options, os, strutils]
-import host/[computer, disk, fixes, history_files, original_shelf, processor, saving_bridge]
+import host/[computer, disk, history_files, original_shelf, processor, saving_bridge]
 import mode/game_shelf
 import original_saves/[guest_memory, layout]
 import sim/games except Player
+import sim/bugs
 import creations, pairs, player, states, suites
 
 const

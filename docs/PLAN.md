@@ -12,7 +12,7 @@ Why it is made this way, with the languages and libraries that were tried, is in
   every absolute address in the image.
 - Ghidra decompiles 1,195 of 1,206 functions in about a minute. 858 are the game's own
   (700 KB, median 318 bytes); the rest is the C runtime.
-- The original boots without a window in Unicorn in 0.2 s, with DOS answered by `src/host`.
+- The original boots without a window in Unicorn in 0.2 s, with DOS answered by `tests/host`.
   It is deterministic, can be snapshotted, and is driven by script. No DOSBox.
 - `.DB1` files name their own fields (`tools/db1.py`), and `EDITHELP.TXT` documents them.
 - Every clickable area goes through one table (A0606C, 150 entries of 22 bytes) polled by 13CE0.
@@ -24,12 +24,12 @@ Why it is made this way, with the languages and libraries that were tried, is in
 
 A pure rewrite would again be unplayable until most of 858 functions were done. Instead:
 
-1. The app runs the original in Unicorn, and supplies DOS, the screen, input, sound and saves. The game is
-   complete and playable at once.
-2. The port takes over whole features, one at a time. A temporary bridge in `host/` turns the original's
-   memory into plain named tables and back; rules and screens never see it. Each piece of data has one
-   owner at a time, and bytes nobody understands survive the trip.
-3. When nothing calls into the original any more, the emulator, the bridge and the executable go.
+1. The app ran the original in Unicorn, and supplied DOS, the screen, input and saves. The game was complete
+   and playable at once.
+2. The port took over whole features, one at a time. A bridge turned the original's memory into plain named
+   tables and back; rules and screens never saw it.
+3. Since 2026-12-28 nothing calls into the original any more, and the app has no emulator. It serves the tests
+   (`tests/host/`), where the original stays the measure for every rule.
 
 Layers: `io/` files, `sim/` rules, `ui/` what a screen shows, `mode/` running it, `app/` the window. Data is
 split by lifetime: the saved season, the current matchday, fixed rules. The rules report what happened
@@ -51,10 +51,10 @@ and the screens show it, so a match gives the same result watched or skipped.
 
 Done, each part compared with the original:
 
-- **Host** (`src/host/`): the original in an emulator, with DOS, the screen, input, saves, snapshots, shortcuts through
-  its slowest loops, and what the port has taken over (`own_pages.nim`).
-- **App** (`src/app/`): the window with SDL 3. It paints what the original and the port draw at its own resolution,
-  from commands (`src/host/drawing.nim`); F9 shows the original's pixels. Controller, autosave.
+- **Host** (`tests/host/`): the original in an emulator, with DOS, the screen, input, saves, snapshots, shortcuts
+  through its slowest loops, and the port's pages and rules in place of its own (`own_pages.nim`).
+- **App** (`src/app/`): the window with SDL 3. It paints what the port draws at its own resolution, from commands;
+  F9 shows the original's pixels. Controller. The game has a thread of its own (`game_session.nim`).
 - **Data**: the game as named types (`src/sim/games.nim`), read by `src/original_saves/live_game.nim` with the fields of
   `src/io/layouts.nim`, 7 ms for all of it; a saved game's files and the databases (`src/io/saved_games.nim`,
   `databases.nim`), which the app does not use yet.
@@ -93,7 +93,7 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 `TransferOffice`. So the port stands by itself when each of them has a second version that needs no original:
 
 1. **Display** (`src/app/window_display.nim`): done, and compared with every page and click of the tests. A game of the
-   port runs in it by `startPortSession`; what it asks about the game goes through a `Desk`.
+   port runs in it by `startSession`; what it asks about the game goes through a `Desk`.
 2. **World** (`src/world/`): the one place that owns the state, with the generator of random numbers. It can be
    created from the official databases, read from the original's memory, and compared field by field. The offices that
    read and write it directly are in `src/offices/`: done are saved games, the past of clubs, the front menus, the
@@ -103,27 +103,23 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    a person plays not yet. `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another;
    whoever starts the program fills them in.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
-   readable, in slots that `game_store.nim` keeps. The autosave (`own_autosave.nim`)
-   is a copy of the World from between two steps of a day or from the main menu, and one more choice in "Restore
-   Game". The hosted game still goes on from its own autosave by itself; that goes with the host.
+   readable, in slots that `game_store.nim` keeps. The autosave (`own_autosave.nim`) is a copy of the World from
+   between two steps of a day or from the main menu, and one more choice in "Restore Game".
 4. **Import** of saved games of the original, as a `World`, without the emulator: `GameShelf` lists and imports the
    games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
    four kinds, v2.81 and v2.93, `.s16` and `.s8`: `older_games.nim` first turns the files into those of a
    `.s16` of v2.93, and says what the older ones lack. "Import Game" on the first menu leads there
-   (`src/mode/game_import.nim`), not with `--original`.
+   (`src/mode/game_import.nim`).
    - The readers are in `src/original_saves/`. They put the files into a plain block of memory, as the original has it,
-     and read a `World` out of that (`live_world.nim`). They need nothing of `src/host/`, which uses them for the
-     memory of the running original, so they stay when it goes.
+     and read a `World` out of that (`live_world.nim`). They need nothing of `tests/host/`, which uses them for
+     the memory of the running original.
    - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,
      `work/cm9798-v281` or `CM9798_V281`, and leaves it out otherwise.
-5. **Start**: `championship_manager` runs the port, with nothing of the original (`own_game.nim`). `--original` runs
-   the hosted game as before, in case something turns up. The user did not want this to wait until they had played a
-   whole season (2026-12-28).
+5. **Start** (`own_game.nim`): done. The user did not want this to wait until they had played a whole season
+   (2026-12-28). The tag `with-original` is the last version with `--original`, which ran the hosted game.
    Whole seasons that nobody plays have been the same as in the original alone, compared by `tests/world_beside.nim`.
    It records them, so `tests/trecordings.nim` holds the port against them in seconds, without the original. After a
    change that brings a rule closer to the original, record them again.
-
-Next the app loses its emulator. The host moves to `tests/`, where the original stays the measure for every rule.
 
 ## Stricter checks (agreed with the user, 2026-12-27)
 

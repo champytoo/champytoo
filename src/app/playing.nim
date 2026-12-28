@@ -55,8 +55,7 @@ proc showNews(playing: Playing) =
   playing.window[].showPointer(playing.mouse, isBusy)
   playing.window[].refresh
 
-proc play*(window: ref GameWindow; session: GameSession; isVerbose = false;
-           hasGlow = true): Ending =
+proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending =
   ## Go on until the game ends, and return why. When the player leaves it gets some time to keep
   ## what was played, unless they close the window again.
   var playing = Playing(window: window, session: session, mouse: restingMouse(), hasGlow: hasGlow)
@@ -74,7 +73,5 @@ proc play*(window: ref GameWindow; session: GameSession; isVerbose = false;
       if leaveBy.isSome: return Ending(reason: left)
       leaveBy = some(now + mostPatience)
     if leaveBy.isSome and now > leaveBy.get: return Ending(reason: left)
-    while (let event = session.nextEvent; event.isSome):
-      if isVerbose: stderr.writeLine(event.get)
     if session.ending.isSome: return session.ending.get
     playing.showNews

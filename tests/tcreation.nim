@@ -2,8 +2,8 @@
 ## each step, and once more without the original.
 
 import original_saves/live_random
-import sim/games
-import host/[computer, fixes]
+import sim/[bugs, games]
+import host/[computer]
 import mode/game_shelf
 import new_games, pairs, suites
 from player import computer

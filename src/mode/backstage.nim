@@ -1,7 +1,7 @@
 ## What goes on behind the pages of a team: the game that they read and change, the rules that are
 ## not in `sim/` yet, and the pages that they lead to.
 ##
-## As long as the original is there, it does all this.
+## `src/offices/` does all this; in the tests the original can.
 
 import std/options
 import ../sim/[availability, careers, games, matches, random, squads]

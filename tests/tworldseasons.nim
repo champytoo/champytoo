@@ -2,11 +2,12 @@
 ## competitions plan on its first day.
 
 import std/os
-import host/[computer, fixes, season_start_bridge]
+import host/[computer, season_start_bridge]
 import mode/[football_year, game_shelf]
 import offices/[own_people, own_year_office]
 import countries, cup_days, new_games, pairs, states, suites, world_days
 import original_saves/[guest_memory, layout, live_game, live_random]
+import sim/bugs
 import world/creation
 from player import close, computer, gameFolder, newFolder
 

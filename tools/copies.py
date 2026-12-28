@@ -16,8 +16,7 @@ CACHE = Path(__file__).resolve().parent.parent / 'work/nimcache'
 BIG = {'Game', 'Market', 'World'}
 ALLOWED = {
     # They read a game to keep it.
-    'src/host/live_office.nim: readGame',
-    'src/host/live_scouting.nim: readGame', 'src/offices/own_club_archive.nim: readGame',
+    'src/offices/own_club_archive.nim: readGame',
     'src/offices/own_front_office.nim: readGame', 'src/offices/own_transfer_office.nim: readGame',
     'src/offices/own_backstage.nim: readGame', 'src/offices/own_competition_office.nim: readGame',
     'src/offices/own_competition_archive.nim: readGame',
@@ -27,8 +26,6 @@ ALLOWED = {
     'src/offices/own_front_office.nim: storeRetirement',
     # Once for a page that a click has opened.
     'src/mode/own_player.nim: decideAboutPlayer',
-    # Only for a player who is made up for a while, and must not stay on the market.
-    'src/host/player_questions.nim: estimateValue',
 }
 ADVICE = """
 Such a copy takes long. If a routine within the one named here uses the game, make it a template, or a

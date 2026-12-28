@@ -17,8 +17,8 @@ and the random numbers it draws, in order. It is the CD's version (v2.81) with t
 routines were done. Instead the original ran in an emulator from the start, and the port took over one feature after
 another. The game could be played, and compared, at every step.
 
-- Given up: a temporary layer (`src/host/`) that translates between the original's memory and the port's data. It
-  costs time in every simulated day, and goes when nothing needs it any more.
+- Given up: a layer that translates between the original's memory and the port's data. It cost time in every simulated
+  day. Since 2026-12-28 only the tests have it (`tests/host/`).
 
 **Unicorn as the emulator, not DOSBox.** It is a library: the port can stop at any instruction, read and write memory,
 take snapshots and repeat a run exactly. DOSBox would have given a whole computer to look at from outside.

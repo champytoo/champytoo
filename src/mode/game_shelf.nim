@@ -1,6 +1,6 @@
 ## The saved games, and what it takes to begin a new one or to go on with one of them.
 ##
-## As long as the original is there, it does this.
+## `src/offices/` does this; in the tests the original can.
 
 import std/options
 import ../sim/[calendar, games]

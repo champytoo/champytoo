@@ -5,7 +5,8 @@
 
 import std/[options, sequtils, strutils]
 import original_saves/[guest_memory, layout]
-import host/[computer, fixes, graphics_card, history_files, original, processor]
+import host/[computer, graphics_card, history_files, original, processor]
+import sim/bugs
 import comparison, leftovers, player, states
 from sim/lists import PlayerId
 

@@ -1,10 +1,10 @@
 ## Players who change clubs, against the original.
 
 import std/[os, sequtils]
-import host/[computer, fixes, market_bridge, original, processor]
+import host/[computer, market_bridge, original, processor]
 import io/texts
 import original_saves/[guest_memory, layout, live_deals, live_game]
-import sim/[market, moves, random, teams]
+import sim/[bugs, market, moves, random, teams]
 import leftovers, pairs, player, states, suites
 
 const

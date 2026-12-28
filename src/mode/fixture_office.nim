@@ -1,7 +1,7 @@
 ## Where the calendar of the season is kept: what the rules need to know to arrange a match, what
 ## they change, and the pages that this leads to.
 ##
-## As long as the original is there, it keeps all this.
+## `src/offices/` keeps all this; in the tests the original can.
 
 import ../sim/[fixtures, games, matches, random]
 export fixtures, games, matches

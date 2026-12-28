@@ -2,9 +2,9 @@
 ## the end the same memory. Watching does not change how a match goes.
 
 import std/[hashes, options, os, times]
-import host/[clock, computer, fixes, graphics_card, input, original, processor]
+import host/[clock, computer, graphics_card, input, original, processor]
 import original_saves/[guest_memory, layout, live_game, live_match]
-import sim/[clubs, matches, rounds]
+import sim/[bugs, clubs, matches, rounds]
 import ui/[match_report, tactics]
 import match_days, pairs, player, states, suites
 

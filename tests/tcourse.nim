@@ -2,8 +2,8 @@
 ## random draws in order.
 
 import std/[options, os]
-import host/[computer, fixes, original]
-import sim/rounds
+import host/[computer, original]
+import sim/[bugs, rounds]
 import match_days, pairs, player, states, suites
 
 const

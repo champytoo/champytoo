@@ -1,8 +1,8 @@
-## What the original has drawn, on its way from the original's thread to the window's.
+## What the game has drawn, on its way from the game's thread to the window's.
 ##
-## The window only gets what makes a whole picture: the original asks for input when it has finished
-## one. While it computes for long and asks for nothing, the window can also have what is on the
-## screen by then.
+## The window only gets what makes a whole picture: the game asks for input when it has finished one.
+## While it computes for long and asks for nothing, the window can also have what is on the screen by
+## then.
 
 import std/locks
 import ../ui/draw_commands
@@ -18,14 +18,14 @@ proc init*(queue: var DrawingQueue) =
   initLock(queue.turn)
 
 proc add*(queue: var DrawingQueue; command: sink DrawCommand) =
-  ## The original draws something.
+  ## The game draws something.
   withLock queue.turn:
     let isOnScreen = command.canvas == shownScreen
     queue.commands.add command
     if isOnScreen: queue.shown = queue.commands.len
 
 proc finish*(queue: var DrawingQueue) =
-  ## The original has finished a picture.
+  ## The game has finished a picture.
   withLock queue.turn: queue.finished = queue.commands.len
 
 proc take*(queue: var DrawingQueue; unfinished = false): seq[DrawCommand] =

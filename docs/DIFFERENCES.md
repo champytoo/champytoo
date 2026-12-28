@@ -193,8 +193,6 @@ why it changed, and the setting that restores it if there is one.
   saves. "Restore Game" offers it beside them, with the day it is from. It goes on from the last main menu
   or the last step of a day, so that a match that was not over is played again. It is not offered when
   something else has been saved in its place since.
-  With `--original` the program still goes on by itself where the window was closed; `--no-resume` starts
-  at the front menu then.
 
 - **Games of the original can be imported.** `Import Game` on the first menu looks in the app's own
   folder and in your copy of the game, or in any other folder, which is only read. It takes games of
@@ -256,21 +254,13 @@ why it changed, and the setting that restores it if there is one.
   of the first name before the second one if two in a team have the same. Without a first name the
   original left the whole name empty.
 
-- **A game that was closed during a match goes on at its kick-off**, with `--original`. The match is
-  played again from the start, and goes the same way as before unless the team is changed at other
-  times. A game that was closed at the naming of the teams or at the report goes on there. The original
-  could not be closed there without losing all since the last save. This goes when the original does:
-  the autosave under "Files" takes its place.
-
 - **A report tells all of a match with a long shoot-out.** The original has room for 40 incidents, and
   then writes over the first ones, so that goals of the match were missing. With 6 goals, 35 penalties
   in the shoot-out were too many.
 
 ## Without the original
 
-The port runs without the original, and these come with that. They have no setting of their own, but as
-long as it is there, `--original` runs the original in an emulator instead. Its games are apart from
-those of the port, which can import them.
+The port runs without the original, and these come with that. They have no setting.
 
 - **A report spells each name as its owner does.** The original keeps a name once for all who have it,
   whatever the capitals. So in the reports of matches `de Souza` became `De Souza` if somebody else had

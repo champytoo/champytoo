@@ -1,9 +1,9 @@
 ## What becomes of bids from day to day, by the port's rules and the original's.
 
 import std/[algorithm, math, options, os, random]
-import host/[computer, deals_bridge, fixes, original]
+import host/[computer, deals_bridge, original]
 import original_saves/[guest_memory, layout, live_deals, live_game, live_random]
-import sim/[deals, games, teams, worth]
+import sim/[bugs, deals, games, teams, worth]
 import match_days, pairs, player, random_deals, states, suites, walks
 
 const

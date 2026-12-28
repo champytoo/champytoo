@@ -1,7 +1,7 @@
-## Each fixed bug of the original: it is gone, and it is there when it is kept.
+## The fixed bug of the original: it is gone, and it is there when it is wanted.
 
 import original_saves/[guest_memory, layout]
-import host/[computer, fixes, original, processor]
+import host/[computer, original, processor]
 import player, states, suites
 
 proc nameAfterMany(player: Player): string =
@@ -27,4 +27,4 @@ proc nameAfterMany(player: Player): string =
 suite "fixes":
   test "names past number 32767 are found":
     check restore(created).nameAfterMany == "Zz32768"
-    check restore(created, OriginalOptions(keptBugs: {lostNames})).nameAfterMany != "Zz32768"
+    check restore(created, OriginalOptions(losesNames: true)).nameAfterMany != "Zz32768"

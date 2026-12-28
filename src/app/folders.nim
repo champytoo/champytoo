@@ -15,10 +15,8 @@ proc saveFolder*(): string =
   defer: sdlFree(path)
   $path
 
-proc writtenFolder*(): string =
-  ## What the original writes.
-  result = saveFolder() / "original"
-  createDir(result)
+proc oldGamesFolder*(): string = saveFolder() / "original"
+  ## Where games were kept while the app still ran the original.
 
 proc findGame*(): Option[string] =
   ## The folder with the player's copy of the game: in the app's own folder, or while the app is

@@ -2,11 +2,11 @@
 ## who comes, and what the people who play say to that.
 
 import std/[options, os, sequtils, strutils]
-import host/[clock, computer, disk, fixes, job_market_bridge, job_pause, original, processor,
+import host/[clock, computer, disk, job_market_bridge, job_pause, original, processor,
              snapshot]
 import original_saves/[guest_memory, layout, live_game, live_jobs]
 import sim/games except Player
-import sim/teams
+import sim/[bugs, teams]
 import ui/board_news
 import comparison, countries, pairs, player, states, suites, vacancies, walks
 

@@ -5,7 +5,7 @@ import ../sim/games
 import ../ui/[bars, club_info, display]
 
 type ClubArchive* = ref object of RootObj
-  ## Where the history of clubs is kept. As long as the original is there, it keeps it.
+  ## Where the history of clubs is kept. `src/offices/` keeps it; in the tests the original can.
 
 proc fail() {.noreturn.} = raise newException(CatchableError, "there is no archive")
 

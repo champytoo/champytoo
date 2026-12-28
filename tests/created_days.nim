@@ -2,10 +2,11 @@
 
 import std/[options, os]
 import new_games, pairs, states, world_days
-import host/[computer, fixes]
+import host/[computer]
 import io/official_files
 import mode/game_shelf
 import original_saves/live_random
+import sim/bugs
 import world/creation
 import world/worlds except Player
 from player import close, computer, gameFolder, newFolder
