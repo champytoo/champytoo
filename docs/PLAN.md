@@ -103,26 +103,26 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
    a person plays not yet. `tests/offices.nim` runs one of them beside the hosted one. `Doors` lead from one to another;
    whoever starts the program fills them in.
 3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
-   readable, in slots that `game_store.nim` keeps. Used by `--port` and the tests. The autosave (`own_autosave.nim`)
+   readable, in slots that `game_store.nim` keeps. The autosave (`own_autosave.nim`)
    is a copy of the World from between two steps of a day or from the main menu, and one more choice in "Restore
    Game". The hosted game still goes on from its own autosave by itself; that goes with the host.
 4. **Import** of saved games of the original, as a `World`, without the emulator: `GameShelf` lists and imports the
    games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
    four kinds, v2.81 and v2.93, `.s16` and `.s8`: `src/host/older_games.nim` first turns the files into those of a
    `.s16` of v2.93, and says what the older ones lack. "Import Game" on the first menu leads there
-   (`src/mode/game_import.nim`), only with `--port`.
+   (`src/mode/game_import.nim`), not with `--original`.
    - The readers work on a plain block of memory without a computer (`slot_storage.nim`, `history_files.nim`,
      `live_world.nim`), so they stay when the host goes, and should move to `src/original_saves/`.
    - `tests/tolder.nim` runs the original programs of each kind. For v2.81 it needs a folder with that version,
      `work/cm9798-v281` or `CM9798_V281`, and leaves it out otherwise.
-5. **Start**: `--port` begins a game with nothing of the original, hidden as it is not finished (`own_game.nim`).
+5. **Start**: `championship_manager` runs the port, with nothing of the original (`own_game.nim`). `--original` runs
+   the hosted game as before, in case something turns up. The user did not want this to wait until they had played a
+   whole season (2026-12-28).
    Whole seasons that nobody plays have been the same as in the original alone, compared by `tests/world_beside.nim`.
    It records them, so `tests/trecordings.nim` holds the port against them in seconds, without the original. After a
-   change that brings a rule closer to the original, record them again. When all is complete,
-   `championship_manager` runs on these. `--original` runs the hosted game as before, until whole seasons have been
-   compared and the user has played the new one.
+   change that brings a rule closer to the original, record them again.
 
-After that the app has no emulator. The host moves to `tests/`, where the original stays the measure for every rule.
+Next the app loses its emulator. The host moves to `tests/`, where the original stays the measure for every rule.
 
 ## Stricter checks (agreed with the user, 2026-12-27)
 

@@ -79,8 +79,8 @@ The code should be easy to follow for somebody who knows football and a little p
 ```sh
 pip3 install --user unicorn && sh tools/setup.sh     # once: the emulator, Nim and libraries, to work/
 brew install sdl3 pkg-config                         # once: the window, on a Mac
-tools/bin/nim c -r src/championship_manager.nim      # play; --verbose prints what the original asks DOS,
-                                                     # --no-resume starts afresh
+tools/bin/nim c -r src/championship_manager.nim      # play; --original runs the original in an emulator,
+                                                     # where --verbose prints what it asks DOS
 tools/bin/nim c -r tests/toriginal.nim               # one test
 sh tools/check.sh                                    # every check, one to two minutes
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do

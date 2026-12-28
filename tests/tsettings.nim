@@ -5,11 +5,15 @@ import sim/bugs
 import suites
 
 suite "the settings":
+  test "let the port play without the original":
+    check not readSettings(@[]).usesOriginal
+    check not readSettings(@["--port"]).usesOriginal
+    check readSettings(@["--original"]).usesOriginal
+
   test "go on from the autosave, with the port's own pages and shortcuts":
     let settings = readSettings(@[])
     check settings.session.resume
     check settings.hasGlow
-    check not settings.isPort
     check settings.session.original.showsOwnPages
     check settings.session.original.takesShortcuts
     check settings.session.original.keptBugs == {}
@@ -20,5 +24,4 @@ suite "the settings":
     check not settings.hasGlow
     check settings.keptBugs == {lostNames}
     check settings.session.original.keptBugs == {lostNames}
-    check readSettings(@["--port"]).isPort
     expect ValueError: discard readSettings(@["--resume"])

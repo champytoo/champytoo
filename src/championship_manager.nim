@@ -1,10 +1,12 @@
-## Championship Manager 97/98: the window, and the original running beside it.
+## Championship Manager 97/98: the window, and the game that is played in it.
 ##
-##     championship_manager [--verbose] [--no-resume] [--no-glow] [--keep-bug=NAME]
+##     championship_manager [--no-glow] [--keep-bug=NAME]
+##     championship_manager --original [--verbose] [--no-resume] [--no-glow] [--keep-bug=NAME]
 ##
-## `--verbose` prints what the original asks DOS. `--no-resume` starts at the front menu, not where
-## the window was closed; the port alone always does. `--no-glow` shows no light around what a
-## controller has selected. The names of bugs are in `sim/bugs.nim`.
+## `--no-glow` shows no light around what a controller has selected. The names of bugs are in
+## `sim/bugs.nim`. `--original` runs the original in an emulator, with the port's pages and rules,
+## as long as that is there. `--verbose` then prints what it asks DOS, and `--no-resume` starts at
+## the front menu, not where the window was closed.
 
 import std/[options, os, times]
 import app/[folders, playing, port_session, session, settings, window, window_display]
@@ -17,14 +19,14 @@ import ui/[ending, game_fonts]
 
 const title = "Championship Manager 97/98"
 
-proc playHosted(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
+proc playOriginal(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
   ## Play with the original beside the window.
   let session = startSession(newDisk(gameFolder, writtenFolder()), settings.session)
   result = window.play(session, settings.isVerbose, settings.hasGlow)
   if result.reason == exited: session.forgetAutosave # who quits inside the game is done with it
 
 proc playPort(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
-  ## Play with the port alone, which is unfinished: only for whoever works on it.
+  ## Play the port, which needs nothing of the original but its data.
   let folder = saveFolder() / "port"
   let places = @[Place(name: "Earlier Games In This App", folder: writtenFolder()),
                  Place(name: "Your Copy Of The Game", folder: gameFolder)]
@@ -43,8 +45,8 @@ proc main() =
         saveFolder() / "cm9798-official")
   let window = new GameWindow
   window[].open(title, openGameFiles(game.get).readGameFonts)
-  let ending = if settings.isPort: window.playPort(game.get, settings)
-               else: window.playHosted(game.get, settings)
+  let ending = if settings.usesOriginal: window.playOriginal(game.get, settings)
+               else: window.playPort(game.get, settings)
   window[].close
   if ending.reason == failed: raise newException(CatchableError, ending.message)
 

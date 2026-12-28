@@ -7,7 +7,7 @@ import folders, session
 type Settings* = object
   isVerbose*: bool
   hasGlow* = true ## around what the controller has selected
-  isPort*: bool ## the port plays alone, without the original: unfinished
+  usesOriginal*: bool ## the original plays, in an emulator, with the port's pages and rules
   keptBugs*: set[Bug] ## that are to be as in the original
   session*: SessionOptions
 
@@ -18,7 +18,8 @@ proc readSettings*(arguments: seq[string]): Settings =
   for argument in arguments:
     if argument == "--verbose": result.isVerbose = true
     elif argument == "--no-glow": result.hasGlow = false
-    elif argument == "--port": result.isPort = true
+    elif argument == "--original": result.usesOriginal = true
+    elif argument == "--port": discard # what this asked for is the usual way now
     elif argument == "--no-resume": result.session.resume = false
     elif argument.startsWith("--keep-bug="):
       result.keptBugs.incl parseEnum[Bug](argument.split('=')[1])
