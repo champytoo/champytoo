@@ -13,6 +13,7 @@ type
     lostCareers ## those of players with only one name
     wrongCareerYears ## the last seasons of three players have a year that cannot be
     forgottenPrime ## players in their best years seem to be worth less
+    overflowingDemands ## a few players ask for too much money, or for too many years
   NewWorld* = object
     ## What a player chooses, and what comes from elsewhere.
     leagues*: set[Country]
@@ -53,7 +54,8 @@ proc load*(world: World; wanted: NewWorld; step: LoadingStep) =
     discard # the original makes files for these; here they are empty, or not of this game
   of beginGame:
     world.layOutTrophies
-    world.beginGame(forgetsPrime = forgottenPrime in mistakes)
+    world.beginGame(forgetsPrime = forgottenPrime in mistakes,
+                    overflowsDemands = overflowingDemands in mistakes)
 
 proc endSetUp*(world: World) =
   ## The game can be played now.

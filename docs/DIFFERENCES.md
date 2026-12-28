@@ -98,6 +98,12 @@ why it changed, and the setting that restores it if there is one.
 - **While `Remove` is on, a click on a name in the shortlist only asks about removing him.** If another
   page had been open in between, the original showed the player's own page first.
 
+- **Nobody without a name asks for the wage of a star.** A player without a club is forgotten a little
+  more each week. When nothing was left of his reputation, the original could not count further down, and
+  took him for one of the best in the world: he asked for a fortune, and hardly a club would have him. In the
+  same way some young players with no future asked for a long contract, although such players want a
+  short one. `--keep-bug=overflowing-demands` restores both.
+
 - **Clubs know what a player of 27 to 30 is worth to them.** A club that looks for players adds something
   for a young one and takes something off for an old one. For the years between (to 32 for goalkeepers)
   the original forgot to set the number, and used whatever was left in memory. Now it falls evenly from

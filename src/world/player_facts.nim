@@ -45,10 +45,13 @@ func readNews*(world: World; team: ClubId; id: PlayerId; nextMatch: Option[Fixtu
   result.hasBid = world.deals.listBidders(id).len > 0
   result.isWanted = world.game.listSuitors(id).len > 0
 
-func findComplaint*(world: World; id: PlayerId): Option[Complaint] =
+func findComplaint*(world: World; id: PlayerId; overflowsDemands: bool): Option[Complaint] =
   ## What he complains about. The question can make him unhappier. Those who are made up never do.
+  ## For `overflowsDemands` see `wages`.
   if world.isGuest(id): return
-  world.withMarket(market): result = market.findComplaint(id, world.random)
+  world.withMarket(market):
+    market.overflowsDemands = overflowsDemands
+    result = market.findComplaint(id, world.random)
 
 func estimateValue*(world: World; id: PlayerId): float =
   ## What a player is worth, in pounds.
@@ -58,12 +61,12 @@ func estimateValue*(world: World; id: PlayerId): float =
     result = market.estimateWorth(id, asked, none(ClubId), world.random)
   world.game.players.items.setLen(count)
 
-func readTransferNews*(world: World; id: PlayerId): TransferNews =
+func readTransferNews*(world: World; id: PlayerId; overflowsDemands: bool): TransferNews =
   ## Who wants a player, and whether he wants to stay.
   result = TransferNews(value: world.estimateValue(id),
                         bidders: world.game.nameAll(world.deals.listBidders(id)),
                         suitors: world.game.nameAll(world.game.listSuitors(id)))
-  let complaint = world.findComplaint(id)
+  let complaint = world.findComplaint(id, overflowsDemands)
   if complaint.isSome:
     result.complaint = world.game.players[id].summarizeComplaint(complaint.get)
 

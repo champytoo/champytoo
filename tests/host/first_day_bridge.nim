@@ -64,7 +64,7 @@ proc beginTeams(memory: OriginalMemory; random: var Random): Market =
   game.sortByName
   memory.storeTeams(game)
   openMarket(game, proc (date: Date; club: Option[ClubId]): seq[Fixture] =
-    memory.readFixtures(date, club))
+    memory.readFixtures(date, club), overflowsDemands = true)
 
 proc beginPlayers(computer: Computer; market: var Market; forgetsPrime: bool;
                   random: var Random) =

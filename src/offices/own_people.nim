@@ -26,6 +26,7 @@ type
     strangersSkills ## a player who becomes a manager gets the skills of nobody
     mixedUpHosts ## the last country that is thought of decides who is at home in a friendly match
     overflowingTrust ## after much success the job of a manager is less safe
+    overflowingDemands ## a few players ask for too much money, or for too many years
   OwnPeople* = ref object
     world*: World
     market*: Market
@@ -38,7 +39,7 @@ type
 proc newPeople*(world: World; display: Display; mistakes: set[YearMistake] = {}): OwnPeople =
   let news = News()
   OwnPeople(world: world, display: display, news: news, mistakes: mistakes,
-            market: openMarket(Game(), world.fixturesOn),
+            market: openMarket(Game(), world.fixturesOn, overflowingDemands in mistakes),
             books: world.openBooks(marksExchanges = markedExchanges in mistakes, news.tellMoves))
 
 proc enterMarket*(people: OwnPeople) =

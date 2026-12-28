@@ -18,6 +18,7 @@ proc newOldOffice*(world: World; display: Display; doors: Doors): OwnYearOffice 
   doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
   let backstage = world.newBackstage(display, doors)
   backstage.mistakes = {low(OldMistake) .. high(OldMistake)}
+  backstage.overflowsDemands = true
   let day = world.newMatchDay(display, backstage, doors, mistakes = backstage.mistakes,
                               callsLateCupTied = true)
   let people = newPeople(world, display, {low(YearMistake) .. high(YearMistake)})

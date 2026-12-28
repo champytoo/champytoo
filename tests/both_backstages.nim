@@ -71,6 +71,7 @@ proc newBoth*(player: Player; inMatch = false): Both =
   result = Both(player: player, world: world, original: player.computer.newBackstage,
                 own: world.newBackstage(ReaderDisplay(lettering: lettering), doors), doors: doors)
   result.own.mistakes = allMistakes
+  result.own.overflowsDemands = true
 
 proc forgetGuests(world: World) =
   ## Whoever was made up for an earlier match has a page only until somebody else gets his number,

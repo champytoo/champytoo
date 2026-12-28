@@ -15,11 +15,12 @@ const
     directorsOfCountry: Bug.directorsOfCountry, wrongApproach: Bug.wrongApproach,
     wrongExchangeClub: Bug.wrongExchangeClub, foulPlayAward: Bug.foulPlayAward,
     rareEuropeanMatches: Bug.rareEuropeanMatches, strangersSkills: Bug.strangersSkills,
-    mixedUpHosts: Bug.mixedUpHosts, overflowingTrust: Bug.overflowingTrust]
+    mixedUpHosts: Bug.mixedUpHosts, overflowingTrust: Bug.overflowingTrust,
+    overflowingDemands: Bug.overflowingDemands]
   bugsInCreation: array[CreationMistake, Bug] = [
     mixedUpClubs: Bug.mixedUpClubs, mixedUpStartDates: Bug.mixedUpStartDates,
     lostCareers: Bug.lostCareers, wrongCareerYears: Bug.wrongCareerYears,
-    forgottenPrime: Bug.forgottenPrime]
+    forgottenPrime: Bug.forgottenPrime, overflowingDemands: Bug.overflowingDemands]
 
 func choose[Mistake](bugs: array[Mistake, Bug]; kept: set[Bug]): set[Mistake] =
   result = {}

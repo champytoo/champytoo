@@ -20,6 +20,7 @@ proc newMatchOffice*(days: WorldDays; mistakes = oldMistakes;
   let (world, display, doors) = (days.world, days.display, days.newPhotoDoors)
   let backstage = world.newBackstage(display, doors)
   backstage.mistakes = mistakes
+  backstage.overflowsDemands = true
   doors.openSquad = proc (team: ClubId) = backstage.showTeam(team)
   doors.openPlayer = proc (player: PlayerId) = backstage.showPlayer(player)
   let lines = readFile(gameFolder / commentaryFile).readComments

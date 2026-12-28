@@ -22,6 +22,7 @@ type
   Market* = object
     game*: Game
     deals*: seq[Deal] ## the talks about players that are going on
+    overflowsDemands*: bool ## what a few players ask for makes no sense, see `wages`
     businesses: List[ClubId, Business]
     fixturesOn: FixturesOn
     nowhere: Club ## stands for the country of a team that has none
@@ -52,10 +53,11 @@ func lookAgain*(market: var Market) =
   market.businesses.items.setLen(market.game.clubs.len)
   for id in market.game.clubs.ids: market.lookAgain(id)
 
-func openMarket*(game: sink Game; fixturesOn: FixturesOn): Market =
+func openMarket*(game: sink Game; fixturesOn: FixturesOn; overflowsDemands = false): Market =
   ## Everybody in a game as they are now. The matches of each day have to be known too.
   result.game = game
   result.fixturesOn = fixturesOn
+  result.overflowsDemands = overflowsDemands
   result.lookAgain
 
 func `[]`*(market: Market; id: ClubId): lent Business = market.businesses[id]

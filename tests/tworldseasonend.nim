@@ -19,13 +19,13 @@ const
     ## Between these the original prints who retires, where nobody ever sees it.
   showProgress = 0x184E4'u32 ## a bar, which a world does not need
   (playsEngland, playsScotland) = (0xA448FB'u32.listed, 0xA448FC'u32.listed)
-  oldMistakes = {forgottenPrime, strangersSkills}
+  oldMistakes = {forgottenPrime, strangersSkills, overflowingDemands}
 
-proc varyAll(memory: OriginalMemory; seasonsBegun: int; priceLevel: float) =
+proc varyAll(memory: OriginalMemory; seasonsBegun: int) =
   ## Let much happen to everybody, and two people more lead a club.
   memory.varyPlayers
   memory.varyManagers(seasonsBegun)
-  memory.varyClubs(priceLevel)
+  memory.varyClubs
   memory.appoint(chelsea, 0)
   memory.appoint(brentford, 1)
 
@@ -68,10 +68,10 @@ proc checkSkills(month: string) =
 suite "the end of a season in a world":
   test "is that of the original":
     check compareEnd("1998-06", proc (memory: OriginalMemory) =
-      memory.varyAll(seasonsBegun = 3, priceLevel = 1.0)) > 0
+      memory.varyAll(seasonsBegun = 3)) > 0
   test "is that of the original with the leagues of Scotland and not of England":
     check compareEnd("1997-11", proc (memory: OriginalMemory) =
-      memory.varyAll(seasonsBegun = 1, priceLevel = 1.37) # with people who lead clubs of England
+      memory.varyAll(seasonsBegun = 1) # with people who lead clubs of England
       memory.write(playsEngland, 0'u8)
       memory.write(playsScotland, 1'u8)) > 0
   test "makes managers of players who are as good as they were":

@@ -46,12 +46,13 @@ proc beginClubs(world: World; market: var Market) =
     market.signFirstContract(id, world.random)
     game.players[id].lastPlaces = world.playerAnnals[id].habits.places
 
-proc beginGame*(world: World; forgetsPrime: bool) =
+proc beginGame*(world: World; forgetsPrime, overflowsDemands: bool) =
   ## Do all of it. `forgetsPrime` leaves out the age of players in their best years, as the original
-  ## does.
+  ## does. For `overflowsDemands` see `wages`.
   world.beginTeams
   let books = world.openBooks(marksExchanges = false, tell = nil)
   world.withMarket(market):
+    market.overflowsDemands = overflowsDemands
     # Everybody is made after those before them, and like some of them.
     var profiles = collect(for id in market.game.players.ids: market.game.profile(id))
     let others = Others(count: profiles.len, look: proc (id: PlayerId): Profile =

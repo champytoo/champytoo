@@ -15,7 +15,7 @@ from walks import arsenal, chelsea
 const
   nameSquads = 0x4C400'u32
   releaseAt = 0x88528'u32
-  mistakes = {forgottenPrime, markedExchanges, wrongDayForUnder21} ## that the original has
+  mistakes = {forgottenPrime, markedExchanges, wrongDayForUnder21, overflowingDemands} ## that the original has
   beforeQualifiers = Date(year: 1997, month: 8, day: 10)
   dayBeforeMatches = 19
 
@@ -50,6 +50,7 @@ proc compareWishes(days: WorldDays; people: OwnPeople; day: int) =
   ## A day on which some players ask to leave.
   let doors = newDoors()
   let backstage = days.world.newBackstage(days.display, doors)
+  backstage.overflowsDemands = true
   doors.openPlayersFrom(backstage)
   days.openBy(doors)
   days.goTo(day)

@@ -1,4 +1,8 @@
 ## What players want to earn, and what clubs pay them.
+##
+## The original has too little room for two of the numbers here. They "overflow": what is below 0
+## becomes a lot. So nobodies ask for the wage of a star, and some who can only get worse for a long
+## contract. A market with `overflowsDemands` keeps that.
 
 import amounts, market, price_divisors, random, worth
 
@@ -15,26 +19,25 @@ type Outlook* = enum
   ## What kind of contract a player asks for.
   forLong, forShort
 
-func seenReputation(player: Player): int = player.reputation and 0xFF
-  ## The reputation that counts for his wage. The original keeps it in a byte: so somebody with one
-  ## below 0 seems to be a star.
+func seenReputation(market: Market; player: Player): int =
+  ## The reputation that counts for his wage. It can be below 0 for somebody without a club.
+  if market.overflowsDemands: player.reputation and 0xFF else: player.reputation
 
-func findLevel(player: Player): int =
+func findLevel(reputation: int; player: Player): int =
   ## How good he thinks he is, by his reputation and by what he earns.
-  min(200, max(player.seenReputation, int(player.wage * 12 * 0.0002 + 58)))
+  min(200, max(reputation, int(player.wage * 12 * 0.0002 + 58)))
 
 func rateWage(market: Market; player: Player; club: ClubId): float =
   ## What his level is worth in the country of the club.
   let divisor = market.game.priceDivisor(market[club].country)
-  let wage = player.findLevel.interpolate(wageOfLevel, divisor)
+  let wage = market.seenReputation(player).findLevel(player).interpolate(wageOfLevel, divisor)
   let points = 2 * player.positions[attacker] * (player.attributes[shooting] - 10) + 100
   let standard = clamp(float(market.country(market[club].country).leagueStandard), 10, 15)
   (standard * 10 - 50) * (float(points) * wage * percent) * percent
 
-func lowerForYouth(player: Player; age: int; wage: float): float =
+func lowerForYouth(player: Player; age, reputation: int; wage: float): float =
   ## The young and unknown ask for less.
   const (grownUp, known) = (26, 100)
-  let reputation = player.seenReputation
   let fame = player.caps + 4 * ord(player.callUp) +
              (if reputation > known: (reputation - known) div 5 else: 0)
   let maturity = age + fame
@@ -60,7 +63,8 @@ func demandWage*(market: Market; id: PlayerId; club: ClubId): float =
   template player: untyped = market.game.players[id]
   if market.areTied(club, player.club.get): return player.wage
   let least = min(max(player.wage * 0.5, 10_000), player.wage)
-  result = player.lowerForYouth(market.age(player), max(least, market.rateWage(player, club)))
+  result = player.lowerForYouth(market.age(player), market.seenReputation(player),
+                                max(least, market.rateWage(player, club)))
   if player.isContractOver:
     let months = player.countMonthsFree(market.today)
     result = max(3, float(12 - 3 * months)) * result * (1 / 12)
@@ -78,7 +82,8 @@ func countYears*(market: Market; player: Player; outlook: Outlook; whim: range[0
   result = most div 2 + 1 + player.level div 130
   if age < 32 + (if player.positions[goalkeeper] > 0: 2 else: 0):
     let promise = 50 - 5 * (10 * player.level div player.potential)
-    result = wrapByte(result + promise div (age * 12 div 16 - 8))
+    result += promise div (age * 12 div 16 - 8)
+    if market.overflowsDemands: result = wrapByte(result)
   result = min(max(result, 1), most)
 
 func demandBonuses*(market: Market; player: Player; club: ClubId): set[Bonus] =

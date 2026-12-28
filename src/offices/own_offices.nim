@@ -42,6 +42,7 @@ proc newOffices*(world: World; display: Display; doors: Doors; store: GameStore;
   let (people, backstage) = (world.newPeople(display, kept.inYear),
                              world.newBackstage(display, doors))
   backstage.mistakes = kept.inMatches
+  backstage.overflowsDemands = Bug.overflowingDemands in kept
   result = OwnOffices(display: display, doors: doors, desk: world.newDesk(doors),
                       backstage: backstage, lastSearch: LastSearch(),
                       front: world.newFrontOffice(store, display, doors, beforeMenu))

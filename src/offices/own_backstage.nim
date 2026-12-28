@@ -14,6 +14,7 @@ type OwnBackstage* = ref object of Backstage
   display*: Display
   doors*: Doors
   mistakes*: set[OldMistake] ## for a comparison with the original
+  overflowsDemands*: bool ## the same: a few players ask for too much
   playNext*: proc () {.gcsafe.}
     ## Plays another match of today, if matches are to differ when somebody watches them.
 
@@ -89,10 +90,10 @@ method readNews(backstage: OwnBackstage; team: ClubId; player: PlayerId;
   backstage.world.readNews(team, player, nextMatch)
 
 method readTransferNews(backstage: OwnBackstage; player: PlayerId): TransferNews =
-  backstage.world.readTransferNews(player)
+  backstage.world.readTransferNews(player, backstage.overflowsDemands)
 
 method isUnhappy(backstage: OwnBackstage; player: PlayerId): bool =
-  backstage.world.findComplaint(player).isSome
+  backstage.world.findComplaint(player, backstage.overflowsDemands).isSome
 
 method findNextMatch(backstage: OwnBackstage; team: ClubId; today: Date): Option[Fixture] =
   backstage.world.findNextMatch(team, today)
