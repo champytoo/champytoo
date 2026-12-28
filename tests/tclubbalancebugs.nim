@@ -4,9 +4,11 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import sim/[bugs, complaints, job_market, market, reinforcements, squads]
+import play/days/[everybody, manager_years, year_end]
+import sim/[bugs, complaints, job_market, market, reinforcements, squads, teams]
+import ui/game_fonts
 import world/worlds
-import made_up_contests, suites
+import made_up_contests, quiet_display, suites
 
 proc countLeftOut(suitors: int; kept: set[Bug]): int =
   ## How many players want to play more, if so many other clubs want each of them?
@@ -59,6 +61,28 @@ proc countExpensive(kept: set[Bug]): int =
     for wanted in market.club(id).shortlist:
       if wanted.player.isSome and market.player(wanted.player.get).isPriceFixed: inc result
 
+proc forgetsAbroad(kept: set[Bug]): bool =
+  ## Do the managers of clubs without a league that is played lose their reputation in a year? Those
+  ## who win nothing at the others always do.
+  let world = newWorld()
+  template game: untyped = world.game
+  for club in game.clubs.items.mitems:
+    if club.division.isSome and game.leagues[england].divisions.contains(club.division.get):
+      club.newest.season = game.season
+  for manager in game.managers.items.mitems: (manager.points, manager.yearsInGame) = (0, 0)
+  let before = game.managers
+  let people = world.newPeople(newQuietDisplay(readGameFonts().measure), kept)
+  people.onNewMarket: YearEnd(people: people).endForManagers
+  var fallen, all: array[bool, int]
+  for id, manager in before:
+    if manager.club.isNone: continue
+    let isPlayed = game.isPlayed(manager.club.get)
+    inc all[isPlayed]
+    if game.managers[id].reputation < manager.reputation: inc fallen[isPlayed]
+  check all[false] > 0 and all[true] > 0 and fallen[true] == all[true]
+  check fallen[false] in [0, all[false]]
+  fallen[false] > 0
+
 suite "the balance between clubs and people":
   test "makes a player whom others want less patient":
     const many = 3
@@ -71,3 +95,7 @@ suite "the balance between clubs and people":
 
   test "keeps a rich club from liking a price for being high":
     check 4 * countExpensive({}) < 3 * countExpensive({temptingPrices})
+
+  test "lets managers keep their reputation where no league is played":
+    check not forgetsAbroad({})
+    check forgetsAbroad({forgottenManagers})

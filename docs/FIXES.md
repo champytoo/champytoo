@@ -1,8 +1,8 @@
 # Fixes
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
-mistake or a limit of the original that changed the rules, the balance or the course of a game, or that told the player
-something false. It says what happens now and what the original did. Many have a setting that brings the mistake back:
+mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
+says what happens now and what the original did. Many have a setting that brings the mistake back:
 
 ```sh
 work/bin/champytoo --keep-bug=wrong-fouler --keep-bug=lost-careers
@@ -14,9 +14,8 @@ The dots show how much a mistake of the original mattered:
 - ●●○ It gave some clubs, players or managers a noticeable advantage or disadvantage, or often misled you.
 - ●○○ It was rare, or only a wrong or missing text.
 
-If the makers may have meant something, it stays as it was, even if it is odd. This list leaves out changes to
-how the game looks and how you control it. [PLAYING.md](PLAYING.md) has what a player needs to know about
-those.
+If the makers may have meant something, it stays as it was, even if it is odd. This list leaves out what is new, such as
+the controller and the options. [PLAYING.md](PLAYING.md) describes that.
 
 ## Players
 
@@ -205,6 +204,11 @@ those.
   a team. So hardly anybody without a job came to lead his own country. Clubs also find a new manager sooner now.
   `--keep-bug=reluctant-managers` restores it.
 
+- ●●○ **Managers abroad are not forgotten.** A manager becomes known by the points that he earns in matches, and the
+  game only plays the leagues that you chose. In the original the managers of all other clubs earned next to nothing,
+  and lost a sixth of their reputation every year. After eight years hardly anybody abroad was a famous manager.
+  Now they keep their reputation. `--keep-bug=forgotten-managers` restores it.
+
 - ●○○ **When a country gets a manager, its Football Association appoints him.** The original had that news, but
   always showed the news for clubs: `The England directors have appointed`. `--keep-bug=directors-of-country`
   restores it.
@@ -350,6 +354,34 @@ those.
   far more often than anybody but the goalkeeper, and took about a quarter of the goal kicks. When somebody ran
   to another place during a match, that also cost more strength at the left than at the right. Now both sides
   are the same. `--keep-bug=leaning-left` restores both.
+
+## Display
+
+These mistakes only changed what a page showed.
+
+- ●○○ **The Dutch Cup has a `Draw` button.** Other cups have one too, but the original forgot it here.
+  `--keep-bug=no-dutch-draw` restores it.
+
+- ●○○ **A competition's button on the page of a squad always works.** In the original it did nothing when two
+  competitions were open. `--keep-bug=dead-competition-button` restores it.
+
+- ●○○ **A player's own page has words for the worst form and morale.** It says `Very Poor` and `Very Low`. The original
+  showed `-`, as if nobody knew. `--keep-bug=nameless-mood` restores it.
+
+- ●○○ **No empty page comes after a career.** When a career filled its pages exactly, the original added an empty one.
+  `--keep-bug=empty-career-page` restores it.
+
+- ●○○ **Places in a table have the right endings.** It is `111th`, `112th` and `113th` now. The original wrote `111st`,
+  `112nd` and `113rd`. `--keep-bug=wrong-place-endings` restores it.
+
+- ●○○ **Long comments on a match leave nothing behind.** In the original a thin black line stayed at the right edge
+  after a long comment. `--keep-bug=comment-traces` restores it.
+
+- ●○○ **The title above the slots of a new game has its space.** It says `English Game`. In the original it was
+  `EnglishGame`. `--keep-bug=joined-game-title` restores it.
+
+- ●○○ **The game does not say that the hard disk is full when it is not.** The original said so when you chose a slot in
+  use for a new game, and answered `No` to losing the game there. `--keep-bug=wrong-space-message` restores it.
 
 ## Without the original
 

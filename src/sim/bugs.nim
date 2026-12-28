@@ -1,8 +1,8 @@
 ## The bugs of the original that the port does not have, unless a player wants them back.
 
 type Bug* = enum
-  ## By these names a player or a test can ask to keep one. `docs/FIXES.md` and
-  ## `docs/PLAYING.md` describe them.
+  ## By these names a player or a test can ask to keep one. `docs/FIXES.md`
+  ## describes them.
   keptCancelledOffers = "kept-cancelled-offers"
   wrongExchangeClub = "wrong-exchange-club"
   cutBosmanNews = "cut-bosman-news"
@@ -65,5 +65,6 @@ type Bug* = enum
   reluctantManagers = "reluctant-managers"
   strangersAtHome = "strangers-at-home"
   temptingPrices = "tempting-prices"
+  forgottenManagers = "forgotten-managers"
 
-const pageBugs* = {keptCancelledOffers .. temptingPrices} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. forgottenManagers} ## of what the port does itself

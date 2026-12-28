@@ -7,12 +7,16 @@ const
   pointsPerFame = 1000
   (leastFame, mostFame) = (1, 200)
 
-func updateReputation*(manager: var Manager) =
-  ## A manager becomes known faster than he is forgotten.
+func isUnseen*(game: Game; manager: Manager): bool =
+  ## Is he at a club whose league was not played this season? Then he could hardly earn any points.
+  manager.club.isSome and game.clubs[manager.club.get].newest.season != game.season
+
+func updateReputation*(manager: var Manager; isUnseen: bool) =
+  ## A manager becomes known faster than he is forgotten. Nobody is forgotten who was not seen.
   let earned = manager.points div pointsPerFame
-  manager.reputation =
-    if earned > manager.reputation: min((earned + 2 * manager.reputation) div 3, mostFame)
-    else: max((5 * manager.reputation + earned) div 6, leastFame)
+  if earned > manager.reputation:
+    manager.reputation = min((earned + 2 * manager.reputation) div 3, mostFame)
+  elif not isUnseen: manager.reputation = max((5 * manager.reputation + earned) div 6, leastFame)
 
 func decidesToRetire*(manager: Manager; seasonsBegun: int; random: var Random): bool =
   ## Is it enough after all these years? The best go on for longer, and so does who has a job at a

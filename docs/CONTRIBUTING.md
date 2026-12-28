@@ -185,13 +185,11 @@ or any later version, with the [permission for app stores](../LICENSE-EXCEPTION.
 Match the original first, then add the fix as a setting with a name in `src/sim/bugs.nim`. The fix is on for the player.
 It is off when a test compares the port with the original, because the test would find a difference otherwise.
 
-[FIXES.md](FIXES.md) gets a short entry if the bug changed the rules, the balance or the course of a game, or if it told
-the player something false. The entry says what the player sees now, what the original did, why it changed, and the
-setting that brings the bug back, if there is one. Dots in front of it show how much the bug mattered. What they mean is
-at the top of that page.
+[FIXES.md](FIXES.md) gets a short entry for every fix, also if it only changes how a page looks. The entry says what the
+player sees now, what the original did, why it changed, and the setting that brings the bug back, if there is one. Dots
+in front of it show how much the bug mattered. What they mean is at the top of that page.
 
-If a fix only changes how a page looks, it needs no entry there. Add its setting to the list in [PLAYING.md](PLAYING.md)
-instead. When you add a key or an option, describe it in PLAYING.md too.
+When you add a key or an option, describe it in [PLAYING.md](PLAYING.md).
 
 ## Guidelines
 

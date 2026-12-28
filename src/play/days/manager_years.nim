@@ -44,7 +44,8 @@ proc endForManagers*(ending: YearEnd) =
   ending.showWork("Updating Managers")
   for id in ending.game.managers.ids:
     template manager: untyped = ending.game.managers[id]
-    manager.updateReputation
+    manager.updateReputation(ending.game.isUnseen(manager) and
+                             forgottenManagers notin ending.people.kept)
     if manager.decidesToRetire(ending.game.seasonsBegun, ending.random):
       if manager.club.isSome: ending.leave(id, manager.club.get)
       ending.letSomebodyCome(id)

@@ -160,15 +160,4 @@ Write options after the name of the program, for example `work/bin/champytoo --n
 
 `--light-mixing` only matters if the picture is not exactly two, three or more times as large as the original's.
 
-[FIXES.md](FIXES.md) has the names of all mistakes that matter for the game. These others only change what a page shows:
-
-| Name | What it brings back |
-|---|---|
-| `nameless-mood` | a player's own page shows `-` for the worst form and morale, not `Very Poor` and `Very Low` |
-| `empty-career-page` | an empty page comes after a career that fills its pages |
-| `wrong-place-endings` | places in a table are written `111st`, `112nd` and `113rd` |
-| `dead-competition-button` | a competition's button on a squad's page does not work when two competitions are open |
-| `no-dutch-draw` | the Dutch Cup has no `Draw` button |
-| `comment-traces` | after a long comment on a match, a thin black line stays at the right edge |
-| `joined-game-title` | the title above the slots is `EnglishGame`, without the space |
-| `wrong-space-message` | when you answer `No` to losing the game in a slot, the game says that the hard disk is full |
+[FIXES.md](FIXES.md) describes the mistakes that ChampyToo has fixed, and has their names.

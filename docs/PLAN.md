@@ -163,8 +163,8 @@ Pages of fixed pixels in 256 colors stay until fonts and translations need more,
 
 ## Review of the rules (agreed with the user, 2026-12-28)
 
-Next. The comparisons show that the port does what the original does, mistakes included. Most mistakes in
-`docs/FIXES.md` were found by chance on the way. So:
+All three steps are done. The comparisons show that the port does what the original does, mistakes included. Most
+mistakes in `docs/FIXES.md` were found by chance on the way. So:
 
 1. Read all rules in `src/sim/` and `src/world/`, one area at a time, and ask whether they make sense: matches,
    transfers, wages and money, boards and jobs, competitions, training and aging. Look for values that nothing uses,
@@ -175,7 +175,14 @@ Next. The comparisons show that the port does what the original does, mistakes i
    is listed here. What changes the balance is a question for the user, with numbers from before and after.
 
 Step 1 is done (2026-12-28), and `docs/FIXES.md` has the mistakes that are fixed. Seven of them change the balance of
-every game. The user decided on them after seeing numbers from before and after. Step 2 is next.
+every game. The user decided on them after seeing numbers from before and after.
+
+Step 2 is done too (2026-12-28): 15 seasons in three worlds, two with the leagues of England and one with those of
+England, Italy and Spain. Nothing runs away. Abilities, the wages in England and the dearest transfers stay as they
+begin, few clubs have debts for long, and different clubs win. Goals per match go from 2.6 to 2.4. The wages in Italy
+and Spain sink by about a third, as fewer players there are famous. Only the managers of clubs abroad lost their
+reputation, as they could not earn points in leagues that are not played. The user decided to fix that. Managers of
+countries lose about half of theirs in eight years too, but their matches are played: that stays.
 
 One clear mistake stays, as the user decided. **The style `Long Ball`** (`chooseDelivery` in `ideas.nim`) should mostly
 play long balls, but the last test asks for the passing style (1), where 3 was surely meant. So it plays an even mix.
