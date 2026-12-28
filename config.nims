@@ -9,8 +9,10 @@ switch("mm", "atomicArc") # the game has a thread beside that of the window, and
 
 # Fast, but with every check of ranges, indexes and overflow left in: a mistake must not go unseen.
 switch("define", "release")
-switch("passC", "-flto=thin") # one module's small routines within another: half the time
-switch("passL", "-flto=thin")
+switch("define", "nimStackTraceOverride") # see `src/app/problems.nim`
+const joining = when defined(linux): "-flto=auto" else: "-flto=thin" # as GCC and Clang call it
+switch("passC", joining) # one module's small routines within another: half the time
+switch("passL", joining)
 switch("passC", "-ffp-contract=off") # else a Mac rounds sums of products differently from a PC
 
 # The compiler keeps the style: names as they were declared, nothing unused.

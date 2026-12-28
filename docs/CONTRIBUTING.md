@@ -52,7 +52,7 @@ CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 | `src/play/` | what happens in a game, day after day and page after page; it connects the three above |
 | `src/app/` | the window, mouse, keyboard and controller; only this folder calls SDL |
 | `src/io/`, `src/original_saves/` | the files of the original, and its saved games |
-| `assets/` | the fonts, and a photo and comments for when the original's are missing; see [ASSETS.md](ASSETS.md) |
+| `assets/` | the fonts, the icon, and a photo and comments for when others are missing; see [ASSETS.md](ASSETS.md) |
 | `tests/` | tests; `tests/host/` runs the original beside the port, `tests/invented/` writes an invented game |
 | `tools/` | the setup, the checks, and what looks into the original |
 | `work/` | all that is built or downloaded; it can be made again and is never committed |

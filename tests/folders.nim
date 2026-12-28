@@ -1,7 +1,8 @@
 ## The folder with the files of the original, and folders for what the tests write.
 
 import std/[exitprocs, os, strutils, tempfiles]
-from std/posix import Pid, kill
+when defined(posix):
+  from std/posix import Pid, kill
 
 const folderPrefix = "champytoo-"
 
@@ -9,7 +10,10 @@ let
   root = currentSourcePath.parentDir.parentDir
   gameFolder* = getEnv("CM9798", root / "cm9798-official")
 
-proc isRunning(process: int): bool = kill(Pid(process), 0) == 0
+proc isRunning(process: int): bool =
+  ## Windows does not say, and then its folders stay.
+  when defined(posix): kill(Pid(process), 0) == 0
+  else: true
 
 proc removeAbandonedFolders() =
   ## Remove those of programs that were stopped before their end. Each is named after its program.

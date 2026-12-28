@@ -161,8 +161,17 @@ as with three.
 
 ## Saved games
 
-ChampyToo never writes into the folder with your copy of the original. On a Mac, saved games and pictures go to
-`~/Library/Application Support/champytoo`.
+ChampyToo never writes into the folder with your copy of the original. Saved games and pictures go here:
+
+| | |
+|---|---|
+| Mac | `~/Library/Application Support/champytoo` |
+| Windows | `%APPDATA%\champytoo` |
+| Linux | `~/.local/share/champytoo` |
+
+If ChampyToo ever stops with an error, it writes a file `problem.txt` there. Please send that along when you
+[report the error](https://github.com/champytoo/champytoo/issues). It says which version you have, on what kind of
+system, and where in the program it happened.
 
 - **Autosave.** The game is also kept every five minutes, after each save and when the program ends. `Restore Game`
   offers this copy beside your own saves, unless you have saved something else in its slot since then. You go on from

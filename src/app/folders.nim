@@ -8,6 +8,9 @@ const
   appName = "champytoo"
   gameName = "cm9798-official"
   rememberedName = "game-folder" ## of the file that says where the player has their copy
+  inRepository =
+    when defined(packaged): "" # for players, who shall not see where the program was made
+    else: currentSourcePath.parentDir.parentDir.parentDir / gameName
 
 proc saveFolder*(): string =
   ## The app's own folder, which the system chooses.
@@ -50,7 +53,6 @@ proc findGame*(ownFolder = saveFolder()): string =
     raise newException(IOError, "There is no copy of the game in " & named &
       ", which CM9798 names.")
   let usual = ownFolder / gameName
-  let inRepository = currentSourcePath.parentDir.parentDir.parentDir / gameName
   for folder in [ownFolder.remembered, usual, inRepository]:
     if folder != "" and folder.hasGame: return folder
   usual

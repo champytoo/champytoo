@@ -9,3 +9,4 @@ type
   Ending* = object
     reason*: EndReason
     message*: string
+    origin*: string ## where in the program it failed, for whoever looks for the mistake

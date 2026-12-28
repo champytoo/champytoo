@@ -1,7 +1,7 @@
 ## The saved games, and what it takes to begin a new one or to go on with one of them.
 
 import std/[options, os]
-import ../../io/[game_files, official_files]
+import ../../io/[folder_listing, game_files, official_files]
 import ../../original_saves/original_folder
 import ../../sim/football_year
 import ../../sim/start/database_faults
@@ -107,18 +107,24 @@ proc restore*(shelf: GameShelf; slot: SlotNumber) =
   shelf.findTeams
   if forgottenRecordTransfer in shelf.kept: shelf.world.noteDearestTransfer
 
-proc homePlace(): Place = Place(name: "Your Home Folder", folder: getHomeDir())
+proc usualPlaces(): seq[Place] =
+  ## Where anybody can begin to look. There is only room for some drives.
+  const mostDrives = 8
+  result = @[Place(name: "Your Home Folder", folder: getHomeDir())]
+  let drives = listDrives()
+  for drive in drives.toOpenArray(0, min(drives.len, mostDrives) - 1):
+    result.add Place(name: "Drive " & drive[0], folder: drive)
 
 proc listPlaces*(shelf: GameShelf): seq[Place] =
   ## Where to look for games of the original first.
   for place in shelf.places:
     if listOriginalGames(place.folder).len > 0: result.add place
-  result.add homePlace()
+  result.add usualPlaces()
 
 proc listDatabasePlaces*(shelf: GameShelf): seq[Place] =
   ## Where to look for a database first.
   if dirExists(shelf.folder): result.add Place(name: "Current Folder", folder: shelf.folder)
-  result.add homePlace()
+  result.add usualPlaces()
 
 proc importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: SlotNumber) =
   ## Keep one of them in a slot, from where it can be restored. The folder stays as it is. Raises a

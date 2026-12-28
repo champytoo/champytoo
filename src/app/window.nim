@@ -5,8 +5,8 @@
 
 import std/[math, options]
 import ../ui/[areas, draw_commands, game_fonts, mouse, pictures]
-import fading, glow, graphics_programs, input_devices, monitor, painter, pixel_canvas,
-       player_event, sdl, shrinking, textures
+import about, fading, glow, graphics_programs, input_devices, monitor, painter,
+       pixel_canvas, player_event, sdl, shrinking, textures
 
 type
   GameWindow* = object
@@ -42,10 +42,12 @@ proc fitPicture(renderer: Renderer) =
 
 proc openRenderer(window: var GameWindow; title: string) =
   ## Show an empty window that can be drawn in.
+  introduce()
   ensure init(INIT_VIDEO or INIT_GAMEPAD)
   window.window = createWindow(cstring(title), startWidth, startHeight,
                                WINDOW_RESIZABLE or WINDOW_HIGH_PIXEL_DENSITY)
   ensure window.window != nil
+  window.window.showIcon
   window.renderer = window.window.newProgramRenderer
   ensure setWindowMinimumSize(window.window, smallestWidth, smallestHeight)
   window.renderer.fitPicture

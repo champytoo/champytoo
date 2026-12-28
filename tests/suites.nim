@@ -1,20 +1,22 @@
 ## Suites of tests, of which the command line can choose some by their names, such as "the menus::".
 ## `tools/check.sh` builds one program with all tests, and each run of it does a part of them.
 
-import std/[exitprocs, os, posix]
+import std/[exitprocs, os]
 import std/unittest except suite, test
 export exitprocs
 export unittest except suite, test
+when defined(posix): import std/posix
 
-const longestRun = 30 * 60
+const longestRun {.used.} = 30 * 60
   ## In seconds: far more than the tests of any file need, even on a busy computer.
 
 let chosen = commandLineParams()
 
 # A mistake can also lead to a loop without an end, and has to fail then.
-signal(SIGALRM, proc (number: cint) {.noconv.} =
-  quit "FAILED: no end after " & $longestRun & " seconds")
-discard alarm(cint(longestRun))
+when defined(posix):
+  signal(SIGALRM, proc (number: cint) {.noconv.} =
+    quit "FAILED: no end after " & $longestRun & " seconds")
+  discard alarm(cint(longestRun))
 
 proc isChosen*(name: string): bool = chosen.len == 0 or name & "::" in chosen
 

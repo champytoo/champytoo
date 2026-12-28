@@ -9,6 +9,15 @@ proc listFolders*(folder: string): seq[string] =
     if kind in {pcDir, pcLinkToDir} and not path.extractFilename.startsWith('.'): result.add path
   result.sort(cmpIgnoreCase)
 
+proc listDrives*(): seq[string] =
+  ## Where the folders of each drive begin that has something in it. Only Windows has more than one
+  ## beginning; elsewhere the player gets everywhere from any folder.
+  result = @[]
+  when defined(windows):
+    for letter in 'A' .. 'Z':
+      let drive = letter & ":\\"
+      if dirExists(drive): result.add drive
+
 proc findFolder*(typed: string): Option[string] =
   ## The full path of a folder, if there is such a one. A `~` at its beginning is the player's own.
   let folder = typed.expandTilde.absolutePath.normalizedPath

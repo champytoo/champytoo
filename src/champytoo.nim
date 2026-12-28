@@ -7,14 +7,12 @@
 ## between whole steps. The names of bugs are in `sim/bugs.nim`.
 
 import std/[os, times]
-import app/[folders, game_session, playing, settings, window, window_display]
+import app/[about, folders, game_session, playing, problems, settings, window, window_display]
 import io/game_files
 import play/whole_game
 import play/menus/game_shelf
 import sim/random
 import ui/[ending, game_fonts]
-
-const title = "ChampyToo"
 
 proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
   ## Play the game that the files in a folder belong to.
@@ -31,15 +29,16 @@ proc main() =
   let settings = readSettings(commandLineParams())
   let gameFolder = findGame()
   let window = new GameWindow
-  window[].open(title, readGameFonts(), settings.lightMixing)
+  window[].open(programName, readGameFonts(), settings.lightMixing)
   let ending = window.play(gameFolder, settings)
   window[].close
-  if ending.reason == failed: raise newException(CatchableError, ending.message)
+  if ending.reason == failed:
+    report(ending.message, ending.origin)
+    quit(QuitFailure)
 
 when isMainModule:
   try: main()
-  except CatchableError:
-    stderr.writeLine(getCurrentExceptionMsg())
-    showProblem(title, getCurrentExceptionMsg())
+  except CatchableError as problem:
+    report(problem.msg, problem.findOrigin)
     quit(QuitFailure)
   quit(QuitSuccess) # at once: the game may be in the middle of a long computation

@@ -5,7 +5,7 @@ import std/[options, times]
 import ../io/game_files
 import ../sim/random
 import ../ui/[controls, display, ending, game_fonts, mouse, sounds, typing]
-import exchange, keyboard, photos, player_input, window_display
+import exchange, keyboard, photos, player_input, problems, window_display
 export ending, News
 
 type
@@ -32,7 +32,8 @@ proc play(session: GameSession) {.thread.} =
       session.game(display)
       Ending(reason: exited)
     except PlayerLeft: Ending(reason: left)
-    except Exception as problem: Ending(reason: failed, message: problem.msg)
+    except Exception as problem:
+      Ending(reason: failed, message: problem.msg, origin: problem.findOrigin)
   display.finish
   session.endings.send ending
 
