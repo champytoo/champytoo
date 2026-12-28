@@ -52,5 +52,6 @@ type Bug* = enum
   miscountedSquads = "miscounted-squads"
   skippedLoanLimit = "skipped-loan-limit"
   lowTechnique = "low-technique"
+  extraYoungsters = "extra-youngsters"
 
-const pageBugs* = {keptCancelledOffers .. lowTechnique} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. extraYoungsters} ## of what the port does itself

@@ -6,7 +6,8 @@
 import std/[options, sequtils]
 import io/official_files
 import offices/own_people
-import sim/[hindrances, loan_days, missing_attributes, profiles, reports, squad_planning, squads]
+import sim/[hindrances, loan_days, missing_attributes, national_squads, profiles, reports,
+            squad_planning, squads]
 import ui/game_fonts
 import world/[creation, worlds]
 import invented_files, quiet_display, suites
@@ -94,6 +95,26 @@ proc raiseTechnique(kept: set[Bug]): int =
   player.completeAttributes(someone, others, isNewGame = true, kept, random)
   player.attributes[technique]
 
+proc replaceThree(kept: set[Bug]): int =
+  ## Three players of England withdraw, and the first one who comes for them is from the under 21
+  ## team. How many does that team miss then?
+  let people = newPeople(england, kept)
+  template game: untyped = people.game
+  let country = game.leagues[england].nations[0]
+  let young = game.findYoungTeam(country)
+  let members = game.players.ids.toSeq.filterIt(game.players[it].nation == some(country))
+  let matches = Matches(team: country, country: country, count: 1, days: 1)
+  for id in members: (game.players[id].callUp, game.players[id].reputation) = (notCalledUp, weak)
+  game.clubs[country].missing = 3
+  let best = members.filterIt(game.players[it].positions[goalkeeper] == 0)[0]
+  game.players[best].callUp = inUnder21Team
+  (game.players[best].reputation, game.players[best].settled) = (200, 100)
+  game.players[best].born.year = 1970
+  var random = Random(state: 1)
+  let replacements = game.replaceMissing(matches, members, young, kept, random)
+  check replacements.players.len == 3 and replacements.players[0] == best
+  game.clubs[young.get].missing
+
 suite "bugs about squads":
   test "do not let the reserves release whom the club would lend":
     check joinReserves({})
@@ -114,3 +135,7 @@ suite "bugs about squads":
   test "do not leave the technique of a weak player as it was":
     check raiseTechnique({}) > poor
     check raiseTechnique({lowTechnique}) == poor
+
+  test "do not call up more young players than have left for the first team":
+    check replaceThree({}) == 1
+    check replaceThree({extraYoungsters}) == 3

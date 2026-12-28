@@ -182,6 +182,11 @@ those.
   looked at later and later days, and called up players whose clubs needed them.
   `--keep-bug=wrong-day-for-under-21` restores it.
 
+- **The under 21 team gets one new player for each that it loses.** When the first team of a country needs
+  somebody, it can take him from the under 21 team, which then calls up another one. After the first of them
+  the original also called up one for everybody else who came to the first team, wherever they came from.
+  `--keep-bug=extra-youngsters` restores it.
+
 ## Awards and records
 
 - **The Fair Play Award goes to a fair club.** The original gave it to the club whose players had the

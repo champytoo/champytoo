@@ -65,7 +65,7 @@ proc replaceMissing(people: OwnPeople; matches: Matches; squad: string) =
   let youngTeam = if matches.team == matches.country: world.game.findYoungTeam(matches.country)
                   else: none(ClubId)
   let replacements = world.game.replaceMissing(matches, world.game.listPlayers(matches.country),
-                                               youngTeam, world.random)
+                                               youngTeam, people.kept, world.random)
   people.tellPeople(matches.team, replacements.players, squad, tellAdded)
   if youngTeam.isSome and
       (replacements.tookYoungster or world.game.isLedByHuman(matches.team)):

@@ -2,7 +2,7 @@
 ## those who have withdrawn.
 
 import std/options
-import bans, competition_ranks, formations, games, morale, random, squad_changes,
+import bans, bugs, competition_ranks, formations, games, morale, random, squad_changes,
     suitability, teams
 
 type
@@ -135,17 +135,22 @@ func releaseOne(game: var Game; members: openArray[PlayerId]): int =
   noPlace
 
 func replaceMissing*(game: var Game; matches: Matches; members: openArray[PlayerId];
-                     youngTeam: Option[ClubId]; random: var Random): Replacements =
+                     youngTeam: Option[ClubId]; kept: set[Bug];
+                     random: var Random): Replacements =
   ## Call up somebody for each player who has withdrawn. If one of them comes from the team below,
-  ## that team misses one for him and for each who comes after him.
+  ## that team misses one for him. With `extraYoungsters` it also misses one for each who comes
+  ## after him, wherever they come from.
   result = Replacements()
   while game.clubs[matches.team].missing != 0:
     let place = game.releaseOne(members)
     let best = game.findBest(matches, members, Wanted(place: place, isReplacement: true),
                              proc (club: ClubId): bool = false)
     if best.isSome:
-      if game.players[best.get].callUp == inUnder21Team: result.tookYoungster = true
-      if result.tookYoungster and youngTeam.isSome: inc game.clubs[youngTeam.get].missing
+      let isYoungster = game.players[best.get].callUp == inUnder21Team
+      if isYoungster: result.tookYoungster = true
+      if youngTeam.isSome and
+          (isYoungster or result.tookYoungster and extraYoungsters in kept):
+        inc game.clubs[youngTeam.get].missing
       game.invite(matches, best.get, place, usualPleasure, random)
       result.players.add best.get
     dec game.clubs[matches.team].missing

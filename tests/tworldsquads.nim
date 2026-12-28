@@ -51,7 +51,7 @@ proc compareSquads(path: string; starts: openArray[Date]; areManyInjured = false
   ## Let some days from each date on bring nothing but national squads, from which some withdraw.
   const daysToSee = 3
   let days = newWorldDays(path)
-  let people = newPeople(days.world, days.display, {wrongDayForUnder21})
+  let people = newPeople(days.world, days.display, pageBugs)
   if areManyInjured:
     days.world.game.injureMany
     days.shareSquads
@@ -84,7 +84,7 @@ proc callUp(days: WorldDays; people: OwnPeople; player: PlayerId; where: string)
 proc compareOwnSquads() =
   ## Let a person lead England, with squads of all sizes, and call up some players on each day.
   let days = newWorldDays(mainMenu.makePath, leadCountry)
-  let people = newPeople(days.world, days.display, {wrongDayForUnder21})
+  let people = newPeople(days.world, days.display, pageBugs)
   let members = days.world.game.listGoodOnes
   for number, occasion in occasions:
     days.goTo(occasion.date)
