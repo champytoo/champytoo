@@ -93,6 +93,10 @@ those.
   `Non-Promotion Release Clause`. The original forgot it when a club lost the playoffs, and always in Spain.
   Now the clause counts there too. `--keep-bug=forgotten-clauses` restores it.
 
+- **The clause for big clubs waits for a year.** With a `Big-Club Release Clause` a player may go to a much
+  bigger club. The game says that this does not apply during the first year of the contract, but in the
+  original it did. `--keep-bug=early-release` restores it.
+
 - **A price that you have set does not stay for ever.** You can choose the asking price of a player yourself,
   or let it follow what he is worth. When you went back to `Automatic`, the original said that the price would
   change again, but it stayed as it was. It also stayed fixed at his next club. Now it follows his worth in

@@ -182,8 +182,6 @@ have not been measured. Clear mistakes, to be fixed one after another:
   reserves gets a free transfer.
 - **Released players are still counted** (`decide` in `offers.nim`), so a squad can become too small. In `takeStock` a
   foreigner who leaves is taken off the players from the club's own country.
-- **The release clause for big clubs** (`isReleasedFor` in `market.nim`) counts in the first year of a contract too,
-  although the game says that it does not.
 - **The trust of a board wraps around** (`countLostConfidence` in `contracts.nim`) after a very large loss.
 - **The limit of five loans** (`findLoanHindrance` in `hindrances.nim`) only holds at exactly five.
 - **Technique is left out** (`missing_attributes.nim`) when all other attributes of a weak player are raised.

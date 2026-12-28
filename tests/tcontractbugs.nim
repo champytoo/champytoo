@@ -54,6 +54,18 @@ proc endPlayoffs(kept: set[Bug]): CompetitionOffice =
   result.world.game.today = some(game.today.get.dayAfter)
   result.holdPlayoffs(newQuietDisplay(readGameFonts().measure), plan)
 
+proc isReleased(age: int; kept: set[Bug]): bool =
+  ## May somebody go to a much bigger club, so many days after he has signed his contract?
+  let world = newWorld(england)
+  let club = world.player.club.get
+  for (id, reputation) in [(club, 1), (buyer, 20)]:
+    (world.game.clubs[id].reputation, world.game.clubs[id].squadQuality) = (reputation,
+                                                                            reputation * 10)
+  world.player.clauses = {bigClubRelease}
+  world.player.joined = some(world.game.today.get.daysLater(-age))
+  world.player.isContractOver = false
+  openMarket(world.game, nil, kept).isReleasedFor(world.player, buyer)
+
 proc choosePrice(world: World; kept: set[Bug]; target: int) =
   ## Let a person click something on the page for the price of a player.
   let display = newReader([ord(setAskingPrice), target, doneTarget, doneTarget])
@@ -75,6 +87,11 @@ suite "contracts and prices":
       for i, line in table.lines:
         if office.world.game.clubs[line.club].isReserveTeam: continue
         check office.mayLeave(spanishSecond, i) == (kept == {} and line.fate != goesUp)
+
+  test "let nobody go to a big club in the first year of a contract":
+    check not isReleased(age = 364, {})
+    check isReleased(age = 366, {})
+    check isReleased(age = 364, {earlyRelease})
 
   test "let a price follow what the player is worth again":
     for kept in [set[Bug]({}), {stuckPrice}]:

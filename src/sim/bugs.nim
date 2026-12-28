@@ -47,5 +47,6 @@ type Bug* = enum
   unevenSharedTitle = "uneven-shared-title"
   forgottenClauses = "forgotten-clauses"
   stuckPrice = "stuck-price"
+  earlyRelease = "early-release"
 
-const pageBugs* = {keptCancelledOffers .. stuckPrice} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. earlyRelease} ## of what the port does itself
