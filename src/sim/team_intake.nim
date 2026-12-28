@@ -18,6 +18,8 @@ const
     ## These are no real clubs, and may be from nowhere.
   luckyRounds = 2
   otherNames = {"Holland": @["Netherlands"], "Bielorussia": @["Belarus"],
+                "Czech Republic": @["Czechia", "Czechoslovakia"],
+                "USA": @["United States"],
                 "Eire": @["Republic Of Ireland", "Ireland"],
                 "Republic Of Ireland": @["Eire", "Ireland"]}
     ## What other databases may call a country that the rules know by a name.

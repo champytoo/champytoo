@@ -8,7 +8,10 @@ import databases, database_words
 const
   colors = colorWords.toTable
   olderRegions = {"BRITAIN": "Great Britain", "SCANDANAVIA": "Scandinavia"}.toTable
-    ## as they are written in the databases for 1996/97
+    ## as they are written in the databases before 1997/98
+  richRegions = ["Great Britain", "France", "Germany", "Italy", "Low Countries",
+    "Northern Europe", "Scandinavia", "Spain", "North America", "Oceania"]
+  poorRegions = ["Balkan", "Russia", "Central Africa", "North Africa", "South Africa"]
   unknown = -1
   byteValues = 256
   positionFields: array[Position, string] = ["Goalkeeper", "Sweeper", "Defence", "Anchor",
@@ -20,7 +23,7 @@ const
     "Set Pieces", "Shooting", "Stamina", "Strength", "Tackling", "Technique"]
   firstYear = 1900
   (thisYear, olderYear) = (1997, 1994)
-    ## in which the ages in the database are right, or most of those in one for 1996/97
+    ## in which the ages in the database are right, or most of those in one from before
 
 func leadingNumber(text: string): int = discard text.parseInt(result)
   ## The number that a text begins with, or 0.
@@ -52,6 +55,14 @@ func value(database: Database; row: int; field: string): int =
 func color(database: Database; row: int; field: string): int =
   colors.getOrDefault(database.text(row, field), unknown)
 
+func guessDevelopment(team: Club): int =
+  ## How developed a country is, from 1 to 3, if the database does not say it. Those for 1995/96
+  ## do not.
+  let region = if team.region < 0: "" else: regions[team.region]
+  if team.isInEuropeanUnion or region in richRegions: 1
+  elif region in poorRegions: 3
+  else: 2
+
 func readHome(team: var Club; database: Database; row: int) =
   ## What part of the world a country is in. Its continent stands where clubs have their country.
   let place = continents.findWord(database.text(row, "Nation"))
@@ -59,7 +70,8 @@ func readHome(team: var Club; database: Database; row: int) =
   team.continent = some(Continent(place))
   let region = database.text(row, "Region")
   team.region = regions.findWord(olderRegions.getOrDefault(region.toUpperAscii, region))
-  team.developed = database.value(row, "Developed")
+  team.developed = if database.has("Developed"): database.value(row, "Developed")
+                   else: team.guessDevelopment
 
 func readNames(team: var Club; database: Database; row: int) =
   ## All that has no name of its own is called by the long name of the team.
@@ -104,8 +116,8 @@ func readTeams*(database: Database): seq[TeamEntry] =
                           division: database.text(row, "Division"),
                           lastDivision: database.text(row, "Last Division"))
     entry.team.readNames(database, row)
-    entry.team.readHome(database, row)
     entry.team.readTeam(database, row)
+    entry.team.readHome(database, row)
     result.add entry
 
 func readBirth(database: Database; row: int): Date =

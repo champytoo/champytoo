@@ -1,4 +1,5 @@
-## Games from the databases of the version for 1996/97, whose files are a little different.
+## Games from the databases of the versions for 1995/96 and 1996/97, whose files are a little
+## different.
 ##
 ## Needs nothing of the original.
 
@@ -20,6 +21,7 @@ const
     "Ap/Int": "Date Started", "Favoured": "Favoured Club", "Playing": "Playing ?",
     "Ability": "Judgement"}.toTable
     ## What the older files call a field, and what it is called now.
+  lackingBefore = ["#Developed", "#Reputation"] ## of a country and of a player, in 1995/96
   lacking = ["#Unique ID", "UK description", "#Under 21", "#B team ?", "#Transfer Record",
              "#Adaptability", "#Motivating Abil", "#Board Conf.", "Contract Ends"]
   careers = "\1\0" & "\x0BPlayer,Some" & "\7England" & "\x078.12.70" & "\x5E\7Arsenal\x1E\5" &
@@ -27,13 +29,13 @@ const
     ## Two seasons with one club, without a number of caps.
 
 func toOlder(data: string; layout: seq[string]; names: Table[string, string];
-             part = 0 .. int.high): string =
+             part = 0 .. int.high; without: seq[string] = @[]): string =
   ## A part of the records of a file, as the version for 1996/97 would have them. It has no second
   ## teams.
   let database = data.readDatabase
   var older: seq[string]
   for entry in layout:
-    if entry in lacking: continue
+    if entry in lacking or entry in without: continue
     let isNumber = entry[0] == database_layouts.number
     var name = if isNumber: entry[1 .. ^1] else: entry
     for before, now in names:
@@ -66,6 +68,18 @@ proc writeOlderGame(folder: string) =
 proc newWorld(read: ReadOfficial): World =
   create(NewWorld(leagues: {england}, random: Random(state: 1997), readOfficial: read))
 
+proc writeOldestGame(folder: string) =
+  ## The same with the files that the version for 1995/96 has. The Czech Republic is not there yet.
+  folder.writeOlderGame
+  let read = openOfficial(inventedFolder)
+  let teams = read(teamFile).toOlder(teamLayout, teamFields, without = @[lackingBefore[0]])
+  writeFile(folder / "TMDATA.DB1", teams.replace("Czech Republic", "Czechoslovakia"))
+  writeFile(folder / "PLDATA1.DB1", read(playerFile).toOlder(playerLayout, playerFields,
+    without = @[lackingBefore[1]]))
+  removeFile(folder / "PLDATA2.DB1")
+  writeFile(folder / "PLDATA2.DB1", read(playerFile).toOlder(playerLayout, playerFields, 0 .. 0,
+    without = @[lackingBefore[1]]))
+
 suite "a database for 1996/97":
   test "has all that a new game needs, with the players in two files":
     let folder = newFolder()
@@ -94,6 +108,18 @@ suite "a database for 1996/97":
         check older.game.managers[same.manager.get].secondName ==
           usual.game.managers[club.manager.get].secondName
     check older.game.freeTransfer.isSome and older.game.minorTeam.isSome
+
+  test "can be from the year before, which lacks a little more":
+    let folder = newFolder()
+    folder.writeOldestGame
+    let read = openOfficial(folder)
+    check read.findFaults({england, scotland}).len == 0
+    let world = newWorld(read)
+    check world.findFault == ""
+    proc developed(country: string): int =
+      world.game.clubs[world.names.index(nations).findTeam(country).get].developed
+    check ["England", "Czech Republic", "Angola"].mapIt(it.developed) == @[1, 2, 3]
+    check world.game.players.items.toSeq.anyIt(it.reputation > 50)
 
   test "can be changed, and then has the players in one file":
     let (folder, changed) = (newFolder(), newFolder() / "database")

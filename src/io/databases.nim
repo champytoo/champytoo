@@ -92,6 +92,8 @@ func supply*(database: var Database; field: string; isText: bool) =
   if field in database.columns: return
   if isText: database.emptyTexts.incl field else: database.zeros.incl field
 
+func has*(database: Database; field: string): bool = field in database.columns
+
 func find(database: Database; row: int; field: string): Column =
   ## Where a field of a record is in the file.
   if row notin 0 ..< database.len: raise newException(IndexDefect, "no record " & $row)

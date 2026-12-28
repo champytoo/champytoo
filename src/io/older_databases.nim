@@ -1,5 +1,5 @@
-## The databases of the version for 1996/97. They say almost the same as those for 1997/98, but
-## partly under other names, and the players are in two files.
+## The databases of the versions for 1995/96 and 1996/97. They say almost the same as those for
+## 1997/98, but partly under other names, and the players are in two files.
 
 import databases
 
@@ -16,7 +16,8 @@ const
     ("Motivating Abil", "Ability"), ("Judgement", "Ability")] # of managers
     ## Each field that the files for 1997/98 have, and what it was called before.
   lackingTexts = ["UK description", "Date Joined", "Contract Ends"]
-  lackingNumbers = ["Under 21", "B team ?", "Transfer Record", "Adaptability", "Board Conf."]
+  lackingNumbers = ["Under 21", "B team ?", "Transfer Record", "Adaptability", "Board Conf.",
+    "Reputation"] # of players, and only in 1995/96
     ## A number of 0 stands for one that nobody knows.
 
 func readAnyDatabase*(data: string): Database =

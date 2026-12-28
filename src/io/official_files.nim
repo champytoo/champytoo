@@ -13,7 +13,7 @@ const
   commentaryFile* = "eng_mtch.txt"
   ownCommentary = staticRead("../../assets/match_comments.txt")
   careerFile* = "plhist98.bin"
-  olderCareerFile* = "plhist.bin" ## in the version for 1996/97
+  olderCareerFile* = "plhist.bin" ## in the versions before
   noCareers = "\0\0" ## how many there are
 
 func standIn(name: string): Option[string] =
@@ -25,7 +25,7 @@ func standIn(name: string): Option[string] =
   else: none(string)
 
 func hasOlderPlayers(files: GameFiles): bool =
-  ## Are the players in the two files of the version for 1996/97?
+  ## Are the players in the two files that the versions before had?
   files.findPath(playerFile).isNone and
     olderPlayerFiles.allIt(files.findPath(it).isSome)
 

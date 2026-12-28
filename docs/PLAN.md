@@ -203,17 +203,16 @@ Perhaps meant so, and left as they are:
 ## Wanted later (the user, 2026-12-27)
 
 After the review and the tidying above. The first ones that the user agreed on are done: colors for skills, other
-databases, and the editor. The databases of 95/96 come next, once there is a copy. The rest has no fixed order. All from
-the port's own rules.
+databases, and the editor. The rest has no fixed order. All from the port's own rules.
 
 - **Colors for skills**: done, as an option that is off by default (`src/ui/player_skills.nim`).
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
-- **Other databases**: people's own work, with any number of teams, and those of the 96/97 version
+- **Other databases**: people's own work, with any number of teams, and those of the versions for 95/96 and 96/97
   (`src/io/older_databases.nim`). `src/sim/database_faults.nim` checks one before a new game. `tests/tdatabases.nim` and
-  `tests/tolderdatabase.nim` play some. `Change Directory` on the first menu chooses the folder. Those of the version
-  for 95/96 have not been tried: the user looks for a copy. Still asked for by name, and left out if missing: rivals,
-  photos, who was hurt or won something in 1997 (`past_finals.txt`, `beginnings.nim`, `european_cups.nim`).
+  `tests/tolderdatabase.nim` play some. `Change Directory` on the first menu chooses the folder. Still asked for by
+  name, and left out if missing: rivals, photos, who was hurt or won something in 1997 (`past_finals.txt`,
+  `beginnings.nim`, `european_cups.nim`).
 - **The database editor** is there: `src/play/menus/database_editor.nim`, `src/world/database_drafts.nim` and
   `src/io/database_fields.nim`. It has no sorting and cannot change many records at once, as the original's could.
 - **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put
