@@ -10,7 +10,7 @@ type Expectation* = object
 func expectInLeague(game: Game; team: ClubId; rank, teams: int): int =
   ## The rank, but nobody is thought to be far down. The last season counts as much as that.
   let place = rank * 5 div 6
-  let club = game.clubs[team]
+  template club: untyped = game.clubs[team]
   let before = if club.division == club.lastDivision: club.lastPosition else: teams div 2
   (place + before) div 2
 

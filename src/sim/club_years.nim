@@ -41,7 +41,7 @@ func beginYear*(club: var Club) =
 
 func supportReserves*(game: var Game; id: ClubId) =
   ## Let a club that has more than enough give its reserve team some of it.
-  let club {.cursor.} = game.clubs[id]
+  template club: untyped = game.clubs[id]
   if club.reserves.isNone: return
   let reserves = club.reserves.get
   let missing = million * game.priceLevel - game.clubs[reserves].countFunds
@@ -57,7 +57,7 @@ func isItsYear(game: Game; club: Club; years: int): bool =
 
 func findGift(game: Game; id: ClubId; random: var Random): float =
   ## What the owners want to give. It may be nothing or less.
-  let club {.cursor.} = game.clubs[id]
+  template club: untyped = game.clubs[id]
   let funds =
     if club.reputation >= famous: famousFunds
     elif club.reputation >= known and game.isItsYear(club, yearsForKnown) and game.isPlayed(id) or
@@ -91,7 +91,7 @@ func countWantedPlaces(club: Club; id: ClubId): int =
 func enlargeGround*(game: var Game; id: ClubId; crowds: Crowds;
                     random: var Random): Option[Growth] =
   ## Let a club build seats if its ground is mostly full and it can pay for them.
-  let club {.cursor.} = game.clubs[id]
+  template club: untyped = game.clubs[id]
   if crowds.sum div max(1, crowds.matches) <= club.capacity * crowded div 100: return
   let seats = club.countWantedPlaces(id) - club.capacity
   let price = game.priceLevel

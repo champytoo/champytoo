@@ -107,7 +107,7 @@ func rateForCountry(game: Game; player: Player): int =
   ## How well he would have played for his country, if anybody had asked.
   let age = player.age(game.today.get)
   let forAge = if age < youngAge: (age - youngAge) div 2 else: min(0, oldAge - age)
-  let country = game.clubs[player.nation.get]
+  template country: untyped = game.clubs[player.nation.get]
   let promise = country.standing * player.reputation div 100 - 240
   let experience = min(20, max(player.caps, max(0, promise)))
   max(1, forAge + experience * 3 div 20 + player.reputation div 20 - 1)

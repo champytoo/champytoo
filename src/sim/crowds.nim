@@ -26,13 +26,13 @@ func kind(contest: Contest): CompetitionKind =
 
 func findUrgency(contest: Contest; side: MatchSide): int =
   ## How much the match matters to the fans.
-  let club {.cursor.} = contest.clubOf(side)
+  template club: untyped = contest.clubOf(side)
   max(contest.team(side).importance,
       if club.isNational and not club.isUnder21: leastNationalUrgency else: leastUrgency)
 
 func countLoyal(contest: Contest; side: MatchSide): int =
   ## The fans who would come if all went well. Those of the away side mind the way.
-  let club {.cursor.} = contest.clubOf(side)
+  template club: untyped = contest.clubOf(side)
   let everybody = 1000 * club.following
   if side == homeSide: return everybody * contest.findUrgency(side) div 10
   if not contest.isAtHome: return everybody

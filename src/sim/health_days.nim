@@ -32,7 +32,7 @@ func injure(market: var Market; id: PlayerId; injury: Option[Injury]; others: Ot
 func spreadIllness(market: var Market; id: PlayerId; help: HealthHelp;
                    random: var Random): seq[PlayerId] =
   ## Let those catch it who are with a player now.
-  let sick = market.player(id)
+  template sick: untyped = market.game.players[id]
   let team = if help.isAwayWithCountry(id): sick.nation.get else: sick.playsFor
   for other in market.club(team).squadPlayers:
     if market.player(other).catches(sick, random):
@@ -65,7 +65,7 @@ func leaveCountry(market: var Market; id: PlayerId; report: var Report; isTold: 
                   help: HealthHelp) =
   ## Settle what an injury means for the national team that he is in. A person decides about it, but
   ## the computer sends him home, and `report` says so.
-  let player = market.player(id)
+  template player: untyped = market.game.players[id]
   let nation = player.nation.get
   if not market.club(nation).isInSquad(id): return
   let duty = help.findDuty(nation)

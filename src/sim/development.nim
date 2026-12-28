@@ -124,7 +124,7 @@ func isGivenUp*(game: Game; player: Player; development: Development): bool =
 
 func teamToTell*(game: Game; id: PlayerId): Option[ClubId] =
   ## The team of a person who has to know that a player stops. His country comes first.
-  let player = game.players[id]
+  template player: untyped = game.players[id]
   let (club, nation) = (player.club.get, player.nation.get)
   if game.isLedByHuman(nation) and player.isWithCountry(game.clubs[nation], id): some(nation)
   elif game.isLedByHuman(club): some(club)

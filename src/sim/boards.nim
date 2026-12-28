@@ -41,14 +41,14 @@ const
 
 func wealthyStanding*(game: Game; team: ClubId): int =
   ## How good and well known a team is, and how rich.
-  let club = game.clubs[team]
+  template club: untyped = game.clubs[team]
   min(club.standing + club.wealth(game.priceLevel), bestStanding)
 
 func security*(game: Game; team: ClubId; overflows = false): int =
   ## How safe the job of its manager is. Success gives him more matches to prove himself. The
   ## original has too little room for many of them, and for how safe an association then finds the
   ## job. The numbers then "overflow", and the job of one who has won a lot is not safe at all.
-  let club = game.clubs[team]
+  template club: untyped = game.clubs[team]
   let trial = if club.isNational: countryTrial else: clubTrial
   let toProve = if club.matchesToProve >= 0 or overflows: club.matchesToProve else: mostToProve
   result = max(club.confidence, club.pastConfidence)
@@ -71,7 +71,7 @@ func isDemanding(game: Game; team: ClubId): bool =
 
 func demands*(game: Game; team: ClubId): int =
   ## How safe the job has to be, or the board looks for somebody else.
-  let club = game.clubs[team]
+  template club: untyped = game.clubs[team]
   min(mostDemands, usualDemands + (if game.isDemanding(team): extraDemands else: 0) +
       club.whim mod whimCount * whimStep + demandsPerStanding * game.wealthyStanding(team) +
       club.monthsInCharge * demandsPerYear div 12)

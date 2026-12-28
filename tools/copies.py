@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Find routines of the port that copy the whole game, with all its clubs and players.
+"""Find routines of the port that copy the whole game, or rules that copy a player or a club.
 
     python3 tools/copies.py [PROGRAM]     # one that was compiled before; all_tests if none is named
 
 Nim does so without a word where a routine within a routine uses the game: it takes a copy along each
-time that the outer one runs. It shows in the C code that the compiler makes, and nowhere else.
+time that the outer one runs. It shows in the C code that the compiler makes, and nowhere else. So
+does `let player = game.players[id]`, which copies 1.5 kilobytes. On a page that happens once a click,
+but the rules and the world ask about thousands of players each day.
 """
 import json, re, sys
 from collections import defaultdict
@@ -34,8 +36,27 @@ routine of its own that the game is given to. If it is `let game = ...`, write `
 If the copy is needed, and is not made again and again, add the routine to ALLOWED in tools/copies.py.
 """
 
+RULES = ('src/sim/', 'src/world/')
+KEPT = {
+    # The copy is changed, and then takes the place of the player.
+    'src/sim/health_days.nim: injure', 'src/sim/unseen_matches.nim: takePart',
+    'src/world/first_days.nim: beginPlayer',
+    # Somebody who is made up begins as a copy of a real player.
+    'src/sim/squad_filling.nim: addNewPlayer', 'src/world/guests.nim: fillUpTeam',
+    # The team as it was, while it changes.
+    'src/sim/match_plans.nim: follow', 'src/sim/team_sheets.nim: prepare',
+}
+KEEPING_ADVICE = """
+If it is only read, write `template player: untyped = game.players[id]` in place of `let`, also with
+`{.cursor.}`, and `for player in` in place of `for id, player in` if that goes through a plain seq. A
+template looks again each time. So if the copy is changed, or has to stay as it was, leave it and add the
+routine to KEPT in tools/copies.py.
+"""
+
 COPIER = re.compile(r'\b(eq(?:copy|dup)_\w+)\(')
 DEFINITION = re.compile(r'^(?:static )?N_\w+.*?\b(\w+)\)\((.*)\) \{')
+# A local variable, but not one that only the compiler has a name for.
+HOLDER = re.compile(r'^\s+tyObject_(?:Player|Club)__\w+ (?!T\d|colontmp|blitTmp)\w+;')
 OBJECT = re.compile(r'tyObject_([A-Za-z]+?)__')
 
 
@@ -47,9 +68,9 @@ def readable(name):
 
 
 def read_calls(program):
-    """Who calls which routines that copy, and what those copy."""
+    """Who calls which routines that copy, what those copy, and who holds a player or a club."""
     build = json.loads((CACHE / program / f'{program}.json').read_text())
-    calls, copied = defaultdict(set), {}
+    calls, copied, holders = defaultdict(set), {}, set()
     for item in build['link']:   # not all in the folder: old files stay there
         routine = None
         for line in Path(item).with_suffix('').read_text(errors='replace').splitlines():
@@ -60,12 +81,23 @@ def read_calls(program):
                     copied[routine] = kind[1] if kind else ''
             elif routine:
                 calls[routine].update(COPIER.findall(line))
-    return calls, copied
+                if HOLDER.match(line): holders.add(routine)
+    return calls, copied, holders
+
+
+def report(found, allowed, name, fault, advice, is_all):
+    """Print what is wrong, and return whether anything is."""
+    for routine in sorted(allowed - found) if is_all else []:
+        print(f'{routine} no longer {fault}: take it out of {name} in tools/copies.py')
+    for routine in sorted(found - allowed):
+        print(f'{routine} {fault}')
+    if found - allowed: print(advice)
+    return found != allowed if is_all else bool(found - allowed)
 
 
 def main():
     program = sys.argv[1] if len(sys.argv) > 1 else 'all_tests'
-    calls, copied = read_calls(program)
+    calls, copied, holders = read_calls(program)
     big = {copier for copier, kind in copied.items() if kind in BIG}
     if not big:
         sys.exit(f'{program} has nothing that copies a game: does this script still know the C code?')
@@ -74,12 +106,12 @@ def main():
     found = {readable(routine) for routine, used in calls.items()
              if used & big and routine not in copied}
     found = {routine for routine in found if routine.startswith('src/')}
-    for routine in sorted(ALLOWED - found) if program == 'all_tests' else []:
-        print(f'{routine} copies no game any more: take it out of ALLOWED in tools/copies.py')
-    for routine in sorted(found - ALLOWED):
-        print(f'{routine} copies the whole game')
-    if found - ALLOWED: print(ADVICE)
-    sys.exit(found != ALLOWED if program == 'all_tests' else bool(found - ALLOWED))
+    held = {readable(routine) for routine in holders}
+    held = {routine for routine in held if routine.startswith(RULES)}
+    is_all = program == 'all_tests'
+    faults = [report(found, ALLOWED, 'ALLOWED', 'copies the whole game', ADVICE, is_all),
+              report(held, KEPT, 'KEPT', 'copies a player or a club', KEEPING_ADVICE, is_all)]
+    sys.exit(any(faults))
 
 
 main()

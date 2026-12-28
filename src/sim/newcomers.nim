@@ -32,7 +32,8 @@ func leaveTeams*(game: var Game; id: PlayerId) =
 func drawBirth*(game: Game; id: PlayerId; playerCount: int; random: var Random): Date =
   ## When a newcomer was born, in the same month as any of so many players. Where leagues are played
   ## he is about 18. Elsewhere he is the younger the older the player before him was.
-  let (player, today) = (game.players[id], game.today.get)
+  template player: untyped = game.players[id]
+  let today = game.today.get
   let age = if game.isPlayed(player.nation.get): 17 + random.below(5)
             else: 56 - player.age(today)
   result.year = today.year - age

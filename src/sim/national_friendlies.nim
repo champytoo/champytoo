@@ -58,7 +58,7 @@ func findOffer*(game: Game; search: FriendlySearch; fixturesOn: FixturesOn;
   ## The best opponent that has nothing against it. The original lets the last one that it looks at
   ## decide who is at home, not the one that it takes, if `mixesUpHosts`. It also asks each as if it
   ## were the other way round, which stays.
-  let team = game.clubs[search.team]
+  template team: untyped = game.clubs[search.team]
   let looksInEurope = random.below(3) > 0
   var best: Option[FriendlyOffer]
   var isLastAtHome = false

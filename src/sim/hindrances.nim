@@ -85,7 +85,9 @@ func askBoards*(market: Market; id: PlayerId; buyer: ClubId; price: float;
   ## What stands in the way of a transfer at a price and for so many other players.
   const (mostPlayers, longInjury) = (32, 15) # days
   template player: untyped = market.game.players[id]
-  let (seller, club) = (market.club(player.club.get), market.club(buyer))
+  let owner = player.club.get
+  template seller: untyped = market.game.clubs[owner]
+  template club: untyped = market.game.clubs[buyer]
   if wrapByte(seller.squadSize) + seller.borrowed - 1 + exchanges > mostPlayers: sellerHasTooMany
   elif wrapByte(club.squadSize) + club.borrowed + 1 - exchanges > mostPlayers: buyerHasTooMany
   elif price != 0 and market[buyer].funds < price: tooLittleMoney

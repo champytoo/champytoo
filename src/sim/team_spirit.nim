@@ -16,7 +16,8 @@ const
 
 func isAtHome*(game: Game; team, ground: ClubId): bool =
   ## Is it the team's own ground, or one that it shares? A national team is at home in its country.
-  let (club {.cursor.}, owner {.cursor.}) = (game.clubs[team], game.clubs[ground])
+  template club: untyped = game.clubs[team]
+  template owner: untyped = game.clubs[ground]
   if team == ground: true
   elif game.countryOf(team) == game.countryOf(ground) and club.town == owner.town and
       club.ground == owner.ground: true
@@ -54,7 +55,7 @@ func addManager(contest: Contest; side: MatchSide; spirit: var Spirit) =
 
 func findSpirit(contest: Contest; side: MatchSide): Spirit =
   for shirt in contest.shirtsOnPitch(side):
-    let player {.cursor.} = contest.wearerOf(side, shirt)
+    template player: untyped = contest.wearerOf(side, shirt)
     let slump = clamp(contest.team(side).appearances[shirt].ownLevel - player.ability,
                       -greatestSlump, 0)
     let weight = if shirt == contest.clubOf(side).captain: captainShare else: 1
@@ -146,7 +147,7 @@ func judgeSkills*(contest: var Contest; side: MatchSide) =
   for shirt in contest.shirtsOnPitch(side):
     let place = contest.clubOf(side).shirts[shirt].place
     if contest.skilledPlaces[side][shirt] == some(place): continue
-    let player {.cursor.} = contest.wearerOf(side, shirt)
+    template player: untyped = contest.wearerOf(side, shirt)
     let pressure = if noise.isSome: 2 * (noise.get - player.attributes[bigOccasion]) div 3 else: 0
     contest.skills[side][shirt] = player.findTaskSkills(
       place, contest.team(side).appearances[shirt].level, contest.ageOf(player), pressure)

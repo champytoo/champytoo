@@ -51,7 +51,7 @@ func findGuests*(contest: Contest; side: MatchSide): Guests =
   for shirt in 1 .. contest.lastShirt:
     let wearer = contest.clubOf(side).shirts[shirt].wearer
     if wearer.isNone: continue
-    let player {.cursor.} = contest.game.players[wearer.get]
+    template player: untyped = contest.game.players[wearer.get]
     let club = player.club
     if club.isNone or not contest.game.isLedByHuman(club.get): continue
     if contest.game.isLentOut(club.get, player): continue

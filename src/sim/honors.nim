@@ -82,7 +82,7 @@ func choosePlayers(game: Game; country: Country; division: DivisionSeason):
   let oldestYoung = if country == italy: 24 else: 21
   var best: array[PlayerAward, Leader[PlayerId]]
   for (id, record) in division.players:
-    let player {.cursor.} = game.players[id]
+    template player: untyped = game.players[id]
     let season = record + player.nationalSeason
     let average = game.rateAverage(season)
     best[byWriters].challenge(id, pointsPerGoal * season.goals +

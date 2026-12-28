@@ -37,8 +37,9 @@ A pass is one coherent piece of work, small enough to describe in one commit.
 
 - Written fresh, not translated: the original decides what happens, the port chooses its own modules,
   data and names. Plain objects with named fields, and enums instead of small numbers.
-- Offsets, addresses and storage widths live only in `src/io/` and the temporary `src/host/`. An unknown
-  field keeps an offset name there. SDL is called only from `src/app/`.
+- Offsets, addresses and storage widths live only in `src/io/`, in `src/original_saves/`, which reads saved games of the
+  original, and in the temporary `src/host/`, on which nothing in the other two depends. An unknown field keeps an
+  offset name there. SDL is called only from `src/app/`.
 - Name things for what the player sees, in whole words. One job per module.
 - Compare a replaced feature with the original from a snapshot: result, all memory written, and random
   draws in order. Try each comparison once with a deliberate mistake: it has to fail.
@@ -65,10 +66,11 @@ The code should be easy to follow for somebody who knows football and a little p
   one a template or give it what it needs; `tools/copies.py`, a part of the checks, names those that copy.
 - In `src/sim/` and `src/world/`, do not copy a player or a club only to read it. `let player = game.players[id]` does,
   with `{.cursor.}` too, and so does `for id, player in` a plain `seq`. Write
-  `template player: untyped = game.players[id]`. A copy is right where it is changed, or has to stay as it was.
+  `template player: untyped = game.players[id]`. A copy is right where it is changed, or has to stay as it was: then
+  `tools/copies.py`, which finds them, wants the reason.
 - Exceptions for what should not happen, `Option` or `bool` for what may.
 - Templates only where a routine cannot do it, no macros. No pointers or `cast` outside of `src/host/`,
-  `src/io/` and `src/app/`.
+  `src/original_saves/`, `src/io/` and `src/app/`.
 - Routines of at most about 40 lines, modules of at most about 300.
 - Range, index and overflow checks stay on in every build.
 - Tests are `tests/t*.nim`, with `tests/suites.nim`, which is `std/unittest` with a choice of suites. A suite's name is

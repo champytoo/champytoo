@@ -63,7 +63,7 @@ func endContract*(market: var Market; id: PlayerId; random: var Random): Outcome
 
 func offerContract(market: Market; id: PlayerId; random: var Random): Contract =
   ## What a club of the computer offers one of its players.
-  let player = market.player(id)
+  template player: untyped = market.game.players[id]
   market.offerContract(id, player.club.get, player.findOutlook, random)
 
 func sign(player: var Player; today: Date) =

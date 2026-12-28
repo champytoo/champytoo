@@ -84,7 +84,7 @@ func note(records: var ClubRecords; feat: SeasonFeat; number: int; player: Playe
 func notePerformance*(records: var ClubRecords; contest: Contest; performance: Performance) =
   ## See if a player has set a record.
   let isNational = contest.game.isNational(contest.team(performance.side).club.get)
-  let player {.cursor.} = contest.playerOf(performance)
+  template player: untyped = contest.playerOf(performance)
   let record = player.seasonFor(isNational)
   let season = contest.game.season
   records.note(mostGoals, record.goals, performance.player, season)
@@ -106,7 +106,7 @@ func noteAverages*(records: var ClubRecords; contest: Contest; side: MatchSide) 
   ## Who has the best average rating of those who have played in more than a third of the matches.
   let id = contest.team(side).club.get
   let isNational = contest.game.isNational(id)
-  let club {.cursor.} = contest.game.clubs[id]
+  template club: untyped = contest.game.clubs[id]
   template best: untyped = records.bestAverage
   (best.games, best.ratingSum) = (1, 0)
   for player in club.squadPlayers:

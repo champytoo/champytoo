@@ -53,6 +53,6 @@ func findDayLevels*(contest: var Contest; side: MatchSide) =
   for shirt in 1 .. contest.lastShirt:
     if contest.isInGoal(side, shirt): contest.team(side).hasGoalkeeper = true
     if contest.clubOf(side).shirts[shirt].wearer.isNone: continue
-    let player = contest.wearerOf(side, shirt)
+    template player: untyped = contest.wearerOf(side, shirt)
     leader = max(leader, player.attributes[influence] - leadingInfluence)
     contest.team(side).appearances[shirt].ownLevel = contest.drawLevel(side, player, leader)

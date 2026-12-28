@@ -12,7 +12,7 @@ proc noteNames(world: World; contest: Contest) =
     for shirt, appearance in team.appearances:
       if appearance.wearer.isNone or int(appearance.wearer.get) >= contest.game.players.len:
         continue
-      let player {.cursor.} = contest.game.players[appearance.wearer.get]
+      template player: untyped = contest.game.players[appearance.wearer.get]
       world.current.names[side][shirt] = ReportedName(
         firstName: player.firstName, secondName: player.secondName, player: appearance.wearer)
 
