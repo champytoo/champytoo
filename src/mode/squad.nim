@@ -112,13 +112,14 @@ proc showReport(display: Display; backstage: Backstage; team: ClubId; today: Dat
   ## Show the report of an earlier match, or say what is missing.
   let report = backstage.findReport(team, today, opponent)
   if report.isSome: backstage.openReport(report.get)
-  else: display.tell(Message(team: team, text: missing))
+  else: display.tell(Message(team: team, text: missing, isLine: true))
 
 proc showTables(display: Display; backstage: Backstage; team: ClubId) =
   ## Show the table of each competition that the team is in.
   let competitions = backstage.listCompetitions(team, withTable = true)
   for competition in competitions: backstage.openTable(competition, team)
-  if competitions.len == 0: display.tell(Message(team: team, text: "No tables found"))
+  if competitions.len == 0:
+    display.tell(Message(team: team, text: "No tables found", isLine: true))
 
 proc showRelated(backstage: Backstage; game: Game; team: ClubId) =
   ## Show a country's younger team, or who came to a club and left it. A country without such a team

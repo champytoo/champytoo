@@ -58,5 +58,5 @@ proc addManagers*(office: FrontOffice) =
       office.display.tell(noSpace)
       return
     elif game.isLedByHuman(team.get):
-      office.display.tell(Message(team: team.get, text: "Team already chosen"))
+      office.display.tell(Message(team: team.get, text: "Team already chosen", isLine: true))
     else: office.letJoin(game, team.get)

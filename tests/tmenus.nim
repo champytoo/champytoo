@@ -198,6 +198,16 @@ suite "the menu of managers":
       pair.press(5, "holiday")
       pair.press(answer, "holiday, answer")
 
+  test "asks somebody without a name whether they resign or retire":
+    for number in [4, 6]:
+      let pair = newMenuPair(mainMenu, takeNames)
+      pair.begin(managersAt, noRegisters, "managers")
+      pair.press(number, "leaving")
+      pair.press(no, "leaving, no")
+      pair.press(number, "leaving again")
+      pair.press(yes, "leaving, yes")
+      pair.press(doneControl, "has left")
+
   test "lets one resign":
     let pair = newMenuPair(mainMenu)
     pair.begin(managersAt, noRegisters, "managers")

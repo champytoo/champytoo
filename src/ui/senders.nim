@@ -29,4 +29,3 @@ func address*(message: Message; answers: Answers; sender = none(Sender)): Letter
                   answers: answers)
   if sender.isSome:
     (result.heading, result.colors) = (sender.get.name, sender.get.colors)
-    if message.title == "": result.isLine = true

@@ -12,7 +12,7 @@ type
     competition*: Option[CompetitionId] ## the same with a competition instead
     heading*: string ## instead of the name, if no team is behind it
     colors*: Option[Colors] ## of a heading, if not those of the page before
-    title*: string ## without one, the text below the name is a single line
+    title*: string
     text*: string
     player*: Option[PlayerId] ## whose page can be seen before the message is answered
     squad*: Option[ClubId] ## or the players of this team

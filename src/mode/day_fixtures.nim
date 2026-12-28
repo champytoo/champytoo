@@ -82,7 +82,7 @@ proc openReport*(office: FixtureOffice; display: Display; fixture: Fixture) =
   ## Show how a match went, if anybody wrote it down.
   if fixture.report.isSome: office.showReport(fixture.report.get)
   else: display.tell(Message(competition: some(fixture.competition),
-                             text: "No stats available for this match"))
+                             text: "No stats available for this match", isLine: true))
 
 proc follow(office: FixtureOffice; display: Display; number: int; fixtures: seq[ListedMatch]) =
   ## Do what a click on one of the matches asks for.
