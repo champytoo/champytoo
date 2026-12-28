@@ -103,7 +103,10 @@ proc tire(contest: var Contest; side: MatchSide; shirt: int; task: Task) =
   ## Take from a player's condition what a task costs him, more after many games.
   let spot = contest.clubOf(side).shirts[shirt]
   template player: untyped = contest.wearerOf(side, shirt)
-  let endurance = min(player.attributes[stamina], contest.limitOf(player, experienceLimit))
+  # The original takes the limit for what comes with the years.
+  let limit = if staminaByExperience in contest.mistakes: experienceLimit
+              else: stamina.ageLimit
+  let endurance = min(player.attributes[stamina], contest.limitOf(player, limit))
   let games = player.domesticSeason.games + player.europeanSeason.games +
               player.nationalSeason.games
   let run = runLength(spot.place, spot.run, leaningLeft in contest.mistakes)

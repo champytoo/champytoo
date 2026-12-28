@@ -58,5 +58,6 @@ type Bug* = enum
   wrongDayOfOffer = "wrong-day-of-offer"
   leaningLeft = "leaning-left"
   anderlechtBan = "anderlecht-ban"
+  staminaByExperience = "stamina-by-experience"
 
-const pageBugs* = {keptCancelledOffers .. leaningLeft} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. staminaByExperience} ## of what the port does itself

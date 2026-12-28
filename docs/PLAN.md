@@ -182,7 +182,6 @@ they change the balance of every game. For the user, with numbers from before an
   passing style (1), where 3 was surely meant. So a third of the balls are long for `Long Ball`, and with the fix it is
   90%. `Passing` then has 8% of them and not 23%. `Direct` stays at 46%. Style 0, with 90% short passes, is one that no
   team can choose (`purePassing` in `team_intake.nim`).
-- **Stamina of old and very young players** (`tire` in `duels.nim`) has the limit for experience, not that for the body.
 - **Goalkeepers** are not marked down for goals (`shots.nim`, `match_ratings.nim`).
 - **Free kicks near the goal** (`findRestart` in `fouls.nim`) give a shot on one side only.
 - **Patience** (`isLeftOut` in `complaints.nim`) lets a player who is content expect to play more, not less.

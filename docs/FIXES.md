@@ -156,6 +156,11 @@ those.
   for that, so it stays by default. If you want full rises in a new game, choose them in `Game Options` on the
   first menu.
 
+- ●●○ **Old players tire faster, and young ones slower.** How much stamina a player can have depends on his age. The
+  original used the limit for things that come with experience. So a teenager got tired soon, and a man of 38
+  lasted as long as ever. Now players of 34 or older end a match with about 75% of their condition, not 78%.
+  `--keep-bug=stamina-by-experience` restores it.
+
 ## Managers
 
 - ●●○ **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.

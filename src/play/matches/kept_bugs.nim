@@ -5,7 +5,8 @@ export bugs
 
 const bugsInMatches: array[OldMistake, Bug] = [
   foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer,
-  leaningLeft: Bug.leaningLeft]
+  leaningLeft: Bug.leaningLeft,
+  staminaByExperience: Bug.staminaByExperience]
 
 func inMatches*(kept: set[Bug]): set[OldMistake] =
   result = {}
