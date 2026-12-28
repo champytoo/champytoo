@@ -19,6 +19,7 @@ type
   NewWorld* = object
     ## What a player chooses, and what comes from elsewhere.
     leagues*: set[Country]
+    choices*: set[GameChoice]
     random*: Random
     readOfficial*: ReadOfficial
     mistakes*: set[CreationMistake]
@@ -27,6 +28,7 @@ proc setUp*(wanted: NewWorld): World =
   ## A world that nobody is in.
   result = World(random: wanted.random)
   for country in wanted.leagues: result.game.leagues[country].isPlayed = true
+  result.game.choices = wanted.choices
   result.game.isBeingSetUp = true
   result.game.hasForeignerRule = true
 

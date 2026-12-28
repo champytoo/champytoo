@@ -72,7 +72,11 @@ type
   SpecialNation* = enum
     ## Countries that some rules name.
     theEnglish, theScots, thePortuguese, theJamaicans, theMozambicans, theAngolans, theBrazilians
+  GameChoice* = enum
+    ## What a person can decide before a game begins, and never after.
+    fullBonuses ## a success raises wages by as much as was meant, not by the least there is
   Game* = object
+    choices*: set[GameChoice]
     clubs*: List[ClubId, Club]
     players*: List[PlayerId, Player]
     managers*: List[ManagerId, Manager]

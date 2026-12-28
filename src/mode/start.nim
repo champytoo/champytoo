@@ -3,7 +3,7 @@
 import std/[options, strutils, times]
 import ../io/texts
 import ../ui/[bars, display, notices, page]
-import front_office, game_import, game_shelf, manager_tables, new_game, slots, typing
+import front_office, game_import, game_options, game_shelf, manager_tables, new_game, slots, typing
 
 const
   logos = [Photo(file: "silogo.pcx"), Photo(file: "eidos.pcx")]
@@ -82,6 +82,7 @@ proc showStart*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): boo
     of deleteItem: display.deleteGame(shelf, rules.isAutomatic)
     of changeFolderItem: display.askForFolder(shelf)
     of bestManagersItem: office.showHallOfFame
+    of choicesItem: shelf.keepChoices(display.decide(shelf.readChoices))
     of importItem:
       result = display.importGame(shelf)
       isReady = result

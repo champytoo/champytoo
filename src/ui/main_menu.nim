@@ -16,6 +16,7 @@ type
     hallOfFameItem = "Hall Of Fame"
   OptionsItem* = enum
     saveItem = "Save Game", creditsItem = "Credits", fanClubItem = "CM Fan Club"
+    choicesItem = "Game Options"
 
 const managersPhoto* = Photo(file: "bobby.pcx")
 

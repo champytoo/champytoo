@@ -148,6 +148,13 @@ why it changed, and the setting that restores it if there is one.
   also the great rival of Benfica and Porto. It takes a new game to see them; the rivals are right
   after restoring too. `--keep-bug=mixed-up-clubs` restores it.
 
+## Balance
+
+- **Pay rises after a success can be as large as they were meant.** Some contracts promise a rise for a trophy
+  or a promotion. It was meant to follow the standard of the competition, up to £8,000 a week for the Champions
+  League. A slip in the original made it £100 every time, and the balance of the game rests on that. So this
+  stays by default. `Game Options` in the first menu lets a new game begin with full rises.
+
 ## Managers
 
 - **A manager who came this summer gets time.** The original means to give one 40 matches before the

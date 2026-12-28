@@ -76,10 +76,15 @@ method nameSlot(shelf: OwnShelf; slot: SlotNumber; name: string) = shelf.store.n
 
 method keepLeagues(shelf: OwnShelf; leagues: set[Country]) = shelf.wanted.leagues = leagues
 
+method readChoices(shelf: OwnShelf): set[GameChoice] = shelf.store.choices
+
+method keepChoices(shelf: OwnShelf; choices: set[GameChoice]) = shelf.store.keepChoices(choices)
+
 method beginLoading(shelf: OwnShelf; isNew: bool) =
   if not isNew: return
   shelf.lookAgain # the player may have put more files there meanwhile
   shelf.wanted.random = shelf.world.random
+  shelf.wanted.choices = shelf.store.choices
   shelf.wanted.readOfficial = openOfficial(shelf.folder)
   shelf.world[] = shelf.wanted.setUp[]
 

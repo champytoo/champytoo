@@ -2,7 +2,7 @@
 
 import ../sim/games
 import ../ui/[bars, credits, display, main_menu, menu, notices]
-import front_office
+import front_office, game_options
 
 const fanClubText = "The Sports Interactive team are delighted to support this long-awaited fan " &
   "club which has been set up by Marc Duffy (Doubli) and J.S Foo (Plastiqe), who have followed " &
@@ -37,6 +37,7 @@ proc showOptions*(office: FrontOffice) =
     case OptionsItem.clicked(number)
     of saveItem: office.saveAndOffer
     of creditsItem: office.display.showCredits(game)
+    of choicesItem: office.display.showChoices(game)
     of fanClubItem:
       office.display.tell(Message(heading: gameName, title: "Official Championship Manager Fanclub",
                                   text: fanClubText, photo: creditsPhoto))

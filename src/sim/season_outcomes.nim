@@ -1,7 +1,7 @@
 ## What it means for a club to win a league, to be promoted or relegated, and to come through a
 ## group of a cup or not: for its players, its manager and its board.
 
-import std/options
+import std/[math, options]
 import amounts, competition_ranks, games, morale, random, teams
 
 type
@@ -37,11 +37,15 @@ func moneyFor*(game: Game; division: CompetitionId): float =
     if prize > 0 and game.famous[famous] == division: return prize
   0.0
 
-func findRaise(player: Player; standard: int): float =
-  ## By how much a contract raises the wage after a success. It was meant to depend on the third
-  ## power of the standard, but `standard ^ 3` flips two bits of it in the original's language, so
-  ## that it is always the least.
-  roundDown(float(max(leastRaise, min(mostRaises * int(player.wage), standard xor 3))))
+func mostRaise*(game: Game; standard: int): int =
+  ## The most that a contract adds to a wage after a success, unless that is less than the least.
+  ## The third power of the standard was meant. But `standard ^ 3` flips two bits of it in the
+  ## original's language, so that every rise is the least one.
+  if fullBonuses in game.choices: standard ^ 3 else: standard xor 3
+
+func findRaise(game: Game; player: Player; standard: int): float =
+  ## By how much a contract raises the wage after a success.
+  roundDown(float(max(leastRaise, min(mostRaises * int(player.wage), game.mostRaise(standard)))))
 
 func rewardPlayers(game: var Game; id: ClubId; bonus: Bonus; standard: int) =
   ## Raise the wages of those whose contracts say so.
@@ -50,7 +54,7 @@ func rewardPlayers(game: var Game; id: ClubId; bonus: Bonus; standard: int) =
     if member.isNone: continue
     template player: untyped = game.players[member.get]
     if not player.isContractOver and bonus in player.bonuses:
-      player.wage += player.findRaise(standard)
+      player.wage += game.findRaise(player, standard)
 
 func moveSquad*(game: var Game; id: ClubId; change: int; random: var Random) =
   ## Change the morale of all players of a team. For those who belong to another club, as in a

@@ -89,6 +89,12 @@ method keepLeagues*(shelf: GameShelf; leagues: set[Country]) {.base, gcsafe.} =
   ## These leagues will be played in the new game.
   fail()
 
+method readChoices*(shelf: GameShelf): set[GameChoice] {.base, gcsafe.} = {}
+  ## What was decided about the next new game.
+
+method keepChoices*(shelf: GameShelf; choices: set[GameChoice]) {.base, gcsafe.} =
+  fail()
+
 method beginLoading*(shelf: GameShelf; isNew: bool) {.base, gcsafe.} =
   fail()
 

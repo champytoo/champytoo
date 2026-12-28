@@ -11,10 +11,13 @@ type GameStore* = ref object
   names: array[SlotNumber, string] ## which the player gives the slots
   slot*: Option[SlotNumber] ## where the game is that is played
   bestManagers*: seq[BestManager] ## of all games, the best first
+  choices*: set[GameChoice] ## for the next new game
   hasSaved*: bool ## since somebody looked here
 
 const
   hallFile = "hall-of-fame"
+  choicesFile = "game-options"
+  choicesSignature = "ChampyToo game options\n"
   signature = "ChampyToo hall of fame\n"
   version = 1
 
@@ -50,10 +53,25 @@ proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
   except SealError, StoredError: discard
   readOfficial("hiscores.bin").readBestManagers
 
+proc readChoices(store: GameStore): set[GameChoice] =
+  ## Without a file, or with a damaged one, everything is as in the original.
+  result = {}
+  let path = store.folder / choicesFile
+  try:
+    if fileExists(path): readStored(readFile(path).openSeal(choicesSignature, version), result)
+  except SealError, StoredError: result = {}
+
+proc keepChoices*(store: GameStore; choices: set[GameChoice]) =
+  ## Remember them for all new games. If that is not possible, they last until the program ends.
+  store.choices = choices
+  try: replaceFile(store.folder / choicesFile, seal(toStored(choices), choicesSignature, version))
+  except IOError, OSError: discard
+
 proc open*(store: GameStore; readOfficial: ReadOfficial) =
   ## Read what is there.
   for slot in SlotNumber.low .. SlotNumber.high: store.names[slot] = store.readName(slot)
   store.bestManagers = store.readHall(readOfficial)
+  store.choices = store.readChoices
 
 proc saveHall*(store: GameStore) =
   ## Keep the best managers for the next games.

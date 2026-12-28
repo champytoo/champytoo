@@ -10,15 +10,14 @@ const
   matchesToProve = 3 ## the same
 
 func findRaise(game: Game; player: Player; cup: CompetitionId): float =
-  ## By how much a contract raises the wage for a trophy. For European ones it was meant to depend
-  ## on the third power of the standard, but `standard ^ 3` flips two bits of it in the original's
-  ## language, so that it is always the least.
+  ## By how much a contract raises the wage for a trophy.
   const (domesticShare, domesticMost) = (0.5, 250) ## of the wage, and times the standard
   const (europeanShare, europeanLeast) = (3.0, 100.0)
   let competition {.cursor.} = game.competitions[cup]
   if competition.kind == domesticCup:
     min(player.wage * domesticShare, float(competition.standard * domesticMost))
-  else: max(min(player.wage * europeanShare, float(competition.standard xor 3)), europeanLeast)
+  else: max(min(player.wage * europeanShare, float(game.mostRaise(competition.standard))),
+           europeanLeast)
 
 func rewardPlayers(game: var Game; id: ClubId; cup: CompetitionId) =
   ## Raise the wages of those whose contracts say so. National teams pay none.
