@@ -3,7 +3,7 @@
 
 import std/options
 import mode/football_year
-import offices/[doors, own_people, own_year_office]
+import offices/[doors, own_people, own_season_end, own_year_office]
 import io/game_files
 import sim/[new_managers, teams]
 import ui/game_fonts
@@ -68,8 +68,35 @@ proc playEverything(leagues: set[Country]) =
   for step in DayStep:
     if step notin endsOfLeagues: office.perform(people, step)
 
+func findRival(game: Game): ManagerId =
+  ## A manager whose club has another one: the database has two.
+  for id, manager in game.managers:
+    if manager.club.isSome and game.clubs[manager.club.get].manager != some(id): return id
+  raise newException(KeyError, "every manager has a club of his own")
+
+proc letRivalRetire(mistakes: set[YearMistake]; isVacant: bool): tuple[isGone, isInCharge: bool] =
+  ## Nobody else retires at the end of this season. Is he gone then, and is the one who has the job
+  ## still there?
+  let world = begin({england}).world
+  template game: untyped = world.game
+  let rival = game.findRival
+  let club = game.managers[rival].club.get
+  if isVacant: world.dismiss(club)
+  let before = game.clubs[club].manager
+  for id, manager in game.managers.items.mpairs:
+    manager.yearsInGame = if ManagerId(id) == rival: 99 else: 0
+  game.seasonsBegun = 2
+  let display = newQuietDisplay(openGameFiles(gameFolder).readGameFonts.measure, isRead = true)
+  newPeople(world, display, mistakes).endSeason
+  (game.managers[rival].club != some(club), game.clubs[club].manager == before)
+
 suite "a game that a world has created":
   for leagues in leaguesOfGames:
     test "goes through its first days with " & $leagues: playDays(leagues)
   test "can do every step on its first day":
     for leagues in leaguesOfGames: playEverything(leagues)
+  test "has clubs with two managers, of whom one can retire without the other":
+    check letRivalRetire({}, isVacant = false) == (true, true)
+    check letRivalRetire({}, isVacant = true) == (true, true)
+    check letRivalRetire({mistakenRetirement}, isVacant = false) == (true, false)
+    check letRivalRetire({mistakenRetirement}, isVacant = true) == (true, true)

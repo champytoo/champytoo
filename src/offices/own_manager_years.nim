@@ -7,8 +7,13 @@ import ../ui/board_comments
 import ../world/bookkeeping
 import own_year_end
 
-proc partWith(ending: YearEnd; club: ClubId) =
-  ## Tell everybody that the manager of a club retires, and leave it without one.
+proc leave(ending: YearEnd; id: ManagerId; club: ClubId) =
+  ## Tell everybody that the manager of a club retires, and leave it without one. The database has
+  ## two managers for some clubs. Only one of them has the job, and it stays his when the other one
+  ## retires.
+  let present = ending.game.clubs[club].manager
+  if present.isNone or present != some(id) and
+      mistakenRetirement notin ending.people.mistakes: return
   ending.tell(ending.game.tellRetirement(club))
   ending.game.dismiss(club)
   ending.people.market.lookAgain
@@ -41,7 +46,7 @@ proc endForManagers*(ending: YearEnd) =
     template manager: untyped = ending.game.managers[id]
     manager.updateReputation
     if manager.decidesToRetire(ending.game.seasonsBegun, ending.random):
-      if manager.club.isSome: ending.partWith(manager.club.get)
+      if manager.club.isSome: ending.leave(id, manager.club.get)
       ending.letSomebodyCome(id)
       ending.game.completeManager(id, ending.random)
     inc manager.yearsInGame

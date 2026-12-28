@@ -27,6 +27,7 @@ type
     mixedUpHosts ## the last country that is thought of decides who is at home in a friendly match
     overflowingTrust ## after much success the job of a manager is less safe
     overflowingDemands ## a few players ask for too much money, or for too many years
+    mistakenRetirement ## who retires can take the job from another manager of the same club
   OwnPeople* = ref object
     world*: World
     market*: Market

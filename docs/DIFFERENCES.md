@@ -160,6 +160,11 @@ why it changed, and the setting that restores it if there is one.
   always showed the one for clubs: `The England directors have appointed`.
   `--keep-bug=directors-of-country` restores it.
 
+- **Nobody loses the job because somebody else retires.** The database has two managers for some clubs, such as
+  Neville Southall and Chris Kamara at Stoke City. Only the first one leads the team. When the other one
+  retired, the original took the job from whoever led it by then, and wrote that they had retired from
+  football. It could be a person who plays. `--keep-bug=mistaken-retirement` restores it.
+
 - **Somebody who joins the game begins afresh.** After somebody else had left it, the original gave the
   next one who joined their place in the list with all that was in it: what they had looked for in the
   search, and, if they had been on holiday, that too, so that the computer led the new team.
