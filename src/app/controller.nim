@@ -184,8 +184,8 @@ func push(stick: StickPosition): float = min(1.0, hypot(stick.x, stick.y))
   ## How far a stick is from its middle.
 
 func isPlayedWith*(before: bool; actions: seq[PlayerAction]): bool =
-  ## Does the player use the controller, after they have done this? It begins with a button or the
-  ## stick, unless that only trembles, and ends when the mouse is used.
+  ## Does the player use the controller, or the keys that stand for it, after this? It begins with
+  ## a button or the stick, unless that only trembles, and ends when the mouse is used.
   result = before
   for action in actions:
     case action.kind
@@ -194,7 +194,7 @@ func isPlayedWith*(before: bool; actions: seq[PlayerAction]): bool =
       if action.stick.push > deadZone: result = true
     of mouseAction, gamepadRemoved: result = false
     of keyAction, gamepadReleased, fullscreenAction, switchPictureAction, savePictureAction,
-       leaveAction, folderAction: discard
+       leaveAction, folderAction, steeringPressed, steeringReleased: discard
 
 func moveStick*(controller: var Controller; position: StickPosition) =
   controller.stick = position

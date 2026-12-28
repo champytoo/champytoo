@@ -2,16 +2,17 @@
 
 import std/[monotimes, options, os, sequtils, times]
 import ../ui/[areas, controls, mouse]
-import controller, folders, game_session, keyboard, player_action, window
+import controller, folders, game_session, keyboard, player_action, steering, window
 
 type Playing = object
   window: ref GameWindow
   session: GameSession
   page: ShownPage ## which the player sees
   controller: Controller
+  steering: Steering
   mouse: MouseState
   hasGlow: bool ## around what the controller has selected
-  usesController: bool
+  usesController: bool ## or the keys that stand for it
 
 const
   busyAfter = initDuration(milliseconds = 250) ## without waiting, the pointer says "busy"
@@ -21,12 +22,18 @@ proc screen(playing: Playing): Screen =
   ## What the controller works with now.
   Screen(page: playing.page, mouse: playing.mouse, typing: playing.session.typing)
 
-proc nextActions(playing: Playing): seq[PlayerAction] =
-  ## What the player does. One key means the same as closing the window.
-  result = playing.window[].nextActions
-  for action in result.mitems:
-    if action.kind == keyAction and action.code.isLeaving(playing.session.typing.isTyping):
-      action = PlayerAction(kind: leaveAction)
+proc nextActions(playing: var Playing): seq[PlayerAction] =
+  ## What the player does. One key means the same as closing the window, and others are the buttons
+  ## of a controller.
+  let isTyping = playing.session.typing.isTyping
+  result = @[]
+  for action in playing.window[].nextActions:
+    if action.kind == keyAction and action.code.isLeaving(isTyping):
+      result.add PlayerAction(kind: leaveAction)
+      continue
+    let meant = playing.steering.steer(action, isTyping, playing.usesController)
+    playing.usesController = playing.usesController.isPlayedWith(meant)
+    result.add meant
 
 proc act(playing: var Playing; actions: seq[PlayerAction]) =
   ## Do what the player asks. Most of what a controller asks for is done with mouse and keys.
@@ -47,6 +54,7 @@ proc act(playing: var Playing; actions: seq[PlayerAction]) =
         saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
     of leaveAction: playing.session.leave
     of folderAction: playing.session.sendFolder(action.answer)
+    of steeringPressed, steeringReleased: discard # `steering.nim` has put others in their place
 
 func selected(playing: Playing; isBusy: bool): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
@@ -81,7 +89,6 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
   while true:
     let now = getMonoTime()
     let actions = playing.nextActions
-    playing.usesController = playing.usesController.isPlayedWith(actions)
     playing.act(actions)
     let seconds = (now - lastTime).inMicroseconds.float / 1_000_000
     playing.window[].letPass(seconds)

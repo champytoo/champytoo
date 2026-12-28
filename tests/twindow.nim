@@ -37,10 +37,11 @@ proc pushButton(kind: EventType; button: uint8; x, y: float) =
   event.button.y = y
   discard pushEvent(event)
 
-proc pushKey(key: uint32) =
+proc pushKey(key: uint32; isDown = true; isRepeated = false) =
   var event: Event
-  event.`type` = EVENT_KEY_DOWN
+  event.`type` = if isDown: EVENT_KEY_DOWN else: EVENT_KEY_UP
   event.key.key = key
+  (event.key.down, event.key.repeat) = (isDown, isRepeated)
   discard pushEvent(event)
 
 proc pushText(text: cstring) =
@@ -99,12 +100,23 @@ suite "the window":
                      MouseState(x: 639, y: 0)]
 
   test "keys reach the game by the codes that the original knows":
-    pushKey(SDLK_RETURN)
+    pushKey(SDLK_ESCAPE)
     pushText("a*Z")
     pushKey(SDLK_F11)
     let actions = window[].nextActions
-    check actions.filterIt(it.kind == keyAction).mapIt(it.code) == [0x1C0D'u16, 0x61, 0x2A, 0x5A]
+    check actions.filterIt(it.kind == keyAction).mapIt(it.code) == [0x011B'u16, 0x61, 0x2A, 0x5A]
     check actions.countIt(it.kind == fullscreenAction) == 1
+
+  test "the keys that stand for a controller are known when they go down and come up":
+    pushKey(SDLK_UP)
+    pushKey(SDLK_UP, isRepeated = true)
+    pushKey(SDLK_UP, isDown = false)
+    pushKey(SDLK_KP_ENTER)
+    let actions = window[].nextActions
+    check actions.mapIt(it.kind) == [steeringPressed, steeringPressed, steeringReleased,
+                                     steeringPressed]
+    check actions.mapIt(it.key) == [upSteers, upSteers, upSteers, enterSteers]
+    check actions.mapIt(it.isRepeated) == [false, true, false, false]
 
   test "a game controller is understood":
     pushGamepadButton(GAMEPAD_BUTTON_SOUTH, isDown = true)

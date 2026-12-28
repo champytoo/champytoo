@@ -11,6 +11,21 @@ The [README](../README.md) says how to start the game. This page has what the ma
 | F11, Alt+Enter | changes between the whole screen and a window |
 | F12 | saves a picture of the game |
 
+You can also play with the keyboard alone. These keys do what the buttons of a [controller](#controller) do:
+
+| Key | Button | |
+|---|---|---|
+| arrows | directions | jump from button to button |
+| Enter | A | left mouse button |
+| Backspace | X | right mouse button |
+| Page Up, Page Down | L1, R1 | turn to the page before or after |
+| Home, End | L2, R2 | go to the top or the bottom of a column |
+| space bar | Y | during a match, changes how fast it goes |
+
+As long as you use the mouse, Enter presses `Done`, as in the original. It becomes the left mouse button when you use
+the arrows or one of the other keys, except for the space bar. When you move the mouse, it is `Done` again. While you
+type a text, Enter accepts it, Backspace deletes a letter, and the arrows do nothing.
+
 When you hold down a `-` or `+` button on a page, it goes on counting. `Print` does nothing, since there is no printer.
 
 ## Controller
@@ -27,12 +42,11 @@ When you hold down a `-` or `+` button on a page, it goes on counting. `Print` d
 | L1, R1 | turn to the page before or after, on a screen with several pages | |
 | L2, R2 | in a list, go to the top or the bottom of the column that you are in | |
 
-On the keyboard the space bar does the same as Y. Each press leads to the next speed: normal, 3, 6 and 12 times as fast,
-and then normal again. The page says for a moment which one it is. The next match begins with the speed that you used
-last.
+Each press of Y, or of the space bar, leads to the next speed: normal, 3, 6 and 12 times as fast, and then normal again.
+The page says for a moment which one it is. The next match begins with the speed that you used last.
 
 If a page has no buttons, such as the logos, you can also go on with B or Start. When you select something with the
-controller, it glows until you move the mouse.
+controller or the arrow keys, it glows until you move the mouse.
 
 If you use the directions, something fitting is selected when a new screen comes:
 

@@ -24,19 +24,35 @@ func toButton(number: uint8): Option[MouseButton] =
   of BUTTON_RIGHT: some(rightButton)
   else: none(MouseButton)
 
+func toSteeringKey(code: uint32): Option[SteeringKey] =
+  case code
+  of SDLK_LEFT: some(leftSteers)
+  of SDLK_RIGHT: some(rightSteers)
+  of SDLK_UP: some(upSteers)
+  of SDLK_DOWN: some(downSteers)
+  of SDLK_RETURN, SDLK_KP_ENTER: some(enterSteers)
+  of SDLK_BACKSPACE: some(backspaceSteers)
+  of SDLK_PAGEUP: some(pageUpSteers)
+  of SDLK_PAGEDOWN: some(pageDownSteers)
+  of SDLK_HOME: some(homeSteers)
+  of SDLK_END: some(endSteers)
+  else: none(SteeringKey)
+
 func toAction(event: KeyboardEvent): Option[PlayerAction] =
   ## What a key that is not a character asks for.
-  func press(key: SpecialKey): Option[PlayerAction] =
-    some(toKey(key))
+  let key = event.key.toSteeringKey
   let withAlt = (event.`mod` and KMOD_ALT) != 0
+  if not event.down:
+    return key.map(func (key: SteeringKey): PlayerAction =
+      PlayerAction(kind: steeringReleased, key: key))
+  if event.key == SDLK_RETURN and withAlt: return some(PlayerAction(kind: fullscreenAction))
+  if key.isSome:
+    return some(PlayerAction(kind: steeringPressed, key: key.get, isRepeated: event.repeat))
   case event.key
   of SDLK_F9: some(PlayerAction(kind: switchPictureAction))
   of SDLK_F11: some(PlayerAction(kind: fullscreenAction))
   of SDLK_F12: some(PlayerAction(kind: savePictureAction))
-  of SDLK_RETURN: (if withAlt: some(PlayerAction(kind: fullscreenAction)) else: press(enterKey))
-  of SDLK_KP_ENTER: press(enterKey)
-  of SDLK_ESCAPE: press(escapeKey)
-  of SDLK_BACKSPACE: press(backspaceKey)
+  of SDLK_ESCAPE: some(toKey(escapeKey))
   else: none(PlayerAction)
 
 func toActions(text: string): seq[PlayerAction] =
@@ -102,7 +118,7 @@ proc toActions*(devices: var InputDevices; event: Event): seq[PlayerAction] =
   result = @[]
   case event.`type`
   of EVENT_QUIT: result.add PlayerAction(kind: leaveAction)
-  of EVENT_KEY_DOWN: result = event.key.toAction.toSeq
+  of EVENT_KEY_DOWN, EVENT_KEY_UP: result = event.key.toAction.toSeq
   of EVENT_TEXT_INPUT: result = toActions($event.text.text)
   of EVENT_MOUSE_MOTION:
     let before = devices.mouse
