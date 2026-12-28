@@ -3,21 +3,19 @@
 ## have to be the same.
 
 import std/[options, strformat, tables]
-import host/[clock, computer, controls, live_calendar, live_game, live_random,
-             original_year_office, page_display, processor, slot_index,
-             stand_ins]
+import host/[clock, computer, live_calendar, live_game, live_random, original_year_office,
+             page_display, processor, slot_index, stand_ins]
 import io/[comments_file, official_files]
-import deeds, display_logs, errands, lucky_display, match_days, mended_slips, pairs,
+import deeds, display_logs, errands, lucky_display, match_days, mended_slips, open_pages, pairs,
        person_recordings, person_walks, spare_record, states, world_days
 import mode/football_year
-import offices/[own_offices, own_year_office, team_pages]
-import offices/doors
+import offices/[own_offices, own_year_office]
 import original_saves/[addresses, original_memory]
 import sim/[bugs, random]
 import world/game_store
 import world/worlds except Player
 from io/official_files import commentaryFile
-from mode/game_shelf import SlotNumber
+from ui/start_menu import SlotNumber
 from player import gameFolder
 
 type LedYear* = ref object
@@ -32,7 +30,6 @@ const
   waitsForPlayerAt = 0xA44961'u32.listed
   minuteBegins = 0x5446B'u32 ## of a match, where the original looks at the clock
   showProgressAt = 0x184E4'u32 ## a bar, which the world does not need
-  (managerPages, playerPages, clubPages) = (1, 2, 3) ## in the original's counts of open pages
   atOnce* = {dayIsPlanned, menuCloses, dayEnds} ## steps that need no page
 
 func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
@@ -42,30 +39,15 @@ proc openStore(days: WorldDays): GameStore =
   let slot = SlotNumber(max(days.hosted.memory.readSlot, 1))
   openStore(slot, days.hosted.memory.readSlotName(slot), gameFolder)
 
-proc whileOpen(screen: Computer; kind: int; showPage: proc () {.gcsafe.}) =
-  ## Count a page of this kind until it is left: from the second on no names lead to another one.
-  proc count(change: int) =
-    var counts = screen.memory.readPageCounts
-    counts[kind] = uint8(int(counts[kind]) + change)
-    screen.memory.writePageCounts(counts)
-  count(1)
-  showPage()
-  count(-1)
-
-proc connect(days: WorldDays; offices: OwnOffices) =
-  ## Let the names on the world's pages lead to its own pages.
-  let doors {.cursor.} = offices.doors
-  let backstage {.cursor.} = offices.backstage
-  let screen {.cursor.} = days.screen
-  doors.openSquad = proc (team: ClubId) =
-    screen.whileOpen(clubPages, proc () = backstage.showTeam(team))
-  doors.openPlayer = proc (player: PlayerId) =
-    screen.whileOpen(playerPages, proc () = backstage.showPlayer(player, pageBugs))
-  doors.openManager = proc (manager: ManagerId) =
-    screen.whileOpen(managerPages, proc () = backstage.showManager(manager, pageBugs))
-  doors.openReport = proc (report: MatchReport) = backstage.showReport(report)
-  days.openBy(doors)
-  days.display.desk = offices.desk
+proc openOffices*(days: WorldDays): OwnOffices =
+  ## All that the port has for a game, in the world and with the bugs of the original.
+  let lines = openOfficial(gameFolder)(commentaryFile).readComments
+  result = days.world.newOffices(days.display, days.newPhotoDoors, days.openStore, lines,
+                                 kept = pageBugs)
+  result.backstage.ignoresShirtClicks = true
+  result.front.hasChoices = false
+  days.openPages(result.doors, result.backstage)
+  days.display.desk = result.desk
 
 proc newLedYear*(days: WorldDays; next: Option[DayStep]; seed, errands: int): LedYear =
   ## Begin with this step, or with a new game. The `seed` decides on all clicks, and somebody has so
@@ -76,12 +58,7 @@ proc newLedYear*(days: WorldDays; next: Option[DayStep]; seed, errands: int): Le
   for computer in [days.hosted, days.screen]: computer.clock.setStep(matchStep)
   days.hosted.onReaching(minuteBegins, proc (computer: Computer) = computer.clock.turnBack)
   days.display.turnsBackClock = true
-  let lines = openOfficial(gameFolder)(commentaryFile).readComments
-  let offices = days.world.newOffices(days.display, days.newPhotoDoors, days.openStore, lines,
-                                      kept = pageBugs)
-  offices.backstage.ignoresShirtClicks = true
-  offices.front.hasChoices = false
-  days.connect(offices)
+  let offices = days.openOffices
   if next.isSome: offices.year.resume(next.get)
   else: offices.year.goOnAfterStart(isSavedGame = false)
   LedYear(days: days, offices: offices, walk: days.newPersonWalk(seed, errands),

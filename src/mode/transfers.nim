@@ -1,21 +1,14 @@
-## Let the player look at the lists of transfers, and at the menu that leads to them.
+## Let the player look at the lists of transfers.
 
 import std/options
-import ../sim/[games, team_kinds, teams, transfers]
-import ../ui/[bars, display, months, notices, page, transfers]
-import front_office
+import ../sim/[games, transfers]
+import ../ui/[bars, display, months, page, transfers]
 
 const
   monthButtons = @["<< Month", "Month >>"]
   monthButtonsWidth = 141
   directionButtonWidth = 101
   directionNames: array[Direction, string] = ["Players In", "Players Out"]
-
-proc chooseTransferPage(display: Display; game: Game): Option[TransferPage] =
-  ## Show the menu, and return what the player wants to see next; none if he leaves.
-  display.show(transferMenuPage(display.lettering, game))
-  let number = display.ask
-  if number == doneTarget: none(TransferPage) else: some(TransferPage.clicked(number))
 
 proc browse(display: Display; game: Game; view: TransferView): Option[int] =
   ## Turn the pages of a list until the player leaves it, or presses one of the buttons above it,
@@ -33,14 +26,15 @@ proc browse(display: Display; game: Game; view: TransferView): Option[int] =
     elif number == view.nextTarget: inc shown
   none(int)
 
-proc showLatestTransfers*(display: Display; game: Game; transfers: seq[Transfer]) =
-  ## Show the transfers since the player last went on.
+proc showLatestTransfers*(display: Display; game: Game; transfers: sink seq[Transfer]) =
+  ## Show the transfers since the player last went on. The pages that this one leads to can add
+  ## some, so it has a copy of the list (`sink`).
   discard display.browse(game, TransferView(title: "Transfers", colors: titleColors,
                                             subtitle: "Most Recent",
                                             transfers: game.listLatest(transfers)))
 
-proc showMonths*(display: Display; game: Game; transfers: seq[Transfer]; page: TransferPage;
-                 keepsWrongYear: bool) =
+proc showMonths*(display: Display; game: Game; transfers: sink seq[Transfer];
+                 page: TransferPage; keepsWrongYear: bool) =
   ## Show one of the monthly lists month by month, beginning with this one.
   let list = MonthlyList(page)
   let today = CalendarMonth(year: game.today.get.year, month: game.today.get.month)
@@ -68,25 +62,3 @@ proc showTeamTransfers*(display: Display; game: Game; transfers: sink seq[Transf
       clubs: if direction == playersIn: onlyOldClub else: onlyNewClub)
     if display.browse(game, view).isNone: return
     direction = other
-
-proc searchForTeam(office: FrontOffice; page: TransferPage) =
-  ## Show the search for players, or the shortlist, of a team that a person leads.
-  if not office.readGame.hasLeader:
-    office.display.tell(needsManager)
-    return
-  var kind = humanTeams
-  let team = office.chooseTeam(kind)
-  if team.isSome: office.openSearch(team.get, isShortlist = page == shortlist)
-
-proc showTransferMenu*(office: FrontOffice) =
-  ## Show the menu, and what the player chooses from it, until they leave.
-  let display = office.display
-  while true:
-    let page = display.chooseTransferPage(office.readGame)
-    if page.isNone: return
-    case page.get
-    of playerSearch, shortlist: office.searchForTeam(page.get)
-    of latestTransfers: display.showLatestTransfers(office.readGame, office.readTransfers)
-    of britishTransfers .. releasedPlayers:
-      display.showMonths(office.readGame, office.readTransfers, page.get,
-                         office.keepsWrongYear)

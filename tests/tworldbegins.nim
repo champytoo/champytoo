@@ -6,7 +6,7 @@ import host/original_fonts
 import mode/football_year
 import offices/[competition_office, doors, own_people, own_season_end, own_year_office]
 import io/game_files
-import sim/[new_managers, retirement, teams]
+import sim/[new_managers, teams]
 import ui/game_fonts
 import world/[creation, jobs, soundness]
 import quiet_display, suites
@@ -76,9 +76,7 @@ proc comeAndGo(people: OwnPeople; count: int) =
   for number in 1 .. count:
     let before = world.game.clubs[team].manager.get
     world.join(team, world.game.newManager(team, "Charles", "Babbage"), news)
-    let person = world.game.managers[before].human.get
-    world.game.retire(before)
-    world.removePerson(person)
+    world.retire(before)
     let fault = world.findFault
     doAssert fault == "", "after " & $number & fault
 

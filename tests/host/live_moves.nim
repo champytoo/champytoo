@@ -13,11 +13,6 @@ proc changeNow(live: LiveMarket;
   live.lookAgain
   live.change(rule)
 
-proc release*(live: LiveMarket; player: PlayerId) =
-  ## Let a player go, to look for another club.
-  live.changeNow(proc (market: var Market; random: var Random) =
-    market.release(player, market.game.freeTransfer.get, live.books))
-
 proc release*(live: LiveMarket; player: PlayerId; wayOut: ClubId) =
   ## Let him go to one of the places for those without a club.
   live.changeNow(proc (market: var Market; random: var Random) =

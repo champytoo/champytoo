@@ -1,12 +1,11 @@
 ## What clubs have to show for their seasons, against the original's memory and rules.
 
 import std/[options, os, random, sequtils, strutils]
-import host/[club_records, computer, live_game, processor]
+import host/[computer, live_game]
 import io/[club_record_layouts, records]
 import original_saves/[addresses, original_memory]
 import sim/[club_records, games, season_books]
-import world/[news, record_books]
-import pairs, player, states, suites, walks, world_days
+import busy_clubs, pairs, player, states, suites, walks, world_days
 
 const
   seasonsBegunAt = 0xA44978'u32.listed
@@ -82,18 +81,12 @@ proc makeBooks(memory: OriginalMemory; team: ClubId; seed: int) =
 proc compareNews(days: WorldDays; teams: openArray[ClubId]; turn: int): int =
   ## Note the records of teams with made-up books in both, and read the news. Returns how many
   ## pages there were.
-  let (teams, computer) = (@teams, days.hosted)
+  let teams = @teams
   days.vary(proc (memory: OriginalMemory) =
     memory.write(seasonsBegunAt, uint8(if turn mod 5 == 0: 2 else: 3))
     for number, team in teams: memory.makeBooks(team, teams.len * turn + number))
   result = 0
-  for team in teams:
-    let id = team
-    result += days.doStep("team " & $int(id),
-                          proc () = computer.call(noteBestAt, {eax: int(id)}), proc () =
-      let news = News()
-      days.world.noteBest(id, news)
-      news.show(days.display))
+  for team in teams: result += days.noteBest(team)
   days.compareWorlds("the books of turn " & $turn)
 
 suite "the seasons of clubs":

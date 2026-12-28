@@ -6,7 +6,7 @@
 
 import std/[monotimes, options, sequtils, tables, times]
 import host/[computer, disk, hosted_world, live_game, manager_career_bridge, new_players_bridge,
-             photos, player_bridge, processor, squad_bridge, stand_ins]
+             photos, processor, stand_ins]
 import io/[stored_values, texts]
 import differences, display_logs, known_runs, lone_days, lucky_display, original_alone, pairs,
     states
@@ -28,6 +28,7 @@ type
     timeInWorld*: Duration ## without the pages
 
 const
+  (showSquadAt*, showPlayerAt*) = (0x76154'u32, 0x5EC60'u32)
   mostPages = 2000
   (notesAt, keptNotesAt, notesSize) = (0x162'u32, 0x164'u32, 2) ## of a player: is he available?
   mostSteps = 400 ## of a walk

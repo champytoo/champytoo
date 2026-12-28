@@ -90,20 +90,3 @@ proc storeWishes*(followed: FollowedGame; game: var Game) =
   ## Both for everybody.
   for id in game.clubs.ids: followed.storeWishes(game, id)
   for id in game.players.ids: followed.storeWishes(game, id)
-
-proc storeClub*(followed: FollowedGame; game: Game; id: ClubId) =
-  ## Store a club that the port has changed. The same for the others below.
-  let memory = followed.memory
-  let (start, size) = (int(id) * clubTable.size, clubTable.size)
-  memory.writeClub(id, game.clubs[id])
-  copyMem(addr followed.clubs.bytes[start],
-          memory.place(clubTable.start.listed + Address(start), size), size)
-  followed.shortlists[int(id)] = game.clubs[id].shortlist
-
-proc storePlayer*(followed: FollowedGame; game: Game; id: PlayerId) =
-  let memory = followed.memory
-  let (start, size) = (int(id) * playerTable.size, playerTable.size)
-  memory.writePlayer(id, game.players[id])
-  copyMem(addr followed.players.bytes[start],
-          memory.place(playerTable.start.listed + Address(start), size), size)
-  followed.wishes[int(id)] = game.players[id].wishes

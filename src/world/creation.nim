@@ -1,7 +1,6 @@
 ## A new game, made from the official files alone.
 
 import ../io/official_files
-import ../mode/game_shelf
 from ../sim/impression import misjudge
 import first_days, last_winners, new_competitions, new_people, worlds
 export official_files
@@ -16,6 +15,13 @@ type
     forgottenPrime ## players in their best years seem to be worth less
     ignoredSkills ## stamina and other skills do not count for how good a player seems
     overflowingDemands ## a few players ask for too much money, or for too many years
+  LoadingStep* = enum
+    ## What is done for a new game, in this order, as the player is told.
+    loadCompetitions = "Loading Competition Data", loadTeams = "Loading Team Data"
+    loadPlayers = "Loading Player Data", loadManagers = "Loading Manager Data"
+    loadNames = "Extra Names", loadFacts = "Match Facts", loadClubHistories = "Club Histories"
+    loadPlayerHistories = "Player Histories", loadManagerHistories = "Manager Histories"
+    loadCommentary = "Match Commentary", beginGame = "Initializing Game"
   NewWorld* = object
     ## What a player chooses, and what comes from elsewhere.
     leagues*: set[Country]
@@ -37,6 +43,9 @@ proc layOutTrophies(world: World) =
   for month in world.trophies.months.mitems:
     for country, league in world.game.leagues:
       if league.isPlayed: month[country].setLen(league.divisions.len)
+
+const emptySteps* = {loadFacts, loadClubHistories, loadManagerHistories, loadCommentary}
+  ## The original makes files then, for which a game here has no need. So the player is not told.
 
 proc load*(world: World; wanted: NewWorld; step: LoadingStep) =
   ## Do one step on the way to the first day of the game, after `setUp`.

@@ -6,7 +6,6 @@
 
 import std/[os, sequtils, strutils, times]
 import host/[clock, computer, disk, original, processor, snapshot]
-import mode/game_shelf
 import original_saves/[addresses, original_memory, stored_games]
 import sim/bugs
 import ui/controls
@@ -109,11 +108,6 @@ proc press*(program: AnyProgram; number: int) =
       return
   raise newException(ValueError, "no control " & $number)
 
-proc start(program: AnyProgram) =
-  ## Up to the first menu. A click leaves the logos, which all these programs show.
-  program.player.wait
-  program.player.click(320, 240)
-
 proc readToday(program: AnyProgram): tuple[month, day: int] =
   let start = program.places.day.listed
   let monthAt = if program.format.version == version281: 1'u32 else: 2
@@ -143,7 +137,7 @@ proc goOn*(program: AnyProgram; draws: int) =
 
 proc beginGame(program: AnyProgram) =
   ## Become the manager of a club in a new English game, and go on holiday.
-  program.start
+  program.player.start
   for number in [newGame, english, doneControl, firstChoice]: program.press(number)
   program.player.typeText("Small")
   for number in [0, yes]: program.press(number)
@@ -189,5 +183,5 @@ proc openGame*(format: SaveFormat; folder: string): AnyProgram =
   # All programs have the same best managers in their first list.
   writeFile(folder / "hiscores.bin", readFile(gameFolder / "HISCORES.BIN"))
   result = newProgram(format, folder)
-  result.start
+  result.player.start
   result.press(restore)

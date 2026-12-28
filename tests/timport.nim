@@ -4,9 +4,8 @@
 import std/[options, os, strutils, times]
 import host/[computer, disk, hosted_world, live_facts, slot_index, slot_storage]
 import io/official_files
-import mode/game_shelf
-import offices/[own_autosave, own_shelf]
-import differences, suites
+import offices/[own_autosave, game_shelf]
+import differences, imports, suites
 import original_saves/[imported_games, original_folder, stored_games]
 import world/[game_store, saved_games, soundness]
 import world/worlds except Player
@@ -22,22 +21,6 @@ const
 
 type YearsOfPlayer = tuple[name: string, before, after: seq[int]]
   ## The latest years in a career, before and after its correction.
-
-func forgetGuests(world: World): int =
-  ## Take the players who were made up for a match out of the squads, or from behind them, and count
-  ## them. No report leads to them either: the files do not have them.
-  world.formerGuests = @[]
-  for report in world.reports.mitems:
-    for names in report.names.mitems:
-      for name in names.mitems:
-        if name.player.isSome and int(name.player.get) >= world.game.players.len:
-          name.player = none(PlayerId)
-  result = 0
-  for club in world.game.clubs.items.mitems:
-    for member in club.squad.mitems:
-      if member.isSome and int(member.get) >= world.game.players.len:
-        member = none(PlayerId)
-        inc result
 
 proc importFrom(computer: Computer; keepsWrongYears: bool): World =
   ## The game that the original has saved in its slot.

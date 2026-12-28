@@ -33,7 +33,7 @@ const
   (managersControl, addControl) = (3, 3)
   matchStep* = initDuration(milliseconds = 50) ## the match waits by the clock, so let it run
 
-let keptFolder = if gameFolder.isInvented: newFolder() else: stateFolder
+let keptFolder* = if gameFolder.isInvented: newFolder() else: stateFolder
   ## Those of an invented game are not kept, as nobody would notice that it became another.
 
 func seasonsFolder*(leagues: set[Country]): string =

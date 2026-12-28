@@ -126,7 +126,7 @@ suite "the painter":
     paintWalk(follow(matchDay))
 
   test "paints what the port's own display shows":
-    paintWalk(followPort(mainMenu))
+    paintWalk(followWorld(mainMenu))
 
   test "smooths photos":
     var studio = newStudio(mainMenu, scale = 3)

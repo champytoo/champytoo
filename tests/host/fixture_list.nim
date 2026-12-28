@@ -5,45 +5,13 @@ import original_saves/[fixture_reader, league_table_reader, original_memory]
 import sim/[calendar, days_ahead, entered_competitions, fixtures, games]
 import computer, fixtures_bridge, live_draws, partial_game, table_places
 
-type
-  Search = object
-    ## How to go through the days.
-    isBackward: bool
-    isFriendly: Option[bool] ## none for any match
-    answersDays: bool ## how many days away it is, if that is not too far
-
-const soon = 2 ## days
-
-proc search(computer: Computer; date: Date; search: FixtureSearch; direction = forward;
-            limit = none(int)): FixtureFound =
-  ## Look for a match from a date on, for at most so many days.
-  let partial = computer.memory.newPartialGame
-  partial.refreshFacts
-  let needsTeams = search.withHuman.isSome or search.withNationalTeam.isSome
-  search.findNext(date, direction, limit, partial.game,
-                  partial.newFixtureReader(computer.memory, needsTeams))
-
-proc search(computer: Computer; team: ClubId; date: Date; search: Search): FixtureFound =
-  ## Look for a match of a team from a date on.
-  computer.search(date, FixtureSearch(club: some(team), isFriendly: search.isFriendly),
-                  if search.isBackward: backward else: forward,
-                  if search.answersDays: some(mostDaysAhead) else: none(int))
-
-proc findFixture(computer: Computer; team: ClubId; date: Date; search: Search): Option[Fixture] =
-  computer.search(team, date, search).fixture
-
 proc findNextMatch*(computer: Computer; team: ClubId; today: Date): Option[Fixture] =
   ## The first match of a team from today on.
-  computer.findFixture(team, today, Search())
-
-proc findEarlierMatch*(computer: Computer; team: ClubId; date: Date): Option[Fixture] =
-  ## The last match of a team up to a date.
-  computer.findFixture(team, date, Search(isBackward: true))
-
-proc isCountryPlayingSoon*(computer: Computer; team: ClubId; today: Date): bool =
-  ## Does a national team play a friendly in the next days? The original looks for no other match.
-  let found = computer.search(team, today, Search(isFriendly: some(true), answersDays: true))
-  found.fixture.isSome and found.days <= soon
+  let partial = computer.memory.newPartialGame
+  partial.refreshFacts
+  let search = FixtureSearch(club: some(team))
+  search.findNext(today, forward, none(int), partial.game,
+                  partial.newFixtureReader(computer.memory, needsTeams = false)).fixture
 
 template lookAhead(computer: Computer; needsTeams: bool; question: untyped): untyped =
   ## Ask a rule about the calendar of the `game`, which it finds with `fixturesOn`.

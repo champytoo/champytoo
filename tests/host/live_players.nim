@@ -38,13 +38,3 @@ proc writePlayer*(memory: OriginalMemory; id: PlayerId; player: Player) =
 proc writeHabits*(memory: OriginalMemory; id: PlayerId; habits: Habits) =
   var fields = habits
   memory.open(playerTable, int(id), isWriting = true).exchange(fields)
-
-proc markPlayers*(memory: OriginalMemory; marked: seq[PlayerId]) =
-  ## Mark these players, and nobody else in the list.
-  for number in 0 ..< int(memory.read(playerTable.count.listed, int16)):
-    var player: Player
-    memory.open(playerTable, number, isWriting = false).exchange(player)
-    let isMarked = PlayerId(number) in marked
-    if player.isMarked != isMarked:
-      player.isMarked = isMarked
-      memory.open(playerTable, number, isWriting = true).exchange(player)

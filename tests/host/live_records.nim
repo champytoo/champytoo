@@ -2,29 +2,19 @@
 ## clubs, and of each player what is not read with him.
 
 import std/options
-import io/[club_record_layouts, meanings, records]
+import io/[club_record_layouts, meanings]
 import original_saves/[addresses, original_memory, season_reader]
-import sim/[after_match, club_records, contests, eligibility, reactions, season_books,
+import sim/[after_match, club_records, contests, eligibility, reactions,
             season_counts, teams]
 import live_game
 export season_reader
 
 const
-  pastSeasonsAt* = 0xA433C8'u32.listed
   (nationAt, clubAt, loanClubAt, isOnLoanAt) = (0x8'u32, 0xF'u32, 0xBF'u32, 0xC2'u32)
 
 func readBook*(memory: OriginalMemory; club: ClubId): ClubRecords =
   ## The records of a club in this season.
   memory.openBook(club, isWriting = false).exchange(result)
-
-func readPastSeasons*(memory: OriginalMemory): seq[SeasonBook] =
-  ## The seasons before this one, from the last one back, of the club whose were loaded last.
-  result = @[]
-  for number in 0 ..< pastSeasonCount:
-    var book: SeasonBook
-    let place = memory.place(pastSeasonsAt + uint32(number * seasonBookSize), seasonBookSize)
-    openRecord(place, seasonBookSize, isWriting = false).exchange(book)
-    result.add book
 
 proc writeBook*(memory: OriginalMemory; club: ClubId; book: ClubRecords) =
   ## Store the records of a club after a match, but not the names of those who have just set one.
@@ -40,10 +30,6 @@ proc writeCrowds*(memory: OriginalMemory; club: ClubId; crowds: Crowds) =
 
 func placeOfEligibility(player: PlayerId; contest: Contest): Address =
   player.placeOfEligibility(contest.match.competition.get)
-
-func isEntered*(memory: OriginalMemory; player: PlayerId; competition: CompetitionId): bool =
-  ## Has a player to do with a competition this season?
-  memory.read(player.placeOfEligibility(competition), uint8) != 0
 
 func readBackgrounds*(memory: OriginalMemory; contest: Contest): Backgrounds =
   ## What is behind everybody who has played.

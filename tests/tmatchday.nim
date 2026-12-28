@@ -10,12 +10,9 @@ import match_days, pairs, player, states, suites, walks
 const
   chooseColorsAt = 0x5A990'u32
   photoStaysAt = 0xA44981'u32
-  isAwayAt = 0x67D98'u32
-  cupBarAt = 0x67B28'u32
   isFilledAt = 0xA0572C'u32.listed ## a byte for each team
   england = ClubId(755)
   noControl = 0
-  mostTrouble = 3
   colorStep = 7 ## of all combinations
 
   # While a match goes on that nobody watches, only the original moves the arrow on the last page:
@@ -66,7 +63,7 @@ proc notAll(memory: OriginalMemory; club: var Club) =
   club.isCaptainChosen = false
 
 proc manyCannotPlay(memory: OriginalMemory; club: var Club) =
-  ## Everything that can keep a player from the match, but for what `answerFor` says.
+  ## Everything about players themselves that can keep them from the match.
   memory.nameTeam(club, 13)
   let opponent = memory.findArsenalsMatch.teams[awaySide]
   let other = if opponent == arsenal: memory.findArsenalsMatch.teams[homeSide] else: opponent
@@ -88,23 +85,6 @@ proc likeCountry(memory: OriginalMemory; club: var Club) =
   club.continent = some(europe)
 
 const troubles: array[5, Trouble] = [nobody, tooFew, likeCountry, manyCannotPlay, notAll]
-
-func answerFor(id, period: int; answers: openArray[int32]): int32 =
-  ## Give a few players an answer, and all others 0.
-  if id mod period < answers.len: answers[id mod period] else: 0
-
-proc excuseSome(player: player.Player): ref bool =
-  ## Let some players be with their country or barred from the cup, as long as the result is true.
-  ## Which ones depends only on their numbers.
-  let isOn = new bool
-  for (address, period, answers) in [(isAwayAt, 5, @[1'i32]), (cupBarAt, 3, @[1'i32, 2])]:
-    let (period, answers) = (period, answers)
-    player.computer.onReaching(address, proc (computer: Computer) =
-      if not isOn[]: return
-      let id = int(computer.processor[eax] and 0xFFFF)
-      computer.processor[eax] = cast[uint32](answerFor(id, period, answers))
-      computer.returnFromRoutine)
-  isOn
 
 proc loseMany(memory: OriginalMemory; team: ClubId) =
   ## Injure nearly everybody, and let nobody be made up for them.
@@ -160,11 +140,8 @@ suite "a match day":
     pair.goToFirstDay
     let match = pair.original.computer.memory.findArsenalsMatch
     pair.begin(playMatchAt, {eax: match.place}, "the team")
-    var excuses: seq[ref bool]
-    for player in [pair.original, pair.port]: excuses.add player.excuseSome
     for i, trouble in troubles:
       let now = "trouble " & $i
-      for isOn in excuses: isOn[] = i == mostTrouble
       pair.act(now, proc (player: player.Player) =
         let memory = player.computer.memory
         var club = memory.readClub(arsenal)

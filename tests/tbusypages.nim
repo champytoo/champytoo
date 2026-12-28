@@ -5,9 +5,9 @@
 import std/[os, times]
 import app/[exchange, photos, window_display]
 import io/game_files
-import mode/game_shelf
 import sim/random
 import ui/[bars, display, game_fonts, letters, main_menu, page, start_menu]
+import world/creation
 import invented_files, own_games, scripts, suites
 from folders import newFolder
 
@@ -15,8 +15,8 @@ const
   work = initDuration(milliseconds = 200)
   longWork = initDuration(seconds = 2)
   (englishLeague, slot, someClub) = (0, 1, 1)
-  creation = [startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yesTarget,
-              doneTarget, ord(optionsItem), ord(saveItem), yesTarget]
+  clicks = [startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yesTarget,
+            doneTarget, ord(optionsItem), ord(saveItem), yesTarget]
 
 proc newBusyDisplay(exchange: exchange.Exchange; script: Script): WindowDisplay =
   newWindowDisplay(exchange, script, newPhotos(openGameFiles(inventedFolder), Random(state: 1)),
@@ -53,7 +53,7 @@ suite "a page about something that is being done":
   test "comes for all that is done for a new game, but not where nothing has to be done":
     let folder = newFolder()
     let played = folder.playUntilClosed(newAutosave(folder / "autosave"), ["", "Ada", "Lovelace"],
-                                        creation, leaves = false, skipsNews = true,
+                                        clicks, leaves = false, skipsNews = true,
                                         gameFolder = inventedFolder)
     for step in LoadingStep:
       check (played.clicker.findPages($step).len > 0) == (step notin emptySteps)

@@ -3,12 +3,12 @@
 import std/options
 import ../app/[photos, window_display]
 import ../io/[comments_file, game_files, official_files]
-import ../mode/[football_year, game_shelf, new_game, start]
+import ../mode/football_year
 import ../sim/random
 import ../world/game_store
 from ../world/worlds import World, isEmpty
-import doors, kept_bugs, own_autosave, own_desk, own_match_day, own_offices, own_shelf,
-       own_year_office
+import doors, game_shelf, kept_bugs, new_game, own_autosave, own_desk, own_match_day, own_offices,
+       own_year_office, start
 export own_autosave.Autosave, own_autosave.newAutosave
 
 type

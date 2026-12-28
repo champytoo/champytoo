@@ -3,8 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, os]
-import mode/game_shelf
-import offices/[own_autosave, own_shelf]
+import offices/[own_autosave, game_shelf]
 import sim/manager_tables
 import differences, invented_files, suites
 import world/[creation, game_store, worlds]
@@ -27,10 +26,10 @@ proc beginGame(setting: Setting; slot: SlotNumber; name: string) =
   ## As the pages do it.
   let shelf = setting.shelf
   shelf.keepLeagues(leagues)
-  shelf.choose(some(slot))
-  shelf.nameSlot(slot, name)
-  shelf.beginLoading(isNew = true)
-  for step in LoadingStep: shelf.load(slot, step)
+  shelf.store.slot = some(slot)
+  shelf.store.name(slot, name)
+  shelf.beginNew
+  for step in LoadingStep: shelf.load(step)
   shelf.endStart
 
 func listUsed(slots: Slots): seq[int] =
@@ -48,10 +47,9 @@ suite "the shelf of the port":
     let other = newSetting(folder)
     check other.shelf.readSlots.listUsed == @[3]
     check other.shelf.readSlots[3].name == "Up the Gunners"
-    other.shelf.beginLoading(isNew = false)
     other.shelf.restore(3)
     check findDifference(one.world, other.world) == ""
-    other.shelf.delete(3)
+    other.store.delete(3)
     check other.shelf.readSlots[3] == Slot(name: "Unused Game #3")
     check newSetting(folder).shelf.readSlots.listUsed.len == 0
   test "makes the game that the leagues and the luck give":

@@ -4,7 +4,6 @@
 
 import std/[algorithm, options, os, sequtils]
 import io/official_files
-import mode/game_shelf
 import known_runs, other_programs, suites
 import original_saves/[original_folder, stored_games]
 import sim/[deals, teams]

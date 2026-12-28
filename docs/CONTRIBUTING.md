@@ -68,7 +68,7 @@ You see something in the game and want to know where it comes from.
 1. **Search for its text.** `git grep -n 'Suspended for' src` leads to `src/ui/player_facts.nim`. Many texts are put
    together from pieces, so search for a part without names and numbers.
 2. **Or look for the page by its name.** `src/ui/squad.nim` says what is on the page of a squad, and
-   `src/mode/squad.nim` what a click there does. Many pages have such a pair.
+   `src/offices/squad.nim` what a click there does. Many pages have such a pair.
 3. **Go on to the rule.** The page gets its values from somewhere. Follow their names into `src/sim/`.
 4. **Find its tests.** `git grep -l bans tests` names those that have to do with bans.
 

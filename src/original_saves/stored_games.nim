@@ -5,7 +5,6 @@
 
 import std/[options, sugar, tables]
 import ../io/bytes
-import ../mode/game_shelf
 import ../sim/[calendar, new_managers]
 import addresses, famous_competition_reader, fixture_reader, game_reader, name_table,
     original_memory
@@ -13,6 +12,13 @@ import addresses, famous_competition_reader, fixture_reader, game_reader, name_t
 type
   DamagedGameError* = object of CatchableError
     ## The files are not as the original writes them.
+  OriginalProgram* = enum
+    ## The two programs of the original, by how the names of the files end that they save: for
+    ## computers with 16 megabytes of memory and for those with 8.
+    sixteenMegabytes = "s16", eightMegabytes = "s8"
+  GameVersion* = enum
+    ## Of the original, as it names itself.
+    version281 = "2.81", version293 = "2.93"
   SaveFormat* = object
     ## Which program has saved a game. All four have files of their own form.
     program*: OriginalProgram

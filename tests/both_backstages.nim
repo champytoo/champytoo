@@ -2,24 +2,20 @@
 ## asks and changes has to be the same in both.
 
 import std/[algorithm, deques, options]
-import host/[computer, disk, hosted_world, live_match, new_players_bridge, original_backstage,
+import host/[computer, disk, hosted_world, new_players_bridge, original_backstage,
              original_fonts]
 import mode/backstage
 import offices/[doors, own_backstage]
 import original_saves/[game_reader, random_reader, stored_name_book]
 import sim/contests except Player
 import sim/games except Player
-import ui/[display, game_fonts, letters, page]
+import ui/[display, game_fonts, page]
 import world/guests
 import world/worlds except Player
-import differences
+import differences, reader_display
 from player import Player, close, computer, perform
 
 type
-  ReaderDisplay* = ref object of Display
-    ## Somebody who clicks what was planned, and remembers every page.
-    answers*: Deque[int]
-    seen*: seq[Page]
   Both* = object
     player*: Player
     world*: World
@@ -30,32 +26,6 @@ type
   ShowPages* = proc (display: Display; backstage: Backstage) {.gcsafe.}
 
 const allMistakes = {low(OldMistake) .. high(OldMistake)}
-
-method show(display: ReaderDisplay; page: Page) = display.seen.add page
-
-method change(display: ReaderDisplay; page: Page) = display.seen.add page
-
-method ask(display: ReaderDisplay; ignored: Option[int]): int = display.answers.popFirst
-
-method askWhereDropped(display: ReaderDisplay; ranges: DragRanges): Option[int] =
-  some(display.answers.popFirst)
-
-method isDraggable(display: ReaderDisplay; number: int): bool =
-  for i in countdown(display.seen.high, 0):
-    for target in display.seen[i].targets:
-      if target.number == number: return target.isDraggable
-  false
-
-method address(display: ReaderDisplay; message: Message; answers: Answers): Letter =
-  Letter(heading: message.heading & " " & $int(message.team), title: message.title,
-         text: message.text, answers: answers)
-
-proc readCurrentMatch(computer: Computer): CurrentMatch =
-  var contest: Contest
-  contest.match = computer.memory.readMatch
-  computer.memory.exchangeSkills(contest, isWriting = false)
-  result = CurrentMatch(match: contest.match, skills: contest.skills,
-                        skilledPlaces: contest.skilledPlaces)
 
 proc readWorldWithSentences(computer: Computer; inMatch: bool): World =
   ## The world with those texts in its book of names that the original has there too, as what
@@ -114,17 +84,6 @@ proc read*(both: Both; clicks: openArray[int]; show: ShowPages): seq[Page] {.dis
   show(reader, both.own)
   doAssert reader.answers.len == 0, "not everything was clicked"
   reader.seen
-
-proc findDifferentPage*(both: Both; clicks: openArray[int]; show: ShowPages): string =
-  ## The same with the original behind the pages: which of them is another one, or "".
-  let reader = ReaderDisplay(lettering: both.own.display.lettering, answers: clicks.toDeque)
-  both.perform(proc () = show(reader, both.original))
-  let seen = both.read(clicks, show)
-  if seen.len != reader.seen.len: return $seen.len & " pages instead of " & $reader.seen.len
-  for number, page in seen:
-    if $page != $reader.seen[number]:
-      return "page " & $number & ": " & $page & "\nis not\n" & $reader.seen[number]
-  ""
 
 proc fillUp*(both: Both; team: ClubId) =
   ## Let guests come to a team in both games. The original has other luck afterwards, by the clock.

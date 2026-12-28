@@ -1,14 +1,14 @@
 ## All offices of a game without the original, put together, and what they do on each step of a day.
 
 import ../io/comments_file
-import ../mode/[club_info, football_year, front_office, main_menu, save_questions]
+import ../mode/[football_year, save_questions]
 import ../ui/display
 import ../world/game_store
 from ../sim/manager_tables import BestManager
 from ../world/worlds import World
-import competition_info, doors, fixture_office, kept_bugs, own_backstage, own_club_archive,
-       own_desk, own_front_office, own_match_day, own_people, own_scouting, own_year_office,
-       person_doors, team_fixtures
+import club_info, competition_info, doors, fixture_office, front_office, kept_bugs, main_menu,
+       own_backstage, own_desk, own_match_day, own_people, own_year_office, person_doors, scouting,
+       team_fixtures
 
 type OwnOffices* = ref object
   display: Display
@@ -21,10 +21,10 @@ type OwnOffices* = ref object
   lastSearch: LastSearch
 
 proc connectClubs(doors: Doors; world: World; display: Display; kept: set[Bug]) =
-  let archive = world.newClubArchive(display, doors)
   let fixtures = world.newFixtureOffice(display, doors)
+  let house {.cursor.} = doors # which owns what follows, not the other way around
   doors.openClubInfo = proc (club: ClubId) =
-    display.showClubInfo(archive, club, forgetsJuly = forgottenJuly in kept)
+    world.showClubInfo(display, house, club, forgetsJuly = forgottenJuly in kept)
   doors.openFixtures = proc (team: ClubId) = fixtures.showTeamFixtures(display, team)
 
 proc newMatchDay(world: World; backstage: OwnBackstage; lines: seq[CommentLine];

@@ -3,7 +3,7 @@
 import std/options
 import io/[bytes, meanings]
 import original_saves/[career_note_reader, original_memory, stored_games]
-import sim/[career_notes, games, teams]
+import sim/[career_notes, games]
 import computer, disk, live_game, processor, slot_storage, stand_ins
 
 const
@@ -39,12 +39,6 @@ proc noteInCareer*(computer: Computer; team: ClubId; event: CareerEvent; numbers
   ## Note something about whoever manages a team now, if anybody does.
   let manager = computer.memory.readClub(team).manager
   if manager.isSome: computer.write(manager.get, team, event, @numbers)
-
-proc noteStart*(computer: Computer; team: ClubId) =
-  ## A manager has begun at a team.
-  let club = computer.memory.readClub(team)
-  let division = if club.isNational or club.division.isNone: -1 else: int(club.division.get)
-  computer.noteInCareer(team, tookOver, float(int(team)), float(division))
 
 proc noteEnd*(computer: Computer; team: ClubId; hasResigned: bool) =
   ## A manager is about to go.

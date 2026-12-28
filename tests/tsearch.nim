@@ -1,94 +1,70 @@
-## The port's search for players, and the shortlist, against the original's.
+## What the search for players does that is not the same in the original, or cannot be compared.
 
-import std/[options, os, sequtils]
-import host/[computer, processor, search_bridge]
-import mode/[player_finder, scouting]
-import original_saves/[addresses, game_reader, original_memory]
-import sim/games except Player
-import sim/search
-import ui/search
-import known_runs, pairs, player, search_walks, states, suites
+import std/[deques, options, sequtils]
+import host/hosted_world
+import offices/[own_people, player_finder, scouting, search]
+import original_saves/original_memory
+import player, reader_display, states, suites
+import ui/[bars, letters, page]
+import ui/search as search_page
+import world/worlds except Player
+from search_walks import arsenal, fillShortlist, waitForPlayer
 
-type FreeForAll = ref object of Scouting
-  ## Nobody costs anything.
+type Visitor = ref object of ReaderDisplay
+  ## Somebody who takes a player off the shortlist while they look at the page of a club.
+  world: World
 
-const
-  laterMonth = seasonFolder / "1997-10"
-  englandAt = 0xA3AF70'u32.listed
+const team = ClubId(arsenal)
 
-method estimateValue(scouting: FreeForAll; player: PlayerId): float = 0
+proc readWorld(prepare: proc (memory: OriginalMemory)): World =
+  let start = restore(matchDay)
+  prepare(start.computer.memory)
+  result = start.computer.readWorld
+  start.close
 
-proc begin(pair: Pair; team: int; isShortlist = false; where = "opening") =
-  pair.begin(showSearchAt, {eax: team, edx: ord(isShortlist)}, where)
+proc scoutFor(display: ReaderDisplay; world: World): Scouting =
+  Scouting(people: newPeople(world, display), last: LastSearch(), team: team)
 
-proc openPage[T: State | string](snapshot: T; team = arsenal; isShortlist = false;
-                                 prepare = waitForPlayer): Pair =
-  ## The page of a team in both.
-  result = newPair(snapshot, prepare)
-  result.ignoresAnswers = true
-  result.begin(team, isShortlist)
+proc countListed(page: Page): int =
+  page.targets.countIt(it.number in firstClubTarget ..< firstClubTarget + playersPerPage)
 
-proc finish(pair: Pair) =
-  ## Leave the page, and compare all memory.
-  require pair.press(doneControl, "leaving").isSome
-  pair.compareEverything
+method ask(visitor: Visitor; ignored: Option[int]): int =
+  result = visitor.answers.popFirst
+  if result != firstClubTarget: return
+  let scouting = visitor.scoutFor(visitor.world)
+  scouting.takeOffShortlist(visitor.world.game.clubs[team].shortlist[0].player.get)
 
-proc showShortlist(player: Player) =
-  player.computer.memory.fillShortlist
-  player.perform(proc () = player.computer.call(showSearchAt, {eax: arsenal, edx: 1}))
-
-proc check(pair: Pair; walk: proc (pair: Pair)) =
-  walk(pair)
-  pair.finish
+proc visitClub(): seq[int] =
+  ## How many players are listed before and after the page of a club.
+  let world = readWorld(fillShortlist)
+  let visitor = Visitor(lettering: newReader([]).lettering, world: world,
+                        answers: [firstClubTarget, doneTarget].toDeque)
+  visitor.searchPlayers(visitor.scoutFor(world), isShortlist = true, keepsWrongAges = false)
+  visitor.seen.map(countListed)
 
 suite "the search for players":
-  comparedTest "finds the original's players for each answer":
-    for questions in [statusQuestion .. valueQuestion, placeQuestion .. orderQuestion]:
-      openPage(matchDay).check(proc (pair: Pair) = pair.tryAnswers(questions))
-
-  comparedTest "finds the original's players by words":
-    for words in ["ar", "A.SH", "adams t", "wright,i", "ian wr"]:
-      openPage(matchDay).check(proc (pair: Pair) = pair.tryWords(words))
-
-  comparedTest "has the original's scouts, skills and ways to other pages":
-    openPage(matchDay).check(tryScouts)
-    openPage(matchDay).check(tryWays)
-    openPage(matchDay).check(tryClub)
-    openPage(matchDay).check(proc (pair: Pair) =
-      pair.trySkills
-      require pair.press(doneControl, "leaving").isSome
-      pair.begin(arsenal, where = "remembered")
-      pair.trySkillsAgain)
-
-  comparedTest "is the original's for a national team and for the shortlist":
-    # A national team has no money and no scouts, and looks for players of its country.
-    let england = restore(matchDay).computer.memory.read(englandAt, int16)
-    openPage(matchDay, team = int(england)).check(proc (pair: Pair) = pair.tryPlaces("England"))
-    openPage(matchDay, isShortlist = true, prepare = fillShortlist).check(proc (pair: Pair) =
-      pair.tryClub
-      pair.tryShortlist)
-
-  comparedTest "is the original's later in the season":
-    if not fileExists(laterMonth): skip()
-    else:
-      for question in [orderQuestion, placeQuestion, availabilityQuestion]:
-        openPage(laterMonth).check(proc (pair: Pair) = pair.tryAnswers(question .. question))
-
   test "asks about removing after another page too":
     # The original forgets it then, and opens the player's page.
-    let player = restore(matchDay)
-    player.showShortlist
-    for number in [removeTarget, skillsTarget, doneControl, firstPlayerTarget]: player.press(number)
-    check player.controlNumbers == [no, yes]
+    let world = readWorld(fillShortlist)
+    let display = newReader([removeTarget, skillsTarget, doneTarget, firstPlayerTarget, noTarget,
+                             doneTarget])
+    display.searchPlayers(display.scoutFor(world), isShortlist = true, keepsWrongAges = false)
+    check display.seen.anyIt(it.targets.mapIt(it.number) == @[yesTarget, noTarget])
+
+  test "looks at the shortlist again after the page of a club":
+    let counts = visitClub()
+    check counts.len == 2 and counts[1] == counts[0] - 1
 
   test "finds the ages on the button":
     # The original's are wrong for most of them.
-    let game = restore(matchDay).computer.memory.readGame
+    let world = readWorld(waitForPlayer)
+    let scouting = newReader([]).scoutFor(world)
+    scouting.look
     for (age, youngest, oldest) in [(from15To19, 15, 19), (from15To24, 15, 24),
                                     (from20To29, 20, 29), (from25To29, 25, 29)]:
       var criteria = usualCriteria(anywhere)
       criteria.age = age
-      var found = Search(team: ClubId(arsenal), criteria: criteria).find(FreeForAll(), game)
-      let ages = found.list(0, found.len).mapIt(game.players[it].age(game.today.get))
+      var found = Search(team: team, criteria: criteria).find(scouting)
+      let ages = found.list(0, found.len).mapIt(world.game.players[it].age(world.game.today.get))
       check ages.allIt(it in youngest .. oldest)
       check oldest in ages and youngest + 1 in ages

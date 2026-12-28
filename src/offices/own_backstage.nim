@@ -1,10 +1,10 @@
-## What goes on behind the pages of teams and players, straight from the world. What these pages
-## lead to is in `team_pages.nim`.
+## What goes on behind the pages of a match and of tactics, straight from the world, and what those
+## of teams and players have in common. What these pages lead to is in `team_pages.nim`.
 
 import std/options
 import ../mode/backstage
-import ../sim/[availability, careers, chosen_teams, contests, match_ratings, squads]
-import ../ui/[display, ground_photos, round_names]
+import ../sim/[chosen_teams, contests, match_ratings]
+import ../ui/[display, round_names]
 import ../world/[fixture_facts, guests, match_in_progress, player_facts]
 import ../world/worlds except Desk
 import doors
@@ -14,6 +14,7 @@ type OwnBackstage* = ref object of Backstage
   display*: Display
   doors*: Doors
   mistakes*: set[OldMistake] ## for a comparison with the original
+  ignoresShirtClicks*: bool ## the same: numbers of shirts are only dragged
   overflowsDemands*: bool ## the same: a few players ask for too much
   hasDeadButton*: bool ## the same: nothing leads to a third page of a competition behind others
   playNext*: proc () {.gcsafe.}
@@ -27,13 +28,6 @@ func newBackstage*(world: World; display: Display; doors: Doors): OwnBackstage =
 method readGame(backstage: OwnBackstage; team: ClubId): Game =
   result = backstage.world.game
   backstage.world.seatTeam(result, team)
-
-method readGame(backstage: OwnBackstage; player: PlayerId): Game =
-  result = backstage.world.game
-  backstage.world.seatPlayer(result, player)
-
-method readCareer(backstage: OwnBackstage; player: PlayerId): Career =
-  backstage.world.readCareer(player)
 
 method readMatch(backstage: OwnBackstage): Match = backstage.world.current.match
 
@@ -73,43 +67,9 @@ method storeMatch(backstage: OwnBackstage; match: Match) = backstage.world.curre
 method storeClub(backstage: OwnBackstage; team: ClubId; club: Club) =
   backstage.world.game.clubs[team] = club
 
-method markPlayers(backstage: OwnBackstage; marked: seq[PlayerId]) =
-  for player in backstage.world.game.players.items.mitems: player.isMarked = false
-  for id in marked: backstage.world.game.players[id].isMarked = true
-
-method choosePhoto(backstage: OwnBackstage; team: ClubId) =
-  ## During a match there is one already.
-  let club {.cursor.} = backstage.world.game.clubs[team]
-  if club.matchPhase == noMatch: backstage.doors.showPhoto(@(club.groundPhotos))
-
-method readMember(backstage: OwnBackstage; game: Game; team: ClubId; player: PlayerId;
-                  topic: SquadTopic): SquadMember =
-  backstage.world.readMember(team, player, topic)
-
-method readNews(backstage: OwnBackstage; team: ClubId; player: PlayerId;
-                nextMatch: Option[Fixture]): PlayerNews =
-  backstage.world.readNews(team, player, nextMatch)
-
-method readTransferNews(backstage: OwnBackstage; player: PlayerId): TransferNews =
-  backstage.world.readTransferNews(player, backstage.overflowsDemands)
-
-method isUnhappy(backstage: OwnBackstage; player: PlayerId): bool =
-  backstage.world.findComplaint(player, backstage.overflowsDemands).isSome
-
 method findNextMatch(backstage: OwnBackstage; team: ClubId; today: Date): Option[Fixture] =
   backstage.world.findNextMatch(team, today)
 
-method findEarlierMatch(backstage: OwnBackstage; team: ClubId; date: Date): Option[Fixture] =
-  backstage.world.findEarlierMatch(team, date)
-
-method isCountryPlayingSoon(backstage: OwnBackstage; team: ClubId; today: Date): bool =
-  backstage.world.isCountryPlayingSoon(team, today)
-
-method listCompetitions(backstage: OwnBackstage; team: ClubId;
-                        withTable: bool): seq[CompetitionId] =
-  backstage.world.listCompetitions(team, withTable)
-
-method canOpenCompetition(backstage: OwnBackstage): bool =
+proc canOpenCompetition*(backstage: OwnBackstage): bool =
+  ## Is there room for one more page of a competition?
   not backstage.hasDeadButton or backstage.doors.openCompetitions < mostWithDeadButton
-
-method canDeal(backstage: OwnBackstage): bool = not backstage.doors.isDealing

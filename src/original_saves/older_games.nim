@@ -8,7 +8,6 @@
 
 import std/algorithm
 import ../io/[bytes, club_record_layouts, counts]
-import ../mode/game_shelf
 import stored_games
 
 type

@@ -5,7 +5,7 @@ import host/[live_game, processor]
 import original_saves/[addresses, original_memory]
 import sim/[fixtures, games]
 import sim/market as trade
-import pairs, player, states
+import pairs, player
 
 const
   arsenal* = ClubId(592)
@@ -83,6 +83,16 @@ proc walkOn*(pair: Pair; seed: int; where: string; first = -1; most = mostSteps)
   var walk = Walk(pair: pair, state: seed + 77, first: first, most: most)
   while pair.original.answer[].isNone: walk.step(where)
 
+proc walkAndLeave*(pair: Pair; first, seed: int; where: string) =
+  ## Click on a control and through all that it leads to, until the same page is back. Then leave
+  ## it.
+  let controls = pair.original.controlNumbers
+  var walk = Walk(pair: pair, state: seed + 77, first: -1, most: mostSteps)
+  pair.press(first, where)
+  while pair.original.answer[].isNone and pair.original.controlNumbers != controls:
+    walk.step(where)
+  if pair.original.answer[].isNone: pair.press(doneControl, where & ", done")
+
 proc walk*(pair: Pair; listing: Address; registers: openArray[(Register, int)]; seed: int;
             first = -1; most = mostSteps) =
   ## Click through a page and all that it leads to.
@@ -149,7 +159,3 @@ proc varyPlayers*(team: ClubId; turn: int): proc (memory: OriginalMemory) =
         player.loanClub = some(if kind mod 12 == 5: arsenal else: brentford)
       if kind mod 3 == 1: player.askingPrice = 250_000
       memory.writePlayer(id, player)
-
-proc openMenu*(prepare: proc (memory: OriginalMemory) = nil): Pair =
-  result = newPair(mainMenu, prepare)
-  result.ignoresAnswers = true

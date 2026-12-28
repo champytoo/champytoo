@@ -2,7 +2,7 @@
 ## tables, news and luck.
 
 import std/[options, os]
-import created_days, known_runs, match_offices, states, suites, world_days
+import known_runs, match_offices, new_worlds, states, suites, world_days
 import host/[computer, hosted_world, live_game]
 import mode/football_year
 import offices/own_year_office
@@ -85,7 +85,7 @@ proc compareUnheldMatch() =
 
 proc compareNewGame(leagues: set[Country]; count: int) =
   ## Let the first days of a new game go by, but only with what is about matches.
-  let days = createDays(leagues)
+  let days = newWorldDays(NewGame(leagues: leagues, luck: usualLuck))
   let own = days.newMatchOffice
   let first = days.world.game.today.get
   var (date, matches) = (first, 0)

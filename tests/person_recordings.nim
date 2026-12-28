@@ -6,7 +6,8 @@ import std/[options, os, strutils, tables]
 import host/original_fonts
 import display_logs, lone_days, recordings, replay_display
 import io/[comments_file, game_files, official_files, packing, stored_values]
-import mode/[football_year, game_shelf]
+import mode/football_year
+from ui/start_menu import SlotNumber
 import offices/[doors, own_match_day, own_offices, team_pages]
 import sim/[bugs, name_book]
 import ui/game_fonts

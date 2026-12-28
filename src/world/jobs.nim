@@ -1,7 +1,7 @@
 ## How a manager comes to a team and leaves it, and what is written down about that.
 
 import std/sequtils
-import ../sim/[boards, market, moves, teams]
+import ../sim/[boards, market, moves, retirement, teams]
 import bookkeeping, news, record_books, worlds
 
 func dismiss*(world: World; team: ClubId) = world.game.dismiss(team)
@@ -80,7 +80,9 @@ func resign*(world: World; team: ClubId) =
   world.noteEnd(team, hasResigned = true)
   world.dismiss(team)
 
-func removePerson*(world: World; free: HumanId) =
-  ## Forget who has stopped playing. The last person gets the number, as in `retirement.nim`.
+func retire*(world: World; manager: ManagerId) =
+  ## Forget a person who stops playing. The last person gets the number, as in `retirement.nim`.
+  let free = world.game.managers[manager].human.get
+  world.game.retire(manager)
   world.desks[free] = world.desks[HumanId(world.desks.len - 1)]
   world.desks.items.setLen(world.desks.len - 1)

@@ -3,7 +3,7 @@
 import std/[deques, os, sequtils, strutils]
 import app/[exchange, photos, window_display]
 import io/[game_files, official_files]
-import mode/game_shelf
+from offices/game_shelf import Place
 import offices/own_game
 import sim/[bugs, random]
 import ui/[game_fonts, start_menu]

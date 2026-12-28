@@ -7,13 +7,14 @@
 import app/keyboard
 import host/[computer, input, original, page_display]
 import mode/typing
-import ui/[display, match_report]
+import ui/[display, match_report, tactics]
 import following, player, states, suites, display_twins
 
 const
   wanderSteps = 30
   waits = 60 ## for the player during a match
   lastPlayer = 45 ## on the page of ratings
+  (somebody, somewhere) = (playerTarget + 2, placeTarget + 13)
   fastKey = uint16(' ')
   request = TextRequest(title: "A Title", prompt: "Please enter something", mostLetters: 8)
 
@@ -24,6 +25,14 @@ proc restoreTwin(state: State): (Player, Twin) =
   let player = restore(state, OriginalOptions(watch: watch))
   (player, twin)
 
+proc openTactics(player: Player) =
+  ## Open the page of tactics of the own team during a match.
+  while not player.has(lastPlayer): player.wait
+  for target in tacticsTargets:
+    player.press(target)
+    if player.isDraggable(somebody): return
+    player.press(doneControl)
+
 proc watchMatch(player: Player) =
   ## Look at everything about a match that was stopped, and let it go on.
   while not player.has(lastPlayer): player.wait
@@ -31,6 +40,7 @@ proc watchMatch(player: Player) =
     player.press(ord(view))
   for target in tacticsTargets:
     player.press(target)
+    if player.isDraggable(somebody): player.drag(somebody, somewhere)
     player.press(doneControl)
   let control = countTargets.a
   for number in [control, control + 1]:
@@ -49,14 +59,14 @@ proc typeSomething(player: Player) =
 suite "both displays":
   test "show the same pages and give the same answers":
     for state in [mainMenu, severalManagers]:
-      let follower = followPort(state)
+      let follower = followWorld(state)
       for _ in 1 .. wanderSteps: follower.wander
-      follower.player.close
+      check follower.twin.pageCount >= wanderSteps
+      follower.close
 
-  test "drag the same shirts and show the same match":
+  test "drag the same players and show the same match":
     let (player, twin) = restoreTwin(mainMenu)
     player.goToTeam
-    player.press(firstShirtControl + 1, rightButton)
     player.kickOff
     player.watchMatch
     check twin.pageCount > 20
@@ -66,17 +76,18 @@ suite "both displays":
 
   test "let a button look the same while it is held":
     for (menu, number) in [(1, 0), (2, doneControl), (3, 0)]:
-      let (player, twin) = restoreTwin(mainMenu)
-      player.press(menu)
-      player.holdAt(number)
-      twin.compareHeld
-      player.close
+      let follower = followWorld(mainMenu)
+      follower.player.press(menu)
+      follower.player.holdAt(number)
+      follower.twin.compareHeld
+      follower.close
 
   test "show the same outline of what is dragged":
     for place in [(635, 475), (2, 3)]:
-      let (player, twin) = restoreTwin(mainMenu)
-      player.goToTeam
-      player.holdAt(firstShirtControl + 1, (400, 300), place)
+      let (player, twin) = restoreTwin(matchDay)
+      player.kickOff
+      player.openTactics
+      player.holdAt(somebody, (400, 300), place)
       twin.compareDragged
       player.close
 

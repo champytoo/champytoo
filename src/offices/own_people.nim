@@ -86,6 +86,16 @@ template whileOthersAct*(everybody: OwnPeople; action: untyped) =
   everybody.offMarket: action
   everybody.market.lookAgain
 
+template ask*(everybody: OwnPeople; question: untyped): untyped =
+  ## The answer of a rule that only looks at the `market`, but may draw from `random`.
+  block:
+    let people = everybody
+    template market: untyped {.inject, used.} = people.market
+    template random: untyped {.inject, used.} = people.random
+    var answer: typeof(question)
+    people.onMarket: answer = question
+    answer
+
 proc showNews*(people: OwnPeople) =
   ## Let everybody read what has happened on the market.
   people.news.show(people.display)

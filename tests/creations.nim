@@ -224,13 +224,13 @@ proc findDifference*(pair: Pair; hasBegun = true; isRestored = false): string =
   if (if isRestored: one.order == other.order else: other.isSorted): findDifference(one, other)
   else: "the names are in disorder"
 
-proc putGame*(player, saved: Player; slot: int) =
+proc putGame*(computer, saved: Computer; slot: int) =
   ## Give somebody the files of the game in the first slot of another.
   const ending = "1.s16"
-  for name in saved.computer.disk.writtenFiles:
+  for name in saved.disk.writtenFiles:
     if name.endsWith(ending):
-      player.computer.disk.replaceWritten(name[0 ..< ^ending.len] & $slot & ".s16",
-                                          saved.computer.disk.readWritten(name))
+      computer.disk.replaceWritten(name[0 ..< ^ending.len] & $slot & ".s16",
+                                   saved.disk.readWritten(name))
 
 proc exchangeClubNames*(memory: OriginalMemory) =
   ## The original restores the first two of a club's names in the wrong order. Nobody reads them.

@@ -25,23 +25,16 @@ from copies import readable, read_sources
 
 LENDERS = ('src/mode/', 'src/offices/', 'src/world/')   # rules get all they need, and the app only draws
 ALLOWED = {
-    # It is stored, and that is all.
-    'src/mode/squad.nim: prepare -> src/mode/backstage.nim: storeClub (Club)',
-    'src/mode/squad.nim: waitForClick -> src/mode/backstage.nim: storeClub (Club)',
     'src/offices/own_autosave.nim: write -> src/io/sealed_files.nim: replaceFile (string)',
-    'src/offices/own_game.nim: start -> src/offices/own_shelf.nim: newShelf (seq)',
-    'src/offices/own_game.nim: start -> src/offices/own_shelf.nim: newShelf (string)',
-    'src/offices/own_shelf.nim: beginLoading -> src/io/official_files.nim: openOfficial (string)',
-    'src/offices/own_shelf.nim: importGame -> src/io/official_files.nim: openOfficial (string)',
-    'src/offices/own_shelf.nim: readShared -> src/io/official_files.nim: openOfficial (string)',
+    'src/offices/own_game.nim: start -> src/offices/game_shelf.nim: newShelf (seq)',
+    'src/offices/own_game.nim: start -> src/offices/game_shelf.nim: newShelf (string)',
+    'src/offices/game_shelf.nim: beginNew -> src/io/official_files.nim: openOfficial (string)',
+    'src/offices/game_shelf.nim: importGame -> src/io/official_files.nim: openOfficial (string)',
+    'src/offices/game_shelf.nim: readShared -> src/io/official_files.nim: openOfficial (string)',
     # The page of a report takes a copy of the match before it shows anything.
     'src/offices/day_fixtures.nim: openReport -> openReport (seq_)',
-    'src/offices/team_pages.nim: openReport -> src/offices/team_pages.nim: showReport (MatchReport)',
     # The matches of a day stay as they are until all of them are settled.
     'src/offices/own_matches.nim: settle -> src/offices/match_results.nim: settle (Match)',
-    # A rule, to which the market and its luck are given to be changed.
-    'src/offices/own_transfer_office.nim: consult -> rule_p1 (Market)',
-    'src/offices/own_transfer_office.nim: consult -> rule_p1 (seq_)',
     # It only asks whether a player is injured.
     'src/world/guests.nim: colonanonymous_ -> canPlay_1 (seq_)',
 }

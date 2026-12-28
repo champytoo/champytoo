@@ -15,7 +15,7 @@
 ## `tests/tinventedseason.nim` tells how, and replays the recording.
 
 import std/[algorithm, options, os, posix, sequtils, strutils]
-import beside, created_days, lone_days, pairs, recordings, world_days
+import beside, lone_days, new_worlds, pairs, recordings, world_days
 import host/computer
 import original_saves/original_memory
 import ui/pictures
@@ -27,7 +27,7 @@ from invented/invented_game import isInvented
 const
   besideFolder = currentSourcePath.parentDir.parentDir / "work" / "beside"
   inventedPrefix = "invented-"
-  luck = Random(state: 1997) ## of every new game
+  luck = usualLuck ## of every new game
 
 proc keepPages(days: WorldDays; folder: string) =
   ## Store what each of them shows, a byte for each point, to see what differs.
@@ -41,7 +41,8 @@ proc keep(days: WorldDays; folder: string) =
 
 proc begin(folder: string; leagues: set[Country]): Beside =
   let saved = toSeq(walkFiles(folder / "*.save")).sorted
-  if saved.len == 0: return createDays(leagues, some(luck)).beginGame
+  if saved.len == 0:
+    return newWorldDays(NewGame(leagues: leagues, luck: luck)).beginGame
   newWorldDays(saved[^1].changeFileExt(""), created = restore(saved[^1])).goOnWithDays
 
 proc openRecording(path: string; leagues: set[Country]; today: Option[Date]): Recording =

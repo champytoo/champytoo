@@ -109,7 +109,7 @@ stands by itself when each of them has a version that needs no original:
    games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
    four kinds, v2.81 and v2.93, `.s16` and `.s8`: `older_games.nim` first turns the files into those of a
    `.s16` of v2.93, and says what the older ones lack. "Import Game" on the first menu leads there
-   (`src/mode/game_import.nim`).
+   (`src/offices/game_import.nim`).
    - The readers are in `src/original_saves/`. They put the files into a plain block of memory, as the original has it,
      and read a `World` out of that (`world_reader.nim`). They need nothing of `tests/host/`, which uses them for
      the memory of the running original.
@@ -128,13 +128,11 @@ stands by itself when each of them has a version that needs no original:
   port does something that was not held against it before; what was is noted in `work/compared/`. The slowest tests
   are such ones; the others still play the original each time. `COMPARE_ALL=1` compares all again.
 - **One version of each office.** Many offices in `src/mode/` still have a second version in `tests/host/`, and
-  methods that do nothing in the app. Books, awards, the end of a season, days of players and clubs, jobs,
-  national squads, fixtures and competitions no longer do (such as `competition_office.nim`). For each of the
-  others: write the office directly on the world, put about ten mistakes into it and the rules behind it, one at a
-  time, and write a test of the world for those that nothing finds any more. Then remove the bridge. These are left:
-  the squad and the pages of teams and players (`Backstage`), the records of clubs (`ClubArchive`), the menus
-  (`FrontOffice`), transfers, the search for players, matches, and saved games (`GameShelf`). When that is done,
-  give what is left in `src/offices/` names for what it does. "Office" and `own_` say nothing to a newcomer.
+  methods that do nothing in the app. Only matches still do, with their reports and tactics (`MatchDay` in
+  `src/mode/match_day.nim`, and `Backstage`). Write that office directly on the world too, such as
+  `transfer_office.nim`: put about ten mistakes into it and the rules behind it, one at a time, and write a test of
+  the world for those that nothing finds any more. Then remove the bridges. When that is done, give what is left in
+  `src/offices/` names for what it does. "Office" and `own_` say nothing to a newcomer.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
   original: those with the line `## Needs nothing of the original.` run without a copy of it. Move over what only
   reads the game's files. The original can play the invented game too: `tests/world_beside.nim` compares and records
@@ -147,9 +145,9 @@ stands by itself when each of them has a version that needs no original:
 
 What fixed tables in memory asked for. Where a comparison needs the old way, tests put it back.
 
-- **How hard a ball was to win** (`closeness` in `deliveries.nim`) is the last number that wraps around in play. It is
-  at most 100 for whoever wins the ball, so it only matters when a player was fouled before he had won it: for four of
-  ten penalties. The wrapped number is as good as chance there. With the right one, hardly any penalty after a ball
+- **How hard a ball was to win** (`closeness` in `deliveries.nim`) is the last number that wraps around in a match. It
+  is at most 100 for whoever wins the ball, so it only matters when a player was fouled before he had won it: for four
+  of ten penalties. The wrapped number is as good as chance there. With the right one, hardly any penalty after a ball
   that was out of reach would be scored, and only 67 of 100 penalties altogether, instead of 76. It stays as it is.
 - **How many come into a new game**: 9,900 of the 19,505 players in the database, and 380 of the 1,950 managers. More
   of them would change how the game plays, as would more than five bids for a player, or more than five deals of a
@@ -175,13 +173,57 @@ included. Most mistakes in `docs/FIXES.md` were found by chance on the way. So:
 3. Sort what turns up. A clear mistake is fixed, with an entry in `docs/FIXES.md`. What may have been meant stays, and
    is listed here. What changes the balance is a question for the user, with numbers from before and after.
 
-The code already mentions some that nobody has looked into. What they do to a game is not known yet:
+Step 1 is done (2026-12-28). All of these are the original's own mistakes. The effects are worked out from the code and
+have not been measured. Clear mistakes, to be fixed one after another:
 
-- `wages.nim`, `payOffer`: the day of the week is taken for the day of the month.
-- `wage_limits.nim`, `televisionMoney`: the Scottish Premier Division is missing.
-- `offers.nim`: when a club reckons which players it will lose, a foreigner who leaves is taken off the number of
-  players from its own country.
-- `squad_planning.nim`, `planSquad`: after a club has released a player, its plans leave out the last ones and not him.
+- **Money for the wrong Scottish division** (`promotionPrizes` in `season_outcomes.nim`, `televisionMoney` in
+  `wage_limits.nim`): the First Division gets £250,000 a club, and the Premier Division nothing.
+- **A champion without the promotion money** (`winLeague` in `src/offices/season_outcomes.nim`): if the title is certain
+  first or on the same day, the prize for promotion is never paid. In Spain's second division that is every year.
+- **A shared title** (`payForPlaces` in `league_days.nim`): before a playoff for the title one club is paid twice, and
+  the other nothing.
+- **The Czech Republic has 7 points for a win and a draw** (`qualifiers_1997.nim`). It should have 4.
+- **France's second division has no winter break** (`league_plans.nim`): its pause names the first division.
+- **Clauses for missed promotion** (`missPromotion`): they do not count for clubs that lose the playoffs, nor in Spain.
+- **Reserves release talent** (`leaveReserves` in `loan_days.nim`): a player who is listed for loan and then joins the
+  reserves gets a free transfer.
+- **Released players are still counted** (`decide` in `offers.nim`), so a squad can become too small. In `takeStock` a
+  foreigner who leaves is taken off the players from the club's own country.
+- **A price that a person has fixed** (`isPriceFixed`) stays at the next club, and after the choice of `automatic`.
+- **The release clause for big clubs** (`isReleasedFor` in `market.nim`) counts in the first year of a contract too,
+  although the game says that it does not.
+- **The trust of a board wraps around** (`countLostConfidence` in `contracts.nim`) after a very large loss.
+- **The limit of five loans** (`findLoanHindrance` in `hindrances.nim`) only holds at exactly five.
+- **Technique is left out** (`missing_attributes.nim`) when all other attributes of a weak player are raised.
+- **Too many replacements for an under 21 team** (`replaceMissing` in `national_squads.nim`).
+- **Small ones**: `planSquad` forgets the last player and not the released one; `payOffer` takes the day of the week for
+  the day of the month; the left-back takes goal kicks, and runs from the left tire more (`pitch.nim`).
+
+Clear mistakes too, but they change the balance of every game. For the user, with numbers from before and after:
+
+- **The style `Long Ball`** (`chooseDelivery` in `ideas.nim`): the last test, for mostly long balls, asks for the
+  passing style (1), where 3 was surely meant. So a third of the balls are long for `Long Ball`, and with the fix it is
+  90%. `Passing` then has 8% of them and not 23%. `Direct` stays at 46%. Style 0, with 90% short passes, is one that no
+  team can choose (`purePassing` in `team_intake.nim`).
+- **Stamina of old and very young players** (`tire` in `duels.nim`) has the limit for experience, not that for the body.
+- **Goalkeepers** are not marked down for goals (`shots.nim`, `match_ratings.nim`).
+- **Free kicks near the goal** (`findRestart` in `fouls.nim`) give a shot on one side only.
+- **Patience** (`isLeftOut` in `complaints.nim`) lets a player who is content expect to play more, not less.
+- **Managers of countries** (`wouldCome` in `job_market.nim`): the more somebody without a job likes a team, the less he
+  wants it. This counts for each appointment of a country by the computer.
+- **Countries see all but Asians as foreigners** (`isFromElsewhere` in `teams.nim`), which costs them team spirit.
+- **Very rich clubs like a high price** (`rateCost` in `reinforcements.nim`): above £22 million it is an advantage.
+
+Perhaps meant so, and left as they are:
+
+- Character does nothing. Technique, strength, set pieces and playing off the ball do not count for a player's value.
+  Skills do not improve by training.
+- Boards never dismiss a famous manager for results (reputation 160 or more). A manager leads one country in a life.
+- One club goes down from the second divisions of Germany and Spain, where it is about four in reality.
+- New Year's Day is no holiday for fixtures. Portugal's playoff for the title counts as a cup match.
+- Heading only helps those who have a run (`findPresence` in `duels.nim`). A leader only steadies higher shirt numbers.
+- `dismiss` in `src/offices/season_outcomes.nim` shows news that is always empty; that can go. The list of teams for a
+  new manager has those that people lead already.
 
 ## Wanted later (the user, 2026-12-27)
 

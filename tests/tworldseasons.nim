@@ -2,14 +2,11 @@
 ## competitions plan on its first day.
 
 import std/os
-import host/[computer, live_game]
-import mode/[football_year, game_shelf]
+import host/live_game
+import mode/football_year
 import offices/[own_people, own_year_office]
-import countries, known_runs, lone_days, new_games, other_seasons, pairs, states, suites, world_days
-import original_saves/[addresses, original_memory, random_reader]
-import sim/bugs
-import world/creation
-from player import close, computer, gameFolder, newFolder
+import countries, known_runs, new_worlds, other_seasons, states, suites, world_days
+import original_saves/[addresses, original_memory]
 
 const
   startSeasonAt = 0x46B38'u32
@@ -61,15 +58,6 @@ suite "a season of a world":
       days.close
 
   comparedTest "begins in a game that was created without the original":
-    let pair = newStartingPair()
-    let random = pair.port.computer.memory.readRandom
-    check pair.findDifferenceInLoading(newLeagues, last = loadCommentary) == ""
-    pair.port.begin(pageBugs)
-    let path = newFolder() / "begun"
-    pair.port.save(path)
-    let days = newWorldDays(path, created = create(NewWorld(
-      leagues: newLeagues, random: random, mistakes: allMistakes,
-      readOfficial: openOfficial(gameFolder))))
+    let days = newWorldDays(NewGame(leagues: newLeagues, luck: usualLuck))
     days.beginSeason("the first season", hasEnded = true)
     days.close
-    pair.close

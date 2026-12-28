@@ -3,12 +3,10 @@
 
 import std/[options, sequtils, sets]
 import fixture_walks, known_runs, other_seasons, pairs, player, world_days
-import filled_tables
+import filled_tables, unused_luck
 import host/[computer, live_fixtures, processor]
-import mode/front_office
 import offices/[competition_info, competition_office, day_fixtures, day_results, doors,
-                own_backstage, own_front_office, person_doors, own_people, team_fixtures,
-                team_pages]
+                front_office, own_backstage, own_people, person_doors, team_fixtures, team_pages]
 import original_saves/[game_reader, league_table_reader, original_memory]
 import sim/games except Player
 import ui/[competition_info, display, match_rules]
@@ -31,16 +29,8 @@ const
   tablePageAt = 0x68750'u32
   nobody = -1 ## for the original
   (previousPage, nextPage) = (0, 1)
+  firstClub = 2 ## in the tables of clubs
   mostPages = 20 ## that belong together
-
-proc wasteNoLuck(computer: Computer) =
-  ## The original draws a number that it does not use whenever a team is to be chosen.
-  const (chooseTeamAt, randomNumber) = (0x753A0'u32, 0x1E3C8'u32)
-  let isChoosing = new bool
-  computer.onReaching(chooseTeamAt, proc (computer: Computer) = isChoosing[] = true)
-  computer.onReaching(randomNumber, proc (computer: Computer) =
-    if isChoosing[]: computer.returnFromRoutine
-    isChoosing[] = false)
 
 proc newVisit*(path: string; prepare: proc (memory: OriginalMemory) = nil): Visit =
   let days = newWorldDays(path, prepare)
@@ -53,6 +43,7 @@ proc newVisit*(path: string; prepare: proc (memory: OriginalMemory) = nil): Visi
   let front = world.newFrontOffice(newGameStore(newFolder()), display, doors)
   front.writesWrongPlaces = true
   doors.connectCompetitions(world, display, front, forgetsDutchDraw = true)
+  days.openBy(doors)
   Visit(days: days, doors: doors, chance: Random(state: 1998),
         competitions: world.newCompetitionOffice(display, doors))
 
@@ -92,6 +83,10 @@ proc lookAt(pages: Pair; topic: CompetitionTopic; where: string) =
     pages.press(doneControl, where & ", the end")
   elif topic in {nextFixtures, lastResults}: pages.lookAtDays(where)
   elif topic == tables: pages.press(doneControl, where & ", the end")
+  elif topic == teamForm:
+    pages.press(firstClub, where & ", a club")
+    pages.press(doneControl, where & ", back from the club")
+    pages.turnPages(where)
   else: pages.turnPages(where)
 
 proc readAbout*(visit: Visit; id: CompetitionId): set[CompetitionTopic] =

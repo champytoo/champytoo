@@ -37,20 +37,6 @@ proc hosted*(offices: Offices): Computer = offices.pages.original.computer
 proc screen*(offices: Offices): Computer = offices.pages.port.computer
   ## Where the second office shows its pages.
 
-proc begin(player: Player; work: proc () {.gcsafe.}) =
-  let answer = new Answer
-  player.answer = answer
-  player.perform(proc () =
-    work()
-    answer[] = some(0'i32))
-
-proc doBoth*(offices: Offices; where: string; hosted, own: proc () {.gcsafe.}):
-             Answer {.discardable.} =
-  ## Let each office do something, up to where its page waits for the player, and compare the pages.
-  let (first, second) = (offices.pages.original, offices.pages.port)
-  offices.pages.act(where, proc (player: Player) =
-    if player == first: first.begin(hosted) else: second.begin(own))
-
 proc findDifference*(offices: Offices; luck: Random): string =
   ## What is not the same in the two games now, if the world should have this luck. That of the
   ## first game also chooses its photos.

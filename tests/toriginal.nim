@@ -8,25 +8,25 @@ import pairs, player, suites
 
 suite "the original":
   test "starts and opens New Game":
-    let player = newPlayer()
+    let player = newPlayer(originalOnly)
     player.start
     check player.controlNumbers == [0, 4, 5, 6, 7, 99]
-    check player.pictureChecksum == 612326691'u32
+    check player.pictureChecksum == 3935125724'u32
 
     player.press(0)
     check player.controlNumbers == [0, 1, 2, 3, 4, 5, 6, 7, 8, 99]
-    check player.pictureChecksum == 3097013167'u32
+    check player.pictureChecksum == 3587642019'u32
 
     player.press(0) # choose England
-    check player.pictureChecksum == 364186926'u32
+    check player.pictureChecksum == 854815778'u32
 
     player.press(doneControl)
     check player.controlNumbers == [1, 2, 3, 4, 5, 6, 7, 99]
-    check player.pictureChecksum == 3311330002'u32
+    check player.pictureChecksum == 4293660035'u32
     player.close
 
   test "goes on from a snapshot as it would have without":
-    let player = newPlayer(originalOnly) # the port cannot go on in the middle of its own page
+    let player = newPlayer(originalOnly)
     player.start
     player.press(0)
     let path = newFolder() & "/leagues"

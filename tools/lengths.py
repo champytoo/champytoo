@@ -14,7 +14,6 @@ MOST_IN_ROUTINE, MOST_IN_MODULE = 40, 300
 
 ALLOWED = {
     ('src/io/club_layouts.nim', 'exchange'): 'a list of the fields of a club, one on each line',
-    ('tests/host/own_pages.nim', 'standInForAll'): 'a list of all that the port does itself',
 }
 
 ROUTINE = re.compile(r'( *)(?:(?:func|proc|method|iterator|template|macro|converter) (`[^`]+`|\w+)|test (".*"))')

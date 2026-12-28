@@ -3,10 +3,18 @@
 
 import std/[options, os, strutils]
 import ../io/[databases, game_files, official_databases, official_files, texts]
-import ../mode/game_shelf
-import ../sim/random
-import ../world/[soundness, worlds]
+import ../sim/[calendar, random]
+import ../ui/start_menu
+import ../world/[saved_games, soundness, worlds]
 import imported_games, missing_facts, older_games, slot_names, stored_games
+
+type OriginalGame* = object
+  ## A game that one of the original's programs has saved.
+  program*: OriginalProgram
+  version*: Option[GameVersion] ## none if it is another one, whose games nobody can read
+  slot*: int
+  name*: string ## as the player called it
+  date*: Option[Date] ## the day in the game, if it can be told
 
 const
   mostBytes = 64 * 1024 * 1024 ## The largest file of the original has a quarter of that.

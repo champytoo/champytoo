@@ -2,12 +2,14 @@
 ## years.
 
 import std/sets
-import ../mode/[club_tables as club_pages, front_office, page_turning]
+import ../mode/page_turning
 import ../sim/[club_tables, competition_past, competition_ranks]
 import ../ui/[bars, competition_info as pages, display, list_pages, page, past_finals,
     two_columns]
 import ../world/worlds except Direction
-import competition_office, competition_tables, day_fixtures, doors, european_places, fixture_office
+import club_tables as club_pages
+import best_players, competition_office, competition_tables, day_fixtures, doors, european_places,
+       fixture_office, front_office
 
 type CompetitionArchive = ref object
   display: Display
@@ -67,13 +69,7 @@ proc showTables(archive: CompetitionArchive; id: CompetitionId) =
   else: archive.display.tell(nothingFound(id, "tables"))
 
 proc showClubs(archive: CompetitionArchive; id: CompetitionId; kind: ClubTableKind) =
-  ## The clubs are looked at in the order in which the game has them, which decides between equals.
-  let world = archive.world
-  var competitors: seq[Competitor]
-  for club in world.game.clubs.ids:
-    if club in archive.campaign(id).entrants:
-      competitors.add Competitor(club: club, crowds: world.clubAnnals[club].season.records.crowds)
-  archive.front.showClubTable(id, kind, world.game.rankClubs(kind, competitors))
+  archive.world.showClubTable(archive.display, id, kind, archive.front.writesWrongPlaces)
 
 proc showTopic(archive: CompetitionArchive; id: CompetitionId; topic: CompetitionTopic) =
   ## Show what a button leads to.
@@ -87,7 +83,7 @@ proc showTopic(archive: CompetitionArchive; id: CompetitionId; topic: Competitio
   of europeanPlaces: archive.showEuropeanPlaces
   of automaticQualifiers: archive.tellQualifiers(finals)
   of earlierWinners: archive.showFinals(finals)
-  of playerTables: archive.front.openPlayerTables(id)
+  of playerTables: archive.front.showPlayerTables(id)
   of teamForm: archive.showClubs(id, byForm)
   of attendance: archive.showClubs(id, byCrowds)
 

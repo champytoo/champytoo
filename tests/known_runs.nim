@@ -21,7 +21,7 @@ type
   Comparison* = object
     ## Of what one test does.
     path: string ## of the numbers that are known
-    source: string ## of the test
+    source: string ## of the test, and its name
     stage: Stage
     sumAlone: string ## or "" if the port did not get to the end
   UnknownRun* = object of CatchableError
@@ -83,9 +83,10 @@ proc begin(comparison: Comparison) =
   note(comparers)
   note(comparison.source)
 
-proc newComparison*(name, source: string): Comparison =
-  ## For a test in the file with this name and this text.
-  result = Comparison(path: comparedFolder / name & ".txt", source: source,
+proc newComparison*(name, source, test: string): Comparison =
+  ## For a test in the file with this name and this text. Two tests of a file have different numbers
+  ## in any case. If not, a port that forgets what makes the second one special would be right.
+  result = Comparison(path: comparedFolder / name & ".txt", source: source & test,
                       stage: if existsEnv("COMPARE_ALL"): besideOriginal else: alone)
   result.begin
 
@@ -123,7 +124,7 @@ template comparedTest*(what: string; body: untyped) =
     (file, _, _) = instantiationInfo(fullPaths = true)
     source = staticRead(file)
   test(what):
-    var comparison = newComparison(file.splitFile.name, source)
+    var comparison = newComparison(file.splitFile.name, source, what)
     while comparison.goesOn:
       try:
         body

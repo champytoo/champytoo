@@ -3,14 +3,12 @@
 
 import std/options
 import io/layouts
-import original_saves/[league_table_reader, original_memory, season_reader]
-import sim/[games, tables, wage_limits]
+import original_saves/[league_table_reader, original_memory]
+import sim/[games, tables]
 export league_table_reader
 
 const
-  (isUsedAt, competitionAt) = (0'u32, 1'u32)
   groupsAt = 0x4F'u32 ## in a competition
-  tableCount = 80
 
 proc writeEntrants*(memory: OriginalMemory; competition: CompetitionId; teams: seq[ClubId]) =
   let start = competition.startOf
@@ -19,18 +17,6 @@ proc writeEntrants*(memory: OriginalMemory; competition: CompetitionId; teams: s
 
 func countGroups*(memory: OriginalMemory; competition: CompetitionId): int =
   int(memory.read(competition.startOf + groupsAt, int8))
-
-proc shareOutTables*(memory: OriginalMemory; groups: openArray[int]) =
-  ## Give each competition as many empty tables as it has groups, one after the other.
-  zeroMem(memory.place(tablesAt, tableCount * tableSize), tableCount * tableSize)
-  var next = 0
-  for number, count in groups:
-    if count > 0: memory.write(CompetitionId(number).startOf + firstTableAt, uint8(next))
-    for _ in 1 .. count:
-      let start = tablesAt + uint32(next * tableSize)
-      memory.write(start + isUsedAt, 1'u8)
-      memory.write(start + competitionAt, uint8(number))
-      inc next
 
 proc writeTable*(memory: OriginalMemory; competition: CompetitionId; group: int;
                  table: LeagueTable) =
@@ -49,15 +35,3 @@ func readTableOf*(memory: OriginalMemory; competition: CompetitionId; club: Club
     let table = memory.readTable(competition, group)
     if table.findLine(club).isSome: return some(table)
   none(LeagueTable)
-
-func readStanding*(memory: OriginalMemory; game: Game; club: ClubId): Option[TablePlace] =
-  ## Where a club is in its division, if it is in the table of one.
-  let division = game.clubs[club].division
-  if division.isNone: return
-  let table = memory.readTableOf(division.get, club)
-  if table.isNone: return
-  for place, line in table.get.lines:
-    if line.club == club:
-      return some(TablePlace(matches: table.get.matches, played: line.played, place: place,
-                             expected: memory.readExpectedPlace(club, division.get)))
-  none(TablePlace)

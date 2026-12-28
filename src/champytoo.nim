@@ -9,8 +9,7 @@
 import std/[os, times]
 import app/[folders, game_session, playing, settings, window, window_display]
 import io/game_files
-import mode/game_shelf
-import offices/own_game
+import offices/[game_shelf, own_game]
 import sim/random
 import ui/[ending, game_fonts]
 

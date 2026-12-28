@@ -1,7 +1,6 @@
 ## Awards of all kinds in a world, given and shown, against the original.
 
 import std/sequtils
-import host/original_front_office
 import offices/[doors, own_awards, own_backstage, own_people, team_pages]
 import original_saves/[addresses, original_memory]
 import made_up_awards, pairs, states, suites, world_days

@@ -21,11 +21,11 @@
 ## `tests/recordings/persons`: `tests/tpersonrecordings.nim` plays it again without the original.
 
 import std/[options, os, posix, sequtils, strutils, tables]
-import created_days, deeds, display_logs, errands, led_years, lucky_display, pairs
+import deeds, display_logs, errands, led_years, lucky_display, new_worlds, pairs
 import person_recordings, person_story, recordings, states, world_days
-import host/[computer, live_scouting]
+import host/computer
 import mode/football_year
-import original_saves/original_memory
+import original_saves/[addresses, original_memory]
 import ui/pictures
 import world/worlds except Player
 from player import gameFolder
@@ -37,6 +37,7 @@ const
   people = 3
   (lastGame, triedButtons) = ("last-game", "tried-buttons")
   daysUntilSave = 10
+  lastSearch = 0x97F5A0'u32.listed ## The original keeps it for as long as the program runs.
 
 func isNew(start: string): bool = start.startsWith("new")
 
@@ -50,7 +51,8 @@ func folderOf(seed: int): string = besideFolder / $seed
 
 proc begin(start: string; seed, errands: int; teams: seq[string]): LedYear =
   if start.isNew:
-    let days = createDays(start.leaguesOf, some(Random(state: uint32(seed))))
+    let days = newWorldDays(NewGame(leagues: start.leaguesOf,
+                                    luck: Random(state: uint32(seed))))
     for computer in [days.hosted, days.screen]: computer.memory.prepareCreated
     days.world.shareSpellings
     days.world.offerPlayers
@@ -94,7 +96,7 @@ proc recall(year: LedYear; folder: string) =
   for line in lines(folder / triedButtons):
     let parts = line.split('=')
     year.tried[parts[0]] = parseInt(parts[1])
-  year.days.hosted.memory.forgetLastSearch # the port has none either
+  year.days.hosted.memory.write(lastSearch, 0'u8) # the port has none either
 
 func findTeams(options: seq[string]): seq[string] =
   result = usualTeams

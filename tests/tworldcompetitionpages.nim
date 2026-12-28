@@ -14,7 +14,8 @@ const (playedDay, firstReport) = (Date(year: 1998, month: 1, day: 31), 50)
 
 suite "the pages of a world about competitions":
   comparedTest "tell all there is to know about each":
-    let visit = newVisit(seasonFolder / "1998-03")
+    let visit = newVisit(seasonFolder / "1998-03", proc (memory: OriginalMemory) =
+      memory.employ("Arsenal", "Man Utd"))
     var seen: set[CompetitionTopic]
     for id in visit.game.competitions.ids: seen = seen + visit.readAbout(id)
     check seen == {CompetitionTopic.low .. CompetitionTopic.high}

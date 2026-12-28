@@ -4,39 +4,28 @@ import sim/bugs
 from sim/impression import misjudge
 import
   beginnings_bridge,
-  best_players_bridge,
   board_comments_bridge,
   boards_bridge,
   careers_bridge,
-  club_info_bridge,
   club_questions_bridge,
-  club_tables_bridge,
   completion_bridge,
   computer,
   day_matches_bridge,
-  deals_bridge,
   fixtures_bridge,
+  history_files,
   injuries_bridge,
   manager_career_bridge,
   manager_careers,
   market_bridge,
   match_day_bridge,
-  menus_bridge,
   message_bridge,
   new_names_bridge,
   new_players_bridge,
   page_display,
   permits_bridge,
-  player_bridge,
   report_bridge,
-  saving_bridge,
-  search_bridge,
   selection_bridge,
-  squad_bridge,
-  start_bridge,
-  tactics_bridge,
   team_choice_bridge,
-  transfers_bridge,
   typing_bridge,
   year_bridge
 
@@ -50,23 +39,12 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.permitPlayers
   let market = computer.followMarket
   market.books.marksExchanges = exchangeByTribunal in keptBugs
-  computer.showStart(display, keptBugs)
-  computer.saveGames(display)
-  computer.showMenus(display, keptBugs)
+  computer.keepHistories
   computer.showManagers(display, keptBugs)
   computer.showTyping(display)
   computer.showMessages(display)
   computer.showTeamChoice(display)
-  computer.showSquads(display)
-  computer.showTactics(display)
   computer.showReports(display)
-  computer.showPlayers(display, keptBugs)
-  computer.showTransfers(display, keepsWrongYear = wrongTransferYear in keptBugs)
-  computer.showClubTables(display, keptBugs)
-  computer.showBestPlayers(display, keptBugs)
-  market.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
-  market.showDeals(display, keptBugs)
-  computer.showClubInfo(display, keptBugs)
   computer.chooseTeams
   computer.holdMatches(display, keptBugs)
   computer.completePlayers

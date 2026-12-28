@@ -110,11 +110,6 @@ proc tryWays*(pair: Pair) =
     pair.press(number, "opens " & $number)
     pair.press(doneControl, "back from " & $number)
 
-proc tryClub*(pair: Pair) =
-  ## The page of a club, and back.
-  pair.press(firstClubTarget, "opens a club")
-  pair.press(doneControl, "back from a club")
-
 proc tryShortlist*(pair: Pair) =
   ## The shortlist, and to take players off it.
   for number in [firstPlayerTarget, doneControl, removeTarget, removeTarget]:

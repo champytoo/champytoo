@@ -26,7 +26,6 @@ const
   fixtureSize = 0xE
   matchesAt = 0x110810'u32.listed
   matchSize = 0x887
-  currentAt = 0xA42B1C'u32.listed
   randomAt = 0xF6ED8'u32.listed
   notPlayed = 3
   watchedAt = 0xA
@@ -167,10 +166,6 @@ iterator matchesOf*(memory: OriginalMemory; day: int): int =
   if start != 0:
     for i in 0 ..< int(memory.read(start + countAt, int16)):
       if (memory.read(start + uint32(i * fixtureSize + 13), uint8) and notPlayed) == 0: yield i
-
-proc showKept*(memory: OriginalMemory; match: int) =
-  ## Put a match that was played today in the place of the one going on, for a page about it.
-  memory.writeBytes(currentAt, memory.readBytes(matchesAt + uint32(match * matchSize), matchSize))
 
 proc lengthenDash*(memory: OriginalMemory) =
   ## Whoever loses a shirt gets a shorter dash in its place than the others in the original's list

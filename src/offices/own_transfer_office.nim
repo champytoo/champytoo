@@ -1,67 +1,7 @@
-## The talks about players of a world.
+## The talks about players of a world, and the clubs that look for some.
 
-import ../mode/[bid_answers, bid_decision, deal_days, market_office]
 import ../sim/[bids, shopping]
-import own_people
-
-type OwnTransferOffice = ref object of MarketOffice
-  people: OwnPeople
-
-template world(office: OwnTransferOffice): World = office.people.world
-
-proc newTransferOffice*(people: OwnPeople): TransferOffice =
-  let mistakes = people.mistakes
-  OwnTransferOffice(people: people, books: people.books,
-                    keepsCancelledOffers: keptCancelledOffers in mistakes,
-                    cutsBosmanNews: cutBosmanNews in mistakes,
-                    namesWrongClub: wrongExchangeClub in mistakes)
-
-method consult(office: OwnTransferOffice; rule: MarketRule) =
-  let people = office.people
-  people.onMarket: people.market.rule(people.random)
-
-method apply(office: OwnTransferOffice; rule: MarketRule) =
-  office.consult(rule)
-  office.people.showNews
-
-method storeUnhappiness(office: OwnTransferOffice; player: PlayerId) = discard
-  ## It is where it belongs.
-
-method look(office: OwnTransferOffice) =
-  let people = office.people
-  people.onMarket: people.market.lookAgain
-
-method game(office: OwnTransferOffice): lent Game = office.people.world.game
-
-method readGame(office: OwnTransferOffice): Game =
-  office.look
-  office.world.game
-
-method storePlayer(office: OwnTransferOffice; id: PlayerId; player: Player) =
-  office.world.game.players[id] = player
-
-method storeClub(office: OwnTransferOffice; id: ClubId; club: Club) =
-  ## Whoever changes what others think of a club, such as its money, also calls `look` afterwards.
-  office.world.game.clubs[id] = club
-
-method readDeals(office: OwnTransferOffice): seq[Deal] = office.world.deals
-
-method readDeal(office: OwnTransferOffice; number: int): Deal = office.world.deals[number]
-
-method countDeals(office: OwnTransferOffice): int = office.world.deals.len
-
-method storeDeal(office: OwnTransferOffice; number: int; deal: Deal) =
-  template deals: untyped = office.world.deals
-  if number == deals.len: deals.add deal else: deals[number] = deal
-
-method dropFinishedBids(office: OwnTransferOffice; deal: int): bool =
-  office.world.deals.dropFinishedBids(deal)
-
-method readRandom(office: OwnTransferOffice): Random = office.world.random
-
-method storeRandom(office: OwnTransferOffice; random: Random) = office.world.random = random
-
-method stopGoingOn(office: OwnTransferOffice) = office.world.plan.waitsForPlayer = true
+import bid_answers, bid_decision, deal_days, own_people, transfer_office
 
 proc letTalksGoOn*(people: OwnPeople) =
   ## Let everybody who takes part in a deal go on with it for a day.

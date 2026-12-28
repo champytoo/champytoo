@@ -2,7 +2,7 @@
 
 import std/options
 import original_saves/[addresses, fixture_reader]
-import sim/[bids, fixtures, games, market, moves, random, selling, shopping]
+import sim/[bids, fixtures, games, market, moves, random, shopping]
 import computer, followed_game, live_books, live_deals, live_game, live_random, processor
 
 const
@@ -109,27 +109,6 @@ template ask*(live: LiveMarket; question: untyped): untyped =
     let answer = question
     live.computer.memory.writeRandom(random)
     answer
-
-proc storeWishes*(live: LiveMarket; player: PlayerId) =
-  ## Keep what a player has got to know of clubs that want him.
-  live.followed.storeWishes(live.market.game, player)
-
-proc askSeller*(live: LiveMarket; enquiry: Enquiry): Option[Refusal] =
-  ## Why a club does not let another one have a player. The question can make him unhappy.
-  result = live.ask: market.findRefusal(enquiry, random)
-  live.storeWishes(enquiry.player)
-
-proc store*(live: LiveMarket; id: PlayerId; player: Player) =
-  ## Keep what was changed in a player. The same for a club below.
-  live.open
-  live.market.game.players[id] = player
-  live.followed.storePlayer(live.market.game, id)
-
-proc store*(live: LiveMarket; id: ClubId; club: Club) =
-  live.open
-  live.market.game.clubs[id] = club
-  live.followed.storeClub(live.market.game, id)
-  live.market.lookAgain(id)
 
 proc change*(live: LiveMarket; rule: proc (market: var Market; random: var Random) {.gcsafe.}) =
   ## Let a rule change the market.

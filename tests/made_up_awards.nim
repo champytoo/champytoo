@@ -8,6 +8,8 @@ import sim/awards
 import sim/games except Player
 
 const
+  annualAwardsAt* = 0x26558'u32 ## the pages
+  monthlyAwardsAt* = 0x291BC'u32
   giveAnnualAwardsAt* = 0x280AC'u32
   giveMonthlyAwardsAt* = 0x29CC0'u32
   entriesAt = 0x8D'u32 ## in the record of a player, a byte for each competition

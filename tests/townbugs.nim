@@ -1,11 +1,11 @@
 ## Bugs of the original in the port alone: they are gone, unless a player wants to keep them.
 
 import std/[deques, options, os, sequtils, strutils]
-import mode/game_shelf
-import offices/own_shelf
+import offices/game_shelf
 import sim/[calendar, transfers]
 import ui/[bars, letters, main_menu, start_menu]
 import own_games, states, suites
+from world/creation import LoadingStep
 from player import gameFolder, newFolder
 
 const
@@ -50,8 +50,8 @@ proc countPasts(kept: set[Bug]): int =
   ## How many players of a new game have done anything before it?
   let (world, shelf) = newShelfWith(kept, newFolder())
   shelf.keepLeagues({spain})
-  shelf.beginLoading(isNew = true)
-  for step in LoadingStep: shelf.load(slot, step)
+  shelf.beginNew
+  for step in LoadingStep: shelf.load(step)
   world.playerAnnals.items.toSeq.countIt(it.career.len > 0)
 
 suite "the bugs of the original in the port alone":

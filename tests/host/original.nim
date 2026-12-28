@@ -4,7 +4,6 @@
 ## runs at a time: the caller waits until the original calls `pause` or ends.
 
 import std/[locks, options, strutils]
-import mode/game_shelf
 import original_saves/[original_memory, stored_games]
 import bios, clock, computer, disk, dos, executable, extender, fixes, layout, mouse, own_pages,
     processor, shortcuts, stack_checks

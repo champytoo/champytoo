@@ -2,13 +2,14 @@
 ## of a club is left out, as the original takes new random numbers from the clock for it.
 
 import std/[options, os]
-import host/[live_players, processor, search_bridge]
-import offices/[doors, own_backstage, own_people, own_scouting, team_pages]
+import host/[live_players, processor]
+import offices/[doors, own_backstage, own_people, person_doors, scouting, team_pages]
 import original_saves/original_memory
 import sim/search_criteria
 import known_runs, pairs, search_walks, states, suites, world_days
 
 const
+  showSearchAt = 0x903C0'u32 ## of the team in `eax`; with 1 in `edx`, its shortlist
   laterMonth = seasonFolder / "1997-10"
   monthsLater = seasonFolder / "1998-03"
 
@@ -52,7 +53,7 @@ suite "the search for players of a world":
 
   comparedTest "finds the same by words, scouts and skills, and knows the last search":
     let looking = newLooking(matchDay.makePath)
-    for words in ["ar", "adams t"]:
+    for words in ["ar", "A.SH", "adams t", "wright,i", "ian wr"]:
       looking.look("words", proc (pages: Pair) = pages.tryWords(words))
     looking.look("scouts", tryScouts)
     looking.look("ways", tryWays)

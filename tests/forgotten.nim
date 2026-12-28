@@ -45,10 +45,14 @@ proc setForgotten*(port: Player) =
   ## From now on. The port needs less of it, as it has its own way to make up what is not known.
   port.computer.onReaching(levelBegun, setLevelGrowth)
 
+proc setForgottenOfOriginal*(original: Player) =
+  ## The same for the original alone, which needs more of it.
+  original.setForgotten
+  original.computer.onReaching(choiceBegun, setFirstLuck)
+  original.computer.onReaching(complete, setCompletion) # the port does this itself
+  for place in tooFewFound: original.computer.onReaching(place, compareTeams)
+
 proc setForgotten*(pair: Pair) =
   ## In both.
-  for player in pair.players: player.setForgotten
-  if pair.isAlone: return
-  pair.original.computer.onReaching(choiceBegun, setFirstLuck)
-  pair.original.computer.onReaching(complete, setCompletion) # the port does this itself
-  for place in tooFewFound: pair.original.computer.onReaching(place, compareTeams)
+  pair.port.setForgotten
+  if not pair.isAlone: pair.original.setForgottenOfOriginal

@@ -5,15 +5,16 @@
 
 import std/options
 import ../io/[counts, packing, sealed_files, stored_values]
-import ../mode/game_shelf
 import worlds
-export SavedGameError
 
-type SaveTitle* = object
-  ## What a list of saved games shows. It is read without the rest.
-  name*: string ## as the player calls it
-  date*: Option[Date] ## the day in the game
-  leagues*: set[Country] ## that are played
+type
+  SavedGameError* = object of CatchableError
+    ## A saved game cannot be opened. The text is for the player.
+  SaveTitle* = object
+    ## What a list of saved games shows. It is read without the rest.
+    name*: string ## as the player calls it
+    date*: Option[Date] ## the day in the game
+    leagues*: set[Country] ## that are played
 
 const
   signature = "ChampyToo saved game\n"

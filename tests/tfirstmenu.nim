@@ -92,6 +92,12 @@ suite "without a copy of the game":
     check game.display.photos.current != ""
     check game.clicker.typed == names # and no path
 
+  test "a folder can have any signs in its name":
+    let folder = newFolder() / "My [old] games?"
+    copyDir(inventedFolder, folder)
+    let game = playWithout(startTargets[changeFolderItem] & @newGame, @[chosen(folder)], @names)
+    check game.world.game.managers.len > 0
+
   test "a folder without the game changes nothing":
     let remembered = new string
     let start = playWithout(@[startTargets[changeFolderItem], doneTarget], @[chosen(newFolder())],

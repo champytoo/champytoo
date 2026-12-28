@@ -1,10 +1,9 @@
 ## The last day of a season for the books of a world: what players and clubs have done goes to their
 ## pasts, and this season is empty again.
 
-import ../mode/manager_tables
 import ../ui/[display, notices]
 import ../world/[bookkeeping, european_ratings, news, record_books, season_awards, worlds]
-import doors
+import doors, manager_tables
 
 proc closeBook(world: World; club: ClubId; display: Display) =
   ## Look for records, and put the season to the other ones of a club.

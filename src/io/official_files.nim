@@ -2,7 +2,8 @@
 ## Some have something of the program's own to stand in for them, so that other databases can be
 ## played without them.
 
-import std/[options, os, strutils, tables]
+import std/options
+import game_files
 
 type ReadOfficial* = proc (name: string): string {.gcsafe.}
   ## Get the contents of a file, such as `players.db1`.
@@ -24,10 +25,10 @@ func standIn(name: string): Option[string] =
 
 proc openOfficial*(folder: string): ReadOfficial =
   ## The files in a folder.
-  var paths: Table[string, string]
-  for path in walkFiles(folder / "*"): paths[path.extractFilename.toLowerAscii] = path
+  let files = openGameFiles(folder)
   result = proc (name: string): string {.gcsafe.} =
-    if name in paths: return readFile(paths[name])
+    let path = files.findPath(name)
+    if path.isSome: return readFile(path.get)
     let ours = name.standIn
     if ours.isNone: raise newException(IOError, "there is no " & name & " in " & folder)
     ours.get
