@@ -10,10 +10,11 @@ const
   canReplace = "and replace him with another player"
   freeToGo = "Unless he signs a new contract, he is free to join any club that makes an approach."
 
-func describeComplaint*(player: Player; complaint: Complaint): string =
-  ## What a player minds, as a sentence without its full stop.
+func describeComplaint(player: Player; complaint: Complaint; isListed: bool): string =
+  ## What a player minds, as a sentence without its full stop. Who is on the transfer list is less
+  ## settled.
   const (seldom, often) = (50, 75)
-  let settled = player.settled - (if player.transferStatus == wantsToGo: 10 else: 0)
+  let settled = player.settled - (if isListed: 10 else: 0)
   case complaint
   of wantsOtherClub: "He wants to move to another club"
   of wantsBiggerClub: "He wants to move to a bigger club"
@@ -28,7 +29,7 @@ func summarizeComplaint*(player: Player; complaint: Complaint): string =
   ## The same in short, for a page that is about him anyway.
   const (he, heIs) = ("He ", "He is ")
   if complaint == dislikesPrice: return "Feels his asking price is too high"
-  let sentence = player.describeComplaint(complaint)
+  let sentence = player.describeComplaint(complaint, player.transferStatus == wantsToGo)
   let start = if sentence.startsWith(heIs): heIs.len else: he.len
   sentence[start .. ^1].capitalizeAscii
 
@@ -84,7 +85,9 @@ func describeMove(game: Game; player: Player; report: Report): string =
   let club = game.clubs[player.club.get]
   case range[asksToLeave .. loanOver](report.kind)
   of asksToLeave, hasToBeListed:
-    name & " has requested a transfer. " & player.describeComplaint(report.complaint) & "." &
+    # Why he has asked. If he has to be listed that is done by now, but he was not on the list then.
+    let reason = player.describeComplaint(report.complaint, isListed = false)
+    name & " has requested a transfer. " & reason & "." &
       (if report.kind == asksToLeave: " >Place him on the transfer list ?"
        else: " He is out of contract, so you cannot prevent him being placed on the transfer list.")
   of isToldToStay: name & " has been told to stay at " & club.englishShortName & "."
