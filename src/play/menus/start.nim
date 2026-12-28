@@ -6,7 +6,7 @@ import ../../ui/[display, notices]
 import ../../world/game_store
 import ../managers/manager_tables
 import ../[doors, typing]
-import game_import, game_options, game_shelf, menus, new_game, slots
+import database_editor, game_import, game_options, game_shelf, menus, new_game, slots
 
 proc chooseStart(display: Display; shelf: GameShelf): Option[StartItem] =
   ## What to begin with; none to leave the program.
@@ -52,6 +52,13 @@ proc askForFolder(display: Display; shelf: GameShelf) =
   else: display.tell(Message(heading: gameName, title: $changeFolderItem,
                              text: missing.describeMissing(folder)))
 
+proc editDatabase(display: Display; shelf: GameShelf) =
+  ## The same, if there is a database.
+  let missing = shelf.missingFiles(shelf.folder)
+  if missing.len == 0: database_editor.editDatabase(display, shelf)
+  else: display.tell(Message(heading: gameName, title: $editItem,
+                             text: missing.describeMissing(shelf.folder)))
+
 proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   ## Show the first menu until there is a game to play. True if it is one that was saved. The logos
   ## of the original's makers do not come before it, as they have not made this program.
@@ -76,6 +83,7 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
     of choicesItem:
       display.visit: shelf.store.keepChoices(display.decide(shelf.store.choices))
       menus.store.keepPreferences(menus.display.preferences, menus.display.matchSpeed)
+    of editItem: display.visit(display.editDatabase(shelf))
     of importItem:
       display.visit: result = display.importGame(shelf)
       isReady = result

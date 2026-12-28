@@ -32,6 +32,10 @@ ALLOWED = {
     'src/play/menus/game_shelf.nim: findFaults -> src/io/official_files.nim: openOfficial (string)',
     'src/play/menus/game_shelf.nim: importGame -> src/io/official_files.nim: openOfficial (string)',
     'src/play/menus/game_shelf.nim: readShared -> src/io/official_files.nim: openOfficial (string)',
+    # The editor reads and writes files, and only then changes the folder.
+    'src/play/menus/database_editor.nim: editDatabase -> src/io/official_files.nim: openOfficial (string)',
+    'src/play/menus/database_editor.nim: save -> src/world/database_drafts.nim: save (string)',
+    'src/play/menus/start.nim: editDatabase -> src/play/menus/game_shelf.nim: missingFiles (string)',
     # The page of a report takes a copy of the match before it shows anything.
     'src/play/matches/day_fixtures.nim: openReport -> openReport (seq_)',
     # It only asks whether a player is injured.

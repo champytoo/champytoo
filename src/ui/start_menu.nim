@@ -10,7 +10,7 @@ type
     newGameItem = "New Game", restoreItem = "Restore Game", deleteItem = "Delete Game"
     changeFolderItem = "Change Directory", bestManagersItem = "Hall Of Fame"
     importItem = "Import Game" ## which the original did not have, nor what follows
-    choicesItem = "Game Options"
+    choicesItem = "Game Options", editItem = "Edit Database"
   SlotNumber* = range[1..7]
   Slot* = object
     ## A place for a saved game.
@@ -20,8 +20,8 @@ type
 
 const
   autosaveTarget* = 0 ## beside the slots
-  startTargets*: array[StartItem, int] = [0, 4, 5, 6, 7, 8, 9]
-  newItems* = {importItem .. choicesItem}
+  startTargets*: array[StartItem, int] = [0, 4, 5, 6, 7, 8, 9, 10]
+  newItems* = {importItem .. editItem}
   version = "9798 v2.93 GBR"
   (versionLeft, versionTop) = (5, 0)
   (folderRight, folderTop) = (635, 57)

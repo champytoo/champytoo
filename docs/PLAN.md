@@ -198,9 +198,9 @@ Perhaps meant so, and left as they are:
 
 ## Wanted later (the user, 2026-12-27)
 
-After the review and the tidying above. The user agreed on the first ones, in this order (2026-12-28): colors
-for skills, other databases, and the editor, which builds on those. The rest has no fixed order. All from the
-port's own rules.
+After the review and the tidying above. The first ones that the user agreed on are done: colors for skills, other
+databases, and the editor. The databases of 95/96 come next, once there is a copy. The rest has no fixed order. All from
+the port's own rules.
 
 - **Colors for skills**: done, as an option that is off by default (`src/ui/player_skills.nim`).
 - **An option to end the game in 2026**, as the original does, if people ask for it.
@@ -210,8 +210,8 @@ port's own rules.
   `tests/tolderdatabase.nim` play some. `Change Directory` on the first menu chooses the folder. Those of the version
   for 95/96 have not been tried: the user looks for a copy. Still asked for by name, and left out if missing: rivals,
   photos, who was hurt or won something in 1997 (`past_finals.txt`, `beginnings.nim`, `european_cups.nim`).
-- **The database editor** (`CM2ED.EXE`; `EDITHELP.TXT` explains it), as a part of the port. It should also check a
-  database for mistakes, which importing one needs too.
+- **The database editor** is there: `src/play/menus/database_editor.nim`, `src/world/database_drafts.nim` and
+  `src/io/database_fields.nim`. It has no sorting and cannot change many records at once, as the original's could.
 - **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put
   together; plurals and genders; pages with room for longer words; comments of a match from files, as `ENG_MTCH.TXT` is
   already; and a `World` that keeps what happened, not how it was said, so that a save can change its language.

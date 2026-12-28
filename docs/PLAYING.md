@@ -106,6 +106,19 @@ clubs, players and managers of the season before.
 If something is wrong, ChampyToo tells you what it is. It leaves out clubs, players and managers whose country is not in
 the database.
 
+## Changing the database
+
+`Edit Database` on the first menu does what the original's `CM2ED.EXE` did. Choose teams, players or managers, and type
+a part of a name, a country, a club or a division. If you type nothing, you see all of them. Choose somebody from the
+list and then what you want to change. ChampyToo only accepts what the game can use, and shows you a list where there
+are only a few possibilities. `Add` and `Delete` are at the top left.
+
+- When you give a club or a country another name, its players and managers stay with it.
+- An ability of 0 lets the game find one that fits the club. -1 stands for a young player with much promise.
+- When you are done, ChampyToo asks whether to keep the changes. It never changes the files that you came with. It
+  writes the changed ones to the folder `database` beside your saved games, and makes new games from them from then on.
+  Choose your old folder with `Change Directory` to go back. Saved games stay as they are.
+
 ## Game options
 
 `Game Options` is on the first menu, and in a game in `Save Game & Options`. ChampyToo remembers what you choose there.

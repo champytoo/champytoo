@@ -50,6 +50,9 @@ func unusedName(slot: SlotNumber): string = "Unused Game #" & $slot
 func pathOf(store: GameStore; slot: SlotNumber): string =
   store.folder / "game-" & $slot & ".save"
 
+func databaseFolder*(store: GameStore): string = store.folder / "database"
+  ## Where a database is that the player has edited.
+
 proc isUsed*(store: GameStore; slot: SlotNumber): bool = fileExists(store.pathOf(slot))
 
 func nameOf*(store: GameStore; slot: SlotNumber): string = store.names[slot]

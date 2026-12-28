@@ -1,13 +1,16 @@
-## The game's databases, `.DB1` files: a header that names every field, and then the records.
+## The game's databases, `.DB1` files: a header that names every field, and then the records. They
+## can be changed too.
 
-import std/[options, sets, strutils, tables]
+import std/[math, options, sets, strutils, tables]
 import bytes, texts
 
 type
   Column = object
     start, size: int ## in each record
+    isText: bool
   Database* = object
     columns: Table[string, Column] ## by the name that the file gives a field
+    fields*: seq[string] ## the names in the order of the file
     emptyTexts, zeros: HashSet[string] ## fields without a column
     data: string
     start, recordSize: int ## of the records
@@ -18,10 +21,12 @@ type
     ## A file that is no database, or not a whole one, or that lacks a field. The text says why.
 
 const
+  uniqueNumber* = "Unique ID" ## a field that tells the records apart, which nobody changes
   countSize = 2
   skippedSize = 4 ## after the count, unless the file is older; the game skips it too
   columnEndSize = 4 ## after a name: whether it is a text, its size, and two bytes more
   digitValues = 128
+  highestDigit = 255 ## The first digit of a number can be larger than the others.
   notSet = 0xFF ## the last digit, after zeros
 
 func readNumber(data: string; start, size: int): Option[int] =
@@ -30,6 +35,17 @@ func readNumber(data: string; start, size: int): Option[int] =
   for at in start ..< start + size - 1: number = digitValues * number + ord(data[at])
   let last = ord(data[start + size - 1])
   if number == 0 and last == notSet: none(int) else: some(digitValues * number + last)
+
+func digitsOf(number: Option[int]; size: int): string =
+  ## The same number as the file has it.
+  result = repeat('\0', size)
+  if number.isNone: result[^1] = char(notSet)
+  else:
+    var rest = number.get
+    for at in countdown(size - 1, 1):
+      result[at] = char(rest mod digitValues)
+      rest = rest div digitValues
+    result[0] = char(rest)
 
 func readDatabase*(data: string): Database =
   ## The database in the contents of a file.
@@ -45,7 +61,9 @@ func readDatabase*(data: string): Database =
     ensureLength(at + 1 + length + columnEndSize + countSize)
     let name = data[at + 1 .. at + length]
     let size = int(data.read(at + length + 2, uint8))
-    result.columns[name] = Column(start: result.recordSize, size: size)
+    result.columns[name] = Column(start: result.recordSize, size: size,
+                                  isText: data[at + length + 1] != '\0')
+    result.fields.add name
     result.recordSize += size
     at += 1 + length + columnEndSize
   ensureLength(at + countSize)
@@ -61,7 +79,7 @@ func joinDatabases*(one, other: string): string =
   if not first.isOlder or not second.isOlder or first.columns != second.columns:
     raise newException(DatabaseError, "its two parts do not have the same fields")
   let count = first.len + second.len
-  one[0 ..< first.start - countSize] & char(count div digitValues) & char(count mod digitValues) &
+  one[0 ..< first.start - countSize] & some(count).digitsOf(countSize) &
     one[first.start .. ^1] & other[second.start .. ^1]
 
 func rename*(database: var Database; field, name: string) =
@@ -95,3 +113,58 @@ func number*(database: Database; row: int; field: string): Option[int] =
   if field in database.zeros: return some(0)
   let place = database.find(row, field)
   database.data.readNumber(place.start, place.size)
+
+func isText*(database: Database; field: string): bool = database.columns[field].isText
+
+func mostLetters*(database: Database; field: string): int = database.columns[field].size - 1
+  ## That a text field has room for. The original needs a zero behind them.
+
+func mostNumber*(database: Database; field: string): int =
+  ## That a number field has room for.
+  let size = database.columns[field].size
+  if size == 1: highestDigit - 1 else: (highestDigit + 1) * digitValues ^ (size - 1) - 1
+
+func put(database: var Database; row: int; field, bytes: string) =
+  let place = database.find(row, field)
+  for at in 0 ..< place.size:
+    database.data[place.start + at] = if at < bytes.len: bytes[at] else: '\0'
+
+func write*(database: var Database; row: int; field, text: string) =
+  ## Change a text field of one record. The text must not be longer than there is room for. Raises a
+  ## `ValueError` if the game does not have all its letters.
+  let bytes = text.encode
+  doAssert bytes.len <= database.mostLetters(field)
+  database.put(row, field, bytes)
+
+func write*(database: var Database; row: int; field: string; number: Option[int]) =
+  ## Change a number field of one record. Without a number it is not set.
+  doAssert number.get(0) in 0 .. database.mostNumber(field)
+  database.put(row, field, number.digitsOf(database.columns[field].size))
+
+func count(database: var Database; records: int) =
+  ## Note how many there are now.
+  database.len = records
+  let place = database.start - countSize - (if database.isOlder: 0 else: skippedSize)
+  let digits = some(records).digitsOf(countSize)
+  for at, digit in digits: database.data[place + at] = digit
+
+func add*(database: var Database): int =
+  ## Put a record with nothing in it behind the others, and return which one it is.
+  var next = 0
+  if uniqueNumber in database.columns:
+    for row in 0 ..< database.len:
+      next = max(next, database.number(row, uniqueNumber).get(0) + 1)
+  result = database.len
+  database.data.setLen(database.start + result * database.recordSize)
+  database.data.add repeat('\0', database.recordSize)
+  database.count(result + 1)
+  if uniqueNumber in database.columns: database.write(result, uniqueNumber, some(next))
+
+func delete*(database: var Database; row: int) =
+  ## Take out one record.
+  let start = database.start + row * database.recordSize
+  database.data.delete(start ..< start + database.recordSize)
+  database.count(database.len - 1)
+
+func contents*(database: Database): string = database.data
+  ## All of the file.

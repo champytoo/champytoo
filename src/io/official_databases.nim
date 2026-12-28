@@ -3,27 +3,11 @@
 import std/[options, parseutils, strutils, tables]
 import ../sim/entries except Table
 import ../sim/games
-import databases
+import databases, database_words
 
 const
-  formations = ["VDEF", "532VD", "SWPVD", "442D", "451D", "CNTN", "532N", "352SW", "352N", "AJAX",
-    "442N", "CMSN", "DIAN", "433N", "532A", "442A", "433VA", "424VA", "VATT"]
-  styles = {"CONT": 1, "PASS": 1, "DRCT": 2, "LONG": 3}.toTable
-  colors = {"BLA": 128, "WHI": 129, "DWHI": 130, "VLRED": 133, "LRED": 134, "RED": 135, "DRED": 136,
-    "VDRED": 137, "VLORA": 138, "LORA": 139, "ORA": 140, "DORA": 141, "VDORA": 142, "VLYEL": 143,
-    "LYEL": 144, "YEL": 145, "DYEL": 146, "VDYEL": 147, "VLGRN": 148, "LGRN": 149, "GRN": 150,
-    "DGRN": 151, "DGRE": 151, "VDGRN": 152, "VLBLU": 153, "LBLU": 154, "BLU": 155, "DBLU": 156,
-    "VDBLU": 157, "VLPUR": 158, "LPUR": 159, "PUR": 160, "DPUR": 180, "VDPUR": 162, "VLGRY": 163,
-    "LGRY": 164, "GRY": 165, "DGRY": 166, "VDGRY": 167, "VLCYA": 168, "LCYA": 169, "CYA": 170,
-    "DCYA": 171, "VDCYA": 172, "VLTRQ": 173, "LTRQ": 174, "TRQ": 175, "DTRQ": 176, "VDTRQ": 177,
-    "VLWIN": 178, "LWIN": 179, "WIN": 180, "DWIN": 181, "VDWIN": 182, "LTUR": 174}.toTable
-  continents: array[Continent, string] = ["AFRICA", "ASIA", "CONCACAF", "EUROPE", "OCEANIA",
-    "SOUTH AMERICA", "EXTINCT"]
-  regions = ["ASIA", "BALKAN", "BRAZIL", "GREAT BRITAIN", "CARIBBEAN", "CENTRAL AFRICA",
-    "CENTRAL AMERICA", "EASTERN EUROPE", "FRANCE", "GERMANY", "ITALY", "LOW COUNTRIES",
-    "MIDDLE EAST", "NORTH AFRICA", "NORTH AMERICA", "NORTHERN EUROPE", "OCEANIA", "RUSSIA",
-    "SCANDINAVIA", "SOUTH AFRICA", "SOUTH AMERICA", "SOUTHERN EUROPE", "SPAIN"]
-  olderRegions = {"BRITAIN": "GREAT BRITAIN", "SCANDANAVIA": "SCANDINAVIA"}.toTable
+  colors = colorWords.toTable
+  olderRegions = {"BRITAIN": "Great Britain", "SCANDANAVIA": "Scandinavia"}.toTable
     ## as they are written in the databases for 1996/97
   unknown = -1
   byteValues = 256
@@ -54,7 +38,7 @@ func toDate*(text: string): Option[Date] =
     some(Date(day: parts[0], month: parts[1], year: firstYear + parts[2]))
   else: none(Date)
 
-func toMonth(text: string): Option[Month] =
+func toMonth*(text: string): Option[Month] =
   ## A month such as `7.96`. The years before 10 are those of the next century.
   let parts = text.partsOf(2)
   if parts.len == 2 and parts[1] >= 0 and parts[0] in 1 .. 12:
@@ -70,12 +54,11 @@ func color(database: Database; row: int; field: string): int =
 
 func readHome(team: var Club; database: Database; row: int) =
   ## What part of the world a country is in. Its continent stands where clubs have their country.
-  let place = database.text(row, "Nation").toUpperAscii
-  for continent, name in continents:
-    if place == name: team.continent = some(continent)
-  if team.continent.isNone: return
-  let region = database.text(row, "Region").toUpperAscii
-  team.region = regions.find(olderRegions.getOrDefault(region, region))
+  let place = continents.findWord(database.text(row, "Nation"))
+  if place < 0: return
+  team.continent = some(Continent(place))
+  let region = database.text(row, "Region")
+  team.region = regions.findWord(olderRegions.getOrDefault(region.toUpperAscii, region))
   team.developed = database.value(row, "Developed")
 
 func readNames(team: var Club; database: Database; row: int) =

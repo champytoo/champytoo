@@ -6,7 +6,7 @@ import std/[options, os, sequtils, strutils, tables]
 import io/[databases, game_files, official_files, official_texts]
 import sim/games except Table
 import sim/[random, team_names]
-import world/[creation, new_people, soundness, worlds]
+import world/[creation, database_drafts, new_people, soundness, worlds]
 import invented/[database_file, database_layouts]
 import folders, invented_files, suites
 
@@ -94,6 +94,19 @@ suite "a database for 1996/97":
         check older.game.managers[same.manager.get].secondName ==
           usual.game.managers[club.manager.get].secondName
     check older.game.freeTransfer.isSome and older.game.minorTeam.isSome
+
+  test "can be changed, and then has the players in one file":
+    let (folder, changed) = (newFolder(), newFolder() / "database")
+    folder.writeOlderGame
+    let draft = openDraft(openOfficial(folder))
+    let row = draft.add(playerRecords, "Newman")
+    draft.change(playerRecords, row, "Club", draft.describe(teamRecords, 0).name)
+    draft.change(managerRecords, 0, "Ability", "77")
+    draft.save(changed, folder)
+    let again = openDraft(openOfficial(changed))
+    check again.describe(playerRecords, row) == draft.describe(playerRecords, row)
+    check again.files[managerRecords].number(0, "Judgement") == some(77)
+    check openOfficial(changed).findFaults({england}).len == 0
 
   test "has careers without the number of caps":
     let entries = careers.readCareers(hasCaps = false)
