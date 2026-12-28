@@ -207,10 +207,11 @@ those.
 
 - **A match goes the same way whether somebody watches it or not.** In the original each comment on the page
   changed the luck of the match, and the game played another match of the day while you read it. So you could
-  change who scored when you hurried the comments with the space bar. When somebody looked at the ratings,
-  players who had gone off kept theirs from that moment. Now the comments have a luck of their own, the other
-  matches come afterwards, and everybody is rated anew each time. `--keep-bug=watched-matches-differ` restores
-  all that.
+  change who scored when you hurried the comments with the space bar. When a team has too few players, the game
+  makes some up. The original could lose them while you read, probably because of that other match, and then it
+  crashed. When somebody looked at the ratings, players who had gone off kept theirs from that moment. Now the
+  comments have a luck of their own, the other matches come afterwards, and everybody is rated anew each time.
+  `--keep-bug=watched-matches-differ` restores all that, but not the crash.
 
 - **When you signed a player too late for a competition, the game says so.** If he joined after its deadline,
   he cannot play in it. The original has a message for that, but when you named him, it said that he was cup
@@ -219,6 +220,9 @@ those.
 - **Somebody always takes a corner.** In a new game you may not have chosen anybody for corners. If you played
   away and the No. 16 of the home team had come on, the original could then find nobody, and the same corner
   was taken over and over again.
+
+- **A team can score more than 15 goals.** When a team scored 16 goals, the original's list of results had -16.
+  If that was the first of two legs, the team began the second one 16 goals behind.
 
 - **When a shoot-out is long, the report still has the whole match.** The original has room for 40 incidents.
   When there were more, it wrote over the first ones, so goals of the match were missing. This happened with 6

@@ -89,6 +89,7 @@ proc play*(recording: PersonRecording; gameFolder: string) =
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
   let offices = world.newOffices(display, doors, store, lines, kept = pageBugs)
   offices.backstage.ignoresShirtClicks = true
+  offices.front.hasChoices = false
   display.connect(offices.desk, doors)
   doors.openPages(offices)
   offices.year.goOnAfterStart(isSavedGame = false)

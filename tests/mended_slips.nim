@@ -65,7 +65,8 @@ proc tellNamesakesApart*(hosted: Computer) =
     let shirts = memory.readClub(club).shirts
     var inUse = (1 .. memory.countShirtsInUse(club)).mapIt(shirts[it].wearer).filterIt(it.isSome)
     if memory.read(club.placeOf.address + isPlayingAt, uint8) != 0:
-      inUse = (inUse & memory.listAppearing(club).filterIt(it.isSome)).deduplicate
+      let withoutShirt = memory.listAppearing(club).filterIt(it.isSome and it notin inUse)
+      inUse.add withoutShirt # but whoever has two shirts for a while counts twice, as in the port
     let sharers = inUse.countIt(it.get.nameOf == id.nameOf)
     let own = if some(id) in inUse: 1 else: 0
     computer.processor[eax] = uint32(sharers > own)
