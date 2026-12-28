@@ -1,8 +1,8 @@
-## What a controller selects first on the pages of a game that is played.
+## What a controller selects on the pages of a played game: first, and in the list of a squad.
 ##
 ## Needs nothing of the original.
 
-import std/[deques, options, os]
+import std/[deques, options, os, sequtils]
 import app/[controller, exchange, player_action, visits]
 import sim/random
 import ui/[bars, controls, letters, main_menu, mouse, squad, start_menu]
@@ -25,10 +25,11 @@ const
     (0, 0),
     (nameTarget, doneTarget)]
 
-proc followTour(): seq[int] =
+proc followTour(): tuple[selected: seq[int], pages: seq[ShownPage]] =
   ## What was selected on the pages of the tour.
   let folder = newFolder()
   let selected = new seq[int]
+  let pages = new seq[ShownPage]
   let controller = new Controller
   proc prepare(clicker: Clicker; world: World) =
     (clicker.numbers, clicker.words) = (creation.toDeque, ["", "Ada", "Lovelace"].toDeque)
@@ -39,6 +40,7 @@ proc followTour(): seq[int] =
       else:
         var screen = Screen(page: clicker.exchange.readPage)
         for action in controller[].rest(screen): screen.mouse = action.mouse
+        pages[].add screen.page
         selected[].add controller[].findSelected(screen).get.number
         let target = tour[selected[].high][1]
         # The pointer goes there before the click.
@@ -47,10 +49,31 @@ proc followTour(): seq[int] =
         clicker.click(target)
   discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
                           gameFolder = inventedFolder)
-  selected[]
+  (selected[], pages[])
 
-suite "what a controller selects first":
-  test "is Done in the main menu, the first of a list, and what was selected on the way back":
+proc press(page: ShownPage; start: Control; button: GamepadButton): Control =
+  ## Where a direction leads to from something on a page.
+  var (controller, screen) = (Controller(), Screen(page: page))
+  (screen.mouse.x, screen.mouse.y) = start.middle
+  for action in controller.press(screen, button): screen.mouse = action.mouse
+  controller.findSelected(screen).get
+
+suite "what a controller selects":
+  let (selected, pages) = followTour()
+
+  test "is at first Done in the main menu, the first of a list, and on the way back what it was":
     var expected: seq[int]
-    for (selected, _) in tour: expected.add selected
-    check followTour() == expected
+    for (number, _) in tour: expected.add number
+    check selected == expected
+
+  test "stays in the row of a squad for who goes to the left or right":
+    let squad = pages[2]
+    let boxes = squad.controls.filterIt(it.number in shirtBoxTarget ..< nameTarget)
+    let names = squad.controls.filterIt(it.number in nameTarget ..< shirtTarget)
+    let rows = (names.len + 1) div 2 # in the left half of the list
+    for i in rows ..< names.len: # the right half
+      check squad.press(names[i], padRight) != names[i] # the numbers beside the list
+      check squad.press(names[i], padLeft) == boxes[i]
+      check squad.press(boxes[i], padLeft) == names[i - rows]
+      check squad.press(names[i - rows], padRight) == boxes[i]
+      check squad.press(names[i - rows], padLeft) == boxes[i - rows]

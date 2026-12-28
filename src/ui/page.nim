@@ -222,13 +222,15 @@ func letTurn*(page: var Page; previous, next: int) =
     if target.number == previous: target.turning = some(backward)
     elif target.number == next: target.turning = some(onward)
 
+func isEntry*(target: Target): bool = target.box.isNone and not target.isHint
+  ## Is it an entry of a list? Those have no boxes.
+
 func findOpening*(page: Page): Opening =
-  ## Where to begin on the page. If it does not say so itself, that is the first entry of a list:
-  ## those have no boxes.
+  ## Where to begin on the page. If it does not say so itself, that is the first entry of a list.
   result = page.opening
   if result.start.isSome: return
   for target in page.targets:
-    if target.box.isNone and not target.isHint and not target.isResting:
+    if target.isEntry and not target.isResting:
       result.start = some(target.number)
       return
 

@@ -1,6 +1,6 @@
 ## Which control lies in a direction, for moving without a mouse.
 
-import std/options
+import std/[options, sequtils]
 import ../ui/controls
 import player_action
 
@@ -86,3 +86,52 @@ func findEnd*(controls: seq[Control]; start: Control; direction: Direction): Con
       if next.isNone or abs(next.get.y - result.y) > step: next = some(control)
     if next.isNone: return
     result = next.get
+
+func isBeside(one, other: Control): bool =
+  ## Are they in the same row?
+  one.middle.y in other.y ..< other.y + other.height or
+    other.middle.y in one.y ..< one.y + one.height
+
+func isInList*(controls: seq[Control]; control: Control): bool =
+  ## Is it one of several rows with entries of a list, or with something beside those?
+  let isRow = control.isEntry or controls.anyIt(it.isEntry and it.isBeside(control))
+  isRow and (controls.findEnd(control, up) != control or controls.findEnd(control, down) != control)
+
+func isBeyond(control, start: Control; direction: Direction): bool =
+  ## Does it begin only where the start ends?
+  case direction
+  of toLeft: control.x + control.width <= start.x
+  of toRight: control.x >= start.x + start.width
+  of up: control.y + control.height <= start.y
+  of down: control.y >= start.y + start.height
+
+func findOutside(controls: seq[Control]; start: Control; direction: Direction): Option[Control] =
+  ## What lies beyond the end of a row or a column. What is above or below a list is not beside it,
+  ## and the other columns are not below this one.
+  let rows = controls.filterIt(it.isSameSize(start))
+  let (top, bottom) = (min(rows.mapIt(it.y)), max(rows.mapIt(it.y + it.height)))
+  let outside = controls.filterIt(it.isBeyond(start, direction) and (
+    if direction in {up, down}: it.x == start.x or not (it.isEntry and it.isSameSize(start))
+    else: it.middle.y in top ..< bottom))
+  outside.findNext(start.middle.x, start.middle.y, direction)
+
+func findOtherEnd(row: seq[Control]; start: Control; direction: Direction): Control =
+  ## The first in a row for who goes to the right, and the last for who goes to the left.
+  result = start
+  for control in row:
+    let isFurther = if direction == toLeft: control.middle.x > result.middle.x
+                    else: control.middle.x < result.middle.x
+    if isFurther: result = control
+
+func findNextInList*(controls: seq[Control]; start: Control; direction: Direction): Control =
+  ## The next row or column of a list, or else what lies beyond its end. If nothing does, the list
+  ## begins again at the other end.
+  let isAlong = direction in {up, down}
+  let line = controls.filterIt(if isAlong: it.isInColumn(start) else: it.isBeside(start))
+  let next = if isAlong and controls.findEnd(start, direction) == start: none(Control)
+             else: line.findNext(start.middle.x, start.middle.y, direction)
+  if next.isSome: return next.get
+  let outside = controls.findOutside(start, direction)
+  if outside.isSome: outside.get
+  elif isAlong: controls.findEnd(start, if direction == up: down else: up)
+  else: line.findOtherEnd(start, direction)

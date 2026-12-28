@@ -36,8 +36,11 @@ If you use the directions, something fitting is selected when a new screen comes
 - where you decide about something, what changes nothing, such as `No`;
 - on other screens `Done`.
 
-When you turn the pages with L1 and R1, the same place in the list stays selected. If the last page is too
-short for that, its last entry is, and when you turn back you are where you were.
+At the end of a list the directions lead to the buttons beyond it. If there are none on that side, they lead to the
+other end of the list, such as from the last column to the first.
+
+When you turn the pages with L1 and R1, the same place in the list stays selected. If the last page is too short for
+that, its last entry is, and when you turn back you are where you were.
 
 When you come back to a screen, what you had selected there is selected again. That lasts until you are in the main
 menu. If you have used the left stick last, the pointer stays where it is.

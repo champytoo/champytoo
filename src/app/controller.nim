@@ -4,7 +4,7 @@
 ## are the mouse buttons, so holding A while moving drags. B and Start press the screen's Done, or
 ## click where nothing can be chosen, as on the logos. L1 and R1 turn the pages of a screen that has
 ## several, and the same row stays selected. In a list L2 and R2 go to the top and the bottom of a
-## column.
+## column. At an end with nothing beyond it, the directions go to the other end.
 ##
 ## With the directions something is always selected: what the pointer is on, or else what is nearest
 ## to it. On a new screen the pointer goes to the place to begin at, which `visits.nim` finds. It
@@ -93,6 +93,13 @@ func addLetter(controller: var Controller; last: Option[char]): seq[PlayerAction
   controller.typesCapitals = last.isNone or last.get == ' '
   @[toKey(uint16(firstLetter(1, controller.typesCapitals)))]
 
+func findNext(screen: Screen; direction: Direction): Option[Control] =
+  ## What a direction leads to.
+  let here = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
+  if here.isSome and screen.controls.isInList(here.get):
+    some(screen.controls.findNextInList(here.get, direction))
+  else: screen.controls.findNext(screen.mouse.x, screen.mouse.y, direction)
+
 func go(controller: var Controller; screen: Screen; direction: Direction): seq[PlayerAction] =
   ## Do what a direction means now.
   if screen.typing.isTyping:
@@ -102,7 +109,7 @@ func go(controller: var Controller; screen: Screen; direction: Direction): seq[P
       of down: controller.replaceLetter(last, -1)
       of toLeft: @[toKey(backspaceKey)]
       of toRight: controller.addLetter(last)
-  let next = findNext(screen.controls, screen.mouse.x, screen.mouse.y, direction)
+  let next = screen.findNext(direction)
   if next.isSome: @[toMouse(screen.pointAt(next.get))] else: @[]
 
 func finish(screen: Screen): seq[PlayerAction] =
