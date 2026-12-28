@@ -89,6 +89,10 @@ those.
   original forgot to set the number, and used whatever was left in memory. Now it falls evenly from one to the
   other. `--keep-bug=forgotten-prime` leaves the age of these players out.
 
+- **When a club misses promotion, players may leave as their contracts say.** Some contracts have a
+  `Non-Promotion Release Clause`. The original forgot it when a club lost the playoffs, and always in Spain.
+  Now the clause counts there too. `--keep-bug=forgotten-clauses` restores it.
+
 ## New games
 
 - **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named

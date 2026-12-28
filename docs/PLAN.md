@@ -178,7 +178,6 @@ have not been measured. Clear mistakes, to be fixed one after another:
 
 - **The Czech Republic has 7 points for a win and a draw** (`qualifiers_1997.nim`). It should have 4.
 - **France's second division has no winter break** (`league_plans.nim`): its pause names the first division.
-- **Clauses for missed promotion** (`missPromotion`): they do not count for clubs that lose the playoffs, nor in Spain.
 - **Reserves release talent** (`leaveReserves` in `loan_days.nim`): a player who is listed for loan and then joins the
   reserves gets a free transfer.
 - **Released players are still counted** (`decide` in `offers.nim`), so a squad can become too small. In `takeStock` a

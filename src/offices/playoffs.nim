@@ -50,7 +50,7 @@ proc settle(office: CompetitionOffice; display: Display; plan: PlayoffPlan) =
     for line in table.goUp ..< table.goUp + table.playToGoUp:
       let spot = Spot(competition: division, line: line)
       if table.lines[line].club in winners: office.winPromotion(display, spot, office.fateAt(spot))
-      else: office.missPromotion(spot, office.fateAt(spot))
+      else: office.losePlayoffs(spot)
 
 proc holdPlayoffs*(office: CompetitionOffice; display: Display; plan: PlayoffPlan) =
   ## What playoffs do every day.

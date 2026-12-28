@@ -45,5 +45,6 @@ type Bug* = enum
   wrongScottishMoney = "wrong-scottish-money"
   unpaidChampions = "unpaid-champions"
   unevenSharedTitle = "uneven-shared-title"
+  forgottenClauses = "forgotten-clauses"
 
-const pageBugs* = {keptCancelledOffers .. unevenSharedTitle} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. forgottenClauses} ## of what the port does itself

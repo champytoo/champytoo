@@ -39,9 +39,22 @@ proc relegateWithReserves(office: CompetitionOffice; display: Display;
     let below = office.findClub(second, reserves.get)
     if below.isSome: office.relegate(display, below.get, office.lineOf(below.get).fate)
 
+proc missPromotion(office: CompetitionOffice; division: CompetitionId) =
+  ## No club can go up any more. Reserve teams never could, so nobody hoped for it there.
+  if forgottenClauses in office.kept: return
+  for i, line in office.tableOf(division).lines:
+    if not office.game.clubs[line.club].isReserveTeam:
+      office.missPromotion(Spot(competition: division, line: i), line.fate)
+
+proc losePlayoffs(office: CompetitionOffice; division: CompetitionId) =
+  ## The playoffs are over, and whoever has won them has gone up.
+  for i, line in office.tableOf(division).lines:
+    if line.fate == inPlayoffs: office.losePlayoffs(Spot(competition: division, line: i))
+
 proc finishSpain*(office: CompetitionOffice; display: Display) =
   let (first, second) = (office.division(spanishFirst), office.division(spanishSecond))
   office.promoteFirstTeams(display, second)
+  office.missPromotion(second)
   office.relegateWithReserves(display, first, second)
   for division in [first, second]: office.setNothingNew(division)
   for division in [first, second]: office.close(division)
@@ -77,6 +90,7 @@ proc finishNetherlands*(office: CompetitionOffice; display: Display) =
     winners.add office.tableOf(playoffs, group).lines[0].club
   for winner in winners:
     if winner notin defenders: office.promoteWinner(display, second, winner)
+  office.losePlayoffs(second)
   for i, defender in defenders:
     if defender in winners: continue
     let table = office.tableOf(first)
@@ -88,3 +102,4 @@ proc finishBelgium*(office: CompetitionOffice; display: Display) =
   office.settleRest(display, office.division(belgianSecond))
   office.promoteWinner(display, office.division(belgianSecond),
                        office.tableOf(office.division(belgianPlayoffs)).lines[0].club)
+  office.losePlayoffs(office.division(belgianSecond))

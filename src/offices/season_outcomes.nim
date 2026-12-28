@@ -90,6 +90,13 @@ proc missPromotion*(office: CompetitionOffice; spot: Spot; fate: Fate) =
   office.game.missPromotion(club)
   office.lineOf(spot).fate = cannotGoUp
 
+proc losePlayoffs*(office: CompetitionOffice; spot: Spot) =
+  ## A club has played for promotion and not won it. With `forgottenClauses` its players may not
+  ## leave for that.
+  let fate = office.lineOf(spot).fate
+  if fate != inPlayoffs: office.missPromotion(spot, fate)
+  elif forgottenClauses notin office.kept: office.game.missPromotion(office.clubAt(spot))
+
 proc reachPlayoffs*(office: CompetitionOffice; display: Display; spot: Spot; fate: Fate) =
   if fate in settledAbove + {inPlayoffs}: return
   let club = office.clubAt(spot)
