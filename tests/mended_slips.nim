@@ -32,11 +32,10 @@ proc shareFamilyNames*(memory: OriginalMemory) =
     let text = memory.read(place, Address) + space
     let name = memory.readText(text)
     memory.write(place, first.mgetOrPut(name.toCapitals, text) - space)
-  let count = int(memory.read(nameCount, uint32))
-  let names = memory.view(nameRecords, count, NameRecord)
-  for i in 0 ..< count:
-    if names[i].kind == uint8(ord(familyNames)):
-      share(nameRecords + Address(i * sizeof(NameRecord)), space = 1)
+  # By number, as in the port: the table itself is in the order of the alphabet.
+  for number in 0 ..< int(memory.read(nameCount, uint32)):
+    let place = memory.placeOfName(number)
+    if memory.view(place, 1, NameRecord)[0].kind == uint8(ord(familyNames)): share(place, space = 1)
   for id in 0 ..< memory.countPlayers: share(PlayerId(id).placeOf.address + familyNameAt)
 
 func countShirtsInUse(memory: OriginalMemory; club: ClubId): int =

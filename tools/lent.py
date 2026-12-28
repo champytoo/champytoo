@@ -54,7 +54,7 @@ LOCAL = re.compile(r'^\s+(\w+\**) (\w+)(?:\[\d+\])?;$')
 ASSIGNMENT = re.compile(r'^\s+(T\d+_|colontmp\w*)((?:\.\w+|\[[^\]]*\])*) = (.*);$')
 ITEM = re.compile(r'X5BX5D_\w+\((.*)\)$')   # of a `List`, which lends it
 CALL = re.compile(r'\b(\w+__OOZsrc\w+|\w+\.ClP_0)\(')
-WHOLE = re.compile(r'tyObject_(?:Game|World)__')   # they stay where they are, whatever becomes of them
+WHOLE = re.compile(r'tyObject_(?:Game|World|LetterRoom)__')   # they stay where they are for as long as the game
 
 
 def split(text):

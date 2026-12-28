@@ -67,7 +67,8 @@ suite "the fonts of the program":
       for letter in letters:
         let character = font.characters[letter]
         check character.width > 0
-        check character.pixels.allIt(it.x in 0 ..< character.width and it.y in -font.overhang ..< font.height)
+        for (x, y) in character.pixels:
+          check x in 0 ..< character.width and y in -font.overhang ..< font.height
         check character.pixels.len > 0 or letter.isWhiteSpace
 
   test "leave a gap on both sides of letters with straight or round edges":

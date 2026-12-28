@@ -3,16 +3,27 @@
 ## `rules_beside.nim` writes the recordings.
 
 import std/[options, os]
-import sim/[named_values, random]
+import sim/[named_values, random, teams]
+import sim/managers/boards
 import sim/matches/injuring
 import sim/players/injuries
 import sim/start/[completion, profiles]
-import sim/transfers/impression
-import invented_worlds, recordings
+import sim/transfers/[impression, market, moves]
+import world/[bookkeeping, jobs]
+import invented_market, invented_worlds, recordings
 from invented/made_up_names import between
 
-type InventedRule* = enum
-  seemingLevels = "levels", accidents = "accidents", unknownFacts = "unknown-facts"
+type
+  InventedRule* = enum
+    seemingLevels = "levels", accidents = "accidents", unknownFacts = "unknown-facts"
+    answers = "answers" ## what players are worth and want, and whether they would come
+    moves = "moves" ## to other clubs
+    opinions = "opinions" ## of boards, and managers who come and go
+  Post* = object
+    ## A manager leaves a team, and begins at another one.
+    leaves*: ClubId
+    manager*: ManagerId
+    begins*: Option[ClubId]
 
 const
   parts* = 1 .. 6 ## of the players, each after another change
@@ -22,16 +33,24 @@ const
   usualYear = 1997
   unknownYear = 1900 ## that somebody was born in
 
-iterator playersIn*(world: World; part: int): PlayerId =
+iterator playersIn*(game: Game; part: int): PlayerId =
   ## Every sixth one.
-  for id in world.game.players.ids:
+  for id in game.players.ids:
     if int(id) mod parts.b == part - 1: yield id
+
+iterator playersIn*(world: World; part: int): PlayerId =
+  for id in world.game.playersIn(part): yield id
+
+iterator teamsIn*(game: Game; part: int): ClubId =
+  ## Every sixth club or country with a manager.
+  for id in game.clubs.ids:
+    if int(id) mod parts.b == part - 1 and game.clubs[id].manager.isSome: yield id
 
 func dayOf*(part: int): Date =
   let (day, month) = days[part - 1]
   Date(day: day, month: month, year: if month < 7: usualYear + 1 else: usualYear)
 
-func isNewGame*(part: int): bool = part mod 2 == 1
+func isNewGame*(rule: InventedRule; part: int): bool = rule <= unknownFacts and part mod 2 == 1
   ## Is something made up while the game is created, and not later?
 
 func newChance(rule: InventedRule; part: int; id = PlayerId(0)): Random =
@@ -63,16 +82,27 @@ proc forget(player: var Player; chance: var Random) =
   for skill in player.attributes.mitems:
     if chance.below(player.attributes.len + 1) < mostUnknown: skill = 0
 
+func upset(club: var Club; chance: var Random) =
+  ## Any mood of the board, any time with this manager, and any money.
+  club.confidence = chance.between(1, 9000)
+  club.pastConfidence = if chance.isOneIn(3): chance.below(9000) else: 0
+  club.trust = chance.between(5000, 9999)
+  club.matchesToProve = chance.below(90)
+  club.monthsInCharge = chance.below(121)
+  club.cash = float(chance.below(40)) * 1.5e6 - 1e6
+
 proc change*(world: World; rule: InventedRule; part: int) =
   ## What is different before the rule is asked about these players.
   var chance = newChance(rule, part)
   let today = dayOf(part)
   world.game.today = some(today)
   world.game.weekday = today.weekday
-  world.game.isBeingSetUp = isNewGame(part)
+  world.game.isBeingSetUp = isNewGame(rule, part)
   for id in world.playersIn(part):
     world.game.players[id].beAnybody(today, chance)
     if rule == unknownFacts: world.game.players[id].forget(chance)
+  if rule == opinions:
+    for id in world.game.teamsIn(part): world.game.clubs[id].upset(chance)
 
 func accidentOf*(id: PlayerId; part: int): Accident =
   ## By chance, with a certain injury, or for a certain time, after which many never recover.
@@ -84,8 +114,64 @@ func accidentOf*(id: PlayerId; part: int): Accident =
     result.days = some((least: chance.between(20, 250), spread: chance.between(1, 250)))
     result.isInMatch = false
 
+func questionOf*(game: Game; id: PlayerId; part: int): Question =
+  var chance = newChance(answers, part, id)
+  game.ask(id, chance)
+
+func moveOf*(game: Game; id: PlayerId; part: int): Option[PlannedMove] =
+  var chance = newChance(moves, part, id)
+  game.planMove(id, chance)
+
+func note*(club: var Club; security, demands: int) =
+  ## Write down what a board thinks where the comparison of two games looks.
+  (club.confidence, club.trust) = (security, demands)
+
+proc performMarket(world: World; rule: InventedRule; part: int) =
+  ## Let the port ask about these players, or move them.
+  let books = world.openBooks(marksExchanges = true, tell = proc (market: var Market;
+    news: MoveNews; random: var Random) = discard)
+  world.withMarket(market):
+    market.kept = pageBugs
+    for id in market.game.playersIn(part):
+      if rule == answers:
+        let answers = market.answer(market.game.questionOf(id, part), world.random)
+        market.game.players[id].note(answers)
+      else:
+        let plan = market.game.moveOf(id, part)
+        if plan.isSome: market.carryOut(plan.get, books, world.random)
+
+func newPosts*(game: Game; part: int): seq[Post] =
+  ## The managers of these teams go. Each but the last then leads the team before his, if both are
+  ## clubs or both countries.
+  result = @[]
+  var before = none(ClubId)
+  for id in game.teamsIn(part):
+    let isAlike = before.isSome and game.isNational(before.get) == game.isNational(id)
+    result.add Post(leaves: id, manager: game.clubs[id].manager.get,
+                    begins: if isAlike: before else: none(ClubId))
+    before = some(id)
+
+proc fill(world: World; post: Post) =
+  world.dismiss(post.leaves)
+  if post.begins.isSome: world.engage(post.begins.get, post.manager)
+
+proc exchangeManagers(world: World; part: int) =
+  ## Hear all boards, and let the managers of these teams change places.
+  template game: untyped = world.game
+  for id in game.teamsIn(part):
+    game.clubs[id].note(game.security(id, overflows = true), game.demands(id))
+  for post in game.newPosts(part): world.fill(post)
+
 proc perform*(world: World; rule: InventedRule; part: int) =
   ## Let the port do it with these players.
+  case rule
+  of answers, moves:
+    world.performMarket(rule, part)
+    return
+  of opinions:
+    world.exchangeManagers(part)
+    return
+  else: discard
   template game: untyped = world.game
   let others = Others(count: game.players.len,
                       look: proc (id: PlayerId): Profile = world.game.profile(id))
@@ -99,3 +185,4 @@ proc perform*(world: World; rule: InventedRule; part: int) =
       game.players[id] = player
       if exchange.isSome: game.players[exchange.get.player].ability = exchange.get.ability
     of unknownFacts: game.players[id] = game.complete(id, others, pageBugs, world.random)
+    of answers, moves, opinions: discard

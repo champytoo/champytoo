@@ -7,7 +7,8 @@ import sim/games
 import ui/[display, letters, page, senders]
 
 const
-  oldPound = "\u009C" ## as DOS wrote it; amounts have it that the original writes itself
+  oldPound = "œ"
+    ## The sign of DOS, read as Windows does. Amounts have it that the original writes itself.
   colorsAt = [0xA3AF98'u32.listed, 0xA3AF96'u32.listed] ## of the next title: text and band
 
 proc takeTitleColors(memory: OriginalMemory): Colors =

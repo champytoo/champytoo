@@ -9,7 +9,7 @@ import ui/money
 import player, states, suites
 
 const
-  otherPound = "\u009C" ## the fonts have the sign in two places
+  otherPound = "œ" ## the fonts have the sign in two places
   describePriceAt = 0x1D970'u32 ## of an amount on the stack; returns where the text is
   roundDownAt = 0x1DA5C'u32 ## of an amount on the stack; leaves the result in its place
   stepsToRound = [100.0, 1e3, 1e4, 2.5e4, 1e5, 2.5e5, 1e6, 1e7, 5e7, 2e8, 5e8]

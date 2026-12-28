@@ -30,8 +30,8 @@ const
   comparedFolder = currentSourcePath.parentDir.parentDir / "work" / "compared"
   mixers = [0x9E3779B97F4A7C15'u64, 0xC2B2AE3D27D4EB4F'u64]
   # What decides how the two are compared. If it changes, all is compared again.
-  comparers = staticRead("comparison.nim") & staticRead("leftovers.nim") &
-    staticRead("lone_days.nim") & staticRead("mended_slips.nim") &
+  comparers = staticRead("comparison.nim") & staticRead("expected_differences.nim") &
+    staticRead("leftovers.nim") & staticRead("lone_days.nim") & staticRead("mended_slips.nim") &
     staticRead("original_alone.nim") & staticRead("pairs.nim") & staticRead("world_days.nim")
 
 var

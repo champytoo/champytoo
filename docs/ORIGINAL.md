@@ -53,7 +53,8 @@ tools/bin/nim c -r tests/toriginal.nim               # does the original run? a 
 COMPARE_ALL=1 sh tools/check.sh                      # the original plays in every test: after a change in tests/host/
 tools/bin/nim c -r tests/trecordings.nim             # the port alone against recorded seasons, one minute
 tools/bin/nim c -r tests/world_beside.nim england 31 # record more of them, beside the original
-CM9798=work/invented tools/bin/nim c -r tests/rules_beside.nim # record single rules in the invented game
+CM9798=work/invented tools/bin/nim c -r tests/rules_beside.nim # record single rules in the invented game: see
+                                                     # tests/tinventedseason.nim for how to write its folder
 tools/bin/nim c -r tests/season.nim                  # record a season without a player, about 15 minutes
 
 python3 tools/le.py cm9798-official/CM2E16.EXE --out work/og   # flat image and relocations

@@ -15,8 +15,12 @@ const
   nameCount* = 0xA06068'u32.listed
   mostNames* = 45000 ## that there is room for
 
+func placeOfName*(memory: OriginalMemory; number: int): Address =
+  ## Where the record of a name is.
+  let position = memory.read(namePositions + Address(4 * number), uint32)
+  nameRecords + position * uint32(sizeof(NameRecord))
+
 func readNameText*(memory: OriginalMemory; number: int): Address =
   ## Where the text of a name begins, for the record of somebody who gets it. The letter before it
   ## is only for the order of the names.
-  let position = memory.read(namePositions + Address(4 * number), uint32)
-  memory.read(nameRecords + position * uint32(sizeof(NameRecord)), Address) + 1
+  memory.read(memory.placeOfName(number), Address) + 1

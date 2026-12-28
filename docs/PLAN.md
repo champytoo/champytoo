@@ -134,12 +134,9 @@ through types with methods: `Display`, `Stage`, and `FootballYear` in `src/play/
   original: those with the line `## Needs nothing of the original.` run without a copy of it. Most tests that only
   read the game's files, or run the port alone, have moved over. The original can play the invented game too, and
   recordings of that replace it: a season (`tests/tinventedseason.nim`) and single rules
-  (`tests/tinventedrules.nim`). Three rules are recorded so far. The next ones that fit are those that change players
-  or clubs and need no page: careers, national call-ups, bans, wages and prices, moves, and what boards think. When
-  the generator changes, its files do, and these tests ask for new recordings.
-- **`tests/persons_beside.nim` cannot record a new game of the original's database right now.** It stops on the first
-  day, as a player is called `De Souza` in one of the two games and `de Souza` in the other. The recordings that are
-  there still pass.
+  (`tests/tinventedrules.nim`). Six are recorded: levels, injuries, what a player without facts gets, wages and
+  prices with what players and clubs say to a move, the moves themselves, and boards with their managers. National
+  call-ups and bans would fit too. When the generator changes, its files do, and these tests ask for new recordings.
 - A formatter. `docs/CONTRIBUTING.md` is the guide for contributors. `.github/workflows/check.yml` checks what needs no
   original, for pull requests and when somebody starts it.
 

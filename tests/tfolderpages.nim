@@ -42,4 +42,4 @@ suite "the page of a folder":
     let shown = page.strokes.filterIt(it.kind == textStroke and it.text.endsWith("the end"))
     require shown.len > 0
     check shown[0].text.startsWith("...") and shown[0].textX > 0
-    check readable("Cafe\u0301 日本") == "Cafe ??"
+    check readable("Cafe\u0301 日本\n") == "Cafe 日本?"
