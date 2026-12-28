@@ -125,6 +125,11 @@ those.
   Benfica and Porto. You only see the right winners in a new game, but the rivals are also right in an old
   one. `--keep-bug=mixed-up-clubs` restores it.
 
+- **Weak players get their share of technique.** When the database does not know what a player can do, the
+  game makes it up. If the result is too poor, it raises all his skills. The original forgot the last one on
+  its list, technique. So the technique of these players stayed very low. You only see this in a new game, and
+  in new players. `--keep-bug=low-technique` restores it.
+
 ## Balance
 
 - **You can have pay rises after a success that are as large as they were meant.** Some contracts promise a

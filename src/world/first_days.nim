@@ -22,7 +22,7 @@ proc beginPlayer*(world: World; market: var Market; id: PlayerId; others: Others
                   random: var Random): Option[PlayerId] =
   ## Make up what is not known of somebody who comes into the game. Returns who else has changed.
   template game: untyped = market.game
-  var player = game.complete(id, others, random)
+  var player = game.complete(id, others, market.kept, random)
   let beginning = game.begin(id, player, others, isNewcomer, misjudged, random)
   result = none(PlayerId)
   if beginning.exchange.isSome:

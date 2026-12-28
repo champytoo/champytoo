@@ -6,7 +6,7 @@
 import std/[options, sequtils]
 import io/official_files
 import offices/own_people
-import sim/[hindrances, loan_days, reports, squad_planning, squads]
+import sim/[hindrances, loan_days, missing_attributes, profiles, reports, squad_planning, squads]
 import ui/game_fonts
 import world/[creation, worlds]
 import invented_files, quiet_display, suites
@@ -15,6 +15,8 @@ const
   someone = PlayerId(0)
   buyer = ClubId(592)
   tooMany = 6 ## loans
+  (poor, weak) = (5, 20) ## an attribute, and how good somebody is
+  spares = 25 ## players
 
 proc newPeople(country: Country; kept: set[Bug]): OwnPeople =
   ## The people of a new game.
@@ -82,6 +84,16 @@ proc askForLoan(kept: set[Bug]): Hindrance =
   people.onNewMarket:
     result = people.market.findHindrance(Approach(player: someone, buyer: buyer, isLoan: true))
 
+proc raiseTechnique(kept: set[Bug]): int =
+  ## What becomes of the technique of somebody whose attributes are all poor?
+  var player = Player(ability: weak, potential: weak)
+  for value in player.attributes.mitems: value = poor
+  let others = Others(count: spares, look: proc (id: PlayerId): Profile =
+    Profile(attributes: player.attributes))
+  var random = Random(state: 1)
+  player.completeAttributes(someone, others, isNewGame = true, kept, random)
+  player.attributes[technique]
+
 suite "bugs about squads":
   test "do not let the reserves release whom the club would lend":
     check joinReserves({})
@@ -98,3 +110,7 @@ suite "bugs about squads":
   test "do not lift the limit of loans for those who are beyond it":
     check askForLoan({}) == tooManyLoans
     check askForLoan({skippedLoanLimit}) == nothingHinders
+
+  test "do not leave the technique of a weak player as it was":
+    check raiseTechnique({}) > poor
+    check raiseTechnique({lowTechnique}) == poor

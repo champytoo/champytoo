@@ -1,7 +1,7 @@
 ## The attributes that the database does not know of a player, made up when a game begins: they are
 ## about those of the player who is most like him.
 
-import games, profiles, random
+import bugs, games, profiles, random
 
 const
   picks = 501 ## so many others are looked at before one is chosen
@@ -70,20 +70,20 @@ func highest(completion: Completion): int =
   for attribute, value in completion.own.attributes:
     if attribute notin neverRaised: result = max(result, value)
 
-func stretch(completion: var Completion; random: var Random) =
+func stretch(completion: var Completion; fixed: set[Attribute]; random: var Random) =
   ## Let the best attribute become about 20, and the others grow in proportion.
   let factor = 200 div completion.highest + 1 # in tenths
   func grow(value: int; random: var Random): int =
     max(1, min(mostAttribute, value * factor div 10 - random.below(4)))
   for attribute in Attribute:
     if attribute == offTheBall: completion.nobodys = completion.nobodys.grow(random)
-    if attribute notin neverRaised + {technique}:
+    if attribute notin fixed:
       completion.own.attributes[attribute] = completion.own.attributes[attribute].grow(random)
 
-func raiseAll(completion: var Completion; difference: int) =
+func raiseAll(completion: var Completion; difference: int; fixed: set[Attribute]) =
   completion.nobodys = min(mostAttribute, completion.nobodys + difference)
   for attribute, value in completion.own.attributes.mpairs:
-    if attribute notin neverRaised + {technique}: value = min(mostAttribute, value + difference)
+    if attribute notin fixed: value = min(mostAttribute, value + difference)
 
 func lowerTalent(player: var Player; missing: int; random: var Random) =
   ## Whoever has poor attributes is less good than he seemed.
@@ -91,8 +91,9 @@ func lowerTalent(player: var Player; missing: int; random: var Random) =
   player.potential = max(player.ability, player.potential - random.below(10 * missing))
 
 func completeAttributes*(player: var Player; id: PlayerId; others: Others; isNewGame: bool;
-                         random: var Random) =
+                         kept: set[Bug]; random: var Random) =
   ## Make up all that is missing, and raise the attributes of somebody who has too few good ones.
+  ## With `lowTechnique` that leaves out his technique.
   var completion = Completion(own: others.look(id))
   template own: untyped = completion.own
   own.positions = player.positions
@@ -104,11 +105,12 @@ func completeAttributes*(player: var Player; id: PlayerId; others: Others; isNew
     completion.nobodys = 1
   let model = others.findAlike(id, own, random)
   completion.fillAll(model, (if isNewGame: 2 * mostAttribute else: -mostAttribute), random)
+  let fixed = neverRaised + (if lowTechnique in kept: {technique} else: {})
   var missing = leastAverage - completion.average
   if missing > 0:
-    completion.stretch(random)
+    completion.stretch(fixed, random)
     player.lowerTalent(missing, random)
     missing = leastAverage - completion.average
-    if missing > 0: completion.raiseAll(missing)
+    if missing > 0: completion.raiseAll(missing, fixed)
   player.attributes = own.attributes
   player.morale = own.morale

@@ -1,7 +1,7 @@
 ## What the database does not know of the players, made up in the place of the original's routine.
 
 import original_saves/original_memory
-import sim/[completion, games, profiles]
+import sim/[bugs, completion, games, profiles]
 import computer, live_game, live_random, partial_game, processor, stand_ins
 
 const completeAt* = 0x49138'u32
@@ -18,7 +18,7 @@ proc complete*(memory: OriginalMemory; partial: PartialGame; id: PlayerId) =
   partial.refresh(partial.game.players[id].nation.get)
   partial.refresh(partial.game.players[id].club.get)
   var random = memory.readRandom
-  memory.writePlayer(id, partial.game.complete(id, memory.readOthers, random))
+  memory.writePlayer(id, partial.game.complete(id, memory.readOthers, pageBugs, random))
   memory.writeRandom(random)
 
 proc completePlayers*(computer: Computer) =

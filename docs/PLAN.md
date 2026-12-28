@@ -178,7 +178,6 @@ have not been measured. Clear mistakes, to be fixed one after another:
 
 - **The Czech Republic has 7 points for a win and a draw** (`qualifiers_1997.nim`). It should have 4.
 - **France's second division has no winter break** (`league_plans.nim`): its pause names the first division.
-- **Technique is left out** (`missing_attributes.nim`) when all other attributes of a weak player are raised.
 - **Too many replacements for an under 21 team** (`replaceMissing` in `national_squads.nim`).
 - **Small ones**: `payOffer` takes the day of the week for the day of the month; the left-back takes goal kicks, and
   runs from the left tire more (`pitch.nim`).

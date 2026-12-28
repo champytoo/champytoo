@@ -18,8 +18,6 @@ const
     ## Between these the original prints who retires, where nobody ever sees it.
   showProgress = 0x184E4'u32 ## a bar, which a world does not need
   (playsEngland, playsScotland) = (0xA448FB'u32.listed, 0xA448FC'u32.listed)
-  oldMistakes = {forgottenPrime, ignoredSkills, strangersSkills, overflowingDemands,
-                 mistakenRetirement}
 
 proc varyAll(memory: OriginalMemory; seasonsBegun: int) =
   ## Let much happen to everybody, and two people more lead a club.
@@ -38,7 +36,7 @@ proc compareEnd(month: string; prepare: proc (memory: OriginalMemory)): int =
     days.hosted.standInFor(routine, proc (computer: Computer; registers: Registers): int32 = 0)
   days.hosted.onReaching(printRetired, proc (computer: Computer) =
     computer.processor[eip] = isPrinted.listed)
-  let people = newPeople(days.world, days.display, oldMistakes)
+  let people = newPeople(days.world, days.display, pageBugs)
   result = days.compareStep("the end of the season", endSeason, proc () = people.letYearPass)
   days.close
 

@@ -1,9 +1,10 @@
 ## All that the database does not know of a player, made up when a game begins, or when he comes to
 ## replace somebody who has retired.
 
-import games, missing_attributes, missing_facts, missing_talent, profiles, random, teams
+import bugs, games, missing_attributes, missing_facts, missing_talent, profiles, random, teams
 
-func complete*(game: Game; id: PlayerId; others: Others; random: var Random): Player =
+func complete*(game: Game; id: PlayerId; others: Others; kept: set[Bug];
+               random: var Random): Player =
   ## The player with everything known.
   result = game.players[id]
   let today = game.today.get
@@ -15,4 +16,4 @@ func complete*(game: Game; id: PlayerId; others: Others; random: var Random): Pl
   result.completeTalent(result.age(today), origin, random)
   result.completeNerves(result.age(today), origin, random)
   result.hasWorkPermit = true
-  result.completeAttributes(id, others, isNewGame = game.isBeingSetUp, random)
+  result.completeAttributes(id, others, isNewGame = game.isBeingSetUp, kept, random)
