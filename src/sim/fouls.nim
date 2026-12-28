@@ -23,7 +23,7 @@ const
   challenges = {receivePass, runForPass, receiveHighBall, receiveHeader, runForHeader,
                 receiveFlickOn, dribblePast}
   injuringFouls = {plainFoul, badFoul, violence}
-  firstGoalkeeperZones = {Zone(18), Zone(19), Zone(22), Zone(23)}
+  beforeTheGoal = {Zone(18), Zone(19), Zone(22), Zone(23)}
   beforeTheArea = {Zone(14), Zone(15)}
 
 func isFromSide(zone: Zone): bool = zone == ownGoal or not zone.isCentral
@@ -38,7 +38,7 @@ func judgeSituation(contest: var Contest; tackle: Tackle): Situation =
     result.isPenalty = true
     result.isLastMan = isGoalkeeper and not random.isOneIn(2) or random.isOneIn(5)
   elif (tackle.zone in beforeTheArea and random.isOneIn(10) or
-        tackle.zone in firstGoalkeeperZones) and not tackle.start.isFromSide and
+        tackle.zone in beforeTheGoal) and not tackle.start.isFromSide and
       (tackle.task in challenges or isGoalkeeper):
     result.isLastMan = true
     let isLucky = (not isGoalkeeper or random.isOneIn(5)) and not random.isOneIn(8)
@@ -161,8 +161,10 @@ proc punish(contest: var Contest; side: MatchSide; shirt: int; foul: Foul; isLas
     contest.sendOff(side, shirt, points)
 
 func findRestart(contest: var Contest; zone: Zone; isPenalty: bool): Restart =
-  ## What a foul gives. A free kick near the goal is worth more, by chance on one side only.
-  const nearGoal = {Zone(18), Zone(21), Zone(22)}
+  ## What a foul gives. Somebody can shoot with a free kick near the goal. The original is wrong by
+  ## one zone, and has those at the left.
+  let nearGoal = if oneSidedFreeKicks in contest.mistakes: {Zone(18), Zone(21), Zone(22)}
+                 else: beforeTheGoal
   if isPenalty: penaltyKick
   elif zone in nearGoal and contest.random.isOneIn(2): freeKickNearGoal
   else: freeKick

@@ -166,6 +166,9 @@ those.
   ratings the more goals he let in, because he also had more shots to save.
   `--keep-bug=blameless-keepers` restores it.
 
+- ●●○ **A free kick near the goal is a chance to shoot from both sides.** In the original it only was from the left.
+  Now a match has about 0.8 such free kicks, not 0.5. `--keep-bug=one-sided-free-kicks` restores it.
+
 ## Managers
 
 - ●●○ **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.

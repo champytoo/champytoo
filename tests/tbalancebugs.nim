@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/[math, options, sequtils]
-import sim/[contests, pitch, players, shots, skills]
+import sim/[contests, fouls, pitch, players, shots, skills]
 import made_up_contests, suites
 
 const tries = 1000
@@ -30,6 +30,18 @@ proc countBlame(mistakes: set[OldMistake]): int =
   let tally = contest.team(awaySide).appearances[contest.findGoalkeeper(awaySide)].tallies[saves]
   tally.tried - contest.team(homeSide).appearances[lineupSize].tallies[Deed.shots].done
 
+proc countChances(zone: Zone; mistakes: set[OldMistake]): int =
+  ## How often a foul here gives a free kick near the goal.
+  var contest = newContest(mistakes)
+  contest.wearerOf(awaySide, lineupSize).attributes[dirtiness] = mostSkill
+  result = 0
+  for _ in 1 .. 20 * tries:
+    let restart = contest.checkFoul(Tackle(side: homeSide, shirt: lineupSize, opponent: lineupSize,
+                                           task: dribblePast, zone: zone, start: centerSpot))
+    if restart == freeKickNearGoal: inc result
+    for appearance in contest.match.teams[awaySide].appearances.mitems:
+      appearance = Appearance(status: appearance.status)
+
 suite "the balance of matches":
   test "tires the old more and the young less":
     const (young, grownUp, old) = (18, 26, 38)
@@ -39,3 +51,9 @@ suite "the balance of matches":
 
   test "blames the goalkeeper for a weak shot that goes in":
     check countBlame({}) > countBlame({blamelessKeepers})
+
+  test "lets somebody shoot with a free kick from both sides":
+    const (left, right) = (Zone(18), Zone(19))
+    check countChances(left, {}) > 0
+    check countChances(right, {}) > 0
+    check countChances(right, {oneSidedFreeKicks}) == 0
