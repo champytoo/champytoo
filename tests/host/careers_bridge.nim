@@ -23,6 +23,7 @@ func readSeasonYear(memory: GuestMemory): int = firstYear + int(memory.read(seas
 
 func readCareer(memory: GuestMemory): Career =
   ## The career in memory. Behind its end all is 0, but a season can be without a year.
+  result = @[]
   for number in 0 ..< mostSeasons:
     let season = memory.readBytes(careerAt + uint32(number * seasonSize), seasonSize)
     if season.allIt(it == '\0'): return
@@ -82,5 +83,5 @@ func readArrival(computer: Computer; registers: Registers): Option[Arrival] =
 proc noteSeasons*(computer: Computer) =
   ## Take over how a season is written down.
   computer.standInFor(noteSeasonAt, stackArguments = 4,
-                      standIn = proc (computer: Computer; registers: Registers): int32 =
+                      standIn = proc (computer: Computer; registers: Registers) =
     computer.noteSeason(PlayerId(registers.readShort(eax)), computer.readArrival(registers)))

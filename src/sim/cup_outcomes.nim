@@ -53,6 +53,7 @@ func winTie*(game: var Game; id: ClubId; cup: CompetitionId; expected, teamsLeft
   let weight = game.weighStage(cup)
   let importance = game.competitions[cup].importance
   game.praiseManager(id, game.competitions[cup].standard * weight * tiePoints div 100)
+  result = Outcome()
   if expected > 0 and expected > teamsLeft:
     result.confidence = importance * weight
     club.changeConfidence(result.confidence)

@@ -49,11 +49,13 @@ func isElsewhere(game: Game; fixture: Fixture): bool =
 
 func countRows(game: Game; fixtures: openArray[Fixture]): int =
   ## The rows that matches take: a second one to say where a match is.
+  result = 0
   for fixture in fixtures: result += (if game.isElsewhere(fixture): 2 else: 1)
 
 func splitDay*(game: Game; fixtures: seq[Fixture]): seq[DayPart] =
   ## Which matches of a sorted day are on which page: those of the same round, as many as fit.
   var start = 0
+  result = @[]
   for i, fixture in fixtures:
     let isSameRound = (fixture.competition, fixture.round) ==
                       (fixtures[start].competition, fixtures[start].round)
@@ -74,6 +76,7 @@ func findRow*(matches: seq[ListedMatch]; game: Game; wanted: int): ListedMatch =
   for match in matches:
     if row == wanted: return match
     row += game.countRows([match.fixture])
+  ListedMatch()
 
 func describeRound(round: CompetitionRound; isPlayed: bool; count: int): string =
   ## What the page shows, such as `Third Round Results` or `Semi Final Replays`.

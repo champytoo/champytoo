@@ -130,6 +130,7 @@ proc develop(ending: SeasonEnd; id: PlayerId; rank: int) =
 
 proc rankTheRest*(ending: SeasonEnd): seq[PlayerId] =
   ## All players for whom the season has not ended yet, from the best.
+  result = @[]
   for id in ending.game.players.rankBySeason(ending.game.usualRating):
     if not ending.game.players[id].isMarked: result.add id
 

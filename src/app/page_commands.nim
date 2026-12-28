@@ -63,6 +63,7 @@ func outline*(area: Area; isOdd: bool): seq[DrawCommand] =
   let (left, top) = (max(area.x, 0), max(area.y, 0))
   let right = min(left + area.width, pictureWidth) - 1
   let bottom = min(top + area.height, pictureHeight) - 1
+  result = @[]
   for (x, y, toX, toY) in [(left, top, left, bottom), (left, bottom, right, bottom),
                            (right, bottom, right, top), (right, top, left, top)]:
     result.add line(x, y, toX, toY, paleGray, dashes[ord(isOdd)])

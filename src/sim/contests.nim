@@ -69,13 +69,13 @@ method injure*(stage: Stage; contest: var Contest; player: PlayerId; isHead: boo
   discard
 
 method isWithCountry*(stage: Stage; contest: Contest; player: PlayerId): bool {.
-    base, gcsafe.} = discard
+    base, gcsafe.} = false
   ## Is a player with his national team now?
 
 method findCupBar*(stage: Stage; contest: Contest; side: MatchSide;
                    player: PlayerId): Option[Notice] {.base, gcsafe.} =
   ## Why the rules of the competition do not let him play for a team, if they do not.
-  discard
+  none(Notice)
 
 method notePlace*(stage: Stage; contest: var Contest; player: PlayerId; place: int) {.
     base, gcsafe.} = discard

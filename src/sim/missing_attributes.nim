@@ -32,6 +32,7 @@ func findAlike(others: Others; self: PlayerId; own: Profile; random: var Random)
   ## none.
   var best = -1
   var flank = Fit(0)
+  result = Profile()
   for isAnywhere in [false, true]:
     for pick in 1 .. picks:
       let other = others.look(others.pickOther(self, random))

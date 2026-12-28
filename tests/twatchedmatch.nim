@@ -79,6 +79,7 @@ proc prepare(player: Player; day, match: int; rule: Option[AfterDraw]) =
   player.computer.clock.setStep(matchStep)
 
 proc prepare(pair: Pair; day, match: int; rule: Option[AfterDraw]): array[2, Film] =
+  result = default(array[2, Film])
   for i, player in [pair.original, pair.port]:
     player.prepare(day, match, rule)
     result[i] = player.film

@@ -19,6 +19,7 @@ func pointerShape(): string =
   const rows = ["##.........", "#oo#.......", ".#ooo#.....", ".#ooooo#...", "..#oooooo#.",
                 "..#oooooo#.", "...#ooo#...", "...#oo#o#..", "....##.#o#.", "....##..#o#",
                 ".........##"]
+  result = ""
   for row in rows:
     for dot in row:
       result.add case dot

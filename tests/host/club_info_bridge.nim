@@ -40,6 +40,6 @@ method readHistory(archive: OriginalArchive; club: ClubId): ClubHistory =
 
 proc showClubInfo*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   ## Take these pages over from now on.
-  computer.standInFor(clubInfoAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(clubInfoAt, proc (computer: Computer; registers: Registers) =
     display.showClubInfo(computer.newClubArchive, ClubId(registers.readShort(eax)),
                          forgetsJuly = forgottenJuly in keptBugs))

@@ -21,6 +21,7 @@ proc findCountries(office: CompetitionOffice; plan: QualifierPlan): seq[ClubId] 
   let finals = office.game.famous[plan.finals]
   var without = @[office.game.competitions[finals].host]
   if plan.hasHolder: without.add some(office.readLastFinal(finals).winner)
+  result = @[]
   for id, club in office.game.clubs:
     if club.continent == some(europe) and not club.isUnder21 and some(id) notin without:
       result.add id
@@ -38,6 +39,7 @@ proc makeGroupsSmaller(office: CompetitionOffice; cup: CompetitionId; plan: Qual
 
 proc listTeams(office: CompetitionOffice; cup: CompetitionId): seq[ClubId] =
   ## The teams of all groups. The matches are found by this list, as the tables change.
+  result = @[]
   for group in 0 ..< office.game.competitions[cup].groups:
     result.add office.readTable(cup, group).lines.mapIt(it.club)
 

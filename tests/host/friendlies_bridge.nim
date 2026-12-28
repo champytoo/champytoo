@@ -31,7 +31,7 @@ proc arrangeFriendlies*(computer: Computer) =
       team, opponent, isAway = computer.memory.readArgument(registers, 2) != 0,
       date = registers.readDate, fixturesOn = office.fixturesOn)))
   computer.standInFor(arrangeFriendlyAt, stackArguments = 1,
-                      standIn = proc (computer: Computer; registers: Registers): int32 =
+                      standIn = proc (computer: Computer; registers: Registers) =
     let teams = [homeSide: ClubId(registers.readShort(ecx)),
                  awaySide: ClubId(computer.memory.readArgument(registers, 1))]
     office.lookAgain

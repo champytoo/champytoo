@@ -60,6 +60,7 @@ method endStart(shelf: OriginalShelf) =
 method readFolder(shelf: OriginalShelf): string = shelf.computer.memory.readText(folderAt).decode
 
 method readSlots(shelf: OriginalShelf): Slots =
+  result = default(Slots)
   for number, slot in result.mpairs:
     slot = Slot(name: shelf.computer.memory.readSlotName(number),
                 isUsed: shelf.computer.isSlotUsed(number))

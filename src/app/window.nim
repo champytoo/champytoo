@@ -137,6 +137,7 @@ proc nextActions*(window: var GameWindow): seq[PlayerAction] =
   ## What the player has done since the last time. Waits a moment if that is nothing.
   var event: Event
   var isThere = waitEventTimeout(event, patience)
+  result = @[]
   while isThere:
     if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST: window.hasNews = true
     discard convertEventToRenderCoordinates(window.renderer, event)

@@ -26,6 +26,7 @@ proc read(folder: string; program: OriginalProgram): World =
                    Random(state: 7))
 
 func bytes(number: int32): string =
+  result = ""
   for place in 0 .. 3: result.add char(number shr (8 * place) and 0xFF)
 
 func link(id: PlayerId or ClubId): string = int32(id).bytes[0 .. 1]
@@ -56,6 +57,7 @@ proc addDeal(folder: string; format: SaveFormat; trade: Trade) =
 func findTrades(game: Game): seq[Trade] =
   ## Between clubs of the same divisions, two by two.
   var waiting: Option[(CompetitionId, PlayerId)]
+  result = @[]
   for id, club in game.clubs:
     let member = club.squad[place]
     if club.division.isNone or game.isLedByHuman(id) or result.len == tradeCount: continue

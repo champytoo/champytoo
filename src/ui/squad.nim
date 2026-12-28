@@ -71,6 +71,7 @@ func memberRows(count: int): seq[MemberRow] =
   let across = listArea.inside(listMargin).across.split(@rowWeights & @rowWeights)
   let down = listArea.inside(listMargin).down.split(rows)
   let leftCount = (count + 1) div 2
+  result = @[]
   for i in 0 ..< count:
     let (first, row) = if i < leftCount: (0, down[i])
                        else: (rowWeights.len, down[i - leftCount])

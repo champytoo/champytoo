@@ -42,6 +42,7 @@ proc findUnder21(permits: Permits; country: ClubId): Option[ClubId] =
     permits.memory.refresh(ClubId(number), club)
     if club.isUnder21 and permits.memory.readClub(ClubId(number)).longName == name:
       return some(ClubId(number))
+  none(ClubId)
 
 proc isAwayWithCountry*(permits: Permits; id: PlayerId): bool =
   ## Is he with his national team now?

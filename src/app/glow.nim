@@ -17,6 +17,7 @@ func outline(area: Area; distance: float): seq[FPoint] =
   ## The way around an area, that far from it, with round corners.
   let (left, top) = (area.x.float, area.y.float)
   let (right, bottom) = (left + area.width.float, top + area.height.float)
+  result = @[]
   for i, (x, y) in [(right, bottom), (left, bottom), (left, top), (right, top)]:
     for step in 0 .. steps:
       let angle = (i.float + step / steps) * PI / 2

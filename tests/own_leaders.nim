@@ -26,6 +26,7 @@ func findLed*(world: World): Option[ClubId] =
   ## The team that a person leads, if there is one. They may change it.
   for id, club in world.game.clubs:
     if world.game.isLedByHuman(id): return some(id)
+  none(ClubId)
 
 func isAtMenu*(clicker: Clicker): bool =
   ## Is the main menu open? It has the controls of its items and no others.
@@ -36,6 +37,7 @@ func isWatching(clicker: Clicker): bool = clicker.goesOn and not clicker.has(don
   ## Is a match going on? Its reports do not stop either, but can be left.
 
 func listNamed(club: Club): seq[PlayerId] =
+  result = @[]
   for shirt in 1 .. usualShirts:
     if club.shirts[shirt].wearer.isSome: result.add club.shirts[shirt].wearer.get
 

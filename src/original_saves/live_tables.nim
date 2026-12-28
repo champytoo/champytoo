@@ -25,6 +25,7 @@ func placeOf(id: CompetitionId): Address =
 func readEntrants*(memory: GuestMemory; competition: CompetitionId): seq[ClubId] =
   ## The teams that take part in a competition.
   let start = competition.placeOf
+  result = @[]
   for i in 0 ..< int(memory.read(start + entrantCountAt, int8)):
     result.add ClubId(memory.read(start + entrantsAt + uint32(2 * i), int16))
 
@@ -103,6 +104,7 @@ func readTableOf*(memory: GuestMemory; competition: CompetitionId; club: ClubId)
   for group in 0 ..< memory.countGroups(competition):
     let table = memory.readTable(competition, group)
     if table.findLine(club).isSome: return some(table)
+  none(LeagueTable)
 
 func readStanding*(memory: GuestMemory; game: Game; club: ClubId): Option[TablePlace] =
   ## Where a club is in its division, if it is in the table of one.
@@ -114,3 +116,4 @@ func readStanding*(memory: GuestMemory; game: Game; club: ClubId): Option[TableP
     if line.club == club:
       return some(TablePlace(matches: table.get.matches, played: line.played, place: place,
                              expected: memory.readExpectedPlace(club, division.get)))
+  none(TablePlace)

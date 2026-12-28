@@ -47,6 +47,7 @@ const
 
 func superCupFor*(cup: FamousCompetition; season: int): SuperCupPlan =
   ## How a super cup is played in the season that begins in a year.
+  result = SuperCupPlan()
   for plan in plans:
     if plan.cup == cup: result = plan
   if cup == charityShield and season == firstCharityShield: result.rounds[0].day = some(on(3, 8))

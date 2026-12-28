@@ -25,6 +25,7 @@ const
 
 func listGroupMatches*(plan: GroupPlan): seq[GroupMatch] =
   ## The matches in each group. Of three teams, one always waits.
+  result = @[]
   if plan.size == 3:
     for round in 0 ..< plan.size:
       result.add GroupMatch(round: plan.firstRound + round,
@@ -60,6 +61,7 @@ func findExtremes*(teams: openArray[Standing]; plan: GroupPlan; countsDifference
   func isMoreSo(one, other: Standing): bool =
     if plan.seconds == worstGoOut: other.isBetter(one, countsDifference)
     else: one.isBetter(other, countsDifference)
+  result = @[]
   while result.len < plan.secondsCounted:
     var found = -1
     for i, team in teams:

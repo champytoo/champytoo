@@ -52,6 +52,7 @@ proc fillIn*(memory: GuestMemory; seed: int; isOver: bool) =
 func listGroupStages*(game: Game): seq[CompetitionId] =
   ## The competitions with groups that are no leagues.
   let divisions = game.leagues.mapIt(it.divisions).concat
+  result = @[]
   for id in game.competitions.ids:
     if game.competitions[id].groups > 0 and id notin divisions: result.add id
 

@@ -26,6 +26,7 @@ func answerCallUp*(club: Club; task: SquadTask): CallUpAnswer =
 func isInSquad*(club: Club; id: PlayerId): bool =
   for player in club.squadPlayers:
     if player == id: return true
+  false
 
 func callUpByHand*(game: var Game; id: PlayerId; task: SquadTask; youngTeam: Option[ClubId];
                    random: var Random) =

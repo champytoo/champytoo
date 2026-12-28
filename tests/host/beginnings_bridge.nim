@@ -41,6 +41,6 @@ proc beginPlayer*(live: LiveMarket; partial: PartialGame; id: PlayerId;
 proc beginPlayers*(live: LiveMarket; forgetsPrime: bool) =
   ## Take over from now on. `eax` is the player; `edx` says if he comes for somebody who retired.
   let partial = live.computer.memory.newPartialGame
-  live.computer.standInFor(beginAt, proc (computer: Computer; registers: Registers): int32 =
+  live.computer.standInFor(beginAt, proc (computer: Computer; registers: Registers) =
     live.beginPlayer(partial, PlayerId(registers.readShort(eax)),
                      isNewcomer = (registers[edx] and 0xFF) != 0, forgetsPrime))

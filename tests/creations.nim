@@ -68,6 +68,7 @@ func write(view: var View; place: int; number: int16 | int32) =
   copyMem(addr view.data[place], addr number, sizeof(number))
 
 func read(view: View; place: int; T: typedesc): T =
+  result = default(T)
   copyMem(addr result, addr view.data[place], sizeof(T))
 
 iterator items(view: View; records: Records): int =
@@ -206,6 +207,7 @@ func findDifference(one, other: View): string =
     if value != other.data[place]:
       return one.describe(place) & " is " & ord(other.data[place]).toHex(2) & ", not " &
         ord(value).toHex(2)
+  ""
 
 proc findDifference*(pair: Pair; hasBegun = true; isRestored = false): string =
   ## What is not the same for the original and the port, or "". Before the game has begun some of it

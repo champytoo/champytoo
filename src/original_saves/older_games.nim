@@ -51,16 +51,18 @@ func lacksItems(at, count, most, size: int): Change =
   lacks(at + count * size, (most - count) * size)
 
 func sums(places: varargs[int]): seq[Change] =
+  result = @[]
   for place in places: result.add Change(kind: money, at: place, size: moneySize)
 
 func moved(changes: seq[Change]; distance: int): seq[Change] =
   ## The same for a record that is a part of another.
+  result = @[]
   for change in changes:
     result.add Change(kind: change.kind, at: change.at + distance, size: change.size)
 
 func changesOfSums(format: SaveFormat; places: varargs[int]): seq[Change] =
   ## Those of a record that has nothing but sums of money that can differ.
-  if format.isOld: result = sums(places)
+  if format.isOld: sums(places) else: @[]
 
 func changesOfSeason(format: SaveFormat): seq[Change] =
   ## What a club has to show for a season.
@@ -94,6 +96,7 @@ func changesOfDeal(format: SaveFormat): seq[Change] =
   const (bidsAt, bidSize, bidCount) = (0x7, 0xA5, 5)
   const (exchangesAt, exchangeSize, exchangeCount) = (0x10, 0x27, 3)
   if not format.isOld: return
+  result = @[]
   for bid in 0 ..< bidCount:
     let start = bidsAt + bid * bidSize
     result.add sums(start + 0x6, start + 0x8A)
@@ -125,6 +128,7 @@ func widen(record: string; changes: seq[Change]): string =
 func takeRecords(source: var Cursor; count, size: int; changes: seq[Change] = @[]): string =
   ## So many records one after the other. `size` is the one that they get.
   let sizeBefore = changes.sizeBefore(size)
+  result = ""
   for _ in 1 .. count: result.add source.takeBytes(sizeBefore).widen(changes)
 
 func takeAll(source: var Cursor; size: int; changes: seq[Change]): string =
@@ -206,6 +210,7 @@ func takeManagers(source: var Cursor; format: SaveFormat): string =
 func changesOfNote(format: SaveFormat): seq[Change] =
   ## A note in the career of a manager, with ten numbers.
   const (numbersAt, numberCount) = (7, 10)
+  result = @[]
   for number in 0 ..< numberCount:
     result.add format.changesOfSums(numbersAt + moneySize * number)
 

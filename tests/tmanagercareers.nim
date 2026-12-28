@@ -55,6 +55,7 @@ proc read(manager: ManagerId; team: ClubId; facts: seq[Fact]; prepare = leadCoun
 
 proc findCups(game: Game): seq[Fact] =
   ## Each way to leave a cup or to go on.
+  result = @[]
   for famous in [faCup, charityShield, worldCupQualifiers, europeanQualifiers, uefaCup,
                  championsLeague, scottishCup]:
     let cup = game.famous[famous]
@@ -64,12 +65,14 @@ proc findCups(game: Game): seq[Fact] =
 
 proc findForeignName(memory: GuestMemory): int =
   ## The number of the first name with a letter that English does not have.
+  result = 0
   while memory.readText(memory.readNameText(result)).allIt(it < '\x80'): inc result
 
 proc findNamed(game: Game): ClubId =
   ## A team whose short name is another than its long one.
   for id, club in game.clubs:
     if club.manager.isSome and club.englishShortName != club.englishLongName: return id
+  raise newException(KeyError, "there is no such team")
 
 proc compareAll() =
   let memory = restore(mainMenu).computer.memory

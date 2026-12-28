@@ -17,7 +17,7 @@ func readOrder(registers: Registers): Order =
 proc chooseTeams*(computer: Computer) =
   ## Take over the choice of teams from now on.
   let partial = computer.memory.newPartialGame
-  computer.standInFor(chooseTeamAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(chooseTeamAt, proc (computer: Computer; registers: Registers) =
     let order = registers.readOrder
     let match = computer.memory.readMatch
     partial.refreshFacts

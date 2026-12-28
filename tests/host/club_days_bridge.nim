@@ -97,7 +97,7 @@ proc passClubDays*(live: LiveMarket; forgetsReopening: bool) =
   ## Take over from now on. `forgetsReopening` keeps a bug, see `findDeadlineNews`.
   let computer = live.computer
   let days = LiveClubDays(live: live, followed: computer.memory.followGame)
-  computer.standInFor(passDayAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(passDayAt, proc (computer: Computer; registers: Registers) =
     days.refresh
     days.passDay
     days.storeLuck)

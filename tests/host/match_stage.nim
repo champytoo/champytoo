@@ -43,6 +43,7 @@ proc read*(stage: MatchStage; contest: var Contest) =
 
 func listWearers*(contest: Contest): seq[PlayerId] =
   ## Everybody who wore a shirt in the match.
+  result = @[]
   for team in contest.match.teams:
     for shirt in 1 .. contest.lastShirt:
       let wearer = team.appearances[shirt].wearer

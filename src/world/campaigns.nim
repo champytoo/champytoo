@@ -23,6 +23,7 @@ func ties*(campaign: Campaign): seq[Tie] =
 
 func contenders*(campaign: Campaign): seq[Contender] =
   ## Who waits to be drawn. Each is where the tie was that it comes from.
+  result = @[]
   for tie in campaign.draw: result.add tie.keepDrawn
 
 func countTeamsLeft*(campaign: Campaign): int =
@@ -38,3 +39,4 @@ func findPlace*(campaign: Campaign; team: ClubId): Option[tuple[group, place: in
   for group, table in campaign.tables:
     for place, line in table.lines:
       if line.club == team: return some((group, place))
+  none(tuple[group, place: int])

@@ -9,6 +9,7 @@ func listActions(game: Game; player: Player): set[PlayerAction] =
   ## What can be done with him. His own club only deals with him while it is not in a match.
   if player.isMadeUp: return
   let club = player.club.get
+  result = {}
   if game.isLedByHuman(club) and game.clubs[club].matchPhase == noMatch: result.incl manage
   if toSeq(game.clubs.ids).anyIt(it != club and not game.isNational(it) and game.isLedByHuman(it)):
     result.incl buy

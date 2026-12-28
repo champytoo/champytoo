@@ -19,6 +19,7 @@ func splitName(name: string): seq[string] =
     for place in [middle - distance, middle + distance]:
       if place in name.low .. name.high and name[place] == ' ':
         return @[name[0 ..< place], name[place + 1 .. ^1]]
+  @[]
 
 func buttonName*(competition: Competition): seq[string] =
   ## What the button to a competition says. There is one for all leagues together.

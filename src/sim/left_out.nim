@@ -9,6 +9,7 @@ const usualRating = 7 ## that of a substitute who stays on the bench
 func shirtOf(contest: Contest; side: MatchSide; player: PlayerId): Option[int] =
   for shirt, worn in contest.clubOf(side).shirts:
     if worn.wearer == some(player): return some(int(shirt))
+  none(int)
 
 proc isFree(contest: var Contest; side: MatchSide; id: PlayerId): bool =
   ## Could the club have let him play?

@@ -20,6 +20,7 @@ const
   columnWidth = 8 ## pixels are stored in columns, one byte for each row
 
 func readPixels(data: string; start, width, height: int): seq[Pixel] =
+  result = @[]
   for y in 0 ..< height:
     for x in 0 ..< width:
       let row = data.read(start + x div columnWidth * height + y, uint8)

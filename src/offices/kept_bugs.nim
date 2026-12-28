@@ -22,6 +22,7 @@ const
     forgottenPrime: Bug.forgottenPrime]
 
 func choose[Mistake](bugs: array[Mistake, Bug]; kept: set[Bug]): set[Mistake] =
+  result = {}
   for mistake, bug in bugs:
     if bug in kept: result.incl mistake
 

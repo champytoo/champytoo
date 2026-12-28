@@ -38,6 +38,7 @@ func fillUpForMatch*(world: World; team: ClubId) =
 func readBackgrounds(world: World; contest: Contest): Backgrounds =
   ## What is behind everybody who has played. Guests have no past.
   let competition = int(contest.match.competition.get)
+  result = default(Backgrounds)
   for side in MatchSide:
     for shirt in 1 .. contest.lastShirt:
       let performance = contest.findPerformance(side, shirt)

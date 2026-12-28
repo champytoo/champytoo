@@ -38,7 +38,8 @@ proc chooseLeagues*(display: Display; folder: string): Option[set[Country]] =
     elif chosen.isPossible: return some(chosen)
     else:
       display.tell(describeWrongChoice(chosen))
-      return none(set[Country])
+      break
+  none(set[Country])
 
 proc askForSlot(display: Display; shelf: GameShelf; leagues: set[Country];
                 rules: NewGameRules): Option[SlotNumber] =
@@ -70,6 +71,7 @@ proc prepare(display: Display; shelf: GameShelf; rules: NewGameRules;
   if not before.isUsed or display.confirm(warnOfLoss(title, before, isLine = true)):
     return display.askForName(slot, rules.isAutomatic)
   if rules.warnsOfSpace: display.tell(noSpace)
+  none(string)
 
 proc beginNewGame*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): bool =
   ## Create a game as the player wants it. False if they have changed their mind.

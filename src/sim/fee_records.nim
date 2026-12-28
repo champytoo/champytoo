@@ -23,6 +23,7 @@ func breakRecords*(game: var Game; transfer: Transfer; names: PlayerNames): Brok
   template buyer: untyped = game.clubs[transfer.newClub]
   template nation: untyped = game.clubs[country.get]
   if transfer.fee > sale.fee: sale.replace(transfer, names, transfer.newClub, sale.newClub)
+  result = noRecord
   if transfer.fee > buyer.dearestPurchase.fee:
     buyer.dearestPurchase.replace(transfer, names, transfer.oldClub, buyer.dearestPurchase.newClub)
     if transfer.fee > buyer.transferRecord: result = clubRecord

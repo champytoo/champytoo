@@ -45,6 +45,7 @@ proc dismiss*(boards: Boards; team: ClubId) =
 
 proc listInvolved(club: Club): HashSet[PlayerId] =
   ## Whom the plans of a manager were about.
+  result = initHashSet[PlayerId]()
   for i in 0 ..< club.squadSize:
     if club.squad[i].isSome: result.incl club.squad[i].get
   for place in club.shortlist:
@@ -94,11 +95,13 @@ proc judge(boards: Boards; team: ClubId): Job =
 proc listenToBoards*(computer: Computer; display: Display; boards: Boards) =
   ## Take over all of this.
   template takeOver(listing: Address; team, work: untyped) =
-    computer.standInFor(listing, proc (computer: Computer; registers {.inject.}: Registers): int32 =
+    computer.standInFor(listing, proc (computer: Computer; registers {.inject.}: Registers) =
       let team = ClubId(registers.readShort(eax))
       work)
-  takeOver(securityAt, team): int32(boards.judge(team).security)
-  takeOver(demandsAt, team): int32(boards.judge(team).demands)
+  computer.standInFor(securityAt, proc (computer: Computer; registers: Registers): int32 =
+    int32(boards.judge(ClubId(registers.readShort(eax))).security))
+  computer.standInFor(demandsAt, proc (computer: Computer; registers: Registers): int32 =
+    int32(boards.judge(ClubId(registers.readShort(eax))).demands))
   takeOver(tellOpinionAt, team): boards.tellOpinion(display, team)
   takeOver(dismissAt, team): boards.dismiss(team)
   takeOver(engageAt, team): boards.engage(team, ManagerId(registers.readShort(edx)))

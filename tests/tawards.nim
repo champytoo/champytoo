@@ -185,6 +185,7 @@ proc give(shown: Pair; routine: Address; where: string): int =
   var pair = shown
   pair.ignoresAnswers = true
   var answer = pair.begin(routine, noRegisters, where)
+  result = 0
   while answer.isNone:
     inc result
     answer = pair.press(doneControl, where & ", message " & $result)
@@ -221,6 +222,7 @@ suite "the giving of awards":
     else:
       let game = restoreFrom(seasonFolder / month).computer.memory.readGame
       proc countPoints(club: ClubId): int =
+        result = 0
         for player in game.clubs[club].squadPlayers:
           result += game.players[player].domesticSeason.discipline
       let fairest = game.findFairest(england, rewardsFouls = false).get

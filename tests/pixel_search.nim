@@ -11,9 +11,11 @@ func findShift*(photo, clean: openArray[uint8]): Option[int] =
   ## By how many pixels a photo is moved to the right, if it is the same but for that.
   for shift in 0 .. mostLeft:
     if equalMem(addr photo[shift], addr clean[0], pictureSize - shift): return some(shift)
+  none(int)
 
 func findOutline*(screen, page: Picture; pointer: MouseState): seq[(int, int)] =
   ## Where the screen has what is not on the page, but for the pointer.
+  result = @[]
   for i, color in screen:
     let (x, y) = (i mod pictureWidth, i div pictureWidth)
     let isPointer = x in pointer.x ..< pointer.x + pointerSize and

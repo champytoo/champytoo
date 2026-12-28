@@ -26,6 +26,7 @@ type Teams = object
 
 proc findTeams(player: Player): Teams =
   let game = player.computer.memory.readGame
+  result = Teams()
   for id, club in game.clubs:
     if club.manager.isNone or not game.isReal(id): continue
     let manager = game.managers[club.manager.get]
@@ -65,6 +66,7 @@ proc fillGrounds(memory: GuestMemory) =
 
 proc listRecords(pair: Pair): seq[bool] =
   ## Whether that is noted now, for each of the two.
+  result = @[]
   for team in [chosen.ordinary, chosen.withPlayer]:
     let best = pair.original.computer.memory.readBest(team)
     result.add best.records.crowds.biggest.crowd == hugeCrowd

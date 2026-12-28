@@ -31,7 +31,7 @@ func countDaysToSeason(days: OwnPlayerDays; club: ClubId): Option[int] =
   let search = FixtureSearch(club: some(club), isFriendly: some(false))
   let found = search.findNext(days.game.today.get, forward, none(int), days.game,
                               days.own.world.fixturesOn)
-  if found.fixture.isSome: result = some(found.days)
+  if found.fixture.isSome: some(found.days) else: none(int)
 
 func isAwayWithCountry(days: OwnPlayerDays; id: PlayerId): bool =
   template player: untyped = days.game.players[id]
@@ -68,6 +68,7 @@ method tell(days: OwnPlayerDays; place: DayPlace; report: Report; aftermath: Aft
   let people = days.own
   days.doors.isDealing = place.step == wishStep # so nobody can decide about him meanwhile
   defer: days.doors.isDealing = false
+  result = false
   if report.isQuestion:
     page.player = some(place.player)
     people.whileOthersAct: result = people.display.confirm(page)

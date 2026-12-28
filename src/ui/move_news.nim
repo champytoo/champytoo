@@ -42,8 +42,9 @@ func describeRejected(news: MoveNews; player: Player): string =
   ## Which other clubs he could have gone to.
   let clubs = news.move.rejected
   if clubs != "":
-    result = " " & player.secondName & " rejected the move" &
+    " " & player.secondName & " rejected the move" &
       (if " and " in clubs: "s" else: "") & " to " & clubs & "."
+  else: ""
 
 func describeSigning(game: Game; news: MoveNews; player: Player): string =
   let (move, oldClub) = (news.move, game.clubs[news.oldClub].englishLongName)

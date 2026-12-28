@@ -28,6 +28,7 @@ const
 func findGoalkeeper*(contest: Contest; side: MatchSide): int =
   ## The shirt of who stands in goal, or of who is nearest to it.
   var most = low(int)
+  result = 0
   for shirt in contest.shirtsOnPitch(side):
     if contest.isInGoal(side, shirt): return shirt
     let near = presence(contest.clubOf(side).shirts[shirt].place, ownGoal)
@@ -209,6 +210,7 @@ func findPenaltyTaker*(contest: Contest; side: MatchSide; isShootout: bool;
   for shirt in contest.clubOf(side).penaltyTakers(isShootout):
     if contest.isOnPitch(side, shirt) and shirt notin others: return some(shirt)
   var most = low(int)
+  result = none(int)
   for shirt in contest.shirtsOnPitch(side):
     if not isShootout and contest.isInGoal(side, shirt) or shirt in others: continue
     let shooting = contest.skills[side][shirt][takePenalty]

@@ -9,5 +9,5 @@ const sharePlacesAt* = 0x333F4'u32
 proc shareEuropeanPlaces*(computer: Computer; display: Display) =
   ## Take over from now on.
   let office = computer.newPlaceOffice
-  computer.standInFor(sharePlacesAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(sharePlacesAt, proc (computer: Computer; registers: Registers) =
     office.sharePlaces(display))

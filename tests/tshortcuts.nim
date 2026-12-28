@@ -19,6 +19,7 @@ proc makeNames(count: int): seq[Name] =
   ## Names of a few letters, so that many are equal, or equal but for capitals; some end in `*`.
   const letters = "abcXYZ' -\xE9\xC9\xFE\xDF"
   var random = initRand(1)
+  result = @[]
   for _ in 1 .. count:
     var name = Name(kind: uint32(random.rand(5)))
     name.link = random.rand(-1 .. (if name.kind in [3'u32, 4]: 3 else: 9))

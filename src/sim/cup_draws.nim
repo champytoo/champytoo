@@ -51,6 +51,7 @@ func orderByLastSeason*(game: Game; clubs: seq[ClubId]; division: CompetitionId)
   for club in clubs: places.add (club, game.placeLastSeason(game.clubs[club], division))
   places.sortBySwapping(proc (one, other: tuple[club: ClubId, place: int]): bool =
     one.place < other.place)
+  result = @[]
   for entry in places: result.add entry.club
 
 func isBetter(one, other: Rank): bool =
@@ -60,6 +61,7 @@ func drawTies*(contenders: seq[Contender]; random: var Random): seq[Tie] =
   ## Draw everybody, always the home team first. Who is left alone has no match.
   var teams, drawn: seq[ClubId]
   for contender in contenders: teams.add contender.team.get
+  result = @[]
   for _ in 1 .. teams.len div 2:
     let home = teams.drawOne(drawn, random)
     let away = teams.drawOne(drawn, random)
@@ -74,6 +76,7 @@ func drawWithSeeds*(contenders: seq[Contender]; seeds: seq[ClubId]; seededTies: 
     let team = contender.team.get
     teams.add team
     if team in seeds: seeded.add team else: others.add team
+  result = @[]
   for i in 0 ..< teams.len div 2:
     let isSeeded = i < seededTies
     let hasSeeds = isSeeded and seeded.anyIt(it notin drawn)
@@ -88,6 +91,7 @@ func drawApart(contenders: seq[Contender]; seeds: seq[Seed]; seededTies: int;
   ## the other is none. Chance puts the first one at home or away before it draws the other.
   let teams = contenders.mapIt(it.team.get)
   var drawn: seq[ClubId]
+  result = @[]
   for i in 0 ..< teams.len div 2:
     template pot(level: int): seq[ClubId] =
       if i < seededTies: teams.findPot(drawn, seeds, level) else: teams
@@ -110,6 +114,7 @@ func drawRegional*(contenders: seq[Contender]; half: seq[ClubId]; random: var Ra
   ## Draw everybody, and those of one half of the country against each other first.
   let teams = contenders.mapIt(it.team.get)
   var drawn: seq[ClubId]
+  result = @[]
   for i in 0 ..< teams.len div 2:
     let pot = if i < teams.len div 4: half else: teams
     let home = teams.drawOne(drawn, random, pot)
@@ -118,12 +123,14 @@ func drawRegional*(contenders: seq[Contender]; half: seq[ClubId]; random: var Ra
 
 func pairInOrder*(contenders: seq[Contender]; random: var Random): seq[Tie] =
   ## Each plays the one after it, and chance decides who of them is at home.
+  result = @[]
   for i in 0 ..< contenders.len div 2:
     result.add Tie(home: contenders[2 * i], away: contenders[2 * i + 1])
     if random.below(2) == 0: swap(result[^1].home, result[^1].away)
 
 func pairInOrder*(contenders: seq[Contender]): seq[Tie] =
   ## The same where it does not matter who is at home.
+  result = @[]
   for i in 0 ..< contenders.len div 2:
     result.add Tie(home: contenders[2 * i], away: contenders[2 * i + 1])
 

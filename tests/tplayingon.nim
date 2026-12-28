@@ -96,6 +96,7 @@ proc playOn(days: WorldDays; lastDay: Date): int =
   let own = days.newOffice
   own.goOnAfterStart(isSavedGame = true)
   days.sharePlan
+  result = 0
   while days.world.game.today.get < lastDay:
     let (step, today) = (own.nextStep.get, days.world.game.today.get)
     if step == matchesArePlayed:

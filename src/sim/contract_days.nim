@@ -20,10 +20,11 @@ func isAnniversary(player: Player; today: Date): bool =
 
 func findEnd(market: Market; player: Player): tuple[isToday: bool, clause: Option[ReleaseClause]] =
   ## Why a contract ends today, if it does: by its date, or by a clause after a bad season.
-  if player.isContractOver: return
+  if player.isContractOver: return (false, none(ReleaseClause))
   if player.contractEnds == some(market.today): return (true, none(ReleaseClause))
   for clause in [relegationRelease, nonPromotionRelease]:
     if clause in player.dueClauses: return (true, some(clause))
+  (false, none(ReleaseClause))
 
 func reviewPermit*(market: var Market; id: PlayerId): Outcome =
   ## Once a year the authorities decide whether a foreigner may go on playing.
@@ -34,7 +35,8 @@ func reviewPermit*(market: var Market; id: PlayerId): Outcome =
       not market.isEnglishOrScottish(some(market.countryOfPlay(player))): return
   player.hasWorkPermit = player.settled >= regular or market.today.year == firstYear
   if market[club].isLedByHuman:
-    result = reports(if player.hasWorkPermit: permitRenewed else: permitExpired, id, club)
+    reports(if player.hasWorkPermit: permitRenewed else: permitExpired, id, club)
+  else: Outcome()
 
 func isFreeToGo(market: Market; player: Player): bool =
   ## Does he not have to wait for a new offer of his club once his contract is over?
@@ -52,6 +54,7 @@ func endContract*(market: var Market; id: PlayerId; random: var Random): Outcome
   if player.transferStatus == keptByClub: player.transferStatus = undecided
   if not player.isContractOver: player.daysOutOfContract = 0
   player.isContractOver = true
+  result = Outcome()
   if market.isFreeToGo(player) and
       (market.findComplaint(id, random).isSome or player.transferStatus in {forSale, wantsToGo}):
     if market[club].isLedByHuman: result = leavesForNothing.reports(id, club)
@@ -103,6 +106,7 @@ func reject(market: var Market; id: PlayerId; random: var Random): Outcome =
   let isLate = lastDayOfContracts < (today.month, today.day)
   let isFree = isLate and market.shareLeft(player, player.ageAtContractEnd) == 0
   if not isFree: market.changeMorale(id, -happier, random)
+  result = Outcome()
   if market[club].isLedByHuman:
     result = reports(if isFree: leavesByRuling else: contractRejected, id, club)
   if isFree: result.aftermath = isReleased
@@ -119,7 +123,7 @@ func answerOffer*(market: var Market; id: PlayerId; random: var Random): Outcome
     return market.reject(id, random)
   player.sign(market.today)
   market.changeMorale(id, happier, random)
-  if market[club].isLedByHuman: result = contractSigned.reports(id, club)
+  if market[club].isLedByHuman: contractSigned.reports(id, club) else: Outcome()
 
 func waitForContract*(market: var Market; id: PlayerId; random: var Random) =
   ## Nobody likes to play without one for long.

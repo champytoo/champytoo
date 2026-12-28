@@ -127,5 +127,5 @@ proc startSeason(computer: Computer; display: Display; associations: LiveAssocia
 
 proc startSeasons*(computer: Computer; display: Display; associations: LiveAssociations) =
   ## Take over from now on.
-  computer.standInFor(startSeasonAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(startSeasonAt, proc (computer: Computer; registers: Registers) =
     computer.startSeason(display, associations))

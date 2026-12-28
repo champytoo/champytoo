@@ -23,6 +23,7 @@ proc loadCommentary*(memory: GuestMemory; commentary: string) =
   memory.write(sentenceCountAt, int16(sentences.len))
 
 func listSentences(memory: GuestMemory): HashSet[Address] =
+  result = initHashSet[Address]()
   for number in 0 ..< int(memory.read(sentenceCountAt, int16)):
     result.incl memory.read(sentencesAt + uint32(4 * number), Address)
 

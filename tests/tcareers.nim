@@ -39,6 +39,7 @@ proc noteSeasons(computer: Computer): seq[Note] =
   let memory = computer.memory
   let game = memory.readGame
   var random = initRand(3)
+  result = @[]
   for id, player in game.players:
     if int(id) mod playerStep != 0: continue
     computer.call(loadHistory, {eax: memory.readSlot, edx: int(id)})

@@ -126,7 +126,7 @@ method isPressed(display: WindowDisplay): bool =
 
 method pressedKey(display: WindowDisplay): Option[char] =
   let key = display.hands.takeKey
-  if key.isSome: result = some(char(key.get and 0xFF))
+  if key.isSome: some(char(key.get and 0xFF)) else: none(char)
 
 method time(display: WindowDisplay): Duration = display.hands.time
 
@@ -209,6 +209,7 @@ proc findAnswer(display: WindowDisplay): Option[int] =
   if isHeld and only.isSome and only.get.number == doneTarget:
     display.hands.letGo
     return some(doneTarget)
+  none(int)
 
 proc step(display: WindowDisplay): Option[int] =
   ## What the next key or the next step of the mouse asks for. The Enter key is the same as `Done`.
@@ -279,10 +280,13 @@ func toTypedKey(code: uint16): Option[TypedKey] =
 method askForKey(display: WindowDisplay; typed: string): TypedKey =
   display.exchange.tellTyping(typingOf(typed))
   defer: display.exchange.tellTyping(Typing())
+  var meaning = none(TypedKey)
   while true:
     let key = display.hands.takeKey
     if key == some(uint16(escapeKey)) and display.canGoBack:
       raise newException(WentBack, "the player has gone back to the front menu")
-    if key.isSome and key.get.toTypedKey.isSome: return key.get.toTypedKey.get
+    if key.isSome: meaning = key.get.toTypedKey
+    if meaning.isSome: break
     while display.hands.hasMoved: display.hands.moveOn
     if key.isNone: display.wait
+  meaning.get

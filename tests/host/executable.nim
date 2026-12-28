@@ -44,6 +44,7 @@ func findHeader(data: string): Header =
   raise newException(ExecutableError, "this is not a DOS/4GW program")
 
 func readObjects(header: Header): seq[ProgramObject] =
+  result = @[]
   for i in 0 ..< header[objectCount]:
     let at = header.start + header[objectTable] + 24 * i
     result.add ProgramObject(size: header.data.read(at, uint32),

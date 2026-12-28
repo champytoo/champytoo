@@ -89,6 +89,7 @@ func countYears*(market: Market; player: Player; outlook: Outlook; whim: range[0
 func demandBonuses*(market: Market; player: Player; club: ClubId): set[Bonus] =
   ## The better he and the club are, the more there is to win.
   let (reputation, pull) = (player.reputation, market[club].pull)
+  result = {}
   if reputation >= 100 or pull >= 100: result.incl winBonus
   if reputation >= 100 and player.attributes[shooting] >= 13: result.incl goalBonus
   if market[club].tier >= 1: result.incl promotionBonus
@@ -100,6 +101,7 @@ func demandClauses*(market: Market; player: Player; club: ClubId;
   ## What has to let him go before the end. It depends on what he may become, and on his age.
   let (age, pull, tier) = (market.age(player), market[club].pull, market[club].tier)
   let fame = player.reputation + player.level
+  result = {}
   if player.potential - player.reputation >= 40 and player.potential - pull >= 40 and
       age <= 26 and pull <= 120:
     result.incl bigClubRelease

@@ -99,5 +99,6 @@ func roundAfter*(plan: CupPlan; round: int): int =
 
 func plannedGroups*(days: openArray[SeasonDay]; limit = 0): seq[PlannedRound] =
   ## The days of the matches in groups.
+  result = @[]
   for day in days:
     result.add planned(groupStage, day.day, day.month, noDecider, limit)

@@ -34,7 +34,7 @@ proc save*(computer: Computer; display: Display; occasion: Occasion) =
 proc saveGames*(computer: Computer; display: Display) =
   ## Take over from now on. `al` is the occasion.
   computer.keepHistories
-  computer.standInFor(saveBestManagersAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(saveBestManagersAt, proc (computer: Computer; registers: Registers) =
     computer.saveBestManagers)
-  computer.standInFor(saveAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(saveAt, proc (computer: Computer; registers: Registers) =
     computer.save(display, Occasion(registers[eax] and 0xFF)))

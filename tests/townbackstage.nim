@@ -18,6 +18,7 @@ template compare(both: Both; name: string; question: untyped): untyped =
 
 proc compareTeams(both: Both; step: int): string =
   let today = both.world.game.today.get
+  result = ""
   for number in countup(0, both.world.game.clubs.len - 1, step):
     let team = ClubId(number)
     let name = both.world.game.clubs[team].longName & ": "
@@ -28,6 +29,7 @@ proc compareTeams(both: Both; step: int): string =
     both.compare(name & "country", backstage.isCountryPlayingSoon(team, today))
 
 proc comparePlayers(both: Both; step: int): string =
+  result = ""
   for number in countup(0, both.world.game.players.len - 1, step):
     let player = PlayerId(number)
     let name = both.world.game.players[player].secondName & ": "
@@ -37,6 +39,7 @@ proc comparePlayers(both: Both; step: int): string =
 
 proc compareWanted(both: Both; step: int): string =
   ## Those at the top and at the bottom of what counts in a shortlist.
+  result = ""
   for number in countup(0, both.world.game.clubs.len - 1, step):
     for place in [0, 4, 5]:
       let wanted = both.world.game.clubs[ClubId(number)].shortlist[place].player
@@ -48,6 +51,7 @@ proc compareSquad(both: Both; team: ClubId): string =
   ## All that the page of a team asks and stores.
   let name = both.world.game.clubs[team].longName & ": "
   let today = both.world.game.today.get
+  result = ""
   both.fillUp(team)
   both.compare(name & "game", backstage.readGame(team))
   let club = both.world.game.clubs[team]
@@ -145,6 +149,7 @@ proc countPagesWithoutYoungTeam(): int =
     if game.isNational(id) and not game.clubs[id].isUnder21 and game.findUnder21(id).isNone:
       return both.read([ord(relatedButton), doneTarget],
         proc (display: Display; backstage: Backstage) = display.showSquad(backstage, id)).len
+  0
 
 suite "the port's own backstage":
   test "changes a match in the same way":

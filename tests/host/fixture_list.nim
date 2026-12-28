@@ -43,7 +43,7 @@ proc findEarlierMatch*(computer: Computer; team: ClubId; date: Date): Option[Fix
 proc countDaysToMatch*(computer: Computer; team: ClubId; today: Date): Option[int] =
   ## The days until the next match of a team, or none if that is too far away.
   let found = computer.search(team, today, Search(answersDays: true))
-  if found.fixture.isSome: result = some(found.days)
+  if found.fixture.isSome: some(found.days) else: none(int)
 
 proc countDaysToSeason*(computer: Computer; team: ClubId; today: Date): Option[int] =
   ## The days until the next match of a team that is no friendly, or none if there is none.

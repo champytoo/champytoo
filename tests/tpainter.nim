@@ -78,6 +78,7 @@ func isSharp(look: Look; x, y: int): bool =
 
 func distance(one, other: uint32): int =
   ## How far apart two colors are, in the part that differs most.
+  result = 0
   for shift in [0, 8, 16]:
     result = max(result, abs(int((one shr shift) and 0xFF) - int((other shr shift) and 0xFF)))
 
@@ -90,6 +91,7 @@ func isUncertain(studio: Studio; x, y: int): bool =
   if x == 0: return true
   for area in studio.uncertain:
     if area.has(x, y): return true
+  false
 
 func findDifference(studio: Studio; look: Look; withPhoto: bool): string =
   ## The first pixel that is not painted as the original draws it, or "".
@@ -104,6 +106,7 @@ func findDifference(studio: Studio; look: Look; withPhoto: bool): string =
     let isRight = distance(color, expected) < mostDifference and (isPhoto or look.isSharp(x, y))
     if not isRight and not studio.isUncertain(x, y):
       return $x & "," & $y & " is " & $color & ", not " & $expected
+  ""
 
 proc paintWalk(follower: Follower) =
   ## Go through many pages, and compare each. In the middle of a pixel that is painted as 3 by 3 a

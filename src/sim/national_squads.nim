@@ -73,6 +73,7 @@ func findBest(game: Game; matches: Matches; members: openArray[PlayerId]; wanted
               isBusy: IsBusy): Option[PlayerId] {.effectsOf: isBusy.} =
   ## The best of the players of a country who can come.
   var best = low(int)
+  result = none(PlayerId)
   for id in members:
     template player: untyped = game.players[id]
     if not player.canCome(matches, wanted) or not player.suits(wanted) or
@@ -110,6 +111,7 @@ func callUp*(game: var Game; matches: Matches; members: openArray[PlayerId]; isB
              random: var Random): seq[PlayerId] {.effectsOf: isBusy.} =
   ## Name a new squad. `members` are all players of the country.
   game.clubs[matches.team].squadSize = 0
+  result = @[]
   for place in squadPlaces:
     let best = game.findBest(matches, members, Wanted(place: place), isBusy)
     if best.isNone: continue
@@ -130,6 +132,7 @@ func replaceMissing*(game: var Game; matches: Matches; members: openArray[Player
                      youngTeam: Option[ClubId]; random: var Random): Replacements =
   ## Call up somebody for each player who has withdrawn. If one of them comes from the team below,
   ## that team misses one for him and for each who comes after him.
+  result = Replacements()
   while game.clubs[matches.team].missing != 0:
     let place = game.releaseOne(members)
     let best = game.findBest(matches, members, Wanted(place: place, isReplacement: true),

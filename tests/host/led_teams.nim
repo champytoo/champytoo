@@ -20,5 +20,6 @@ func listLedTeams*(memory: GuestMemory; orOnHoliday = false): seq[ClubId] =
   ## The clubs and national teams that persons lead, without those of people on holiday, or with
   ## them.
   if memory.count(humanTable) == 0: return
+  result = @[]
   for number in 0 ..< memory.count(clubTable):
     if memory.isLedByPerson(ClubId(number), orOnHoliday): result.add ClubId(number)

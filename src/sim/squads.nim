@@ -32,6 +32,7 @@ iterator squadPlayers*(club: Club): PlayerId =
 func isInSquad*(club: Club; id: PlayerId): bool =
   for player in club.squadPlayers:
     if player == id: return true
+  false
 
 func isLentOut*(game: Game; team: ClubId; player: Player): bool =
   ## Does a player of this club play for another one now?
@@ -82,6 +83,7 @@ func sortMembers*(members: var seq[SquadMember]) =
 
 func findBest*(members: seq[SquadMember]): seq[PlayerId] =
   ## The players with the highest reputation, up to three.
+  result = @[]
   for _ in 1 .. mostBest:
     var next = none(int)
     for i, member in members:
@@ -94,10 +96,12 @@ func findShirt*(club: Club; player: PlayerId): Option[int] =
   ## The number that a player wears.
   for number, shirt in club.shirts:
     if shirt.wearer == some(player): return some(int(number))
+  none(int)
 
 func hasPlayer*(club: Club; player: PlayerId): bool =
   for other in club.squadPlayers:
     if other == player: return true
+  false
 
 func swapDuties(club: var Club; number, other: int) =
   ## Let the captain and those who take set pieces stay the same persons when two change numbers.
@@ -133,6 +137,7 @@ func sendGuestsAway*(game: var Game; team: ClubId; playerCount: int): seq[Player
   ## and those who are only on loan. Everybody from `playerCount` on is made up.
   template club: untyped = game.clubs[team]
   var i = 0
+  result = @[]
   while i < club.squadSize:
     let member = club.squad[i].get
     if int(member) < playerCount: inc i

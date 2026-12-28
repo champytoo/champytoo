@@ -29,6 +29,7 @@ proc playDays(office: OwnYearOffice; count: int): array[DayStep, Times] =
   ## Play all steps of some days, but for those that nobody does yet.
   var days = 0
   office.goOnAfterStart(isSavedGame = true)
+  result = default(array[DayStep, Times])
   while days < count:
     let step = office.nextStep.get
     let start = cpuTime()

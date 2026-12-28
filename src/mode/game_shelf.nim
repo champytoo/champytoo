@@ -69,7 +69,7 @@ method changeFolder*(shelf: GameShelf; folder: string) {.base, gcsafe.} =
 method readSlots*(shelf: GameShelf): Slots {.base, gcsafe.} =
   fail()
 
-method describeAutosave*(shelf: GameShelf): Option[string] {.base, gcsafe.} = discard
+method describeAutosave*(shelf: GameShelf): Option[string] {.base, gcsafe.} = none(string)
   ## What the player can go on with beside the saved games, if there is anything.
 
 method restoreAutosave*(shelf: GameShelf) {.base, gcsafe.} =

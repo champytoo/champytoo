@@ -1,6 +1,6 @@
 ## How each league is played: when, how often its clubs meet, and how many go up and down.
 
-import std/options
+import std/[options, sequtils]
 import famous_competitions, games, season_days
 
 type
@@ -99,10 +99,9 @@ func endsEarlyInItaly(season: int): bool = (season - 1994) mod 2 != 0
 
 func planFor*(division: FamousCompetition; season: int): LeaguePlan =
   ## How a league is played in the season that begins in a year.
-  var isKnown = false
-  for plan in plans:
-    if plan.division == division: (result, isKnown) = (plan, true)
-  if not isKnown: raise newException(KeyError, $division & " is no league")
+  let known = plans.filterIt(it.division == division)
+  if known.len == 0: raise newException(KeyError, $division & " is no league")
+  result = known[0]
   case division
   of englishPremier:
     if season == earlySeason: result.first = on(9, 8)
@@ -114,4 +113,5 @@ func planFor*(division: FamousCompetition; season: int): LeaguePlan =
 
 func plannedLeagues*(): seq[FamousCompetition] =
   ## All leagues that are played match by match.
+  result = @[]
   for plan in plans: result.add plan.division

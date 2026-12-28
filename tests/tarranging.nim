@@ -28,6 +28,7 @@ type Wish = object
 
 proc pickTeams(random: var Rand; game: Game; count: int; isNational: bool): seq[ClubId] =
   ## Some real teams of a kind, first the one that a person manages.
+  result = @[]
   for id in game.clubs.ids:
     if not isNational and game.isLedByHuman(id): result.add id
   while result.len < count:
@@ -86,6 +87,7 @@ proc arrangeMany(computer: Computer): seq[Note] =
   let game = computer.memory.readGame
   var random = initRand(2)
   let teams = [random.pickTeams(game, crowdSize, false), random.pickTeams(game, crowdSize, true)]
+  result = @[]
   for i in 1 .. silentWishes:
     var wish = random.drawWish(game, teams)
     while game.isGreatEvening(CompetitionId(wish.stack[1]), wish.stack[2]): # which all are told of

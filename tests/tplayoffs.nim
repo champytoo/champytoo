@@ -33,6 +33,7 @@ type Play = object
   isInGroups: bool ## so that the draw is all that it does
 
 func listPlays(): seq[Play] =
+  result = @[]
   for (address, plan) in playoffRoutines:
     result.add Play(address: address, cup: plan.cup, divisions: plan.divisions)
   for (address, plan) in deciderRoutines:

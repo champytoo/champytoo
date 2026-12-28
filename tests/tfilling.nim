@@ -62,6 +62,7 @@ proc fillAll(computer: Computer): seq[Note] =
   let memory = computer.memory
   let game = memory.readGame
   var random = initRand(1)
+  result = @[]
   for id, club in game.clubs:
     if int(id) mod clubStep != 0 or not game.isReal(id): continue
     if int(id) mod 2 == 0:

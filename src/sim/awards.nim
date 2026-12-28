@@ -36,6 +36,7 @@ func isGiven*(awards: AnnualAwards): bool = awards.season.isSome
 
 func listPlayed*(game: Game): seq[Country] =
   ## The countries whose leagues are played.
+  result = @[]
   for country in awardOrder:
     if game.leagues[country].isPlayed: result.add country
 
@@ -44,6 +45,7 @@ func findCountry*(game: Game; club: ClubId): Option[Country] =
   let nation = game.clubs[club].nation
   for country in awardOrder:
     if nation == some(game.leagues[country].nations[0]): return some(country)
+  none(Country)
 
 func chooseFirst*(game: Game; withWinner: set[Country]): Option[Country] =
   ## The country to show awards of first, which has a winner if any does: that of the first person
@@ -58,6 +60,7 @@ func chooseFirst*(game: Game; withWinner: set[Country]): Option[Country] =
     for country in byImportance:
       if game.leagues[country].isPlayed and (country in withWinner or not mustHaveWinner):
         return some(country)
+  none(Country)
 
 func countryAfter*(game: Game; country: Country): Country =
   ## The next country whose leagues are played, and after the last one the first.

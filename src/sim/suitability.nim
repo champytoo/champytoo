@@ -169,6 +169,7 @@ func toRating(judgement: Judgement; points: int; isGoal: bool; minute: int): Rat
 func rate*(player: Player; occasion: Occasion; appearance: Option[Appearance]): Ratings =
   ## How well a player suits each place. `appearance` is what he did so far in the match that is on.
   let judgement = player.judge(occasion, appearance)
+  result = Ratings()
   for line, rating in result.onBench.mpairs:
     rating = judgement.toRating(player.rateLine(line) * 5 div 3, line == 0, occasion.minute)
   for place, rating in result.inTeam.mpairs:

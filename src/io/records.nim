@@ -34,6 +34,7 @@ func place(record: Record; offset, size: int): pointer =
   addr record.start[offset]
 
 func load(record: Record; offset: int; T: typedesc[Number]): T =
+  result = default(T)
   copyMem(addr result, record.place(offset, sizeof(T)), sizeof(T))
 
 func store(record: Record; offset: int; value: Number) =

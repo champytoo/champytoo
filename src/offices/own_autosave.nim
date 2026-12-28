@@ -75,7 +75,7 @@ proc find*(autosave: Autosave; store: GameStore): Option[Kept] =
   if not fileExists(autosave.path): return
   let kept = try: autosave.open.kept
              except SealError, StoredError: return
-  if store.markOfSaved(SlotNumber(kept.slot)) == kept.saved: result = some(kept)
+  if store.markOfSaved(SlotNumber(kept.slot)) == kept.saved: some(kept) else: none(Kept)
 
 proc restore*(autosave: Autosave; world: World; store: GameStore): DayStep =
   ## Go on from the file, and return the step that comes next. Raises a `SavedGameError` if it is

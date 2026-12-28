@@ -14,6 +14,7 @@ func match(home, away: ClubId; date = tuesday): Fixture =
   Fixture(date: date, competition: cup, teams: [home, away], ground: home)
 
 func calendarOfThree(): Calendar =
+  result = Calendar()
   for (home, away) in [(arsenal, chelsea), (chelsea, leeds), (leeds, arsenal)]:
     result.add match(home, away)
 

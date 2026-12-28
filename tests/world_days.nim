@@ -49,9 +49,9 @@ proc newWorldDays*(path: string; prepare: proc (memory: GuestMemory) = nil;
 proc openBy*(days: WorldDays; doors: Doors) =
   ## Let a click on a name in the world open its page through these doors.
   let screen = days.pages.port.computer
-  screen.standInFor(showSquadAt, proc (computer: Computer; registers: Registers): int32 =
+  screen.standInFor(showSquadAt, proc (computer: Computer; registers: Registers) =
     doors.openSquad(ClubId(registers.readShort(eax))))
-  screen.standInFor(showPlayerAt, proc (computer: Computer; registers: Registers): int32 =
+  screen.standInFor(showPlayerAt, proc (computer: Computer; registers: Registers) =
     doors.openPlayer(PlayerId(registers.readShort(eax))))
 
 proc close*(days: WorldDays) = days.pages.close
@@ -172,6 +172,7 @@ proc shareSpellings(hosted, own: World) =
 func keepAsOriginal(incidents: seq[Incident]): seq[Incident] =
   ## The original has room for 40. After that it goes on with the second one again.
   const room = 40
+  result = @[]
   for incident in incidents:
     if result.len == room: result.setLen(1)
     result.add incident
@@ -265,6 +266,7 @@ proc doStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.};
   if answer.isNone and seed.isSome:
     days.pages.walkOn(seed.get, where, most = mostSteps)
     answer = first.answer[]
+  result = 0
   while answer.isNone and result < mostPages:
     inc result
     answer = days.pages.press((if first.has(doneControl): doneControl else: result mod 2),

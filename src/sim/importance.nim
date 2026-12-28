@@ -16,6 +16,7 @@ func expectPoints(table: LeagueTable; line: Standing): int =
 func findGoals(table: LeagueTable; fate: Fate): seq[int] =
   ## The places, counted from 0, that a team still wants to reach or to stay above.
   let count = table.lines.len
+  result = @[]
   if fate != champion: result.add 0
   if table.goUp > 0 and fate notin {champion, goesUp}: result.add table.goUp - 1
   if table.playToGoUp > 0 and fate notin {champion, goesUp, inPlayoffs}:

@@ -37,6 +37,7 @@ func listGoodOnes*(game: Game): seq[PlayerId] =
   ## The English who are good enough for their country.
   const goodEnough = 100
   let country = game.findCountry
+  result = @[]
   for id, player in game.players:
     if player.nation == some(country) and player.reputation > goodEnough: result.add id
 

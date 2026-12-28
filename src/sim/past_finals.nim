@@ -36,6 +36,7 @@ func toFinal(line: string): NamedFinal =
 func readPastFinals*(): Table[string, seq[NamedFinal]] =
   ## The ends of each competition by its mark, the last one first.
   var mark = ""
+  result = initTable[string, seq[NamedFinal]]()
   for line in finals.splitLines:
     if line == "" or line[0] == '#': continue
     if line[0] in Digits: result[mark].add line.toFinal

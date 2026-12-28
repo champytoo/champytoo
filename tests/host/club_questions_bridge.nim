@@ -12,7 +12,7 @@ const
 func readByte(registers: Registers; register: Register): int =
   int(cast[int8](registers[register] and 0xFF))
 
-proc noteForm(computer: Computer; registers: Registers): int32 =
+proc noteForm(computer: Computer; registers: Registers) =
   ## `eax` is the club, `edx` is 0 for a match at home, and `ebx` has what it was worth.
   let (memory, id) = (computer.memory, ClubId(registers.readShort(eax)))
   var club: Club
@@ -25,6 +25,7 @@ proc countLedTeams(computer: Computer; registers: Registers): int32 =
   ## and those of people on holiday only if `ebx` says so.
   let (wanted, exception) = (registers.readByte(eax), ClubId(registers.readShort(edx)))
   var club: Club
+  result = 0
   for team in computer.memory.listLedTeams(orOnHoliday = registers.readByte(ebx) != 0):
     computer.memory.refresh(team, club)
     if team != exception and wanted in [anything, ord(club.isNational)]: inc result

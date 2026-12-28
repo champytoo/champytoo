@@ -118,7 +118,8 @@ proc offerContract*(display: Display; office: TransferOffice; id: PlayerId; club
         number == firstPartTarget + ord(view.part):
       number = display.ask
     if number == offerTarget: return some(view.offered)
-    if number == doneTarget and display.isSureToCancel(game, view, kind): return none(Contract)
+    if number == doneTarget and display.isSureToCancel(game, view, kind): break
     for part in ContractPart:
       if number == firstPartTarget + ord(part): view.part = part
     display.explain(view, number)
+  none(Contract)

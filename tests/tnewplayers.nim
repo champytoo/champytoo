@@ -15,6 +15,7 @@ const
 proc listNames(computer: Computer): seq[Note] =
   ## The names of both kinds that every third country has for new players.
   let memory = computer.memory
+  result = @[]
   for id, country in memory.readGame.clubs:
     if country.continent.isNone or int(id) mod countryStep != 0: continue
     for kind in 1 .. 2:

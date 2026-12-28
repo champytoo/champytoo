@@ -175,6 +175,7 @@ proc promote(interest: Interest): bool =
 
 proc carryOut(interest: Interest; option: OtherPlayerOption): bool =
   ## Do what was chosen. Returns whether the player belongs to the team now.
+  result = false
   case option
   of approachToBuy: interest.approach(isLoan = false)
   of approachForLoan: interest.approach(isLoan = true)

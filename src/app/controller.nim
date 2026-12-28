@@ -77,6 +77,7 @@ func finish(screen: Screen): seq[PlayerAction] =
     if control.number == doneControl:
       let mouse = screen.pointAt(control)
       return @[toMouse(mouse)] & click(mouse)
+  @[]
 
 func toDirection(button: GamepadButton): Option[Direction] =
   case button

@@ -15,6 +15,7 @@ type
 func rateCountry*(seasons: openArray[EuropeanSeason]): int =
   ## A thousand times the points that its clubs got on average, without those who stayed at home.
   var count = 0
+  result = 0
   for season in seasons:
     if season.matches != 0:
       result += season.points
@@ -24,6 +25,7 @@ func rateCountry*(seasons: openArray[EuropeanSeason]): int =
 func rateCountries*(game: Game; latest: List[ClubId, EuropeanSeason]):
     seq[tuple[country: ClubId, rating: int]] =
   ## The same for each country of Europe, by the season of every club.
+  result = @[]
   for country in game.clubs.ids:
     if not game.isNational(country) or game.clubs[country].continent != some(europe): continue
     var seasons: seq[EuropeanSeason]

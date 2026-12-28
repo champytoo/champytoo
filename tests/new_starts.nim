@@ -18,6 +18,7 @@ proc isOver*(pair: Pair; number: int): bool =
   except CatchableError:
     check getCurrentExceptionMsg().startsWith("returned")
     return true
+  false
 
 proc compareGames*(pair: Pair) =
   ## All clubs and people, and the list of transfers. The rest of the memory of a new computer has

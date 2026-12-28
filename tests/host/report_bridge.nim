@@ -12,7 +12,7 @@ const showReportAt = 0x20868'u32
 proc showReports*(computer: Computer; display: Display) =
   ## Take over the page.
   let backstage = computer.newBackstage
-  computer.standInFor(showReportAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(showReportAt, proc (computer: Computer; registers: Registers) =
     let title = computer.memory.readText(registers[eax]).decode
     let photo = computer.memory.keepPhoto
     computer.chooseGround(computer.memory.readMatch.venue)

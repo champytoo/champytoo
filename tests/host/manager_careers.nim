@@ -59,7 +59,7 @@ proc readCareer*(computer: Computer; id: ManagerId): seq[CareerNote] =
 
 proc noteCareers*(computer: Computer) =
   ## Take over writing notes from what is still the original's.
-  computer.standInFor(noteInCareerAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(noteInCareerAt, proc (computer: Computer; registers: Registers) =
     ## The team, the kind and the numbers are on the stack.
     let memory = computer.memory
     let stack = registers[esp]

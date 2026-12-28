@@ -36,6 +36,7 @@ func readAwards(memory: GuestMemory; start: Address; country: Country;
 func readAnnualAwards*(memory: GuestMemory; game: Game): seq[AnnualAwards] =
   ## The awards of this season and of those before, the latest first, in the countries whose leagues
   ## are played.
+  result = @[]
   for yearsAgo in 0 .. pastSeasons:
     let start = if yearsAgo == 0: thisSeasonAt
                 else: pastSeasonsAt + uint32((yearsAgo - 1) * annualAwardsSize)
@@ -56,6 +57,7 @@ proc closeAwards*(memory: GuestMemory) =
 
 func readMonthlyAwards*(memory: GuestMemory; game: Game): MonthlyAwards =
   ## The managers of the month, in the countries whose leagues are played.
+  result = default(MonthlyAwards)
   for month, countries in result.mpairs:
     for country in game.listPlayed:
       for division in 0 ..< game.leagues[country].divisions.len:

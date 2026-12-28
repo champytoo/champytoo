@@ -35,6 +35,7 @@ proc searchAll(computer: Computer): seq[Note] =
   let memory = computer.memory
   let game = memory.readGame
   var random = initRand(1)
+  result = @[]
   for i in 1 .. searchCount:
     let club = if i mod 4 == 0: anything else: random.rand(game.clubs.len - 1)
     let (search, date) = (random.drawSearch(game), random.drawDate)

@@ -9,16 +9,18 @@ const
   mostMoney = 1e15 ## far more than anybody can have
 
 func inspect(id: AnyId; count: int): string =
-  if int(id) notin 0 ..< count: result = ": there is no " & $typeof(id) & " " & $id
+  if int(id) notin 0 ..< count: ": there is no " & $typeof(id) & " " & $id else: ""
 
 func inspect(date: Date): string =
   ## Of some only the month is known, or nothing at all.
   if date.month notin 0 .. 12 or date.day notin 0 .. 31 or date.year > latestYear:
-    result = ": there is no day like " & $date
+    ": there is no day like " & $date
+  else: ""
 
 func inspect(money: float): string =
   if money.classify in {fcNan, fcInf, fcNegInf} or abs(money) > mostMoney:
-    result = ": it cannot be " & $money
+    ": it cannot be " & $money
+  else: ""
 
 func inspectSelf(club: Club): string =
   ## What is wrong with the numbers of a club that say where something is.
@@ -29,22 +31,26 @@ func inspectSelf(club: Club): string =
     if shirt notin 0 .. shirtCount: return ": there is no shirt " & $shirt
   for shirt in club.nextPenalties:
     if shirt notin -1 .. shirtCount: return ".nextPenalties: there is no shirt " & $shirt
+  ""
 
 func inspectSelf(competition: Competition): string =
   ## Before the first round and after the last one it is in none.
   if competition.currentRound notin -1 .. competition.rounds.len:
-    result = ".currentRound: it is " & $competition.currentRound
+    ".currentRound: it is " & $competition.currentRound
+  else: ""
 
 func inspectSelf(line: Standing): string =
   if line.played notin line.positions.low .. line.positions.high:
-    result = ".played: it is " & $line.played
+    ".played: it is " & $line.played
+  else: ""
 
 func inspect(fixture: Fixture; world: World): string =
   if int(fixture.competition) in 0 ..< world.game.competitions.len and
       fixture.round notin 0 .. world.game.competitions[fixture.competition].rounds.high:
     return ".round: there is no round " & $fixture.round
   if fixture.report.isSome and fixture.report.get notin 1 .. world.reports.len:
-    result = ".report: there is no report " & $fixture.report.get
+    ".report: there is no report " & $fixture.report.get
+  else: ""
 
 func findFault[T](thing: T; world: World): string =
   ## What is wrong with something in a world, and where in it. Empty if nothing is.
@@ -53,6 +59,7 @@ func findFault[T](thing: T; world: World): string =
     if fault != "": return name & fault
   template require(fault: string) =
     if fault != "": return fault
+  result = ""
   when T is ClubId: result = thing.inspect(world.game.clubs.len)
   elif T is PlayerId: result = thing.inspect(world.game.players.len)
   elif T is ManagerId: result = thing.inspect(world.game.managers.len)
@@ -80,3 +87,4 @@ func findFault*(world: World): string =
   for name, part in fieldPairs(world[]):
     let fault = findFault(part, world)
     if fault != "": return "." & name & fault
+  ""

@@ -90,6 +90,7 @@ proc chooseAll(computer: Computer): seq[Note] =
   ## The teams of all clubs, as if each was about to play in the match of the state, or in none.
   ## First as they are, and then with all their players there.
   var random = initRand(1)
+  result = @[]
   for everybodyCanPlay in [false, true]:
     if everybodyCanPlay: computer.memory.makeAvailable
     let game = computer.memory.readGame
@@ -102,6 +103,7 @@ proc changeInMatch(computer: Computer): seq[Note] =
   ## What both teams of the match that is on would change, in many made-up situations.
   var random = initRand(1)
   let match = computer.memory.readMatch
+  result = @[]
   for i in 1 .. matchCount:
     computer.memory.makeUpMatch(random)
     for side in MatchSide:

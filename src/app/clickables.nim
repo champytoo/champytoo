@@ -35,6 +35,7 @@ func find*(clickables: Clickables; number: int; open: OpenPages): Option[Target]
   ## The target with this number, if it counts now.
   for target in clickables.listAwake(open):
     if target.number == number: return some(target)
+  none(Target)
 
 func findAt*(clickables: Clickables; x, y: int; open: OpenPages;
              onlyHints = false): Option[Target] =
@@ -44,9 +45,11 @@ func findAt*(clickables: Clickables; x, y: int; open: OpenPages;
     if (target.isHint or not onlyHints) and x in area.x ..< area.x + area.width and
         y in area.y ..< area.y + area.height:
       return some(target)
+  none(Target)
 
 func onlyTarget*(clickables: Clickables; open: OpenPages): Option[Target] =
   ## The target of a page that has but one.
+  result = none(Target)
   for target in clickables.listAwake(open):
     if result.isSome: return none(Target)
     result = some(target)
@@ -54,6 +57,7 @@ func onlyTarget*(clickables: Clickables; open: OpenPages): Option[Target] =
 func isDraggable*(clickables: Clickables; number: int): bool =
   for target in clickables.targets:
     if target.number == number: return target.isDraggable
+  false
 
 func rest(clickables: var Clickables; range: Slice[int]; isResting: bool) =
   for target in clickables.targets.mitems:
@@ -70,6 +74,7 @@ func endDragging*(clickables: var Clickables; ranges: DragRanges) =
 
 func listControls*(clickables: Clickables; open: OpenPages): seq[Control] =
   ## What somebody without a mouse can go to.
+  result = @[]
   for target in clickables.listAwake(open):
     let area = target.area
     result.add Control(number: target.number, x: area.x, y: area.y, width: area.width,

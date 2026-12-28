@@ -41,6 +41,7 @@ method readPlaces(office: OriginalPlaceOffice; country: ClubId): EuropeanCountry
 
 method readRecord(office: OriginalPlaceOffice; team: ClubId): EuropeanRecord =
   let start = team.placeOf.address
+  result = default(EuropeanRecord)
   for year, sum in result.mpairs:
     sum.points = int(office.computer.memory.read(start + yearPointsAt + uint32(year), int8))
     sum.matches = int(office.computer.memory.read(start + yearMatchesAt + uint32(year), int8))

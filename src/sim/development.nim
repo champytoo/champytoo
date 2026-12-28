@@ -58,6 +58,7 @@ func rankBySeason*(players: List[PlayerId, Player]; usualRating: int): seq[Playe
   ## All players, from the one with the best season to the last.
   var ratings: seq[Rated]
   for id, player in players: ratings.add (id, player.seasonRating(usualRating))
+  result = @[]
   for (id, _) in ratings.bestFirst: result.add id
 
 func extraYears(player: Player): int =
@@ -147,12 +148,14 @@ func setLevel*(player: var Player; skill: SharedSkill; level: int) =
 
 func noteLevels*(game: Game): Levels =
   ## How good everybody is.
+  result = default(Levels)
   for player in game.players.items:
     let group = game.talentGroup(player)
     for skill in SharedSkill: result[skill][group].add player.levelOf(skill)
 
 func listLevels*(game: Game; group: TalentGroup; skill: SharedSkill): seq[Rated] =
   ## The same for one group, with who it is.
+  result = @[]
   for id, player in game.players:
     if game.talentGroup(player) == group: result.add (id, player.levelOf(skill))
 
@@ -184,3 +187,4 @@ func drawSwap*(game: Game; others: Others; random: var Random): Option[array[2, 
     let other = PlayerId(random.below(others.count))
     if one != other and game.canSwap(others.look(one), others.look(other)):
       return if search < searches: some([one, other]) else: none(array[2, PlayerId])
+  none(array[2, PlayerId])

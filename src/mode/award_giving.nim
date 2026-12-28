@@ -62,6 +62,7 @@ proc readDivisions(office: AwardOffice; country: Country): seq[DivisionSeason] =
   ## What everybody has done in each division of a country. The season of a player is counted anew.
   let divisions = office.game.leagues[country].divisions
   let year = office.game.season
+  result = @[]
   for division in divisions: result.add DivisionSeason(teams: office.listEntrants(division))
   for id in office.game.players.ids:
     var career: Career

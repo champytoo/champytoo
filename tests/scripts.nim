@@ -39,3 +39,4 @@ method next*(script: Script; patience: Option[Duration]): Option[PlayerInput] =
   if patience.isNone: raise newException(ScriptOver, "the game waits, but the script is over")
   if script.steps.len > 0: script.steps[0].pause -= patience.get
   script.now += patience.get
+  none(PlayerInput)

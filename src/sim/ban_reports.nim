@@ -29,7 +29,8 @@ func announceBan*(market: var Market; id: PlayerId; kind: BanKind): Outcome =
 func beginBan*(market: Market; id: PlayerId; kind: BanKind): Outcome =
   template ban: untyped = market.game.players[id].bans[kind]
   if ban.state(market.today) != notBanned and ban.start == some(market.today):
-    result = market.report(id, kind, suspensionBegun)
+    market.report(id, kind, suspensionBegun)
+  else: Outcome()
 
 func endBan*(market: var Market; id: PlayerId; kind: BanKind): Outcome =
   template ban: untyped = market.game.players[id].bans[kind]

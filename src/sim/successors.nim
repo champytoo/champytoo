@@ -44,6 +44,7 @@ func findFormerPlayer*(game: Game; nation: ClubId; playerCount: int;
                        random: var Random): Option[PlayerId] =
   ## One of the old players of a country who would like to be a manager, if there is any. The more
   ## influence somebody has on others, the better his chances.
+  result = none(PlayerId)
   for number in 0 ..< playerCount:
     let id = PlayerId(number)
     template influenceOf(player: PlayerId): int = game.players[player].attributes[influence]
@@ -61,6 +62,7 @@ func findFavoriteClub(game: Game; career: Career): Option[ClubId] =
   for season in career:
     if season.club.isSome: games[int(season.club.get)] += season.record.games
   var most = attachment - 1
+  result = none(ClubId)
   for id, club in game.clubs:
     let attached = games[int(id)] * club.reputation * club.reputation
     if attached > most:

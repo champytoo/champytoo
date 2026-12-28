@@ -31,6 +31,7 @@ func rankBySwapping*(worths: seq[Natural]): seq[int] =
     items.add (int(worth), place)
     inc left[worth]
   var highest = left.high
+  result = @[]
   for i in 0 .. items.high:
     while left[highest] == 0: dec highest
     var next = i

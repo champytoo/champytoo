@@ -86,6 +86,7 @@ proc findMatches(office: CompetitionOffice; division: CompetitionId): seq[Fixtur
   ## All matches of a season in a league.
   var date = seasonStart.dateIn(office.game.season)
   let next = seasonStart.dateIn(office.game.season + 1)
+  result = @[]
   while date < next:
     for fixture in office.fixtures.fixturesOn(date, none(ClubId)):
       if fixture.competition == division: result.add fixture

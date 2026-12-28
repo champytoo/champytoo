@@ -51,6 +51,7 @@ func listRow(number: int): Row =
   let across = listArea.inside(listMargin).across.split(columnWeights)
   let down = listArea.inside(listMargin).down.split(listRows)
   let y = down[number - 1].start + down[0].size div 2
+  result = default(Row)
   for column, area in result.mpairs:
     area = area(across[ord(column)], Stretch(start: y, size: down[number - 1].size))
 

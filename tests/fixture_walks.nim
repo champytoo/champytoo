@@ -39,9 +39,11 @@ proc finish*(pair: Pair; where: string) =
 func findTeam*(game: Game; name: string): ClubId =
   for id, club in game.clubs:
     if club.englishShortName == name: return id
+  raise newException(KeyError, "there is no such team")
 
 func pickControls*(pair: Pair; first: int; count = 20): seq[int] =
   ## Those with these numbers.
+  result = @[]
   for number in pair.original.controlNumbers:
     if number in first ..< first + count: result.add number
 

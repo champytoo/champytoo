@@ -26,4 +26,5 @@ func sortFixtures*(game: Game; fixtures: seq[Fixture]; findGroup: FindGroup): se
     keys.add ((int(fixture.competition), fixture.round, game.findSection(fixture, findGroup),
                game.clubs[fixture.teams[homeSide]].englishShortName), place)
   keys.sort
+  result = @[]
   for entry in keys: result.add entry.place

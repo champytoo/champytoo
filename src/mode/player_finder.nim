@@ -57,6 +57,7 @@ proc fits(search: Search; scouting: Scouting; game: Game; id: PlayerId): bool =
 proc find*(search: Search; scouting: Scouting; game: Game): Found =
   ## The players that a search finds. A team finds its own ones only by words, or once it has looked
   ## for some.
+  result = Found()
   for id, player in game.players:
     if player.club == some(search.team) and search.words == "": continue
     if search.isShortlist and not game.isOnShortlist(id, search.team): continue
@@ -73,4 +74,5 @@ func list*(found: var Found; first, count: int): seq[PlayerId] =
   let next = min(first + count, found.len)
   found.candidates.sortBySwapping(
     func (one, other: Candidate): bool = one.measure > other.measure, wanted = next)
+  result = @[]
   for candidate in found.candidates.toOpenArray(first, next - 1): result.add candidate.id

@@ -44,6 +44,7 @@ proc listEntrants(memory: GuestMemory; step: int): seq[ClubId] =
   for number in 0 ..< memory.countCompetitions:
     for team in memory.readEntrants(CompetitionId(number)):
       if team notin entrants: entrants.add team
+  result = @[]
   for i in countup(0, entrants.high, step): result.add entrants[i]
 
 proc enter(memory: GuestMemory; team: ClubId; cup: CompetitionId; number: int) =

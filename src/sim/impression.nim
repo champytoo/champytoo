@@ -82,6 +82,7 @@ func steadiness(game: Game; player: Player; age: int): int =
 
 func effect(player: Player; demand: Demand): Effect =
   ## What an attribute can do to him, by the position where it does most.
+  result = (worst: 0, best: 0)
   for position in [goalkeeper, defender, midfielder, attacker]:
     let fit = player.positions[position]
     var effect = demand.effects[position]

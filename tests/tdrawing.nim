@@ -25,6 +25,7 @@ proc findDifference(copy, original: Picture): string =
     if copy[i] != color:
       return $(i mod pictureWidth) & "," & $(i div pictureWidth) & " is " & $copy[i] & ", not " &
              $color
+  ""
 
 proc compare(follower: Follower; where: string) =
   ## The page and the screen have to be the same as the original's.

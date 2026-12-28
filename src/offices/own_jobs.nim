@@ -34,6 +34,7 @@ method readCandidates(jobs: OwnJobs) =
 
 method findOutlook(jobs: OwnJobs; team: ClubId): Outlook =
   let world = jobs.world
+  result = Outlook()
   if world.game.isNational(team):
     let campaign {.cursor.} = world.campaigns[world.game.famous[world.game.findWayToTournament]]
     let place = campaign.findPlace(team)
@@ -60,6 +61,7 @@ method hasLeftLately(jobs: OwnJobs; id: ManagerId; team: ClubId): bool =
   jobs.world.managerNotes[id].hasLeftLately(team, game.managers[id].reputation, game.seasonsBegun)
 
 method listPeople(jobs: OwnJobs; team: ClubId; answer: JobAnswer): seq[HumanId] =
+  result = @[]
   for id, desk in jobs.world.desks:
     let teams = case answer
       of applied: desk.applications

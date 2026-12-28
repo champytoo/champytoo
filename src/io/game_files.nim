@@ -6,6 +6,7 @@ type GameFiles* = object
   paths: Table[string, string] ## the path of each file by its name in lower case
 
 proc openGameFiles*(path: string): GameFiles =
+  result = GameFiles()
   for kind, file in walkDir(path):
     if kind in {pcFile, pcLinkToFile}:
       result.paths[file.extractFilename.toLowerAscii] = file

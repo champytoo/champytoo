@@ -98,6 +98,7 @@ proc checkTeam(snapshot: string; team: int; where: string) =
 
 proc listLoanTeams(game: Game): seq[ClubId] =
   ## The two teams of a few players who are on loan.
+  result = @[]
   for id, player in game.players:
     if player.club.isNone or player.loanClub.isNone or not player.isOnLoan: continue
     if game.clubs[player.club.get].hasPlayer(id) and result.len < 2 * mostLoans:

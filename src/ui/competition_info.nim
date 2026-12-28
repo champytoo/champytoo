@@ -32,6 +32,7 @@ func listTopics(game: Game; id: CompetitionId; teamsInDraw: int;
     automaticQualifiers: game.isOneOf(id, ofCountries),
     earlierWinners: not game.isOneOf(id, withoutWinner) and not game.isPlayoff(id),
     playerTables: isDivision, teamForm: isDivision, attendance: isDivision]
+  result = @[]
   for topic, isShown in conditions:
     if isShown: result.add topic
 

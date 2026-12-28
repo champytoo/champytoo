@@ -17,6 +17,7 @@ method random(associations: OwnAssociations): var Random = associations.world.ra
 method fixturesOn(associations: OwnAssociations): FixturesOn = associations.world.fixturesOn
 
 method listPlayers(associations: OwnAssociations; country: ClubId): seq[PlayerId] =
+  result = @[]
   for id, player in associations.world.game.players:
     if player.nation == some(country): result.add id
 

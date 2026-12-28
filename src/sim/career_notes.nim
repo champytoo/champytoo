@@ -51,6 +51,7 @@ func hasLeftLately*(notes: seq[CareerNote]; team: ClubId; reputation, seasonsBeg
   for note in notes:
     if note.event in {resigned, dismissed} and note.team == some(team) and
         seasonsBegun - note.season < grudge: return true
+  false
 
 func findFinals*(game: Game; qualifiers: CompetitionId): Option[CompetitionId] =
   ## What a country qualifies for in a competition, if it is about that.

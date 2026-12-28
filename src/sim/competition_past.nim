@@ -14,8 +14,10 @@ type
     group*: int ## the best seeds are the first ones, from 1
 
 func seedsOf*(seeds: openArray[Seed]; group: int): seq[ClubId] =
+  result = @[]
   for seed in seeds:
     if seed.group == group: result.add seed.team
 
 func countGroups*(seeds: openArray[Seed]): int =
+  result = 0
   for seed in seeds: result = max(result, seed.group)

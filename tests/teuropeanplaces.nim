@@ -33,6 +33,7 @@ proc sharePlaces(year: int; seed: uint32; everybodyPlays: bool;
       for country in 0'u32 ..< countryCount: memory.write(playedAt + country, 1'u8))
   pair.ignoresAnswers = true
   var answer = pair.begin(sharePlacesAt, noRegisters, where)
+  result = 0
   while answer.isNone:
     inc result
     answer = pair.press(doneControl, where & ", message " & $result)

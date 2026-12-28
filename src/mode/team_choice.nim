@@ -19,12 +19,13 @@ proc chooseFrom(display: Display; game: Game; request: TeamRequest; teams: seq[C
   while true:
     display.show(teamChoicePage(display.lettering, game, request, teams, shown))
     let number = display.ask(ignored = some(firstPageTarget + shown - 1))
-    if number == doneTarget: return
+    if number == doneTarget: break
     elif number >= firstKindTarget:
       let kind = TeamKind(ord(representedTeams) + number - firstKindTarget)
       return Chosen(kind: some(kind))
     elif number >= firstPageTarget: shown = number - firstPageTarget + 1
     else: return Chosen(team: some(teams[(shown - 1) * teamsPerPage + number]))
+  Chosen()
 
 proc chooseTeam*(display: Display; game: Game; wanted: TeamRequest): TeamChoice =
   ## Let the player choose one of the teams that are wanted. If there is only one, or one that has
@@ -32,11 +33,14 @@ proc chooseTeam*(display: Display; game: Game; wanted: TeamRequest): TeamChoice 
   var request = wanted
   if request.kind == representedTeams and request.limit == onlyNational:
     request.kind = nationalTeams
+  var team = none(ClubId)
   while true:
     let teams = game.listTeams(request)
-    if game.offeredClub.isSome and game.offeredClub.get in teams:
-      return TeamChoice(team: game.offeredClub, kind: request.kind)
-    if teams.len == 1: return TeamChoice(team: some(teams[0]), kind: request.kind)
+    if game.offeredClub.isSome and game.offeredClub.get in teams: team = game.offeredClub
+    elif teams.len == 1: team = some(teams[0])
+    if team.isSome: break
     let chosen = display.chooseFrom(game, request, teams)
-    if chosen.kind.isNone: return TeamChoice(team: chosen.team, kind: request.kind)
+    team = chosen.team
+    if chosen.kind.isNone: break
     request.kind = chosen.kind.get
+  TeamChoice(team: team, kind: request.kind)

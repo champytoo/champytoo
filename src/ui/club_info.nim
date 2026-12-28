@@ -97,6 +97,7 @@ func addSeasonRecords(page: var Page; game: Game; club: ClubId; history: ClubHis
 
 func listChoices(game: Game; club: ClubId; history: ClubHistory; topic: InfoTopic): seq[Tab] =
   ## The buttons of a topic.
+  result = @[]
   case topic
   of recordsAndFinances:
     result.add (firstChoiceTarget + allTimeChoice, @["All Time", "Records"])

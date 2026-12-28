@@ -98,7 +98,7 @@ proc findOnDays(computer: Computer; partial: PartialGame) =
 proc findFirstLegs(computer: Computer; partial: PartialGame) =
   ## Take over the question how the first leg ended. It is asked with the round of that leg.
   computer.standInFor(readFirstLegAt, stackArguments = 2,
-                      standIn = proc (computer: Computer; registers: Registers): int32 =
+                      standIn = proc (computer: Computer; registers: Registers) =
     let memory = computer.memory
     let search = FixtureSearch(club: some(ClubId(registers.readShort(ebx))),
                                competition: some(CompetitionId(registers[eax] and 0xFF)),

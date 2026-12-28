@@ -21,6 +21,7 @@ proc save(player: Player): Files =
   ## Save from the main menu, and return all files. The game then asks whether to quit.
   player.press(optionsControl)
   player.press(saveControl)
+  result = initOrderedTable[string, string]()
   for name in player.computer.disk.writtenFiles:
     result[name] = player.computer.disk.readWritten(name)
 
@@ -64,6 +65,7 @@ func prepare(name, contents: string): string =
   if name == namesFile: contents.withoutUseCounts else: contents
 
 proc differences(saved, again: Files): seq[string] =
+  result = @[]
   for name, contents in saved:
     let at = firstDifference(prepare(name, contents), prepare(name, again[name]))
     if at >= 0: result.add name & " at " & at.toHex(6)

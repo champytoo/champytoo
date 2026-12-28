@@ -30,7 +30,7 @@ proc commentForBoards*(computer: Computer; display: Display; boards: Boards) =
   proc takeOver(listing: Address; describe: proc (team: ClubId;
                   registers: Registers): Option[Message] {.gcsafe.}; stackArguments = 0) =
     computer.standInFor(listing, stackArguments = stackArguments,
-                        standIn = proc (computer: Computer; registers: Registers): int32 =
+                        standIn = proc (computer: Computer; registers: Registers) =
       let team = ClubId(registers.readShort(eax))
       boards.partial.refreshFacts
       boards.refreshTeam(team)
@@ -51,7 +51,7 @@ proc commentForBoards*(computer: Computer; display: Display; boards: Boards) =
     some(tellNewSeats(team, cost = computer.readStack(registers, 0, float64),
                       seats = computer.readStack(registers, 2, int32),
                       capacity = computer.readStack(registers, 3, int32))))
-  computer.standInFor(retirementAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(retirementAt, proc (computer: Computer; registers: Registers) =
     let team = ClubId(registers.readShort(eax))
     boards.partial.refreshFacts
     boards.refreshTeam(team)

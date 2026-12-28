@@ -16,6 +16,7 @@ func findCountry(game: Game; nation: ClubId): Option[Country] =
   ## The country with leagues whose first team it is.
   for country, league in game.leagues:
     if league.nations.len > 0 and league.nations[0] == nation: return some(country)
+  none(Country)
 
 func endYear(date: Date): int =
   ## The year in which a season ends, if the date belongs to it.

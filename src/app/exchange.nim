@@ -52,7 +52,7 @@ proc readTyping*(exchange: Exchange): Typing =
 proc silence*(exchange: Exchange): Duration =
   ## For how long the game has been computing.
   let since = exchange.busySince.load
-  if since != 0: result = initDuration(nanoseconds = getMonoTime().ticks - since)
+  if since != 0: initDuration(nanoseconds = getMonoTime().ticks - since) else: DurationZero
 
 # For the game:
 
@@ -80,5 +80,6 @@ method next*(exchange: Exchange; patience: Option[Duration]): Option[PlayerInput
     let (isThere, input) = exchange.inputs.tryRecv
     if isThere: return some(input)
     let rest = ending - getMonoTime()
-    if rest <= DurationZero: return none(PlayerInput)
+    if rest <= DurationZero: break
     sleep(min(glance, int(rest.inMilliseconds) + 1))
+  none(PlayerInput)

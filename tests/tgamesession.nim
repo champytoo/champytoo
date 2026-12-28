@@ -39,6 +39,7 @@ proc becomes(session: GameSession; isSo: proc (): bool): bool =
   while getMonoTime() - began < timeLimit:
     if isSo(): return true
     sleep(1)
+  false
 
 proc waitForMenu(session: GameSession) =
   require session.becomes(proc (): bool = session.controls.len == failButton + 1)
@@ -79,7 +80,8 @@ proc typeByController(session: GameSession): Option[char] =
   if session.becomes(proc (): bool = session.typing.isTyping):
     session.act(mouse, controller.press(screen(), padUp))
     discard session.becomes(proc (): bool = session.typing.lastLetter.isSome)
-    result = session.typing.lastLetter
+    session.typing.lastLetter
+  else: none(char)
 
 suite "a game of the port's own":
   test "takes clicks and ends when the player quits":

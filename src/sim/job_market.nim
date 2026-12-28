@@ -91,7 +91,8 @@ func likingForPlace(game: Game; team: ClubId; manager: Manager; present: Option[
   if game.isFarFromHome(team, manager): return -farAway - random.below(farAway + 11)
   if present.isSome and game.clubs[present.get].nation != manager.nation and
       game.clubs[team].nation == manager.nation:
-    result = special - game.security(present.get, overflows) div securityStep
+    special - game.security(present.get, overflows) div securityStep
+  else: 0
 
 func likingOfPlayer(game: Game; id: PlayerId; present: Option[ClubId]): int =
   ## A good player would rather go on playing where he is.
@@ -139,6 +140,7 @@ func chooseManager*(game: Game; vacancy: Vacancy; inquiries: Inquiries;
   ## The best of those who would come. For what `overflows`, see `security`.
   let isNational = game.isNational(vacancy.team)
   var best, luck = 0
+  result = none(ManagerId)
   for id, manager in game.managers:
     var isWilling = false
     if game.canBeAsked(vacancy, manager) and not inquiries.wasDismissed(id):

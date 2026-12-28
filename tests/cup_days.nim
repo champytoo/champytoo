@@ -77,6 +77,7 @@ proc runOn*(pair: Pair; address: Address; cup: CompetitionId; name: string; date
   expectSame("seeds", proc (memory: GuestMemory): seq[Seed] = memory.readSeeds(cup))
   expectSame("ties", proc (memory: GuestMemory): seq[Tie] = memory.readTies(cup))
   expectSame("tables", proc (memory: GuestMemory): seq[LeagueTable] =
+    result = @[]
     for group in 0 ..< memory.countGroups(cup): result.add memory.readTable(cup, group))
   expectSame("random draws", proc (memory: GuestMemory): Random = memory.readRandom)
 

@@ -60,6 +60,7 @@ proc resume*(office: OwnYearOffice; step: DayStep) =
 
 func describe(step: DayStep): string =
   ## Its name in words, such as `matches are played`.
+  result = ""
   for letter in $step:
     if letter in 'A' .. 'Z': result.add ' '
     result.add letter.toLowerAscii

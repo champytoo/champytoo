@@ -49,6 +49,7 @@ func findPlayer(reader: Reader; game: Game; entry: CareerEntry;
   ## The last one of that name who fits. If there is none with the same birthday and club, it may be
   ## another day for those who play abroad, and another club for somebody from the same country.
   let nation = reader.nations.findTeam(entry.country)
+  result = none(PlayerId)
   for isStrict in [true, false]:
     for id in reader.players.getOrDefault(entry.name.toCapitals):
       template player: untyped = game.players[id]

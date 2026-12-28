@@ -22,6 +22,7 @@ const
 func describeReputation(reputation: int): string =
   for (least, name) in reputations:
     if reputation >= least: return name
+  ""
 
 func describe(kind: ManagerTableKind; row: TableRow): string =
   ## What the last column says.

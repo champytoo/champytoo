@@ -31,6 +31,7 @@ func readDeal*(memory: GuestMemory; number: int): Deal =
 
 func readDeals*(memory: GuestMemory): seq[Deal] =
   ## All that are going on, in the order in which they began.
+  result = @[]
   for number in 0 ..< memory.countDeals: result.add memory.readDeal(number)
 
 proc writeDeal*(memory: GuestMemory; number: int; deal: Deal) =

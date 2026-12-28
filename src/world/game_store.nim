@@ -79,7 +79,7 @@ proc save*(store: GameStore; world: World) =
 proc markOfSaved*(store: GameStore; slot: SlotNumber): Option[int] =
   ## A number that is another one if anything else is saved in the slot; none if nothing is. Half of
   ## a whole number is the most that can be stored.
-  if store.isUsed(slot): result = some(int(checksum(readFile(store.pathOf(slot))) shr 2))
+  if store.isUsed(slot): some(int(checksum(readFile(store.pathOf(slot))) shr 2)) else: none(int)
 
 proc put*(store: GameStore; slot: SlotNumber; name: string; world: World) =
   ## Keep a game that comes from elsewhere.

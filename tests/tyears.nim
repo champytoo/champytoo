@@ -35,6 +35,7 @@ proc listCompetitions(computer: Computer): seq[Note] =
   let calls = addr called
   proc noteCall(start: Address) =
     computer.standInFor(start, proc (computer: Computer; registers: Registers): int32 =
+      result = 0
       calls[].add Note(what: "competition " & $calls[].len, result: start.toHex))
   for routine in competitionRoutines: noteCall(routine.start)
   computer.call(competitionsGoOnAt, noRegisters)

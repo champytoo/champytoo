@@ -57,10 +57,12 @@ func readTie(memory: GuestMemory; cup: CompetitionId; line: int): Tie =
                                memory.read(cup.cell(awayOthers, line), int16)])
 
 func readTies*(memory: GuestMemory; cup: CompetitionId): seq[Tie] =
+  result = @[]
   for line in 0 ..< memory.countTeams(cup) div 2: result.add memory.readTie(cup, line)
 
 func readDraw*(memory: GuestMemory; cup: CompetitionId): seq[Tie] =
   ## A line for each team that is in the draw.
+  result = @[]
   for line in 0 ..< memory.countTeams(cup): result.add memory.readTie(cup, line)
 
 func isInRound*(memory: GuestMemory; team: ClubId; cup: CompetitionId): bool =
@@ -74,6 +76,7 @@ func countEntered*(memory: GuestMemory; cup: CompetitionId): int =
 
 func readContenders*(memory: GuestMemory; cup: CompetitionId): seq[Contender] =
   ## Each is where the tie was that it comes from.
+  result = @[]
   for line in 0 ..< memory.countTeams(cup): result.add memory.readTie(cup, line).keepDrawn
 
 proc putFirst*(memory: GuestMemory; cup: CompetitionId; winner, loser: ClubId; count: int) =
@@ -113,6 +116,7 @@ proc storeSeeds*(memory: GuestMemory; cup: CompetitionId; seeds: seq[Seed]) =
 
 func readSeeds*(memory: GuestMemory; cup: CompetitionId): seq[Seed] =
   let start = cup.placeOf.address
+  result = @[]
   for i in 0 ..< int(memory.read(start + seedCountAt, int8)):
     result.add Seed(team: ClubId(memory.read(start + seedsAt + uint32(2 * i), int16)),
                     group: int(memory.read(start + seedGroupsAt + uint32(i), int8)))
@@ -137,6 +141,7 @@ proc noteLoser*(memory: GuestMemory; cup: CompetitionId; team: ClubId) =
       return
 
 func readLosers*(memory: GuestMemory; cup: CompetitionId): array[2, ClubId] =
+  result = default(array[2, ClubId])
   for i, offset in losersAt:
     result[i] = ClubId(memory.read(cup.placeOf.address + offset, int16))
 

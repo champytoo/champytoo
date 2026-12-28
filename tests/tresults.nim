@@ -112,6 +112,7 @@ proc settleFinals(computer: Computer): seq[Note] =
     computer.settle(match)
   func listFinals(id: CompetitionId): seq[int] =
     toSeq(0 .. game.competitions[id].rounds.high).filterIt(game.isFinal(id, it))
+  result = @[]
   for id in game.tournaments:
     for last in id.listFinals:
       for country in Country:
@@ -128,6 +129,7 @@ proc settleMany(computer: Computer; rounds: int): seq[Note] =
   let memory = computer.memory
   var random = initRand(seed)
   memory.offerMoney
+  result = @[]
   for turn in 1 .. rounds:
     let game = memory.readGame
     for id in ids(game.competitions):
@@ -148,6 +150,7 @@ proc lead(memory: GuestMemory; team: ClubId) =
 proc listCareers(player: Player): seq[string] =
   ## What is written about all persons who play.
   let game = player.computer.memory.readGame
+  result = @[]
   for human in game.humans.items: result.add $player.computer.readCareer(human.manager)
 
 proc watchResult(pair: Pair; match: Match) =
@@ -163,6 +166,7 @@ proc watchMany(pair: Pair): set[Consequence] =
   var seen: HashSet[(Consequence, bool)]
   let memory = pair.original.computer.memory
   let competitions = memory.readGame.competitions
+  result = {}
   for id, competition in competitions:
     for round in 0 ..< competition.rounds.len:
       let game = memory.readGame

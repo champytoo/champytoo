@@ -31,6 +31,7 @@ type
 
 func seatsBelow(division: FamousCompetition): seq[Seat] =
   ## The first of the four plays the last, and the two in between each other.
+  result = @[]
   for after in [0, 3, 1, 2]:
     result.add Seat(division: division, side: belowPromoted, after: after)
 
@@ -73,5 +74,6 @@ func isNeeded*(plan: DeciderPlan; table: LeagueTable): bool =
 
 func divisions*(plan: PlayoffPlan): seq[FamousCompetition] =
   ## All divisions that have to be over before.
+  result = @[]
   for seat in plan.seats:
     if seat.division notin result: result.add seat.division

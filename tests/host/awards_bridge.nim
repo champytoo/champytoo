@@ -51,10 +51,10 @@ method keepMonth(office: HostedAwards; country: Country; division: int; award: M
 
 proc showAwards*(computer: Computer; display: Display) =
   ## Take over the two pages with awards.
-  computer.standInFor(annualAwardsAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(annualAwardsAt, proc (computer: Computer; registers: Registers) =
     let game = computer.memory.readGame
     display.showAnnualAwards(game, computer.memory.readAnnualAwards(game)))
-  computer.standInFor(monthlyAwardsAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(monthlyAwardsAt, proc (computer: Computer; registers: Registers) =
     let game = computer.memory.readGame
     display.showMonthlyAwards(game, computer.memory.readMonthlyAwards(game)))
 
@@ -64,7 +64,7 @@ proc giveAwards*(computer: Computer; display: Display; keptBugs: set[Bug]) =
     HostedAwards(computer: computer, current: computer.memory.readGame, display: display,
                  rewardsFouls: foulPlayAward in keptBugs,
                  countsRareMatches: rareEuropeanMatches in keptBugs)
-  computer.standInFor(giveAnnualAwardsAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(giveAnnualAwardsAt, proc (computer: Computer; registers: Registers) =
     openOffice().giveAnnualAwards)
-  computer.standInFor(giveMonthlyAwardsAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(giveMonthlyAwardsAt, proc (computer: Computer; registers: Registers) =
     openOffice().giveMonthlyAwards)

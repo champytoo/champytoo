@@ -26,6 +26,7 @@ func readPlayerName(memory: GuestMemory; number: int16): string =
   familyName & (if firstName.len > 0: "," else: "") & firstName
 
 func indexPlayers(memory: GuestMemory): PlayersByName =
+  result = initTable[string, seq[int16]]()
   for number in 0'i16 ..< memory.read(playerCount, int16):
     result.mgetOrPut(memory.readPlayerName(number), @[]).add number
 

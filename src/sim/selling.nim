@@ -52,6 +52,7 @@ func findShortage(market: Market; player: Player; seller: ClubId): Option[Refusa
   if market[seller].isPlayed and market[seller].tier == 0 and
       club.squadSize <= game.competitions[club.division.get].leastSquad:
     return some(lacksPlayers)
+  none(Refusal)
 
 func isWorthKeeping(market: var Market; id: PlayerId; seller: ClubId; price: float;
                     random: var Random): bool =

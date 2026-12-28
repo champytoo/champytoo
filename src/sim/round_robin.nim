@@ -32,6 +32,7 @@ func findMeeting(team, round, places: int): Meeting =
 func findNextMatch*(turn: var Turn; teams: int): array[MatchSide, int] =
   ## Go on to the next match. The teams in it are counted from 0.
   let places = teams.countPlaces
+  result = [0, 0]
   while true:
     inc turn.team
     if turn.team > places:
@@ -50,4 +51,5 @@ func findNextMatch*(turn: var Turn; teams: int): array[MatchSide, int] =
 func listMatches*(teams, meetings: int): seq[array[MatchSide, int]] =
   ## All matches in the order of the rounds, if the teams meet so often.
   var turn: Turn
+  result = @[]
   for _ in 1 .. meetings * teams * (teams - 1) div 2: result.add turn.findNextMatch(teams)

@@ -42,6 +42,7 @@ method hasPlayersOfPerson(office: OwnMatches; team: ClubId): bool =
   for player in game.clubs[team].squadPlayers:
     let club = game.players[player].club
     if club.isSome and game.isLedByHuman(club.get): return true
+  false
 
 method isInPlayedLeague(office: OwnMatches; team: ClubId): bool = office.world.game.isPlayed(team)
 

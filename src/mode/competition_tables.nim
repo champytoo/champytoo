@@ -15,7 +15,7 @@ func findPart(office: CompetitionOffice; parts: seq[TablePart]; competition: Com
       let table = office.readTable(competition, part.group)
     for line in part.first ..< part.first + part.count:
       if table.lines[line].club == club.get: return number
-  if club.isSome: result = office.findPart(parts, competition, none(ClubId))
+  if club.isSome: office.findPart(parts, competition, none(ClubId)) else: 0
 
 proc turn(office: CompetitionOffice; parts: seq[TablePart]; number, shown: int): Option[int] =
   ## The part that a button leads to, if there is one.

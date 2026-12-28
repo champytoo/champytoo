@@ -42,10 +42,12 @@ proc act(playing: var Playing; actions: seq[PlayerAction]) =
 func selected(playing: Playing; isBusy: bool): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
   let screen = playing.screen
-  if not (playing.hasGlow and playing.usesController) or isBusy or screen.typing.isTyping: return
+  if not (playing.hasGlow and playing.usesController) or isBusy or screen.typing.isTyping:
+    return none(Area)
   let control = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
   if control.isSome:
-    result = some(area(control.get.x, control.get.y, control.get.width, control.get.height))
+    some(area(control.get.x, control.get.y, control.get.width, control.get.height))
+  else: none(Area)
 
 proc showNews(playing: Playing) =
   ## Show what the game has drawn since the last time.
@@ -73,5 +75,6 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
       if leaveBy.isSome: return Ending(reason: left)
       leaveBy = some(now + mostPatience)
     if leaveBy.isSome and now > leaveBy.get: return Ending(reason: left)
-    if session.ending.isSome: return session.ending.get
+    if session.ending.isSome: break
     playing.showNews
+  session.ending.get

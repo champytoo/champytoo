@@ -59,3 +59,4 @@ proc firstDifference*(one, other: Player; scratch: seq[Part] = @[]; wholeStack =
   if not equalMem(first, second, size):
     for address in 0 ..< size:
       if first[address] != second[address]: return Address(address).toListed.toHex
+  ""

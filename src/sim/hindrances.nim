@@ -42,13 +42,14 @@ func findLoanHindrance(market: Market; approach: Approach): Hindrance =
   if buyer.country == seller.country and seller.tier == buyer.tier and
       market.isEnglishOrScottish(seller.country) and player.positions[goalkeeper] == 0:
     return sameDivision
-  if market.club(approach.buyer).borrowedThisSeason == mostLoans: return tooManyLoans
+  if market.club(approach.buyer).borrowedThisSeason == mostLoans: tooManyLoans else: nothingHinders
 
 func listTalks(market: Market; approach: Approach; deal: Deal): set[Hindrance] =
   ## What one deal has to do with a player, or with the place that he is to take.
   let (id, buyer) = (approach.player, approach.buyer)
   template isPlaceTaken(other: Option[PlayerId]): bool =
     approach.replaces.isSome and other == approach.replaces
+  result = {}
   if deal.player == id: result.incl hasOthersBid
   for bid in deal.bids:
     if deal.player == id and bid.club == buyer: result.incl hasOwnBid
@@ -63,11 +64,12 @@ func findHindrance*(market: Market; approach: Approach): Hindrance =
   ## The most important reason not to begin talks.
   if market.country(market[approach.buyer].country).bidInterval == 0: return windowClosed
   if approach.isLoan:
-    result = market.findLoanHindrance(approach)
-    if result != nothingHinders: return
+    let hindrance = market.findLoanHindrance(approach)
+    if hindrance != nothingHinders: return hindrance
   var found: set[Hindrance]
   for deal in market.deals: found.incl market.listTalks(approach, deal)
   for hindrance in found: return hindrance
+  nothingHinders
 
 func lacksWorkPermit(market: Market; player: Player; buyer: ClubId): bool =
   ## Would the authorities refuse a player from outside the European Union? England and Scotland

@@ -26,7 +26,9 @@ proc open(player: Player; question: proc (display: Display): string {.gcsafe.}):
 
 proc tell(player: Player; title: string) =
   let message = Message(team: arsenal, title: title, text: "Müller")
-  let answer = player.open(proc (display: Display): string = display.tell(message))
+  let answer = player.open(proc (display: Display): string =
+    display.tell(message)
+    "")
   check player.controlNumbers == [doneControl]
   check answer[] == "unanswered"
   player.press(doneControl)

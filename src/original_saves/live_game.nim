@@ -56,6 +56,7 @@ func addMadeUpPlayers*(memory: GuestMemory; game: var Game; team: ClubId) =
 
 func readTransfers*(memory: GuestMemory): seq[Transfer] =
   ## Every transfer of the last twelve months, as they came.
+  result = @[]
   for number in 0 ..< int(memory.read(transferTable.count.listed, int16)):
     var transfer: Transfer
     memory.open(transferTable, number, isWriting = false).exchange(transfer)

@@ -174,6 +174,7 @@ proc planAll(computer: Computer): seq[Note] =
   ## Let many clubs think about their squads, and the stand-in for no club at all, which the
   ## original asks too.
   let market = computer.openLiveMarket.market
+  result = @[]
   for number in 0 ..< market.game.clubs.len:
     let club = ClubId(number)
     if market.club(club).isNational or

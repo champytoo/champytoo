@@ -41,6 +41,7 @@ func findMoment(minute: int; isPatient: bool): Option[Moment] =
   for window in windows:
     if minute in (if isPatient: window.usualFirst else: window.first) .. window.last:
       return some(window.moment)
+  none(Moment)
 
 func findStanding(contest: Contest; side: MatchSide): int =
   ## By how many goals a team leads in all, where those away from home decide a second leg.
@@ -98,6 +99,7 @@ func findShirt(club: Club; player: PlayerId): Option[Shirt] =
   ## The place that a player got in a team.
   for shirt in club.shirts:
     if shirt.wearer == some(player): return some(shirt)
+  none(Shirt)
 
 func bringOn(contest: var Contest; side: MatchSide; shirt: int) =
   template appearance: untyped = contest.team(side).appearances[shirt]
@@ -114,6 +116,7 @@ func takeOff(contest: var Contest; side: MatchSide; shirt: int) =
 func isAmongFirst(club: Club; player: PlayerId): bool =
   for number in 1 .. lineupSize:
     if club.shirts[number].wearer == some(player): return true
+  false
 
 func follow(contest: var Contest; side: MatchSide; chosen: Club; event: var Event) =
   ## Bring on and take off who has to, for the team that was chosen. Everybody keeps his shirt.

@@ -20,6 +20,7 @@ proc findSeconds(office: CompetitionOffice; plan: PlayoffsPlan): seq[Spot] =
   ## Where those are who have another chance.
   const second = 1
   let id = office.game.famous[plan.qualifiers]
+  result = @[]
   for group in 0 ..< office.game.competitions[id].groups:
     result.add Spot(competition: id, group: group, line: second)
 

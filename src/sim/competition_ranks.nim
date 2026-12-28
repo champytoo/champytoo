@@ -40,11 +40,13 @@ func isOneOf*(game: Game; id: CompetitionId; wanted: set[FamousCompetition]): bo
   ## Is it one of these?
   for competition in wanted:
     if game.famous[competition] == id: return true
+  false
 
 func isOneOf(game: Game; id: CompetitionId; wanted: CompetitionsOfCountries): bool =
   ## Only competitions of countries whose leagues are played have a number of their own.
   for country, competitions in wanted:
     if game.leagues[country].isPlayed and game.isOneOf(id, competitions): return true
+  false
 
 func isDrawn*(game: Game; id: CompetitionId; forgetsDutch = false): bool =
   ## Is it a cup whose draws everybody can look at? The original forgot the one of the Netherlands.
@@ -91,6 +93,7 @@ func findTier*(game: Game; id: ClubId): int =
   ## How many divisions are above a club's; 3 for those below all that are played.
   if game.isBelowDivisions(id): return belowAll
   var division = game.clubs[id].division
+  result = 0
   while division.isSome:
     division = game.competitions[division.get].divisionAbove
     if division.isSome: inc result

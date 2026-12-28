@@ -36,6 +36,7 @@ proc completeAll(computer: Computer; isNewGame: bool; step: int): seq[Note] =
   let memory = computer.memory
   var random = initRand(5)
   memory.write(settingUpAt, uint8(isNewGame))
+  result = @[]
   for number in countup(0, memory.countPlayers - 1, step):
     let start = playersAt + uint32(number * playerSize)
     if random.rand(4) > 0: memory.forget(start, random)

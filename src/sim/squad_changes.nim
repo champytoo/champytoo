@@ -12,6 +12,7 @@ func takeOffShirt*(club: var Club; player: PlayerId) =
 func findInSquad(club: Club; player: PlayerId): Option[int] =
   for i in 0 ..< club.squadSize:
     if club.squad[i] == some(player): return some(i)
+  none(int)
 
 func leaveSquad*(club: var Club; player: PlayerId) =
   ## The last one of the squad takes the place of a player who leaves.

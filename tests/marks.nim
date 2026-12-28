@@ -81,4 +81,5 @@ func markAll*(world: World): seq[Mark] =
   var marks = newSeq[uint64](count)
   var place = 0
   marks.mix(place, world[])
+  result = @[]
   for mark in marks: result.add Mark(mark shr 56)

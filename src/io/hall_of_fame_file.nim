@@ -14,6 +14,7 @@ func readText(data: string; start: int): string =
 
 func readBestManagers*(data: string): seq[BestManager] =
   ## Those who are in it, the best first.
+  result = @[]
   for number in 0 ..< count:
     let start = number * size
     result.add BestManager(name: data.readText(start + nameAt),
@@ -22,6 +23,7 @@ func readBestManagers*(data: string): seq[BestManager] =
 
 func toFile*(best: seq[BestManager]): string =
   ## What the file is when they are in it.
+  result = ""
   for manager in best:
     var record = manager.name.encode.alignLeft(clubAt, '\0') &
       manager.club.encode.alignLeft(pointsAt - clubAt, '\0') & repeat('\0', size - pointsAt)

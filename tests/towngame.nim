@@ -20,6 +20,7 @@ const
 
 func findPages(clicker: Clicker; text: string): seq[int] =
   ## Which pages said this. The words of a letter are drawn one by one.
+  result = @[]
   for number, texts in clicker.texts:
     if text in texts.deduplicate(isSorted = true).join(" "): result.add number
 

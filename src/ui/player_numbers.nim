@@ -46,6 +46,7 @@ iterator listShirts(match: Match; side: MatchSide; lastShirt: int): int =
     if match.teams[side].appearances[number].wearer.isSome: yield number
 
 func rowOf(columns: openArray[Area]; down: Stretch): Row =
+  result = default(Row)
   for column, area in result.mpairs:
     if ord(column) < columns.len: area = area(columns[ord(column)].across, down)
 

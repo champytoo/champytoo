@@ -109,6 +109,7 @@ proc varyPlayers*(memory: GuestMemory) =
 
 proc letPeopleLead*(memory: GuestMemory; game: Game; random: var Rand): seq[ClubId] =
   ## Choose some teams, and let people lead most of these.
+  result = @[]
   for id, club in game.clubs:
     if club.manager.isNone or not (game.isPlayed(id) or club.isNational): continue
     if random.rand(9) > 0: continue

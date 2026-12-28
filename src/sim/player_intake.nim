@@ -38,6 +38,7 @@ func judge(player: Player; nation, club: ClubId; game: Game): int =
 
 func listCandidates(entries: seq[PlayerEntry]; game: Game; nations, clubs: NameIndex;
                     unknownClub: ClubId): seq[Candidate] =
+  result = @[]
   for entry in entries:
     let nation = nations.findNation(entry.country)
     let club = clubs.findTeam(entry.club).get(unknownClub)
@@ -114,6 +115,7 @@ func choosePlayers*(entries: seq[PlayerEntry]; game: Game; nations, clubs: NameI
       if game.isWanted(candidates[place], round, intake, random) and
           not candidates[place].isTaken and some(candidates[place].club) != game.retired:
         intake.take(candidates[place], game)
+  result = @[]
   for place, candidate in candidates:
     if candidate.isTaken:
       result.add Newcomer(place: place, nation: candidate.nation, club: candidate.club)

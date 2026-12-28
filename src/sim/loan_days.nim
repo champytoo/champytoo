@@ -19,6 +19,7 @@ func passLoanDay*(market: var Market; id: PlayerId): Outcome =
     return
   let (club, loanClub) = (player.club.get, player.loanClub.get)
   if (market.today.month, market.today.day) == endOfLoans: player.loanUse = recalled
+  result = Outcome()
   if player.loanUse == playing and market.country(market[club].country).isTransferWindowOpen:
     player.loanUse = recalled
     if not market[club].isLedByHuman and market[loanClub].isLedByHuman:
@@ -33,6 +34,7 @@ func joinReserves*(market: Market; id: PlayerId): Outcome =
   template player: untyped = market.game.players[id]
   let club = player.club.get
   let reserves = market.club(club).reserves
+  result = Outcome()
   if player.transferStatus == forLoan and reserves.isSome and not market[club].isLedByHuman and
       market.askBoards(id, reserves.get, 0) == agreed:
     result.aftermath = joinsReserves
@@ -40,6 +42,7 @@ func joinReserves*(market: Market; id: PlayerId): Outcome =
 func leaveReserves*(market: Market; id: PlayerId): Outcome =
   ## Reserves lend nobody.
   template player: untyped = market.game.players[id]
+  result = Outcome()
   if player.transferStatus == forLoan and market.club(player.club.get).isReserveTeam:
     result.aftermath = isReleased
 

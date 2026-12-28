@@ -7,6 +7,7 @@ func toCapital*(letter: char): char =
   if letter in {'a' .. 'z', '\xE0' .. '\xFD'}: char(ord(letter) - 0x20) else: letter
 
 func toCapitals*(text: string): string =
+  result = ""
   for letter in text: result.add letter.toCapital
 
 func compareInCapitals*(memory: GuestMemory; wanted: string; address: Address;

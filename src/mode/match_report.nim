@@ -21,7 +21,8 @@ proc waitForChoice(display: Display; view: ReportView): int =
   ## Explain the headings that the pointer is on, until something else is clicked.
   while display.look.isSome: discard # what is still held from the page before
   var explained = none(int)
-  while true:
+  var chosen = none(int)
+  while chosen.isNone:
     let target = display.look
     if target != explained:
       if target.isSome and target.get in countTargets:
@@ -30,7 +31,8 @@ proc waitForChoice(display: Display; view: ReportView): int =
       elif explained.isSome: display.change(endOfHint(display.lettering))
     explained = if target.isSome and target.get in countTargets: target else: none(int)
     if target.isSome and target.get notin countTargets and target.get != ord(view):
-      return target.get
+      chosen = target
+  chosen.get
 
 proc openTactics(display: Display; backstage: Backstage; game: Game; match: Match;
                  side: MatchSide) =

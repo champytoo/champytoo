@@ -34,6 +34,7 @@ func spreadIllness(market: var Market; id: PlayerId; help: HealthHelp;
   ## Let those catch it who are with a player now.
   template sick: untyped = market.game.players[id]
   let team = if help.isAwayWithCountry(id): sick.nation.get else: sick.playsFor
+  result = @[]
   for other in market.club(team).squadPlayers:
     if market.player(other).catches(sick, random):
       result.add other
@@ -43,6 +44,7 @@ func readPlans(market: Market; id: PlayerId; help: HealthHelp): Plans =
   ## The search for a match takes long, so it is only for the teams that matter.
   template player: untyped = market.game.players[id]
   let (team, nation) = (player.playsFor, player.nation.get)
+  result = Plans()
   if market[team].isPlayed: result.clubMatch = help.countDaysToMatch(team)
   if player.isWithCountry(market.club(nation), id):
     result.countryMatch = help.countDaysToMatch(nation)
@@ -103,6 +105,7 @@ func getBetter(market: var Market; id: PlayerId; isTraining: bool; help: HealthH
                random: var Random): Outcome =
   template player: untyped = market.game.players[id]
   player.heal(random)
+  result = Outcome()
   if player.daysInjured == 0:
     let told = market.playerToTell(id)
     if told.isSome: return recovered.reports(id, told.get)
@@ -117,6 +120,7 @@ func passHealthDay*(market: var Market; id: PlayerId; help: HealthHelp;
   var affected: seq[PlayerId]
   if isTraining and player.daysInjured == 0 and player.hurtsHimself(random):
     affected = market.injure(id, none(Injury), help.others, random)
+  result = Outcome()
   if player.daysInjured != 0 and not player.isInjuryKnown:
     result = market.tellAboutInjury(id, help)
     result.affected = affected

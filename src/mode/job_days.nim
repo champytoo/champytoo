@@ -128,7 +128,7 @@ method note*(market: JobMarket; pause: JobPause) {.base, gcsafe.} =
 
 method readPause*(market: JobMarket): Option[JobPause] {.base, gcsafe.} =
   ## Where the day has stopped. None if it begins.
-  discard
+  none(JobPause)
 
 method forgetPause*(market: JobMarket) {.base, gcsafe.} =
   ## The day is over.

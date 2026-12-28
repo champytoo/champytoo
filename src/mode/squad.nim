@@ -91,6 +91,7 @@ proc findReport(backstage: Backstage; team: ClubId; today: Date; opponent: Optio
       if isWanted and match.get.report.isSome: return match.get.report
       date = match.get.date
     date = date.dayBefore
+  none(int)
 
 proc showReport(display: Display; backstage: Backstage; team: ClubId; today: Date;
                 opponent: Option[ClubId]; missing: string) =

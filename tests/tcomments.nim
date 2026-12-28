@@ -23,6 +23,7 @@ proc compare(comments: seq[Comment]; teams: seq[ClubId]): int =
   ## Let boards comment all of that. Returns how many comments there were to read.
   var pair = newPair(mainMenu, leadCountry)
   pair.ignoresAnswers = true
+  result = 0
   for i in 0 ..< comments.len * teams.len:
     let (comment, team) = (comments[i div teams.len], teams[i mod teams.len])
     let where = $comment

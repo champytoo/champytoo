@@ -123,6 +123,7 @@ method isTold*(display: Display; message: Message): bool {.base, gcsafe.} = true
 proc open*(display: Display; photo: Photo; letter: Letter): int =
   ## Show a message. If it wants an answer, return the number of the target that was clicked.
   display.show(display.lettering.messagePage(photo, letter))
+  result = 0
   case letter.answers
   of pleaseWait: display.finish
   of readIt, yesOrNo: result = display.ask

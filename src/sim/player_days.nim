@@ -67,6 +67,7 @@ func isIdle*(player: Player; step: DayStep): bool =
 func takeStep*(market: var Market; id: PlayerId; step: DayStep; help: HealthHelp;
                forgetsPrime: bool; random: var Random): Outcome =
   ## Do one step of a player's day. `forgetsPrime` keeps a mistake, see `seemingLevel`.
+  result = Outcome()
   case step
   of healthStep: result = market.passHealthDay(id, help, random)
   of conditionStep: market.game.players[id].recover(random)

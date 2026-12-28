@@ -106,19 +106,21 @@ func hasRoomForFixtures*(memory: GuestMemory): bool =
 func countFixtures*(memory: GuestMemory; date: Date): int =
   ## How many matches a day has.
   let sheet = memory.findSheet(date)
-  if sheet.isSome: result = max(0, int(memory.read(sheet.get + countAt, int16)))
+  if sheet.isSome: max(0, int(memory.read(sheet.get + countAt, int16))) else: 0
 
 func readFixtures*(memory: GuestMemory; date: Date; club = none(ClubId)): seq[Fixture] =
   ## The matches of a day, all or those of one club.
   let count = memory.countFixtures(date)
   if count == 0: return
   let records = memory.view(memory.findSheet(date).get, count, FixtureRecord)
+  result = @[]
   for i in 0 ..< count:
     if club.isNone or club.get in [records[i].home.toClub, records[i].away.toClub]:
       result.add records[i].toFixture(date, i)
 
 func listMatchDays*(memory: GuestMemory): seq[Date] =
   ## The days that have a sheet, in the order in which they got it.
+  result = @[]
   for number in 0 ..< int(memory.read(usedSheetsAt, int16)):
     let start = fixturesAt + uint32(number) * sheetSize + dateAt
     result.add Date(day: int(memory.read(start, uint8)), month: int(memory.read(start + 1, uint8)),

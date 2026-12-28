@@ -131,6 +131,7 @@ method showDraw(office: OriginalFixtureOffice; competition: CompetitionId) =
 
 method listOwnTeams(office: OriginalFixtureOffice): seq[ClubId] =
   let partial = office.known.partial
+  result = @[]
   for number in 0 ..< office.computer.memory.countClubs:
     let team = ClubId(number)
     partial.refreshLedClub(team)

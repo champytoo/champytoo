@@ -31,6 +31,7 @@ proc readEverything(pair: Pair; competition, kind: int; where: string): int =
 proc readAll(pair: Pair; month: string; step: int): seq[int] =
   ## The tables of every competition, or of each so many. Returns their lengths.
   let count = pair.original.computer.memory.readGame.competitions.len
+  result = @[]
   for kind in [form, crowds]:
     for competition in countup(1, count - 1, step):
       result.add pair.readEverything(competition, kind, month & ", competition " & $competition &

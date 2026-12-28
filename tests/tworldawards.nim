@@ -27,6 +27,7 @@ proc compareAwards(path: string; prepare: proc (memory: GuestMemory) = nil): int
   ## Give and show all of them, twice for the year. Returns how many pages there were.
   let days = newWorldDays(path, prepare)
   let office = newPeople(days.world, days.display, oldMistakes).newYearOffice
+  result = 0
   for (step, listing) in {awardsOfMonthAreGiven: giveMonthlyAwardsAt,
                           awardsOfMonthAreShown: monthlyAwardsAt,
                           awardsOfYearAreGiven: giveAnnualAwardsAt,
@@ -38,6 +39,7 @@ proc compareAwards(path: string; prepare: proc (memory: GuestMemory) = nil): int
 
 func findScorer(world: World; division: CompetitionId): PlayerId =
   ## Who has the most goals in a division.
+  result = PlayerId(0)
   var most = -1
   for (id, record) in world.readSeasons(division):
     if record.goals <= most: continue

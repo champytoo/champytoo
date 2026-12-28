@@ -19,6 +19,7 @@ proc playDays(month: string; days: Slice[int]; rule = none(AfterDraw)): int {.di
   pair.clearUnknowns
   pair.original.computer.onReaching(shootOutAt, proc (computer: Computer) = inc shootouts[])
   pair.doBoth(proc (computer: Computer): seq[Note] =
+    result = @[]
     for day in days:
       for match in computer.memory.matchesOf(day): result.add computer.playMatch(day, match, rule))
   pair.compareEverything(scratch = timesOfDay)

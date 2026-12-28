@@ -24,19 +24,19 @@ proc showFixtures*(computer: Computer; display: Display) =
   ## Take over from now on.
   let office = computer.newFixtureOffice
   computer.standInFor(dayPageAt, stackArguments = 2,
-                      standIn = proc (computer: Computer; registers: Registers): int32 =
+                      standIn = proc (computer: Computer; registers: Registers) =
     var seen: HashSet[ClubId]
     office.lookAgain
     office.showDay(display, computer.readWish(registers), seen))
-  computer.standInFor(teamPageAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(teamPageAt, proc (computer: Computer; registers: Registers) =
     office.showTeamFixtures(display, ClubId(registers.readShort(eax))))
-  computer.standInFor(resultsAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(resultsAt, proc (computer: Computer; registers: Registers) =
     office.lookAgain
     office.showResults(display))
-  computer.standInFor(nextMatchesAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(nextMatchesAt, proc (computer: Computer; registers: Registers) =
     office.lookAgain
     office.tellNextMatches(display))
-  computer.standInFor(rulesAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(rulesAt, proc (computer: Computer; registers: Registers) =
     let competition = CompetitionId(registers[eax] and 0xFF)
     office.lookAgain
     let text = office.game.describeRules(competition, int(registers[edx] and 0xFF))

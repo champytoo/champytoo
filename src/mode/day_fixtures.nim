@@ -37,6 +37,7 @@ func findPart(game: Game; fixtures: seq[Fixture]; parts: seq[DayPart]; wish: Day
   for number, part in parts:
     for fixture in fixtures[part]:
       if game.isWanted(fixture, wish): return number
+  0
 
 proc describePlace(office: FixtureOffice; fixture: Fixture; team: ClubId): string =
   ## What says how good a team is: its place in a league, or its group or its division in a cup.
@@ -65,7 +66,7 @@ proc findOtherDate(office: FixtureOffice; wish: DayWish; direction: Direction): 
   let start = if direction == forward: wish.date.dayAfter else: wish.date.dayBefore
   let search = FixtureSearch(club: wish.team, competition: wish.competition)
   let found = search.findNext(start, direction, none(int), office.game, office.fixturesOn)
-  if found.fixture.isSome: result = some(found.date)
+  if found.fixture.isSome: some(found.date) else: none(Date)
 
 proc findDay*(office: FixtureOffice; competition: CompetitionId; direction: Direction):
              Option[Date] =
@@ -75,7 +76,7 @@ proc findDay*(office: FixtureOffice; competition: CompetitionId; direction: Dire
   if start.isEndOfSeason(forward) and direction == backward: return
   let search = FixtureSearch(competition: some(competition))
   let found = search.findNext(start, direction, none(int), office.game, office.fixturesOn)
-  if found.fixture.isSome: result = some(found.date)
+  if found.fixture.isSome: some(found.date) else: none(Date)
 
 proc openReport*(office: FixtureOffice; display: Display; fixture: Fixture) =
   ## Show how a match went, if anybody wrote it down.
@@ -98,7 +99,8 @@ proc browseDay(office: FixtureOffice; display: Display; wish: var DayWish;
                seen: var HashSet[ClubId]): Step =
   ## Show the pages of a day until the player leaves or wants to see another one.
   let sorted = office.sortDay(wish.date)
-  if sorted.len == 0: return leave
+  result = leave
+  if sorted.len == 0: return
   let parts = office.game.splitDay(sorted)
   var page = office.game.findPart(sorted, parts, wish)
   while true:
@@ -116,7 +118,7 @@ proc browseDay(office: FixtureOffice; display: Display; wish: var DayWish;
       isWaiting = false
       let number = display.ask
       case number
-      of doneTarget: return leave
+      of doneTarget: return
       of ord(earlierDate), ord(laterDate):
         let direction = if number == ord(laterDate): forward else: backward
         let date = office.findOtherDate(wish, direction)

@@ -27,10 +27,11 @@ proc browse(display: Display; game: Game; view: TransferView): Option[int] =
     while number == view.previousTarget and shown == 1 or
         number == view.nextTarget and shown >= view.pageCount:
       number = display.ask
-    if number == doneTarget: return none(int)
+    if number == doneTarget: break
     if number < view.buttons.len: return some(number)
     if number == view.previousTarget: dec shown
     elif number == view.nextTarget: inc shown
+  none(int)
 
 proc showLatestTransfers*(display: Display; game: Game; transfers: seq[Transfer]) =
   ## Show the transfers since the player last went on.

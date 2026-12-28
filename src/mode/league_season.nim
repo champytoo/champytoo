@@ -10,6 +10,7 @@ proc findClubs*(office: CompetitionOffice; country: Country; division: Competiti
   ## The clubs that a division has now.
   let nation = office.game.leagues[country].nations[0]
   office.refreshClubs
+  result = @[]
   for id, club in office.game.clubs:
     if club.nation == some(nation) and club.division == some(division): result.add id
 

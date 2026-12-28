@@ -29,6 +29,7 @@ proc unsettle(memory: GuestMemory) =
 proc compareClubs(path: string; daysToSee: openArray[int]): int =
   let days = newWorldDays(path, unsettle)
   let people = newPeople(days.world, days.display, mistakes)
+  result = 0
   for day in daysToSee:
     days.goTo(day)
     result += days.compareStep("day " & $day, passDay, proc () = people.letClubsLive)

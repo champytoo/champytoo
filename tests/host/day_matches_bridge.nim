@@ -53,6 +53,7 @@ method hasPlayersOfPerson(office: HostedMatches; team: ClubId): bool =
   for id in memory.readClub(team).squadPlayers:
     memory.refresh(id, player)
     if player.club.isSome and memory.isLedByPerson(player.club.get): return true
+  false
 
 method isInPlayedLeague(office: HostedMatches; team: ClubId): bool =
   office.computer.memory.readGame.isPlayed(team)
@@ -86,7 +87,7 @@ proc runMatchDays*(computer: Computer; display: Display) =
   ## Take over from now on.
   let office = HostedMatches(computer: computer, display: display)
   computer.takeOverAt(begunAt, proc () = office.open)
-  computer.standInFor(playAnotherAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(playAnotherAt, proc (computer: Computer; registers: Registers) =
     office.playAnother)
   proc continueAfter(stage: Stage; back: Return) =
     computer.takeOverAt(back.place, proc () =

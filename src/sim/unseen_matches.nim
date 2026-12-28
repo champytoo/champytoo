@@ -49,6 +49,7 @@ func isChosen(week: var UnseenWeek; player: Player): bool =
 
 func countHits(random: var Random; attempts, against: int): int =
   ## How often something works that does so once in so many times.
+  result = 0
   for attempt in 0 .. attempts:
     if random.upTo(against) == 0: inc result
 

@@ -65,6 +65,7 @@ method change(watcher: Watcher; page: Page) = watcher.note(page)
 method isDraggable(watcher: Watcher; number: int): bool =
   for target in watcher.page.targets:
     if target.number == number and target.isDraggable: return true
+  false
 
 method ask(watcher: Watcher; ignored: Option[int]): int =
   if watcher.changes.len > 0 and watcher.isDraggable(shirtTarget):
@@ -155,6 +156,7 @@ proc playOwn(both: Both; watcher: Watcher; play: Play) =
 
 proc film(both: Both; evening: Evening): array[2, Film] =
   ## Hold a match in both games.
+  result = default(array[2, Film])
   for i, play in [playHosted, playOwn]:
     let (film, watcher) = (Film(), both.newWatcher)
     both.play(watcher, proc (contest: var Contest) = contest.hold(evening, film))

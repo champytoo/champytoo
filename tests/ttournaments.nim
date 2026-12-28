@@ -42,6 +42,7 @@ proc finishGroups(pair: Pair; cup: FamousCompetition; seed: int) =
 
 proc readLosers(memory: GuestMemory; cup: CompetitionId): array[2, int16] =
   ## Who has lost the semi-finals.
+  result = default(array[2, int16])
   for i, place in losersAt: result[i] = memory.read(cup.placeOf.address + place, int16)
 
 proc decide(memory: GuestMemory; cup: CompetitionId; seed: int) =

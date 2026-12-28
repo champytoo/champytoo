@@ -13,7 +13,7 @@ const
 
 proc showSearches*(live: LiveMarket; display: Display; keepsWrongAges: bool) =
   ## Take over the search for players.
-  live.computer.standInFor(showSearchAt, proc (computer: Computer; registers: Registers): int32 =
+  live.computer.standInFor(showSearchAt, proc (computer: Computer; registers: Registers) =
     let team = ClubId(registers[eax] and 0xFFFF)
     computer.memory.write(currentTeam, int16(team))
     display.searchPlayers(live.newScouting(team),

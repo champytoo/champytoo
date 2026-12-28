@@ -32,6 +32,7 @@ func readFinal(memory: GuestMemory; start: Address): PastFinal =
 
 func readFinals*(memory: GuestMemory; id: CompetitionId): seq[PastFinal] =
   ## The latest one first. A year of 0 ends the list.
+  result = @[]
   for i in 0 ..< mostFinals:
     let start = id.placeOf.address + finalsAt + uint32(i * finalSize)
     if memory.read(start, uint8) == 0: return

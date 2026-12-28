@@ -136,6 +136,7 @@ proc useButton(display: Display; backstage: Backstage; game: Game; tactics: var 
   of undoTarget: backstage.undo(session)
   of rulesTarget: backstage.openRules(tactics.nextMatch.get)
   else: discard # the button to leave, or a name, whose page has been shown already
+  false
 
 proc waitForChange(display: Display; backstage: Backstage; game: Game; tactics: var Tactics;
                    session: var Session): int =

@@ -22,6 +22,7 @@ func findTeam(game: Game): ClubId =
   let division = game.leagues[game.listPlayed[0]].divisions[0]
   for id, club in game.clubs:
     if club.division == some(division): return id
+  raise newException(KeyError, "there is no such club")
 
 proc begin(leagues: set[Country]): OwnPeople =
   ## A new game in which a person leads the first team of the first league.

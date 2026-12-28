@@ -21,6 +21,7 @@ const
 func recordOf(id: PlayerId): Address = playersAt + Address(int(id) * playerSize)
 
 func findSpareIds(memory: GuestMemory; playerCount: int): seq[PlayerId] =
+  result = @[]
   for number in playerCount ..< mostPlayers:
     if result.len == mostNew: return
     if not memory.isUsed(PlayerId(number)): result.add PlayerId(number)
@@ -112,8 +113,8 @@ proc sendGuestsAway*(computer: Computer; id: ClubId) =
 
 proc fillUpTeams*(computer: Computer) =
   ## Take over from now on. `eax` is the team; `edx` says if today's match is what it is for.
-  computer.standInFor(fillUpAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(fillUpAt, proc (computer: Computer; registers: Registers) =
     computer.fillUpTeam(ClubId(registers.readShort(eax)),
                         isForMatch = (registers[edx] and 0xFF) != 0))
-  computer.standInFor(sendAwayAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(sendAwayAt, proc (computer: Computer; registers: Registers) =
     computer.sendGuestsAway(ClubId(registers.readShort(eax))))

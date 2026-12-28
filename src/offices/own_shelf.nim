@@ -44,12 +44,13 @@ method hasGameFiles(shelf: OwnShelf; folder: string): bool =
 method changeFolder(shelf: OwnShelf; folder: string) = shelf.folder = folder.expandTilde
 
 method readSlots(shelf: OwnShelf): Slots =
+  result = default(Slots)
   for number, slot in result.mpairs:
     slot = Slot(name: shelf.store.nameOf(number), isUsed: shelf.store.isUsed(number))
 
 method describeAutosave(shelf: OwnShelf): Option[string] =
   let kept = shelf.autosave.find(shelf.store)
-  if kept.isSome: result = some("Autosave " & kept.get.today.shortDate)
+  if kept.isSome: some("Autosave " & kept.get.today.shortDate) else: none(string)
 
 proc findTeams(shelf: OwnShelf) =
   ## Look again for the clubs that the rules know: another program may have mixed them up.
@@ -88,8 +89,9 @@ method listPlaces(shelf: OwnShelf): seq[Place] =
 method look(shelf: OwnShelf; folder: string): Option[FolderContents] =
   let folder = folder.expandTilde.absolutePath.normalizedPath
   if dirExists(folder):
-    result = some(FolderContents(folder: folder, games: listOriginalGames(folder),
-                                 folders: listFolders(folder)))
+    some(FolderContents(folder: folder, games: listOriginalGames(folder),
+                        folders: listFolders(folder)))
+  else: none(FolderContents)
 
 method importGame(shelf: OwnShelf; folder: string; game: OriginalGame; into: SlotNumber) =
   shelf.store.put(into, game.name, readOriginalGame(folder, game, openOfficial(shelf.folder),

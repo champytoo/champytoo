@@ -91,6 +91,7 @@ func hurt(game: Game; id: PlayerId; player: var Player; patient: KnownPatient; o
 func beginHealth*(game: Game; id: PlayerId; player: var Player; others: Others;
                   random: var Random): Option[Exchange] =
   ## Let a few be hurt already: those who really were, and some more by chance.
+  result = none(Exchange)
   if game.seasonsBegun == 1:
     for patient in patients:
       if patient.name == player.firstName & " " & player.secondName:
@@ -117,6 +118,7 @@ func beginForm*(game: Game; player: var Player; random: var Random): Habits =
   ## where he always did.
   player.morale = usualMorale + random.swing(5)
   let national = game.rateForCountry(player)
+  result = Habits()
   for match in 1 .. ratingCount:
     result.noteRating(player, forClub, if random.isOneIn(6): 6 else: 7)
     result.noteRating(player, forCountry, national)

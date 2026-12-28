@@ -91,6 +91,7 @@ func choosePlayers(game: Game; country: Country; division: DivisionSeason):
     best[byPlayers].challenge(id, rating)
     if player.age(game.today.get) <= oldestYoung and game.isPlayed(player.nation.get):
       best[toYoungPlayer].challenge(id, rating)
+  result = default(array[PlayerAward, Option[PlayerId]])
   for award, leader in best: result[award] = leader.id
 
 func findFairest*(game: Game; country: Country; rewardsFouls: bool): Option[ClubId] =

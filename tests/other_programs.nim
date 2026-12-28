@@ -90,6 +90,7 @@ proc newProgram(format: SaveFormat; writtenFolder = newFolder()): AnyProgram =
 proc controls*(program: AnyProgram): seq[Control] =
   ## What can be clicked now.
   let table = program.places.controls.listed
+  result = @[]
   for number in 0 ..< controlCount:
     template read(at: int): int =
       int(program.computer.memory.read(table + Address(number * controlSize + at), int16))

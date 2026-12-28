@@ -53,6 +53,7 @@ func describeInjury(game: Game; player: Player; report: Report): string =
 
 func describeReasons(ban: Ban; kind: BanKind; points: int): string =
   ## Why a player is banned.
+  result = ""
   if ban.isForRedCard: result = "his sending off"
   if ban.isForRedCard and ban.isForPoints: result.add " and "
   if ban.isForPoints:

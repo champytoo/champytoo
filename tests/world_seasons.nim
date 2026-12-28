@@ -46,6 +46,7 @@ proc playDay(office: OwnYearOffice; world: World) =
 proc playMonth(office: OwnYearOffice; world: World): Timing =
   ## Play until the first day of the next one.
   let month = world.game.today.get.month
+  result = @[]
   while world.game.today.get.month == month:
     let start = cpuTime()
     office.playDay(world)
@@ -55,6 +56,7 @@ proc playMonth(office: OwnYearOffice; world: World): Timing =
 
 func describeTables(world: World): string =
   ## The best teams of each league, and how much of its season is over.
+  result = ""
   for id, competition in world.game.competitions:
     let campaign {.cursor.} = world.campaigns[id]
     for table in campaign.tables:
@@ -67,6 +69,7 @@ func describeTables(world: World): string =
 
 func describeFinals(world: World): string =
   ## Who won the cups of this season.
+  result = ""
   for id, competition in world.game.competitions:
     for final in world.campaigns[id].finals:
       if final.year > world.game.season and final.winner.isSome:

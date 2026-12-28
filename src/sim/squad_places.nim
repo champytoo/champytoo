@@ -43,6 +43,7 @@ func findPlaces*(game: Game; match: Match; id: ClubId; side: MatchSide;
   ## those can play who are on the pitch or on the bench.
   template club: untyped = game.clubs[id]
   let occasion = game.findOccasion(match, id, side)
+  result = SquadPlaces()
   for i in 0 ..< club.squadSize:
     if club.squad[i].isNone or club.squad.find(club.squad[i]) < i: continue # or there twice
     let number = club.squad[i].get
@@ -65,6 +66,7 @@ func empty*(places: var SquadPlaces; formation: int) =
 
 func wearing*(places: SquadPlaces): Members =
   ## Those who have a shirt.
+  result = {}
   for wearer in places.wearers:
     if wearer.isSome: result.incl wearer.get
 
@@ -84,6 +86,7 @@ func rateAt*(places: SquadPlaces; member: Member; spot: Spot): int =
 
 func count*(places: SquadPlaces; shirts: Slice[int]; members: Members): int =
   ## How many of these shirts one of the `members` has.
+  result = 0
   for shirt in shirts:
     if places.wearers[shirt].isSome and places.wearers[shirt].get in members: inc result
 
@@ -107,6 +110,7 @@ func findExchange*(places: SquadPlaces; shirts: Slice[int]; leaving, coming: Mem
   ## him best, and that player. If there is nobody, the last such shirt alone.
   var highestGain = low(int)
   let free = coming - places.wearing
+  result = Exchange()
   for shirt in shirts:
     let wearer = places.wearers[shirt]
     if wearer.isNone or wearer.get notin leaving: continue
@@ -132,6 +136,7 @@ func findWorst*(places: SquadPlaces; outOfGoal: bool): Option[int] =
   ## The shirt of the first eleven whose wearer suits his place worst; `outOfGoal` spares the
   ## goalkeeper.
   var lowest = high(int)
+  result = none(int)
   for shirt in firstEleven:
     let wearer = places.wearers[shirt]
     let spot = places.spotOf(shirt)

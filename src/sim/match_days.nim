@@ -28,6 +28,7 @@ func hasLeaguePause(request: DayRequest; date: Date; game: Game; leagueDays: Lea
   for team in request.proposal.teams:
     if not game.isNational(team) and game.isPlayed(team) and
         leagueDays(date, game.clubs[team].division.get) == restDay: return true
+  false
 
 func isChristmas(date: Date): bool = date.month == 12 and date.day in 24 .. 25
 
@@ -75,3 +76,4 @@ func findDay*(request: DayRequest; game: Game; fixturesOn: FixturesOn;
           isLast = trial.isLimit
         if isLast: break
         date = if request.direction == forward: date.dayAfter else: date.dayBefore
+  none(DayFound)

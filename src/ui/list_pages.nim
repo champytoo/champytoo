@@ -26,6 +26,7 @@ func cells*(weights: openArray[int]; line: int; lines = rowsPerPage + 1): seq[Ar
   let inner = listArea.inside(margin)
   let rows = inner.down.split(lines)
   let row = Stretch(start: rows[line].start + rows[0].size div 2, size: rows[line].size)
+  result = @[]
   for part in inner.across.split(weights): result.add area(part, row)
 
 func headerCells*(weights: openArray[int]; lines: int): seq[Area] =

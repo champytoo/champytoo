@@ -79,6 +79,7 @@ proc setFlag*(processor: Processor; flag: Flag; on: bool) =
 
 proc readRegisters*(processor: Processor): Registers =
   ## The general registers, to put them back later.
+  result = default(Registers)
   for i, register in generalRegisters: result[i] = processor[register]
 
 proc writeRegisters*(processor: Processor; registers: Registers) =

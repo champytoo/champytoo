@@ -47,12 +47,14 @@ func toKnownName*(name: SharedName): KnownName =
 
 func listHomes*(game: Game): seq[Home] =
   ## Where each country is. Clubs are in the list too, but nobody asks for those.
+  result = @[]
   for club in game.clubs.items:
     result.add Home(region: club.region, continent: ord(club.continent.get(defunct)))
 
 func findSpareIds(world: World): seq[PlayerId] =
   ## Numbers for new guests.
   var next = world.game.players.len
+  result = @[]
   while result.len < mostGuests:
     if not world.guests.anyIt(int(it.id) == next): result.add PlayerId(next)
     inc next

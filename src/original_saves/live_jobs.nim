@@ -14,6 +14,7 @@ func placeOf(person: HumanId; team: ClubId; answer: JobAnswer): Address =
 
 func listPeople*(memory: GuestMemory; team: ClubId; answer: JobAnswer): seq[HumanId] =
   ## Who has given this answer.
+  result = @[]
   for id in memory.listHumans:
     if memory.read(id.placeOf(team, answer), uint8) != 0: result.add id
 

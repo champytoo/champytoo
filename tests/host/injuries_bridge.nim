@@ -44,6 +44,6 @@ proc injure*(memory: GuestMemory; partial: PartialGame; id: PlayerId;
 proc injurePlayers*(computer: Computer) =
   ## Take over from now on. `eax` is the player.
   let partial = computer.memory.newPartialGame
-  computer.standInFor(injureAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(injureAt, proc (computer: Computer; registers: Registers) =
     let player = PlayerId(registers.readShort(eax))
     discard computer.memory.injure(partial, player, registers.readAccident))

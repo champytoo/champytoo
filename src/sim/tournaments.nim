@@ -68,6 +68,7 @@ func finalsGroups(): GroupPlan =
 func daysInRow(stage: RoundStage; first, last, month: int; afterDraw: AfterDraw; limit: int;
                without: set[0 .. 31] = {}): seq[PlannedRound] =
   ## A round on each day.
+  result = @[]
   for day in first .. last:
     if day notin without: result.add atHost(stage, day, month, afterDraw, limit)
 

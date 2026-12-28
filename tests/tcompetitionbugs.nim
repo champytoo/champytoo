@@ -29,6 +29,7 @@ proc countWrongHosts(world: World; mixesUpHosts: bool): int =
   world.game.competitions[friendlies].rounds = friendlyDays.mapIt(
     CompetitionRound(date: some(it)))
   var random = Random(state: 7)
+  result = 0
   for date in friendlyDays:
     for team in world.game.clubs.ids:
       if not world.game.hasFriendlies(team) or not world.game.isGoodEnough(team): continue

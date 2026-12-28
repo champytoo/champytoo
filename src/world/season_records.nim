@@ -7,6 +7,7 @@ func readLeagueSeasons(world: World; league: CompetitionId): seq[PlayerSeason] =
   ## What everybody has done in a league, for whichever of its clubs. The season of a player at the
   ## present club is counted anew.
   let teams = world.campaigns[league].entrants
+  result = @[]
   for id in world.game.players.ids:
     if world.playerAnnals[id].eligibilities[int(league)] == isFree: continue
     let career = world.careerNow(id)

@@ -123,6 +123,7 @@ proc judgeGroups*(office: CompetitionOffice; display: Display; cup: CompetitionI
 proc listThrough*(office: CompetitionOffice; cup: CompetitionId;
                   order: seq[GroupSeat]): seq[ClubId] =
   ## The teams that have come through their groups, in a planned order or as they are in the tables.
+  result = @[]
   if order.len > 0:
     for seat in order:
       let line = office.readTable(cup, seat.group).lines[seat.line]

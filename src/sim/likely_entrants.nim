@@ -26,6 +26,7 @@ func findByPlace(game: Game; search: EntrantSearch): Option[ClubId] =
   ## are, and takes them for the worst.
   const (tooGood, room) = (128, 256)
   var best: int
+  result = none(ClubId)
   for id, club in game.clubs:
     if not club.isCandidate(id, search) or id in search.taken or
         club.lastPosition != search.place.get: continue
@@ -34,6 +35,7 @@ func findByPlace(game: Game; search: EntrantSearch): Option[ClubId] =
 
 func findEntrant*(game: Game; search: EntrantSearch; random: var Random): Option[ClubId] =
   ## One of the best clubs. None if all are taken.
+  result = none(ClubId)
   if search.place.isSome:
     result = game.findByPlace(search)
     if result.isSome: return

@@ -12,6 +12,7 @@ func dashes(line: DrawCommand): seq[Area] =
   let (first, last) = if isAcross: (min(line.x, line.toX), max(line.x, line.toX))
                       else: (min(line.y, line.toY), max(line.y, line.toY))
   var length = 0
+  result = @[]
   for at in first .. last + 1:
     let isInk = at <= last and (line.pattern and (1'u16 shl floorMod(at, patternSize))) != 0
     if isInk: inc length
@@ -32,6 +33,7 @@ func slantedLine(line: DrawCommand; color: Color; scale: int): array[8, Vertex] 
   let (acrossX, acrossY) = ((startY - endY) / length, (endX - startX) / length)
   let half = scale / 2
   let (beyondX, beyondY) = (acrossY * half, -acrossX * half)
+  result = default(array[8, Vertex])
   for i, (distance, alpha) in [(-half - 0.5, 0.0), (-half + 0.5, 1.0), (half - 0.5, 1.0),
                                (half + 0.5, 0.0)]:
     let ink = FColor(r: color.red.float / 255, g: color.green.float / 255,

@@ -16,7 +16,7 @@ proc countPage(memory: GuestMemory; step: int) =
 proc showPlayers*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   ## Take over the page of a player.
   let backstage = computer.newBackstage
-  computer.standInFor(showPlayerAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(showPlayerAt, proc (computer: Computer; registers: Registers) =
     computer.memory.countPage(1)
     display.showPlayer(backstage, PlayerId(registers.readShort(eax)),
                        hidesWorstMood = namelessMood in keptBugs,

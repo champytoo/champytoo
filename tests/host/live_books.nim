@@ -15,6 +15,7 @@ const
   contractSize = 0x1B
 
 func readEligibilities(memory: GuestMemory; id: PlayerId): Eligibilities =
+  result = default(Eligibilities)
   for i, own in result.mpairs:
     own = Eligibility(memory.read(id.placeOf.address + eligibilitiesAt + Address(i), uint8))
 
@@ -40,6 +41,7 @@ proc readNames(computer: Computer; id: PlayerId): PlayerNames =
   (int(first), int(family))
 
 proc findCups(computer: Computer; market: Market; club: ClubId): EuropeanCups =
+  result = {}
   for number in 0 .. high(Eligibilities):
     let cup = CompetitionId(number)
     if number < market.game.competitions.len and

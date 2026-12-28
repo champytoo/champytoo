@@ -27,6 +27,7 @@ func refreshBasics*(memory: GuestMemory; id: PlayerId; player: var Player) =
 func listNationals*(memory: GuestMemory; nation: ClubId): seq[PlayerId] =
   ## All players of a country.
   let first = playerTable.start.listed + nationAt
+  result = @[]
   for number in 0 ..< memory.count(playerTable):
     if memory.read(first + Address(number * playerTable.size), int16) == int16(nation):
       result.add PlayerId(number)

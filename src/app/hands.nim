@@ -49,7 +49,7 @@ proc wait*(hands: var Hands; patience: Option[Duration]) =
 proc takeKey*(hands: var Hands): Option[uint16] =
   ## The next key, if one was pressed.
   hands.gather
-  if hands.keys.len > 0: result = some(hands.keys.popFirst)
+  if hands.keys.len > 0: some(hands.keys.popFirst) else: none(uint16)
 
 func moveOn*(hands: var Hands) =
   ## Take the next step of the mouse, if there is one. Of several mere moves only the last counts,

@@ -27,6 +27,7 @@ func readComment(line: string): CommentLine =
 
 func readComments*(contents: string): seq[CommentLine] =
   ## All comments of the file in their order.
+  result = @[]
   for line in contents.decode.splitLines:
     let parts = line.split('"')
     if parts.len > 2 and parts[1].len >= shortest: result.add parts[1].readComment

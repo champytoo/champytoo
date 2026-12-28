@@ -10,6 +10,7 @@ func roundDown*(amount: float): float =
   ## last digit below such a number would come out a whole step lower than in the original.
   for (limit, step) in steps:
     if amount < limit: return step * float(int(amount * (1 / step)))
+  0.0
 
 func stepFrom*(amount, step: float): float =
   ## The next such number, in the direction of a step.

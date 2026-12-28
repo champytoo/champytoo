@@ -48,12 +48,12 @@ func readPrize(memory: GuestMemory; registers: Registers): Prize =
 proc settleMatches*(computer: Computer; display: Display) =
   ## Take over from now on.
   let office = computer.newCompetitionOffice
-  computer.standInFor(settleAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(settleAt, proc (computer: Computer; registers: Registers) =
     let match = computer.memory.readMatch
     office.begin
     computer.remember(computer.memory.placesOf(office.game, match))
     office.settle(display, match))
   computer.standInFor(payAt, stackArguments = payStack,
-                      standIn = proc (computer: Computer; registers: Registers): int32 =
+                      standIn = proc (computer: Computer; registers: Registers) =
     office.begin
     office.pay(display, ClubId(registers.readShort(eax)), computer.memory.readPrize(registers)))

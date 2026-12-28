@@ -47,6 +47,7 @@ proc copyPicture*(card: var GraphicsCard; memory: GuestMemory; picture: var Pict
 func toPalette*(levels: PaletteLevels): Palette =
   ## The colors, with 256 levels for the card's 64.
   func scale(level: uint8): uint8 = uint8(level.int * 255 div (levelCount - 1))
+  result = default(Palette)
   for i, color in result.mpairs:
     color = Color(red: scale(levels[3 * i]), green: scale(levels[3 * i + 1]),
                   blue: scale(levels[3 * i + 2]))

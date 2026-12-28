@@ -11,4 +11,5 @@ proc writeHostGrounds*(memory: GuestMemory; grounds: seq[ClubId]) =
 func readHostGrounds*(memory: GuestMemory): seq[ClubId] =
   ## All ten places, where a smaller tournament uses only the first.
   const mostGrounds = 10
+  result = @[]
   for i in 0 ..< mostGrounds: result.add ClubId(memory.read(listAt + uint32(2 * i), int16))

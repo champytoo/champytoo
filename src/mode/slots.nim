@@ -47,6 +47,7 @@ proc openGame*(display: Display; shelf: GameShelf; game: SavedGame; heading: str
   shelf.choose(game.slot)
   display.showBusy(Message(heading: heading, text: "Restoring <" & name & "> data", isLine: true))
   shelf.beginLoading(isNew = false)
+  result = false
   try:
     if game.slot.isSome: shelf.restore(game.slot.get) else: shelf.restoreAutosave
     result = true

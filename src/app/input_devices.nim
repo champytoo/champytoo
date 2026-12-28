@@ -38,6 +38,7 @@ func toAction(event: KeyboardEvent): Option[PlayerAction] =
 
 func toActions(text: string): seq[PlayerAction] =
   ## The keys for a typed text.
+  result = @[]
   for character in text:
     let code = character.toKeyCode
     if code.isSome: result.add toKey(code.get)
@@ -80,6 +81,7 @@ func toSeq(action: Option[PlayerAction]): seq[PlayerAction] =
 
 proc toActions*(devices: var InputDevices; event: Event): seq[PlayerAction] =
   ## What the player asks for with an event, whose places are those on the picture.
+  result = @[]
   case event.`type`
   of EVENT_QUIT: result.add PlayerAction(kind: leaveAction)
   of EVENT_KEY_DOWN: result = event.key.toAction.toSeq

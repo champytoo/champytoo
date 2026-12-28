@@ -32,6 +32,7 @@ func isGroupNews*(game: Game; id: CompetitionId; teams: openArray[ClubId]): bool
     if game.isLedByHuman(team) or isBritain and game.isBritish(team) or
         isBritain and isForClubs and game.isBritish(game.clubs[team].nation) or
         game.isPlayed(team) and (isForClubs or game.isNational(team)): return true
+  false
 
 func tellAboutGroup*(game: Game; id: CompetitionId; group: int; teams: seq[ClubId]): Message =
   let competition = game.competitions[id]

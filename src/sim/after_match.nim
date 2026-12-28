@@ -15,6 +15,7 @@ func findBest(contest: Contest): Option[Performance] =
   if side.isSome:
     let wearer = contest.clubOf(side.get).shirts[shirt].wearer
     if wearer.isSome: return some(Performance(player: wearer.get, side: side.get, shirt: shirt))
+  none(Performance)
 
 func settle*(contest: var Contest; backgrounds: var Backgrounds; books: var RecordBooks) =
   ## Let the match count.

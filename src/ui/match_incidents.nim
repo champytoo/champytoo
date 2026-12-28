@@ -43,6 +43,7 @@ func isAlike(goal, other: Incident): bool =
 func listGoals(match: Match; side: MatchSide): seq[Row] =
   ## The goals that count for a side, those of each player together.
   let goals = match.incidents.filterIt(it.side == side and it.kind in goalKinds)
+  result = @[]
   for i, goal in goals:
     if goals[0 ..< i].anyIt(goal.isAlike(it)): continue
     var row = Row(side: side, wearer: some((goal.scorerSide, goal.shirt)), color: silver,
@@ -59,6 +60,7 @@ func listGoals(match: Match; side: MatchSide): seq[Row] =
 
 func listOthers(match: Match; side: MatchSide; kind: IncidentKind; words: Words): seq[Row] =
   ## All of another kind in the order they happened.
+  result = @[]
   for incident in match.incidents:
     if incident.side == side and incident.kind == kind:
       result.add Row(side: side, wearer: some((side, incident.shirt)), text: words.text,
@@ -72,6 +74,7 @@ func listIncidents(match: Match; side: MatchSide): seq[Row] =
 
 func listShootout(match: Match; side: MatchSide): seq[Row] =
   ## Who took the penalties of a shootout. Those who missed are pale.
+  result = @[]
   for incident in match.incidents:
     if incident.side == side and incident.kind in shootoutKinds:
       let hasScored = incident.kind == shootoutGoal

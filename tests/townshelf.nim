@@ -33,6 +33,7 @@ proc beginGame(setting: Setting; slot: SlotNumber; name: string) =
   shelf.endStart
 
 func listUsed(slots: Slots): seq[int] =
+  result = @[]
   for number, slot in slots:
     if slot.isUsed: result.add number
 

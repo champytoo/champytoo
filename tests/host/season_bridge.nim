@@ -85,7 +85,7 @@ proc endSeasons*(live: LiveMarket; forgetsPrime, givesOwnSkills: bool) =
   computer.standInForPart(clubsAt, plansAt, proc (computer: Computer) =
     ending.goOnWithClubs(computer))
   computer.standInForPart(plansAt, overAt, planSquads)
-  computer.standInFor(replaceManagerAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(replaceManagerAt, proc (computer: Computer; registers: Registers) =
     ending.lookAgain
     ending.forgetNames
     ending.letSomebodyCome(ManagerId(registers.readShort(eax)))

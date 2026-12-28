@@ -47,7 +47,7 @@ type
 proc take[Plan](takeover: Takeover; address: Address; plan: Plan; play: Play[Plan]) =
   ## Play a competition by the port's rules from now on.
   let (office, display) = (takeover.office, takeover.display)
-  takeover.computer.standInFor(address, proc (computer: Computer; registers: Registers): int32 =
+  takeover.computer.standInFor(address, proc (computer: Computer; registers: Registers) =
     office.begin
     play(office, display, plan))
 

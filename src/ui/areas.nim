@@ -28,6 +28,7 @@ func split*(stretch: Stretch; weights: openArray[int]): seq[Stretch] =
   var unused = stretch.size
   for weight in weights: unused -= stretch.size * weight div total
   var start = stretch.start
+  result = @[]
   for weight in weights:
     var size = stretch.size * weight div total
     if unused > 0 and size > 0:
@@ -44,10 +45,13 @@ func split*(stretch: Stretch; count: int): seq[Stretch] =
 
 func columns*(area: Area; weights: openArray[int]): seq[Area] =
   ## The area in columns as wide as their weights.
+  result = @[]
   for part in area.across.split(weights): result.add area(part, area.down)
 
 func columns*(area: Area; count: int): seq[Area] =
+  result = @[]
   for part in area.across.split(count): result.add area(part, area.down)
 
 func rows*(area: Area; count: int): seq[Area] =
+  result = @[]
   for part in area.down.split(count): result.add area(area.across, part)

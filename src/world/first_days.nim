@@ -23,6 +23,7 @@ proc beginPlayer*(world: World; market: var Market; id: PlayerId; others: Others
   template game: untyped = market.game
   var player = game.complete(id, others, random)
   let beginning = game.begin(id, player, others, isNewcomer, forgetsPrime, random)
+  result = none(PlayerId)
   if beginning.exchange.isSome:
     let (other, ability) = (beginning.exchange.get.player, beginning.exchange.get.ability)
     game.players[other].ability = ability

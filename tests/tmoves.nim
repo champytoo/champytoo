@@ -32,6 +32,7 @@ type Terms = object
 
 proc readMarket(memory: GuestMemory): string =
   memory.clearUnusedFlags
+  result = ""
   for (start, size) in marketParts: result.add memory.readBytes(start.listed, size)
 
 proc prepareContract(memory: GuestMemory; wage: float; year: int; rejected: string) =
@@ -61,6 +62,7 @@ proc movePlayers(computer: Computer): seq[Note] =
   var random = Random(state: 7)
   let clubs = toSeq(game.clubs.ids).filterIt(game.isReal(it) and not game.isNational(it))
   let wanted = toSeq(game.players.ids).filterIt(game.players[it].suitors > 0)
+  result = @[]
   for number in 1 .. moveCount:
     let id = if number mod 2 == 0: wanted[random.below(wanted.len)]
              else: PlayerId(random.below(game.players.len))

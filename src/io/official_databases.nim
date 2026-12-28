@@ -41,20 +41,23 @@ func leadingNumber(text: string): int = discard text.parseInt(result)
 func partsOf(date: string; mostParts: int): seq[int] =
   ## The numbers of a date, which are divided by points or strokes.
   let divider = if '.' in date: '.' else: '/'
+  result = @[]
   for part in date.split(divider, maxsplit = mostParts - 1): result.add part.leadingNumber
 
 func toDate*(text: string): Option[Date] =
   ## A date such as `13.8.70`, or none if it makes no sense.
   let parts = text.partsOf(3)
   if parts.len == 3 and parts[0] in 1 .. 31 and parts[1] in 1 .. 12 and parts[2] in 0 .. 81:
-    result = some(Date(day: parts[0], month: parts[1], year: firstYear + parts[2]))
+    some(Date(day: parts[0], month: parts[1], year: firstYear + parts[2]))
+  else: none(Date)
 
 func toMonth(text: string): Option[Month] =
   ## A month such as `7.96`. The years before 10 are those of the next century.
   let parts = text.partsOf(2)
   if parts.len == 2 and parts[1] >= 0 and parts[0] in 1 .. 12:
     let century = if parts[1] < 10: firstYear + 100 else: firstYear
-    result = some(Month(month: parts[0], year: century + parts[1]))
+    some(Month(month: parts[0], year: century + parts[1]))
+  else: none(Month)
 
 func value(database: Database; row: int; field: string): int =
   database.number(row, field).get(unknown)
@@ -108,6 +111,7 @@ func readTeam(team: var Club; database: Database; row: int) =
 
 func readTeams*(database: Database): seq[TeamEntry] =
   ## All clubs and countries of `TMDATA.DB1`.
+  result = @[]
   for row in 0 ..< database.len:
     var entry = TeamEntry(country: database.text(row, "Nation"),
                           division: database.text(row, "Division"),
@@ -142,6 +146,7 @@ func readPlayer(player: var Player; database: Database; row: int) =
 
 func readPlayers*(database: Database): seq[PlayerEntry] =
   ## All of `PLAYERS.DB1`.
+  result = @[]
   for row in 0 ..< database.len:
     var entry = PlayerEntry(country: database.text(row, "Nation"),
                             club: database.text(row, "Current Club"),
@@ -163,6 +168,7 @@ func readManager(manager: var Manager; database: Database; row: int) =
 
 func readManagers*(database: Database): seq[ManagerEntry] =
   ## All of `MGDATA.DB1`.
+  result = @[]
   for row in 0 ..< database.len:
     var entry = ManagerEntry(country: database.text(row, "Nation"),
                              favoriteClub: database.text(row, "Favoured Club"),

@@ -17,6 +17,7 @@ const
 
 proc findAvailable(contest: var Contest; side: MatchSide): int =
   ## Note who can play today, and count them. Those who are lent out seem to be there at first.
+  result = 0
   for member in contest.clubOf(side).squadPlayers:
     let obstacle = contest.findObstacleHere(side, member)
     contest.game.players[member].isUnavailable = obstacle.isSome
@@ -25,6 +26,7 @@ proc findAvailable(contest: var Contest; side: MatchSide): int =
 func missLentOut(contest: var Contest; side: MatchSide): bool =
   ## Leave out those of the named who are lent out, and note how much the club misses them. Were
   ## there any?
+  result = false
   for shirt in 1 .. contest.lastShirt:
     let wearer = contest.clubOf(side).shirts[shirt].wearer
     if wearer.isNone: continue
@@ -48,6 +50,7 @@ proc nameTeam*(contest: var Contest; side: MatchSide; wish: Wish): bool =
 func findGuests*(contest: Contest; side: MatchSide): Guests =
   ## Those of the named whose own club is led by a person, as when a country calls them up. Who is
   ## lent out plays for another club anyway.
+  result = default(Guests)
   for shirt in 1 .. contest.lastShirt:
     let wearer = contest.clubOf(side).shirts[shirt].wearer
     if wearer.isNone: continue
@@ -63,6 +66,7 @@ func findGuests*(contest: Contest; side: MatchSide): Guests =
 func hasAny*(guests: Guests): bool =
   for named in guests:
     if named.len > 0: return true
+  false
 
 proc giveShirt(contest: var Contest; side: MatchSide; id: PlayerId) =
   ## Let a player of the squad know whether he was named. Who plays gets used to his place, and is
@@ -93,6 +97,7 @@ proc prepare*(contest: var Contest; side: MatchSide) =
 
 func countNamed*(contest: Contest; side: MatchSide): int =
   ## How many shirts of a team have a wearer.
+  result = 0
   for shirt in 1 .. contest.lastShirt:
     if contest.clubOf(side).shirts[shirt].wearer.isSome: inc result
 

@@ -87,6 +87,7 @@ proc compareNews(month: string; team: ClubId; seed: int; hasHuman = true): int =
   var pair = newPair(seasonFolder / month, prepare(seed, team, hasHuman))
   pair.ignoresAnswers = true
   pair.begin(noteBestAt, {eax: int(team)}, where)
+  result = 0
   while pair.original.answer[].isNone:
     inc result
     pair.press(doneControl, where & ", page " & $result)

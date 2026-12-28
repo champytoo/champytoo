@@ -24,6 +24,7 @@ func findClub(index: NameIndex; name: string; unknownClub: ClubId): Option[ClubI
 
 func listBosses(entries: seq[ManagerEntry]; nations, clubs: NameIndex;
                 unknownClub: ClubId): seq[Boss] =
+  result = @[]
   for place, entry in entries:
     result.add Boss(place: place, nation: nations.findNation(entry.country),
                     favoriteClub: some(clubs.findTeam(entry.favoriteClub).get(unknownClub)),
@@ -56,6 +57,7 @@ func chooseManagers*(entries: seq[ManagerEntry]; game: Game; nations, clubs: Nam
       if game.isWanted(bosses[place], round, random) and not isTaken[place]:
         isTaken[place] = true
         inc count
+  result = @[]
   for boss in bosses:
     if isTaken[boss.place]: result.add boss
 
@@ -87,6 +89,7 @@ func hire*(team: var Club; id: ManagerId; entry: ManagerEntry; mixesUpDates = fa
 
 func findSelf*(manager: Manager; players: List[PlayerId, Player]): Option[PlayerId] =
   ## The player that a manager is too, if there is one of his name and country, and no other.
+  result = none(PlayerId)
   for id, player in players:
     if player.nation == manager.nation and
         toCapitals(player.firstName) == toCapitals(manager.firstName) and

@@ -1,8 +1,8 @@
 ## What the game has drawn, on its way from the game's thread to the window's.
 ##
-## The window only gets what makes a whole picture: the game asks for input when it has finished one.
-## While it computes for long and asks for nothing, the window can also have what is on the screen by
-## then.
+## The window only gets what makes a whole picture: the game asks for input when it has finished
+## one. While it computes for long and asks for nothing, the window can also have what is on the
+## screen by then.
 
 import std/locks
 import ../ui/draw_commands
@@ -31,6 +31,7 @@ proc finish*(queue: var DrawingQueue) =
 proc take*(queue: var DrawingQueue; unfinished = false): seq[DrawCommand] =
   ## The commands for the next picture, which leave the queue. With `unfinished`, also those for as
   ## much of one as is on the screen.
+  result = @[]
   withLock queue.turn:
     let count = if unfinished: max(queue.finished, queue.shown) else: queue.finished
     if count == queue.commands.len: result = move queue.commands

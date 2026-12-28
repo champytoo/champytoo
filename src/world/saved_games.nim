@@ -47,6 +47,7 @@ template explain(body: untyped) =
 
 func readTitle*(data: string): SaveTitle =
   ## What a saved game is.
+  result = SaveTitle()
   explain:
     var contents = Cursor(data: data.openSeal(signature, version))
     readStored(contents.takeBytes(contents.takeCount), result)

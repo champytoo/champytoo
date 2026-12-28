@@ -40,5 +40,5 @@ proc noteBest*(computer: Computer; id: ClubId) =
 
 proc noteBestSeasons*(computer: Computer) =
   ## Take this over from now on.
-  computer.standInFor(noteBestAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(noteBestAt, proc (computer: Computer; registers: Registers) =
     computer.noteBest(ClubId(registers.readShort(eax))))

@@ -63,7 +63,7 @@ func readDrawn(memory: GuestMemory; registers: Registers): DrawnTeams =
 proc chooseHostGrounds(computer: Computer) =
   ## Choose where a great competition of countries is played.
   computer.standInFor(chooseHostGroundsAt,
-                      proc (computer: Computer; registers: Registers): int32 =
+                      proc (computer: Computer; registers: Registers) =
     let memory = computer.memory
     let id = CompetitionId(registers[eax] and 0xFF)
     memory.writeHostGrounds(memory.readGame.chooseHostGrounds(id)))
@@ -72,13 +72,13 @@ proc arrangeMatches*(computer: Computer; display: Display) =
   ## Take over from now on.
   let office = computer.newFixtureOffice
   computer.standInFor(arrangeAt, stackArguments = 7,
-                      standIn = proc (computer: Computer; registers: Registers): int32 =
+                      standIn = proc (computer: Computer; registers: Registers) =
     office.lookAgain
     var wish = computer.memory.readArrangement(registers)
     wish.ground = computer.takeNamedGround
     office.arrange(display, wish))
   computer.standInFor(tellDrawAt, stackArguments = 1,
-                      standIn = proc (computer: Computer; registers: Registers): int32 =
+                      standIn = proc (computer: Computer; registers: Registers) =
     let competition = CompetitionId(registers[eax] and 0xFF)
     let drawn = computer.memory.readDrawn(registers)
     office.lookAgain
@@ -86,6 +86,6 @@ proc arrangeMatches*(computer: Computer; display: Display) =
       for team in side:
         if team.isSome: office.refresh([team.get])
     display.tell(office, competition, office.game.tellAboutDraw(competition, drawn)))
-  computer.standInFor(clearCalendarAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(clearCalendarAt, proc (computer: Computer; registers: Registers) =
     computer.memory.clearCalendar)
   computer.chooseHostGrounds

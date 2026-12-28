@@ -85,6 +85,7 @@ proc compare(day: DealDay; choice: var Choice; number: int) =
 
 proc chooseBid(day: var DealDay): Choice =
   var hasScolded = false
+  result = Choice()
   for number in 0 ..< day.deal.bids.len:
     template own: untyped = day.deal.bids[number]
     day.letExchangesSign(number)

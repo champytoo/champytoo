@@ -20,6 +20,7 @@ proc hasPlayerInRound(office: FixtureOffice; competition: CompetitionId): bool =
   ## Is a team of somebody who plays still in the competition?
   for team in office.listOwnTeams:
     if office.isInRound(team, competition): return true
+  false
 
 proc isTalkedAbout(office: FixtureOffice; fixture: Fixture): bool =
   ## Do people talk about the result?

@@ -89,6 +89,7 @@ proc show(days: LiveDays; pause: DayPause): bool =
   ## Show a page, and remember meanwhile how the day goes on after it.
   let (computer, memory) = (days.records.computer, days.memory)
   memory.note(pause)
+  result = false
   if pause.isQuestion:
     memory.write(isAskingAt, 1'u8)
     result = computer.askAbout(pause.place.player, pause.page)
@@ -128,5 +129,5 @@ proc passDays*(live: LiveMarket; associations: LiveAssociations; forgetsPrime: b
   let computer = live.computer
   let days = LiveDays(people: computer.newLivePeople, live: live, associations: associations,
                       matches: Matches(), forgetsPrime: forgetsPrime)
-  computer.standInFor(passDaysAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(passDaysAt, proc (computer: Computer; registers: Registers) =
     days.begin)

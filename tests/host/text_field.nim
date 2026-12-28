@@ -21,7 +21,7 @@ const
 
 proc readTyping*(computer: Computer): Typing =
   ## Is the player typing, and what was the last letter?
-  if computer.typed.isSome: result = typingOf(computer.typed.get)
+  if computer.typed.isSome: typingOf(computer.typed.get) else: Typing()
 
 proc followMouse(computer: Computer) =
   ## Move the pointer to where the mouse is now, and remember its button.

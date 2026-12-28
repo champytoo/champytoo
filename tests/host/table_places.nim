@@ -17,6 +17,7 @@ func tableStart(number: int): Address = tablesAt + uint32(number * tableSize)
 func readTeams*(memory: GuestMemory; table: int): seq[ClubId] =
   ## The teams of a table, the best one first.
   let start = tableStart(table)
+  result = @[]
   for line in 0 ..< int(memory.read(start + countAt, int8)):
     result.add ClubId(memory.read(start + teamsAt + uint32(line * lineSize), int16))
 
@@ -33,3 +34,4 @@ func findTablePlace*(memory: GuestMemory; team: ClubId; competition: Competition
   for group in 0 ..< int(memory.read(start + groupsAt, int8)):
     let place = memory.readTeams(first + group).find(team)
     if place >= 0: return some(TablePlace(group: group, place: place))
+  none(TablePlace)

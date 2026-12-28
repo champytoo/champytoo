@@ -47,6 +47,7 @@ func describePoints(competition: Competition): string =
 func describeDecider(game: Game; id: CompetitionId; number: int; level: string): string =
   ## How a winner is found. `level` is what it takes to need more than ninety minutes.
   proc joined(pairs: varargs[(string, string)]): string =
+    result = ""
     for i, (condition, consequence) in pairs:
       result.add (if i > 0: " " else: "") & condition & ", " & consequence & "."
   case game.round(id, number).afterDraw

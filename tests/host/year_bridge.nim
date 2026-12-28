@@ -14,6 +14,7 @@ proc readOpening(computer: Computer): Opening =
   ## The words behind the name of the program. `eax` counts them all, `edx` has where they are.
   let memory = computer.memory
   let list = computer.processor[edx]
+  result = Opening()
   for number in 1 ..< int(computer.processor[eax]):
     let word = memory.readText(memory.read(list + uint32(4 * number), Address))
     if word in automaticGames: result.isAutomatic = true

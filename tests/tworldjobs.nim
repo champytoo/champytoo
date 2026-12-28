@@ -26,6 +26,7 @@ proc compareJobs(path: string; date: Date; days: seq[int];
   let both = newWorldDays(path, prepare)
   let people = newPeople(both.world, both.display,
                          {directorsOfCountry, wrongApproach, overflowingTrust})
+  result = 0
   for number in 0 ..< days.len:
     let day = days[number]
     both.vary(proc (memory: GuestMemory) = memory.prepareDay(date, day))

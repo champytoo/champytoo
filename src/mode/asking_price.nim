@@ -33,4 +33,5 @@ proc choosePrice*(display: Display; office: TransferOffice; id: PlayerId): Optio
         display.change(newPricePart(display.lettering, game, view))
     elif number == setPriceTarget: return some(view.price)
     elif number == automaticTarget: return some(0.0)
-    elif number == doneTarget: return none(float)
+    elif number == doneTarget: break
+  none(float)

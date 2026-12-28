@@ -41,6 +41,7 @@ func nameHolder*(history: ClubHistory; names: HolderNames): string =
 
 func profit*(accounts: Accounts): float =
   ## What was earned in a time, less what was spent.
+  result = 0.0
   for account, amount in accounts:
     case account
     of seasonTickets, gateReceipts, prizeMoney, playerSales, otherIncome: result += amount
@@ -53,6 +54,7 @@ func balance*(club: Club): float = club.cash + club.accounts.profit
 func listCompetitions*(game: Game; history: ClubHistory): seq[CompetitionId] =
   ## Those that the club is in or was in during the last seasons. One league stands for all.
   var hasLeague = false
+  result = @[]
   for id, competition in game.competitions:
     if game.isPlayoff(id, 0) or id in game.friendlies: continue
     if id in [game.famous[worldCupQualifiers], game.famous[europeanQualifiers]]: continue

@@ -39,6 +39,7 @@ func sortByKinship(names: openArray[KnownName]; homes: openArray[Home]; nation: 
                    kind: NameKind; start: int): array[Kinship, seq[int]] =
   ## The places of the names of a kind, beginning somewhere in the table. There are many thousands
   ## of names from abroad, so these are only as many as anybody can need.
+  result = default(array[Kinship, seq[int]])
   for i in 0 ..< names.len:
     let place = if start + i < names.len: start + i else: start + i - names.len
     let name = names[place]
@@ -52,6 +53,7 @@ func listNames*(names: openArray[KnownName]; homes: openArray[Home]; nation: Clu
   ## table. Its own names are there twice; those of other countries only if it has too few.
   let places = names.sortByKinship(homes, nation, kind, start = random.below(names.len))
   var isTaken = newSeq[bool](names.len)
+  result = @[]
   for wanted in [same, same, sameRegion, sameContinent, foreign]:
     for place in places[wanted]:
       if wanted != same and result.len >= enoughNames: break

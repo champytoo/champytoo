@@ -68,6 +68,7 @@ proc manage(meeting: Meeting; player: PlayerId; seed: int) =
 
 func listOwnPlayers(world: World): seq[PlayerId] =
   ## Everybody whom a person leads.
+  result = @[]
   for person in world.game.humans.items:
     result.add toSeq(world.game.clubs[world.game.managers[person.manager].club.get].squadPlayers)
 

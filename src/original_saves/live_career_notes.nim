@@ -50,6 +50,7 @@ func readNote(memory: GuestMemory; note: string): CareerNote =
 
 func readNotes*(memory: GuestMemory; career: string): seq[CareerNote] =
   ## All that is known about a manager, the latest first.
+  result = @[]
   for start in countup(0, careerSize - noteSize, noteSize):
     if career.read(start + seasonAt, uint8) != 0:
       result.add memory.readNote(career[start ..< start + noteSize])

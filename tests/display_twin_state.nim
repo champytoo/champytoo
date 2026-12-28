@@ -60,6 +60,7 @@ func isOnRim(control: Control; x, y: int): bool =
 proc findControl*(twin: Twin; number: Option[int]): Option[Control] =
   for control in twin.window.clickables.listControls(twin.window.openPages):
     if some(control.number) == number: return some(control)
+  none(Control)
 
 proc comparePage*(twin: Twin; where: string; pressed = none(Control)) =
   ## The page that both have drawn has to be the same, with the same colors. When a button was

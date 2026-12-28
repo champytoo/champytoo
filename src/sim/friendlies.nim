@@ -26,6 +26,7 @@ func isInternationalDay(game: Game; date: Date): bool =
   ## Do countries play friendly matches on this day?
   for round in game.competitions[game.famous[internationalFriendlies]].rounds:
     if round.date == some(date): return true
+  false
 
 func canPlayFriendly*(game: Game; team: ClubId; date: Date; fixturesOn: FixturesOn;
                       leagueDays: LeagueDays): bool =
@@ -44,10 +45,11 @@ func willMeetAnyway(game: Game; team, opponent: ClubId; fixturesOn: FixturesOn):
   var date = game.today.get
   while true:
     let found = search.findNext(date, forward, none(int), game, fixturesOn)
-    if found.fixture.isNone: return false
+    if found.fixture.isNone: break
     if not found.fixture.get.isPlayed and opponent in found.fixture.get.teams: return true
-    if found.date.isEndOfSeason: return false
+    if found.date.isEndOfSeason: break
     date = found.date.dayAfter
+  false
 
 func wantsFriendly*(game: Game; team, opponent: ClubId; isAway: bool; date: Date;
                     fixturesOn: FixturesOn): bool =

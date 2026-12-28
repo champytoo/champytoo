@@ -121,6 +121,7 @@ func findSide*(match: Match; club: ClubId): Option[MatchSide] =
   ## The side of the match that a team is.
   for side, team in match.teams:
     if team.club == some(club): return some(side)
+  none(MatchSide)
 
 func goalsInTie*(team: MatchTeam): int = team.goals + team.firstLegGoals
   ## With those of the first leg, if there was one.

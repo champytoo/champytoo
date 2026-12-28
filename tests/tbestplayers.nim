@@ -30,6 +30,7 @@ proc readTable(pair: Pair; where: string): int =
 
 proc readTables(pair: Pair; id: CompetitionId; where: string): seq[int] =
   pair.begin(playerTablesAt, {eax: int(id)}, where)
+  result = @[]
   for kind in 0 ..< kinds:
     pair.press(kind, where & ", table " & $kind)
     result.add pair.readTable(where & ", table " & $kind)

@@ -68,6 +68,7 @@ func isDemanding(game: Game; team: ClubId): bool =
   ## Is it from a country where nobody waits long for success?
   for country in [italy, spain]:
     if game.countryOf(team).get(team) in game.leagues[country].nations: return true
+  false
 
 func demands*(game: Game; team: ClubId): int =
   ## How safe the job has to be, or the board looks for somebody else.

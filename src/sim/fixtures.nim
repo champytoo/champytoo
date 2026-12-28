@@ -66,6 +66,7 @@ func listAll*(search: FixtureSearch; start: Date; direction: Direction; game: Ga
               fixturesOn: FixturesOn): seq[Fixture] =
   ## All such matches from a day on until the end of the season, or back to its beginning.
   var date = start
+  result = @[]
   while true:
     for fixture in fixturesOn(date, search.club):
       if fixture.fits(search, game): result.add fixture
@@ -74,6 +75,7 @@ func listAll*(search: FixtureSearch; start: Date; direction: Direction; game: Ga
 
 func partsWith*(game: Game; competition: CompetitionId): seq[CompetitionId] =
   ## The competitions that a match of one counts for: this one, and those that it is a part of.
+  result = @[]
   for id, other in game.competitions:
     if id == competition or competition.isPartOf(other): result.add id
 
@@ -82,12 +84,13 @@ func findOn*(search: FixtureSearch; date: Date; game: Game; fixturesOn: Fixtures
   ## The first such match of a day.
   for fixture in fixturesOn(date, search.club):
     if fixture.fits(search, game): return some(fixture)
+  none(Fixture)
 
 func findLastResult*(search: FixtureSearch; game: Game; fixturesOn: FixturesOn):
                      array[MatchSide, int] =
   ## The goals of the last such match before today, or none at all if there was no match.
   let found = search.findNext(game.today.get, backward, none(int), game, fixturesOn)
-  if found.fixture.isSome: result = found.fixture.get.goals
+  if found.fixture.isSome: found.fixture.get.goals else: [0, 0]
 
 func findFirstLeg*(game: Game; fixture: Fixture; fixturesOn: FixturesOn): array[MatchSide, int] =
   ## The goals that the teams of a second leg scored in the first one, when the other was at home.

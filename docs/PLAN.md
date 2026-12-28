@@ -125,7 +125,6 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 
 Once the branches under way are merged, in one pass that changes no behavior:
 
-- `strictDefs`, with `ProveInit` as an error (about 620 places); `Uninit` stays off, as Nim's own library fails it.
 - `strictCaseObjects` (about 160 places), and `HoleEnumConv` as an error (none today).
 - Unused code: `XDeclaredButNotUsed` as an error, and a script for exported routines that nobody uses.
 - The lengths of routines (40 lines) and modules (300), which nothing checks today.

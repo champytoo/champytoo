@@ -16,6 +16,7 @@ proc findClub(office: CompetitionOffice; division: CompetitionId; club: ClubId):
   ## Where a club is in the table of a division.
   for i, line in office.readTable(division).lines:
     if line.club == club: return some(Spot(competition: division, line: i))
+  none(Spot)
 
 proc promoteFirstTeams(office: CompetitionOffice; display: Display; division: CompetitionId) =
   ## The best go up, but no reserve teams.

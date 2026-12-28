@@ -40,6 +40,7 @@ func findListener*(game: Game; deal: Deal): Option[ClubId] =
   if player.isOnLoan and player.loanClub.isHuman: return player.loanClub
   for id, club in game.clubs:
     if club.findOnShortlist(deal.player).isSome and game.isLedByHuman(id): return some(id)
+  none(ClubId)
 
 func weighWage*(old, offered: float): int =
   ## How much a player gains by another wage, in points like those for how good a club is.
@@ -49,6 +50,7 @@ func weighWage*(old, offered: float): int =
 
 func countTalks*(game: Game; deals: seq[Deal]; club: ClubId): int =
   ## About how many players a club is in talks, its own among them.
+  result = 0
   for deal in deals:
     if game.players[deal.player].club == some(club): inc result
     result += deal.bids.countIt(it.club == club)

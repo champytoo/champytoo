@@ -12,6 +12,7 @@ proc orderClubs*(office: CompetitionOffice; country: Country;
 
 proc listTeamsInEurope(office: CompetitionOffice): seq[ClubId] =
   ## All who take part in a European cup.
+  result = @[]
   for name in [championsLeague, cupWinnersCup, uefaCup]:
     result.add office.readEntrants(office.game.famous[name])
 
@@ -20,6 +21,7 @@ proc findClubsInEurope*(office: CompetitionOffice; country: Country): seq[ClubId
   let nation = office.game.leagues[country].nations[0]
   let european = office.listTeamsInEurope
   office.refreshClubs
+  result = @[]
   for id, club in office.game.clubs:
     if club.nation == some(nation) and not club.isUnder21 and id in european: result.add id
 
@@ -30,6 +32,7 @@ proc findRegionalEntrants(office: CompetitionOffice; plan: CupPlan): seq[ClubId]
   let inEurope = office.listTeamsInEurope
   let lower = plan.divisions[0 .. ^2].mapIt(some(office.game.famous[it]))
   office.refreshClubs
+  result = @[]
   for id, club in office.game.clubs:
     if club.nation == some(nation) and club.division in lower and id notin inEurope: result.add id
   for club in office.orderClubs(plan.country, plan.divisions[^1]).reversed:

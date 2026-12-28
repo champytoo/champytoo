@@ -27,7 +27,7 @@ proc showTeam(computer: Computer; display: Display; backstage: Backstage; team: 
 proc showSquads*(computer: Computer; display: Display) =
   ## Take over the page of a team.
   let backstage = computer.newBackstage
-  computer.standInFor(showSquadAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(showSquadAt, proc (computer: Computer; registers: Registers) =
     let team = ClubId(registers[eax] and 0xFFFF)
     let club = computer.memory.readClub(team)
     if club.continent == some(defunct):

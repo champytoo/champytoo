@@ -243,9 +243,10 @@ func nameTaker*(contest: Contest; event: Event): Option[Comment] =
 func commentOnBall(contest: Contest; event: Event; random: var Random): Option[Comment] =
   let number = event.numberOfBall(random)
   if number.isSome:
-    result = some(Comment(number: number.get, side: some(event.side),
-                          names: @[contest.nameOf(event.side, event.shirt)],
-                          isSingle: event.isFromFreeKick and event.delivery != shot))
+    some(Comment(number: number.get, side: some(event.side),
+                 names: @[contest.nameOf(event.side, event.shirt)],
+                 isSingle: event.isFromFreeKick and event.delivery != shot))
+  else: none(Comment)
 
 func commentOnShot(contest: Contest; event: Event): Option[Comment] =
   let number = event.numberOfShot

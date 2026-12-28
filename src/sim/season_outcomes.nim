@@ -35,6 +35,7 @@ func moneyFor*(game: Game; division: CompetitionId): float =
   ## What a club gets for having played in a division, or for coming up into it.
   for famous, prize in promotionPrizes:
     if prize > 0 and game.famous[famous] == division: return prize * game.priceLevel
+  0.0
 
 func findRaise(player: Player; standard: int; priceLevel: float): float =
   ## By how much a contract raises the wage after a success. It was meant to depend on the third
@@ -168,6 +169,7 @@ func comeThrough*(game: var Game; id: ClubId; competition: CompetitionId;
   if game.finalStageOf(competition).isSome: game.impress(id, competition)
   club.matchesToProve = wrapByte(club.matchesToProve + importance * weight div proofShare)
   game.praiseManager(id, standard * weight * points div 100)
+  result = Outcome()
   if expected > 0 and expected > places:
     result.confidence = importance * weight * confidence div 100
     club.changeConfidence(result.confidence)
@@ -177,6 +179,7 @@ func goOut*(game: var Game; id: ClubId; competition: CompetitionId; expected, pl
   ## A team has not survived a group.
   const confidence = -100
   game.disappoint(id, competition, random)
+  result = Outcome()
   if expected in 1 .. places:
     result.confidence = confidence * game.competitions[competition].importance
     game.clubs[id].changeConfidence(result.confidence)

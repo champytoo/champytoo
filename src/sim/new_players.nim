@@ -33,6 +33,7 @@ const
 func drawName(places: seq[int]; names: openArray[KnownName]; random: var Random): int =
   ## One of a few names, more likely one that many people have.
   var most = -1
+  result = 0
   for i in 1 .. nameDraws:
     let place = places[random.below(places.len)]
     let weight = random.below(names[place].people + 1)

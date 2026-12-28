@@ -24,6 +24,7 @@ proc playDay(month: string; day, last: int; rule = none(AfterDraw)): Pair =
   result.ignoresAnswers = true
   result.clearUnknowns
   result.doBoth(proc (computer: Computer): seq[Note] =
+    result = @[]
     for match in 0 .. last: result.add computer.playMatch(day, match, rule))
   for player in [result.original, result.port]:
     player.computer.memory.write(leaveAloneAt, 1'u8)

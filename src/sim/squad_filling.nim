@@ -63,6 +63,7 @@ func listModels(game: var Game; id: ClubId; playerCount: int): seq[PlayerId] =
   let standing = max(usualStanding, game.clubs[id].standing(lowestStanding, highestStanding))
   let best = standing + (if game.isNational(id): tooGoodForCountry else: 0)
   var left = playerCount - modelsToKeep
+  result = @[]
   for number in 0 ..< playerCount:
     template player: untyped = game.players[PlayerId(number)]
     player.isMarked = left > 0 and player.usualLevel notin standing - tooWeak .. best
@@ -86,6 +87,7 @@ func findModel(game: Game; models: seq[PlayerId]; need: Need; nation: ClubId;
     if best.isNone or player.isBetter(game.players[best.get], need): nearest[kinship] = some(id)
   for best in nearest:
     if best.isSome: return best
+  none(PlayerId)
 
 func chooseNames(game: Game; surroundings: Surroundings; id: ClubId): NameChoice =
   ## What new players of a team can be called.
@@ -119,6 +121,7 @@ func findMember(game: Game; id: ClubId; need: Need; isTaken: openArray[bool]): O
     template player: untyped = game.players[club.squad[i].get]
     if isTaken[i] or need.isHealthy and player.daysInjured != 0: continue
     if player.rateSkill(need.place) >= need.skill: return some(i)
+  none(int)
 
 func findOrMakeUp(game: var Game; filling: var Filling; need: Need; isTaken: var openArray[bool];
                   surroundings: Surroundings): bool =

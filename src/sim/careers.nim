@@ -38,6 +38,7 @@ func findOrStart(career: var Career; wanted: CareerSeason): int =
       return i
   career.insert wanted
   if career.len > mostSeasons: career.setLen(mostSeasons)
+  0
 
 func noteSeason*(career: var Career; player: Player; year: int; arrival = none(Arrival)) =
   ## Write down what he did for the club where he plays now: all of this season's matches but those
@@ -61,6 +62,7 @@ func correctYears*(career: var Career; lastYear: int) =
 
 func sumSeason*(career: Career; year: int; teams: openArray[ClubId]): PlayingRecord =
   ## All that he has done for some clubs in the latest season, which has to be that of `year`.
+  result = PlayingRecord()
   for season in career:
     if season.year != year: return
     if season.club.isSome and season.club.get in teams: result = result + season.record
@@ -73,7 +75,9 @@ func realGoals*(season: CareerSeason; player: Player): int =
   else: season.record.goals
 
 func countGames*(career: Career): int =
+  result = 0
   for season in career: result += season.record.games
 
 func countGoals*(career: Career; player: Player): int =
+  result = 0
   for season in career: result += season.realGoals(player)

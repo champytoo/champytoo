@@ -51,6 +51,7 @@ proc doBoth(offices: Offices; pick: Pick; where: string;
     work(pick.hosted, pick.first))
 
 proc pickTeams(random: var Rand; game: Game; count: int; isNational: bool): seq[ClubId] =
+  result = @[]
   while result.len < count:
     let id = ClubId(random.rand(game.clubs.len - 1))
     if game.isReal(id) and game.isNational(id) == isNational and id notin result: result.add id
@@ -140,6 +141,7 @@ proc rewardPeople(offices: Offices; pick: Pick): int =
   let team = toSeq(game.clubs.ids).filterIt(game.isLedByHuman(it) and not game.isNational(it))[0]
   var random = initRand(3)
   let rival = random.pickTeams(game, 1, false)[0]
+  result = 0
   for id, competition in game.competitions:
     if competition.kind in {league, international} or competition.prize == 0: continue
     for number, round in competition.rounds:
@@ -167,10 +169,12 @@ proc findOtherPlace(offices: Offices; pick: Pick): string =
       offices.doBoth(where, hosted = proc () = answers[0] = hosted.isInRound(club, competition),
                      own = proc () = answers[1] = own.isInRound(club, competition))
       if answers[0] != answers[1]: return "round " & where
+  ""
 
 proc finish(offices: Offices; answer: Answer; where: string): int =
   ## Leave all pages, and return how many there were.
   var answer = answer
+  result = 0
   while answer.isNone:
     inc result
     answer = offices.pages.press(doneControl, where & ", page " & $result)
@@ -185,6 +189,7 @@ proc pressFirst(offices: Offices; first, count: int; where: string): bool =
     if number in first ..< first + count:
       offices.pages.press(number, where & ", " & $number)
       return true
+  false
 
 proc callOff(offices: Offices; where: string): bool =
   ## Call off the first friendly match on the next pages of the calendar of a team.
@@ -198,6 +203,7 @@ proc callOff(offices: Offices; where: string): bool =
         offices.pages.press(yes, where & ", sure")
         return true
       offices.pages.press(doneControl, where & ", not that one")
+  false
 
 suite "the fixture office of a world":
   test "finds the same days and grounds with the same luck":

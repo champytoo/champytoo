@@ -36,6 +36,7 @@ func view*(memory: GuestMemory; address: Address; count: Natural;
 
 func read*(memory: GuestMemory; address: Address; T: typedesc[Number]): T =
   ## The number of type `T` at `address`.
+  result = default(T)
   copyMem(addr result, memory.place(address, sizeof(T)), sizeof(T))
 
 func write*(memory: GuestMemory; address: Address; value: Number) =
@@ -54,6 +55,7 @@ func writeBytes*(memory: GuestMemory; address: Address; data: string) =
 func readText*(memory: GuestMemory; address: Address): string =
   ## The zero-terminated text at `address`.
   var next = address
+  result = ""
   while (let character = memory.read(next, uint8); character != 0):
     result.add char(character)
     inc next

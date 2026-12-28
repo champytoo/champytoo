@@ -14,6 +14,7 @@ func findHuman(game: Game; rows: seq[TableRow]; kind: ManagerTableKind): int =
   ## The first row that is about one of the people who play, or the first of all.
   for i, row in rows:
     if game.isHuman(row, kind): return i
+  0
 
 proc showManagerTable*(office: FrontOffice; kind: ManagerTableKind) =
   ## Show a table, from the page with one of the people who play, until the player leaves it.
@@ -36,6 +37,7 @@ proc showManagerTable*(office: FrontOffice; kind: ManagerTableKind) =
 
 func listPeople*(game: Game): seq[BestManager] =
   ## What the people who play have earned so far.
+  result = @[]
   for manager in game.managers.items:
     if manager.human.isSome:
       let club = if manager.club.isSome: game.clubs[manager.club.get].englishShortName

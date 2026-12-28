@@ -9,6 +9,7 @@ const careerSeasonSize = 24
 
 func readCareers*(histories: Histories; players: int): seq[Career] =
   ## The career of each player. Behind its end all is 0, but a season can be without a year.
+  result = @[]
   for player in 0 ..< players:
     let bytes = histories[playerHistories].item(playerHistories, player)
     var career: Career
@@ -21,6 +22,7 @@ func readCareers*(histories: Histories; players: int): seq[Career] =
 
 func readPastSeasons*(histories: Histories; clubs, count: int): seq[seq[SeasonBook]] =
   ## The last seasons of each club before this one, the latest first.
+  result = @[]
   for club in 0 ..< clubs:
     let bytes = histories[clubHistories].item(clubHistories, club)
     var books = newSeq[SeasonBook](min(count, pastSeasonCount))
@@ -45,6 +47,7 @@ proc readReports*(memory: GuestMemory; histories: Histories): seq[MatchReport] =
   ## The reports of this season, of which the first has the number 1. To be read, each has to be in
   ## the place of the match that is played.
   let kept = memory.keepMatch
+  result = @[]
   for number in 1 .. memory.countReports:
     memory.bringBack(KeptMatch(histories[matchFacts].item(matchFacts, number - 1)))
     let report = memory.readReport

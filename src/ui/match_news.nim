@@ -29,6 +29,7 @@ func describeGround*(game: Game; ground, home: ClubId): string =
   ## Where a match is, such as ` at Wembley, London`, if it is not at home.
   if ground == home: return
   template owner: untyped = game.clubs[ground]
+  result = ""
   if owner.ground != owner.englishLongName: result = " at " & owner.ground
   if owner.town != "" and some(ground) != game.clubs[home].nation and owner.town notin owner.ground:
     result = if result == "": "  at  " & owner.town else: result & ", " & owner.town
@@ -40,7 +41,8 @@ func titleDraw(game: Game; id: CompetitionId; round: int; stage: string): MatchN
   else: MatchNews(title: stage & " Draw", canSeeDraw: true)
 
 func longNames(game: Game; teams: array[MatchSide, ClubId]): array[MatchSide, string] =
-  for side, team in teams: result[side] = game.clubs[team].englishLongName
+  [homeSide: game.clubs[teams[homeSide]].englishLongName,
+   awaySide: game.clubs[teams[awaySide]].englishLongName]
 
 func tellAboutNew(game: Game; fixture: Fixture): Option[MatchNews] =
   ## What is said when a match is arranged for the first time. Those of leagues and groups, and
@@ -72,6 +74,7 @@ func concernsPlayer(game: Game; teams: openArray[ClubId]): bool =
   ## Is it about a team of somebody who plays, or about a country whose leagues are played?
   for team in teams:
     if game.isLedByHuman(team) or game.isNational(team) and game.isPlayed(team): return true
+  false
 
 func tellAboutMatch*(game: Game; fixture: Fixture; reason: string): Option[MatchNews] =
   ## What the player hears about a match that has got its day. A reason is only given for one that

@@ -70,7 +70,8 @@ func followSlope(page: var Page; line: Line; target: Edges): tuple[x, y: int] =
     while y != level:
       y += stepY
       page.addDot(x, y, distance(x, y))
-    if x in target.left - margin .. target.right - margin and target.isBeside(y): return (x, y)
+    if x in target.left - margin .. target.right - margin and target.isBeside(y): break
+  (x, y)
 
 func addRunArrow*(page: var Page; start, target: Area) =
   ## Draw the line from one area to another.

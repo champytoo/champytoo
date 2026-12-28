@@ -88,14 +88,17 @@ func findRunLength(place, run: Place): int =
   int(sqrt(float((rowShare - otherRowShare) ^ 2 + (columnShare - otherColumnShare) ^ 2)))
 
 func listPresences(): array[Place, array[Zone, int16]] =
+  result = default(array[Place, array[Zone, int16]])
   for place, presences in result.mpairs:
     for zone, presence in presences.mpairs: presence = int16(findPresence(place, zone))
 
 func listDistances(): array[Zone, array[Zone, int16]] =
+  result = default(array[Zone, array[Zone, int16]])
   for start, distances in result.mpairs:
     for target, distance in distances.mpairs: distance = int16(findDistance(start, target))
 
 func listRunLengths(): array[Place, array[Place, int16]] =
+  result = default(array[Place, array[Place, int16]])
   for place, lengths in result.mpairs:
     for run, length in lengths.mpairs: length = int16(findRunLength(place, run))
 

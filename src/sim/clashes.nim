@@ -39,6 +39,7 @@ func isAwayWithCountry(game: Game; proposal: Proposal; other: Fixture): bool =
   if isLowMatch: return false
   for team in other.teams:
     if game.clubs[team].nation.isSome and game.clubs[team].nation.get in proposal.teams: return true
+  false
 
 func findClash*(game: Game; proposal: Proposal; other: Fixture; daysApart: int;
                 patience: Patience): Clash =

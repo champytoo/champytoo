@@ -50,6 +50,7 @@ method readReport(backstage: OwnBackstage): MatchReport =
         result.names[side][shirt].player = appearance.wearer
 
 method settleChange(backstage: OwnBackstage; side: MatchSide): Option[Player] =
+  result = none(Player)
   backstage.world.withContest(Stage(), backstage.mistakes, contest):
     let captain = contest.ensureCaptain(side)
     contest.judgeChange(side)

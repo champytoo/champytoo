@@ -39,6 +39,7 @@ const
 
 func readFamous*(memory: GuestMemory): array[FamousCompetition, CompetitionId] =
   ## The number of each famous competition.
+  result = default(array[FamousCompetition, CompetitionId])
   for competition, place in places:
     result[competition] = CompetitionId(memory.read(place.listed, uint8))
 
@@ -49,6 +50,7 @@ proc findFamous*(memory: GuestMemory; codes: openArray[string]) =
       if known == code: return some(places[competition])
     for (known, place) in otherPlaces:
       if known == code: return some(place)
+    none(Address)
   for number, code in codes:
     let place = code.placeOf
     if place.isSome: memory.write(place.get.listed, uint8(number))

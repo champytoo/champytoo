@@ -19,6 +19,7 @@ proc compareSquads(path: string; start: Date; prepare: proc (memory: GuestMemory
   let days = newWorldDays(path, prepare)
   let people = newPeople(days.world, days.display, {wrongDayForUnder21})
   var date = start
+  result = 0
   for day in 1 .. daysToSee:
     days.vary(proc (memory: GuestMemory) =
       if day > 1: memory.withdrawSome

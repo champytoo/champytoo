@@ -66,6 +66,7 @@ func progressIn*(page: SeasonPage; competition: CompetitionId): Progress =
   ## How far a club has come in a cup so far.
   for run in page.cups:
     if run.competition == competition: return Progress(season: run.season, round: run.round)
+  Progress()
 
 func note*(page: var SeasonPage; competition: CompetitionId; progress: Progress) =
   ## A club has come to another round of a cup. The first of all have no name.

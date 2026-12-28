@@ -118,6 +118,7 @@ func smallTeam(game: Game): ClubId =
   for id, club in game.clubs:
     if club.squadSize in 1 ..< enoughPlayers and not game.isNational(id) and game.isReal(id):
       return id
+  raise newException(KeyError, "there is no such club")
 
 proc fillSmallTeam(computer: Computer): seq[Note] =
   computer.call(fillSquad, {eax: int(computer.memory.readGame.smallTeam), edx: 0})

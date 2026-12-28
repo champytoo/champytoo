@@ -24,3 +24,4 @@ proc findGame*(): Option[string] =
   let inRepository = currentSourcePath.parentDir.parentDir.parentDir / gameName
   for folder in [getEnv("CM9798"), saveFolder() / gameName, inRepository]:
     if folder.len > 0 and fileExists(folder / programFile): return some(folder)
+  none(string)

@@ -45,6 +45,7 @@ func needFor(place: Place): Need =
 func needLike(player: Player): Need =
   ## What somebody can do who would play where this one played lately.
   const sides: array[Column, Side] = [leftSide, center, rightSide]
+  result = Need()
   for past in player.lastPlaces:
     inc result.lines[past.line]
     inc result.sides[sides[past.column]]
@@ -53,6 +54,7 @@ func rateSkill(player: Player; need: Need): int =
   ## How well a player does what is needed.
   if player.positions[goalkeeper] > 0:
     return 2 * need.lines[0] * player.positions[goalkeeper]
+  result = 0
   for line in 1 .. high(Line): result += need.lines[line] * player.positions[Position(line)]
   for side, weight in need.sides: result += weight * player.sides[side]
 
@@ -95,6 +97,7 @@ func isOutOfReach(market: var Market; club: ClubId; id: PlayerId; budget: float;
 func listCandidates(market: var Market; club: ClubId; random: var Random): seq[Candidate] =
   ## The players whom a club can have, not rated yet. All others get a mark.
   let budget = market.planSpending(club)
+  result = @[]
   for id in market.game.players.ids:
     let isOut = market.isOutOfReach(club, id, budget, random)
     market.game.players[id].isMarked = isOut
@@ -137,6 +140,7 @@ func rateCost(market: Market; club: ClubId; player: Player; price: float; gain: 
   if market.hasFreeTransfers(market[player.club.get].country) and
       market.today.monthsUntil(player.contractEnds.get(Date(year: 1900))) < lastMonths:
     price = 0
+  result = 0
   if funds - price < priceLevel * rich:
     result = int((11 - funds / (priceLevel * unit)) * price /
                  (float(max(1, gain) * 100_000) * priceLevel))
@@ -155,6 +159,7 @@ func findBest(market: Market; search: Search; need: Need; least: int; random: va
   let club = search.club
   let mostAbove = 50 - market[club].standing div 10
   var best = 0
+  result = none(PlayerId)
   for candidate in search.candidates:
     let (id, level) = (candidate.id, candidate.level)
     template player: untyped = market.game.players[id]
@@ -215,6 +220,7 @@ func findTalent(market: Market; search: Search): Option[PlayerId] =
   ## The most promising young player whom a scout recommends.
   const grownUp = 25
   var best = 0
+  result = none(PlayerId)
   for candidate in search.candidates:
     let id = candidate.id
     template player: untyped = market.game.players[id]

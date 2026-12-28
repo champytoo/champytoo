@@ -113,6 +113,7 @@ proc waitForButton(computer: Computer) =
   computer.finishAnswer
 
 proc answerPortRead(engine: Engine; port: uint32; size: cint; data: pointer): uint32 {.cdecl.} =
+  result = 0
   guard(computer, data): result = computer.readPort(port)
 
 proc answerPortWrite(engine: Engine; port: uint32; size: cint; value: uint32;
@@ -206,6 +207,7 @@ proc resume*(original: Original): Option[Ending] =
   ## Let the original run, and wait until it pauses, or until it ends: then return why.
   let isNew = original.phase == notStarted
   if isNew: original.start
+  result = none(Ending)
   withLock original.turn:
     # A new one may have paused already, when this thread was slow to get here.
     if original.phase == paused and not isNew: original.change(running)
@@ -221,6 +223,7 @@ proc perform*(original: Original; task: proc () {.gcsafe.}) =
 
 proc finalEnding*(original: Original): Option[Ending] =
   ## Why the original has ended, if it has.
+  result = none(Ending)
   withLock original.turn:
     if original.phase == over: result = original.computer.ending
 

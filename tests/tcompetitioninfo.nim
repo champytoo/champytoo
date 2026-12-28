@@ -39,6 +39,7 @@ proc readAbout(pair: Pair; id: CompetitionId; where: string; topics = {nextFixtu
               set[CompetitionTopic] =
   ## Look at the page of a competition and at all that it leads to, of these topics.
   pair.begin(competitionPageAt, {eax: int(id)}, where)
+  result = {}
   for topic in topics:
     if not pair.original.has(ord(topic)): continue
     result.incl topic
@@ -83,6 +84,7 @@ proc drawTeams(memory: GuestMemory; id: CompetitionId; ties: int; own: ClubId) =
 
 proc nameRounds(computer: Computer): seq[Note] =
   ## The name of every round of every competition in each form.
+  result = @[]
   for id, competition in computer.memory.readGame.competitions:
     for round in 0 ..< competition.rounds.len:
       for form in 0 ..< nameForms:

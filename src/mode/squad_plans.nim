@@ -13,6 +13,7 @@ proc planAllSquads*(market: var Market; release: ReleasePlayer; random: var Rand
   ## Let the clubs think about whom to sell, and then about whom to buy. The most attractive ones
   ## come first, and what they plan can change the others. `look` hears of each that will buy.
   ## Returns which clubs have planned.
+  result = @[]
   for plan in whomToSell .. whomToBuy:
     result = newSeq[bool](market.game.clubs.len)
     while (let club = market.nextToPlan(result); club.isSome):

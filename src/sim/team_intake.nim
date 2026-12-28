@@ -24,6 +24,7 @@ func isNeeded(entry: TeamEntry; leagues: set[Country]): bool =
   if entry.isEssential or entry.team.continent.isSome: return true
   for country in leagues:
     if entry.country == homes[country]: return true
+  false
 
 func chooseTeams*(entries: seq[TeamEntry]; leagues: set[Country]; random: var Random): seq[int] =
   ## The places in the database of those that come into the game, in its order.
@@ -40,6 +41,7 @@ func chooseTeams*(entries: seq[TeamEntry]; leagues: set[Country]; random: var Ra
       if isWanted and not isChosen[place]:
         isChosen[place] = true
         inc count
+  result = @[]
   for place, isIn in isChosen:
     if isIn: result.add place
 
@@ -81,3 +83,4 @@ func findReserves*(game: Game; club: Club; clubsByName: NameIndex): Option[ClubI
     for name in [club.englishLongName, club.englishShortName]:
       let found = clubsByName.findTeam(name & ending)
       if found.isSome and game.clubs[found.get].isReserveTeam: return found
+  none(ClubId)

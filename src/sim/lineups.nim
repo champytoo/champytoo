@@ -40,6 +40,7 @@ func findAt(lineup: Lineup; place: int): Option[int] =
   ## The first shirt of somebody who plays at a place.
   for number in lineup.playing:
     if lineup.club.shirts[number].place == place: return some(number)
+  none(int)
 
 func hasSomeoneAt*(lineup: Lineup; place: int): bool = lineup.findAt(place).isSome
 
@@ -55,6 +56,7 @@ func findFormation*(lineup: Lineup): Option[int] =
   ## The index of the formation that the team plays in, or none if it is one of its own.
   for i, formation in allFormations:
     if lineup.matches(formation): return some(int(i))
+  none(int)
 
 func swapPlaces*(club: var Club; number, other: int) =
   ## Let two players exchange their places, and where they run to.

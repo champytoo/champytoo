@@ -35,6 +35,7 @@ proc askAboutCountries(computer: Computer; days: Slice[int]): seq[Note] =
   ## Who of the national teams is away on these days?
   let memory = computer.memory
   let game = memory.readGame
+  result = @[]
   for day in days:
     memory.write(dayAt, uint8(day))
     var number = 0
@@ -62,6 +63,7 @@ proc askAboutCups(computer: Computer): seq[Note] =
   memory.makeCupsOfPlayoffs
   let game = memory.readGame
   let teams = memory.readFixtures(firstMatchDay).mapIt(it.teams[homeSide])
+  result = @[]
   for i, team in teams:
     for j, id in toSeq(game.clubs[team].squadPlayers):
       memory.vary(id, i + j)
@@ -109,6 +111,7 @@ suite "matches that are played meanwhile":
     for player in [pair.original, pair.port]:
       player.computer.memory.lendFromArsenal(first.teams[homeSide])
     pair.doBoth(proc (computer: Computer): seq[Note] =
+      result = @[]
       for number in 1 .. gamesMeanwhile:
         computer.call(playAnother, noRegisters)
         let played = computer.memory.countPlayed

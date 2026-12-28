@@ -54,6 +54,7 @@ func hasPosition(player: Player; wanted: WantedPosition): bool =
   func isOwn(places: varargs[Position]): bool =
     for place in places:
       if player.positions[place] >= own: return true
+    false
   case wanted
   of anyPosition: true
   of goalkeepers: isOwn(goalkeeper)

@@ -11,6 +11,7 @@ func readExtraNames*(data: string): seq[NameEntry] =
   ## The names of `EXNMES.TXT`. A line in capitals has a country, and those after it a name from
   ## there, such as `Ahmetaj,Edmond`.
   var country = ""
+  result = @[]
   for bytes in data.splitLines:
     let line = bytes.decode.strip
     if ',' in line:
@@ -20,6 +21,7 @@ func readExtraNames*(data: string): seq[NameEntry] =
 
 func readCommentary*(data: string): seq[string] =
   ## The sentences of `ENG_MTCH.TXT`, each one between quotation marks. All else is for its writers.
+  result = @[]
   for line in data.splitLines:
     let parts = line.decode.split('"')
     if parts.len > 2: result.add parts[1]
@@ -58,6 +60,7 @@ func readSpells(cursor: var Cursor): seq[Spell] =
 func readCareers*(data: string): seq[CareerEntry] =
   ## All of `PLHIST98.BIN`.
   var cursor = Cursor(data: data, at: sizeof(int16))
+  result = @[]
   for _ in 1 .. int(data.read(0, int16)):
     var entry = CareerEntry(name: cursor.readText, country: cursor.readText,
                             born: cursor.readText.toDate)

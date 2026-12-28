@@ -39,6 +39,7 @@ func openSeal*(data, signature: string; version: int): string =
   ## The contents, if they are whole and of no later version.
   if data.len < signature.len or data[0 ..< signature.len] != signature: fail(noSuchFile)
   var cursor = Cursor(data: data, at: signature.len)
+  result = ""
   try:
     if cursor.takeCount > version: fail(laterVersion)
     let expected = cursor.takeBytes(sizeof(uint64)).read(0, uint64)

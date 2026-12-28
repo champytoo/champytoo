@@ -54,6 +54,7 @@ proc readAbout(offices: Offices; archives: Archives; id: CompetitionId; where: s
   offices.doBoth(where, hosted = proc () = archives.hosted.showCompetition(first, id),
                  own = proc () = archives.own.showCompetition(second, id))
   let topics = pages.port.controlNumbers
+  result = {}
   for topic in CompetitionTopic:
     if ord(topic) notin topics: continue
     result.incl topic

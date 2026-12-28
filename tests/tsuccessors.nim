@@ -25,6 +25,7 @@ proc varyPlayers(memory: GuestMemory) =
 
 proc replaceSome(computer: Computer; managers: seq[int]): seq[Note] =
   let memory = computer.memory
+  result = @[]
   for number in managers:
     computer.call(replaceManager, {eax: number})
     result.add Note(what: "manager " & $number,
@@ -32,6 +33,7 @@ proc replaceSome(computer: Computer; managers: seq[int]): seq[Note] =
 
 proc replaceFirst(computer: Computer): seq[Note] =
   let count = computer.memory.count(managerTable)
+  result = @[]
   for number in 0 ..< managersEach: result.add computer.replaceSome(@[number * 7 mod count])
 
 func isAsGood(manager: Manager; player: players.Player): bool =

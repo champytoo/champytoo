@@ -33,3 +33,4 @@ func findDifference*[T](one, other: T): string =
     if one != other: return describe(one.escape, other.escape)
   else:
     if one != other: return describe(one, other)
+  ""

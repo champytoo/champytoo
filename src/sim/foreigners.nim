@@ -5,6 +5,7 @@ import games, teams
 func isOneOf(game: Game; nation: Option[ClubId]; nations: openArray[SpecialNation]): bool =
   for special in nations:
     if nation == game.specialNations[special]: return true
+  false
 
 func isForeigner*(game: Game; player: Player; team: ClubId): bool =
   ## Does the player count as a foreigner in this team? Never if he is from the European Union.

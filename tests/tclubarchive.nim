@@ -63,13 +63,14 @@ proc findOtherPhoto(offices: Offices; archives: Archives; club: ClubId): string 
   offices.pages.original.perform(proc () = archives.hosted.choosePhoto(club))
   let own = offices.hosted.findPhoto(@(offices.world.game.clubs[club].groundPhotos))
   let chosen = memory.readText(currentPhoto)
-  if chosen != own: result = $club & ": " & chosen & ", not " & own
+  if chosen != own: $club & ": " & chosen & ", not " & own else: ""
 
 proc noteBest(offices: Offices; archives: Archives; club: ClubId): int =
   ## Look at the records of a club in both, and return how many pages told of them.
   var answer = offices.doBoth("the records of " & $club,
                               hosted = proc () = archives.hosted.noteBest(club),
                               own = proc () = archives.own.noteBest(club))
+  result = 0
   while answer.isNone:
     inc result
     answer = offices.pages.press(doneControl, "record " & $result & " of " & $club)

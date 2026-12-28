@@ -8,6 +8,7 @@ type GameFonts* = array[TextSize, Font]
 
 proc readGameFonts*(files: GameFiles): GameFonts =
   ## All of them, by size.
+  result = default(GameFonts)
   for size, font in result.mpairs:
     let path = files.findPath("my" & $ord(size) & ".fnt")
     if path.isNone: raise newException(IOError, "a font is missing")
@@ -15,5 +16,6 @@ proc readGameFonts*(files: GameFiles): GameFonts =
 
 func measure*(fonts: GameFonts): Lettering =
   ## How wide the letters are.
+  result = default(Lettering)
   for size, font in fonts:
     for letter, character in font.characters: result[size][letter] = character.width

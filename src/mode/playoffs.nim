@@ -26,6 +26,7 @@ proc delayOf(office: CompetitionOffice; plan: PlayoffPlan; round: int; team: Clu
   for later in plan.laterFinals:
     if office.game.clubs[team].division == some(office.game.famous[later.division]):
       return later.days
+  0
 
 proc pairTeams(office: CompetitionOffice; display: Display; plan: PlayoffPlan) =
   ## Let each play the next one, first where chance says.
@@ -121,6 +122,7 @@ proc listGroupTeams(office: CompetitionOffice; plan: GroupPlayoffPlan): seq[Club
     let first = office.orderClubs(netherlands, dutchFirst)
     return first[^3 .. ^2] & office.orderClubs(netherlands, dutchSecond)[1 .. 6]
   let table = office.readTable(office.game.famous[plan.divisions[0]])
+  result = @[]
   for line in table.goUp ..< table.goUp + table.playToGoUp: result.add table.lines[line].club
 
 proc holdGroupPlayoffs*(office: CompetitionOffice; display: Display; plan: GroupPlayoffPlan) =

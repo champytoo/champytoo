@@ -22,6 +22,7 @@ func judgeTop(table: LeagueTable; zones: Zones; plan: LeaguePlan): seq[Verdict] 
   ## Who is certain to go up or to play for it.
   func listSafe(kind: VerdictKind; first: int): seq[Verdict] =
     ## The teams above a line that nobody from there on can catch.
+    result = @[]
     for line in 0 ..< first:
       if not table.canBeCaught(line, first ..< zones.ending):
         result.add Verdict(kind: kind, line: line)
@@ -32,6 +33,7 @@ func judgeTop(table: LeagueTable; zones: Zones; plan: LeaguePlan): seq[Verdict] 
 
 func judgeBottom*(table: LeagueTable; kind: VerdictKind; first: int): seq[Verdict] =
   ## Who is below a line and cannot come above it any more.
+  result = @[]
   for line in first ..< table.lines.len:
     if not table.canCatch(line, 0 ..< first): result.add Verdict(kind: kind, line: line)
 

@@ -70,6 +70,7 @@ func drawGround(game: Game; proposal: Proposal; isMoved: bool; taken: seq[ClubId
     elif proposal.competition == game.famous[under21Matches]: mostAtFriendly
     else: peoplePerFollowing * game.clubs[proposal.teams[homeSide]].following
   var best = 0
+  result = none(ClubId)
   for id, club in game.clubs:
     if club.capacity == 0 or id in taken or not game.isSuitable(proposal, id) or
         game.isAbroad(proposal, id): continue
@@ -91,6 +92,7 @@ func chooseGround*(game: Game; proposal: Proposal; isMoved: bool; taken: seq[Clu
 
 func findHostGround(game: Game; host: Option[ClubId]; used: seq[ClubId]): Option[ClubId] =
   ## The ground with most seats in a country, but not in a town that has another one already.
+  result = none(ClubId)
   for id, club in game.clubs:
     if (some(id) == host or club.nation == host) and id notin used and not club.isUnder21 and
         not club.isReserveTeam and (result.isNone or club.seats > game.clubs[result.get].seats) and
@@ -99,6 +101,7 @@ func findHostGround(game: Game; host: Option[ClubId]; used: seq[ClubId]): Option
 
 func chooseHostGrounds*(game: Game; id: CompetitionId): seq[ClubId] =
   ## Where the World Cup or the European Championship is played.
+  result = @[]
   if game.today.get.year in worldCupInFrance:
     for name in frenchGrounds:
       for team, club in game.clubs:

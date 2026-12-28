@@ -63,13 +63,16 @@ method showDraw(office: OwnFixtureOffice; competition: CompetitionId) =
     drawPage(display.lettering, world.game, competition, ties, pages))
 
 method listOwnTeams(office: OwnFixtureOffice): seq[ClubId] =
+  result = @[]
   for team in office.world.game.clubs.ids:
     if office.world.game.isLedByHuman(team): result.add team
 
 method findPlace(office: OwnFixtureOffice; team: ClubId; competition: CompetitionId):
     Option[TablePlace] =
   let found = office.world.campaigns[competition].findPlace(team)
-  if found.isSome: result = some(TablePlace(group: found.get.group, place: found.get.place))
+  if found.isSome:
+    some(TablePlace(group: found.get.group, place: found.get.place))
+  else: none(TablePlace)
 
 method isInRound(office: OwnFixtureOffice; team: ClubId; competition: CompetitionId): bool =
   let world = office.world

@@ -9,9 +9,11 @@ type CompetitionDay* = object
   country*: Option[Country] ## that it belongs to; without a league there it rests
 
 func international(competitions: varargs[FamousCompetition]): seq[CompetitionDay] =
+  result = @[]
   for competition in competitions: result.add CompetitionDay(competition: competition)
 
 func with(country: Country; competitions: varargs[FamousCompetition]): seq[CompetitionDay] =
+  result = @[]
   for competition in competitions:
     result.add CompetitionDay(competition: competition, country: some(country))
 

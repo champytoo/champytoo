@@ -8,6 +8,6 @@ const callUpPageAt* = 0x4D038'u32
 
 proc showCallUps*(computer: Computer; associations: LiveAssociations) =
   ## Take over the page.
-  computer.standInFor(callUpPageAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(callUpPageAt, proc (computer: Computer; registers: Registers) =
     associations.readTeams
     associations.showCallUp(PlayerId(registers.readShort(eax))))

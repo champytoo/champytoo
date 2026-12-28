@@ -33,6 +33,7 @@ proc typeFolder(display: Display; shelf: GameShelf): Option[FolderContents] =
 proc choosePlace(display: Display; shelf: GameShelf): Option[FolderContents] =
   ## Where to begin; none if the player does not want to any more.
   let places = shelf.listPlaces
+  result = none(FolderContents)
   while result.isNone:
     display.show(placesPage(display.lettering, places.mapIt(it.name) & otherPlace))
     let number = display.ask
@@ -42,6 +43,7 @@ proc choosePlace(display: Display; shelf: GameShelf): Option[FolderContents] =
 
 func listChoices(contents: FolderContents): seq[Choice] =
   ## The games come first, as they are what the player looks for.
+  result = @[]
   for game in contents.games:
     let day = if game.date.isSome: game.date.get.shortDate else: ""
     result.add Choice(row: FolderRow(name: game.name, note: day, isGame: true), game: some(game))
@@ -60,10 +62,11 @@ proc choose(display: Display; contents: FolderContents; choices: seq[Choice]): O
     display.show(folderPage(display.lettering, path, choices.mapIt(it.row), pages))
     let number = display.ask
     case number
-    of doneTarget: return none(Choice)
+    of doneTarget: break
     of previousTarget: pages.shown = max(pages.shown - 1, 1)
     of nextTarget: pages.shown = min(pages.shown + 1, pages.count)
     else: return some(choices[pages.rowsShown(choices.len).a + number - firstRowTarget])
+  none(Choice)
 
 proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame): bool =
   ## Put a game in a slot that the player chooses, and open it. False if nothing comes of it.
@@ -84,6 +87,7 @@ proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame
 proc importFrom(display: Display; shelf: GameShelf; start: FolderContents): bool =
   ## Let the player go from folder to folder until a game is open. False if they leave.
   var contents = start
+  result = false
   while not result:
     let choice = display.choose(contents, contents.listChoices)
     if choice.isNone: return
@@ -92,6 +96,7 @@ proc importFrom(display: Display; shelf: GameShelf; start: FolderContents): bool
 
 proc importGame*(display: Display; shelf: GameShelf): bool =
   ## True if there is a game now to go on with.
+  result = false
   while not result:
     let contents = display.choosePlace(shelf)
     if contents.isNone: return

@@ -42,6 +42,7 @@ proc ask(computer: Computer; listing: Address; registers: openArray[(Register, i
 
 proc takeMatches(computer: Computer): seq[Note] =
   ## The schedule for each number of teams, and then again from the start.
+  result = @[]
   for teams in 2 .. mostTeams:
     computer.call(beginAt, {eax: teams})
     var matches = ""
@@ -76,6 +77,7 @@ proc keepApart(computer: Computer): seq[Note] =
       computer.call(beginAt, {eax: teams.len})
       computer.call(keepApartAt, {eax: 0, edx: table})
   var random = initRand(5)
+  result = @[]
   for count in neighborlyCounts:
     for attempt in 1 .. crowdSize:
       let nation = game.clubs[ClubId(random.rand(game.clubs.len - 1))].nation
@@ -110,6 +112,7 @@ func hasCompetition(game: Game; team, opponent: ClubId): bool =
 proc askForInternationalDays(computer: Computer): seq[Note] =
   ## Whether each country has time for a friendly match on the days that are meant for them.
   let game = computer.memory.readGame
+  result = @[]
   for round in game.competitions[game.famous[internationalFriendlies]].rounds:
     if round.date.isNone: continue
     let date = round.date.get
@@ -134,6 +137,7 @@ proc askAboutFriendlies(computer: Computer): seq[Note] =
     for team in teams: # some have called off matches
       computer.memory.write(clubsAt + uint32(int(team) * clubSize) + cancelledAt,
                             uint8(random.rand(mostCancelled)))
+  result = @[]
   for i in 1 .. questionCount:
     let teams = favorites[random.rand(3) == 0]
     let (team, opponent) = (random.sample(teams), random.sample(teams))
@@ -155,6 +159,7 @@ proc askAboutDays(computer: Computer): seq[Note] =
   var random = initRand(11)
   proc maybe(number: int): int = (if random.rand(2) == 0: number else: anything)
   var date = Date(day: 16, month: 7, year: game.season)
+  result = @[]
   for number in 1 .. 364:
     let day = {eax: date.day, edx: date.month}
     result.note "count " & $date, computer.ask(countOnDayAt, day)
@@ -170,6 +175,7 @@ proc askAboutDays(computer: Computer): seq[Note] =
 
 proc askForFirstLegs(computer: Computer): seq[Note] =
   let game = computer.memory.readGame
+  result = @[]
   for id, competition in game.competitions:
     for number, round in competition.rounds:
       for team, club in game.clubs:

@@ -43,6 +43,7 @@ func judgeCountry(market: Market; id: PlayerId; buyer: ClubId; isLoan: bool): in
   ## unless the club is great.
   template player: untyped = market.game.players[id]
   let (club, country) = (market[player.club.get], market[buyer].country)
+  result = 0
   if country != player.nation:
     let home = if club.isReal: club.country else: player.nation
     result = 50 * (market.country(home).developed - market.country(country).developed)
@@ -77,3 +78,4 @@ func findReluctance*(market: Market; invitation: Invitation): Option[Reluctance]
     if market[buyer].pull + charm <
         market[club].pull + market.comfort(invitation.player, buyer):
       return some(isHappyWhereHeIs)
+  none(Reluctance)

@@ -99,6 +99,7 @@ func addText(data: var string; text: string) =
   data.add length & text
 
 proc toFile(memory: GuestMemory; parts: seq[StoredPart]): string =
+  result = ""
   for part in parts:
     var start = part.start
     var count = 1
@@ -173,6 +174,7 @@ proc findFamous(memory: GuestMemory) =
 func findNames(memory: GuestMemory): Names =
   let count = int(memory.read(nameCount, uint32))
   let records = memory.view(nameRecords, count, NameRecord)
+  result = initTable[string, Address]()
   for number in 0 ..< count:
     # In front of a name in the book is a space that whoever has it does not see.
     let place = records[number].text + 1
@@ -180,12 +182,14 @@ func findNames(memory: GuestMemory): Names =
 
 func listStoredFiles*(): seq[string] =
   ## The files without those with the past, which are changed while the game goes on.
+  result = @[]
   for file in namesFile & otherFiles: result.add file.name
 
 func findVersion*(facts: string): Option[GameVersion] =
   ## Which version has saved the file with the facts? Each knows a different number of them.
   for version, size in factsSizes:
     if facts.len == size: return some(version)
+  none(GameVersion)
 
 func readDate*(facts: string): Option[Date] =
   ## The day that is saved in the file with the facts, if it looks like one.

@@ -135,6 +135,7 @@ func addRightBar(page: var Page; view: SearchView; game: Game) =
 
 func listRows(): seq[ListRow] =
   ## The rows of the list, with the heads above and the foot below it.
+  result = @[]
   for row in listArea.inside(2).rows(playersPerPage + 2):
     var areas: ListRow
     for column, area in row.columns(columnWeights): areas[ListColumn(column)] = area

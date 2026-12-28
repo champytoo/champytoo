@@ -121,11 +121,11 @@ proc nameNationalSquads*(computer: Computer; associations: LiveAssociations) =
   computer.standInFor(visitCountriesAt, proc (computer: Computer; registers: Registers): int32 =
     associations.meet:
       result = int32(associations.visitCountries((registers[eax] and 0xFF) == onlyChecks)))
-  computer.standInFor(callUpAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(callUpAt, proc (computer: Computer; registers: Registers) =
     associations.meet:
       associations.callUp(associations.game.readMatches(registers),
                           computer.memory.readText(registers[edx]).decode))
-  computer.standInFor(replaceMissingAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(replaceMissingAt, proc (computer: Computer; registers: Registers) =
     associations.meet:
       associations.replaceMissing(associations.game.readMatches(registers),
                                   computer.memory.readText(registers[edx]).decode))

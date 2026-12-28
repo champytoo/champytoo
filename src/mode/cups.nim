@@ -66,6 +66,7 @@ proc findRank(office: CompetitionOffice; plan: CupPlan; contender: Contender): R
     if office.game.clubs[club].division != some(division): continue
     for line, standing in office.readTable(division).lines:
       if standing.club == club: return some((division: i, line: line))
+  none(tuple[division, line: int])
 
 proc arrangeTie*(office: CompetitionOffice; display: Display; cup: CompetitionId; round: int;
                  tie: Tie; delay = 0) =
@@ -79,6 +80,7 @@ proc drawByRule(office: CompetitionOffice; plan: CupPlan; round: int): seq[Tie] 
   const (seededRound, lastRoundForLower) = (2, 5)
   let contenders = office.readContenders(office.game.famous[plan.cup])
   var random = office.readRandom
+  result = @[]
   if plan.knockoutOrder.len > 0 and round == plan.firstKnockout:
     result = contenders.pairInOrder(random)
     office.storeRandom(random)

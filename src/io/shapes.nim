@@ -22,6 +22,7 @@ type
     parts*: seq[Match]
 
 func namesOf[T: enum](kind: typedesc[T]): seq[string] =
+  result = @[]
   for value in kind: result.add value.symbolName
 
 template isByEnum*(T: typedesc): bool =
@@ -52,6 +53,7 @@ func match*(stored, own: Shape): Match =
   ## but what is there has to be of the same kind.
   if stored.kind != own.kind:
     raise newException(StoredError, "there is " & $stored.kind & " where " & $own.kind & " belongs")
+  result = Match()
   case own.kind
   of wholeNumber, fraction, words: discard
   of choice, choices:

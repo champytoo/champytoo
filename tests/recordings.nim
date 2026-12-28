@@ -84,6 +84,7 @@ func findDifferences*(reading: var Reading; world: World): seq[string] =
   reading.marks.apply(day)
   if world.game.today.get != day.date: return @["the day"]
   let (places, now) = (listPlaces(), world.markRecorded)
+  result = @[]
   for i, mark in now:
     let place = reading.known[i]
     if place >= 0 and reading.marks[place] != mark: result.add places[i]

@@ -71,6 +71,7 @@ func careerNow*(world: World; id: PlayerId): Career =
 
 func findCups(world: World; game: Game; club: ClubId): EuropeanCups =
   ## The European cups that a club is still in.
+  result = {}
   for id, competition in game.competitions:
     if competition.kind == european and int(id) <= high(Eligibilities) and
         world.campaigns[id].hasInRound(club, competition):

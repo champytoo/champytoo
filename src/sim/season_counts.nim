@@ -26,6 +26,7 @@ func findPerformance*(contest: Contest; side: MatchSide; shirt: int): Option[Per
   let appearance {.cursor.} = contest.team(side).appearances[shirt]
   if appearance.wearer.isSome and appearance.rating > 0:
     return some(Performance(player: appearance.wearer.get, side: side, shirt: shirt))
+  none(Performance)
 
 func isBest*(contest: Contest; performance: Performance): bool =
   ## Is he the man of the match?

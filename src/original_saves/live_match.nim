@@ -122,10 +122,12 @@ proc clearMatch*(memory: GuestMemory) =
   for (address, size) in matchPlaces: zeroMem(memory.place(address, size), size)
 
 func matchPlacesSize*(): int =
+  result = 0
   for (_, size) in matchPlaces: result += size
 
 func keepPlaces*(memory: GuestMemory): string =
   ## Remember all about a match, for `bringBackPlaces`.
+  result = ""
   for (address, size) in matchPlaces: result.add memory.readBytes(address, size)
 
 proc bringBackPlaces*(memory: GuestMemory; kept: string) =

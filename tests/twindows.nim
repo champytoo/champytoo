@@ -25,6 +25,7 @@ proc countIntervals(computer: Computer): seq[Note] {.nimcall, gcsafe.} =
   for id, club in game.clubs:
     if club.continent.isSome and nations.len < countries: nations.add id
   var today = game.today.get
+  result = @[]
   for day in 1 .. daysPerMonth:
     if day mod 5 == 1:
       computer.memory.setToday(today)

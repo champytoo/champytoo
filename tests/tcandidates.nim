@@ -31,9 +31,11 @@ func findNeighbor(game: Game; team: ClubId): Option[ClubId] =
   let club = game.clubs[team]
   for id, other in game.clubs:
     if id != team and other.town == club.town and other.nation == club.nation: return some(id)
+  none(ClubId)
 
 func listReserves(game: Game; nation: Option[ClubId]): seq[PlayerId] =
   ## Players of a country's clubs who would go for less than others.
+  result = @[]
   for id, club in game.clubs:
     if club.nation == nation and not club.isNational and club.squadSize > 16:
       result.add club.squad[16].get
@@ -91,6 +93,7 @@ proc chooseForMany(seasons: int): proc (computer: Computer): seq[Note] {.gcsafe.
     for i, team in teams:
       computer.loseJob(team, game.clubs[team].manager.get, isForgotten = i mod 3 != 0)
     memory.write(seasonsBegunAt, uint8(game.seasonsBegun + seasons))
+    result = @[]
     for turn, team in teams:
       memory.mix(turn, team)
       let choice = computer.call(chooseManagerAt, {eax: int(team)})
@@ -104,6 +107,7 @@ proc askAboutPast(computer: Computer): seq[tuple[expected, found: bool]] =
   let id = memory.readClub(arsenal).manager.get
   computer.noteDismissal(arsenal)
   let now = memory.readGame.seasonsBegun
+  result = @[]
   for reputation in countup(0, 200, 25):
     var manager = memory.readManager(id)
     manager.reputation = reputation

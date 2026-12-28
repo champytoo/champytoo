@@ -14,6 +14,7 @@ const
 
 func readCountries*(memory: GuestMemory; game: Game): seq[EuropeanCountry] =
   ## The countries of Europe, in the order of the original's list.
+  result = @[]
   for id, club in game.clubs:
     if club.continent != some(europe): continue
     let start = id.placeOf.address
@@ -31,6 +32,7 @@ func readRanking*(memory: GuestMemory; game: Game): seq[EuropeanCountry] =
 
 func readSeasons*(memory: GuestMemory; club: ClubId): History[EuropeanSeason] =
   let start = club.placeOf.address
+  result = default(History[EuropeanSeason])
   for year, season in result.mpairs:
     season.points = int(memory.read(start + pointsAt + uint32(year), int8))
     season.matches = int(memory.read(start + matchesAt + uint32(year), int8))

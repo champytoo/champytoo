@@ -17,6 +17,7 @@ template at(calendar: Calendar; date: Date): untyped = calendar.days[date.month]
 func fixturesOn*(calendar: Calendar; date: Date; club = none(ClubId)): seq[Fixture] =
   ## The matches of a day, all or those of one club.
   if club.isNone: return calendar.at(date).fixtures
+  result = @[]
   for fixture in calendar.at(date).fixtures:
     if club.get in fixture.teams: result.add fixture
 

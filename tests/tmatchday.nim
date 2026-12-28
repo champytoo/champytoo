@@ -31,6 +31,7 @@ func findOther(memory: GuestMemory): Fixture =
   ## The first match of that day in which nobody plays.
   for fixture in memory.readFixtures(firstMatchDay):
     if arsenal notin fixture.teams: return fixture
+  raise newException(KeyError, "there is no such match")
 
 proc nameTeam(memory: GuestMemory; club: var Club; count: int) =
   ## Name the first players of the squad for as many shirts.
@@ -124,6 +125,7 @@ proc sellHalf(memory: GuestMemory; team: ClubId) =
 
 proc answer(pair: Pair; control: int; where: string): int {.discardable.} =
   ## Leave page after page in this way, up to the page of the team.
+  result = 0
   while not pair.original.has(firstShirtControl):
     inc result
     let number = if pair.original.has(control): control else: doneControl

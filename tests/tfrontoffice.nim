@@ -89,6 +89,7 @@ proc press(offices: Offices; where: string; numbers: varargs[int]) =
 
 func findTeams(game: Game): tuple[ordinary, withPlayer: ClubId] =
   ## One whose manager still plays, and another one.
+  result = (ordinary: ClubId(0), withPlayer: ClubId(0))
   for id, club in game.clubs:
     if club.manager.isNone or club.division.isNone or not game.isPlayed(id): continue
     let manager = game.managers[club.manager.get]

@@ -11,6 +11,7 @@ func canPlan(market: Market; club: ClubId): bool =
 
 func nextToPlan*(market: Market; hasPlanned: seq[bool]): Option[ClubId] =
   ## The club with the most pull among those that have not planned yet.
+  result = none(ClubId)
   for club in market.game.clubs.ids:
     if not hasPlanned[int(club)] and market.canPlan(club) and
         (result.isNone or market[club].pull > market[result.get].pull):

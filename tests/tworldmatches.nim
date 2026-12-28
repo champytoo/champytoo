@@ -113,6 +113,7 @@ func findWrongReport(world: World): string =
         if fixture.report.isNone: continue
         for side, team in world.reports[fixture.report.get - 1].match.teams:
           if team.club != some(fixture.teams[side]): return $fixture
+  ""
 
 suite "the matches of a world":
   test "are those of the original when nobody plays":

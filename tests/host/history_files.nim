@@ -21,11 +21,11 @@ proc openItem(computer: Computer; file: HistoryFile; registers: Registers): Disk
 
 proc keepHistory(computer: Computer; file: HistoryFile) =
   let (place, size) = (places[file].listed, historySizes[file].size)
-  computer.standInFor(loadRoutines[file], proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(loadRoutines[file], proc (computer: Computer; registers: Registers) =
     let stored = computer.openItem(file, registers)
     computer.memory.writeBytes(place, stored.read(size))
     stored.close)
-  computer.standInFor(saveRoutines[file], proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(saveRoutines[file], proc (computer: Computer; registers: Registers) =
     let stored = computer.openItem(file, registers)
     stored.write(computer.memory.readBytes(place, size))
     stored.close)

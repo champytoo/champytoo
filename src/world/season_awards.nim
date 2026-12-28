@@ -9,6 +9,7 @@ func listSeasonAwards*(world: World): seq[AnnualAwards] =
   var nothing: AnnualAwards
   for country, league in world.game.leagues:
     if league.isPlayed: nothing.countries[country].divisions.setLen(league.divisions.len)
+  result = @[]
   for yearsAgo in 0 ..< shownSeasons:
     var awards = nothing
     for given in world.trophies.seasons:

@@ -21,6 +21,7 @@ const managersPhoto* = Photo(file: "bobby.pcx")
 
 func listItems(Item: typedesc[enum]): seq[MenuItem] =
   ## A button for each value.
+  result = @[]
   for item in Item: result.add MenuItem(text: $item, number: ord(item))
 
 func describeSeason(game: Game): string =

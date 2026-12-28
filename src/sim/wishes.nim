@@ -69,7 +69,7 @@ func passWishDay*(market: var Market; id: PlayerId; random: var Random): Outcome
   player.transferStatus = undecided
   market.changeMorale(id, pleased, random)
   let club = player.club.get
-  if market[club].isLedByHuman: result = wantsToStay.reports(id, club)
+  if market[club].isLedByHuman: wantsToStay.reports(id, club) else: Outcome()
 
 func answer*(id: PlayerId; club: ClubId; isAllowed: bool): Outcome =
   ## What a person says to somebody who has asked to leave.

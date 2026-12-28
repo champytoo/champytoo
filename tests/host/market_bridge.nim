@@ -22,7 +22,7 @@ const
   managerToo = -1 ## in place of the number of players in exchange
 
 proc planSquads(live: LiveMarket) =
-  live.computer.standInFor(planSquadAt, proc (computer: Computer; registers: Registers): int32 =
+  live.computer.standInFor(planSquadAt, proc (computer: Computer; registers: Registers) =
     let (club, plan) = (ClubId(registers.readShort(eax)), Plan(registers[edx] and 0xFF))
     live.change(proc (market: var Market; random: var Random) =
       market.planSquad(club, plan, live.outside.release, random)))
@@ -70,7 +70,7 @@ proc movePlayers(live: LiveMarket) =
   template takeOver(listing: Address; count: int; action: untyped) =
     live.computer.standInFor(listing, stackArguments = count,
                              standIn = proc (computer {.inject.}: Computer;
-                                             registers {.inject.}: Registers): int32 =
+                                             registers {.inject.}: Registers) =
       let (player {.inject.}, club {.inject.}) = (PlayerId(registers.readShort(eax)),
                                                   ClubId(registers.readShort(edx)))
       live.change(proc (market {.inject.}: var Market; random {.inject.}: var Random) = action))
@@ -84,7 +84,7 @@ proc runMarket*(live: LiveMarket) =
   ## Take over the market from now on.
   live.planSquads
   live.computer.standInFor(planAllSquadsAt, proc (computer: Computer;
-                                                  registers: Registers): int32 =
+                                                  registers: Registers) =
     live.planAllSquads)
   live.shopAround
   live.movePlayers

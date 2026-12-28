@@ -43,6 +43,7 @@ proc refusal(data: string): string =
   ## What a player hears about a file.
   try: discard readSavedGame(data)
   except SavedGameError as error: return error.msg
+  ""
 
 proc newGame(): World =
   create(NewWorld(leagues: {england}, random: Random(state: 7),
@@ -50,6 +51,7 @@ proc newGame(): World =
 
 func findOtherNumbers(one, other: NameBook): seq[SharedName] =
   ## The names that are in another place, or not to be found at all.
+  result = @[]
   for name in one.names:
     if one.numberOf(name.text, name.holder, name.owner) !=
         other.numberOf(name.text, name.holder, name.owner):

@@ -78,6 +78,7 @@ proc writePlayedLeagues*(memory: GuestMemory; leagues: set[Country]) =
   for country, places in countries: memory.write(places.isPlayed.listed, uint8(country in leagues))
 
 func readPlayedLeagues*(memory: GuestMemory): set[Country] =
+  result = {}
   for country, places in countries:
     if memory.read(places.isPlayed.listed, uint8) != 0: result.incl country
 
@@ -93,6 +94,7 @@ func readClubId(memory: GuestMemory; listing: Address): Option[ClubId] =
 
 func readClubIds(memory: GuestMemory; places: openArray[Address]): seq[ClubId] =
   ## The clubs whose numbers are at these places.
+  result = @[]
   for place in places:
     let club = memory.readClubId(place)
     if club.isSome: result.add club.get
@@ -107,6 +109,7 @@ func readLastSave*(memory: GuestMemory): Option[Date] = memory.readDate(lastSave
   ## When the game was saved last, or begun.
 
 func readLeagues(memory: GuestMemory): array[Country, League] =
+  result = default(array[Country, League])
   for country, league in result.mpairs:
     league.isPlayed = memory.readByte(countries[country].isPlayed) != 0
     league.nations = memory.readClubIds(countries[country].nations)
@@ -116,6 +119,7 @@ func readLeagues(memory: GuestMemory): array[Country, League] =
     league.friendlies = CompetitionId(memory.readByte(homeFriendliesAt[country]))
 
 func readFriendlies(memory: GuestMemory; leagues: array[Country, League]): seq[CompetitionId] =
+  result = @[]
   for place in friendliesAt: result.add CompetitionId(memory.readByte(place))
   for league in leagues:
     if league.isPlayed: result.add league.friendlies

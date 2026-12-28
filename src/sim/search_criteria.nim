@@ -46,6 +46,7 @@ const searchedSkills* = [
 
 func anySkills*(): SkillLimits =
   ## The limits that every player fits in.
+  result = default(SkillLimits)
   for limits in result.mitems: limits = [least: leastSkill, most: mostSkill]
 
 func usualCriteria*(place: WantedPlace): Criteria =

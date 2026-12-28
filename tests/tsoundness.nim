@@ -9,6 +9,7 @@ func findSquad(game: Game): ClubId =
   ## A club with players and a manager.
   for id, club in game.clubs:
     if club.manager.isSome and club.squadSize > 0: return id
+  raise newException(KeyError, "there is no such club")
 
 suite "a sound world":
   let world = create(NewWorld(leagues: {england}, random: Random(state: 7),

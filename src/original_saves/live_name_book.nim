@@ -14,6 +14,7 @@ func readBook*(memory: GuestMemory): LiveBook =
   let count = int(memory.read(nameCount, uint32))
   let table = memory.view(nameRecords, count, NameRecord)
   let positions = memory.view(namePositions, count, uint32)
+  result = LiveBook()
   for number in 0 ..< count:
     if positions[number] >= uint32(count): raise newException(IndexDefect, "a name has no place")
     let record = table[positions[number]]

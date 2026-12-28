@@ -147,6 +147,7 @@ func makeBid*(market: var Market; club: ClubId; wish: ShortlistPlace; decide: De
   if number.isNone and market.deals.len < mostDeals:
     market.deals.add market.openDeal(id, club, random)
     number = some(market.deals.high)
+  result = false
   if number.isSome and market.deals[number.get].stage == clubDecides and
       market.deals[number.get].bids.len < mostBids:
     let kind = TransferKind(ord(market.player(id).transferStatus))

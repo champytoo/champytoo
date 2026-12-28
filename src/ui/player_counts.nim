@@ -62,8 +62,10 @@ func count*(appearance: Appearance; count: Count): int =
   ## A number about a player.
   template tallies: untyped = appearance.tallies
   func sumTried(deeds: set[Deed]): int =
+    result = 0
     for deed in deeds: result += tallies[deed].tried
   func sumDone(deeds: set[Deed]): int =
+    result = 0
     for deed in deeds: result += tallies[deed].done
   const headed = {headers, keyHeaders, clearances, keyClearances}
   case count

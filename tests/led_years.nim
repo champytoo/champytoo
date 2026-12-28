@@ -64,7 +64,7 @@ proc connect(days: WorldDays; offices: OwnOffices) =
     screen.whileOpen(managerPages, proc () = backstage.showManager(manager, pageBugs))
   doors.openReport = proc (report: MatchReport) = backstage.showReport(report)
   days.openBy(doors)
-  days.screen.standInFor(showCareerAt, proc (computer: Computer; registers: Registers): int32 =
+  days.screen.standInFor(showCareerAt, proc (computer: Computer; registers: Registers) =
     doors.openManager(ManagerId(registers.readShort(eax))))
   days.display.desk = offices.desk
 

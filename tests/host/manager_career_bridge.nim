@@ -15,7 +15,7 @@ proc countPage(memory: GuestMemory; step: int) =
 
 proc showManagers*(computer: Computer; display: Display; keptBugs: set[Bug]) =
   ## Take over the page.
-  computer.standInFor(showCareerAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(showCareerAt, proc (computer: Computer; registers: Registers) =
     let manager = ManagerId(registers.readShort(eax))
     computer.memory.countPage(1)
     display.showManagerCareer(computer.memory.readGame, manager, computer.readCareer(manager),

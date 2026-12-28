@@ -42,6 +42,7 @@ method isDraggable(display: ReaderDisplay; number: int): bool =
   for i in countdown(display.seen.high, 0):
     for target in display.seen[i].targets:
       if target.number == number: return target.isDraggable
+  false
 
 method address(display: ReaderDisplay; message: Message; answers: Answers): Letter =
   Letter(heading: message.heading & " " & $int(message.team), title: message.title,
@@ -120,6 +121,7 @@ proc findDifferentPage*(both: Both; clicks: openArray[int]; show: ShowPages): st
   for number, page in seen:
     if $page != $reader.seen[number]:
       return "page " & $number & ": " & $page & "\nis not\n" & $reader.seen[number]
+  ""
 
 proc fillUp*(both: Both; team: ClubId) =
   ## Let guests come to a team in both games. The original has other luck afterwards, by the clock.

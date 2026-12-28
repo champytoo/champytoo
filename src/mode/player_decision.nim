@@ -11,9 +11,11 @@ proc canBeBought(day: DealDay): bool =
   ## Is there a club that he would join for good? Then nobody gets him on loan.
   for bid in day.deal.bids:
     if day.isTempted(bid) and bid.kind != onLoan: return true
+  false
 
 proc choose(day: var DealDay; canBeBought: bool): tuple[agreed, rejected: seq[string]] =
   ## Let him tell all clubs whether he talks to them. Returns their names.
+  result = (agreed: @[], rejected: @[])
   for bid in day.deal.bids.mitems:
     let name = day.clubName(bid.club)
     if day.isTempted(bid) and not (bid.kind == onLoan and canBeBought): result.agreed.add name

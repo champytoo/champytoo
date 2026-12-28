@@ -11,6 +11,7 @@ const paragraphMark = '>' ## before a word that begins a new one
 
 func splitWords(text: string): seq[string] =
   ## The words. A question mark stays in the row of the word before it.
+  result = @[]
   for word in text.split(' '):
     if result.len > 0 and word.startsWith('?'): result[^1].add " " & word
     else: result.add word
@@ -25,6 +26,7 @@ func breakRows(lettering: Lettering; words: seq[string]; size: TextSize; width: 
   ## Share words among rows, as many as fit in each.
   let space = lettering.width(" ", size)
   var used = 0
+  result = @[]
   for word in words:
     let needed = lettering.width(word, size)
     if result.len > 0 and used + space + needed <= width:
@@ -48,6 +50,7 @@ func addRow(page: var Page; x, y, width: int; row: TextRow; style: Style) =
 func addParagraphs*(page: var Page; area: Area; text: string; style: Style): int {.discardable.} =
   ## Write a text whose paragraphs begin with `>`. The height of the area is that of one row.
   ## Returns how many rows there are.
+  result = 0
   for paragraph in text.splitParagraphs:
     for row in page.lettering.breakRows(paragraph, style.size, area.width):
       page.addRow(area.x, area.y + result * area.height, area.width, row, style)

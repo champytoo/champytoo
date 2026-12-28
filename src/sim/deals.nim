@@ -75,11 +75,13 @@ func cash*(bid: Bid): float =
 
 func listBidders*(deals: openArray[Deal]; player: PlayerId): seq[ClubId] =
   ## The clubs that have made an offer for a player.
+  result = @[]
   for deal in deals:
     if deal.player == player:
       for bid in deal.bids: result.add bid.club
 
 func highestBid*(deal: Deal): float =
+  result = 0.0
   for bid in deal.bids: result = max(result, bid.value)
 
 func openDeal*(player: PlayerId; worth, priceLevel: float; random: var Random): Deal =
@@ -98,6 +100,7 @@ func findDeal*(deals: seq[Deal]; player: PlayerId): Option[int] =
   ## The deal about a player.
   for i, deal in deals:
     if deal.player == player: return some(i)
+  none(int)
 
 func findBid*(deals: seq[Deal]; player: PlayerId; club: ClubId): Option[BidPlace] =
   ## Where the bid of a club for a player is.
@@ -105,15 +108,18 @@ func findBid*(deals: seq[Deal]; player: PlayerId; club: ClubId): Option[BidPlace
   if place.isNone: return none(BidPlace)
   for i, bid in deals[place.get].bids:
     if bid.club == club: return some(BidPlace(deal: place.get, bid: i))
+  none(BidPlace)
 
 func isWantedByHuman*(game: Game; deal: Deal): bool =
   ## Has a person made a bid, or put the player on their shortlist?
   if deal.bids.anyIt(game.isLedByHuman(it.club)): return true
   for id, club in game.clubs:
     if club.findOnShortlist(deal.player).isSome and game.isLedByHuman(id): return true
+  false
 
 func listWanted*(deals: seq[Deal]; club: ClubId): seq[PlayerId] =
   ## The players for whom a club has made a bid.
+  result = @[]
   for deal in deals:
     for bid in deal.bids:
       if bid.club == club: result.add deal.player

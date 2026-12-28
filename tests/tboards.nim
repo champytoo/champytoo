@@ -34,6 +34,7 @@ proc upset(memory: GuestMemory) =
 
 proc judgeAll(computer: Computer): seq[Note] =
   let game = computer.memory.readGame
+  result = @[]
   for id, club in game.clubs:
     if club.manager.isNone: continue
     for rule in rules:
@@ -45,6 +46,7 @@ proc exchangeManagers(computer: Computer): seq[Note] =
   const every = 3
   let game = computer.memory.readGame
   var last = none(tuple[team: ClubId, manager: ManagerId, isNational: bool])
+  result = @[]
   for id, club in game.clubs:
     if club.manager.isNone or int(id) mod every != 0: continue
     computer.call(dismissAt, {eax: int(id)})

@@ -26,6 +26,7 @@ type YearsOfPlayer = tuple[name: string, before, after: seq[int]]
 func forgetGuests(world: World): int =
   ## Take the players who were made up for a match out of the squads, or from behind them, and count
   ## them. The reports of their matches do not lead to them any more.
+  result = 0
   for club in world.game.clubs.items.mitems:
     for member in club.squad.mitems:
       if member.isSome and int(member.get) >= world.game.players.len:
@@ -69,6 +70,7 @@ proc findChangedCareers(snapshot: string): seq[YearsOfPlayer] =
   computer.saveSlot(computer.memory.readSlot)
   let original = computer.importFrom(keepsWrongYears = true)
   let imported = computer.importFrom(keepsWrongYears = false)
+  result = @[]
   for id, somebody in original.game.players:
     if original.playerAnnals[id].career != imported.playerAnnals[id].career:
       result.add (somebody.secondName, original.latestYears(id), imported.latestYears(id))
@@ -95,6 +97,7 @@ proc saveOriginal(): string =
   writeFile(result / indexFile, computer.disk.readWritten("gamess16.idx"))
 
 proc listContents(folder: string): seq[(string, BiggestInt, Time)] =
+  result = @[]
   for path in walkFiles(folder / "*"):
     result.add (path, getFileSize(path), getLastModificationTime(path))
 
@@ -108,6 +111,7 @@ proc refusal(folder: string): string =
     let fault = folder.readGame.findFault
     if fault != "": return "a fault at " & fault
   except SavedGameError as error: return error.msg
+  ""
 
 proc refusalOf(folder, file: string; change: proc (contents: var string)): string =
   ## The same while a file is different.

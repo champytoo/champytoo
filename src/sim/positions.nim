@@ -51,6 +51,7 @@ func midfieldPlace(player: Player): MidfieldPlace =
 
 func listRoles(player: Player): seq[Role] =
   ## All that he is at home in, from the back to the front.
+  result = @[]
   if player.isSweeper: result.add asSweeper
   if player.positions[defender].isOwn: result.add asDefender
   case player.midfieldPlace
@@ -62,6 +63,7 @@ func listRoles(player: Player): seq[Role] =
   elif player.isForward: result.add asForward
 
 func listSides(player: Player): seq[Side] =
+  result = @[]
   for side, fit in player.sides:
     if fit.isOwn: result.add side
 

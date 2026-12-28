@@ -115,6 +115,7 @@ func findTaskSkills*(player: Player; place, level, age, pressure: int): TaskSkil
   var values: array[Attribute, int]
   for attribute, value in values.mpairs:
     value = player.judge(attribute, today, age).sharpen(pressure, attribute == tackling)
+  result = default(TaskSkills)
   for task, skill in result.mpairs:
     if task == headAtGoal: values[heading] = player.judgeHeaders(today).sharpen(pressure)
     var sum = 0

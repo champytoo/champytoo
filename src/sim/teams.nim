@@ -32,11 +32,13 @@ func isReservesOfHuman*(game: Game; id: ClubId): bool =
   for manager in game.managers.items:
     if manager.human.isSome and manager.club.isSome and
         game.clubs[manager.club.get].reserves == some(id): return true
+  false
 
 func hasLeader*(game: Game; orOnHoliday = false): bool =
   ## Does any person lead a team, or would if they were not on holiday?
   for id in game.clubs.ids:
     if game.isLedByHuman(id) or orOnHoliday and game.findHuman(id).isSome: return true
+  false
 
 func isPlayed*(game: Game; id: ClubId): bool =
   ## Is it in a division that is played match by match, or the national team of such a country?
@@ -44,6 +46,7 @@ func isPlayed*(game: Game; id: ClubId): bool =
   for league in game.leagues:
     if league.isPlayed:
       if id in league.nations or division.isSome and division.get in league.divisions: return true
+  false
 
 func isBritish*(game: Game; nation: ClubId): bool =
   ## Is it a country of the British Isles?
@@ -65,11 +68,13 @@ func isBelowDivisions*(game: Game; id: ClubId): bool =
   let division = game.clubs[id].division
   for league in game.leagues:
     if league.isPlayed and division == some(league.lowerDivision): return true
+  false
 
 func isNationPlayed*(game: Game; nation: ClubId): bool =
   ## Is it a country whose leagues are played? Unlike `isPlayed`, this asks nothing of its team.
   for league in game.leagues:
     if league.isPlayed and nation in league.nations: return true
+  false
 
 func findUnder21*(game: Game; id: ClubId): Option[ClubId] =
   ## A country's team of players under 21.
@@ -77,6 +82,7 @@ func findUnder21*(game: Game; id: ClubId): Option[ClubId] =
   let name = game.clubs[id].englishLongName & " U21"
   for other, club in game.clubs:
     if club.englishLongName == name: return some(other)
+  none(ClubId)
 
 func findContinent*(game: Game; id: ClubId): Option[Continent] =
   ## The continent of a club's country, or none for a team without a country.

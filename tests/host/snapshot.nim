@@ -84,6 +84,7 @@ proc saveSnapshot*(computer: Computer; program: Program; path: string;
   for contents in written: file.write(contents)
 
 proc readHeader(file: File): Header =
+  result = Header()
   try:
     let header = file.readLine.parseJson
     if header["version"].getInt != snapshotVersion or
@@ -111,6 +112,7 @@ proc findWritten*(path: string; isWanted: FileFilter):
       file.setFilePos(start)
       return some((name, file.readExactly(size)))
     start += size
+  none(tuple[name, contents: string])
 
 proc reopenFiles(computer: Computer; files: seq[OpenFile]) =
   ## Open the files that were open, each at its old place.

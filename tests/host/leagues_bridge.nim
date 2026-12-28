@@ -33,14 +33,14 @@ func isSeasonStart(game: Game): bool =
 proc runLeagues(computer: Computer; display: Display) =
   ## What each league does every day.
   let office = computer.newCompetitionOffice
-  proc run(division: FamousCompetition): StandIn =
-    result = proc (computer: Computer; registers: Registers): int32 =
+  proc run(division: FamousCompetition): StandInWithoutResult =
+    result = proc (computer: Computer; registers: Registers) =
       office.begin
       let plan = division.planFor(office.game.season)
       if office.game.isSeasonStart: office.beginLeague(display, plan)
       else: office.settleLeague(display, plan)
   for (address, division) in leagueRoutines: computer.standInFor(address, run(division))
-  computer.standInFor(orderTablesAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(orderTablesAt, proc (computer: Computer; registers: Registers) =
     office.begin
     office.orderTables(display))
 
@@ -48,8 +48,8 @@ proc finishLeagues(computer: Computer; display: Display) =
   ## What some do on the last day of the season.
   let office = computer.newCompetitionOffice
   type Finish = proc (office: CompetitionOffice; display: Display) {.nimcall, gcsafe.}
-  proc run(finish: Finish): StandIn =
-    result = proc (computer: Computer; registers: Registers): int32 =
+  proc run(finish: Finish): StandInWithoutResult =
+    result = proc (computer: Computer; registers: Registers) =
       office.begin
       office.finish(display)
   computer.standInFor(finishSpainAt, run(finishSpain))
@@ -60,8 +60,8 @@ proc settlePlaces(computer: Computer; display: Display) =
   ## What becomes of somebody at a place in a table, for the cups and playoffs of the original.
   let office = computer.newCompetitionOffice
   type Settle = proc (spot: Spot; fate: Fate; places: int) {.gcsafe.}
-  proc run(settle: Settle): StandIn =
-    result = proc (computer: Computer; registers: Registers): int32 =
+  proc run(settle: Settle): StandInWithoutResult =
+    result = proc (computer: Computer; registers: Registers) =
       office.begin
       let spot = Spot(competition: CompetitionId(registers.readByte(eax)),
                       group: registers.readByte(edx), line: registers.readByte(ebx))

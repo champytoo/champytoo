@@ -69,12 +69,14 @@ proc nameByComputer(day: MatchDay; contest: var Contest; side: MatchSide): bool 
   true
 
 proc countForeigners(game: Game; team: ClubId; lastShirt: int): int =
+  result = 0
   for shirt in 1 .. lastShirt:
     let wearer = game.clubs[team].shirts[shirt].wearer
     if wearer.isSome and game.isForeigner(game.players[wearer.get], team): inc result
 
 func describeObstacles(day: MatchDay; contest: Contest; game: Game; side: MatchSide): seq[Message] =
   ## Everybody who was named but cannot play.
+  result = @[]
   for shirt in 1 .. contest.lastShirt:
     let wearer = contest.clubOf(side).shirts[shirt].wearer
     if wearer.isNone: continue

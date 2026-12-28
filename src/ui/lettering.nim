@@ -25,6 +25,7 @@ const sizes: array[TextSize, SizeRules] = [
 
 func width*(lettering: Lettering; text: string; size: TextSize; leastRoom = 0): int =
   ## How wide a text is, if no letter takes less than some room.
+  result = 0
   for letter in text.encode: result += max(lettering[size][letter], leastRoom)
 
 func shadow*(size: TextSize): int = sizes[size].shadow

@@ -55,6 +55,7 @@ method readCandidates(market: LiveJobs) =
 
 method findOutlook(market: LiveJobs; team: ClubId): Outlook =
   template game: untyped = market.game
+  result = Outlook()
   if game.isNational(team):
     let table = market.memory.readTableOf(game.famous[game.findWayToTournament], team)
     if table.isSome: result.fate = table.get.findLine(team).get.fate
@@ -117,12 +118,12 @@ proc fillJobs*(live: LiveMarket; display: Display; boards: Boards; keptBugs: set
                         keepsSlips: wrongApproach in keptBugs,
                         namesDirectors: directorsOfCountry in keptBugs,
                         overflowsTrust: overflowingTrust in keptBugs)
-  computer.standInFor(passDayAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(passDayAt, proc (computer: Computer; registers: Registers) =
     market.partial.refreshFacts
     market.passDay)
   computer.standInFor(chooseManagerAt, proc (computer: Computer; registers: Registers): int32 =
     market.partial.refreshFacts
     let id = market.chooseManager(ClubId(registers.readShort(eax)))
     if id.isSome: int32(id.get) else: nobody)
-  computer.standInFor(askToApplyAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(askToApplyAt, proc (computer: Computer; registers: Registers) =
     market.askToApply(ManagerId(registers.readShort(eax)), ClubId(registers.readShort(edx))))

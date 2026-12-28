@@ -22,6 +22,7 @@ const
 proc compareLives(path: string; daysToSee: openArray[int]; vary: proc (memory: GuestMemory)): int =
   let days = newWorldDays(path, vary)
   let people = newPeople(days.world, days.display, mistakes)
+  result = 0
   for day in daysToSee:
     days.goTo(day)
     result += days.compareStep("day " & $day, passDays, proc () = people.letPlayersLive(newDoors()))
@@ -31,6 +32,7 @@ proc lookAtAskers(pages: Pair): int =
   ## Whoever is asked about a player looks at his page before the answer. All else is only read.
   ## Returns how many players asked.
   const (yes, factfile) = (1, 2)
+  result = 0
   while pages.original.answer[].isNone:
     if pages.original.has(yes) and pages.original.has(factfile):
       inc result

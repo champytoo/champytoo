@@ -157,7 +157,8 @@ method askFor(display: HostDisplay; patience: Option[Duration]): Option[int] =
     let number = int(display.computer.call(askControl, noRegisters)) and 0xFFFF
     let isTooLate = patience.isSome and display.time - start >= patience.get
     if number != nothing: return some(number)
-    if isTooLate: return none(int)
+    if isTooLate: break
+  none(int)
 
 method askWhereDropped(display: HostDisplay; ranges: DragRanges): Option[int] =
   let computer = display.computer

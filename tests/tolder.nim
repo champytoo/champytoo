@@ -55,6 +55,7 @@ proc findDifference(both: Both): string =
   let latest = both.latest.heard.texts.toCountTable
   for text, count in both.other.heard.texts.toCountTable:
     if text.hasNumber and latest.getOrDefault(text) < count: return "no " & text
+  ""
 
 proc walk(both: Both; seed: int): string =
   ## Go through any pages behind the main menu, and find where they differ.
@@ -74,6 +75,7 @@ proc walk(both: Both; seed: int): string =
     both.press(path[^1])
     let difference = both.findDifference
     if difference != "": return difference & " at " & $path
+  ""
 
 proc findDifferenceInPages(format: SaveFormat; folder: string): string =
   let both = openBoth(format, folder)
@@ -100,6 +102,7 @@ proc isRefusedWhenCut(folder: string; format: SaveFormat; file: string): bool =
   let path = folder / file.nameIn(slot, format.program)
   let contents = readFile(path)
   writeFile(path, contents[0 .. ^2])
+  result = false
   try: discard folder.read(OriginalGame(program: format.program, slot: slot))
   except SavedGameError: result = true
   writeFile(path, contents)

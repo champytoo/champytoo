@@ -51,8 +51,10 @@ proc findPlayed(office: CompetitionOffice; nation: ClubId): Option[Country] =
   ## Whose leagues are those of a country? Wales has none here.
   for country, league in office.game.leagues:
     if league.isPlayed and league.nations[0] == nation: return some(country)
+  none(Country)
 
 proc listEuropean(office: CompetitionOffice): seq[ClubId] =
+  result = @[]
   for id, club in office.game.clubs:
     if club.continent == some(europe): result.add id
 

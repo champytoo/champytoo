@@ -24,6 +24,7 @@ proc createWithoutBugs(leagues: set[Country]): tuple[player: Player, random: Ran
 
 func countNewManagers(game: Game): int =
   ## Of clubs, not of countries.
+  result = 0
   for club in game.clubs.items:
     if not club.isNational and club.matchesToProve > 0: inc result
 
@@ -35,6 +36,7 @@ proc knowsPast(player: Player; name, club: string): bool =
   for id, somebody in game.players:
     if somebody.secondName == name and game.clubs[somebody.club.get].longName == club:
       return histories[historySize * int(id)] != '\0' # its year
+  false
 
 proc winnerOf(computer: Computer; name: string; year: int): string =
   ## Who won a competition in a year.
@@ -43,11 +45,13 @@ proc winnerOf(computer: Computer; name: string; year: int): string =
     if competition.name != name: continue
     for final in computer.newCompetitionArchive.readFinals(id):
       if final.year == year: return game.clubs[final.winner.get].englishLongName
+  ""
 
 proc lastSeasonOf(world: World; name: string): int =
   ## The latest year in the past of somebody.
   for id, player in world.game.players:
     if player.secondName == name: return world.playerAnnals[id].career[0].year
+  0
 
 suite "bugs of a new game":
   test "are fixed":

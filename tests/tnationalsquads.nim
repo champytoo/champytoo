@@ -28,6 +28,7 @@ proc visit(pair: var Pair; mode: int; where: string): int {.discardable.} =
   ## Go through all countries, and read what is said. Returns how many pages there were.
   pair.ignoresAnswers = true # only a byte of them means something
   var answer = pair.begin(visitCountriesAt, {eax: mode}, where)
+  result = 0
   while answer.isNone:
     inc result
     answer = pair.press(doneControl, where)
@@ -37,6 +38,7 @@ proc visit(pair: var Pair; mode: int; where: string): int {.discardable.} =
 proc playDays(pair: var Pair; start: Date; count: int; where: string): int {.discardable.} =
   ## Some days of nothing but national squads.
   var date = start
+  result = 0
   for _ in 1 .. count:
     pair.goTo(date)
     for mode in [onlyChecks, 0]: result += pair.visit(mode, where & ", " & $date)
@@ -47,6 +49,7 @@ proc findGatherings(computer: Computer): seq[Note] =
   ## What each national team has to do now.
   let memory = computer.memory
   let game = memory.readGame
+  result = @[]
   for id, club in game.clubs:
     if not game.isNational(id): continue
     memory.writeBytes(textAt, '\0'.repeat(mostText))
@@ -62,6 +65,7 @@ proc callUpAll(computer: Computer): seq[Note] =
   const (days, count) = (10, 1)
   let game = computer.memory.readGame
   computer.memory.writeBytes(textAt, "\0")
+  result = @[]
   for id, club in game.clubs:
     if game.isNational(id) and not club.isUnder21:
       computer.call(callUpAt, {eax: int(id), edx: int(textAt), ebx: days, ecx: count})
@@ -111,6 +115,7 @@ suite "national squads":
       let game = player.computer.memory.readGame
       let fixturesOn = player.computer.memory.newPartialGame.newFixtureReader(
         player.computer.memory, needsTeams = true)
+      result = 0
       for id, member in game.players:
         if member.callUp != inUnder21Team or member.club.isNone: continue
         for team, other in game.clubs:

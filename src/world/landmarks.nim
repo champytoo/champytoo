@@ -39,6 +39,7 @@ const
                  @["Real Madrid", "Barcelona"]]
 
 func playedLeagues*(game: Game): set[Country] =
+  result = {}
   for country, league in game.leagues:
     if league.isPlayed: result.incl country
 

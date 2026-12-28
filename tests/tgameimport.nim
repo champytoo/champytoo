@@ -30,6 +30,7 @@ func says(played: Played; text: string): bool =
   ## Did a page say this? The words of a letter are drawn one by one.
   for texts in played.clicker.texts:
     if text in texts.deduplicate(isSorted = true).join(" "): return true
+  false
 
 proc placeOf(folder: string): seq[Place] =
   ## The first of these has no game, so that it is not offered.
@@ -41,6 +42,7 @@ proc fill(folder: string; count: int) =
   createDir(folder / ".hidden")
 
 func rowsOf(count: int): seq[FolderRow] =
+  result = @[]
   for number in 1 .. count: result.add FolderRow(name: "Folder " & $number, note: "Folder")
 
 proc show(count: int; path = "/home"): Studio =

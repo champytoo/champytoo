@@ -42,6 +42,7 @@ proc beginAll(computer: Computer): seq[Note] =
   let memory = computer.memory
   let game = memory.readGame
   var random = initRand(7)
+  result = @[]
   for id in game.players.ids:
     var player = memory.readPlayer(id)
     let isPatient = player.secondName in ["Shearer", "Parkinson", "Anderton", "Grant", "Dicks"]
@@ -67,6 +68,7 @@ proc injureMany(computer: Computer): seq[Note] =
   let memory = computer.memory
   let game = memory.readGame
   var random = initRand(8)
+  result = @[]
   for id in game.players.ids:
     var player = memory.readPlayer(id)
     game.vary(player, random)

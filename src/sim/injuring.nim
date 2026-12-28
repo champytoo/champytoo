@@ -35,15 +35,15 @@ func canHave(player: Player; injury: Injury; accident: Accident; age: int): bool
 
 func drawPossible(player: Player; accident: Accident; age: int; random: var Random): Injury =
   ## Any injury that he can have now.
-  while true:
-    let number = random.below(80)
-    if number in ord(cold) .. ord(fracturedSkull):
-      result = Injury(number)
-      if player.canHave(result, accident, age): return
+  var number = random.below(80)
+  while number notin ord(cold) .. ord(fracturedSkull) or
+      not player.canHave(Injury(number), accident, age): number = random.below(80)
+  Injury(number)
 
 func drawInjury(player: Player; accident: Accident; age: int; random: var Random): Injury =
   ## The luckiest of many injuries: mostly a light one, or the one that he always gets.
   var least = high(int)
+  result = noInjury
   for attempt in 1 .. attempts:
     let injury = player.drawPossible(accident, age, random)
     var weight = weights[injuryKinds[injury].severity]
@@ -54,6 +54,7 @@ func drawInjury(player: Player; accident: Accident; age: int; random: var Random
 func moraleBlow(days: int): int =
   for (least, blow) in blows:
     if days >= least: return blow
+  0
 
 func hasSimilarFuture(game: Game; player: Player; other: Profile): bool =
   ## Could the two change places, the other being a little less good now?
@@ -68,12 +69,14 @@ func findSuccessor(game: Game; id: PlayerId; player: Player; others: Others;
     let other = PlayerId(random.below(others.count))
     if other != id and game.hasSimilarFuture(player, others.look(other)):
       return if search < searches: some(other) else: none(PlayerId)
+  none(PlayerId)
 
 func neverRecover(game: Game; id: PlayerId; player: var Player; others: Others;
                   random: var Random): Option[Exchange] =
   ## Let him never be as good again, and somebody else in his place, so that the game has as many
   ## good players as before.
   let successor = game.findSuccessor(id, player, others, random)
+  result = none(Exchange)
   if successor.isSome:
     result = some(Exchange(player: successor.get, ability: player.ability))
     player.ability = others.look(successor.get).ability
@@ -97,4 +100,5 @@ func injure*(game: Game; id: PlayerId; player: var Player; accident: Accident; o
   player.changeMorale(player.daysInjured.moraleBlow, age, game.motivationFor(player.club.get),
                       random)
   if random.isOneIn(430 - min(player.daysInjured, 399)):
-    result = game.neverRecover(id, player, others, random)
+    game.neverRecover(id, player, others, random)
+  else: none(Exchange)

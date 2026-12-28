@@ -25,6 +25,7 @@ func judgePrice(market: Market; deal: Deal; bid: Bid; random: var Random): Board
   let seller = player.club.get
   let price = bid.cash + bid.exchangeWorth
   let worth = market.estimateWorth(deal.player, freeOnContractEnd, none(ClubId), random)
+  result = BoardAnswer()
   if market[seller].isReal and player.hasWorkPermit and worth * tooLittle > price:
     result = market.mind(seller, worth - price, sellerObjects)
     if result.view != agreed: return

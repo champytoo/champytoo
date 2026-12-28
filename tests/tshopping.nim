@@ -25,6 +25,7 @@ proc readMarket(memory: GuestMemory): string =
   ## The clubs, players and deals, and the random numbers.
   memory.clearUnusedDeals
   memory.clearUnusedFlags
+  result = ""
   for (start, size) in marketParts: result.add memory.readBytes(start.listed, size)
 
 proc shopForDays(path: string) =
@@ -49,6 +50,7 @@ proc shopForDays(path: string) =
 proc shopAlone(computer: Computer): seq[Note] =
   ## The same without the talks, so that the bids become more and more.
   let memory = computer.memory
+  result = @[]
   for day in 1 .. days:
     memory.write(weekdayAt, uint8(monday + day mod workingDays))
     memory.write(daysPlayedAt, memory.read(daysPlayedAt, int16) + 1)
@@ -169,6 +171,7 @@ proc compareAnswers(computer: Computer) =
 
 func listInvolved(deals: seq[Deal]): seq[tuple[player: PlayerId, replaces: Option[PlayerId]]] =
   ## All players in the talks, and those whose place they are to take.
+  result = @[]
   for deal in deals:
     for bid in deal.bids:
       result.add (deal.player, bid.replaces)

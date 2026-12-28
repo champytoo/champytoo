@@ -33,6 +33,7 @@ func isActive(memory: GuestMemory; number: int): bool =
 
 func readControls*(memory: GuestMemory): seq[Control] =
   ## The areas in force.
+  result = @[]
   for number in 0 ..< count:
     if memory.isActive(number): result.add memory.readControl(number)
 
@@ -59,6 +60,7 @@ proc addControl*(memory: GuestMemory; target: Target) =
 
 func readPageCounts*(memory: GuestMemory): PageCounts =
   ## How many pages of each kind are open. The original limits that.
+  result = default(PageCounts)
   for i, count in result.mpairs: count = memory.read(pageCountsAt[i].listed, uint8)
 
 proc writePageCounts*(memory: GuestMemory; counts: PageCounts) =

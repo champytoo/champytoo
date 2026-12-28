@@ -26,6 +26,7 @@ const
   notYet = -1
 
 func mistakes(kept: set[Bug]): set[OldMistake] =
+  result = {}
   if wrongFouler in kept: result.incl OldMistake.foulsForOther
   if Bug.hushedCrowd in kept: result.incl OldMistake.hushedCrowd
   if watchedMatchesDiffer in kept: result.incl ratedOnce
@@ -130,13 +131,13 @@ proc holdMatches*(computer: Computer; display: Display; kept: set[Bug]) =
   ## Take over every match from now on. `eax` is its place among those of today.
   let stage = computer.newWatched(display, kept)
   let backstage = computer.newBackstage
-  computer.standInFor(holdMatchAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(holdMatchAt, proc (computer: Computer; registers: Registers) =
     let day = HostedDay(computer: computer, registers: registers, stage: stage, display: display,
                         backstage: backstage, callsLateCupTied: lateSigningsCupTied in kept,
                         pagesChangeLuck: watchedMatchesDiffer in kept)
     var contest = Contest(stage: stage, mistakes: kept.mistakes)
     day.hold(contest, registers.readShort(eax)))
-  computer.standInFor(rateAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(rateAt, proc (computer: Computer; registers: Registers) =
     var contest = Contest(stage: stage, mistakes: kept.mistakes)
     stage.read(contest)
     contest.rateEverybody(isFinal = (registers[eax] and 0xFF) != 0)

@@ -172,6 +172,7 @@ proc pictureChecksum*(player: Player): uint32 =
   ## A number that changes when any pixel on the screen does.
   let picture = new Picture
   player.computer.card.copyPicture(player.computer.memory, picture[])
+  result = 0
   for pixel in picture[]: result = result * 65599 + pixel
 
 proc typeText*(player: Player; text: string) =

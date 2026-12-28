@@ -23,6 +23,7 @@ func countsForCountry*(game: Game; id: CompetitionId): bool =
                   europeanQualifiers}
   for competition in wanted:
     if game.famous[competition] == id: return true
+  false
 
 func pointsForCountry*(game: Game; match: Match; side: MatchSide): int =
   ## Late rounds give one point more, and to begin with a phase of groups two.

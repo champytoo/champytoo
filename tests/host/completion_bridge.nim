@@ -24,5 +24,5 @@ proc complete*(memory: GuestMemory; partial: PartialGame; id: PlayerId) =
 proc completePlayers*(computer: Computer) =
   ## Take over from now on. `eax` is the player.
   let partial = computer.memory.newPartialGame
-  computer.standInFor(completeAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(completeAt, proc (computer: Computer; registers: Registers) =
     computer.memory.complete(partial, PlayerId(registers.readShort(eax))))

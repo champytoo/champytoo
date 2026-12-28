@@ -29,4 +29,5 @@ func findPot*(teams, drawn: openArray[ClubId]; seeds: openArray[Seed]; level: in
 
 func drawOrder*(teams: openArray[ClubId]; random: var Random): seq[ClubId] =
   ## All teams in an order that chance decides.
+  result = @[]
   for _ in teams: discard teams.drawOne(result, random)

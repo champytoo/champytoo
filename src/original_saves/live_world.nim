@@ -16,6 +16,7 @@ const
   lateEntrantsAt = 0xA44972'u32.listed
 
 func readCalendar(memory: GuestMemory): Calendar =
+  result = Calendar()
   for date in memory.listMatchDays:
     for fixture in memory.readFixtures(date): result.add fixture
   for month, days in result.days.mpairs:
@@ -69,6 +70,7 @@ func readTrophies(memory: GuestMemory; game: Game): Trophies =
     if awards.season.isSome: result.seasons.add awards
 
 func listHostGrounds(memory: GuestMemory): seq[ClubId] =
+  result = @[]
   for ground in memory.readHostGrounds:
     if ground != nobody: result.add ground
 
@@ -94,6 +96,7 @@ func readGuests(memory: GuestMemory; world: World): seq[Guest] =
 
 func readFormerGuests(memory: GuestMemory; count: int): seq[Guest] =
   ## Those behind the `count` real players whose places nobody else has got yet.
+  result = @[]
   for number in count ..< mostPlayers:
     let id = PlayerId(number)
     if not memory.isUsed(id) and memory.nameAddresses(id).family != 0:

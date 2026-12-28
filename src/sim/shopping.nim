@@ -22,6 +22,7 @@ const
 
 func countTalks(market: Market; club: ClubId; withOwnPlayers: bool): int =
   ## How many bids a club has made, and for how many of its players there are some.
+  result = 0
   for deal in market.deals:
     if withOwnPlayers and market.player(deal.player).club == some(club): inc result
     for bid in deal.bids:

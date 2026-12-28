@@ -82,6 +82,7 @@ func findPixel(pair: Pair): string =
   let other = pair.port.computer.memory.view(pageAt, sizeof(Picture), uint8)
   for i in 0 ..< sizeof(Picture):
     if one[i] != other[i]: return $(i mod pictureWidth) & "," & $(i div pictureWidth)
+  ""
 
 func hasSameControl(pair: Pair; number: int): bool =
   ## Have both the same control with this number? One without a width cannot be clicked. In a list
@@ -173,6 +174,7 @@ func findDifference(one, other: string): string =
   ## The first byte that differs, or "".
   for i in 0 ..< max(one.len, other.len):
     if i >= one.len or i >= other.len or one[i] != other[i]: return i.toHex(4)
+  ""
 
 proc compareNotes(expected, found: seq[Note]) =
   expect(expected.len == found.len, found.len, " results, not ", expected.len)

@@ -14,6 +14,7 @@ proc newPlaceOffice*(world: World): PlaceOffice = OwnPlaceOffice(world: world)
 
 func readRanking*(world: World): seq[EuropeanCountry] =
   ## The countries with places in this season, the best first.
+  result = @[]
   for i, ranked in world.europeanRanking:
     result.add EuropeanCountry(country: ranked.country, places: ranked.places, rank: i + 1,
                                points: world.clubAnnals[ranked.country].europeanPoints.sum)
@@ -27,6 +28,7 @@ method storeRandom(office: OwnPlaceOffice; random: Random) = office.world.random
 method takeCountries(office: OwnPlaceOffice): seq[EuropeanCountry] =
   let world = office.world
   world.europeanRanking.setLen(0)
+  result = @[]
   for id, club in world.game.clubs:
     if club.continent == some(europe):
       result.add EuropeanCountry(country: id, points: world.clubAnnals[id].europeanPoints.sum)
@@ -43,5 +45,6 @@ method readPlaces(office: OwnPlaceOffice; country: ClubId): EuropeanCountry =
 
 method readRecord(office: OwnPlaceOffice; team: ClubId): EuropeanRecord =
   template seasons: untyped = office.world.clubAnnals[team].europeanSeasons
+  result = default(EuropeanRecord)
   for year, sum in result.mpairs:
     sum = YearAbroad(points: seasons[year].points, matches: seasons[year].matches)

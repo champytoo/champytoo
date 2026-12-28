@@ -68,7 +68,7 @@ method settleChange(backstage: OriginalBackstage; side: MatchSide): Option[Playe
   backstage.changeContest(proc (contest: var Contest) =
     captain = contest.ensureCaptain(side)
     contest.judgeChange(side))
-  if captain.isSome: result = some(backstage.computer.memory.readPlayer(captain.get))
+  if captain.isSome: some(backstage.computer.memory.readPlayer(captain.get)) else: none(Player)
 
 method ratePlayers(backstage: OriginalBackstage) =
   backstage.computer.call(rateMatch, {eax: ord(false)})

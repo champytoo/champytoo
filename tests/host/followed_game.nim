@@ -36,6 +36,7 @@ proc refresh[Id, T](followed: var Followed[Id, T]; memory: GuestMemory; table: R
   let isNew = list.len < count # it may have some more, who are made up for a while
   list.items.setLen(count)
   followed.bytes.setLen(count * table.size)
+  result = @[]
   for number in 0 ..< count:
     let place = memory.place(table.start.listed + Address(number * table.size), table.size)
     let seen = addr followed.bytes[number * table.size]

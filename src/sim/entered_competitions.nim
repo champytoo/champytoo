@@ -17,11 +17,13 @@ func hasInRound*(draw: openArray[Tie]; competition: Competition; club: ClubId): 
   let count = if round.isInGroups and competition.groups > 0: draw.len else: draw.len div 2
   for tie in draw[0 ..< count]:
     if some(club) in [tie.home.team, tie.home.other, tie.away.team, tie.away.other]: return true
+  false
 
 func listEntered*(game: Game; links: List[CompetitionId, Links]; withTable: bool):
                   seq[CompetitionId] =
   ## The competitions that a team is in, or only those where it is in a table. Its league comes
   ## first, then where it still plays, and last where it is out.
+  result = @[]
   for link in Link:
     for id in links.ids:
       let isLeague = game.competitions[id].kind == league

@@ -16,6 +16,7 @@ proc show(computer: Computer; display: Display; registers: Registers; isLine: bo
                                           Answers(abs(number)))
   if number >= 0: return display.open(Photo(), letter)
   display.show(display.lettering.messagePage(Photo(), letter))
+  0
 
 proc showMessages*(computer: Computer; display: Display) =
   ## Take over the pages with a message, for what is still the original's.

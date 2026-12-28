@@ -131,6 +131,7 @@ func considers(club: Club; tendency: Tendency; formation, usual: int): bool =
 
 func rateTeam(places: SquadPlaces; weights: Weights): int =
   ## How good the first eleven are together.
+  result = 0
   for shirt in firstEleven:
     let wearer = places.wearers[shirt]
     let spot = places.spotOf(shirt)
@@ -150,6 +151,7 @@ func chooseFormation(places: var SquadPlaces; club: Club; order: Order; limits: 
   let tendency = tendencies[order.wish]
   let weights = tendency.weigh
   var highest = low(int)
+  result = none(int)
   for formation in 0 .. allFormations.high:
     if not club.considers(tendency, formation, usual): continue
     places.fill(formation, limits, order.isDuringMatch)

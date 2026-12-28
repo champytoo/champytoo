@@ -49,6 +49,7 @@ proc passDay(pair: Pair; where: string; answers: seq[int] = @[]): int {.discarda
   ## Returns how many pages there were.
   var asked = 0
   var answer = pair.begin(passDayAt, [], where)
+  result = 0
   while answer.isNone:
     var choice = doneControl
     if doneControl notin pair.original.controlNumbers:
@@ -59,6 +60,7 @@ proc passDay(pair: Pair; where: string; answers: seq[int] = @[]): int {.discarda
 
 proc passDays(pair: Pair; start: Date; count: int; where: string): int {.discardable.} =
   var date = start
+  result = 0
   for number in 0 ..< count:
     pair.prepareDay(date, daysOfGame + number)
     result += pair.passDay(where & ", " & $date)
@@ -70,6 +72,7 @@ func hasLeft(player: player.Player): bool =
   for id, other in game.players:
     if other.manager.isSome and game.managers[other.manager.get].player == some(id) and
         other.club == some(game.findTeam("Liverpool")): return true
+  false
 
 proc beginAgain(player: Player): Player =
   ## Another computer that goes on where the game was saved with a page open.

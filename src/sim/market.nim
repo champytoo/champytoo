@@ -113,6 +113,7 @@ func isReleasedFor*(market: Market; player: Player; buyer: ClubId): bool =
 func countKeepers*(market: Market; club: ClubId): int =
   ## How many true goalkeepers a club has.
   template team: untyped = market.game.clubs[club]
+  result = 0
   for i in 0 ..< team.squadSize:
     if market.player(team.squad[i].get).isGoalkeeper: inc result
 

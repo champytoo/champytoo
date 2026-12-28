@@ -36,6 +36,7 @@ func readBest*(memory: GuestMemory; club: ClubId): SeasonBook =
 
 func readPastSeasons*(memory: GuestMemory): seq[SeasonBook] =
   ## The seasons before this one, from the last one back, of the club whose were loaded last.
+  result = @[]
   for number in 0 ..< pastSeasonCount:
     var book: SeasonBook
     let place = memory.place(pastSeasonsAt + uint32(number * seasonBookSize), seasonBookSize)
@@ -86,6 +87,7 @@ func isEntered*(memory: GuestMemory; player: PlayerId; competition: CompetitionI
 
 func readBackgrounds*(memory: GuestMemory; contest: Contest): Backgrounds =
   ## What is behind everybody who has played.
+  result = default(Backgrounds)
   for side in MatchSide:
     for shirt in 1 .. contest.lastShirt:
       let performance = contest.findPerformance(side, shirt)
@@ -110,6 +112,7 @@ func listMembers*(memory: GuestMemory; contest: Contest; side: MatchSide): seq[P
   ## its people. Nobody belongs to a team of players under 21 alone.
   let team = contest.team(side).club.get
   let isNational = contest.game.isNational(team)
+  result = @[]
   for number in 0 ..< memory.countPlayers:
     let start = PlayerId(number).placeOf.address
     let place = if isNational: nationAt

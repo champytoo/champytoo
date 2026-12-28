@@ -21,6 +21,7 @@ func expectPlaces*(game: Game; competition: CompetitionId; teams: seq[ClubId];
   var candidates: seq[Candidate]
   for i, team in teams: candidates.add (team, standings[i])
   candidates.sortBySwapping(proc (one, other: Candidate): bool = one.standing > other.standing)
+  result = @[]
   for i, candidate in candidates:
     let rank = i + 1
     let place = if game.competitions[competition].kind == league:

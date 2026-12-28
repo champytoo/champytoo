@@ -26,6 +26,7 @@ func countDiscipline*(record: PlayingRecord): int =
 func listOutsideLeagues*(game: Game; kind: CompetitionKind): seq[PlayerSeason] =
   ## What everybody has done for his club in Europe or for his country. Nobody counts the points of
   ## players for these matches. What they do in the cups of a country nobody writes down at all.
+  result = @[]
   func total(record: PlayingRecord): PlayingRecord =
     result = record
     result.discipline = record.countDiscipline

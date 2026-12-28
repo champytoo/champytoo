@@ -23,7 +23,7 @@ proc listNewNames*(computer: Computer) =
   ## `ebx`, at the address `ecx`, and how many there are at the address on the stack. What `eax`,
   ## the kind and the country are decides where the list begins, so it is the same each time.
   computer.standInFor(listNamesAt, stackArguments = 1,
-                      standIn = proc (computer: Computer; registers: Registers): int32 =
+                      standIn = proc (computer: Computer; registers: Registers) =
     let memory = computer.memory
     let nation = registers.readShort(edx)
     let kind = int(registers[ebx] and 0xFF)

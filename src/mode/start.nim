@@ -17,15 +17,17 @@ proc chooseStart(display: Display; shelf: GameShelf; isAutomatic: bool): Option[
   while true:
     display.show(startPage(display.lettering, shelf.readFolder, canImport))
     let number = display.askFor(if isAutomatic: some(patience) else: none(Duration))
-    if number == some(doneTarget): return none(StartItem)
+    if number == some(doneTarget): break
     for item, target in startTargets:
       if number == some(target): return some(item)
+  none(StartItem)
 
 proc restoreGame(display: Display; shelf: GameShelf; isAutomatic: bool): bool =
   ## Go on with a saved game, if the player chooses one.
   let slots = shelf.readSlots
   let game = if isAutomatic: some(SavedGame(slot: some(SlotNumber.low)))
              else: display.chooseGame(slots, $restoreItem, shelf.describeAutosave)
+  result = false
   if game.isNone: shelf.choose(none(SlotNumber))
   else: result = display.openGame(shelf, game.get, $restoreItem)
 
@@ -57,6 +59,7 @@ proc showStart*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): boo
   for logo in logos: display.showPhoto(logo, logoTime)
   shelf.readShared
   var isReady = false
+  result = false
   while not isReady:
     let item = display.chooseStart(shelf, rules.isAutomatic)
     if item.isNone:

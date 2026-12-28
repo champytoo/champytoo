@@ -35,6 +35,7 @@ proc findDifferentHistory(pair: Pair; step: LoadingStep): string =
     if step == beginGame and name == "mghist": continue
     if pair.original.computer.disk.readWritten(file) != pair.port.computer.disk.readWritten(file):
       return file
+  ""
 
 proc begin*(computer: Computer; shelf: GameShelf; leagues: set[Country]) =
   ## All that comes before the first step.
@@ -80,6 +81,7 @@ proc findDifferenceInLoading*(pair: Pair; leagues: set[Country]; last: LoadingSt
     let shelf = computer.newShelf(pageBugs)
     player.perform(proc () = computer.begin(shelf, leagues))
   let shelf = pair.port.computer.newShelf(pageBugs)
+  result = ""
   for step in loadCompetitions .. last:
     if step == beginGame:
       for player in [pair.original, pair.port]: player.computer.memory.keepSome

@@ -50,6 +50,7 @@ proc isOn(gamepad: Gamepad; number: int): bool =
     if control.number == number:
       return gamepad.mouse.x in control.x ..< control.x + control.width and
         gamepad.mouse.y in control.y ..< control.y + control.height
+  false
 
 proc walk(gamepad: Gamepad; number: int; directions: varargs[GamepadButton]) =
   ## Take steps in these directions, again and again, until the pointer is on a control.

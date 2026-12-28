@@ -16,6 +16,7 @@ proc readLeagueSeasons(computer: Computer; league: CompetitionId): seq[PlayerSea
   let memory = computer.memory
   let game = memory.readGame
   let teams = memory.readEntrants(league)
+  result = @[]
   for id in game.players.ids:
     if not memory.isEntered(id, league): continue
     let career = computer.readCareer(id)
@@ -41,8 +42,8 @@ proc showBestPlayers*(computer: Computer; display: Display; keptBugs: set[Bug]) 
   proc findSeasons(competition: CompetitionId): auto {.gcsafe.} =
     computer.memory.markPlayers(@[])
     (computer.readSeasons(competition), computer.memory.countTooFew(competition))
-  computer.standInFor(playerTablesAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(playerTablesAt, proc (computer: Computer; registers: Registers) =
     office.showPlayerTables(CompetitionId(registers.readByte(eax)), findSeasons))
-  computer.standInFor(playerTableAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(playerTableAt, proc (computer: Computer; registers: Registers) =
     office.showPlayerTable(CompetitionId(registers.readByte(eax)),
                            PlayerTable(registers.readByte(edx)), findSeasons))

@@ -22,6 +22,7 @@ func listClubsWithMadeUp*(memory: GuestMemory): seq[ClubId] =
   ## The clubs that players were made up for.
   let clubCount = memory.countClubs
   let marks = memory.view(hasMadeUpAt, clubCount, bool)
+  result = @[]
   for number in 0 ..< clubCount:
     if marks[number]: result.add ClubId(number)
 
@@ -29,6 +30,7 @@ func countManagers*(memory: GuestMemory): int = memory.count(managerTable)
 
 func listHumans*(memory: GuestMemory): seq[HumanId] =
   ## All the people who play.
+  result = @[]
   for number in 0 ..< memory.count(humanTable): result.add HumanId(number)
 
 func refresh*(memory: GuestMemory; id: ClubId; club: var Club) =
@@ -103,6 +105,7 @@ proc removeHuman*(memory: GuestMemory; id: HumanId) =
 
 func readHomes*(memory: GuestMemory): seq[Home] =
   ## What part of the world each club and country belongs to.
+  result = @[]
   for number in 0 ..< memory.count(clubTable):
     let start = clubTable.start.listed + Address(number * clubTable.size)
     result.add Home(continent: memory.read(start + 0x1C, int16),
@@ -110,5 +113,6 @@ func readHomes*(memory: GuestMemory): seq[Home] =
 
 func readClubsByName*(memory: GuestMemory): seq[ClubId] =
   ## All clubs in the order of their names.
+  result = @[]
   for i in 0 ..< memory.count(clubTable):
     result.add ClubId(memory.read(clubsByNameAt.listed + Address(2 * i), int16))

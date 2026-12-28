@@ -44,6 +44,7 @@ func hasBegun*(table: LeagueTable): bool = table.lines.len > 0 and table.lines[0
 func findLine*(table: LeagueTable; club: ClubId): Option[Standing] =
   for line in table.lines:
     if line.club == club: return some(line)
+  none(Standing)
 
 func isBetter*(one, other: Standing; countsDifference: bool): bool =
   ## Has a team done better? Some competitions compare the goals that were scored before those that
@@ -82,11 +83,13 @@ func canBeCaught*(table: LeagueTable; place: int; others: Slice[int]): bool =
   ## Can a team still be overtaken by one of these? Places count from 0.
   for other in others:
     if table.canReach(other, place): return true
+  false
 
 func canCatch*(table: LeagueTable; place: int; others: Slice[int]): bool =
   ## Can a team still come past one of these?
   for other in others:
     if table.canReach(place, other): return true
+  false
 
 func hasSamePoints*(table: LeagueTable; place, other: int): bool =
   table.lines[place].points == table.lines[other].points

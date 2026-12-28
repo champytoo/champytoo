@@ -13,6 +13,7 @@ func findAt*(controls: seq[Control]; x, y: int): Option[Control] =
   ## The control that a click at a place would count for.
   for control in controls:
     if control.covers(x, y): return some(control)
+  none(Control)
 
 func gap(place, start, size: int): int =
   ## How far a place is from a stretch along one axis; 0 inside it.
@@ -34,6 +35,7 @@ func cost(control: Control; x, y: int; direction: Direction): Option[int] =
 func findNext*(controls: seq[Control]; x, y: int; direction: Direction): Option[Control] =
   ## The control to go to from a place in a direction.
   var lowest = int.high
+  result = none(Control)
   for control in controls:
     let cost = control.cost(x, y, direction)
     if cost.isSome and cost.get < lowest:

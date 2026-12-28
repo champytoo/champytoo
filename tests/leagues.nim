@@ -36,6 +36,7 @@ proc listScratch(pair: Pair): seq[Part] =
   const (listAt, listSize) = (0x20B'u32, 108)
   let game = pair.original.computer.memory.readGame
   let cup = game.famous[worldCupQualifiers]
+  result = @[]
   if game.season == 1997: result.add (cup.placeOf.address.toListed + listAt, listSize)
 
 proc clearUnusedDays(memory: GuestMemory) =

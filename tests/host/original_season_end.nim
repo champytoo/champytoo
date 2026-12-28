@@ -84,6 +84,7 @@ method keepLevels(ending: HostedSeasonEnd; levels: Levels) =
       ending.memory.write(ending.countPlace(group), int16(players.len))
 
 method takeLevels(ending: HostedSeasonEnd): Levels =
+  result = default(Levels)
   for skill, groups in result.mpairs:
     for group, players in groups.mpairs:
       for number in 0 ..< int(ending.memory.read(ending.countPlace(group), int16)):
@@ -103,7 +104,7 @@ method tell(ending: HostedSeasonEnd; player: PlayerId; page: Message) =
 proc readRetiring*(ending: HostedSeasonEnd): Option[PlayerId] =
   ## The player whose page was open when the game was saved.
   let number = int(ending.memory.read(retiringAt, uint16))
-  if number > 0: result = some(PlayerId(number - 1))
+  if number > 0: some(PlayerId(number - 1)) else: none(PlayerId)
 
 proc forgetNames*(ending: HostedSeasonEnd) = ending.names = none(NameTable)
   ## People may have got names since the last season.
@@ -191,4 +192,6 @@ method tell(ending: HostedSeasonEnd; club: ClubId; about: YearPage; page: Messag
 proc readShown*(ending: HostedSeasonEnd): Option[tuple[club: ClubId, about: YearPage]] =
   ## The page of a club that was open when the game was saved.
   let number = int(ending.memory.read(shownAt, uint16)) - 1
-  if number >= 0: result = some((ClubId(number div 2), YearPage(number mod 2)))
+  if number >= 0:
+    some((ClubId(number div 2), YearPage(number mod 2)))
+  else: none(tuple[club: ClubId, about: YearPage])

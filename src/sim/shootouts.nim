@@ -11,6 +11,7 @@ type Shootout = object
 const usualRounds = 5
 
 func countMen(contest: Contest; side: MatchSide): int =
+  result = 0
   for _ in contest.shirtsOnPitch(side): inc result
 
 func isDecided(contest: Contest; shootout: Shootout): bool =

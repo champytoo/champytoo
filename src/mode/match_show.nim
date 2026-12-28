@@ -64,6 +64,7 @@ proc speed(show: MatchShow): int = (if show.isFast: speedUp else: 1)
 func compose(line: CommentLine; names: seq[string]): string =
   ## Put the names into a line.
   let parts = line.text.split(nameMark)
+  result = ""
   for i, part in parts:
     if i > 0 and i <= names.len: result.add names[i - 1]
     result.add part
@@ -97,6 +98,7 @@ func choose(lines: seq[CommentLine]; comment: Comment; chance: var Random): Opti
       while true:
         let any = lines[chance.below(lines.len)]
         if any.fits: return some(any)
+  none(CommentLine)
 
 proc say(show: MatchShow; match: Match; comment: Option[Comment]; ofMatch: var Random) =
   ## Show a comment if it is time for it, or keep it.
@@ -185,7 +187,8 @@ proc isStopped(show: MatchShow): bool =
   while true:
     if show.display.isPressed or key.isSome: return true
     let time = (show.passage + 1) * passageTime div show.speed
-    if show.display.time - show.minuteBegun >= time: return false
+    if show.display.time - show.minuteBegun >= time: break
+  false
 
 proc wait*(show: MatchShow; match: Match; passage: int) =
   ## A passage is over. Somebody can stop the match now to look at it or to change a team.

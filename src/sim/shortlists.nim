@@ -7,11 +7,13 @@ func findOnShortlist*(club: Club; id: PlayerId): Option[range[0 .. shortlistSize
   ## The place that a player has there.
   for i, place in club.shortlist: # the first one, if he is there twice
     if place.player == some(id): return some(i)
+  none(range[0 .. shortlistSize - 1])
 
 func findFreePlace*(club: Club): Option[range[0 .. shortlistSize - 1]] =
   ## The first place of the list where nobody is.
   for i, place in club.shortlist:
     if place.player.isNone: return some(i)
+  none(range[0 .. shortlistSize - 1])
 
 func isOnShortlist*(game: Game; id: PlayerId; club: ClubId): bool =
   game.clubs[club].findOnShortlist(id).isSome
@@ -20,6 +22,7 @@ func listSuitors*(game: Game; player: PlayerId): seq[ClubId] =
   ## The clubs that want a player most: those for whom he is the first of their list, then those
   ## for whom he is the second, and so on, until there are enough.
   const (enough, most, places) = (3, 5, 5)
+  result = @[]
   for number in 0 ..< places:
     if result.len >= enough: return
     for id, club in game.clubs:

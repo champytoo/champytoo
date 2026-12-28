@@ -87,6 +87,7 @@ proc findNearest(contest: var Contest; call: Call; search: Search): Option[int] 
   ## The shirt of the man who gets there first.
   let bonus = contest.findBonus(call, search.isSetPiece)
   var most = if search.task == takeCorner: low(int) else: leastPresence
+  result = none(int)
   for shirt in contest.shirtsOnPitch(call.side):
     if some(shirt) == call.excluded or not contest.canJoin(call, shirt, search.isSetPiece): continue
     let value =

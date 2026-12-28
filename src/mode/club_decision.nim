@@ -34,6 +34,7 @@ proc takeFromReserves(day: var DealDay; bid: int) =
 
 func listAccepted(day: DealDay): seq[string] =
   ## The clubs that may talk to the player.
+  result = @[]
   for bid in day.deal.bids:
     if bid.answer == some(accepted): result.add day.game.clubs[bid.club].englishShortName
 

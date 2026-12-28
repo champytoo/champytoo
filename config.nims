@@ -20,7 +20,10 @@ switch("warningAsError", "UnusedImport")
 switch("warningAsError", "UnreachableCode")
 switch("warningAsError", "ProveInit")
 switch("warningAsError", "CycleCreated") # nobody would free what refers to itself
-switch("warningAsError", "Uninit")
+
+# Every way through a routine has to set its result.
+switch("experimental", "strictDefs")
+switch("warning", "Uninit:off") # the same for each `var`, which Nim's own library does not keep to
 
 # Everything that is built goes to work/, which is not in the repository.
 let name = projectName()

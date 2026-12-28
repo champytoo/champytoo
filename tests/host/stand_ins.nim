@@ -7,6 +7,9 @@ import computer, controls, processor
 type StandIn* = proc (computer: Computer; registers: Registers): int32 {.gcsafe.}
   ## Does the work of a routine that got these registers, and returns its result.
 
+type StandInWithoutResult* = proc (computer: Computer; registers: Registers) {.gcsafe.}
+  ## The same for a routine whose result nobody needs.
+
 func `[]`*(registers: Registers; register: Register): uint32 =
   ## The value that a register had.
   for i, other in generalRegisters:
@@ -56,6 +59,14 @@ proc standInFor*(computer: Computer; listing: Address; standIn: StandIn; stackAr
     computer.processor.writeRegisters(registers)
     computer.processor[eax] = cast[uint32](answer)
     computer.returnFromRoutine(stackArguments))
+
+proc standInFor*(computer: Computer; listing: Address; standIn: StandInWithoutResult;
+                 stackArguments = 0) =
+  ## The same for a routine whose result nobody needs. It is 0.
+  computer.standInFor(listing, stackArguments = stackArguments,
+                      standIn = proc (computer: Computer; registers: Registers): int32 =
+    computer.standIn(registers)
+    0)
 
 proc takeOverAt*(computer: Computer; listing: Address; action: proc () {.gcsafe.}) =
   ## Do `action` whenever the program gets to a listing address. It has to say where the program

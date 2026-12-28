@@ -68,10 +68,11 @@ proc askAnswer(approach: var Approach): Option[BidAnswer] =
     of considerTarget: return some(considered)
     of refuseTarget:
       if approach.confirmRefusal: return some(refused)
-    of doneTarget: return none(BidAnswer)
+    of doneTarget: break
     elif isRemoving and exchange in 0 ..< approach.bid.exchanges.len:
       approach.office.removeExchange(approach.place, exchange)
     else: discard
+  none(BidAnswer)
 
 proc store(approach: Approach) = approach.office.storeDeal(approach.place.deal, approach.deal)
 

@@ -91,12 +91,14 @@ proc isStillThere(office: FixtureOffice; fixture: Fixture): Option[Fixture] =
   for other in office.fixturesOn(fixture.date, none(ClubId)):
     if other.teams == fixture.teams and other.competition == fixture.competition and
         other.round == fixture.round: return some(other)
+  none(Fixture)
 
 proc findLimit(game: Game; competition: CompetitionId; round: int): Option[Date] =
   ## The day before which a round has to be over: the one before a later round, or none.
   let limit = game.round(competition, round).limit
   if limit > 0 and game.round(competition, limit).date.isSome:
-    result = some(game.round(competition, limit).date.get.dayBefore)
+    some(game.round(competition, limit).date.get.dayBefore)
+  else: none(Date)
 
 proc arrangeOne(office: FixtureOffice; display: Display; wish: Arrangement): DayFound =
   ## Arrange one leg.

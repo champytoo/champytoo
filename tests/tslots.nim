@@ -31,6 +31,7 @@ proc findDifferentFile(pair: Pair): string =
   for name in names:
     if pair.original.computer.disk.readWritten(name) != pair.port.computer.disk.readWritten(name):
       return name
+  ""
 
 proc findDifferenceInSaving(snapshot: string): string =
   ## Save the same game in both ways. They have the same memory, so that also the addresses in the

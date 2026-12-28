@@ -73,6 +73,7 @@ suite "the books of a season":
       for number, club in led[0 .. 1] & 7:
         for place in 0 .. 1:
           computer.call(noteForm, {eax: club, edx: place, ebx: 10 * place - 3 * number})
+      result = @[]
       for kind in -1 .. 1:
         for orOnHoliday in 0 .. 1:
           for exception in [-1, led[0], led[1]]:

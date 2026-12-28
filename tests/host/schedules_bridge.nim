@@ -26,19 +26,19 @@ func readTurn(memory: GuestMemory): Turn =
 proc makeSchedules*(computer: Computer) =
   ## Take over from now on.
   let partial = computer.memory.newPartialGame
-  computer.standInFor(beginAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(beginAt, proc (computer: Computer; registers: Registers) =
     let teams = int(registers[eax] and 0xFF)
     computer.memory.write(teamCountAt, uint8(teams))
     computer.memory.write(placeCountAt, uint8(teams.countPlaces))
     computer.memory.writeTurn(Turn()))
-  computer.standInFor(nextMatchAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(nextMatchAt, proc (computer: Computer; registers: Registers) =
     let memory = computer.memory
     var turn = memory.readTurn
     let teams = turn.findNextMatch(int(memory.read(teamCountAt, uint8)))
     memory.writeTurn(turn)
     memory.write(registers[eax], uint8(teams[homeSide]))
     memory.write(registers[edx], uint8(teams[awaySide])))
-  computer.standInFor(keepApartAt, proc (computer: Computer; registers: Registers): int32 =
+  computer.standInFor(keepApartAt, proc (computer: Computer; registers: Registers) =
     let table = int(registers[edx] and 0xFF)
     let teams = computer.memory.readTeams(table)
     for team in teams: partial.refreshGround(team)

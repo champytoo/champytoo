@@ -23,6 +23,7 @@ func isOwn(game: Game; contender: Contender): bool =
   ## Does a person lead the team, or one of both?
   for team in [contender.team, contender.other]:
     if team.isSome and game.isLedByHuman(team.get): return true
+  false
 
 func addContender(page: var Page; game: Game; kind: CompetitionKind; contender: Contender;
                   number: int; cells: SideCells) =

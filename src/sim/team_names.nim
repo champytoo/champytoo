@@ -9,6 +9,7 @@ func startsWith(text, start: string): bool =
 
 func findTeam(game: Game; name: string; isCountry: bool): Option[ClubId] =
   var first = ""
+  result = none(ClubId)
   for id, club in game.clubs:
     if club.isNational != isCountry: continue
     for text in [club.shortName, club.longName, club.englishShortName, club.englishLongName]:

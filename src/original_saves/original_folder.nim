@@ -20,6 +20,7 @@ proc readWhole(files: GameFiles; name: string): string =
   let path = files.findPath(name)
   if path.isNone:
     fail "This saved game is not complete. There is no file " & name.toUpperAscii & "."
+  result = ""
   try:
     if getFileSize(path.get) > mostBytes: fail damaged
     result = readFile(path.get)
@@ -34,6 +35,7 @@ proc readSlotName(files: GameFiles; game: OriginalGame): string =
 proc listOriginalGames*(folder: string): seq[OriginalGame] =
   ## Whether a game can be read only shows when somebody wants it.
   let files = openGameFiles(folder)
+  result = @[]
   for program in OriginalProgram:
     for slot in SlotNumber.low .. SlotNumber.high:
       let facts = factsFile.nameIn(slot, program)
