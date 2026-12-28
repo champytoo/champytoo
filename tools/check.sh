@@ -7,6 +7,9 @@
 # Tests with the line `## Needs nothing of the original.` have a program of their own, which finds
 # neither the game nor the emulator. Without a copy of the game only these are run, and the others
 # are only looked through by the compiler.
+#
+# The files that took longest the last time begin first, so that nobody waits for a long one in the
+# end. `work/test_times.txt` remembers how long that was.
 cd "$(dirname "$0")/.."
 results=$(mktemp -d)
 trap 'rm -rf "$results"' EXIT
@@ -23,15 +26,30 @@ join() { # TEST...
   echo '{.push warning[UnusedImport]: off.}'
   for test in "$@"; do echo "import $(basename "$test" .nim)"; done
 }
-run() { # PROGRAM TEST...
-  export program=$1
-  shift
-  printf '%s\n' "$@" | xargs -P "$at_a_time" -n 1 sh -c '
+longest_first() { # TEST... ; a file that is not known yet comes first
+  printf '%s\n' "$@" | awk '
+    BEGIN { while ((getline line < "work/test_times.txt") > 0) { split(line, a, " "); time[a[2]] = a[1] } }
+    { print ($1 in time ? time[$1] : 9999), $1 }' |
+    sort -rn | cut -d' ' -f2
+}
+run() { # TEST... ; those that are free with the program that finds nothing of the original
+  longest_first "$@" | xargs -P "$at_a_time" -n 1 sh -c '
     result=$results/$(basename "$1" .nim)
+    program=work/bin/all_tests
+    if grep -q "^## Needs nothing of the original\.$" "$1"; then
+      program=work/bin/free_tests
+      export CM9798="$results/no-game"
+    fi
+    begun=$(date +%s)
     sed -n "s/^suite \"\(.*\)\":$/\1::/p" "$1" | tr "\n" "\0" | xargs -0 "$program" \
         > "$result.txt" 2>&1 || touch "$result.failed"
-    grep -q "\[OK\]\|\[SKIPPED\]" "$result.txt" || touch "$result.failed"' check ||
+    grep -q "\[OK\]\|\[SKIPPED\]" "$result.txt" || touch "$result.failed"
+    echo "$(($(date +%s) - begun)) $1" >> "$results/.times"' check ||
     touch "$results/run.failed"
+  sort -rn "$results/.times" > work/test_times.txt
+}
+look() { # TOOL [ARGUMENT...]
+  python3 "tools/$1.py" $2 > "$results/$1.txt" 2>&1 || touch "$results/$1.failed"
 }
 
 ls "${CM9798:-cm9798-official}" 2> /dev/null | grep -qi '^cm2e16\.exe$' && has_original=yes
@@ -42,26 +60,25 @@ name=app compile c src/champytoo.nim &
 name=free_tests compile c -p:tests work/free_tests.nim &
 name=all_tests compile $([ -n "$has_original" ] && echo c || echo check) -p:tests work/all_tests.nim
 wait
-if [ ! -e "$results/free_tests.failed" ]; then
-  (export CM9798="$results/no-game"; run work/bin/free_tests $free)
-  if grep -q libunicorn work/bin/free_tests; then
-    echo "one of these needs the emulator:" $free > "$results/free_tests.txt"
-    touch "$results/free_tests.failed"
-  fi
+if [ ! -e "$results/free_tests.failed" ] && grep -q libunicorn work/bin/free_tests; then
+  echo "one of these needs the emulator:" $free > "$results/free_tests.txt"
+  touch "$results/free_tests.failed"
 fi
-if [ -z "$has_original" ]; then
-  [ -e "$results/free_tests.failed" ] || for tool in copies lent; do
-    python3 tools/$tool.py free_tests > "$results/$tool.txt" 2>&1 || touch "$results/$tool.failed"
-  done
-elif [ ! -e "$results/all_tests.failed" ]; then
-  run work/bin/all_tests $others
-  for tool in copies lent; do
-    python3 tools/$tool.py > "$results/$tool.txt" 2>&1 || touch "$results/$tool.failed"
-  done
-  [ -e "$results/app.failed" ] || python3 tools/unused.py > "$results/unused.txt" 2>&1 ||
-    touch "$results/unused.failed"
+if [ -e "$results/free_tests.failed" ] || [ -e "$results/all_tests.failed" ]; then
+  echo "no tests were run" > "$results/run.txt"
+  touch "$results/run.failed"
+elif [ -n "$has_original" ]; then
+  [ -e "$results/app.failed" ] || look unused &
+  look copies &
+  look lent &
+  run $all
+else
+  look copies free_tests &
+  look lent free_tests &
+  run $free
 fi
-python3 tools/lengths.py > "$results/lengths.txt" 2>&1 || touch "$results/lengths.failed"
+wait
+look lengths
 awk 'length > 100 { print FILENAME ":" FNR ": longer than 100"; bad = 1 } END { exit bad }' \
     $(find src tests -name '*.nim') > "$results/lines.txt" || touch "$results/lines.failed"
 sed -n 's/^suite "\(.*\)":$/\1/p' $all | sort | uniq -d | sed 's/$/: the name of two suites/' \
