@@ -62,6 +62,8 @@ type
     strokes*: seq[Stroke] ## in the order to draw them
     targets*: seq[Target]
     opening*: Opening
+    back*: Option[int]
+      ## the number of the button that leads back and changes nothing, unless that is `Done`
   Style* = object
     ## How a text looks.
     size*: TextSize

@@ -23,7 +23,7 @@ proc tellAboutDraw(display: Display; office: FixtureOffice; competition: Competi
   buttons.addBar(drawButtonArea, [barButton(some(drawTarget), @["View Draw"], tiny)])
   while true:
     if display.askAbout(news.toMessage(competition), buttons) == doneTarget: return
-    office.showDraw(competition)
+    display.visit: office.showDraw(competition)
 
 proc tell*(display: Display; office: FixtureOffice; competition: CompetitionId;
            news: Option[MatchNews]) =

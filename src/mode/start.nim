@@ -76,15 +76,15 @@ proc showStart*(office: FrontOffice; shelf: GameShelf; rules: NewGameRules): boo
     case item.get
     of newGameItem: isReady = office.beginNewGame(shelf, rules)
     of restoreItem:
-      result = display.restoreGame(shelf, rules.isAutomatic)
+      display.visit: result = display.restoreGame(shelf, rules.isAutomatic)
       isReady = result
-    of deleteItem: display.deleteGame(shelf, rules.isAutomatic)
-    of changeFolderItem: display.askForFolder(shelf)
-    of bestManagersItem: office.showHallOfFame
+    of deleteItem: display.visit(display.deleteGame(shelf, rules.isAutomatic))
+    of changeFolderItem: display.visit(display.askForFolder(shelf))
+    of bestManagersItem: display.visit(office.showHallOfFame)
     of choicesItem:
-      shelf.keepChoices(display.decide(shelf.readChoices))
+      display.visit: shelf.keepChoices(display.decide(shelf.readChoices))
       office.keepPreferences
     of importItem:
-      result = display.importGame(shelf)
+      display.visit: result = display.importGame(shelf)
       isReady = result
   shelf.endStart

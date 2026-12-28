@@ -1,9 +1,9 @@
 ## Playing with the keyboard alone: some keys do what the buttons of a controller do.
 ##
 ## The arrow keys are the directions, Enter is A, Backspace is X, Page Up and Page Down are L1 and
-## R1, and Home and End are L2 and R2. While a text is typed, Enter and Backspace belong to it, and
-## the others do nothing. For a player who uses the mouse, Enter presses the page's Done, as in the
-## original.
+## R1, Home and End are L2 and R2, and Delete is B. While a text is typed, Enter and Backspace
+## belong to it, and the others do nothing. For a player who uses the mouse, Enter presses the
+## page's Done, as in the original.
 
 import keyboard, player_action
 
@@ -29,6 +29,7 @@ func toButton(key: SteeringKey): GamepadButton =
   of pageDownSteers: padR1
   of homeSteers: padL2
   of endSteers: padR2
+  of deleteSteers: padB
 
 func steer*(steering: var Steering; action: PlayerAction;
             isTyping, hasSelected: bool): seq[PlayerAction] =

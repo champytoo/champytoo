@@ -43,18 +43,32 @@ proc choose(photos: Photos; files: seq[string]) =
     photos.choose(Photo(file: file))
     if photos.current == file: return
 
+proc leadBack(doors: Doors; display: WindowDisplay) =
+  ## Let the player go one step back from the pages behind these doors, which the player opens. For
+  ## those of teams and people `whileOpen` does it.
+  let before = doors[]
+  doors.openClubInfo = proc (club: ClubId) = display.visit: before.openClubInfo(club)
+  doors.openFixtures = proc (team: ClubId) = display.visit: before.openFixtures(team)
+  doors.openCompetition = proc (competition: CompetitionId) =
+    display.visit: before.openCompetition(competition)
+  doors.openTable = proc (competition: CompetitionId; team: Option[ClubId]) =
+    display.visit: before.openTable(competition, team)
+  doors.openSearch = proc (team: ClubId; isShortlist: bool) =
+    display.visit: before.openSearch(team, isShortlist)
+
 proc connect*(doors: Doors; display: WindowDisplay; backstage: OwnBackstage;
               kept: set[Bug] = {}) =
   ## Let the doors lead to the pages of teams and of people in the window, with the bugs to be kept.
   let photos = display.photos
   doors.untilBack = proc (action: proc () {.gcsafe.}) = display.untilBack(action)
+  doors.leadBack(display)
   doors.openSquad = proc (team: ClubId) =
     display.whileOpen(clubPages, proc () = backstage.showTeam(team))
   doors.openPlayer = proc (player: PlayerId) =
     display.whileOpen(playerPages, proc () = backstage.showPlayer(player, kept))
   doors.openManager = proc (manager: ManagerId) =
     display.whileOpen(managerPages, proc () = backstage.showManager(manager, kept))
-  doors.openReport = proc (report: MatchReport) = backstage.showReport(report)
+  doors.openReport = proc (report: MatchReport) = display.visit: backstage.showReport(report)
   doors.showPhoto = proc (files: seq[string]) = photos.choose(files)
   proc showOnPhoto(files: seq[string]; page: ShowPage) =
     let before = photos.current

@@ -20,7 +20,8 @@ func placesPage*(lettering: Lettering; places: seq[string]): Page =
   ## Where to look first. The target of each place is where it is in the list.
   var menu = Menu(photo: anyPhoto, title: $importItem, subtitle: "Where Is Your Game ?")
   for number, place in places: menu.items.add MenuItem(text: place, number: number)
-  menuPage(lettering, Game(), menu, bottom = barButton(some(doneTarget), @["Cancel"], large))
+  result = menuPage(lettering, Game(), menu, bottom = cancelButton)
+  result.back = some(doneTarget)
 
 func addPath(page: var Page; path: string) =
   ## Which folder this is. Of a long path the end says more.

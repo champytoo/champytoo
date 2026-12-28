@@ -12,7 +12,7 @@ const
   directions = [(leftSteers, padLeft), (rightSteers, padRight), (upSteers, padUp),
                 (downSteers, padDown)]
   others = [(pageUpSteers, padL1), (pageDownSteers, padR1), (homeSteers, padL2), (endSteers, padR2),
-            (backspaceSteers, padX)]
+            (backspaceSteers, padX), (deleteSteers, padB)]
 
 func press(key: SteeringKey; isRepeated = false): PlayerAction =
   PlayerAction(kind: steeringPressed, key: key, isRepeated: isRepeated)

@@ -5,7 +5,8 @@
 
 import std/[options, times]
 import ../ui/[areas, bars, controls, display, letters, mouse, page, typing]
-import clickables, desk, drawing_board, exchange, grip, hands, keyboard, photos, player_input
+import clickables, desk, drawing_board, exchange, grip, hands, keyboard, photos, player_input,
+       ways_back
 export PageKind, PlayerLeft
 
 type
@@ -22,11 +23,9 @@ type
     grip: Option[Grip] ## on what is dragged
     repeating: Option[Target] ## a button that is held, and counts again and again
     wasLeft: bool ## was the last click on the left half of its target?
-    canGoBack: bool ## to the front menu, with the Escape key
+    ways: WaysBack
     shownAt: Option[Duration] ## since when the page can be seen
     leastTime: Duration ## that it can be seen before the next one comes
-  WentBack = object of CatchableError
-    ## Raised where the game waits, when the player goes back to the front menu.
 
 const
   outside = -2 ## the answer when something is dropped where no target is
@@ -48,14 +47,14 @@ proc whileOpen*(display: WindowDisplay; kind: PageKind; show: proc () {.gcsafe.}
   ## their names cannot be clicked any more.
   inc display.openPages[kind]
   defer: dec display.openPages[kind]
-  show()
+  display.visit: show()
 
 proc untilBack*(display: WindowDisplay; action: proc () {.gcsafe.}) =
   ## Do something that the Escape key ends at any page, however many are open.
-  display.canGoBack = true
-  try: action()
+  display.ways.canJump = true
+  try: display.visit(action())
   except WentBack: discard
-  finally: display.canGoBack = false
+  finally: display.ways.canJump = false
 
 # Drawing
 
@@ -87,7 +86,7 @@ method show(display: WindowDisplay; page: Page) =
   ## A button that is still held from the page before counts no more, or it would click here too.
   display.begin(page.photo)
   display.hands.letGo
-  display.opening = page.findOpening
+  (display.opening, display.ways.button) = (page.findOpening, page.back)
   display.add(page)
 
 method change(display: WindowDisplay; page: Page) = display.add(page)
@@ -225,14 +224,16 @@ proc step(display: WindowDisplay): Option[int] =
     display.letGo(button)
   let key = display.hands.takeKey
   if key == some(uint16(enterKey)): return some(doneTarget)
-  if key == some(uint16(escapeKey)) and display.canGoBack:
-    raise newException(WentBack, "the player has gone back to the front menu")
+  display.ways.jump(key)
+  if display.grip.isNone:
+    let step = display.ways.findStep(key, display.clickables, display.openPages, display.isVisiting)
+    if step.isSome: return step
   display.hands.moveOn
   display.findAnswer
 
 proc turnsByItself(display: WindowDisplay): bool =
   ## Is this one of the pages that nobody has to answer, as nobody leads a team?
-  not display.canGoBack and display.desk.isUnattended and
+  not display.isVisiting and display.desk.isUnattended and
     display.clickables.find(doneTarget, display.openPages).isSome
 
 proc waitForAnswer(display: WindowDisplay; ignored: Option[int];
@@ -285,8 +286,7 @@ method askForKey(display: WindowDisplay; typed: string): TypedKey =
   var meaning = none(TypedKey)
   while true:
     let key = display.hands.takeKey
-    if key == some(uint16(escapeKey)) and display.canGoBack:
-      raise newException(WentBack, "the player has gone back to the front menu")
+    display.ways.jump(key)
     if key.isSome: meaning = key.get.toTypedKey
     if meaning.isSome: break
     while display.hands.hasMoved: display.hands.moveOn

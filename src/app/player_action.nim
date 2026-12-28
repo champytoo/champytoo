@@ -13,7 +13,7 @@ type
   SteeringKey* = enum
     ## A key that can do what a button of a controller does; `steering.nim` tells which.
     leftSteers, rightSteers, upSteers, downSteers, enterSteers, backspaceSteers,
-    pageUpSteers, pageDownSteers, homeSteers, endSteers
+    pageUpSteers, pageDownSteers, homeSteers, endSteers, deleteSteers
   StickPosition* = tuple[x, y: float] ## -1 to 1 each
   PlayerActionKind* = enum
     mouseAction, keyAction, gamepadPressed, gamepadReleased, stickMoved, gamepadRemoved,

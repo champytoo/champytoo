@@ -18,13 +18,16 @@ You can also play with the keyboard alone. These keys do what the buttons of a [
 | arrows | directions | jump from button to button |
 | Enter | A | left mouse button |
 | Backspace | X | right mouse button |
+| Delete | B | goes one step back |
+| Escape | Start | goes back to the main menu |
 | Page Up, Page Down | L1, R1 | turn to the page before or after |
 | Home, End | L2, R2 | go to the top or the bottom of a column |
 | space bar | Y | during a match, changes how fast it goes |
 
 As long as you use the mouse, Enter presses `Done`, as in the original. It becomes the left mouse button when you use
-the arrows or one of the other keys, except for the space bar. When you move the mouse, it is `Done` again. While you
-type a text, Enter accepts it, Backspace deletes a letter, and the arrows do nothing.
+the arrows or one of the other keys, except for the space bar and Escape. When you move the mouse, it is `Done` again.
+While you type a text, Enter accepts it, Backspace deletes a letter, and the arrows and Delete do nothing. On a Mac
+without a Delete key of its own, press Fn and Backspace.
 
 When you hold down a `-` or `+` button on a page, it goes on counting. `Print` does nothing, since there is no printer.
 
@@ -37,16 +40,24 @@ When you hold down a `-` or `+` button on a page, it goes on counting. `Print` d
 | A | left mouse button; hold it and move to drag | accepts the text |
 | X | right mouse button | |
 | Y | during a match, changes how fast it goes | adds a space |
-| B | presses `Done` | cancels |
-| Start | presses `Done` | accepts the text |
+| B | goes one step back | cancels |
+| Start | goes back to the main menu | accepts the text |
 | L1, R1 | turn to the page before or after, on a screen with several pages | |
 | L2, R2 | in a list, go to the top or the bottom of the column that you are in | |
 
 Each press of Y, or of the space bar, leads to the next speed: normal, 3, 6 and 12 times as fast, and then normal again.
 The page says for a moment which one it is. The next match begins with the speed that you used last.
 
-If a page has no buttons, such as the logos, you can also go on with B or Start. When you select something with the
-controller or the arrow keys, it glows until you move the mouse.
+B leads back from every page that you have opened yourself, such as from the page of a player to his team, and from
+there to the main menu. It cancels where a page has `Cancel`, and answers a question with `No`. On the main menu, and on
+pages that the game shows by itself, such as results and news, it does nothing. There you go on with `Done`.
+
+Start, and Escape on the keyboard, lead back to the main menu at once from any page that you have opened from there.
+They also cancel what you do on that page. Elsewhere, such as in the first menus or after a match, they do the same as
+B.
+
+If a page has no buttons, such as the logos, you can go on with A, B or Start, or with Enter. When you select something
+with the controller or the arrow keys, it glows until you move the mouse.
 
 If you use the directions, something fitting is selected when a new screen comes:
 

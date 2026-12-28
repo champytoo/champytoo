@@ -67,4 +67,6 @@ func messagePage*(lettering: Lettering; photo: Photo; letter: Letter): Page =
   result.addText(letter)
   result.addAnswers(letter.answers)
   # Each message is a page of its own. A question begins at the answer that changes nothing.
-  result.opening = Opening(start: if letter.answers == yesOrNo: some(noTarget) else: none(int))
+  if letter.answers == yesOrNo:
+    result.opening.start = some(noTarget)
+    result.back = some(noTarget)

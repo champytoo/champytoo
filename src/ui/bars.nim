@@ -20,6 +20,7 @@ const
   factfileArea* = area(0, 57, 101, 21) ## below the title
   bottomWeights = [1, 3, 1]
   doneTarget* = 99
+  escapeTarget* = 100 ## of no button: the player goes back from a page whose `Done` leads on
 
 func barButton*(number: Option[int]; texts: seq[string]; size: TextSize; color = white;
                 background = gray; club = none(ClubId)): BarButton =
@@ -55,6 +56,8 @@ func addTabs*(page: var Page; area: Area; tabs: openArray[Tab]; shown: int) =
                           color = if isShown: softYellow else: silver,
                           background = if isShown: darkGray else: gray)
   page.addBar(area, buttons)
+
+const cancelButton* = barButton(some(doneTarget), @["Cancel"], large)
 
 const doneButton* = barButton(some(doneTarget), @["Done"], large)
 

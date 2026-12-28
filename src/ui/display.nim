@@ -35,6 +35,7 @@ type
     lettering*: Lettering
     preferences*: set[Preference]
     matchSpeed*: MatchSpeed ## which the player can also change during a match
+    isVisiting*: bool ## The player has opened what is shown, so that `Done` leads back from it.
   DragRanges* = object
     ## Which targets change their part while something is dragged.
     stopped*: Slice[int] = 1 .. 0 ## these do not count; none, unless some are named
@@ -42,6 +43,13 @@ type
 
 const noticeableTime* = initDuration(milliseconds = 500)
   ## for a page about something that is done rarely, and often too fast to be seen
+
+template visit*(display: Display; pages: untyped) =
+  ## Show pages that the player has opened, and that lead back to where they were.
+  let wasVisiting = display.isVisiting
+  display.isVisiting = true
+  try: pages
+  finally: display.isVisiting = wasVisiting
 
 method show*(display: Display; page: Page) {.base, gcsafe.} =
   ## Show a new page.

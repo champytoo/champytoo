@@ -56,4 +56,5 @@ proc showReport*(display: Display; backstage: Backstage; title: string) =
     elif choice in 0 .. ord(high(ReportView)): view = ReportView.clicked(choice)
     else:
       for side, target in tacticsTargets:
-        if choice == target: display.openTactics(backstage, game, report.match, side)
+        if choice == target:
+          display.visit: display.openTactics(backstage, game, report.match, side)

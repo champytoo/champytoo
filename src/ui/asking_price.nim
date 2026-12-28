@@ -38,8 +38,9 @@ func askingPricePage*(lettering: Lettering; game: Game; view: AskingPriceView): 
   result.addStepper(row, row.columns(labelWeights)[0], priceStepper, describePrice(view.price))
   result.addBar(bottomBar, [
     barButton(some(setPriceTarget), @["Set Asking", "Price"], tiny),
-    barButton(some(doneTarget), @["Cancel"], large),
+    cancelButton,
     barButton(some(automaticTarget), @["Automatic", "Ask Price"], tiny)], buttonWeights)
+  result.back = some(doneTarget)
 
 func newPricePart*(lettering: Lettering; game: Game; view: AskingPriceView): Page =
   ## The price alone, for the page that is there.

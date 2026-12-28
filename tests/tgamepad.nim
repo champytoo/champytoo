@@ -33,6 +33,14 @@ suite "the buttons and the stick":
       check controller.press(screen, padY).mapIt(it.code) == [uint16(' ')]
       check controller.release(screen, padY).len == 0
 
+  test "goes one step back with B, and to the main menu with Start, which also accepts a text":
+    for (button, isTyping, key) in [(padB, false, backKey), (padB, true, backKey),
+                                    (padStart, false, escapeKey), (padStart, true, enterKey)]:
+      var controller: Controller
+      let screen = Screen(typing: Typing(isTyping: isTyping))
+      check controller.press(screen, button).mapIt(it.code) == [uint16(key)]
+      check controller.release(screen, button).len == 0
+
   test "is known from the mouse, but not by a stick that trembles":
     let (button, mouse) = (PlayerAction(kind: gamepadPressed, button: padUp), toMouse(MouseState()))
     func stick(x: float): PlayerAction = PlayerAction(kind: stickMoved, stick: (x, 0.0))

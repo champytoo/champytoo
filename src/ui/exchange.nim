@@ -75,7 +75,8 @@ func exchangePage*(lettering: Lettering; game: Game; view: ExchangeView): Page =
   result.addSwitch(switchArea, "Exchange", exchangeTarget)
   discard result.addDialog(listDialog, game.explain(view))
   for place in 0 ..< view.candidates.len: result.addCandidate(game, view, place)
-  result.addBar(bottomBar, [barButton(some(doneTarget), @["Cancel"], large)])
+  result.addBar(bottomBar, [cancelButton])
+  result.back = some(doneTarget)
 
 func newChoosingPart*(lettering: Lettering; isChoosing: bool): Page =
   ## The button that lets clicks choose alone.

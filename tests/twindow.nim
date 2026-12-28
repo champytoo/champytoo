@@ -112,11 +112,12 @@ suite "the window":
     pushKey(SDLK_UP, isRepeated = true)
     pushKey(SDLK_UP, isDown = false)
     pushKey(SDLK_KP_ENTER)
+    pushKey(SDLK_DELETE)
     let actions = window[].nextActions
     check actions.mapIt(it.kind) == [steeringPressed, steeringPressed, steeringReleased,
-                                     steeringPressed]
-    check actions.mapIt(it.key) == [upSteers, upSteers, upSteers, enterSteers]
-    check actions.mapIt(it.isRepeated) == [false, true, false, false]
+                                     steeringPressed, steeringPressed]
+    check actions.mapIt(it.key) == [upSteers, upSteers, upSteers, enterSteers, deleteSteers]
+    check actions.mapIt(it.isRepeated) == [false, true, false, false, false]
 
   test "a game controller is understood":
     pushGamepadButton(GAMEPAD_BUTTON_SOUTH, isDown = true)

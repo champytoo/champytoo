@@ -1,10 +1,10 @@
 ## Playing with a game controller.
 ##
 ## The directions jump from control to control and the left stick moves the pointer freely. A and X
-## are the mouse buttons, so holding A while moving drags. B and Start press the screen's Done, or
-## click where nothing can be chosen, as on the logos. L1 and R1 turn the pages of a screen that has
-## several, and the same row stays selected. In a list L2 and R2 go to the top and the bottom of a
-## column. At an end with nothing beyond it, the directions go to the other end.
+## are the mouse buttons, so holding A while moving drags. B goes one step back.
+## Start is the Escape key, which goes back to the main menu at once. L1 and R1 turn the pages of a
+## screen that has several, and the same row stays selected. In a list L2 and R2 go to the top and
+## the bottom of a column. At an end with nothing beyond it, the directions go to the other end.
 ##
 ## With the directions something is always selected: what the pointer is on, or else what is nearest
 ## to it. On a new screen the pointer goes to the place to begin at, which `visits.nim` finds. It
@@ -113,14 +113,6 @@ func go(controller: var Controller; screen: Screen; direction: Direction): seq[P
   let next = screen.findNext(direction)
   if next.isSome: @[toMouse(screen.pointAt(next.get))] else: @[]
 
-func finish(screen: Screen): seq[PlayerAction] =
-  ## Press the screen's Done, if it has one. A screen without any control is left with a click.
-  if screen.controls.len == 0: return click(screen.mouse)
-  let done = screen.controls.find(doneControl)
-  if done.isNone: return @[]
-  let mouse = screen.pointAt(done.get)
-  @[toMouse(mouse)] & click(mouse)
-
 func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerAction] =
   ## Click the button that turns the pages, if there is one, and let the pointer be where it was.
   if screen.typing.isTyping or screen.mouse.buttons != {}: return @[]
@@ -166,8 +158,8 @@ func press*(controller: var Controller; screen: Screen; button: GamepadButton): 
   of padR1: controller.turnPage(screen, onward)
   of padL2: controller.goToEnd(screen, up)
   of padR2: controller.goToEnd(screen, down)
-  of padB: (if isTyping: @[toKey(escapeKey)] else: screen.finish)
-  of padStart: (if isTyping: @[toKey(enterKey)] else: screen.finish)
+  of padB: @[toKey(backKey)]
+  of padStart: @[toKey(if isTyping: enterKey else: escapeKey)]
 
 func release*(controller: var Controller; screen: Screen;
               button: GamepadButton): seq[PlayerAction] =

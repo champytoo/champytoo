@@ -95,7 +95,8 @@ func contractPage*(lettering: Lettering; game: Game; view: ContractView): Page =
   result.addPart(game, view)
   result.addBar(partsArea, ContractPart.toSeq.mapIt(partButton(it, view.part)))
   result.addBar(bottomBar, [barButton(some(offerTarget), @["Offer", "Contract"], tiny),
-                            barButton(some(doneTarget), @["Cancel"], large)], bottomWeights)
+                            cancelButton], bottomWeights)
+  result.back = some(doneTarget)
 
 func newAmountPart*(lettering: Lettering; game: Game; view: ContractView;
                     stepper: Stepper): Page =

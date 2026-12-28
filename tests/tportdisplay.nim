@@ -54,16 +54,6 @@ proc askBelowClubs(studio: Studio; names: seq[Target]): seq[int] =
       answers.add studio.display.ask))
   answers
 
-proc isAnsweredBeforeEscape(studio: Studio): bool =
-  ## Does a page that is open above the front menu go on when the Escape key is pressed?
-  var isAnswered = false
-  studio.display.untilBack(proc () =
-    studio.display.whileOpen(playerPages, proc () =
-      studio.show(button(4, one))
-      discard studio.display.ask
-      isAnswered = true))
-  isAnswered
-
 suite "the port's display":
   test "answers with what is clicked, by which button and on which half":
     let studio = newStudio()
@@ -233,15 +223,6 @@ suite "the port's display":
       let place = studio.controls.filterIt(it.number == number)[0]
       studio.script.click(area(place.x, place.y, place.width, place.height))
       check studio.display.confirm(question) == (number == 1)
-
-  test "goes back to the front menu with the Escape key, from any page":
-    let studio = newStudio()
-    studio.script.press(uint16(escapeKey))
-    check not studio.isAnsweredBeforeEscape
-    check studio.display.openPages[playerPages] == 0
-    studio.script.press(uint16(escapeKey)) # which now means nothing
-    studio.show(button(4, one))
-    expect ScriptOver: discard studio.display.ask
 
 suite "the photos behind the pages":
   let photos = newStudio().display.photos

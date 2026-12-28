@@ -88,7 +88,8 @@ func offerPage*(lettering: Lettering; game: Game; view: OfferView): Page =
     result.keep(totalRow.columns(offerColumns)[1], totalPart)
     result.addTotal(totalRow, view.total)
   result.addBar(bottomBar, [barButton(some(makeOfferTarget), @["Make", "Offer"], tiny),
-                            barButton(some(doneTarget), @["Cancel"], large)], bottomWeights)
+                            cancelButton], bottomWeights)
+  result.back = some(doneTarget)
 
 func newCashPart*(lettering: Lettering; game: Game; view: OfferView): Page =
   ## The money and the total alone, for the page that is there.

@@ -66,6 +66,7 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): P
                                     background = if isChosen: darkGray else: gray))
   result.addDone
   result.opening.start = some(0)
+  result.back = some(escapeTarget)
 
 func describeGame*(leagues: set[Country]; hasSpace: bool): string =
   ## Such as `English, Scottish and Italian Game`. The original forgot the last space.
@@ -82,5 +83,5 @@ func slotsPage*(lettering: Lettering; title: string; slots: Slots; onlyUsed: boo
   if autosave.isSome: menu.items.add MenuItem(text: autosave.get, number: autosaveTarget)
   for number, slot in slots:
     if slot.isUsed or not onlyUsed: menu.items.add MenuItem(text: slot.name, number: number)
-  menuPage(lettering, Game(), menu,
-           bottom = barButton(some(doneTarget), @["Cancel"], large))
+  result = menuPage(lettering, Game(), menu, bottom = cancelButton)
+  result.back = some(doneTarget)

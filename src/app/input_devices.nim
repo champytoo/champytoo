@@ -36,6 +36,7 @@ func toSteeringKey(code: uint32): Option[SteeringKey] =
   of SDLK_PAGEDOWN: some(pageDownSteers)
   of SDLK_HOME: some(homeSteers)
   of SDLK_END: some(endSteers)
+  of SDLK_DELETE: some(deleteSteers)
   else: none(SteeringKey)
 
 func toAction(event: KeyboardEvent): Option[PlayerAction] =

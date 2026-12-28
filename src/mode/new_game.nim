@@ -28,12 +28,14 @@ func describeWrongChoice(leagues: set[Country]): Message =
             "You have selected " & count & ".")
 
 proc chooseLeagues*(display: Display; folder: string): Option[set[Country]] =
-  ## The leagues that are played match by match; none if the choice is impossible.
+  ## The leagues that are played match by match; none if the choice is impossible, or if the player
+  ## goes back.
   var chosen: set[Country]
   while true:
     display.show(leaguesPage(display.lettering, chosen, folder))
     let number = display.ask
-    if number != doneTarget:
+    if number == escapeTarget: break
+    elif number != doneTarget:
       let league = leaguesInOrder[number]
       chosen[league] = league notin chosen
     elif chosen.isPossible: return some(chosen)

@@ -25,6 +25,7 @@ type Clicker* = ref object of InputSource
   glances: int ## that the game has taken since the last click
 
 const
+  (escape*, stepBack*) = (-1, -2) ## as the numbers of targets: the Escape key, and B
   moment = initDuration(milliseconds = 10)
   passage = initDuration(milliseconds = 150) ## of a match that somebody watches
   someWords = ["", "7", "Ada"]
@@ -83,7 +84,7 @@ proc leave*(clicker: Clicker) = clicker.inputs.addLast PlayerInput(kind: leaveIn
 
 func seesNews(clicker: Clicker; next: int): bool =
   ## Does a page come first that was not reckoned with? How many there are is a matter of chance.
-  clicker.skipsNews and not clicker.has(next) and clicker.has(doneTarget)
+  clicker.skipsNews and next >= 0 and not clicker.has(next) and clicker.has(doneTarget)
 
 proc act(clicker: Clicker) =
   ## Do the next thing.
@@ -92,7 +93,11 @@ proc act(clicker: Clicker) =
   if isTyping and clicker.words.len > 0: clicker.enter(clicker.words.popFirst)
   elif clicker.numbers.len > 0 and controls.len > 0:
     let isNews = clicker.seesNews(clicker.numbers.peekFirst)
-    clicker.click(if isNews: doneTarget else: clicker.numbers.popFirst)
+    let number = if isNews: doneTarget else: clicker.numbers.popFirst
+    if number >= 0: clicker.click(number)
+    else:
+      let key = if number == escape: escapeKey else: backKey
+      clicker.inputs.addLast PlayerInput(kind: keyInput, code: uint16(key))
   elif clicker.wanders > 0 and (isTyping or controls.len > 0):
     dec clicker.wanders
     if isTyping: clicker.enter(clicker.chance.sample(someWords))
