@@ -1,0 +1,81 @@
+## Small programs that a graphics card runs for each pixel of a picture (shaders).
+##
+## They are written in `shaders/*.hlsl`, and `tools/compile_shaders.sh` compiles them for each kind
+## of card: Metal on Macs, Vulkan on Linux, and Direct3D 12 on Windows, where SDL takes Vulkan if
+## there is no other. Where none of these is there, everything works without programs.
+
+import sdl
+
+type
+  CompiledProgram* = object
+    ## One program for all kinds of cards.
+    metal, vulkan, direct3D: string
+  GraphicsProgram* = object
+    renderer: Renderer
+    shader: GPUShader ## none where the graphics card does not take it
+    state: GPURenderState ## to draw with the program
+
+const
+  shrinkProgram* = CompiledProgram(metal: staticRead("shaders/shrink.metal"),
+                                   vulkan: staticRead("shaders/shrink.spv"),
+                                   direct3D: staticRead("shaders/shrink.dxil"))
+
+proc newProgramRenderer*(window: Window): Renderer =
+  ## A renderer that can use such programs, or else the usual one. The player's own choice, in
+  ## `SDL_RENDER_DRIVER`, comes before both.
+  discard setHint(HINT_RENDER_DRIVER, "gpu")
+  result = createRenderer(window, nil)
+  if result == nil:
+    discard resetHint(HINT_RENDER_DRIVER)
+    result = createRenderer(window, nil)
+  ensure result != nil
+
+proc newShader(device: GPUDevice; program: CompiledProgram): GPUShader =
+  ## Metal compiles the program itself, and calls its beginning by another name.
+  let formats = getGPUShaderFormats(device)
+  let (code, format, entry) =
+    if (formats and GPU_SHADERFORMAT_MSL) != 0:
+      (program.metal, GPU_SHADERFORMAT_MSL, "main0")
+    elif (formats and GPU_SHADERFORMAT_DXIL) != 0:
+      (program.direct3D, GPU_SHADERFORMAT_DXIL, "main")
+    elif (formats and GPU_SHADERFORMAT_SPIRV) != 0:
+      (program.vulkan, GPU_SHADERFORMAT_SPIRV, "main")
+    else: return nil
+  var description = GPUShaderCreateInfo(
+    code_size: csize_t(code.len), code: cast[ptr UncheckedArray[uint8]](cstring(code)),
+    entrypoint: cstring(entry), format: uint32(format), stage: GPU_SHADERSTAGE_FRAGMENT,
+    num_samplers: 1, num_uniform_buffers: 1)
+  createGPUShader(device, addr description)
+
+proc newGraphicsProgram*(renderer: Renderer; program: CompiledProgram): GraphicsProgram =
+  ## It does nothing if the graphics card does not take it.
+  result = GraphicsProgram(renderer: renderer)
+  let device = getGPURendererDevice(renderer)
+  if device == nil: return
+  result.shader = device.newShader(program)
+  if result.shader == nil: return
+  var description = GPURenderStateCreateInfo(fragment_shader: result.shader)
+  result.state = createGPURenderState(renderer, addr description)
+
+func works*(program: GraphicsProgram): bool = program.state != nil
+
+proc set*[T: object](program: GraphicsProgram; settings: T) =
+  ## Give a program that works what it calls its `Settings`.
+  var settings = settings
+  ensure setGPURenderStateFragmentUniforms(program.state, 0, addr settings,
+                                           uint32(sizeof(settings)))
+
+proc draw*(program: GraphicsProgram; picture: Texture; area: ptr FRect = nil) =
+  ## Draw a picture with the program, or without it if it does not work. It fills an area, or
+  ## all that is drawn in now.
+  let renderer = program.renderer
+  if program.works: ensure setGPURenderState(renderer, program.state)
+  ensure renderTexture(renderer, picture, nil, area)
+  if program.works: ensure setGPURenderState(renderer, nil)
+
+proc close*(program: var GraphicsProgram) =
+  ## Before its renderer is.
+  if program.state != nil: destroyGPURenderState(program.state)
+  if program.shader != nil:
+    releaseGPUShader(getGPURendererDevice(program.renderer), program.shader)
+  program = GraphicsProgram(renderer: program.renderer)

@@ -4,8 +4,8 @@
 
 import std/[math, options]
 import ../ui/[areas, draw_commands, game_fonts, mouse, pictures]
-import fading, glow, input_devices, painter, pixel_canvas, player_event, sdl, shrinking,
-       textures
+import fading, glow, graphics_programs, input_devices, painter, pixel_canvas, player_event, sdl,
+       shrinking, textures
 
 type
   GameWindow* = object

@@ -275,9 +275,10 @@ python3 tools/lengths.py                             # routines and modules that
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do
 python3 tools/lent.py                                # after a check: what may be gone before it is used
 python3 tools/unused.py                              # after a check: what nobody uses
+sh tools/compile_shaders.sh                          # after a change in src/app/shaders/*.hlsl; needs Docker
 ```
 
-The last three look at what `tools/check.sh` compiled with a copy of the original. Without one, write
-`python3 tools/copies.py free_tests`, and the same for `lent.py`. `unused.py` needs the original's tests.
+`copies.py`, `lent.py` and `unused.py` look at what `tools/check.sh` compiled with a copy of the original. Without one,
+write `python3 tools/copies.py free_tests`, and the same for `lent.py`. `unused.py` needs the original's tests.
 
 The commands for the original are in [ORIGINAL.md](ORIGINAL.md#commands).
