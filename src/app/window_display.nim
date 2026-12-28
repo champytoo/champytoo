@@ -86,7 +86,7 @@ method show(display: WindowDisplay; page: Page) =
   ## A button that is still held from the page before counts no more, or it would click here too.
   display.begin(page.photo)
   display.hands.letGo
-  (display.opening, display.ways.button) = (page.findOpening, page.back)
+  (display.opening, display.ways) = (page.findOpening, page.findWays(display.ways.canJump))
   display.add(page)
 
 method change(display: WindowDisplay; page: Page) = display.add(page)
@@ -217,13 +217,13 @@ proc findAnswer(display: WindowDisplay): Option[int] =
   none(int)
 
 proc step(display: WindowDisplay): Option[int] =
-  ## What the next key or the next step of the mouse asks for. The Enter key is the same as `Done`.
+  ## What the next key or the next step of the mouse asks for.
   if display.repeating.isSome:
     let button = display.repeating.get
     if display.isHeldFor(button, nextRepeat): return some(button.number)
     display.letGo(button)
   let key = display.hands.takeKey
-  if key == some(uint16(enterKey)): return some(doneTarget)
+  if display.ways.pressesDone(key): return some(doneTarget)
   display.ways.jump(key)
   if display.grip.isNone:
     let step = display.ways.findStep(key, display.clickables, display.openPages, display.isVisiting)

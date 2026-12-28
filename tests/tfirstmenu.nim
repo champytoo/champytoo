@@ -47,6 +47,19 @@ proc playAdding(folder, source: string): Played =
   saves.playWith(newAutosave(saves / "autosave"), luck.Random(state: 1997), prepare,
                  gameFolder = folder)
 
+proc countEnters(most: int): int =
+  ## Press Enter on the first menu, up to so many times: how often was it still there for that?
+  let (saves, count) = (newFolder(), new int)
+  proc prepare(clicker: Clicker; world: World) =
+    clicker.decide = proc (clicker: Clicker) =
+      if count[] == most: clicker.leave
+      else:
+        inc count[]
+        clicker.press
+  discard saves.playWith(newAutosave(saves / "autosave"), luck.Random(state: 1997), prepare,
+                         gameFolder = inventedFolder)
+  count[]
+
 suite "the first menu of the port":
   test "leads out of the program":
     let start = newFolder().playFrom([], startTargets[restoreItem], doneTarget, doneTarget)
@@ -56,6 +69,9 @@ suite "the first menu of the port":
     let start = newFolder().playFrom([lastLetterAway], startTargets[changeFolderItem], doneTarget,
                                      doneTarget)
     check start.findPages("There are no files TMDATA.DB1, PLAYERS.DB1 and MGDATA.DB1").len == 1
+
+  test "stays there when Enter is pressed":
+    check countEnters(most = 2) == 2
 
 suite "without a copy of the game":
   test "all of the first menu can be opened, and a new game says what it needs":

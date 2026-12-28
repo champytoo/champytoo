@@ -49,6 +49,7 @@ func startPage*(lettering: Lettering; folder: string; additions: set[StartItem])
   result = menuPage(lettering, Game(), menu,
                     bottom = barButton(some(doneTarget), @["Quit Program"], large))
   result.opening.isHome = true
+  result.endsProgram = true
   result.addNotes(folder)
 
 func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): Page =

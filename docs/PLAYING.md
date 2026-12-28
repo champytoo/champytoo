@@ -22,9 +22,9 @@ The [README](../README.md) says how to start the game. This page has what the ma
 | **Full Screen**: change between the whole screen and a window | F11, Alt+Enter | |
 | **Screenshot**: save a picture of the game | F12 | |
 
-**Done** works on every page that has `Done`, whatever is selected, as Enter did in the original. Where another button
-has its place, it presses that, such as `Cancel`, or `Quit Program` on the first menu. In the main menu it does nothing:
-use **Action** on `Done` there.
+**Done** works on every page that has `Done`, whatever is selected, as Enter did in the original. Where `Cancel` has its
+place, it presses that. In the main menu it does nothing, so that you do not start the next day by accident: use
+**Action** on `Done` there. It does not press `Quit Program` on the first menu either, as Enter did in the original.
 
 On the keyboard:
 
