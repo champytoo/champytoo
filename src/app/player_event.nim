@@ -1,6 +1,6 @@
 ## What the player does, whichever device they do it with.
 
-import ../ui/[folder_answer, mouse]
+import ../ui/mouse
 import keyboard
 
 type
@@ -29,7 +29,7 @@ type
     ctrlSteers, altSteers, shiftSteers
   StickPosition* = tuple[x, y: float] ## -1 to 1 each
   PlayerEventKind* = enum
-    mouseEvent, keyEvent, commandBegun, commandEnded, stickMoved, gamepadRemoved, folderEvent,
+    mouseEvent, keyEvent, commandBegun, commandEnded, stickMoved, gamepadRemoved,
     steeringPressed, steeringReleased,
     windowLeft ## for another one
   PlayerEvent* = object
@@ -39,7 +39,6 @@ type
     of commandBegun, commandEnded: command*: Command
     of stickMoved: stick*: StickPosition
     of gamepadRemoved, windowLeft: discard
-    of folderEvent: answer*: FolderAnswer
     of steeringPressed, steeringReleased:
       key*: SteeringKey
       isRepeated*: bool ## by the system, because the key is held

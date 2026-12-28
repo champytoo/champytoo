@@ -1,4 +1,4 @@
-## The page of a folder, on which the player looks for a game of the original.
+## The page of a folder, on which the player looks for something.
 ##
 ## Needs nothing of the original.
 
@@ -6,21 +6,21 @@ import std/[options, sequtils, strutils]
 import app/[navigation, player_event]
 import io/texts
 import port_display, suites
-import ui/[bars, controls, display, import_pages, list_pages, page]
+import ui/[bars, controls, display, folder_pages, list_pages, page]
 
 const
   firstRow = firstRowTarget
   longFolder = "/a/" & "Fußball/".repeat(40) & "the end"
 
-func rowsOf(count: int): seq[FolderRow] =
-  result = @[]
-  for number in 1 .. count: result.add FolderRow(name: "Folder " & $number, note: "Folder")
+func viewOf(path: string; count: int): FolderView =
+  ## A folder with so many others in it.
+  result = FolderView(title: "Look", path: path, pages: Pages(shown: 1, count: count.countPages))
+  for number in 1 .. count: result.rows.add FolderRow(name: "Folder " & $number, note: "Folder")
 
 proc show(count: int; path = "/home"): Studio =
   ## A display with the page of a folder on it.
   result = newStudio()
-  result.display.show(folderPage(result.display.lettering, path, rowsOf(count),
-                                 Pages(shown: 1, count: count.countPages)))
+  result.display.show(folderPage(result.display.lettering, viewOf(path, count)))
   result.display.finish
 
 suite "the page of a folder":
@@ -38,8 +38,7 @@ suite "the page of a folder":
     check controls.findNext(place, toLeft).get.number == previousTarget
 
   test "shows the end of a long path, whatever is in it":
-    let page = folderPage(newStudio().display.lettering, longFolder.readable, rowsOf(1),
-                          Pages(shown: 1, count: 1))
+    let page = folderPage(newStudio().display.lettering, viewOf(longFolder.readable, 1))
     let shown = page.strokes.filterIt(it.kind == textStroke and it.text.endsWith("the end"))
     require shown.len > 0
     check shown[0].text.startsWith("...") and shown[0].textX > 0

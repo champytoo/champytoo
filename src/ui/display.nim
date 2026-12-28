@@ -2,8 +2,8 @@
 
 import std/[options, times]
 import ../sim/[clubs, lists]
-import bars, clicks, folder_answer, letters, page, preferences
-export clicks, folder_answer, preferences
+import bars, clicks, letters, page, preferences
+export clicks, preferences
 
 type
   Message* = object
@@ -190,7 +190,3 @@ proc confirm*(display: Display; message: Message): bool = display.open(message, 
 method askForKey*(display: Display; typed: string): TypedKey {.base, gcsafe.} =
   ## Wait for the next key for a text of which so much is typed.
   raise newException(CatchableError, "nobody is there to type")
-
-method askForFolder*(display: Display; start: string): FolderAnswer {.base, gcsafe.} =
-  ## Let the player choose a folder in a dialog of the system, which begins in one.
-  FolderAnswer(kind: noDialog)

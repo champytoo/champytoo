@@ -4,8 +4,8 @@
 
 import std/[math, options]
 import ../ui/[areas, draw_commands, game_fonts, mouse, pictures]
-import fading, folder_dialog, glow, input_devices, painter, pixel_canvas, player_event, sdl,
-       shrinking, textures
+import fading, glow, input_devices, painter, pixel_canvas, player_event, sdl, shrinking,
+       textures
 
 type
   GameWindow* = object
@@ -20,7 +20,6 @@ type
     pointer: Option[MouseState] ## none while the game computes
     selected: Option[Area] ## what glows
     fading: Fading
-    dialog: FolderDialog
     waitCursor: Cursor ## the system's, while the game computes
     hasNews: bool ## since the window was last drawn
 
@@ -98,9 +97,8 @@ proc switchPicture*(window: var GameWindow) =
   window.hasNews = true
 
 proc showPointer*(window: var GameWindow; mouse: MouseState; busy: bool) =
-  ## The game does not see the pointer move while it computes or a dialog is open, so show another
-  ## meanwhile.
-  let pointer = if busy or window.dialog.isOpen: none(MouseState) else: some(mouse)
+  ## The game does not see the pointer move while it computes, so show another meanwhile.
+  let pointer = if busy: none(MouseState) else: some(mouse)
   if pointer == window.pointer: return
   if pointer.isNone != window.pointer.isNone:
     discard if pointer.isNone: showCursor() else: hideCursor()
@@ -159,18 +157,6 @@ proc savePicture*(window: GameWindow; path: string) =
   defer: destroySurface(surface)
   ensure savePNG(surface, cstring(path))
 
-proc askForFolder*(window: var GameWindow; start: string) =
-  ## Let the player choose a folder in a dialog. The answer comes as one of their events.
-  discard setCursor(getDefaultCursor())
-  window.dialog.open(window.window, start)
-
-proc takeAnswer(window: var GameWindow; event: Event): seq[PlayerEvent] =
-  ## What was chosen in the dialog, if this event says so.
-  let answer = window.dialog.takeAnswer(event)
-  if answer.isNone: return @[]
-  discard setCursor(window.waitCursor)
-  @[PlayerEvent(kind: folderEvent, answer: answer.get)]
-
 proc nextEvents*(window: var GameWindow): seq[PlayerEvent] =
   ## What the player has done since the last time. Waits a moment if that is nothing.
   var event: Event
@@ -179,7 +165,7 @@ proc nextEvents*(window: var GameWindow): seq[PlayerEvent] =
   while isThere:
     if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST: window.hasNews = true
     discard convertEventToRenderCoordinates(window.renderer, event)
-    let events = window.devices.toPlayerEvents(event) & window.takeAnswer(event)
+    let events = window.devices.toPlayerEvents(event)
     if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels
     result.add events
     isThere = pollEvent(event)

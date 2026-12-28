@@ -37,4 +37,4 @@ func follow*(use: var DeviceUse; events: seq[PlayerEvent]; pointer: MouseState):
       if use.left.isSome:
         result.add toMouse(use.left.get)
         use.beginController
-    of keyEvent, commandEnded, folderEvent, steeringPressed, steeringReleased: discard
+    of keyEvent, commandEnded, steeringPressed, steeringReleased: discard

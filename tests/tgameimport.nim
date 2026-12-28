@@ -4,7 +4,7 @@ import std/[options, os, sequtils, strutils]
 from play/menus/game_shelf import Place
 import other_programs, own_games, states, suites
 import original_saves/[original_folder, stored_games]
-import ui/[bars, competition_menus, import_pages, letters, list_pages, main_menu, start_menu]
+import ui/[bars, competition_menus, folder_pages, letters, list_pages, main_menu, start_menu]
 from player import newFolder
 
 const

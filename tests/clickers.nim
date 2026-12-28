@@ -3,7 +3,7 @@
 
 import std/[deques, options, random, sequtils, times]
 import app/[exchange, keyboard, player_input]
-import ui/[approach, bars, controls, draw_commands, folder_answer, letters, main_menu, mouse]
+import ui/[approach, bars, controls, draw_commands, letters, main_menu, mouse]
 
 type Clicker* = ref object of InputSource
   exchange*: Exchange
@@ -16,7 +16,6 @@ type Clicker* = ref object of InputSource
   chance: Rand
   leaves*: bool ## when all is clicked: then the window is closed
   words*: Deque[string] ## to be typed when a page asks for a text, or "" for the one that is there
-  folders*: Deque[FolderAnswer] ## to be chosen in the dialog, which there is not without one
   clicked*: seq[int]
   typed*: seq[string]
   inputs: Deque[PlayerInput]
@@ -128,8 +127,3 @@ method next(clicker: Clicker; patience: Option[Duration]): Option[PlayerInput] =
     clicker.act
     if clicker.inputs.len == 0: return none(PlayerInput)
   some(clicker.inputs.popFirst)
-
-method askForFolder(clicker: Clicker; start: string): bool =
-  result = clicker.folders.len > 0
-  if result:
-    clicker.inputs.addLast PlayerInput(kind: folderInput, answer: clicker.folders.popFirst)

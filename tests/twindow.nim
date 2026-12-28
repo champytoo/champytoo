@@ -3,8 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils]
-import app/[fading, folder_dialog, player_event, sdl, window]
-import ui/[areas, draw_commands, folder_answer, game_fonts, mouse, pictures]
+import app/[fading, player_event, sdl, window]
+import ui/[areas, draw_commands, game_fonts, mouse, pictures]
 import suites
 from folders import newFolder
 
@@ -179,19 +179,6 @@ suite "the window":
     let pulls = window[].nextEvents
     check pulls.mapIt(it.kind) == [commandBegun, commandEnded]
     check pulls.allIt(it.command == bottomCommand)
-
-  test "what the player answers in the dialog for a folder arrives":
-    prepare()
-    proc answer(folders: openArray[string]): FolderAnswer =
-      ## As the library tells it.
-      let list = allocCStringArray(folders)
-      defer: deallocCStringArray(list)
-      tellAnswer(nil, list, -1)
-      window[].nextEvents.filterIt(it.kind == folderEvent)[0].answer
-    check answer(["/games/für mich"]).folder == "/games/für mich"
-    check answer([]).kind == noFolder
-    tellAnswer(nil, nil, -1)
-    check window[].nextEvents[0].answer.kind == noDialog
 
   test "what is painted, the pointer and each single pixel are shown":
     const middle = (480, 360) # of the window; a pixel of the original is one and a half of it

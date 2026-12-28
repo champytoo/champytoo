@@ -79,10 +79,14 @@ proc prepare(display: Display; shelf: GameShelf; rules: NewGameRules;
   if rules.warnsOfSpace: display.tell(noSpace)
   none(string)
 
+func describeMissing*(files: seq[string]): string =
+  ## Which files there are not, as the beginning of a sentence.
+  (if files.len == 1: "There is no file " else: "There are no files ") &
+    files.mapIt(it.toUpperAscii).joinNames
+
 func describeMissing*(files: seq[string]; folder: string): string =
   ## Which files a new game needs that a folder does not have.
-  (if files.len == 1: "There is no file " else: "There are no files ") &
-    files.mapIt(it.toUpperAscii).joinNames & " in the folder <" & folder.readable & ">."
+  files.describeMissing & " in the folder <" & folder.readable & ">."
 
 func askForFiles(missing: seq[string]; folder: string): Message =
   ## How to add the clubs and players, which do not come with the program.

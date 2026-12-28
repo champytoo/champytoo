@@ -159,7 +159,7 @@ suite "the folder of the original":
       let own = newFolder()
       let before = folder.listContents
       let shelf = newShelf(own)
-      let games = shelf.look(folder).get.games
+      let games = listOriginalGames(folder)
       check games.len == 1
       check (games[0].program, games[0].slot, games[0].name) == (sixteenMegabytes, slot, name)
       shelf.importGame(folder, games[0], into = 5)

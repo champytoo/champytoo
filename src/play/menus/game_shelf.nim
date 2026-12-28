@@ -1,7 +1,7 @@
 ## The saved games, and what it takes to begin a new one or to go on with one of them.
 
 import std/[options, os]
-import ../../io/[folder_listing, game_files, official_files]
+import ../../io/[game_files, official_files]
 import ../../original_saves/original_folder
 import ../../sim/[database_faults, football_year]
 import ../../ui/[start_menu, wording]
@@ -12,14 +12,9 @@ export SavedGameError, database_faults, start_menu
 
 type
   Place* = object
-    ## Where the player may have games of the original.
+    ## A folder where the player can begin to look for something.
     name*: string ## in a few words
     folder*: string
-  FolderContents* = object
-    ## What the player can choose in a folder.
-    folder*: string ## its full path
-    games*: seq[OriginalGame]
-    folders*: seq[string] ## the paths of those in it
   GameShelf* = ref object
     world: World ## the game that is played; all parts have the same one
     store*: GameStore
@@ -111,19 +106,18 @@ proc restore*(shelf: GameShelf; slot: SlotNumber) =
   shelf.findTeams
   if forgottenRecordTransfer in shelf.kept: shelf.world.noteDearestTransfer
 
+proc homePlace(): Place = Place(name: "Your Home Folder", folder: getHomeDir())
+
 proc listPlaces*(shelf: GameShelf): seq[Place] =
   ## Where to look for games of the original first.
   for place in shelf.places:
     if listOriginalGames(place.folder).len > 0: result.add place
-  result.add Place(name: "Your Home Folder", folder: getHomeDir())
+  result.add homePlace()
 
-proc look*(shelf: GameShelf; folder: string): Option[FolderContents] =
-  ## What is in a folder, if there is such a one. A `~` at its beginning is the player's own.
-  let folder = folder.expandTilde.absolutePath.normalizedPath
-  if dirExists(folder):
-    some(FolderContents(folder: folder, games: listOriginalGames(folder),
-                        folders: listFolders(folder)))
-  else: none(FolderContents)
+proc listDatabasePlaces*(shelf: GameShelf): seq[Place] =
+  ## Where to look for a database first.
+  if dirExists(shelf.folder): result.add Place(name: "Current Folder", folder: shelf.folder)
+  result.add homePlace()
 
 proc importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: SlotNumber) =
   ## Keep one of them in a slot, from where it can be restored. The folder stays as it is. Raises a

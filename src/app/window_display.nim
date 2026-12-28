@@ -281,9 +281,3 @@ method askForKey(display: WindowDisplay; typed: string): TypedKey =
     while display.hands.hasMoved: display.hands.moveOn
     if key.isNone: display.wait
   meaning.get
-
-method askForFolder(display: WindowDisplay; start: string): FolderAnswer =
-  if not display.hands.askForFolder(start): return FolderAnswer(kind: noDialog)
-  var answer = none(FolderAnswer)
-  while (answer = display.hands.takeAnswer; answer.isNone): display.wait
-  answer.get

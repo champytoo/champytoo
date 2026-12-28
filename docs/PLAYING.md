@@ -87,8 +87,9 @@ Action** on the box takes it away.
 ## The files of the original
 
 ChampyToo starts without them, and then shows a photo of its own. To begin a new game you need `TMDATA.DB1`,
-`PLAYERS.DB1` and `MGDATA.DB1`. Choose `Change Directory` on the first menu and say which folder they are in. ChampyToo
-remembers the folder. If the photos of the original are there too, ChampyToo uses those. It always has its own fonts.
+`PLAYERS.DB1` and `MGDATA.DB1`. Choose `Change Directory` on the first menu and go to the folder that they are in. There
+the list begins with `Use This Folder`. You can also type the path of the folder. ChampyToo remembers it. If the photos
+of the original are there too, ChampyToo uses those. It always has its own fonts.
 
 Other databases for the same game work too, also homemade ones. They can have more teams than the original had room for.
 Before a new game begins, ChampyToo looks whether the database has what the game needs:
@@ -144,9 +145,9 @@ ChampyToo never writes into the folder with your copy of the original. On a Mac,
 - **Autosave.** The game is also kept every five minutes, after each save and when the program ends. `Restore Game`
   offers this copy beside your own saves, unless you have saved something else in its slot since then. You go on from
   the last main menu or the last step of a day. So if you were in the middle of a match, you play it again.
-- **Games of the original.** Choose `Import Game` on the first menu to go on with a saved game of version 2.81 or 2.93.
-  ChampyToo looks in your copy of the original, or in any other folder that you name, and only reads the files. Version
-  2.81 did not record the most that each club pays a player, so these records begin anew.
+- **Games of the original.** Choose `Import Saved Game` on the first menu to go on with a game that you saved in version
+  2.81 or 2.93 of the original. ChampyToo looks in your copy of it, or in any other folder that you name, and only reads
+  the files. Version 2.81 did not record the most that each club pays a player, so these records begin anew.
 
 ## Options
 

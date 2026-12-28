@@ -59,7 +59,6 @@ proc act(playing: var Playing; events: seq[PlayerEvent]) =
     of commandEnded: playing.act(playing.controller.release(playing.screen, event.command))
     of stickMoved: playing.controller.moveStick(event.stick)
     of gamepadRemoved: playing.act(playing.controller.letGo(playing.screen))
-    of folderEvent: playing.session.sendFolder(event.answer)
     of windowLeft: discard
     of steeringPressed, steeringReleased: discard # `steering.nim` has put others in their place
 
@@ -88,8 +87,6 @@ proc showNews(playing: var Playing) =
   let isBusy = playing.session.silence > busyAfter
   playing.window[].select(playing.selected(isBusy))
   playing.window[].showPointer(playing.mouse, isBusy)
-  let question = playing.session.takeFolderQuestion
-  if question.isSome: playing.window[].askForFolder(question.get)
   playing.window[].refresh
 
 proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending =

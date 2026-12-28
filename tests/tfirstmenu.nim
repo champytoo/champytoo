@@ -4,13 +4,15 @@
 
 import std/[deques, os, strutils]
 import app/[photos, window_display]
-import ui/[bars, folder_answer, start_menu]
+import ui/[bars, folder_pages, page, start_menu]
 import invented_files, own_games, suites
 from folders import newFolder
 from sim/random as luck import nil
 
 const
-  lastLetterAway = "\b"
+  (currentFolder, typedFolder) = (0, 2) ## where to begin to look for the database
+  (homeOnly, typedOnly) = (0, 1) ## if there is no folder yet
+  firstRow = firstRowTarget
   (englishLeague, slot, someClub, yes) = (0, 1, 1, 1)
   newGame = [startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yes, doneTarget]
   names = ["", "Ada", "Lovelace"]
@@ -19,13 +21,12 @@ proc playFrom(folder: string; words: openArray[string]; clicks: varargs[int]): C
   folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, leaves = false,
                          gameFolder = inventedFolder).clicker
 
-proc playWithout(clicks: seq[int]; answers: seq[FolderAnswer] = @[]; words: seq[string] = @[];
+proc playWithout(clicks: seq[int]; words: seq[string] = @[];
                  gameFolder = newFolder() / "no-game"; remembered: ref string = nil): Played =
-  ## Click all this without a copy of the game, and give these answers when the system asks for one.
+  ## Click all this without a copy of the game.
   let folder = newFolder()
   proc prepare(clicker: Clicker; world: World) =
     (clicker.numbers, clicker.words) = (clicks.toDeque, words.toDeque)
-    clicker.folders = answers.toDeque
     clicker.leaves = true
   proc remember(folder: string) =
     if remembered != nil: remembered[] = folder
@@ -65,9 +66,10 @@ suite "the first menu of the port":
     let start = newFolder().playFrom([], startTargets[restoreItem], doneTarget, doneTarget)
     check start.findPages("No saved games exist").len == 1
 
-  test "only creates a game from a folder that has the files for it":
-    let start = newFolder().playFrom([lastLetterAway], startTargets[changeFolderItem], doneTarget,
-                                     doneTarget)
+  test "says which files a folder lacks":
+    let start = newFolder().playFrom([], startTargets[changeFolderItem], currentFolder,
+                                     firstRow + 1, doneTarget, doneTarget, doneTarget)
+    check start.findPages("Use This Folder").len == 1
     check start.findPages("There are no files TMDATA.DB1, PLAYERS.DB1 and MGDATA.DB1").len == 1
 
   test "stays there when Enter is pressed":
@@ -76,50 +78,55 @@ suite "the first menu of the port":
 suite "without a copy of the game":
   test "all of the first menu can be opened, and a new game says what it needs":
     var clicks: seq[int]
-    for item in [newGameItem, restoreItem, deleteItem, bestManagersItem, importItem]:
+    for item in [newGameItem, restoreItem, deleteItem, changeFolderItem, bestManagersItem,
+                 importItem]:
       clicks.add @[startTargets[item], doneTarget]
     let start = playWithout(clicks).clicker
     check start.findPages("There are no files TMDATA.DB1, PLAYERS.DB1 and MGDATA.DB1").len == 1
     check start.findPages("Choose <Change Directory>").len == 1
     check start.findPages("No saved games exist").len == 2
 
-  test "a folder that the player chooses is used at once and remembered":
+  test "a folder that the player goes to is used at once and remembered":
+    let above = newFolder()
+    let (before, wanted) = (above / "empty", above / "My [old] games?")
+    createDir(before)
+    copyDir(inventedFolder, wanted)
     let remembered = new string
-    let game = playWithout(startTargets[changeFolderItem] & @newGame, @[chosen(inventedFolder)],
-                           @names, remembered = remembered)
-    check remembered[] == inventedFolder
+    let game = playWithout(@[startTargets[changeFolderItem], currentFolder, firstRow, firstRow + 2,
+                             firstRow] & @newGame, @names, before, remembered)
+    check remembered[] == wanted
     check game.world.game.managers.len > 0
-    check game.display.photos.current != ""
+    check game.display.photos.has(Photo(file: "gen_3.pcx"))
     check game.clicker.typed == names # and no path
-
-  test "a folder can have any signs in its name":
-    let folder = newFolder() / "My [old] games?"
-    copyDir(inventedFolder, folder)
-    let game = playWithout(startTargets[changeFolderItem] & @newGame, @[chosen(folder)], @names)
-    check game.world.game.managers.len > 0
 
   test "a folder without the game changes nothing":
     let remembered = new string
-    let start = playWithout(@[startTargets[changeFolderItem], doneTarget], @[chosen(newFolder())],
-                            remembered = remembered)
+    let start = playWithout(@[startTargets[changeFolderItem], currentFolder, doneTarget,
+                              doneTarget],
+                            gameFolder = newFolder(), remembered = remembered)
     check start.clicker.findPages("There are no files TMDATA.DB1").len == 1
+    check start.clicker.findPages("Use This Folder").len == 0
     check remembered[] == ""
 
-  test "the player can change their mind about the folder":
-    let item = startTargets[changeFolderItem]
-    let start = playWithout(@[item, startTargets[restoreItem], doneTarget],
-                            @[FolderAnswer(kind: noFolder)])
-    check start.clicker.typed.len == 0
-    check start.clicker.findPages("No saved games exist").len == 1
+  test "the player's own folder is there to begin with":
+    let start = playWithout(@[startTargets[changeFolderItem], homeOnly, doneTarget, doneTarget])
+    check start.clicker.findPages("Folder Above").len == 1
 
-  test "the path is typed where the system has no dialog, however long it is":
+  test "the path can be typed, however long it is":
     let folder = newFolder() / repeat("a long name ", 9) & "of a folder"
     copyDir(inventedFolder, folder)
     let remembered = new string
-    let before = newFolder() / "no-game"
-    discard playWithout(@[startTargets[changeFolderItem]], @[FolderAnswer(kind: noDialog)],
-                        @[repeat('\b', before.len) & folder], before, remembered)
+    discard playWithout(@[startTargets[changeFolderItem], typedOnly, firstRow], @[folder],
+                        remembered = remembered)
     check remembered[] == folder
+
+  test "the path that is typed begins with the current one":
+    let before = newFolder()
+    copyDir(inventedFolder, before / "database")
+    let remembered = new string
+    discard playWithout(@[startTargets[changeFolderItem], typedFolder, firstRow], @["/database"],
+                        before, remembered)
+    check remembered[] == before / "database"
 
   test "files that the player adds meanwhile are found":
     let folder = newFolder()

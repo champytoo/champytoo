@@ -9,7 +9,7 @@ type
   StartItem* = enum
     newGameItem = "New Game", restoreItem = "Restore Game", deleteItem = "Delete Game"
     changeFolderItem = "Change Directory", bestManagersItem = "Hall Of Fame"
-    importItem = "Import Game" ## which the original did not have, nor what follows
+    importItem = "Import Saved Game" ## which the original did not have, nor what follows
     choicesItem = "Game Options", editItem = "Edit Database"
   SlotNumber* = range[1..7]
   Slot* = object

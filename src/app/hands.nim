@@ -4,7 +4,7 @@
 ## release.
 
 import std/[deques, options, times]
-import ../ui/[areas, folder_answer, mouse]
+import ../ui/[areas, mouse]
 import player_input
 
 type
@@ -17,7 +17,6 @@ type
     pressedLast*: MouseButton
     moves: Deque[MouseState] ## the steps to come
     keys: Deque[uint16]
-    answer: Option[FolderAnswer]
     hasLeft: bool
 
 const
@@ -43,7 +42,6 @@ proc remember(hands: var Hands; input: PlayerInput) =
   of mouseInput: hands.moves.addLast input.mouse
   of keyInput: hands.keys.addLast input.code
   of leaveInput: hands.hasLeft = true
-  of folderInput: hands.answer = some(input.answer)
 
 proc gather(hands: var Hands) =
   ## Take all that is there already. When the player has left, nothing goes on here.
@@ -98,15 +96,3 @@ proc areHolding*(hands: var Hands; area: Area; time: Duration): bool =
 
 func letGo*(hands: var Hands) = hands.held = {}
   ## What is held has done what it was pressed for.
-
-proc askForFolder*(hands: var Hands; start: string): bool =
-  ## Ask the player for a folder. False if that is not possible here.
-  hands.answer = none(FolderAnswer)
-  hands.source.askForFolder(start)
-
-proc takeAnswer*(hands: var Hands): Option[FolderAnswer] =
-  ## Their answer, if it is there. Whatever else they do meanwhile is not meant for the game.
-  hands.gather
-  hands.moves.clear
-  hands.keys.clear
-  hands.answer

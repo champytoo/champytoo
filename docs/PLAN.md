@@ -106,7 +106,7 @@ through types with methods: `Display`, `Stage`, and `FootballYear` in `src/play/
 4. **Import** of saved games of the original, as a `World`, without the emulator: `GameShelf` lists and imports the
    games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
    four kinds, v2.81 and v2.93, `.s16` and `.s8`: `older_games.nim` first turns the files into those of a
-   `.s16` of v2.93, and says what the older ones lack. "Import Game" on the first menu leads there
+   `.s16` of v2.93, and says what the older ones lack. "Import Saved Game" on the first menu leads there
    (`src/play/menus/game_import.nim`).
    - The readers are in `src/original_saves/`. They put the files into a plain block of memory, as the original has it,
      and read a `World` out of that (`world_reader.nim`). They need nothing of `tests/host/`, which uses them for
