@@ -178,13 +178,11 @@ have not been measured. Clear mistakes, to be fixed one after another:
 
 - **The Czech Republic has 7 points for a win and a draw** (`qualifiers_1997.nim`). It should have 4.
 - **France's second division has no winter break** (`league_plans.nim`): its pause names the first division.
-- **Released players are still counted** (`decide` in `offers.nim`), so a squad can become too small. In `takeStock` a
-  foreigner who leaves is taken off the players from the club's own country.
 - **The limit of five loans** (`findLoanHindrance` in `hindrances.nim`) only holds at exactly five.
 - **Technique is left out** (`missing_attributes.nim`) when all other attributes of a weak player are raised.
 - **Too many replacements for an under 21 team** (`replaceMissing` in `national_squads.nim`).
-- **Small ones**: `planSquad` forgets the last player and not the released one; `payOffer` takes the day of the week for
-  the day of the month; the left-back takes goal kicks, and runs from the left tire more (`pitch.nim`).
+- **Small ones**: `payOffer` takes the day of the week for the day of the month; the left-back takes goal kicks, and
+  runs from the left tire more (`pitch.nim`).
 
 Clear mistakes too, but they change the balance of every game. For the user, with numbers from before and after:
 

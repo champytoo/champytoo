@@ -3,10 +3,10 @@
 ##
 ## Needs nothing of the original.
 
-import std/options
+import std/[options, sequtils]
 import io/official_files
 import offices/own_people
-import sim/[loan_days, reports]
+import sim/[loan_days, reports, squad_planning, squads]
 import ui/game_fonts
 import world/[creation, worlds]
 import invented_files, quiet_display, suites
@@ -34,7 +34,52 @@ proc joinReserves(kept: set[Bug]): bool =
     people.market.moveToReserves(someone, people.books, people.random)
     result = people.market.leaveReserves(someone).aftermath != isReleased
 
+func findClub(game: Game): ClubId =
+  ## A club of England's First Division.
+  for id, club in game.clubs:
+    if club.division == some(game.famous[englishFirst]): return id
+  raise newException(ValueError, "nobody plays there")
+
+proc planSquad(people: OwnPeople; club: ClubId): seq[PlayerId] =
+  ## Let a club think about everybody. Returns who is left.
+  people.onNewMarket:
+    people.market.planSquad(club, everything, people.books.releaser, people.random)
+  people.game.clubs[club].squadPlayers.toSeq
+
+proc thinkAboutSpares(kept: set[Bug]): bool =
+  ## Does a club still have as many players as it should if they were all worth nothing?
+  let people = newPeople(england, kept)
+  let club = people.game.findClub
+  for id in people.game.clubs[club].squadPlayers.toSeq:
+    template player: untyped = people.game.players[id]
+    (player.settled, player.reputation, player.potential, player.level) = (-50, 1, 1, 1)
+    (player.ability, player.transferStatus) = (1, forSale)
+    player.born.year = 1967
+  let least = people.game.competitions[people.game.famous[englishFirst]].leastSquad
+  people.planSquad(club).len >= least
+
+proc replacesStranger(kept: set[Bug]): bool =
+  ## A club has to release one of its first eleven, who has no work permit. Does it look for
+  ## somebody to take his place, as if he were still there?
+  let people = newPeople(england, kept)
+  let club = people.game.findClub
+  let first = people.game.clubs[club].squad[0].get
+  template player: untyped = people.game.players[first]
+  (player.settled, player.level, player.hasWorkPermit) = (100, 1, false)
+  (player.transferStatus, people.game.clubs[club].cash) = (TransferStatus.undecided, 1e8)
+  let members = people.planSquad(club)
+  check first notin members
+  people.game.clubs[club].shortlist.toSeq.anyIt(it.insteadOf == some(first))
+
 suite "bugs about squads":
   test "do not let the reserves release whom the club would lend":
     check joinReserves({})
     check not joinReserves({releasedReserves})
+
+  test "do not leave a club with too few players":
+    check thinkAboutSpares({})
+    check not thinkAboutSpares({miscountedSquads})
+
+  test "do not let a club look for somebody better than a player who has gone":
+    check not replacesStranger({})
+    check replacesStranger({miscountedSquads})

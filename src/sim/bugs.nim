@@ -49,5 +49,6 @@ type Bug* = enum
   stuckPrice = "stuck-price"
   earlyRelease = "early-release"
   releasedReserves = "released-reserves"
+  miscountedSquads = "miscounted-squads"
 
-const pageBugs* = {keptCancelledOffers .. releasedReserves} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. miscountedSquads} ## of what the port does itself

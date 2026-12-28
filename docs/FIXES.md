@@ -107,6 +107,12 @@ those.
   free transfer on the same day. So clubs with reserves lost their talents for nothing. Now he stays, and is
   not listed any more. `--keep-bug=released-reserves` restores it.
 
+- **Clubs count right when they think about their squads.** A club keeps a number of players. When the
+  original released one who was worth nothing, it still counted him, so a squad could become too small. If a
+  foreigner was sure to leave, it took him from the players of the club's own country. After a release it also
+  looked for somebody to replace the one who had gone, and forgot its last player instead.
+  `--keep-bug=miscounted-squads` restores all three.
+
 ## New games
 
 - **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named

@@ -28,5 +28,6 @@ func planSquad*(market: var Market; club: ClubId; plan: Plan; release: ReleasePl
   if plan != whomToBuy: market.offerPlayers(club, squad, release, random)
   if plan == whomToSell: return
   # If it has just released somebody, the original forgets the last ones and not him.
-  let left = min(squad.len, market.club(club).squadSize)
-  market.findReinforcements(club, squad[0 ..< left], random)
+  let left = if miscountedSquads in market.kept: squad[0 ..< market.club(club).squadSize]
+             else: squad.filterIt(market.player(it).club == some(club))
+  market.findReinforcements(club, left, random)

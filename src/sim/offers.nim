@@ -40,7 +40,8 @@ func offer(market: var Market; stock: var Stock; id: PlayerId; before: TransferS
   stock.income += player.askingPrice
 
 func takeStock(market: var Market; club: ClubId; random: var Random): Stock =
-  ## Count the players. Those who are sure to leave do not count, but get a new price.
+  ## Count the players. Those who are sure to leave do not count, but get a new price. With
+  ## `miscountedSquads` a foreigner among them is taken from the players of the country.
   template team: untyped = market.game.clubs[club]
   result = Stock(club: club, players: team.squadSize, keepers: market.countKeepers(club))
   for i in 0 ..< team.squadSize:
@@ -52,7 +53,8 @@ func takeStock(market: var Market; club: ClubId; random: var Random): Stock =
       market.price(id, random)
       result.loseOne player
       result.income += player.askingPrice
-      if not isAtHome: dec result.homePlayers # the original confuses the two here
+      let isWrongOne = miscountedSquads in market.kept
+      if isAtHome != isWrongOne: dec result.homePlayers
 
 func canSpare(market: Market; stock: Stock; player: Player): bool =
   ## Would the club have enough without him?
@@ -96,6 +98,7 @@ func decide(market: var Market; stock: var Stock; id: PlayerId; release: Release
   if not market.game.isForeigner(player, stock.club): dec stock.homePlayers
   if market.estimateWorth(id, untroubled, none(ClubId), random) <
       leastWorth:
+    if miscountedSquads notin market.kept: stock.loseOne player
     market.release(id, random)
   else: market.offer(stock, id, before, random)
 
