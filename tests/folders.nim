@@ -3,7 +3,7 @@
 import std/[exitprocs, os, strutils, tempfiles]
 from std/posix import Pid, kill
 
-const folderPrefix = "championship-manager-"
+const folderPrefix = "champytoo-"
 
 let
   root = currentSourcePath.parentDir.parentDir

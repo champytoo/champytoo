@@ -122,6 +122,17 @@ nothing changes by itself. These are used:
 - **SDL**, through `nim-lang/sdl3`: see above.
 - **zippy** (`guzba/zippy`) packs saved games: a fifth smaller than with our own code, in half the time.
 
+## Name and license
+
+**ChampyToo**, in names of files and packages `champytoo` (the user, 2026-12-28). Saved games still begin with the old
+name, so that they can be opened, and the pages of the game say what the original's say.
+
+**The GNU General Public License, version 3 or later** (the user, 2026-12-28), as what protects the freedom of players
+most: whoever passes on a changed version has to give its source. With a permission for app stores, whose terms
+conflict with it: every author has to agree to that, so it was added while there was one. SDL (zlib), zippy and Nim's
+`sdl3` (both MIT) go together with it. Unicorn is under the GPL too, version 2, and only used by tests, which nobody
+distributes.
+
 ## Order of work
 
 **The Mac first, other systems when the game is complete.** Every change would otherwise have to be tried on all.

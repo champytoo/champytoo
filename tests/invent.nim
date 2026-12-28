@@ -1,7 +1,7 @@
 ## Write the files of an invented game, to play with where there is no copy of the original:
 ##
 ##     tools/bin/nim c -r tests/invent.nim work/invented [SEED]
-##     CM9798=work/invented tools/bin/nim c -r src/championship_manager.nim
+##     CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 
 import std/[os, sequtils, strutils]
 import invented/invented_game

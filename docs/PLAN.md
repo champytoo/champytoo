@@ -1,4 +1,4 @@
-# Plan: Championship Manager 97/98 in Nim
+# Plan: ChampyToo, Championship Manager 97/98 in Nim
 
 Goal: an implementation for modern computers with controller support, better performance, bug fixes and
 quality-of-life features. Keep this file short; the next step is under "Status".

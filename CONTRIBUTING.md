@@ -68,6 +68,9 @@ So you can change code without fear: if a rule is no longer the original's, you 
 Nothing in this repository may come from the game's own files: no databases, pictures, fonts or saved games. The same
 goes for the work of other people, such as community patches, unless they contribute it themselves.
 
+What you contribute stays yours, and comes under the license of the project: the GNU General Public License, version 3
+or any later version, with the permission in `LICENSE-EXCEPTION.md`.
+
 ## Before you send it
 
 ```sh

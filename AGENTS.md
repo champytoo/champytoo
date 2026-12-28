@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Port of Championship Manager 97/98. Read `docs/PLAN.md` first: it has the approach, the milestones and
+ChampyToo is a port of Championship Manager 97/98. Read `docs/PLAN.md` first: it has the approach, the milestones and
 the next step. `docs/DECISIONS.md` has the reasons: read it before you propose another language, library or
 approach, and change its entry when the user decides something else.
 
@@ -98,7 +98,7 @@ The code should be easy to follow for somebody who knows football and a little p
 ```sh
 pip3 install --user unicorn && sh tools/setup.sh     # once: the emulator, Nim and libraries, to work/
 brew install sdl3 pkg-config                         # once: the window, on a Mac
-tools/bin/nim c -r src/championship_manager.nim      # play
+tools/bin/nim c -r src/champytoo.nim                 # play
 tools/bin/nim c -r tests/toriginal.nim               # one test
 tools/bin/nim c -r tests/invent.nim work/invented    # an invented game: CM9798=work/invented plays it
 sh tools/check.sh                                    # every check, one to two minutes

@@ -1,8 +1,8 @@
-# Championship Manager 97/98
+# ChampyToo
 
-A new version of the program for modern computers, written in [Nim](https://nim-lang.org). It plays by the rules of the
-original, v2.93, and was compared with it day by day. You need your own copy of the game: this repository has none of
-its files.
+A new version of Championship Manager 97/98 for modern computers, written in [Nim](https://nim-lang.org). It plays by
+the rules of the original, v2.93, and was compared with it day by day. You need your own copy of the game: this
+repository has none of its files.
 
 What is new:
 
@@ -20,7 +20,7 @@ So far it was only made for and tried on Macs with Apple's own processors.
 ```sh
 brew install sdl3 pkg-config
 sh tools/setup.sh                                 # Nim and two libraries, into work/
-tools/bin/nim c -r src/championship_manager.nim
+tools/bin/nim c -r src/champytoo.nim
 ```
 
 Put the files of the game, with the official patch v2.93, into a folder `cm9798-official` in this one, or into the
@@ -40,10 +40,21 @@ There is an invented game, with made-up clubs and people, for trying things out 
 
 ```sh
 tools/bin/nim c -r tests/invent.nim work/invented
-CM9798=work/invented work/bin/championship_manager   # after the build above
+CM9798=work/invented work/bin/champytoo   # after the build above
 ```
 
 ## Change something
 
 `CONTRIBUTING.md` follows one rule through the code, from a yellow card to the page and the tests. `docs/PLAN.md` has
 what is done and what comes next, and `docs/DECISIONS.md` why it is made this way.
+
+## License
+
+ChampyToo is free software: you can use it, change it and pass it on under the GNU General Public License, version 3 or
+any later version. If you pass on a changed version, its source has to be free in the same way. See `LICENSE`.
+`LICENSE-EXCEPTION.md` also allows app stores.
+
+Copyright (C) 2026 Hinrik Örn Sigurðsson and the contributors.
+
+This covers the code of ChampyToo only. Championship Manager 97/98 was made by Sports Interactive and published by Eidos
+Interactive. Its name, data, pictures and fonts belong to their owners, who have nothing to do with this project.

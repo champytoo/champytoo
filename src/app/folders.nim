@@ -1,11 +1,12 @@
 ## Where the player's copy of the game is, and where the app keeps its own files.
 
-import std/[options, os]
+import std/[options, os, sequtils]
 import ../io/game_files
 import sdl
 
 const
-  appName = "championship-manager-9798"
+  appName = "champytoo"
+  formerName = "championship-manager-9798" ## of the app, and so of its folder
   gameName = "cm9798-official"
   playerFile = "players.db1" ## which every copy of the game has
 
@@ -15,6 +16,21 @@ proc saveFolder*(): string =
   if path == nil: raise newException(OSError, $getError())
   defer: sdlFree(path)
   $path
+
+proc copyOnce*(source, target: string) =
+  ## Copy a folder, unless something is in the target already. It gets there as a whole or not at
+  ## all, also if the program is stopped meanwhile.
+  if not dirExists(source) or toSeq(walkDir(target)).len > 0: return
+  let unfinished = target & ".unfinished"
+  removeDir(unfinished)
+  copyDir(source, unfinished)
+  removeDir(target)
+  moveDir(unfinished, target)
+
+proc bringFormerGames*() =
+  ## Take over the saved games from before the app had its name. The old folder stays as it is.
+  let folder = saveFolder().normalizedPath
+  copyOnce(folder.parentDir / formerName, folder)
 
 proc namedFolder*(): string = getEnv("CM9798")
   ## The folder with a copy of the game that the player asks for, or "".

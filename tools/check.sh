@@ -38,7 +38,7 @@ ls "${CM9798:-cm9798-official}" 2> /dev/null | grep -qi '^cm2e16\.exe$' && has_o
 mkdir -p work
 join $all > work/all_tests.nim
 join $free > work/free_tests.nim
-name=app compile c src/championship_manager.nim &
+name=app compile c src/champytoo.nim &
 name=free_tests compile c -p:tests work/free_tests.nim &
 name=all_tests compile $([ -n "$has_original" ] && echo c || echo check) -p:tests work/all_tests.nim
 wait

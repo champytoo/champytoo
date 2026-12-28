@@ -1,6 +1,6 @@
-## Championship Manager 97/98: the window, and the game that is played in it.
+## ChampyToo: the window, and the game that is played in it.
 ##
-##     championship_manager [--no-glow] [--light-mixing=0.5] [--keep-bug=NAME]
+##     champytoo [--no-glow] [--light-mixing=0.5] [--keep-bug=NAME]
 ##
 ## `--no-glow` shows no light around what a controller has selected. `--light-mixing` is from 0
 ## to 1: with less, edges are sharper but light letters lose some of their light, at window sizes
@@ -14,7 +14,7 @@ import offices/own_game
 import sim/random
 import ui/[ending, game_fonts]
 
-const title = "Championship Manager 97/98"
+const title = "ChampyToo"
 
 proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
   ## Play the game that the files in a folder belong to.
@@ -37,6 +37,7 @@ proc howToAddGame(): string =
 
 proc main() =
   let settings = readSettings(commandLineParams())
+  bringFormerGames()
   let game = findGame()
   if game.isNone: raise newException(IOError, howToAddGame())
   let window = new GameWindow

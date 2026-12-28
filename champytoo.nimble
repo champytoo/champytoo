@@ -2,11 +2,11 @@
 
 version = "0.1.0"
 author = "Hinrik Örn Sigurðsson"
-description = "Championship Manager 97/98 for modern computers"
-license = "none chosen yet"
+description = "A port of Championship Manager 97/98 to modern computers"
+license = "GPL-3.0-or-later"
 srcDir = "src"
 binDir = "work/bin"
-bin = @["championship_manager"]
+bin = @["champytoo"]
 
 # Dependencies
 

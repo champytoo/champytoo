@@ -94,7 +94,7 @@ def read_compiled(program, folder):
 
 def main():
     routines, mentions, importers = read_sources()
-    app = read_compiled('championship_manager', 'src')
+    app = read_compiled('champytoo', 'src')
     tests = read_compiled('all_tests', 'work')
     if not app or not tests: sys.exit('No routines: does this script still know the C code?')
     unused, for_tests = [], []
