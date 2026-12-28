@@ -174,11 +174,8 @@ included. Most mistakes in `docs/FIXES.md` were found by chance on the way. So:
    is listed here. What changes the balance is a question for the user, with numbers from before and after.
 
 Step 1 is done (2026-12-28). All of these are the original's own mistakes. The effects are worked out from the code and
-have not been measured. Clear mistakes, to be fixed one after another:
-
-- **Small ones**: the left-back takes goal kicks, and runs from the left tire more (`pitch.nim`).
-
-Clear mistakes too, but they change the balance of every game. For the user, with numbers from before and after:
+have not been measured. The clear mistakes are fixed, and `docs/FIXES.md` has them. These are clear mistakes too, but
+they change the balance of every game. For the user, with numbers from before and after:
 
 - **The style `Long Ball`** (`chooseDelivery` in `ideas.nim`): the last test, for mostly long balls, asks for the
   passing style (1), where 3 was surely meant. So a third of the balls are long for `Long Ball`, and with the fix it is

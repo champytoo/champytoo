@@ -4,7 +4,8 @@ import ../sim/[bugs, contests]
 export bugs
 
 const bugsInMatches: array[OldMistake, Bug] = [
-  foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer]
+  foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer,
+  leaningLeft: Bug.leaningLeft]
 
 func inMatches*(kept: set[Bug]): set[OldMistake] =
   result = {}

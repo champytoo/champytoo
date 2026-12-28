@@ -14,6 +14,7 @@ type
     foulsForOther ## the man with the fouler's number on the other side tried the tackle
     hushedCrowd ## home fans calm the visitors if there are more than the ground can hold
     ratedOnce ## whoever went off is rated when somebody looks, and then never again
+    leaningLeft ## the left-back is mostly at the own goal, and runs from the left are longer
   Contest* = object
     game*: Game
     match*: Match

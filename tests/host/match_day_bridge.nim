@@ -28,6 +28,7 @@ func mistakes(kept: set[Bug]): set[OldMistake] =
   if wrongFouler in kept: result.incl OldMistake.foulsForOther
   if Bug.hushedCrowd in kept: result.incl OldMistake.hushedCrowd
   if watchedMatchesDiffer in kept: result.incl ratedOnce
+  if Bug.leaningLeft in kept: result.incl OldMistake.leaningLeft
 
 proc moveNotes(memory: OriginalMemory; contest: Contest; source, target: Address) =
   for side in MatchSide:

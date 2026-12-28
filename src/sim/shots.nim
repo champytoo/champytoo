@@ -31,7 +31,8 @@ func findGoalkeeper*(contest: Contest; side: MatchSide): int =
   result = 0
   for shirt in contest.shirtsOnPitch(side):
     if contest.isInGoal(side, shirt): return shirt
-    let near = presence(contest.clubOf(side).shirts[shirt].place, ownGoal)
+    let near = presence(contest.clubOf(side).shirts[shirt].place, ownGoal,
+                        leaningLeft in contest.mistakes)
     if near > most: (result, most) = (shirt, near)
 
 func countKick(contest: var Contest; shot: Shot; isOnTarget: bool) =

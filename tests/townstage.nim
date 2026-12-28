@@ -50,7 +50,7 @@ const
   (speedsUpAt, stopsAt) = (100, 5000) ## looks at the keys
   evenings = [Evening(luck: 5, rule: noDecider, isWatched: true),
               Evening(luck: 35, rule: suddenDeath),
-              Evening(luck: 22, rule: extraTimeAndPenalties)]
+              Evening(luck: 79, rule: extraTimeAndPenalties)]
   blows = 6000
   dayAway = 23 ## of that month, when many countries play soon
 

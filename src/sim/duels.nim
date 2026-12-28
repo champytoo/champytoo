@@ -74,7 +74,9 @@ func findPresence(contest: var Contest; call: Call; shirt, bonus: int): int =
   ## game, and on whether he still can.
   template player: untyped = contest.wearerOf(call.side, shirt)
   let spot = contest.clubOf(call.side).shirts[shirt]
-  let (staying, running) = (presence(spot.place, call.zone), presence(spot.run, call.zone))
+  let leansLeft = leaningLeft in contest.mistakes
+  let (staying, running) = (presence(spot.place, call.zone, leansLeft),
+                            presence(spot.run, call.zone, leansLeft))
   if staying == running: return running * player.condition div fullCondition + bonus
   let sense = player.attributes[positioning] + player.attributes[offTheBall]
   let isRight = contest.random.upTo(80) < sense and
@@ -104,7 +106,8 @@ proc tire(contest: var Contest; side: MatchSide; shirt: int; task: Task) =
   let endurance = min(player.attributes[stamina], contest.limitOf(player, experienceLimit))
   let games = player.domesticSeason.games + player.europeanSeason.games +
               player.nationalSeason.games
-  let cost = (task.tiringOf + mostSkill - endurance + runLength(spot.place, spot.run) div 5 +
+  let run = runLength(spot.place, spot.run, leaningLeft in contest.mistakes)
+  let cost = (task.tiringOf + mostSkill - endurance + run div 5 +
               min(games, 40) div 4) * contest.team(side).effort div 100
   player.condition = (5000 * cost + player.condition * (2000 - cost)) div 2000
 

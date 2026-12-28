@@ -29,9 +29,10 @@ const
     [10, 15, 20, 20, 20, 15], [0, 1, 10, 29, 40, 20], [0, 0, 1, 14, 20, 65]]
   columnShares: array[lineWidth, array[rowLength, int]] = [
     [60, 25, 10, 5], [20, 45, 25, 10], [13, 37, 37, 13], [10, 25, 45, 20], [5, 10, 25, 60]]
-  # At the own goal the original looks beside this list for the left column, and in the column
-  # before for the others: so mostly the men at the left help the goalkeeper there.
-  ownGoalShares: array[lineWidth, int] = [65, 5, 10, 13, 20]
+  # The own goal is between two zones, so this is the mean of both. The original looks beside that
+  # list for the left column, and in the column before for the others.
+  ownGoalShares: array[lineWidth, int] = [17, 35, 37, 35, 17]
+  leaningShares: array[lineWidth, int] = [65, 5, 10, 13, 20]
   goalkeeperInGoal = 6000
   goalkeeperInFront = 2000
   forwardEase = 12 ## how much nearer a zone further back is than one further on
@@ -59,7 +60,7 @@ func third*(zone: Zone): Third =
   of 9 .. 16: middleThird
   of 17 .. 24: lastThird
 
-func findPresence(place: Place; zone: Zone): int =
+func findPresence(place: Place; zone: Zone; leansLeft: bool): int =
   if place == goalPlace:
     case zone
     of ownGoal: goalkeeperInGoal
@@ -68,7 +69,9 @@ func findPresence(place: Place; zone: Zone): int =
   else:
     let column = (place - 1) mod lineWidth
     rowShares[(place - 1) div lineWidth][zone.row] *
-      (if zone == ownGoal: ownGoalShares[column] else: columnShares[column][zone.column])
+      (if zone != ownGoal: columnShares[column][zone.column]
+       elif leansLeft: leaningShares[column]
+       else: ownGoalShares[column])
 
 func findDistance(start, target: Zone): int =
   let rows = start.row - target.row
@@ -78,40 +81,46 @@ func findDistance(start, target: Zone): int =
   elif rows > -1: straight div forwardEase
   else: straight
 
-func findRunLength(place, run: Place): int =
-  ## The goalkeeper counts as if he had the third place of the first line.
-  func shares(place: Place): (int, int) =
-    let index = (if place == goalPlace: 3 else: place) - 1
-    (rowShares[index div lineWidth][0], columnShares[index mod lineWidth][0])
-  let (rowShare, columnShare) = shares(place)
-  let (otherRowShare, otherColumnShare) = shares(run)
-  int(sqrt(float((rowShare - otherRowShare) ^ 2 + (columnShare - otherColumnShare) ^ 2)))
+func findRunLength(place, run: Place; leansLeft: bool): int =
+  ## How much more or less somebody is at the corner to the left of the own goal then, and at the
+  ## other one. The original forgets the other one, so that runs at the left seem to be longer. The
+  ## goalkeeper counts as if he had the third place of the first line.
+  func measure(corner: int): float =
+    func shares(place: Place): (int, int) =
+      let index = (if place == goalPlace: 3 else: place) - 1
+      (rowShares[index div lineWidth][0], columnShares[index mod lineWidth][corner])
+    let ((rowShare, columnShare), (otherRowShare, otherColumnShare)) = (shares(place), shares(run))
+    sqrt(float((rowShare - otherRowShare) ^ 2 + (columnShare - otherColumnShare) ^ 2))
+  let left = measure(0)
+  int(if leansLeft: left else: (left + measure(rowLength - 1)) / 2)
 
-func listPresences(): array[Place, array[Zone, int16]] =
+func listPresences(leansLeft: bool): array[Place, array[Zone, int16]] =
   result = default(array[Place, array[Zone, int16]])
   for place, presences in result.mpairs:
-    for zone, presence in presences.mpairs: presence = int16(findPresence(place, zone))
+    for zone, presence in presences.mpairs: presence = int16(findPresence(place, zone, leansLeft))
 
 func listDistances(): array[Zone, array[Zone, int16]] =
   result = default(array[Zone, array[Zone, int16]])
   for start, distances in result.mpairs:
     for target, distance in distances.mpairs: distance = int16(findDistance(start, target))
 
-func listRunLengths(): array[Place, array[Place, int16]] =
+func listRunLengths(leansLeft: bool): array[Place, array[Place, int16]] =
   result = default(array[Place, array[Place, int16]])
   for place, lengths in result.mpairs:
-    for run, length in lengths.mpairs: length = int16(findRunLength(place, run))
+    for run, length in lengths.mpairs: length = int16(findRunLength(place, run, leansLeft))
 
 const
-  presences = listPresences()
+  presences = [false: listPresences(false), true: listPresences(true)]
   distances = listDistances()
-  runLengths = listRunLengths()
+  runLengths = [false: listRunLengths(false), true: listRunLengths(true)]
 
-func presence*(place: Place; zone: Zone): int = presences[place][zone]
-  ## How likely the man of a place is in a zone, up to 6000.
+func presence*(place: Place; zone: Zone; leansLeft: bool): int = presences[leansLeft][place][zone]
+  ## How likely the man of a place is in a zone, up to 6000. If it `leansLeft`, the men at the left
+  ## are mostly at the own goal, as in the original.
 
 func distance*(start, target: Zone): int = distances[start][target]
   ## How hard it is to get the ball from a zone to another: 100 or more on the way forward.
 
-func runLength*(place, run: Place): int = runLengths[place][run]
-  ## How tiring it is to run from a place to another.
+func runLength*(place, run: Place; leansLeft: bool): int = runLengths[leansLeft][place][run]
+  ## How tiring it is to run from a place to another. If it `leansLeft`, runs at the left are more
+  ## tiring than those at the right, as in the original.

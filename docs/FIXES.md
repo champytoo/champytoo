@@ -296,6 +296,12 @@ those.
   When there were more, it wrote over the first ones, so goals of the match were missing. This happened with 6
   goals and 35 penalties in the shoot-out, for example.
 
+- **The left side of a team is like the right one.** The original has numbers for how often a player is in
+  each part of the pitch. It looked beside the list for the part around the own goal. So the left-back was
+  there far more often than anybody but the goalkeeper, and took about a quarter of the goal kicks. When
+  somebody ran to another place during a match, that also cost more strength at the left than at the right.
+  Now both sides are the same. `--keep-bug=leaning-left` restores both.
+
 ## Without the original
 
 This is different because the port runs without the original. It has no setting.

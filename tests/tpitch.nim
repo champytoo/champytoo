@@ -19,7 +19,7 @@ suite "pitch":
   test "who is where":
     for place in goalPlace .. lastPlace:
       for zone in low(Zone) .. high(Zone):
-        check presence(place, zone) == presencesAt.read(place, zone, 25)
+        check presence(place, zone, leansLeft = true) == presencesAt.read(place, zone, 25)
 
   test "how far it is":
     for start in low(Zone) .. high(Zone):
@@ -27,4 +27,4 @@ suite "pitch":
         check distance(start, target) == distancesAt.read(start, target, 25)
     for place in goalPlace .. lastPlace:
       for run in goalPlace .. lastPlace:
-        check runLength(place, run) == runLengthsAt.read(place, run, 31)
+        check runLength(place, run, leansLeft = true) == runLengthsAt.read(place, run, 31)
