@@ -4,7 +4,7 @@
 import std/options
 import ../../sim/[competition_ranks, finances, season_outcomes, teams, wage_limits]
 import ../../ui/[display, names, table_news]
-import ../../world/[bookkeeping, jobs, news]
+import ../../world/[bookkeeping, jobs]
 import chosen_entrants, organizer
 
 const
@@ -116,9 +116,7 @@ proc dismiss(organizer: Organizer; display: Display; club: ClubId) =
   display.tell(Message(team: club, title: name & " " & managerSacked,
                        text: organizer.game.describeDismissal(club, name)))
   organizer.noteInCareer(club, dismissed, @[int(club)])
-  let news = News()
-  organizer.world.letManagerGo(club, news)
-  news.show(display)
+  organizer.world.letManagerGo(club)
 
 proc replace(organizer: Organizer; club: ClubId; division: CompetitionId) =
   ## Let another club come into the lowest division in the place of one that went down.

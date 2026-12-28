@@ -50,18 +50,18 @@ func addPerson(world: World; manager: Manager): ManagerId =
   world.managerNotes.add @[]
   world.desks.add Desk()
 
-proc releasePlayer(world: World; id: PlayerId; news: News) =
-  ## Let him look for another club.
-  let books = world.openBooks(marksExchanges = false, news.tellMoves)
+proc releasePlayer(world: World; id: PlayerId) =
+  ## Let him look for another club. No rule tells anybody about that.
+  let books = world.openBooks(marksExchanges = false, tell = nil)
   world.withMarket(market): market.release(id, market.game.freeTransfer.get, books)
 
-proc letManagerGo*(world: World; team: ClubId; news: News) =
+proc letManagerGo*(world: World; team: ClubId) =
   ## The manager of a team loses the job. One who also plays there leaves as a player too.
   let manager = world.game.clubs[team].manager
   if manager.isNone: return
   let player = world.game.managers[manager.get].player
   world.dismiss(team)
-  if player.isSome: world.releasePlayer(player.get, news)
+  if player.isSome: world.releasePlayer(player.get)
 
 proc join*(world: World; team: ClubId; manager: Manager; news: News) =
   ## Let a new person lead a team. Who leads it now has to go, also as a player.
@@ -70,7 +70,7 @@ proc join*(world: World; team: ClubId; manager: Manager; news: News) =
   let before = world.game.clubs[team].manager
   if before.isSome:
     let player = world.game.managers[before.get].player
-    if player.isSome: world.releasePlayer(player.get, news)
+    if player.isSome: world.releasePlayer(player.get)
   world.dismiss(team)
   world.engage(team, id)
   world.noteStart(team)

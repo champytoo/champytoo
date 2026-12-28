@@ -195,8 +195,7 @@ Perhaps meant so, and left as they are:
 - One club goes down from the second divisions of Germany and Spain, where it is about four in reality.
 - New Year's Day is no holiday for fixtures. Portugal's playoff for the title counts as a cup match.
 - Heading only helps those who have a run (`findPresence` in `duels.nim`). A leader only steadies higher shirt numbers.
-- `dismiss` in `src/play/competitions/season_outcomes.nim` shows news that is always empty; that can go. The list of
-  teams for a new manager has those that people lead already.
+- The list of teams for a new manager has those that people lead already.
 
 ## Wanted later (the user, 2026-12-27)
 
