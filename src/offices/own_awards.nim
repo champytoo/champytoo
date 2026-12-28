@@ -1,81 +1,164 @@
-## The awards of seasons and months in a world.
+## Choose who gets the awards of a season and of a month in a world, tell the people whom it
+## concerns, and show all awards.
 
 import std/options
-import ../mode/[award_giving, awards as awards_pages]
-import ../sim/eligibility
+import ../mode/awards as awards_pages
+import ../sim/[awards, career_notes, careers, eligibility, games, honors, teams]
+import ../ui/[award_news, display]
 import ../world/[bookkeeping, season_awards]
 import own_people
 
-type OwnAwards = ref object of AwardOffice
-  world: World
+template game(people: OwnPeople): untyped = people.world.game
 
-method game(office: OwnAwards): var Game = office.world.game
+template latest(people: OwnPeople): AnnualAwards = people.world.trophies.seasons[0]
+  ## Those of this season, once they have begun with the best player in Europe.
 
-method listEntrants(office: OwnAwards; division: CompetitionId): seq[ClubId] =
-  office.world.campaigns[division].entrants
+func findLastClub(world: World; player: PlayerId): ClubId =
+  ## The club of a player, or the last one that he had.
+  result = world.game.players[player].club.get
+  if world.game.isReal(result): return
+  for season in world.careerNow(player):
+    if season.club.isSome and season.club.get != result: return season.club.get
 
-method isEntered(office: OwnAwards; player: PlayerId; division: CompetitionId): bool =
-  office.world.playerAnnals[player].eligibilities[int(division)] != isFree
+func isEntered(world: World; player: PlayerId; division: CompetitionId): bool =
+  ## Has a player to do with a division this season?
+  world.playerAnnals[player].eligibilities[int(division)] != isFree
 
-method readCareer(office: OwnAwards; player: PlayerId): Career = office.world.careerNow(player)
+func readDivisions(world: World; country: Country): seq[DivisionSeason] =
+  ## What everybody has done in each division of a country. The season of a player is counted anew.
+  let divisions = world.game.leagues[country].divisions
+  let year = world.game.season
+  result = @[]
+  for division in divisions:
+    result.add DivisionSeason(teams: world.campaigns[division].entrants)
+  for id in world.game.players.ids:
+    var career: Career
+    for i, division in divisions:
+      if not world.isEntered(id, division): continue
+      if career.len == 0: career = world.careerNow(id)
+      result[i].players.add (id, career.sumSeason(year, result[i].teams))
+    if career.len > 0:
+      template player: untyped = world.game.players[id]
+      player.season = career.sumSeason(year, [player.playsFor])
 
-method store(office: OwnAwards; player: PlayerId) = discard ## Everybody is where they belong.
+# What the winners get
 
-method store(office: OwnAwards; manager: ManagerId) = discard
+proc tell(people: OwnPeople; news: Message) =
+  ## Tell the person who leads the team, if there is one.
+  if people.game.isLedByHuman(news.team): people.display.tell(news)
 
-method noteInCareer(office: OwnAwards; team: ClubId; note: CareerNote) =
-  office.world.noteInCareer(office.world.game, team, note)
+func raiseReputation(world: World; id: PlayerId; least: int) =
+  template player: untyped = world.game.players[id]
+  player.reputation = max(player.reputation, least)
+
+proc honorEuropean(people: OwnPeople): PlayerId =
+  ## The footballer of the year in Europe.
+  let countsRareMatches = rareEuropeanMatches in people.mistakes
+  result = people.game.findBestEuropean(countsRareMatches).get
+  people.tell(people.game.europeanNews(result, people.world.findLastClub(result)))
+  people.world.raiseReputation(result, europeanReputation)
+
+proc honorPlayers(people: OwnPeople; country: Country; honors: Honors) =
+  let standard = people.game.competitions[people.game.leagues[country].divisions[0]].standard
+  for award, winner in honors.players:
+    if winner.isNone: continue
+    let club = people.world.findLastClub(winner.get)
+    people.tell(people.game.playerNews(winner.get, club, award))
+    people.world.raiseReputation(winner.get, award.reputationFor(standard))
+
+proc honorManagers(people: OwnPeople; country: Country; honors: Honors;
+                   divisions: seq[DivisionSeason]) =
+  ## Tell of the managers of the year, and note in the career of each manager how the season was.
+  for i, division in people.game.leagues[country].divisions:
+    for manager in people.game.managers.items:
+      if manager.club.isSome and manager.club.get in divisions[i].teams:
+        people.world.noteInCareer(people.game, manager.club.get,
+                                  CareerNote(event: earnedPoints, number: manager.points))
+    let best = honors.managers[i]
+    if best.isNone: continue
+    people.tell(people.game.managerNews(best.get, division))
+    template manager: untyped = people.game.managers[best.get]
+    manager.reputation = max(manager.reputation,
+                             people.game.competitions[division].standard.reputationFor)
+
+func noteHonor(world: World; manager: ManagerId; event: CareerEvent; division: CompetitionId) =
+  world.noteInCareer(world.game, world.game.managers[manager].club.get,
+                     CareerNote(event: event, competition: some(division)))
+
+# What is kept of them
 
 func winner(person: Player | Manager; club: ClubId): Winner =
   Winner(firstName: person.firstName, secondName: person.secondName, club: club)
 
-template latest(office: OwnAwards): AnnualAwards = office.world.trophies.seasons[0]
-  ## Those of this season, once they have begun with the best player in Europe.
+func winner(world: World; player: PlayerId): Winner =
+  ## With the club where he won.
+  world.game.players[player].winner(world.findLastClub(player))
 
-method keepEuropean(office: OwnAwards; winner: PlayerId; club: ClubId) =
-  let world = office.world
-  let season = some(world.game.season)
-  if world.trophies.seasons.len == 0 or office.latest.season != season:
-    world.trophies.seasons.insert AnnualAwards(season: season)
-  office.latest.european = world.game.players[winner].winner(club)
+func keepEuropean(people: OwnPeople; best: PlayerId) =
+  ## Write down who the footballer of the year in Europe is, before anything else of this season.
+  let season = some(people.game.season)
+  if people.world.trophies.seasons.len == 0 or people.latest.season != season:
+    people.world.trophies.seasons.insert AnnualAwards(season: season)
+  people.latest.european = people.world.winner(best)
 
-method keepHonors(office: OwnAwards; country: Country; honors: Honors) =
-  template game: untyped = office.world.game
+func keepHonors(people: OwnPeople; country: Country; honors: Honors) =
+  ## Write down who has won the awards of a country.
   var awards: CountryAwards
   for award, best in honors.players:
-    if best.isSome:
-      awards.players[award] = game.players[best.get].winner(office.findLastClub(best.get))
+    if best.isSome: awards.players[award] = people.world.winner(best.get)
   for number, goals in honors.goals:
     var division: DivisionAwards
     let (scorer, manager) = (honors.topScorers[number], honors.managers[number])
     if scorer.isSome:
-      division.topScorer = game.players[scorer.get].winner(office.findLastClub(scorer.get))
+      division.topScorer = people.world.winner(scorer.get)
       division.goals = goals
     if manager.isSome:
-      division.manager = game.managers[manager.get].winner(game.managers[manager.get].club.get)
+      template person: untyped = people.game.managers[manager.get]
+      division.manager = person.winner(person.club.get)
     awards.divisions.add division
   if honors.fairPlay.isSome: awards.fairPlay = honors.fairPlay.get
-  office.latest.countries[country] = awards
+  people.latest.countries[country] = awards
 
-method keepMonth(office: OwnAwards; country: Country; division: int; award: MonthlyAward) =
-  let world = office.world
-  world.trophies.months[world.game.today.get.month][country][division] = some(award)
-
-proc newAwards(people: OwnPeople): OwnAwards =
-  OwnAwards(world: people.world, display: people.display,
-            rewardsFouls: foulPlayAward in people.mistakes,
-            countsRareMatches: rareEuropeanMatches in people.mistakes)
+# The awards
 
 proc giveAnnualAwards*(people: OwnPeople) =
   ## Choose who gets the awards of this season.
-  people.newAwards.giveAnnualAwards
+  var european: Option[PlayerId]
+  for country in people.game.listPlayed:
+    let divisions = people.world.readDivisions(country)
+    let honors = people.game.chooseHonors(country, divisions,
+                                          rewardsFouls = foulPlayAward in people.mistakes)
+    if european.isNone: european = some(people.honorEuropean)
+    people.honorPlayers(country, honors)
+    people.honorManagers(country, honors, divisions)
+    people.keepEuropean(european.get)
+    people.keepHonors(country, honors)
+    for i, division in people.game.leagues[country].divisions:
+      if honors.managers[i].isSome:
+        people.world.noteHonor(honors.managers[i].get, managerOfTheYear, division)
+
+proc giveMonthlyAward(people: OwnPeople; country: Country; number: int) =
+  ## Choose the manager of the month in a division of a country.
+  let world = people.world
+  let division = world.game.leagues[country].divisions[number]
+  let best = world.game.findManagerOfMonth(world.campaigns[division].entrants)
+  if best.isNone: return
+  template manager: untyped = world.game.managers[best.get]
+  world.trophies.months[world.game.today.get.month][country][number] =
+    some(MonthlyAward(manager: best.get, club: manager.club.get))
+  world.noteHonor(best.get, managerOfTheMonth, division)
+  if manager.human.isSome: people.display.tell(world.game.monthlyNews(best.get, division))
 
 proc giveMonthlyAwards*(people: OwnPeople) =
-  ## Choose the managers of this month.
-  people.newAwards.giveMonthlyAwards
+  ## Choose the managers of this month, and let everybody begin the next one without points.
+  for country in people.game.listPlayed:
+    if country.hasMonthlyAwards(people.game.today.get.month):
+      for number in 0 ..< people.game.leagues[country].divisions.len:
+        people.giveMonthlyAward(country, number)
+  for manager in people.game.managers.items.mitems: manager.monthPoints = 0
 
 proc showAnnualAwards*(people: OwnPeople) =
-  people.display.showAnnualAwards(people.world.game, people.world.listSeasonAwards)
+  people.display.showAnnualAwards(people.game, people.world.listSeasonAwards)
 
 proc showMonthlyAwards*(people: OwnPeople) =
-  people.display.showMonthlyAwards(people.world.game, people.world.trophies.months)
+  people.display.showMonthlyAwards(people.game, people.world.trophies.months)

@@ -3,18 +3,15 @@
 import sim/bugs
 import
   arranging_bridge,
-  awards_bridge,
   beginnings_bridge,
   best_players_bridge,
   board_comments_bridge,
   boards_bridge,
   call_up_bridge,
   careers_bridge,
-  closing_bridge,
   club_days_bridge,
   club_info_bridge,
   club_questions_bridge,
-  club_records_bridge,
   club_tables_bridge,
   competition_days_bridge,
   competition_info_bridge,
@@ -68,7 +65,6 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.runCompetitions
   computer.runMatchDays(display)
   computer.settleMatches(display)
-  computer.closeSeasons(display)
   computer.answerAboutClubs
   computer.permitPlayers
   let market = computer.followMarket
@@ -91,13 +87,10 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showCompetitions(display, keptBugs)
   market.showSearches(display, keepsWrongAges = wrongSearchAges in keptBugs)
   market.showDeals(display, keptBugs)
-  computer.showAwards(display)
   computer.showClubInfo(display, keptBugs)
-  computer.giveAwards(display, keptBugs)
   computer.shareEuropeanPlaces(display)
   computer.chooseTeams
   computer.holdMatches(display, keptBugs)
-  computer.noteBestSeasons
   market.passClubDays(forgetsReopening = silentReopening in keptBugs)
   computer.completePlayers
   market.beginPlayers(forgetsPrime = forgottenPrime in keptBugs)

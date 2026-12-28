@@ -11,6 +11,3 @@ const
 proc readBestManagers*(memory: OriginalMemory): seq[BestManager] =
   ## Those who are in it, the best first.
   memory.readBytes(start, size).readBestManagers
-
-proc writeBestManagers*(memory: OriginalMemory; best: seq[BestManager]) =
-  memory.writeBytes(start, best.toFile)

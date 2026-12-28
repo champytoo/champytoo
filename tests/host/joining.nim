@@ -4,7 +4,7 @@ import std/options
 import io/texts
 import original_saves/original_memory
 import sim/[career_notes, games]
-import boards_bridge, club_records_bridge, computer, layout, live_game, live_moves, manager_careers,
+import boards_bridge, club_records, computer, layout, live_game, live_moves, manager_careers,
     processor
 
 const

@@ -20,12 +20,3 @@ func readBestManagers*(data: string): seq[BestManager] =
     result.add BestManager(name: data.readText(start + nameAt),
                            club: data.readText(start + clubAt),
                            points: int(data.read(start + pointsAt, int32)))
-
-func toFile*(best: seq[BestManager]): string =
-  ## What the file is when they are in it.
-  result = ""
-  for manager in best:
-    var record = manager.name.encode.alignLeft(clubAt, '\0') &
-      manager.club.encode.alignLeft(pointsAt - clubAt, '\0') & repeat('\0', size - pointsAt)
-    record.write pointsAt, int32(manager.points)
-    result.add record

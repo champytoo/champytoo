@@ -1,6 +1,6 @@
 ## The last day of a season for the books of a world, against the original.
 
-import std/[options, os]
+import std/[algorithm, options, os, sequtils]
 import host/[best_managers, computer, processor, stand_ins]
 import io/award_layouts
 import offices/[doors, own_books]
@@ -10,7 +10,7 @@ import sim/games except Player
 import world/game_store
 import states, suites, world_days
 from player import newFolder
-from walks import appoint, brentford, chelsea
+from walks import appoint, arsenal, brentford, chelsea
 
 const
   (closeBooks, showProgress) = (0x48690'u32, 0x184E4'u32)
@@ -21,6 +21,7 @@ const
   pastAwards = 0xA3BCD4'u32.listed
   awardsKept = 14 ## of so many seasons
   season = 1997
+  enough = 2 ## people
   ratings = 0x81'u32 ## of a country, for each year
 
 proc fillAwards(memory: OriginalMemory) =
@@ -37,14 +38,14 @@ proc varyRatings(memory: OriginalMemory) =
       memory.write(id.placeOf.address + ratings + uint32(4 * year), int32(1000 * year + int(id)))
 
 proc earnFame(memory: OriginalMemory) =
-  ## Whoever plays has earned a place in the hall of fame.
+  ## Two people have earned a place in the hall of fame. The last one to be looked at has as many
+  ## points as the last one there by then, which is too few.
   let best = memory.readBestManagers
   memory.write(seasonsBegun, lateSeason)
-  for number in 0 ..< memory.count(humanTable):
-    var human: Human
-    memory.refresh(HumanId(number), human)
-    memory.write(managerPoints + uint32(int(human.manager) * managerSize),
-                 int32(best[2 + 5 * number].points)) # as many as somebody has already
+  let people = sorted(toSeq(memory.readGame.humans.items).mapIt(int(it.manager)))
+  for number, manager in people:
+    let place = if number < enough: 2 + 5 * number else: best.high - enough
+    memory.write(managerPoints + uint32(manager * managerSize), int32(best[place].points))
 
 proc newDoors(store: GameStore): Doors =
   result = newDoors()
@@ -62,6 +63,13 @@ proc compareBooks(path: string; prepare: proc (memory: OriginalMemory) = nil): i
   days.close
 
 suite "the last day of a season in a world":
+  test "rate a country by those of its clubs that played abroad":
+    let atHome = EuropeanSeason()
+    check rateCountry([atHome, EuropeanSeason(matches: 2, points: 3)]) == 3000
+    check rateCountry([EuropeanSeason(matches: 9, points: 4), atHome,
+                       EuropeanSeason(matches: 2, points: 3)]) == 3500
+    check rateCountry([atHome]) == 0
+
   test "is that of the original when nobody plays":
     if findSeasonEnd().isNone: skip()
     else: compareBooks(findSeasonEnd().get)
@@ -69,6 +77,7 @@ suite "the last day of a season in a world":
     check compareBooks(seasonFolder / "1998-06", proc (memory: OriginalMemory) =
       memory.appoint(chelsea, 0)
       memory.appoint(brentford, 1)
+      memory.appoint(arsenal, 2)
       memory.fillAwards
       memory.varyRatings
       memory.earnFame) > 0

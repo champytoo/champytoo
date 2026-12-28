@@ -4,7 +4,7 @@
 
 import std/[options, strformat]
 import host/[clock, computer, controls, live_calendar, live_game, live_random,
-             manager_career_bridge, original_year_office, page_display, processor, slot_index,
+             original_year_office, page_display, processor, slot_index,
              stand_ins]
 import io/[comments_file, official_files]
 import lucky_display, match_days, mended_slips, pairs, person_walks, states, world_days
@@ -65,8 +65,6 @@ proc connect(days: WorldDays; offices: OwnOffices) =
     screen.whileOpen(managerPages, proc () = backstage.showManager(manager, pageBugs))
   doors.openReport = proc (report: MatchReport) = backstage.showReport(report)
   days.openBy(doors)
-  days.screen.standInFor(showCareerAt, proc (computer: Computer; registers: Registers) =
-    doors.openManager(ManagerId(registers.readShort(eax))))
   days.display.desk = offices.desk
 
 proc newLedYear*(days: WorldDays; next: DayStep; seed, errands: int): LedYear =

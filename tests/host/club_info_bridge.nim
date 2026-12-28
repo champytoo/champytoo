@@ -4,7 +4,7 @@ import mode/club_info
 import original_saves/[addresses, game_reader, league_table_reader, original_memory]
 import sim/[bugs, club_history, games]
 import ui/display
-import club_records_bridge, computer, live_records, photos, processor, stand_ins
+import club_records, computer, live_records, photos, processor, stand_ins
 
 type OriginalArchive = ref object of ClubArchive
   computer: Computer

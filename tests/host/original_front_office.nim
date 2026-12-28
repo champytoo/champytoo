@@ -5,13 +5,15 @@ import mode/front_office
 import original_saves/original_memory
 import sim/[games, manager_tables, team_kinds, transfers]
 import ui/display
-import awards_bridge, best_managers, computer, joining, layout, live_desk, live_game,
+import best_managers, computer, joining, layout, live_desk, live_game,
     new_players_bridge, processor, saving_bridge, search_bridge, team_requests
 
 type OriginalFrontOffice = ref object of FrontOffice
   computer: Computer
 
 const
+  annualAwardsAt* = 0x26558'u32
+  monthlyAwardsAt* = 0x291BC'u32
   squadPage = 0x76154'u32
   boardPage = 0x51E60'u32
   competitionPage = 0x2FC94'u32

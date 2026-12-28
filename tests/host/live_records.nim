@@ -30,17 +30,6 @@ func readPastSeasons*(memory: OriginalMemory): seq[SeasonBook] =
     openRecord(place, seasonBookSize, isWriting = false).exchange(book)
     result.add book
 
-proc closeSeason*(memory: OriginalMemory; club: ClubId) =
-  ## Put this season before the others of a club, whose were loaded last, and begin a new one.
-  let place = club.placeOf.address + uint32(thisSeasonAt)
-  let past = memory.readBytes(pastSeasonsAt, pastSeasonCount * seasonBookSize)
-  memory.writeBytes(pastSeasonsAt, memory.readBytes(place, seasonBookSize) & past)
-  memory.writeBytes(place, newString(seasonBookSize))
-
-proc writeBest*(memory: OriginalMemory; club: ClubId; best: SeasonBook) =
-  var fields = best
-  memory.openBook(club, isWriting = true, allSeasonsAt).exchange(fields)
-
 proc writeBook*(memory: OriginalMemory; club: ClubId; book: ClubRecords) =
   ## Store the records of a club after a match, but not the names of those who have just set one.
   var fields = book

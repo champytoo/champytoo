@@ -24,7 +24,3 @@ proc writeDearestTransfer*(memory: OriginalMemory; dearest: FeeRecord) =
   ## Store the record of the world.
   var fields = dearest
   memory.openDearestTransfer(isWriting = true).exchange(fields)
-
-proc countSeason*(memory: OriginalMemory) =
-  ## Another season is over.
-  memory.write(seasonsBegunAt.listed, uint8(memory.readByte(seasonsBegunAt) + 1))

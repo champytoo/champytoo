@@ -5,7 +5,7 @@ import mode/club_days
 import original_saves/[addresses, original_memory]
 import sim/eligibility
 import ui/deadline_news
-import club_records_bridge, completion_bridge, computer, followed_game, injuries_bridge, live_game,
+import club_records, completion_bridge, computer, followed_game, injuries_bridge, live_game,
     live_random, live_records, live_tables, market_bridge, page_display, processor, stand_ins
 
 const

@@ -1,6 +1,6 @@
 ## What the menus lead to, from the port's world against the original's memory.
 ## The port's pages and rules are in both: only what they are told and change is compared.
-## `tawards`, `tbestplayers`, `ttransfers`, `tboards` and `tnewmanagers` compare them with
+## `tworldawards`, `tbestplayers`, `ttransfers`, `tboards` and `tnewmanagers` compare them with
 ## the original's.
 
 import std/[options, os, sequtils]

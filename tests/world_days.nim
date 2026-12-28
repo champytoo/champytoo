@@ -5,8 +5,8 @@
 ## computer is nothing but a screen: all else is in the world.
 
 import std/[monotimes, options, sequtils, tables, times]
-import host/[computer, disk, hosted_world, live_game, new_players_bridge, photos, player_bridge,
-             processor, squad_bridge, stand_ins]
+import host/[computer, disk, hosted_world, live_game, manager_career_bridge, new_players_bridge,
+             photos, player_bridge, processor, squad_bridge, stand_ins]
 import io/texts
 import differences, lone_days, lucky_display, original_alone, pairs, states
 import mode/competition_office except Player
@@ -53,6 +53,8 @@ proc openBy*(days: WorldDays; doors: Doors) =
     doors.openSquad(ClubId(registers.readShort(eax))))
   screen.standInFor(showPlayerAt, proc (computer: Computer; registers: Registers) =
     doors.openPlayer(PlayerId(registers.readShort(eax))))
+  screen.standInFor(showCareerAt, proc (computer: Computer; registers: Registers) =
+    doors.openManager(ManagerId(registers.readShort(eax))))
 
 proc close*(days: WorldDays) = days.pages.close
 
