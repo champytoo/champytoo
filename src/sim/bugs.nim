@@ -57,5 +57,6 @@ type Bug* = enum
   noFrenchBreak = "no-french-break"
   wrongDayOfOffer = "wrong-day-of-offer"
   leaningLeft = "leaning-left"
+  anderlechtBan = "anderlecht-ban"
 
 const pageBugs* = {keptCancelledOffers .. leaningLeft} ## of what the port does itself

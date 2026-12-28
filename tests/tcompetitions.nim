@@ -41,11 +41,24 @@ suite "competitions without the original":
       check fixtures.len == 1 and
         fixtures[0].teams == [table.lines[line].club, table.lines[line + 1].club]
 
+  test "let Anderlecht play in Europe, unless the original's ban is kept":
+    const season = 1998
+    for kept in [{}, {anderlechtBan}]:
+      let (world, display) = (newWorld({netherlands}), newDisplay())
+      let organizer = world.newOrganizer(display, newDoors(), kept)
+      (world.game.season, world.game.today) = (season, some(seasonStart.dateIn(season)))
+      let club = organizer.findTeamNamed(bannedClubIn(season)).get
+      let cup = world.game.famous[cupWinnersCupPlan.plan.cup]
+      world.campaigns[cup].finals.insert PastFinal(
+        year: season, winner: some(club), runnerUp: some(club))
+      organizer.playToday(display, cupWinnersCupPlan.plan.cup)
+      check (club in organizer.entrantsOf(cup)) == (kept == {})
+
   test "do without a holder who is banned":
     # The original never came to an end when it was the holder of the Champions League.
     const season = 1998
     let (world, display) = (newWorld({netherlands, belgium, portugal}), newDisplay())
-    let organizer = world.newOrganizer(display, newDoors())
+    let organizer = world.newOrganizer(display, newDoors(), {anderlechtBan})
     (world.game.season, world.game.today) = (season, some(seasonStart.dateIn(season)))
     let banned = organizer.findTeamNamed(bannedClubIn(season)).get
     let cups = [championsLeaguePlan, cupWinnersCupPlan, uefaCupPlan]

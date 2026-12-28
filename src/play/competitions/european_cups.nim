@@ -11,9 +11,8 @@ const seedCount = 8
 
 proc announceBan(organizer: Organizer; display: Display) =
   ## Tell why a club does not take part, if its country is played.
-  let banned = bannedClubIn(organizer.game.today.get.year)
-  if banned == "" or not organizer.game.leagues[belgium].isPlayed: return
-  let club = organizer.findTeamNamed(banned)
+  if not organizer.game.leagues[belgium].isPlayed: return
+  let club = organizer.findBanned
   if club.isSome: display.tell(tellAboutBan(club.get))
 
 proc chooseHost(organizer: Organizer; cup: EuropeanCup) =

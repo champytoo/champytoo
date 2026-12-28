@@ -117,7 +117,8 @@ func leagueCupFor*(country: Country; year: int): Option[FamousCompetition] =
   of germany, france, italy, spain, netherlands, belgium, portugal: none(FamousCompetition)
 
 func bannedClubIn*(year: int): string = (if year == bannedIn: bannedClub else: "")
-  ## Who may not play in Europe that year.
+  ## Who may not play in Europe that year in the original. The ban was lifted in truth, after the
+  ## original had come out.
 
 
 func isFromSamePlace(one, other: Club): bool =

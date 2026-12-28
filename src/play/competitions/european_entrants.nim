@@ -18,13 +18,18 @@ const
   cups = [championsLeague, cupWinnersCup, uefaCup] ## A club that is in one is in no later one.
   mostSeconds = 9 ## countries, of which all but the last send their second to the Champions League
 
+proc findBanned*(organizer: Organizer): Option[ClubId] =
+  ## The club that may not play in Europe this year, if the original's ban is kept.
+  let banned = bannedClubIn(organizer.game.today.get.year)
+  if anderlechtBan notin organizer.kept or banned == "": none(ClubId)
+  else: organizer.findTeamNamed(banned)
+
 proc startSelection(organizer: Organizer; cup: EuropeanCup): Selection =
   result.cup = organizer.game.famous[cup.plan.cup]
   for name in cups:
     result.closed.add organizer.game.famous[name]
     if name == cup.plan.cup: break
-  let banned = bannedClubIn(organizer.game.today.get.year)
-  if banned != "": result.banned = organizer.findTeamNamed(banned)
+  result.banned = organizer.findBanned
 
 proc isTaken(organizer: Organizer; selection: Selection; club: ClubId): bool =
   selection.closed.anyIt(club in organizer.entrantsOf(it))
