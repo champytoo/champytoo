@@ -13,7 +13,6 @@ const
   isMenuOpenAt = 0xA44966'u32.listed
   settingUpAt = 0xA44965'u32.listed
   humanCountAt = 0xA4495A'u32.listed
-  managerCountAt = 0xA3AF30'u32.listed
   nobody = -1'i32
   managerSize = 0x27
   beforeManagers = 0x1EFDB0'u32 - managerSize
@@ -145,14 +144,10 @@ suite "new managers":
     pair.compareEverything
 
   test "are not more than there is room for":
-    for (place, count) in [(humanCountAt, mostHumans), (humanCountAt, mostHumans - 1),
-                           (managerCountAt, mostManagers - 1), (managerCountAt, mostManagers - 2)]:
+    for count in [mostHumans, mostHumans - 1]:
       let pair = openChoices(mainMenu, @[some(chosen.ordinary), none(ClubId)],
-        prepare = proc (memory: OriginalMemory) =
-          if place == humanCountAt: memory.write(place, uint8(count))
-          else: memory.write(place, int16(count)))
+        prepare = proc (memory: OriginalMemory) = memory.write(humanCountAt, uint8(count)))
       pair.begin(addingManagersAt, noRegisters, "too many or one less")
-      if count in [mostHumans, mostManagers - 1]:
-        require pair.press(doneControl, "too many").isSome
+      if count == mostHumans: require pair.press(doneControl, "too many").isSome
       else: require pair.join("Last", "Person").isSome
       pair.compareEverything

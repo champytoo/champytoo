@@ -8,8 +8,6 @@ import front_office, typing
 const
   noParticipants = Message(heading: gameName, title: "No Participants",
                            text: "At least one person must select a club to manage.")
-  tooManyManagers = Message(heading: gameName, title: "No More Space",
-                            text: "There is no space to add any more managers.")
   tooManyPeople = Message(heading: gameName, title: "Maximum Participants",
                           text: "A maximum of " & numberWords[mostHumans] &
                             " people are allowed to participate in one game.")
@@ -53,9 +51,6 @@ proc addManagers*(office: FrontOffice) =
     elif game.humans.len >= mostHumans:
       office.display.tell(tooManyPeople)
       office.display.waitForRelease
-    elif not game.hasRoomForManager:
-      office.display.tell(tooManyManagers)
-      return
     elif game.isLedByHuman(team.get):
       office.display.tell(Message(team: team.get, text: "Team already chosen"))
     else: office.letJoin(game, team.get)

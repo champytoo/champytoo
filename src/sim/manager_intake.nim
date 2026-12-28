@@ -4,7 +4,7 @@ import std/[options, sequtils]
 import entries, games, name_book, random, swap_sorting, teams
 
 const
-  mostManagers = 380
+  mostManagers = 380 ## of the computer: there are as many in the whole game
   thisYear = 1997
   usualConfidence = 5000
   aYear = 12 ## months: nobody knows how long the others were there

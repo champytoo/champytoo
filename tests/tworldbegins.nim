@@ -5,7 +5,7 @@ import std/options
 import mode/[competition_office, football_year]
 import offices/[doors, own_competition_office, own_people, own_season_end, own_year_office]
 import io/game_files
-import sim/[new_managers, teams]
+import sim/[new_managers, retirement, teams]
 import ui/game_fonts
 import world/[creation, jobs, soundness]
 import quiet_display, suites
@@ -68,6 +68,19 @@ proc playEverything(leagues: set[Country]) =
   for step in DayStep:
     if step notin endsOfLeagues: office.perform(people, step)
 
+proc comeAndGo(people: OwnPeople; count: int) =
+  ## So many people lead the first team after each other, and stop playing.
+  let (world, news) = (people.world, News())
+  let team = world.game.findTeam
+  for number in 1 .. count:
+    let before = world.game.clubs[team].manager.get
+    world.join(team, world.game.newManager(team, "Charles", "Babbage"), news)
+    let person = world.game.managers[before].human.get
+    world.game.retire(before)
+    world.removePerson(person)
+    let fault = world.findFault
+    doAssert fault == "", "after " & $number & fault
+
 func findRival(game: Game): ManagerId =
   ## A manager whose club has another one: the database has two.
   for id, manager in game.managers:
@@ -112,3 +125,16 @@ suite "a game that a world has created":
     check finals.len == before.len + count
     check finals[0].winner == some(ClubId(count))
     check finals[^1] == before[^1]
+  test "has room for all who come and go over the years":
+    const count = 40
+    let people = begin({england})
+    let before = people.world.game.managers.len
+    people.comeAndGo(count)
+    check people.world.game.managers.len == before + count
+    check people.world.game.humans.len == 1
+    let office = people.beginYears
+    office.goOnAfterStart(isSavedGame = false)
+    while people.world.game.daysPlayed < days:
+      let step = office.nextStep.get
+      office.perform(people, step)
+      office.goOn(step)

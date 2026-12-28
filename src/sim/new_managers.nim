@@ -4,18 +4,13 @@ import std/options
 import games, team_kinds, teams
 
 const
-  mostHumans* = 16
-  mostManagers* = 400
+  mostHumans* = 16 ## people who play the same game, as each has to take turns
   startReputation = 85
 
-func hasRoomForManager*(game: Game): bool =
-  ## Can there be one manager more? The last place of the list is never used.
-  game.managers.len + 1 < mostManagers
-
 func requestVacantTeam*(game: Game; number: int): TeamRequest =
-  ## The teams for the person with this number. The others are told that there is no room for them.
+  ## The teams for the person with this number. One too many can look, but gets none.
   result.kind = vacantTeams
-  if game.managers.len < mostManagers and game.humans.len < mostHumans:
+  if game.humans.len < mostHumans:
     result.newManager = some(number)
 
 func mayLead*(game: Game; team: ClubId; firstName, secondName: string): bool =

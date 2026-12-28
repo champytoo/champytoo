@@ -4,7 +4,7 @@ import std/options
 import entries, games, name_book, random, teams
 
 const
-  mostTeams* = 2300
+  mostTeams = 2300 ## the official database has 2,085, so all of them come into each game
   homes: array[Country, string] = ["England", "Scotland", "Germany", "France", "Italy", "Spain",
     "Holland", "Belgium", "Portugal"] ## as the database calls them
   lowerDivisions: array[Country, seq[string]] = [@["ED1", "ED2", "ED3"], @["SD1", "SD2", "SD3"],

@@ -160,6 +160,10 @@ why it changed, and the setting that restores it if there is one.
   always showed the one for clubs: `The England directors have appointed`.
   `--keep-bug=directors-of-country` restores it.
 
+- **Any number of people can join over the years.** The original had room for 400 managers and begins with
+  380 of its own. Whoever has retired keeps a place, so after 19 people it said `There is no space to add
+  any more managers`. No more than sixteen can still play at the same time.
+
 - **Nobody loses the job because somebody else retires.** The database has two managers for some clubs, such as
   Neville Southall and Chris Kamara at Stoke City. Only the first one leads the team. When the other one
   retired, the original took the job from whoever led it by then, and wrote that they had retired from

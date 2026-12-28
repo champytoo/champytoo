@@ -144,8 +144,10 @@ What fixed tables in memory asked for. Where a comparison needs the old way, tes
 
 - **How hard a ball was to win** (`closeness` in `deliveries.nim`) is the last number that wraps around in play. What
   was hopeless can count as easy then. Without that, some penalties could not be scored: it is left as it is.
-- **Most of anything**: 400 managers, 200 deals at once, 2,300 teams. A squad of 35 and 16 shirts stay: they are how
-  the game plays.
+- **How many come into a new game**: 9,900 of the 19,505 players in the database, and 380 of the 1,950 managers. More
+  of them would change how the game plays, as would more than five bids for a player, or more than five deals of a
+  club at the same time: a question for the user. The room for 2,300 teams is enough for the official database, but
+  has to go when others can be used.
 - Tidying up with it: folders within `src/sim/`, such as match, transfers and competitions, as 200 files are too many
   for one.
 
