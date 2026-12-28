@@ -30,7 +30,7 @@ func findOpponent(world: World): string =
   let teams = world.findNextMatch(club, world.game.today.get).get.teams
   world.game.clubs[if teams[homeSide] == club: teams[awaySide] else: teams[homeSide]].longName
 
-proc saveInVain(folder: string): Played =
+proc saveInVain(folder: string): Played {.used.} =
   ## Go on with the saved game, and try to save it when nobody may write to the folder. Go on again,
   ## and leave when they may.
   folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
@@ -91,11 +91,12 @@ suite "a game of the port alone":
     let after = newGameStore(folder).restore(slot).game
     check after.clubs[england].squadSize == world.game.clubs[england].squadSize - 1
 
-  test "goes on when it cannot be saved, and says so":
-    let folder = newFolder()
-    folder.putGame(newSharedWorld(), slot, inventedFolder)
-    let before = readFile(folder.saveOf(slot))
-    let played = folder.saveInVain
-    check played.clicker.findPages("The game could not be saved.").len == 1
-    check played.wasClosed
-    check readFile(folder.saveOf(slot)) == before
+  when not defined(windows): # where nobody can forbid writing to a folder as easily
+    test "goes on when it cannot be saved, and says so":
+      let folder = newFolder()
+      folder.putGame(newSharedWorld(), slot, inventedFolder)
+      let before = readFile(folder.saveOf(slot))
+      let played = folder.saveInVain
+      check played.clicker.findPages("The game could not be saved.").len == 1
+      check played.wasClosed
+      check readFile(folder.saveOf(slot)) == before

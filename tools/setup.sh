@@ -14,12 +14,19 @@ if folder=$(python3 -c 'import pathlib, unicorn; print(pathlib.Path(unicorn.__fi
 else echo "without unicorn: no test can run the original"; fi
 
 # Other systems use the Nim that is installed there, 2.2 or newer; see tools/bin/nim.
-if [ "$(uname -sm)" = "Darwin arm64" ] && [ ! -x work/nim/bin/nim ]; then
+case "$(uname -sm)" in
+  "Darwin arm64") system=macosx_arm64
+    checksum=1bba86ffb6720197c18c28d9da0e080e91e2654b26e4242ec53a6fd975a17f85 ;;
+  "Linux x86_64") system=linux_x64
+    checksum=d732d697548c833af6b1da290c6372ad63974406d61011b1545263d41f9b3e00 ;;
+  "Linux aarch64") system=linux_arm64
+    checksum=a39d9cff42e08197cd7ba9b8af83d89a872ed82aa4ebe8cbc445ffc09b005c5e ;;
+esac
+if [ -n "$system" ] && [ ! -x work/nim/bin/nim ]; then
   release=2026-12-23-version-2-4-1faa1d2565597857ddda8dcd735fc20b66b20899
-  checksum=1bba86ffb6720197c18c28d9da0e080e91e2654b26e4242ec53a6fd975a17f85
   archive=work/nim.tar.xz
   curl -fL -o "$archive" \
-    "https://github.com/nim-lang/nightlies/releases/download/$release/nim-2.4.5-macosx_arm64.tar.xz"
+    "https://github.com/nim-lang/nightlies/releases/download/$release/nim-2.4.5-$system.tar.xz"
   echo "$checksum  $archive" | shasum -a 256 -c -
   mkdir -p work/nim
   tar xf "$archive" -C work/nim --strip-components 1

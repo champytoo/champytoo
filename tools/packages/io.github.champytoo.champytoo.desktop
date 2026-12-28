@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ChampyToo
+GenericName=Football Management Game
+Comment=Play Championship Manager 97/98 with your own copy of it
+Exec=champytoo
+Icon=io.github.champytoo.champytoo
+Terminal=false
+Categories=Game;SportsGame;Simulation;
+Keywords=football;soccer;manager;
+StartupWMClass=io.github.champytoo.champytoo

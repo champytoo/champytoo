@@ -4,18 +4,24 @@
 
 import std/[deques, os, strutils]
 import app/[photos, window_display]
+import io/folder_listing
 import ui/[bars, folder_pages, page, start_menu]
 import invented_files, own_games, suites
 from folders import newFolder
 from sim/random as luck import nil
 
 const
-  (currentFolder, typedFolder) = (0, 2) ## where to begin to look for the database
-  (homeOnly, typedOnly) = (0, 1) ## if there is no folder yet
+  currentFolder = 0 ## where to begin to look for the database
+  homeOnly = 0 ## if there is no folder yet
+  wantedName = when defined(windows): "My [old] games" else: "My [old] games?"
   firstRow = firstRowTarget
   (englishLeague, slot, someClub, yes) = (0, 1, 1, 1)
   newGame = [startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yes, doneTarget]
   names = ["", "Ada", "Lovelace"]
+
+let
+  typedOnly = homeOnly + 1 + listDrives().len ## if there is no folder yet
+  typedFolder = typedOnly + 1
 
 proc playFrom(folder: string; words: openArray[string]; clicks: varargs[int]): Clicker =
   folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, leaves = false,
@@ -88,7 +94,7 @@ suite "without a copy of the game":
 
   test "a folder that the player goes to is used at once and remembered":
     let above = newFolder()
-    let (before, wanted) = (above / "empty", above / "My [old] games?")
+    let (before, wanted) = (above / "empty", above / wantedName)
     createDir(before)
     copyDir(inventedFolder, wanted)
     let remembered = new string
@@ -124,8 +130,8 @@ suite "without a copy of the game":
     let before = newFolder()
     copyDir(inventedFolder, before / "database")
     let remembered = new string
-    discard playWithout(@[startTargets[changeFolderItem], typedFolder, firstRow], @["/database"],
-                        before, remembered)
+    discard playWithout(@[startTargets[changeFolderItem], typedFolder, firstRow],
+                        @[DirSep & "database"], before, remembered)
     check remembered[] == before / "database"
 
   test "files that the player adds meanwhile are found":

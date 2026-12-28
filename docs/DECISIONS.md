@@ -163,7 +163,23 @@ problem, DejaVu Sans Bold and Noto Sans Medium can write the titles, as they did
 
 ## Order of work
 
-**The Mac first, other systems when the game is complete.** Every change would otherwise have to be tried on all.
-A small Nim program with SDL 3 was tried on Windows, on Linux with both kinds of processor, and in the Steam Deck's
-runtime, to know that nothing stands in the way. Phones were not tried. iOS allows no emulator that writes code while
-it runs, which is one more reason for the port to stand alone.
+**The Mac first, other systems when the game is complete.** Every change would otherwise have to be tried on all. Since
+2026-12-28 there are packages for Windows and Linux too. Phones were not tried. iOS allows no emulator that writes code
+while it runs, which is one more reason for the port to stand alone.
+
+## Packages for players
+
+**One program with everything in it**, for each system. SDL is built from its source and becomes a part of the program,
+so nothing can be missing or have the wrong version. On Linux SDL still finds the system's own libraries for windows
+and sound when it starts. If the system's SDL should ever be needed, `SDL3_DYNAMIC_API` can name it.
+
+**AppImage for Linux, built on Debian 11.** It is one file for all distributions. Valve's `steamrt/sniper/sdk` was the
+plan, but that container only exists for x86-64. Debian 11 has the same C library as it, for both kinds of processor.
+`zig cc` was tried earlier and gave a faulty program for Intel processors.
+
+**The program for Windows is compiled on Linux**, by `llvm-mingw`. So each computer with Docker can make it, and nobody
+has to keep one with Windows.
+
+**The same rules on each system.** Compilers may round differently when they join a multiplication and an addition, so
+`config.nims` forbids that. Of the functions for broken numbers the rules only use the square root and rounding.
+`tests/tinventedseason.nim` replays a season that was recorded from the original, and has to pass on each system.

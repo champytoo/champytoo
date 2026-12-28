@@ -1,0 +1,80 @@
+# Make the packages for players. With a tag such as v0.1.0 they go on a draft of a release, which
+# nobody sees until somebody publishes it by hand. Started by hand on a branch, they are only made.
+#
+# Never on each push: minutes on a Mac are dear. See `docs/RELEASING.md`.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag has to be the version of the program
+        if: github.ref_type == 'tag'
+        run: |
+          grep -qxF "version = \"${GITHUB_REF_NAME#v}\"" champytoo.nimble
+          grep -qF "<release version=\"${GITHUB_REF_NAME#v}\"" tools/packages/*.metainfo.xml
+
+  linux-and-windows:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - { name: linux-x86_64, runner: ubuntu-latest, script: linux.sh }
+          - { name: linux-aarch64, runner: ubuntu-24.04-arm, script: linux.sh }
+          - { name: windows, runner: ubuntu-latest, script: windows.sh }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh tools/packages/${{ matrix.script }}
+      - name: The tests that need nothing of the original
+        if: startsWith(matrix.name, 'linux')
+        run: docker build -f tools/packages/linux.Dockerfile --target tests .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: work/release/ChampyToo-*.*
+          if-no-files-found: error
+          retention-days: 3
+
+  macos:
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install pkg-config
+      - run: sh tools/packages/macos.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: work/release/ChampyToo-*.dmg
+          if-no-files-found: error
+          retention-days: 3
+
+  draft:
+    if: github.ref_type == 'tag'
+    needs: [linux-and-windows, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Put them on a draft
+        run: |
+          (cd packages && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "ChampyToo ${GITHUB_REF_NAME#v}" --generate-notes packages/*
+        env:
+          GH_TOKEN: ${{ github.token }}

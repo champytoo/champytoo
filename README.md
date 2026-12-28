@@ -13,11 +13,30 @@ What is new:
   [The list of fixes](docs/FIXES.md) also says how to get the old way back.
 - The game goes on after 2026, there is an autosave, and you can import saved games of the original.
 
-So far we have only made it for Macs with Apple's own processors, and only tried it there.
+## Install
 
-## Play
+Download the file for your computer from the [latest release](https://github.com/champytoo/champytoo/releases/latest):
 
-With [Homebrew](https://brew.sh):
+- **Mac** (macOS 11 or later): the `.dmg`. Open it and drag ChampyToo to your applications. Your Mac does not know who
+  made it, and refuses to open it the first time. Then open System Settings, Privacy & Security, scroll down, and press
+  "Open Anyway".
+- **Windows** (10 or later): the `.zip`. Unpack it and start `ChampyToo.exe`. If Windows warns you, press "More info"
+  and "Run anyway".
+- **Linux and Steam Deck**: the `.AppImage`, with `x86_64` in its name for most computers and `aarch64` for those with
+  an ARM processor. Allow it to run in its properties, or with `chmod +x`, and start it.
+
+ChampyToo starts without the files of the original, but you need them to begin a new game. They have to include the
+official patch v2.93. Choose their folder with `Change Directory` on the first menu. ChampyToo remembers the folder and
+only reads the files.
+
+[Playing ChampyToo](docs/PLAYING.md) has the keys, the controller, the options, and how to import a saved game.
+
+We play it on Macs with Apple's own processors. On the other systems it is new, so please
+[tell us](https://github.com/champytoo/champytoo/issues) what does not work.
+
+## Build it yourself
+
+On a Mac, with [Homebrew](https://brew.sh):
 
 ```sh
 brew install sdl3 pkg-config
@@ -25,11 +44,7 @@ sh tools/setup.sh                                 # Nim and two libraries, into 
 tools/bin/nim c -r src/champytoo.nim
 ```
 
-ChampyToo starts without the files of the original, but you need them to begin a new game. They have to include the
-official patch v2.93. Choose their folder with `Change Directory` on the first menu. ChampyToo remembers the folder and
-only reads the files. You can also put them into a folder `cm9798-official` in this one.
-
-[Playing ChampyToo](docs/PLAYING.md) has the keys, the controller, the options, and how to import a saved game.
+A program that you have built also finds the original's files in a folder `cm9798-official` in this one.
 
 You can also try it [without a copy of the original](docs/CONTRIBUTING.md#from-a-clone-to-a-running-game), with made-up
 clubs and people.
@@ -41,6 +56,7 @@ You are welcome to do that. You do not need to know Nim or own the original to b
 - [Contributing](docs/CONTRIBUTING.md) leads from a clone to a first change, and has the guidelines and commands.
 - [The plan](docs/PLAN.md) has what is done, what comes next and what is wanted.
 - [Decisions](docs/DECISIONS.md) says why it is made this way.
+- [Releasing](docs/RELEASING.md) is about the packages for each system.
 - [Working with the original](docs/ORIGINAL.md) is for looking up what the original does, and comparing with it.
 
 ## License

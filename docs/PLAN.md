@@ -231,8 +231,14 @@ databases, and the editor. The rest has no fixed order. All from the port's own 
 
 ## Other systems
 
-Not before the implementation is complete (the user, 2026-12-27). For Linux and the Steam Deck, build in Valve's
-`steamrt/sniper/sdk` container; `zig cc` gave a faulty program for Intel processors.
+`tools/packages/` makes packages for Macs, Windows and Linux, and `docs/RELEASING.md` says how to release them. Still
+open:
+
+- Nobody has played on a real computer with Windows or Linux, or on a Steam Deck. The packages were only started with
+  Wine and in containers, where no sound can be heard and no controller is connected.
+- The workflow for releases has never run on GitHub.
+- The decisions of the user, all in `docs/RELEASING.md`: a public repository, a certificate of Apple's, a tap for
+  Homebrew, and who writes the manifest for Flathub.
 
 ## Open questions
 

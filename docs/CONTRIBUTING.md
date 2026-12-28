@@ -9,7 +9,8 @@ for looking things up.
 
 ## What you need
 
-- A Mac with one of Apple's own processors. The game was not made for other systems yet.
+- A Mac with one of Apple's own processors. Linux works too, with GCC and SDL 3.4 or newer, but the commands below are
+  for a Mac.
 - [Homebrew](https://brew.sh), Git and Python 3.
 - You only need your own copy of the original if you want to compare something with it. [ORIGINAL.md](ORIGINAL.md) is
   about that.
@@ -55,6 +56,7 @@ CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 | `assets/` | the fonts, the icon, and a photo and comments for when others are missing; see [ASSETS.md](ASSETS.md) |
 | `tests/` | tests; `tests/host/` runs the original beside the port, `tests/invented/` writes an invented game |
 | `tools/` | the setup, the checks, and what looks into the original |
+| `tools/packages/` | what makes the packages for players; see [RELEASING.md](RELEASING.md) |
 | `work/` | all that is built or downloaded; it can be made again and is never committed |
 
 The rules are in folders by what they are about:

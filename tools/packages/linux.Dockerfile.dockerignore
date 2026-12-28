@@ -1,0 +1,11 @@
+# Only what is in the repository, and not the player's copy of the game or what was built before.
+*
+!src
+!tests
+!assets
+!tools
+!docs
+!LICENSE*
+!champytoo.nimble
+!config.nims
+**/__pycache__

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.champytoo.champytoo</id>
+  <name>ChampyToo</name>
+  <summary>Lead a football club through the seasons</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.champytoo">
+    <name>The ChampyToo contributors</name>
+  </developer>
+  <description>
+    <p>
+      ChampyToo is a port of the football management game Championship Manager 97/98 to modern computers. You choose the
+      team, buy and sell players, and follow the matches by their comments.
+    </p>
+    <p>
+      You need your own copy of Championship Manager 97/98 with its last official patch, v2.93. ChampyToo has none of
+      its files, and asks you for the folder. It was not made by Sports Interactive or Eidos Interactive, and is not
+      endorsed by them.
+    </p>
+    <ul>
+      <li>Plays by the rules of the original, with its clear mistakes fixed</li>
+      <li>Can be played with a game controller</li>
+      <li>Fills a window of any size with sharp lines</li>
+      <li>Imports saved games of the original, and keeps your game by itself</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.champytoo.champytoo.desktop</launchable>
+  <url type="homepage">https://github.com/champytoo/champytoo</url>
+  <url type="bugtracker">https://github.com/champytoo/champytoo/issues</url>
+  <url type="vcs-browser">https://github.com/champytoo/champytoo</url>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>gamepad</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">640</display_length>
+  </requires>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-28"/>
+  </releases>
+</component>
