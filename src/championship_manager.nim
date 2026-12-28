@@ -18,7 +18,7 @@ const title = "Championship Manager 97/98"
 
 proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
   ## Play the game that the files in a folder belong to.
-  let folder = saveFolder() / "port"
+  let folder = savedGamesFolder()
   var places = @[Place(name: "Your Copy Of The Game", folder: gameFolder)]
   if dirExists(oldGamesFolder()):
     places.insert Place(name: "Earlier Games In This App", folder: oldGamesFolder())
@@ -28,13 +28,17 @@ proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Endin
                        newAutosave(folder / "autosave"), places, settings.keptBugs).play)
   window.play(session, settings.hasGlow)
 
+proc howToAddGame(): string =
+  if namedFolder() != "":
+    "There is no copy of the game in " & namedFolder() & ", which CM9798 names."
+  else:
+    "The game's files were not found.\n\nPut your copy of Championship Manager 97/98, with the " &
+      "official patch (v2.93), in\n" & saveFolder() / "cm9798-official"
+
 proc main() =
   let settings = readSettings(commandLineParams())
   let game = findGame()
-  if game.isNone:
-    raise newException(IOError, "The game's files were not found.\n\n" &
-        "Put your copy of Championship Manager 97/98, with the official patch (v2.93), in\n" &
-        saveFolder() / "cm9798-official")
+  if game.isNone: raise newException(IOError, howToAddGame())
   let window = new GameWindow
   window[].open(title, openGameFiles(game.get).readGameFonts, settings.lightMixing)
   let ending = window.play(game.get, settings)

@@ -41,6 +41,14 @@ proc leaveOutUnplannedRounds(computer: Computer) =
     if changed[].isSome: computer.memory.write(changed[].get, noRound)
     changed[] = none(Address))
 
+proc leaveOutFriendlyRounds(computer: Computer) =
+  ## A friendly match has no round, and above its result the original writes what comes before its
+  ## list of rounds: `Area Final, L2 Result`.
+  const (kindIsReadAt, noRound) = (0x3D224'u32, 0xFF'u32)
+  computer.onReaching(kindIsReadAt, proc (computer: Computer) =
+    let kind = computer.processor[edx]
+    if (kind and 0xFF) == noRound: computer.processor[edx] = kind and not 0xFF'u32)
+
 proc prepareOriginal*(pages: Pair) =
   ## Let the original go the same way as the port, wherever it goes by what it cannot know.
   let computer = pages.original.computer
@@ -48,3 +56,4 @@ proc prepareOriginal*(pages: Pair) =
   pages.setForgotten
   computer.keepLuck
   computer.leaveOutUnplannedRounds
+  computer.leaveOutFriendlyRounds

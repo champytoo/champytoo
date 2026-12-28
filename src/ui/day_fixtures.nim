@@ -83,7 +83,8 @@ func describeRound(round: CompetitionRound; isPlayed: bool; count: int): string 
   let isEarly = round.leg == singleMatch and round.stage in earlyStages
   result = round.name(fullForm)
   if isEarly: result.add " "
-  if isEarly or round.stage == noStage: result.add (if isPlayed: "Result" else: "Fixture")
+  if isEarly or round.stage in {noStage, friendlyMatch}:
+    result.add (if isPlayed: "Result" else: "Fixture")
   if count > 1 and not (round.leg == singleMatch and round.stage in seriesStages): result.add "s"
 
 func shownName*(game: Game; team: ClubId; competition: CompetitionId): string =

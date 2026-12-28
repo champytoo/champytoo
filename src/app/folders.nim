@@ -1,12 +1,13 @@
 ## Where the player's copy of the game is, and where the app keeps its own files.
 
 import std/[options, os]
+import ../io/game_files
 import sdl
 
 const
   appName = "championship-manager-9798"
   gameName = "cm9798-official"
-  programFile = "CM2E16.EXE"
+  playerFile = "players.db1" ## which every copy of the game has
 
 proc saveFolder*(): string =
   ## The app's own folder, which the system chooses.
@@ -15,13 +16,27 @@ proc saveFolder*(): string =
   defer: sdlFree(path)
   $path
 
+proc namedFolder*(): string = getEnv("CM9798")
+  ## The folder with a copy of the game that the player asks for, or "".
+
+proc savedGamesFolder*(): string =
+  ## Where games are saved. Those of another copy, such as an invented game, have a place of their
+  ## own, so that they cannot replace the usual ones.
+  let named = namedFolder().normalizedPath.lastPathPart
+  saveFolder() / (if named in ["", gameName]: "port" else: "port-" & named)
+
 proc oldGamesFolder*(): string = saveFolder() / "original"
   ## Where games were kept while the app still ran the original.
 
+proc hasGame(folder: string): bool = openGameFiles(folder).findPath(playerFile).isSome
+
 proc findGame*(): Option[string] =
   ## The folder with the player's copy of the game: in the app's own folder, or while the app is
-  ## developed, in this repository. The variable `CM9798` names another one.
+  ## developed, in this repository. The variable `CM9798` can name another one, and then only that
+  ## counts.
   let inRepository = currentSourcePath.parentDir.parentDir.parentDir / gameName
-  for folder in [getEnv("CM9798"), saveFolder() / gameName, inRepository]:
-    if folder.len > 0 and fileExists(folder / programFile): return some(folder)
+  let named = namedFolder()
+  let folders = if named != "": @[named] else: @[saveFolder() / gameName, inRepository]
+  for folder in folders:
+    if folder.hasGame: return some(folder)
   none(string)
