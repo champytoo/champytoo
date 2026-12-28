@@ -29,8 +29,7 @@ const
     ## A team, again and again until there are enough.
   squadSize = 22
   nationalSquadSize = 25
-  mostInSquad = 32
-  mostEver: array[bool, int] = [mostSquadPlayers, 32] ## by whether the game is being set up
+  mostEver: array[bool, int] = [mostSquadPlayers, fullSquad] ## by whether the game is being set up
   fewestKeepers = 2
   fewestOthers = 16 ## who can play today
   (ownSkill, someSkill) = (160, 120)
@@ -93,7 +92,7 @@ func chooseNames(game: Game; surroundings: Surroundings; id: ClubId): NameChoice
   ## What new players of a team can be called.
   let home = if game.clubs[id].isUnder21: game.clubs[id].nation.get else: game.homeOf(id)
   template list(kind: NameKind): seq[int] =
-    var random = beginNames(int(id), kind, game.clubs[home].whim)
+    var random = beginNames(int(id), kind, game.clubs[home].personality)
     listNames(surroundings.names, surroundings.homes, home, kind, random)
   NameChoice(first: list(firstName), family: list(familyName))
 
@@ -158,7 +157,7 @@ func fillTeam*(game: var Game; filling: var Filling; canPlay: proc (id: PlayerId
   var isTaken: array[mostSquadPlayers, bool]
   var i = 0
   while (count[false] < fewestKeepers or count[true] < fewestOthers) and
-      game.clubs[id].squadSize < mostInSquad:
+      game.clubs[id].squadSize < fullSquad:
     let place = wantedPlaces[i mod wantedPlaces.len]
     let need = Need(place: place, skill: someSkill, isYoung: true, isHealthy: true)
     if game.findOrMakeUp(filling, need, isTaken, surroundings): inc count[place != goalPlace]

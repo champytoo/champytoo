@@ -146,8 +146,8 @@ func exchange*(record: Record; player: var Player) =
   record.number 0x1E, int16, player.reputation
   record.number 0x20, int16, player.usualLevel
   record.number 0x22, int16, player.level
-  record.number 0x24, int16, player.clubTune
-  record.number 0x26, int16, player.nationalTune
+  record.number 0x24, int16, player.clubAdaptation
+  record.number 0x26, int16, player.nationalAdaptation
   record.flag 0x28, player.isMarked
   record.exchangeContract player
   record.exchangeHealth player

@@ -9,7 +9,6 @@ const
   captainShare = 5 ## how much more than another he counts
   managerShare = 5
   usualSpirit = 10
-  mostStrangeness = 21
   greatestSlump = 50 ## how far below his ability somebody can count as
   fullEffort = 100
   allFans = 100 ## percent
@@ -34,9 +33,7 @@ func findShare(contest: Contest; side: MatchSide; player: Player; slump: int): i
       min((player.attributes[influence] + player.attributes[bigOccasion] + player.caps div 2) div 3,
           mostSkill)
     else:
-      let strangeness = if contest.game.isFromElsewhere(id, player):
-                          mostStrangeness - min(limit, player.attributes[adaptability])
-                        else: 0
+      let strangeness = contest.game.countStrangeness(id, player, limit)
       (player.settled + 20 * player.attributes[influence]) div 25 - strangeness
   min(basis, limit) * (greatestSlump + slump)
 

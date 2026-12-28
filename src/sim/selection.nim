@@ -127,7 +127,7 @@ func considers(club: Club; tendency: Tendency; formation, usual: int): bool =
   ## Does the manager think of this formation at all?
   formation == usual or formation in tendency.formations and
     (formation in usualFormations or formation == mostDefensiveFormation or
-     club.whim mod habitKinds == formation mod habitKinds)
+     club.personality mod habitKinds == formation mod habitKinds)
 
 func rateTeam(places: SquadPlaces; weights: Weights): int =
   ## How good the first eleven are together.

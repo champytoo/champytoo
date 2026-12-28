@@ -11,8 +11,6 @@ type Choice = object
   points: int ## how much he likes it
   rejected: seq[string] ## the clubs of the others
 
-const mostPlayers = 32 ## in a squad
-
 func wage(day: DealDay): float =
   ## What the player earns without the deal, or would by a new contract with his own club.
   if day.isReleased: 0.0
@@ -22,7 +20,7 @@ func wage(day: DealDay): float =
 func explain(day: DealDay; bid: Bid; view: BoardView): string =
   ## Why a bid cannot be carried out, unless a board does not want to.
   let subject = if day.isHuman(bid.club): "You" else: "They"
-  let limit = " have reached the maximum squad size of " & mostPlayers.spell & " players."
+  let limit = " have reached the maximum squad size of " & fullSquad.spell & " players."
   case view
   of sellerHasTooMany:
     (if day.isHuman(day.seller) and not day.isHuman(bid.club): "You"

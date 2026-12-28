@@ -8,7 +8,6 @@ const
   logos = [Photo(file: "silogo.pcx"), Photo(file: "eidos.pcx")]
   logoTime = initDuration(seconds = 15)
   patience = initDuration(seconds = 5) ## when nobody plays
-  mostFolderLetters = 40
 
 proc chooseStart(display: Display; shelf: GameShelf; isAutomatic: bool): Option[StartItem] =
   ## What to begin with; none to leave the program. When nobody plays the page opens anew now and

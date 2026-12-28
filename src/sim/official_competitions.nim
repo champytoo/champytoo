@@ -21,25 +21,25 @@ type
     sundays: set[CompetitionKind] ## what is played on them
 
 const
-  anyNumber = 16 ## of foreigners
   english = Habits(colors: Colors(text: 144, background: 157), foreigners: 4)
   scottish = Habits(colors: Colors(text: 144, background: 175), foreigners: 3)
   german = Habits(colors: Colors(text: 128, background: 129), foreigners: 3, assimilated: 2)
   french = Habits(colors: Colors(text: 129, background: 155), foreigners: 3,
-                  assimilated: anyNumber)
+                  assimilated: anyForeigners)
   italian = Habits(colors: Colors(text: 144, background: 162), foreigners: 3, sundays: {league})
   spanish = Habits(colors: Colors(text: 145, background: 135), foreigners: 4)
-  dutch = Habits(colors: Colors(text: 128, background: 139), foreigners: anyNumber,
-                 assimilated: anyNumber)
-  belgian = Habits(colors: Colors(text: 144, background: 137), foreigners: anyNumber,
-                   assimilated: anyNumber)
-  portuguese = Habits(colors: Colors(text: 151, background: 134), foreigners: anyNumber,
-                      assimilated: anyNumber, sundays: {league, domesticCup})
-  italianSuperCup = Habits(colors: english.colors, foreigners: anyNumber, assimilated: anyNumber)
+  dutch = Habits(colors: Colors(text: 128, background: 139), foreigners: anyForeigners,
+                 assimilated: anyForeigners)
+  belgian = Habits(colors: Colors(text: 144, background: 137), foreigners: anyForeigners,
+                   assimilated: anyForeigners)
+  portuguese = Habits(colors: Colors(text: 151, background: 134), foreigners: anyForeigners,
+                      assimilated: anyForeigners, sundays: {league, domesticCup})
+  italianSuperCup = Habits(colors: english.colors, foreigners: anyForeigners,
+                         assimilated: anyForeigners)
   portuguesePlayoff = Habits(colors: portuguese.colors, foreigners: 3)
   continental = Habits(colors: Colors(text: 130, background: 136), foreigners: 3)
-  national = Habits(colors: Colors(text: 130, background: 156), foreigners: anyNumber,
-                    assimilated: anyNumber)
+  national = Habits(colors: Colors(text: 130, background: 156), foreigners: anyForeigners,
+                    assimilated: anyForeigners)
 
 func describe(names: string; kind: CompetitionKind; habits: Habits; standard, importance: int;
               photo = ""; bench = 5): OfficialCompetition =
@@ -87,8 +87,8 @@ func friendlies(names: string; kind: CompetitionKind; habits: Habits): OfficialC
   ## Where everybody may play, and be taken off again.
   result = describe(names, kind, habits, standard = 1, importance = 1)
   result.competition.mostSubstitutions = result.competition.substitutes
-  result.competition.foreigners = anyNumber
-  result.competition.assimilated = anyNumber
+  result.competition.foreigners = anyForeigners
+  result.competition.assimilated = anyForeigners
 
 func lowerLeagues(names: string): OfficialCompetition =
   ## Where the clubs are that play below the divisions of the game. It has no matches.

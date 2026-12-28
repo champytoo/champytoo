@@ -68,10 +68,10 @@ func isSeldomSeen(market: Market; club: ClubId; id: PlayerId): bool =
 
 func planSpending(market: Market; club: ClubId): float =
   ## The most that a club would pay for one player. It has several places to fill.
-  const (fullSquad, share, always) = (16, 0.25, 50_000.0)
+  const (wantedSize, share, always) = (16, 0.25, 50_000.0)
   let business = market[club]
-  let size = if business.isPlayed: market.club(club).squadSize else: fullSquad
-  let buys = max(1, (fullSquad - size) div 2)
+  let size = if business.isPlayed: market.club(club).squadSize else: wantedSize
+  let buys = max(1, (wantedSize - size) div 2)
   min(max(business.funds / float(buys), always),
       business.funds * 3 * share)
 

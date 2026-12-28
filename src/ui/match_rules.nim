@@ -17,7 +17,6 @@ const
   inExtraTime = "extra time will be played"
   inSuddenDeath = "sudden death extra time will be played"
   newParagraph = " > >"
-  anyForeigners = 16 ## there may be as many as the team likes
 
 func describeSquad(game: Game; competition: Competition): string =
   ## How many substitutes and foreigners a team may have.

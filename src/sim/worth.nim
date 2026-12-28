@@ -26,7 +26,7 @@ func misjudge*(market: Market; player: Player; club: Option[ClubId]): int =
   ## mistakes.
   if club.isNone or market.club(club.get).manager.isNone or market[club.get].isLedByHuman: return 0
   let manager = market.game.managers[market.club(club.get).manager.get]
-  (player.aging - 127) * (manager.whim - 127) mod max(1, 10 - manager.judgement div 20)
+  (player.aging - 127) * (manager.personality - 127) mod max(1, 10 - manager.judgement div 20)
 
 func interpolate*(level: int; amounts: openArray[float]; divisor: float): float =
   ## An amount for a level between two that a table has. The order of the steps is the original's,

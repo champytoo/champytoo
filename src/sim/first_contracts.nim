@@ -6,7 +6,7 @@ import amounts, games, market, random, wages
 
 const
   lastDays = 29 ## of a month are never drawn
-  whims = 4
+  mostExtraYears = 3
   leastYears = 2 ## that a contract lasts
   fullSettled = 50
   june = 6
@@ -33,7 +33,8 @@ func demandFirstContract(market: Market; id: PlayerId; club: ClubId;
     result.ends = player.contractEnds
     result.ends.get.year = max(result.ends.get.year, market.today.year + 1)
   else:
-    years = market.countYears(player, player.findOutlook, whim = random.below(whims))
+    years = market.countYears(player, player.findOutlook,
+                              extraYears = random.below(mostExtraYears + 1))
     result.ends = some(market.drawEnd(player, years, random))
   result.bonuses = market.demandBonuses(player, club)
   result.clauses = market.demandClauses(player, club, years)

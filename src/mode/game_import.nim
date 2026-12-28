@@ -15,7 +15,6 @@ type Choice = object
 const
   title = $importItem
   otherPlace = "Type A Folder"
-  mostFolderLetters = 40
   oldGame = "It was saved by version 2.81, which did not know the most that each club pays a " &
     "player. That begins anew. All else is as you left it."
 

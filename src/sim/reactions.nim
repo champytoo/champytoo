@@ -12,7 +12,6 @@ type
 
 const
   leadMorale = 3
-  mostImportance = 20
   (leastResult, evenResult, mostResult) = (1, 500, 1000)
     ## how good the result is, in the hundredths of ratings
   goalWorth = 200
@@ -41,15 +40,16 @@ func noteForm(contest: var Contest; performance: Performance; habits: var Habits
   habits.noteRating(contest.playerOf(performance), if club.isNational: forCountry else: forClub,
                     contest.appearanceOf(performance).rating - less)
 
-func attune(contest: var Contest; performance: Performance) =
+func adapt(contest: var Contest; performance: Performance) =
   ## A player gets used to a team.
   template player: untyped = contest.playerOf(performance)
   let id = contest.team(performance.side).club.get
-  let whim = contest.game.clubs[id].whim
+  let personality = contest.game.clubs[id].personality
   let liking = contest.game.liking(performance.player, id)
   let rating = contest.appearanceOf(performance).rating
-  if contest.game.isNational(id): player.nationalTune.attune(whim, liking, rating, contest.random)
-  else: player.clubTune.attune(whim, liking, rating, contest.random)
+  if contest.game.isNational(id):
+    player.nationalAdaptation.adapt(personality, liking, rating, contest.random)
+  else: player.clubAdaptation.adapt(personality, liking, rating, contest.random)
 
 func judgeMatch(contest: Contest; performance: Performance): int =
   ## How much better the match went for a player than usual, from about -8 to 8. In important
@@ -108,7 +108,7 @@ func react*(contest: var Contest; performance: Performance; background: var Back
   template player: untyped = contest.playerOf(performance)
   let id = contest.team(performance.side).club.get
   contest.noteForm(performance, background.habits)
-  contest.attune(performance)
+  contest.adapt(performance)
   let judgement = contest.judgeMatch(performance)
   let doubt = if player.positions[goalkeeper] > 0: contest.random.below(3) else: 0
   contest.changeMorale(performance, clamp(judgement - doubt, -mostMoraleChange, mostMoraleChange))

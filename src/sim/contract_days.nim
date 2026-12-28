@@ -8,7 +8,7 @@ const
   firstYear = 1997 ## the first permits hold for longer than a year
   neverPlayed = -95
   weekLength = 7
-  mostMonthsLeft = 3 ## when it is time for a new contract
+  monthsForRenewal* = 3 ## the last ones of a contract, when it is time for a new one
   almostAlways = 90 ## how settled a player is whom his club wants to keep for longer
   happier = 5
   lastDayOfContracts = (month: 7, day: 15) ## later nobody waits for an answer
@@ -93,7 +93,7 @@ func makeOffer*(market: var Market; id: PlayerId; random: var Random) =
   ## Let a club of the computer think of the future, and perhaps offer a new contract.
   template player: untyped = market.game.players[id]
   let isNeeded = player.isContractOver or player.settled > almostAlways and
-    market.today.monthsUntil(player.contractEnds.get(Date(year: 1900))) < mostMonthsLeft
+    market.today.monthsUntil(player.contractEnds.get(Date(year: 1900))) < monthsForRenewal
   if isNeeded and player.transferStatus notin {forSale, released} and player.offer.isNone and
       not market[player.club.get].isLedByHuman:
     player.offer = some(market.offerContract(id, random))

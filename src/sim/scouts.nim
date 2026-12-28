@@ -20,8 +20,8 @@ func isInHisArea(market: Market; club: ClubId; scout: int; player: Player): bool
 
 func watch(scout: Scout; player: Player): Report =
   ## What he sees. The mistakes are always the same for the same player, and good scouts make less.
-  let luck = (2 * scout.whim + player.aging) mod 100
-  let otherLuck = (2 * player.aging + scout.whim) mod 100
+  let luck = (2 * scout.personality + player.aging) mod 100
+  let otherLuck = (2 * player.aging + scout.personality) mod 100
   result = Report(ability: player.ability, potential: player.potential)
   if luck > (50 * scout.skill + 900) div 19 and luck > player.reputation:
     let believed = (player.ability * luck + player.reputation * (100 - luck)) div 100
@@ -55,6 +55,6 @@ func askScout*(market: Market; club: ClubId; scout: int; id: PlayerId): Option[A
 
 func findScout*(random: var Random): Scout =
   ## Another one. He is as good as chance will have it.
-  const (bestScout, whimCount) = (20, 256)
+  const bestScout = 20
   let skill = 1 + random.below(bestScout)
-  Scout(skill: skill, whim: random.below(whimCount))
+  Scout(skill: skill, personality: random.below(personalities))

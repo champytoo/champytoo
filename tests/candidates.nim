@@ -81,5 +81,5 @@ proc dismiss*(computer: Computer; team: ClubId; day: int; isForgotten: bool) =
   manager.lastClub = if isForgotten: none(ClubId) else: some(team)
   if club.isNational: manager.nationalTeam = none(ClubId) else: manager.club = none(ClubId)
   memory.writeManager(id, manager)
-  (club.manager, club.daysVacant, club.whim) = (none(ManagerId), 3, day)
+  (club.manager, club.daysVacant, club.personality) = (none(ManagerId), 3, day)
   memory.writeClub(team, club)

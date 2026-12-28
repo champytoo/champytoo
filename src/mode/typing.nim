@@ -4,6 +4,10 @@ import std/options
 import ../sim/games
 import ../ui/[display, typing]
 
+const
+  mostNameLetters* = 20 ## in the name of a person or a game
+  mostFolderLetters* = 40
+
 type TypedText = object
   text: string
   isGivenUp: bool ## with the Escape key

@@ -4,6 +4,8 @@ import std/options
 import calendar, clubs, famous_competitions, lists, players, rounds
 export calendar, clubs, famous_competitions, lists, options, players, rounds
 
+const anyForeigners* = 16 ## a competition that allows so many does not count them
+
 type
   Manager* = object
     firstName*, secondName*: string
@@ -12,7 +14,7 @@ type
     player*: Option[PlayerId] ## himself, if he still plays
     yearsInGame*: int
     human*: Option[HumanId] ## the person who plays as this manager
-    whim*: int ## a number that makes his mistakes his own
+    personality*: int ## makes his mistakes his own
     hasRetired*: bool ## a person played as this manager, but no more
     reputation*, motivation*, judgement*: int
     grudges*: int ## how often a player wanted to leave him because he did not play, up to 25
@@ -41,7 +43,7 @@ type
     starts*, ends*: Option[Date] ## the season of a league
     substitutes*: int ## how many sit on the bench
     mostSubstitutions*: int
-    foreigners*: int ## how many a team may have; 16 is any number
+    foreigners*: int ## how many a team may have, or `anyForeigners`
     assimilated*: int ## how many more it may have who have been here for long
     groups*: int ## how many tables it has, 1 for a league and none for most cups
     groupNames*: GroupNames

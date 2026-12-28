@@ -28,7 +28,6 @@ const
   mostSkill = 20
   skillLuck = 5
   freshForm = 63
-  whimWorth = 256
 
 func drawName(places: seq[int]; names: openArray[KnownName]; random: var Random): int =
   ## One of a few names, more likely one that many people have.
@@ -40,11 +39,11 @@ func drawName(places: seq[int]; names: openArray[KnownName]; random: var Random)
     if weight > most: (result, most) = (place, weight)
 
 func listSomeNames*(names: openArray[KnownName]; homes: openArray[Home]; nation: ClubId;
-                    whim: int; kind: NameKind; random: var Random): seq[int] =
+                    personality: int; kind: NameKind; random: var Random): seq[int] =
   ## The names that a newcomer could have. Where the list begins depends on luck and on the country,
-  ## with its own `whim`.
+  ## with its `personality`.
   const starts = 100
-  var own = beginNames(random.below(starts), kind, whim)
+  var own = beginNames(random.below(starts), kind, personality)
   listNames(names, homes, nation, kind, own)
 
 func drawNames*(choice: NameChoice; names: openArray[KnownName]; spell: Spelling;
@@ -93,7 +92,7 @@ func makeUp*(game: Game; id, model: PlayerId; club: ClubId; isYoung: bool; choic
   ## A new player for a team. The same team always gets the same one from the same model.
   template team: untyped = game.clubs[club]
   template player: untyped = game.players[model]
-  var random = Random(state: uint32(team.whim * whimWorth + player.aging))
+  var random = Random(state: uint32(team.personality * personalities + player.aging))
   result = NewPlayer(id: id, model: model, nation: game.homeOf(club), club: club)
   (result.firstName, result.familyName) = choice.drawNames(names, spell, random)
   result.born = if isYoung: player.born.drawYoungBirth(game.today.get, random) else: player.born

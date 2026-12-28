@@ -63,6 +63,12 @@ func isFromElsewhere*(game: Game; team: ClubId; player: Player): bool =
                    else: game.clubs[nation.get].region
   game.clubs[player.nation.get].region != homeRegion
 
+func countStrangeness*(game: Game; team: ClubId; player: Player; limit: int): int =
+  ## What it costs a player to be from another part of the world than his team. The most that his
+  ## age lets him adapt himself is `limit`.
+  const most = 21
+  if game.isFromElsewhere(team, player): most - min(player.attributes[adaptability], limit) else: 0
+
 func isBelowDivisions*(game: Game; id: ClubId): bool =
   ## Is it a club below the divisions of a country that are played?
   let division = game.clubs[id].division

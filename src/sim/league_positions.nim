@@ -7,7 +7,7 @@ const
   lossPerPercent = 55 ## of the way down the table
   expectationWeight = 4000
   matchesInFive = 5 ## the board is silent before one in so many was played
-  whimInterval = 10
+  matchesBetween = 10
 
 func judgePosition*(table: LeagueTable; place, expected: int): int =
   ## How content a board is with a place in the table, counted from 1, up to 10000. More is allowed
@@ -27,4 +27,4 @@ func rememberVerdict*(club: var Club; verdict: int; table: LeagueTable; played: 
 func isTimeToComment*(club: Club; table: LeagueTable; played: int): bool =
   ## Does the board say what it thinks? It does so after every tenth match.
   played >= table.matches div matchesInFive and
-    played mod whimInterval == club.whim mod whimInterval
+    played mod matchesBetween == club.personality mod matchesBetween

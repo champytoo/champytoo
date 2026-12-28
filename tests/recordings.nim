@@ -2,9 +2,9 @@
 ## without playing the original again. `tests/world_beside.nim` writes them: after each day on
 ## which both were the same, it keeps the marks of the world.
 
-import std/[options, os]
+import std/[options, os, strutils]
 import invented/invented_game
-import io/[packing, stored_values]
+import io/[packing, renamed_fields, stored_values]
 import marks
 import world/[guests, worlds]
 
@@ -27,6 +27,7 @@ type
 
 const
   recordingFolder* = currentSourcePath.parentDir / "recordings"
+  removed* = @[".game.priceLevel"] ## kinds of values that worlds had when seasons were recorded
   inventedRecordings* = recordingFolder / "invented" ## of the game that `tests/invented` writes
 
 proc newRecording*(leagues: set[Country]; luck: Random; gameFolder: string): Recording =
@@ -75,7 +76,24 @@ func cutAt*(recording: var Recording; date: Date) =
 
 proc write*(recording: Recording; path: string) = writeFile(path, pack(toStored(recording)))
 
-proc readRecording*(path: string): Recording = readStored(unpack(readFile(path)), result)
+func currentPlace(place: string): string =
+  ## What a place such as `.game.players.items[].wage` is called now.
+  var parts = place.split('.')
+  for part in parts.mitems:
+    let name = part.strip(leading = false, chars = {'[', ']', '?'})
+    part = name.currentName & part[name.len .. ^1]
+  parts.join(".")
+
+proc readRecording*(path: string): Recording =
+  readStored(unpack(readFile(path)), result)
+  for place in result.places.mitems: place = place.currentPlace
+
+func findGone*(recording: Recording): seq[string] =
+  ## The kinds of values that worlds had when it was made, and do not have any more.
+  let places = listPlaces()
+  result = @[]
+  for place in recording.places:
+    if place notin places: result.add place
 
 func read*(recording: Recording): Reading =
   result = Reading(recording: recording)

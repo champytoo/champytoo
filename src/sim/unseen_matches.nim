@@ -109,8 +109,8 @@ func takePart(week: var UnseenWeek; game: var Game; place: int; id: PlayerId; ra
   player.season.add afternoon
   player.domesticSeason.add afternoon
   week.habits[place].noteRating(player, forClub, afternoon.rating)
-  player.clubTune.attune(game.clubs[week.club].whim, game.liking(id, week.club),
-                         afternoon.rating, random)
+  player.clubAdaptation.adapt(game.clubs[week.club].personality, game.liking(id, week.club),
+                              afternoon.rating, random)
   player.changeMood(game, week.club, afternoon.points, random)
   player.settle
   player.condition = 100 * player.attributes[stamina] + 7000 + random.swing(500)

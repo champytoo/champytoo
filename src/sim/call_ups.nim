@@ -7,10 +7,9 @@ type CallUpAnswer* = enum
   ## What the association says about one more player.
   canCallUp, squadIsFull, isTooLate
 
-const mostForNow = 32 ## while there is no match to name the squad for
-
 func mostPlayers*(task: SquadTask): int =
-  if task == noMatches: mostForNow else: mostNamed
+  ## While there is no match to name the squad for, it is as large as that of a club.
+  if task == noMatches: fullSquad else: mostNamed
 
 func answerCallUp*(club: Club; task: SquadTask): CallUpAnswer =
   ## May a person call up somebody for this national team? Once a squad is named, only for those who

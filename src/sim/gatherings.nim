@@ -1,7 +1,7 @@
 ## When a country has to name its squad, and for which matches. Those that follow each other closely
 ## are for the same squad.
 
-import fixtures, games
+import days_ahead, fixtures, games
 
 type
   SquadTask* = enum
@@ -23,7 +23,6 @@ type
     date*: Date ## or the last day on which somebody looked for it
 
 const
-  mostDays = 50 ## nobody looks further ahead
   mostBetween = 10 ## days between two matches for the same squad, and before the first one
   (firstToReplace, lastToReplace) = (3, 9) ## days before the match
   usualSquad = 18
@@ -50,7 +49,7 @@ func findGathering*(game: Game; team: ClubId; fixturesOn: FixturesOn): Gathering
   ## The next matches of a national team.
   let search = FixtureSearch(club: some(team))
   template find(start: Date; direction: Direction): FixtureFound = # a routine would copy the game
-    search.findNext(start, direction, some(mostDays), game, fixturesOn)
+    search.findNext(start, direction, some(mostDaysAhead), game, fixturesOn)
   let today = game.today.get
   result = Gathering(task: noMatches, leastSquad: usualSquad)
   let next = find(today, forward)
@@ -71,7 +70,7 @@ func findGathering*(game: Game; team: ClubId; fixturesOn: FixturesOn): Gathering
 func findUnder21Match*(game: Game; team: ClubId; fixturesOn: FixturesOn): Under21Match =
   let search = FixtureSearch(club: some(team), competition: some(game.famous[under21Matches]))
   let today = game.today.get
-  let found = search.findNext(today, forward, some(mostDays), game, fixturesOn)
+  let found = search.findNext(today, forward, some(mostDaysAhead), game, fixturesOn)
   Under21Match(date: found.date,
                isDue: (today.month, today.day) == firstDayOfSeason or
                       found.fixture.isSome and found.days in daysBeforeUnder21)
@@ -79,6 +78,6 @@ func findUnder21Match*(game: Game; team: ClubId; fixturesOn: FixturesOn): Under2
 func findClubMatch*(game: Game; club: ClubId; date: Date; fixturesOn: FixturesOn): FixtureFound =
   ## The next match of a club from a day on for which it needs its players.
   FixtureSearch(club: some(club), withNationalTeam: some(false), isFriendly: some(false)).findNext(
-    date, forward, some(mostDays), game, fixturesOn)
+    date, forward, some(mostDaysAhead), game, fixturesOn)
 
 func isSoon*(match: FixtureFound): bool = match.fixture.isSome and match.days <= busyDays

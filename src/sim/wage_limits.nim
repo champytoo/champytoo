@@ -1,7 +1,7 @@
 ## How much a club can pay a player for a week.
 
 import std/options
-import finances, games, price_divisors, teams
+import amounts, finances, games, price_divisors, teams
 
 const
   # What a club pays for each ten of its standing, whatever it has, and what it can spend in all.
@@ -10,8 +10,6 @@ const
   wageBills = [7000.0, 7000, 7000, 7000, 8500, 10_000, 12_500, 15_000, 17_500, 25_000, 40_000,
                65_000, 100_000, 125_000, 150_000, 175_000, 200_000, 250_000, 300_000, 400_000,
                500_000]
-  mostWage = 50_000.0
-  leastWage = 100.0
   weeksInYear = 52
   half = 0.5
   lastPlace = 20 ## in whose terms prizes are reckoned

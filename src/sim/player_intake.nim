@@ -9,7 +9,6 @@ const
   (fewestPlayers, mostPlayers) = (5000, 9900)
   known = 1 .. 200 ## an ability or a reputation; other numbers say that nobody knows
   leastPromise = 120 ## what somebody is taken for whose potential is not known
-  mostNewInSquad* = 32
   greatBritain = 3 ## as a region of the world
 
 type
@@ -86,7 +85,7 @@ func hasRoom(game: Game; club: ClubId; intake: Intake): bool =
   ## Good clubs have more players.
   let division = game.clubs[club].division
   let standard = if division.isSome: game.competitions[division.get].standard else: 0
-  intake.ofClub[int(club)] < clamp(game.clubs[club].reputation + standard + 1, 28, 32)
+  intake.ofClub[int(club)] < clamp(game.clubs[club].reputation + standard + 1, 28, fullSquad)
 
 func take(intake: var Intake; candidate: var Candidate; game: Game) =
   ## Let somebody in. If his club has too many, he plays no more, but stays known.
@@ -138,6 +137,6 @@ func takeIn*(entry: PlayerEntry; newcomer: Newcomer; random: var Random): Player
 
 func joinSquad*(club: var Club; id: PlayerId) =
   ## Put a new player behind the others, as long as there is room.
-  if club.squadSize >= mostNewInSquad: return
+  if club.squadSize >= fullSquad: return
   club.squad[club.squadSize] = some(id)
   inc club.squadSize

@@ -10,3 +10,5 @@ suite "a recorded season":
   for replay in replays:
     test "is played as by the original in " & replay.file.extractFilename:
       check replay.problem == ""
+  test "is compared by every kind of value that it has, under the names of today":
+    for replay in replays: check replay.gone == removed

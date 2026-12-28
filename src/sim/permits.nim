@@ -53,7 +53,6 @@ func canStandIn*(game: Game; id: PlayerId; team: ClubId; match: Match; cupBar: O
                  ban: BanState): bool =
   ## Can a player of a team play in a match, for all that is known when nobody was named yet? A
   ## team with too few of those gets others for the match.
-  const anyForeigners = 16
   template player: untyped = game.players[id]
   let competition = match.competition.get
   let isGuest = player.isOnLoan and player.loanClub == some(team) and not game.isNational(team)

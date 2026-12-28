@@ -1,7 +1,7 @@
 ## Names for players who come up without being in the database: which ones a country has to offer.
 
 import std/options
-import lists, random
+import clubs, lists, random
 
 type
   NameKind* = enum
@@ -30,10 +30,9 @@ func findKinship*(homes: openArray[Home]; one, other: ClubId): Kinship =
   elif one.home.continent == other.home.continent: sameContinent
   else: foreign
 
-func beginNames*(start: int; kind: NameKind; whim: int): Random =
+func beginNames*(start: int; kind: NameKind; personality: int): Random =
   ## The generator that decides where a list of names begins, which is the same each time.
-  const whimWorth = 256
-  Random(state: uint32(start + ord(kind) + whim * whimWorth))
+  Random(state: uint32(start + ord(kind) + personality * personalities))
 
 func sortByKinship(names: openArray[KnownName]; homes: openArray[Home]; nation: ClubId;
                    kind: NameKind; start: int): array[Kinship, seq[int]] =

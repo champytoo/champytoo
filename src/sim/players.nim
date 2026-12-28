@@ -119,8 +119,9 @@ type
     isMadeUp*: bool ## for a team that has too few, and not in the list of all players
     aging*: int ## a number of his own, which says how early he ages
     schedule*: int ## another one, for the days on which something is decided about him
-    clubTune*, nationalTune*: int
-      ## Of 256. The nearer it is to the whim of a team, the better he plays with it.
+    clubAdaptation*, nationalAdaptation*: int
+      ## The personality of a team that he is used to. The less it is above that of his own team,
+      ## the better he plays with it.
 
 func `+`*(one, other: PlayingRecord): PlayingRecord =
   ## What a player did in the matches of both kinds.

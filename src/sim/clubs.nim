@@ -4,10 +4,12 @@ import std/options
 import calendar, lists
 
 const
-  mostSquadPlayers* = 35
+  mostSquadPlayers* = 35 ## in a squad, with those who are there on loan or come up in between
+  fullSquad* = 32 ## players: a club that has so many gets no more
   shirtCount* = 16
   scoutCount* = 5
   shortlistSize* = 16
+  personalities* = 256 ## a team, a manager and a scout each have one of so many, a number from 0
 
 type
   Continent* = enum
@@ -20,7 +22,7 @@ type
     run*: int ## where he runs to from there
   Scout* = object
     skill*: int
-    whim*: int ## a number that makes his mistakes his own
+    personality*: int ## makes his mistakes his own
   Colors* = object
     ## Of a team's shirts and pages, as places in the palette.
     text*, background*: int
@@ -117,7 +119,7 @@ type
     scouts*: array[scoutCount, Scout]
     transferRecord*: float ## the dearest purchase, from long before the game too
     dearestPurchase*, dearestSale*: FeeRecord ## since the game began; of a country, by its clubs
-    whim*: int ## a number of its own, which some habits depend on
+    personality*: int ## some habits depend on it, and how well a player fits in
 
 const
   mostConfidence* = 10000

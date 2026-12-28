@@ -10,8 +10,6 @@ const
   # What a player wants for a week abroad, for each ten of his level.
   wageOfLevel = [400.0, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 2800, 3200, 4500, 6000, 8000,
                  14000, 21000, 28000, 34000, 40000, 45000, 50000]
-  mostWage = 50_000.0
-  leastWage = 100.0
   percent = 0.01
   settledAtHome = 75 ## who has played as much with his team asks for the terms of one who stays
 
@@ -71,14 +69,14 @@ func demandWage*(market: Market; id: PlayerId; club: ClubId): float =
   elif player.club == some(club): result = max(player.wage, result)
   result = min(max(result, market.leastFor(club)), mostWage)
 
-func countYears*(market: Market; player: Player; outlook: Outlook; whim: range[0 .. 3]): int =
+func countYears*(market: Market; player: Player; outlook: Outlook; extraYears: range[0 .. 3]): int =
   ## How long he wants a contract to last. The ambitious want a long one, and the old what they get.
   let age = market.age(player)
   let most =
     if age < 20 or age > 30 + (if player.isGoalkeeper: 2 else: 0):
-      if outlook == forLong: whim + 3 else: 1
-    elif age in 24 .. 27: (if outlook == forLong: whim + 5 else: 3)
-    else: (if outlook == forLong: whim + 4 else: 2)
+      if outlook == forLong: extraYears + 3 else: 1
+    elif age in 24 .. 27: (if outlook == forLong: extraYears + 5 else: 3)
+    else: (if outlook == forLong: extraYears + 4 else: 2)
   result = most div 2 + 1 + player.level div 130
   if age < 32 + (if player.positions[goalkeeper] > 0: 2 else: 0):
     let promise = 50 - 5 * (10 * player.level div player.potential)
@@ -119,7 +117,7 @@ func findOutlook*(player: Player): Outlook =
 func demandContract*(market: Market; id: PlayerId; club: ClubId; outlook: Outlook): Contract =
   ## The contract that a player wants from a club.
   template player: untyped = market.game.players[id]
-  let years = market.countYears(player, outlook, whim = player.aging mod 4)
+  let years = market.countYears(player, outlook, extraYears = player.aging mod 4)
   Contract(wage: roundDown(market.demandWage(id, club)),
            ends: some(Date(day: player.aging mod 15 + 1, month: 6,
                            year: market.today.year + years)),

@@ -30,9 +30,8 @@ func withdraw*(club: var Club; player: PlayerId; takesShirt: bool) =
 
 func enterSquad*(game: var Game; id: ClubId; player: PlayerId) =
   ## Clubs that are no real ones have no squad, and for a full one the player is forgotten.
-  const mostAtFirst = 32 ## while a game is set up
   if id in game.standIns or game.clubs[id].findInSquad(player).isSome: return
-  let most = if game.isBeingSetUp: mostAtFirst else: mostSquadPlayers
+  let most = if game.isBeingSetUp: fullSquad else: mostSquadPlayers
   if game.clubs[id].squadSize >= most: return
   game.clubs[id].squad[game.clubs[id].squadSize] = some(player)
   inc game.clubs[id].squadSize

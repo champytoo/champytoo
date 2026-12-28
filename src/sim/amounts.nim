@@ -1,6 +1,8 @@
 ## Amounts of money that people like to name.
 
 const
+  (leastWage*, mostWage*) = (100.0, 50_000.0) ## of anybody, for a week
+
   # For amounts below each limit, what they are rounded to.
   steps = [(limit: 1e3, step: 100.0), (1e5, 1e3), (2.5e5, 1e4), (1e6, 2.5e4), (5e6, 1e5),
            (2.5e7, 2.5e5), (1e8, 1e6), (5e8, 1e7), (1e9, 5e7), (5e9, 2e8), (Inf, 5e8)]

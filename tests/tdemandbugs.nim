@@ -40,5 +40,5 @@ suite "bugs of what players ask for":
     join(Player(level: 150, potential: 10), age = 17)
     let fixed = world.openMarketOf(overflowsDemands = false)
     let kept = world.openMarketOf(overflowsDemands = true)
-    check fixed.countYears(player, forLong, whim = 3) == 1
-    check kept.countYears(player, forLong, whim = 3) > 1
+    check fixed.countYears(player, forLong, extraYears = 3) == 1
+    check kept.countYears(player, forLong, extraYears = 3) > 1

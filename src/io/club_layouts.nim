@@ -102,7 +102,7 @@ func exchange*(record: Record; club: var Club) =
   record.exchangeShortlist club
   for i, scout in club.scouts.mpairs:
     record.number 0x1C9 + 2 * i, uint8, scout.skill
-    record.number 0x1CA + 2 * i, uint8, scout.whim
+    record.number 0x1CA + 2 * i, uint8, scout.personality
   record.exchange 0x1D3, club.accounts
   record.exchange 0x223, club.lastMonth
   record.exchange 0x273, club.thisSeason
@@ -113,7 +113,7 @@ func exchange*(record: Record; club: var Club) =
   record.exchange club.dearestPurchase, 0x434
   record.exchange club.dearestSale, 0x44D
   record.amount 0x596, club.transferRecord
-  record.number 0x5B9, uint8, club.whim
+  record.number 0x5B9, uint8, club.personality
 
 func exchangeHuman(record: Record; manager: var Manager) =
   ## Who plays as this manager. A special number says that somebody did.
@@ -137,7 +137,7 @@ func exchange*(record: Record; manager: var Manager) =
   record.number 0x16, uint8, manager.yearsInGame
   record.exchangeHuman manager
   record.number 0x18, uint8, manager.reputation
-  record.number 0x19, uint8, manager.whim
+  record.number 0x19, uint8, manager.personality
   record.number 0x1A, uint8, manager.motivation
   record.number 0x1B, uint8, manager.judgement
   record.number 0x1C, int8, manager.grudges

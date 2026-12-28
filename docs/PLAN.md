@@ -124,7 +124,7 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 ## Stricter checks (agreed with the user, 2026-12-27)
 
 - **Recordings in place of the original** wherever a test compares with it, as `tests/trecordings.nim` does. The
-  emulator stays a tool for recording. Let a renamed kind of value fail a recording, which now passes over it.
+  emulator stays a tool for recording.
 - **One version of each office.** Many offices in `src/mode/` still have a second version in `tests/host/`, and
   methods that do nothing in the app. Books, awards, the end of a season, days of players and clubs, and jobs no
   longer do (such as `own_jobs.nim`). For each of the others: write the office directly on the world, put about
@@ -148,8 +148,10 @@ What fixed tables in memory asked for. Where a comparison needs the old way, tes
   was hopeless can count as easy then. Without that, some penalties could not be scored: it is left as it is.
 - **Most of anything**: 400 managers, 200 deals at once, 2,300 teams. A squad of 35 and 16 shirts stay: they are how
   the game plays.
-- Tidying up with it: one name for each limit (32 players has several), clearer names than `whim` and `clubTune`, and
-  folders within `src/sim/`, such as match, transfers and competitions, as 200 files are too many for one.
+- Tidying up with it: folders within `src/sim/`, such as match, transfers and competitions, as 200 files are too many
+  for one.
+
+`swap_sorting` stays: comparing with the original rests on which of two equals comes first, and a player gains nothing.
 
 Pages of fixed pixels in 256 colors stay until fonts and translations need more, see below.
 

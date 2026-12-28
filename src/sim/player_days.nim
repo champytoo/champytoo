@@ -7,7 +7,6 @@ const
   usualMorale = 10
   forgottenShare = 40 ## how far a player without a club can fall below what he shows
   youngestContract = 12 ## months, before the club thinks of selling him again
-  mostMonthsLeft = 3
 
 func forget(market: var Market; id: PlayerId) =
   ## Each week people hear less of somebody without a club.
@@ -30,7 +29,7 @@ func followWorth(market: var Market; id: PlayerId; random: var Random) =
   const (daysBefore, share) = (24.0, 0.04) # so that they make 1 with today
   template player: untyped = market.game.players[id]
   let monthsLeft = market.today.monthsUntil(player.contractEnds.get(Date(year: 1900)))
-  if player.isPriceFixed and monthsLeft >= mostMonthsLeft: return
+  if player.isPriceFixed and monthsLeft >= monthsForRenewal: return
   player.isPriceFixed = false
   let worth = market.estimateWorth(id, freeOnContractEnd, none(ClubId), random)
   player.askingPrice = if player.askingPrice == 0: worth

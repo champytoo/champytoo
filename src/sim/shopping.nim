@@ -50,7 +50,7 @@ func shopsToday(market: Market; id: ClubId; random: var Random): bool =
   let interval = market.findInterval(id)
   let days = max(interval, shortestInterval)
   template club: untyped = market.game.clubs[id]
-  market.game.daysPlayed mod days == club.whim mod days or random.below(dice) > interval or
+  market.game.daysPlayed mod days == club.personality mod days or random.below(dice) > interval or
     market[id].isPlayed and club.squadSize < tooFewPlayers
 
 func isTurnOf(player: Player; round: Round; month: int): bool =

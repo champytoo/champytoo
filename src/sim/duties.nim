@@ -10,7 +10,6 @@ const
   noTaker = -1
   captainLuck = 8
   takerLuck = 100
-  mostStrangeness = 21 ## what it costs to be from another part of the world
 
 type Best = object
   ## The shirt with the highest rating so far, the first one of equals.
@@ -25,9 +24,7 @@ func rateCaptain(game: Game; team: ClubId; player: Player; luck: int): int =
   let limit = player.highestSkill(player.age(game.today.get), experienceLimit)
   let basis = (8 * player.attributes[influence] + player.morale + player.attributes[consistency] +
       player.settled div 2) div 12
-  let strangeness = if game.isFromElsewhere(team, player):
-                      mostStrangeness - min(player.attributes[adaptability], limit)
-                    else: 0
+  let strangeness = game.countStrangeness(team, player, limit)
   min(limit, basis + luck - strangeness)
 
 func ratePenalties(player: Player): int = 10 * player.attributes[shooting] + player.usualLevel

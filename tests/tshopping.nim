@@ -119,7 +119,7 @@ proc involveHuman(memory: OriginalMemory) =
       memory.writeClub(id, country)
     if not game.isPlayed(id) or game.isNational(id) or id == own: continue
     var club = memory.readClub(id)
-    if club.whim mod 2 == 0 and wanted < team.squadSize:
+    if club.personality mod 2 == 0 and wanted < team.squadSize:
       club.shortlist[0] = ShortlistPlace(player: team.squad[wanted], importance: 1)
       memory.writeClub(id, club)
       var player = memory.readPlayer(team.squad[wanted].get)

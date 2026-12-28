@@ -3,6 +3,8 @@
 import std/options
 import calendar, clubs, lists, pitch, rounds
 
+const mostImportance* = 20 ## of a match for a team
+
 type
   MatchSide* = enum
     homeSide, awaySide
@@ -41,7 +43,7 @@ type
   MatchTeam* = object
     ## One side of the match.
     club*: Option[ClubId]
-    importance*: int ## of the match for the team, from 1 to 20
+    importance*: int ## of the match for the team, from 1 to `mostImportance`
     colors*: Colors
     goals*: int
     firstLegGoals*: int

@@ -32,7 +32,7 @@ proc varyClubs*(memory: OriginalMemory) =
     var club = original
     if random.rand(1) == 0: club.reputation = random.rand(20)
     if random.rand(3) == 0: club.extraReputation = random.rand(-3 .. 3)
-    club.whim = random.rand(255)
+    club.personality = random.rand(255)
     club.ticketHolders = random.rand(1000)
     if id in led:
       for place in club.shortlist.mitems: place.player = some(wishes.sample(old))

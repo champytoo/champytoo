@@ -31,11 +31,11 @@ proc drawName*(ending: YearEnd; nation: ClubId): tuple[first, second: string] =
   ## A name that somebody from a country could have.
   template known: untyped = ending.world.names.names
   if ending.names.len == 0: ending.names = known.map(toKnownName)
-  let whim = ending.game.clubs[nation].whim
+  template personality: untyped = ending.game.clubs[nation].personality
   let homes = ending.game.listHomes
-  let first = listSomeNames(ending.names, homes, nation, whim, firstName, ending.random)
+  let first = listSomeNames(ending.names, homes, nation, personality, firstName, ending.random)
   let choice = NameChoice(first: first, family: listSomeNames(
-    ending.names, homes, nation, whim, familyName, ending.random))
+    ending.names, homes, nation, personality, familyName, ending.random))
   let drawn = choice.drawNames(ending.names, proc (place: int): string = known[place].text,
                                ending.random)
   (known[drawn.first].text, known[drawn.family].text)

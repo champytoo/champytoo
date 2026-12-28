@@ -9,15 +9,15 @@ const
   listNamesAt = 0x66AB4'u32
   readClockAt = 0x1E368'u32
   restartRandomAt = 0x1E358'u32
-  whimAt = 0x585819'u32.listed
+  personalityAt = 0x585819'u32.listed
   clubSize = 0x5BA
 
 proc restartRandom*(computer: Computer) =
   ## Let everything random after this depend on the time of day, as the original does.
   computer.call(restartRandomAt, {eax: int(computer.call(readClockAt, noRegisters))})
 
-func readWhim(memory: OriginalMemory; club: int): int =
-  int(memory.read(whimAt + uint32(club * clubSize), uint8))
+func readPersonality(memory: OriginalMemory; club: int): int =
+  int(memory.read(personalityAt + uint32(club * clubSize), uint8))
 
 proc listNewNames*(computer: Computer) =
   ## Take over the list from now on. The original wants the names from country `edx`, of the kind
@@ -28,7 +28,7 @@ proc listNewNames*(computer: Computer) =
     let memory = computer.memory
     let nation = registers.readShort(edx)
     let kind = registers.readByte(ebx).meaning(NameKind)
-    var random = beginNames(registers.readShort(eax), kind, memory.readWhim(nation))
+    var random = beginNames(registers.readShort(eax), kind, memory.readPersonality(nation))
     let list = listNames(memory.readNames, memory.readHomes, ClubId(nation), kind, random)
     for i, number in list: memory.write(registers[ecx] + uint32(4 * i), uint32(number))
     memory.write(memory.read(registers[esp] + 4, Address), uint32(list.len))

@@ -28,7 +28,6 @@ type
 const
   leastMonths = 9 ## in a job before a manager is asked to leave it
   leastYears = 3 ## in the game before one is asked to lead a country
-  fullSquad = 32
   special = 50 ## how much more, or less, a manager likes a team for one reason
   securityStep = 200
   usualSecurity = 30
@@ -158,7 +157,7 @@ func chooseManager*(game: Game; vacancy: Vacancy; inquiries: Inquiries;
 func looksForManager*(game: Game; team: ClubId; day: int): bool =
   ## Does a team without a manager ask somebody today?
   template club: untyped = game.clubs[team]
-  club.daysVacant >= daysToLook and club.whim mod vacancyRhythm == day mod vacancyRhythm
+  club.daysVacant >= daysToLook and club.personality mod vacancyRhythm == day mod vacancyRhythm
 
 func findPresent*(game: Game; id: ManagerId; team: ClubId): Option[ClubId] =
   ## The team that a manager leaves for a new one. Somebody who plays can lead a club and a country.
@@ -176,7 +175,7 @@ func decide*(game: Game; team: ClubId; day: int; mayJudge: bool; random: var Ran
   ## What a board does that is not content.
   if not mayJudge: keepManager
   elif random.isOneIn(judgingRhythm): partWithManager
-  elif game.clubs[team].whim mod judgingRhythm == day mod judgingRhythm: considerManager
+  elif game.clubs[team].personality mod judgingRhythm == day mod judgingRhythm: considerManager
   else: keepManager
 
 func canLeaveToManage*(player: Player): bool =

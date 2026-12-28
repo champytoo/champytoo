@@ -26,7 +26,6 @@ type
 
 const
   contractWarning = 4 ## months before it ends
-  anyNumber = 16 ## so many foreigners are no limit
 
 func isPermitted*(game: Game; team: ClubId; player: Player): bool =
   ## May he work in the country of this team?
@@ -38,7 +37,7 @@ func checkMatch(game: Game; team: ClubId; player: Player; competition: Competiti
   let isClub = not game.isNational(team)
   if isClub and news.cupBar.isSome: news.cupBar
   elif news.isSuspended: some(suspension)
-  elif isClub and game.competitions[competition].foreigners < anyNumber and
+  elif isClub and game.competitions[competition].foreigners < anyForeigners and
       game.isForeigner(player, team): some(foreigner)
   else: none(Notice)
 

@@ -10,8 +10,6 @@ type OfferKind* = enum
   stayingPlayer, boughtPlayer, exchangedPlayer
 
 const
-  leastWage = 100.0
-
   bonusExplanations: array[Bonus, tuple[title, text: string]] = [
     ("Win Bonus", "For every match won in which the player is involved, he receives a bonus."),
     ("Goal Bonus", "For every goal the player scores, he receives a bonus."),

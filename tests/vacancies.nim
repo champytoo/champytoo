@@ -58,7 +58,7 @@ proc leaveVacant*(memory: OriginalMemory; name: string) =
     if other.club == some(team): other.club = none(ClubId)
     if other.nationalTeam == some(team): other.nationalTeam = none(ClubId)
     memory.writeManager(id, other)
-  (club.manager, club.daysVacant, club.whim) = (none(ManagerId), 3, daysOfGame)
+  (club.manager, club.daysVacant, club.personality) = (none(ManagerId), 3, daysOfGame)
   memory.writeClub(team, club)
   var own = memory.readClub(arsenal)
   own.monthsInCharge = 12

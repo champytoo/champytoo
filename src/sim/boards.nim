@@ -32,7 +32,7 @@ const
   demandsPerStanding = 5
   demandsPerYear = 250
   mostDemands = 4000
-  (whimCount, whimStep) = (6, 50)
+  (moods, moodStep) = (6, 50)
 
   bestStanding = 200
   leastFirstConfidence = 5000
@@ -82,7 +82,7 @@ func demands*(game: Game; team: ClubId): int =
   ## How safe the job has to be, or the board looks for somebody else.
   template club: untyped = game.clubs[team]
   min(mostDemands, usualDemands + (if game.isDemanding(team): extraDemands else: 0) +
-      club.whim mod whimCount * whimStep + demandsPerStanding * game.wealthyStanding(team) +
+      club.personality mod moods * moodStep + demandsPerStanding * game.wealthyStanding(team) +
       club.monthsInCharge * demandsPerYear div 12)
 
 func judge*(game: Game; team: ClubId; overflows = false): Job =

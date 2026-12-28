@@ -9,7 +9,6 @@ const
   adult = 19 ## who has no club then looks for one, and is no schoolboy
   youngest = 16
   searchLength = 301 ## clubs
-  fullSquad = 32
 
 type Search = enum
   ## Where a newcomer looks for a club, one after the other. The first search is always in vain.

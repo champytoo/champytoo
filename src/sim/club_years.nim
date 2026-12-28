@@ -53,7 +53,7 @@ func supportReserves*(game: var Game; id: ClubId) =
 
 func isItsYear(game: Game; club: Club; years: int): bool =
   ## Is this one of the years in which a club gets money?
-  club.whim mod years == (game.today.get.year - firstYear) mod years
+  club.personality mod years == (game.today.get.year - firstYear) mod years
 
 func findGift(game: Game; id: ClubId; random: var Random): float =
   ## What the owners want to give. It may be nothing or less.

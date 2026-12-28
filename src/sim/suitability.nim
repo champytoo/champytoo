@@ -45,7 +45,6 @@ const
   never = -1000
   scale = 200
   greatMatch = 15 ## importance; below it there is room for the young
-  mostImportance = 20
   fewGames = 10
   usualMorale* = 10
   usualRunning = 30 ## what three average skills give for a run to another place

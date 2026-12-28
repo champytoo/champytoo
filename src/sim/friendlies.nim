@@ -62,7 +62,7 @@ func wantsFriendly*(game: Game; team, opponent: ClubId; isAway: bool; date: Date
   if difference > mostDifference: return false
   let choosiness = max((difference + 60) div 10, 1)
   let mood = (ord(date.weekday) + 1) * date.day
-  game.clubs[team].whim mod choosiness == mood mod choosiness
+  game.clubs[team].personality mod choosiness == mood mod choosiness
 
 func findFriendlyCompetition*(game: Game; teams: array[MatchSide, ClubId]): CompetitionId =
   ## The competition that a friendly match of two teams belongs to.

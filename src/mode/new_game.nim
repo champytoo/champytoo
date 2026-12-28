@@ -12,7 +12,6 @@ type NewGameRules* = object
 
 const
   title = "New Game"
-  mostNameLetters = 20
 
   # A bug of the original: it says so when the player does not want to lose the game that is there.
   noSpace = Message(heading: title, title: "Not Enough Space",

@@ -64,18 +64,18 @@ func beginLevels*(game: Game; player: var Player; isNewcomer: bool; random: var 
   let known = player.usualLevel div (if hasClub: 2 else: 4) + random.below(50)
   player.reputation = known * game.clubs[country].leagueStandard div mostStandard
 
-func drawTune(game: Game; nation: ClubId; isNewcomer: bool; random: var Random): int =
-  ## A number that says how well he plays with a team. Mostly it is near that of his country, the
-  ## more so the more its people play alike.
-  result = random.below(numbers)
+func drawAdaptation(game: Game; nation: ClubId; isNewcomer: bool; random: var Random): int =
+  ## What he is used to. Mostly it is near the personality of his country, the more so the more its
+  ## people play alike.
+  result = random.below(personalities)
   if isNewcomer or not game.isReal(nation) or random.isOneIn(5): return
   let distance = random.upTo((5080 - 235 * game.clubs[nation].blend) div 19)
-  result = (game.clubs[nation].whim + distance) mod numbers
+  result = (game.clubs[nation].personality + distance) mod personalities
 
 func beginCondition*(game: Game; player: var Player; isNewcomer: bool; random: var Random) =
   ## Draw how well he plays with others. His body is what it is in every summer.
-  player.clubTune = game.drawTune(player.nation.get, isNewcomer, random)
-  player.nationalTune = game.drawTune(player.nation.get, isNewcomer, random)
+  player.clubAdaptation = game.drawAdaptation(player.nation.get, isNewcomer, random)
+  player.nationalAdaptation = game.drawAdaptation(player.nation.get, isNewcomer, random)
   player.fitness = usualFitness
   player.condition = fullCondition
 

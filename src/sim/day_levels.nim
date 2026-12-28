@@ -11,7 +11,6 @@ const
   bestLuck = (club: 20, country: 30)
   luckyHere = (club: 10, country: 12) ## how much less luck it takes where no league is played
   leadingInfluence = 10 ## what a player has to have more than to steady the others
-  wholeTune = 256
 
 func findNerve(contest: Contest; side: MatchSide; player: Player): int =
   ## How ready a player is, from 1 to 20: his morale, and in great matches how he bears them. They
@@ -23,8 +22,8 @@ func findNerve(contest: Contest; side: MatchSide; player: Player): int =
 
 func findStrangeness(player: Player; club: Club): int =
   ## How far a player is from being used to a team.
-  let tune = if club.isNational: player.nationalTune else: player.clubTune
-  100 * floorMod(tune - club.whim, wholeTune) div (wholeTune - 1)
+  let familiar = if club.isNational: player.nationalAdaptation else: player.clubAdaptation
+  100 * floorMod(familiar - club.personality, personalities) div (personalities - 1)
 
 func drawLevel(contest: var Contest; side: MatchSide; player: Player; leader: int): int =
   ## What a player can do today. `leader` is how much the most influential teammate helps.

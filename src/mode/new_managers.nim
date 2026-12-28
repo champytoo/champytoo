@@ -6,7 +6,6 @@ import ../ui/[display, notices, number_words]
 import front_office, typing
 
 const
-  mostNameLetters = 20
   noParticipants = Message(heading: gameName, title: "No Participants",
                            text: "At least one person must select a club to manage.")
   tooManyManagers = Message(heading: gameName, title: "No More Space",

@@ -3,7 +3,7 @@
 
 import std/[enumutils, options, typetraits]
 import ../sim/[lists, name_book]
-import counts
+import counts, renamed_fields
 
 type
   ShapeKind* = enum
@@ -61,6 +61,6 @@ func match*(stored, own: Shape): Match =
   of maybe, row: result.parts.add match(stored.parts[0], own.parts[0])
   of group:
     for i, name in stored.names:
-      let place = own.names.find(name)
+      let place = own.names.find(name.currentName)
       result.places.add place
       result.parts.add(if place < 0: Match() else: match(stored.parts[i], own.parts[place]))

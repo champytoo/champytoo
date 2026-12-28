@@ -70,7 +70,7 @@ func needsPractice(market: Market; stock: Stock; player: Player): bool =
   let shortfall = business.fairStanding - player.potential +
                   market.misjudge(player, some(stock.club))
   market.age(player) < grownUp and shortfall < patience + player.schedule mod patience -
-      market.club(stock.club).whim mod patience or
+      market.club(stock.club).personality mod patience or
     player.isAnyKeeper and stock.keepers > fewestKeepers and player.settled < 0
 
 func decide(market: var Market; stock: var Stock; id: PlayerId; release: ReleasePlayer;
