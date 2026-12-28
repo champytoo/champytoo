@@ -1,4 +1,6 @@
 ## How somebody is named beside another one of the same name.
+##
+## Needs nothing of the original.
 
 import std/options
 import suites

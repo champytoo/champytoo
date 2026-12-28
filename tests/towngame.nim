@@ -1,6 +1,6 @@
 ## A whole game of the port alone, with no original behind it, as far as there is one.
 
-import std/[deques, os, sequtils, strutils]
+import std/[deques, os, sequtils]
 import sim/games except Player
 import ui/[bars, call_up, competition_menus, letters, main_menu as front_menu, squad, start_menu]
 import countries, own_games, states, suites
@@ -17,12 +17,6 @@ const
   firstNews = 9 ## more pages about what the competitions have planned
   pagesToMenu = 5 ## from the news that somebody is out of a squad
   dayNews = 4 ## pages until the menu opens again
-
-func findPages(clicker: Clicker; text: string): seq[int] =
-  ## Which pages said this. The words of a letter are drawn one by one.
-  result = @[]
-  for number, texts in clicker.texts:
-    if text in texts.deduplicate(isSorted = true).join(" "): result.add number
 
 proc saveInVain(folder: string): Played =
   ## Go on with the saved game, and try to save it when nobody may write to the folder. Go on again,

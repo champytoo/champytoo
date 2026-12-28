@@ -1,0 +1,23 @@
+# What can be checked without a copy of the original: the app and all tests compile, and the tests
+# that play with invented files pass. The rest runs on a computer with the original:
+# `sh tools/check.sh`.
+#
+# Not on each push: minutes on a Mac are dear.
+name: Check without the original
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install sdl3 pkg-config
+      - run: sh tools/setup.sh
+      - run: sh tools/check.sh 3

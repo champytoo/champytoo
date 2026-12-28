@@ -1,8 +1,7 @@
 ## Playing a whole game of the port alone, by a list of clicks.
 
-import std/[deques, os]
+import std/[deques, os, sequtils, strutils]
 import app/[exchange, photos, window_display]
-import host/hosted_world
 import io/[game_files, official_files]
 import mode/game_shelf
 import offices/own_game
@@ -10,7 +9,7 @@ import sim/[bugs, random]
 import ui/[game_fonts, start_menu]
 import world/[game_store, worlds]
 import clickers
-from player import close, computer, gameFolder
+from folders import gameFolder
 export bugs, clickers, game_store, newAutosave, worlds
 
 type Played* = object
@@ -19,19 +18,19 @@ type Played* = object
   world*: World
   wasClosed*: bool ## The program did not end by itself.
 
-proc newWindow*(exchange: exchange.Exchange; clicker: Clicker; luck: Random): WindowDisplay =
+proc newWindow(exchange: exchange.Exchange; clicker: Clicker; luck: Random;
+               files: GameFiles): WindowDisplay =
   ## A window for somebody who clicks, which nobody can see.
-  let files = openGameFiles(gameFolder)
   newWindowDisplay(exchange, clicker, newPhotos(files, luck), files.readGameFonts.measure)
 
 proc playWith*(folder: string; autosave: Autosave; luck: Random;
                prepare: proc (clicker: Clicker; world: World); places: seq[Place] = @[];
-               kept: set[Bug] = {}): Played =
+               kept: set[Bug] = {}; gameFolder = gameFolder): Played =
   ## Let somebody play who was prepared for it, until they close the window or the program ends.
-  ## Games of the original are in the `places`.
+  ## Games of the original are in the `places`, and the files of the game in the `gameFolder`.
   let exchange = newExchange()
   let clicker = newClicker(exchange)
-  let display = newWindow(exchange, clicker, luck)
+  let display = newWindow(exchange, clicker, luck, openGameFiles(gameFolder))
   let game = display.newOwnGame(gameFolder, folder, luck, autosave, places, kept)
   result = Played(clicker: clicker, world: game.world)
   prepare(clicker, game.world)
@@ -60,9 +59,10 @@ proc putGame*(folder: string; world: World; slot: SlotNumber) =
   store.open(openOfficial(gameFolder))
   store.put(slot, "From the original", world)
 
-func saveOf*(folder: string; slot: SlotNumber): string = folder / "game-" & $slot & ".save"
+func findPages*(clicker: Clicker; text: string): seq[int] =
+  ## Which pages said this. The words of a letter are drawn one by one.
+  result = @[]
+  for number, texts in clicker.texts:
+    if text in texts.deduplicate(isSorted = true).join(" "): result.add number
 
-proc readWorld*(player: player.Player): World =
-  ## The world of the original, which is not needed any more.
-  result = player.computer.readWorld
-  player.close
+func saveOf*(folder: string; slot: SlotNumber): string = folder / "game-" & $slot & ".save"

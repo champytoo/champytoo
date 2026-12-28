@@ -103,6 +103,8 @@ def main():
     found = {readable(routine) for routine, used in calls.items()
              if used & big and routine not in copied}
     found = {routine for routine in found if routine.startswith('src/')}
+    if not found:
+        sys.exit(f'{program} has no routine of src/: is it compiled from a folder beside that?')
     held = {readable(routine) for routine in holders}
     held = {routine for routine in held if routine.startswith(RULES)}
     is_all = program == 'all_tests'

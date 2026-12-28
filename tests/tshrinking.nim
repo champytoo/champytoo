@@ -1,4 +1,6 @@
 ## A picture that is shown smaller keeps its light. Without a window, but with a graphics card.
+##
+## Needs nothing of the original.
 
 import std/math
 import app/[sdl, shrinking, textures]

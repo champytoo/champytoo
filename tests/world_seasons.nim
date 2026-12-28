@@ -15,7 +15,7 @@ import sim/manager_tables
 import ui/game_fonts
 import world/[creation, saved_games, soundness]
 import quiet_display
-from player import gameFolder
+from folders import gameFolder
 
 type Timing = seq[float] ## of days, in thousandths of a second
 

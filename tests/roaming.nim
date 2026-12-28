@@ -8,14 +8,15 @@ import offices/own_autosave
 import sim/football_year
 import ui/[bars, controls, letters, main_menu, squad, start_menu]
 import differences, own_games, suites
-from player import newFolder
+from folders import gameFolder, newFolder
 from sim/random as luck import nil
 
 type
   Roamer* = ref object
     seed: int
     chance: Rand
-    folder: string
+    folder: string ## for the saves
+    gameFolder: string
     clicks: int ## still to come, and then only those that lead back to the main menu
     sinceMenu: int ## clicks since the main menu was open, or since a match has gone on
     missing: seq[int] ## shirts that need another wearer before the next match
@@ -164,14 +165,17 @@ proc play(roamer: Roamer; leagues: openArray[int]) =
       roamer.world = world
       if isNew: roamer.begin(clicker, leagues)
       else: clicker.numbers = toDeque(@[startTargets[restoreItem]] & choice)
-      clicker.decide = proc (clicker: Clicker) = roamer.act(clicker, world))
+      clicker.decide = proc (clicker: Clicker) = roamer.act(clicker, world),
+    gameFolder = roamer.gameFolder)
   if not played.wasClosed: roamer.trail.add "quits"
   roamer.checkAutosave(autosave)
 
-proc roam*(seed, clicks: int; leagues: openArray[int]; saved: World = nil): Roamer =
+proc roam*(seed, clicks: int; leagues: openArray[int]; saved: World = nil;
+           gameFolder = gameFolder): Roamer =
   ## Play a new game with these leagues, or go on with a saved one. If anything goes wrong, it says
   ## what was done.
-  result = Roamer(seed: seed, chance: initRand(seed), folder: newFolder(), clicks: clicks)
+  result = Roamer(seed: seed, chance: initRand(seed), folder: newFolder(),
+                  gameFolder: gameFolder, clicks: clicks)
   if saved != nil: result.folder.putGame(saved, slot)
   try:
     while result.clicks > 0: result.play(leagues)

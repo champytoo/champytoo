@@ -128,10 +128,12 @@ through types with methods: `Display`, `Stage`, and the offices in `src/mode/` s
 - `AnyEnumConv` as an error. First one helper each for the button that was clicked, the next choice of a list, and a
   choice by chance between values that are named (not `Foul(4 + random.below(2))`), with the same random draws.
 - **Recordings in place of the original** wherever a test compares with it, as `tests/trecordings.nim` does. The
-  emulator stays a tool for recording. What a test still reads are the game's own files: for checks on GitHub, try a
-  small invented database, recorded once with the original playing it. Let a renamed kind of value fail a recording,
-  which now passes over it.
-- Checks on GitHub of all that needs no files of the original; a formatter; a guide for contributors with an example.
+  emulator stays a tool for recording. Let a renamed kind of value fail a recording, which now passes over it.
+- **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
+  original: those with the line `## Needs nothing of the original.` run without a copy of it. Move over what only
+  reads the game's files. Can the original play the invented game too? Then its days can be recorded for these tests.
+- A formatter, and a guide for contributors with an example. `.github/workflows/check.yml` checks what needs no
+  original, for pull requests and when somebody starts it.
 
 ## Limits of the original to drop
 
@@ -157,7 +159,10 @@ Once the port runs without the original, in no fixed order. All from the port's 
 - **Backups** of saved games.
 - **Colors for skills**, good to bad, as an option.
 - **More than three leagues** at once. The calendar and the places in Europe were made for three at most.
-- **Other databases**: those of Championship Manager 2 and of 96/97, and people's own.
+- **Other databases**: those of Championship Manager 2 and of 96/97, and people's own. `tests/invented/` shows what one
+  has to have. Still asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997
+  (`past_finals.txt`, `beginnings.nim`, `european_cups.nim`). Countries that are missing end the game with an error,
+  and without a ground for 60,000 in Europe `chooseHost` in `european_cups.nim` looks for one without an end.
 - **The database editor** (`CM2ED.EXE`; `EDITHELP.TXT` explains it), as a part of the port. It should also check a
   database for mistakes, which importing one needs too.
 - **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put

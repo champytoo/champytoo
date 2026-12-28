@@ -2,9 +2,10 @@
 ## and stay in work/.
 
 import std/[options, os, strutils, times]
-import host/[clock, original, snapshot]
+import host/[clock, hosted_world, original, snapshot]
 import sim/games except Player
 import days, player
+from world/worlds import World
 
 type State* = enum
   starting = "starting" ## in the first menu, before there is any game
@@ -135,3 +136,8 @@ proc findSeasonEnd*(): Option[string] = findDay("season-end", "1998-07", 15)
 proc restore*(state: State; options = OriginalOptions()): Player =
   ## Somebody whose game is in that state.
   restoreFrom(state.makePath, options)
+
+proc readWorld*(player: player.Player): World =
+  ## The world of the original, which is not needed any more.
+  result = player.computer.readWorld
+  player.close

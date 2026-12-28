@@ -6,6 +6,7 @@ import app/exchange
 import sim/[clubs, squads, teams]
 import ui/[bars, letters, main_menu as front_menu, report_frame, squad, tactics]
 import able_players, own_games
+from folders import gameFolder
 from sim/random as luck import nil
 
 type Leader* = ref object
@@ -96,13 +97,21 @@ proc lead*(leader: Leader; clicker: Clicker; world: World) =
   else: clicker.click(yesTarget)
 
 proc playLeading*(folder: string; words: openArray[string]; clicks: openArray[int];
-                  isDone: proc (clicker: Clicker; world: World): bool {.gcsafe.}): Played =
+                  isDone: proc (clicker: Clicker; world: World): bool {.gcsafe.};
+                  visits: seq[int] = @[]; gameFolder = gameFolder): Played =
   ## Do these clicks from the first menu on, then lead the team of the only person until this is so,
-  ## and close the window.
+  ## and close the window. The `visits` are clicks for when the main menu is open the first time.
   let (words, clicks, leader) = (words.toDeque, clicks.toDeque, Leader())
   let autosave = newAutosave(folder / "autosave")
-  folder.playWith(autosave, luck.Random(state: 1997), proc (clicker: Clicker; world: World) =
+  let left = new seq[int]
+  left[] = visits
+  proc prepare(clicker: Clicker; world: World) =
     (clicker.words, clicker.numbers, clicker.watchesFast) = (words, clicks, true)
     clicker.decide = proc (clicker: Clicker) =
-      if not clicker.isWatching and isDone(clicker, world): clicker.leave
-      else: leader.lead(clicker, world))
+      if left[].len > 0 and clicker.isAtMenu:
+        clicker.numbers = left[].toDeque
+        left[].setLen(0)
+        clicker.click(clicker.numbers.popFirst)
+      elif not clicker.isWatching and isDone(clicker, world): clicker.leave
+      else: leader.lead(clicker, world)
+  folder.playWith(autosave, luck.Random(state: 1997), prepare, gameFolder = gameFolder)

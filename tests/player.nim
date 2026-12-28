@@ -1,11 +1,11 @@
 ## Play the original by script: press a control, type, and wait until it waits.
 
-import std/[deques, exitprocs, options, os, sequtils, strutils, tempfiles, times]
-from std/posix import Pid, kill
+import std/[deques, options, os, sequtils, times]
 import app/keyboard
 import original_saves/stored_games
 import host/[clock, computer, controls, disk, graphics_card, input, original]
-import display_twins
+import display_twins, folders
+export folders
 
 type
   Player* = ref object
@@ -15,35 +15,13 @@ type
     requests: int ## for input, since the script last did something
 
 const
-  folderPrefix = "championship-manager-"
   quietRequests = 30 ## this many with nothing to do mean that the original waits for the player
   requestsPerStep = 3
   startTime = 883656000 ## 1 January 1998, noon
   doneControl* = 99
 
-let
-  comparesDisplays = existsEnv("COMPARE_DISPLAYS")
-    ## Let the port's own display show each page of the port too, and compare it with the host's.
-  root = currentSourcePath.parentDir.parentDir
-  gameFolder* = getEnv("CM9798", root / "cm9798-official")
-
-proc isRunning(process: int): bool = kill(Pid(process), 0) == 0
-
-proc removeAbandonedFolders() =
-  ## Remove those of programs that were stopped before their end. Each is named after its program.
-  for folder in walkDirs(getTempDir() / folderPrefix & "*"):
-    try:
-      let process = folder.extractFilename[folderPrefix.len .. ^1].split('-')[0].parseInt
-      if not process.isRunning: removeDir(folder)
-    except ValueError, OSError: discard # not such a folder, or another test removes it right now
-
-removeAbandonedFolders()
-
-proc newFolder*(): string =
-  ## A new empty folder, until the test program ends.
-  let folder = createTempDir(folderPrefix & $getCurrentProcessId() & "-", "")
-  addExitProc(proc () = removeDir(folder)) # which keeps the name: by then global variables are gone
-  folder
+let comparesDisplays = existsEnv("COMPARE_DISPLAYS")
+  ## Let the port's own display show each page of the port too, and compare it with the host's.
 
 proc actOnRequest(player: Player) =
   ## Do the next step of the script, or let the test go on once the original has nothing left to do.

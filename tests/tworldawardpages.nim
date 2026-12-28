@@ -52,7 +52,8 @@ proc lookAtMonths(awards: AwardDays; month: int; leagues: seq[Country]) =
   awards.days.comparePage($leagues, monthlyAwardsAt, proc () = people.showMonthlyAwards, @[],
                           proc (pages: Pair) =
     for turn, country in leagues:
-      let managers = pages.original.controls.mapIt(it.number).filterIt(it in firstManager ..< doneControl)
+      let managers = pages.original.controls.mapIt(it.number).filterIt(
+        it in firstManager ..< doneControl)
       if managers.len > 0:
         pages.press(managers[turn mod managers.len], "a manager of " & $country)
         pages.press(doneControl, "back from the manager")

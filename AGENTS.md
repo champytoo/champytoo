@@ -39,8 +39,9 @@ A pass is one coherent piece of work, small enough to describe in one commit.
   data and names. Plain objects with named fields, and enums instead of small numbers.
 - Offsets, addresses and storage widths live only in `src/io/`, in `src/original_saves/`, which reads saved
   games of the original, and in `tests/host/`, which runs the original in an emulator for the tests. An unknown
-  field keeps an offset name there. SDL is called only from `src/app/`. `src/original_saves/` only reads; what
-  changes the original's memory is in `tests/host/live_*.nim`.
+  field keeps an offset name there. `tests/invented/` writes the original's formats. SDL is called only from
+  `src/app/`. `src/original_saves/` only reads; what changes the original's memory is in
+  `tests/host/live_*.nim`.
 - Name things for what the player sees, in whole words. One job per module.
 - Compare a replaced feature with the original from a snapshot: result, all memory written, and random
   draws in order. Try each comparison once with a deliberate mistake: it has to fail.
@@ -80,6 +81,9 @@ The code should be easy to follow for somebody who knows football and a little p
 - Range, index and overflow checks stay on in every build.
 - Tests are `tests/t*.nim`, with `tests/suites.nim`, which is `std/unittest` with a choice of suites. A suite's name is
   a plain text at the start of a line: `tools/check.sh` looks for it.
+- A test that needs nothing of the original has the line `## Needs nothing of the original.` in its first comment
+  and takes its files from `tests/invented_files.nim`. The checks run these without the game and the emulator, on
+  GitHub too. Prefer this kind for what the port alone does.
 
 ## Commands
 
@@ -88,6 +92,7 @@ pip3 install --user unicorn && sh tools/setup.sh     # once: the emulator, Nim a
 brew install sdl3 pkg-config                         # once: the window, on a Mac
 tools/bin/nim c -r src/championship_manager.nim      # play
 tools/bin/nim c -r tests/toriginal.nim               # one test
+tools/bin/nim c -r tests/invent.nim work/invented    # an invented game: CM9798=work/invented plays it
 sh tools/check.sh                                    # every check, one to two minutes
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do
 tools/bin/nim c -r tests/trecordings.nim             # the port alone against recorded seasons, one minute

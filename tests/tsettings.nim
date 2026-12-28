@@ -1,4 +1,6 @@
 ## The command line, and what the app does without one.
+##
+## Needs nothing of the original.
 
 import app/settings
 import sim/bugs

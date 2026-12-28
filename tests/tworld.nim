@@ -1,4 +1,6 @@
 ## The state of a game without the original.
+##
+## Needs nothing of the original.
 
 import std/[options, sequtils]
 import sim/[lists, rounds]

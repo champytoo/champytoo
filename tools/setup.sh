@@ -1,14 +1,17 @@
 #!/bin/sh
 # Put what the port needs into work/, and nothing anywhere else: the Unicorn library from Python's
-# `unicorn` package, the Nim compiler and the libraries that are written in Nim.
+# `unicorn` package, the Nim compiler and the libraries that are written in Nim. The first is only for
+# tests that run the original, and is left out if Python does not have it.
 #     pip3 install --user unicorn && sh tools/setup.sh
 set -e
 cd "$(dirname "$0")/.."
 
 mkdir -p work/lib
-folder=$(python3 -c 'import pathlib, unicorn; print(pathlib.Path(unicorn.__file__).parent / "lib")')
-cp "$folder"/libunicorn.2.dylib work/lib/
-echo "work/lib/libunicorn.2.dylib is in place"
+if folder=$(python3 -c 'import pathlib, unicorn; print(pathlib.Path(unicorn.__file__).parent / "lib")' \
+    2> /dev/null); then
+  cp "$folder"/libunicorn.2.dylib work/lib/
+  echo "work/lib/libunicorn.2.dylib is in place"
+else echo "without unicorn: no test can run the original"; fi
 
 # Other systems use the Nim that is installed there, 2.2 or newer; see tools/bin/nim.
 if [ "$(uname -sm)" = "Darwin arm64" ] && [ ! -x work/nim/bin/nim ]; then

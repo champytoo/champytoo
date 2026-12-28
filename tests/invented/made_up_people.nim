@@ -1,0 +1,109 @@
+## The players and managers of the invented game.
+
+import sim/random
+import database_file, made_up_names, made_up_teams
+
+type
+  Role = enum goalkeeper, defender, midfielder, attacker
+  Person* = object
+    first*, family*: string
+    country*, club*: string
+    born*: tuple[day, month, year: int]
+    caps*, goals*: int
+    joined*: tuple[month, year: int]
+    role: Role
+    ability: int
+
+const
+  squad = [goalkeeper, goalkeeper, goalkeeper, defender, defender, defender, defender, defender,
+           defender, defender, defender, midfielder, midfielder, midfielder, midfielder,
+           midfielder, midfielder, midfielder, midfielder, attacker, attacker, attacker, attacker,
+           attacker]
+  known = [goalkeeper, defender, midfielder, attacker] ## players of a club without a league
+  roleFields: array[Role, string] = ["Goalkeeper", "Defence", "Midfield", "Attack"]
+  betweenFields = ["Sweeper", "Anchor", "Support"]
+  sideFields = ["Right Sided", "Left Sided", "Central"]
+  attributes = ["Aggression", "Big-Occasion", "Character", "Consistency", "Creativity",
+                "Determination", "Dirtyness", "Dribbling", "Flair", "Heading", "Influence",
+                "Inj Prone", "Adaptability", "Off the ball", "Pace", "Passing", "Positioning",
+                "Set Pieces", "Shooting", "Stamina", "Strength", "Tackling", "Technique"]
+  mostForeigners = 12 ## One player in so many is from abroad.
+  mostSkill = 200
+
+func makePerson(maker: var NameMaker; country, club: string; ages: Slice[int]): Person =
+  let name = maker.makePerson
+  result = Person(first: name.first, family: name.family, country: country, club: club)
+  result.born = (maker.random.between(1, 28), maker.random.between(1, 12),
+                 97 - maker.random.between(ages.a, ages.b))
+  result.joined = (maker.random.between(1, 12), maker.random.between(92, 96))
+
+func makePlayer(maker: var NameMaker; club: Team; role: Role; countries: seq[Team]): Person =
+  let country = if maker.random.isOneIn(mostForeigners): maker.random.pick(countries).name
+                else: club.home
+  result = maker.makePerson(country, club.name, ages = 17 .. 34)
+  result.role = role
+  result.ability = clamp(8 * club.level + 20 + maker.random.swing(25), 20, 190)
+  if result.ability > 140 and maker.random.isOneIn(2):
+    result.caps = maker.random.between(1, 40)
+    if role == attacker: result.goals = result.caps div 3
+
+func makePlayers*(maker: var NameMaker; teams: TeamList): seq[Person] =
+  ## A whole squad for each club of a league, and a few for all others.
+  result = @[]
+  for club in teams.clubs:
+    if club.level == 0 or club.isUnder21: continue
+    if club.isInLeague:
+      for role in squad: result.add maker.makePlayer(club, role, teams.countries)
+    else:
+      for role in known: result.add maker.makePlayer(club, role, teams.countries)
+
+func monthOf(month: tuple[month, year: int]): string = $month.month & "." & $month.year
+
+func birthday*(person: Person): string =
+  $person.born.day & "." & $person.born.month & "." & $person.born.year
+
+func toRecord(person: Person; random: var Random): seq[Field] =
+  let side = random.below(sideFields.len)
+  result = @[
+    field("Nation", person.country), field("Current Club", person.club),
+    field("Date Joined", person.joined.monthOf), field("Contract Ends", "6." & random.pick(
+      ["98", "99", "00", "01"])),
+    field("First Name", person.first), field("Second Name", person.family),
+    field("Caps", person.caps), field("Goals", person.goals), field("Age", 97 - person.born.year),
+    field("Date of Birth", person.birthday), field("Ability", person.ability),
+    field("Potential", min(mostSkill, person.ability + random.below(30))),
+    field("Reputation", min(mostSkill, person.ability + random.below(10)))]
+  for role, name in roleFields: result.add field(name, 2 * ord(role == person.role))
+  for name in betweenFields: result.add field(name, 0)
+  for number, name in sideFields:
+    result.add field(name, 2 * ord(person.role != goalkeeper and number == side))
+  for name in attributes: result.add field(name, random.between(5, 18))
+
+func toDatabase*(players: seq[Person]; random: var Random): string =
+  ## `PLAYERS.DB1`.
+  var records: seq[seq[Field]]
+  for player in players: records.add player.toRecord(random)
+  records.toDatabase
+
+func toRecord(person: Person; club, nationalJob: string; level: int;
+              random: var Random): seq[Field] =
+  @[field("Nation", person.country), field("Favoured Club", club), field("Current Club", club),
+    field("National Job", nationalJob), field("Date Joined", person.joined.monthOf),
+    field("Date Started", person.joined.monthOf), field("Board Conf.", random.between(40, 80)),
+    field("Playing ?", 0), field("First Name", person.first), field("Second Name", person.family),
+    field("Yrs In Game", random.between(1, 30)), field("Motivating Abil", random.between(50, 180)),
+    field("Judgement", random.between(50, 180)), field("Reputation", 9 * level),
+    field("Formation", "442N"), field("Style", "PASS")]
+
+func makeManagers*(maker: var NameMaker; teams: TeamList): string =
+  ## `MGDATA.DB1`: one for each club of a league and each country, and some without work.
+  const unemployed = 40
+  var records: seq[seq[Field]]
+  proc add(maker: var NameMaker; country, club, nationalJob: string; level: int) =
+    let person = maker.makePerson(country, club, ages = 38 .. 62)
+    records.add person.toRecord(club, nationalJob, level, maker.random)
+  for club in teams.clubs:
+    if club.isInLeague: maker.add(club.home, club.name, "", club.level)
+  for country in teams.countries: maker.add(country.name, "", country.name, country.level)
+  for _ in 1 .. unemployed: maker.add(maker.random.pick(teams.countries).name, "", "", 5)
+  records.toDatabase
