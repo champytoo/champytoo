@@ -24,6 +24,7 @@ When you hold down a `-` or `+` button on a page, it goes on counting. `Print` d
 | B | presses `Done` | cancels |
 | Start | presses `Done` | accepts the text |
 | L1, R1 | turn to the page before or after, on a screen with several pages | |
+| L2, R2 | in a list, go to the top or the bottom of the column that you are in | |
 
 If a page has no buttons, such as the logos, you can also go on with B or Start. When you select something with the
 controller, it glows until you move the mouse.

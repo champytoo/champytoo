@@ -8,7 +8,8 @@ type
     toLeft, toRight, up, down
   GamepadButton* = enum
     ## Named by the place where an Xbox controller has them.
-    padA, padB, padX, padStart, padLeft, padRight, padUp, padDown, padL1, padR1
+    padA, padB, padX, padStart, padLeft, padRight, padUp, padDown,
+    padL1, padR1, padL2, padR2
   StickPosition* = tuple[x, y: float] ## -1 to 1 each
   PlayerActionKind* = enum
     mouseAction, keyAction, gamepadPressed, gamepadReleased, stickMoved, gamepadRemoved,

@@ -65,6 +65,28 @@ suite "the shoulder buttons":
     other.typing.isTyping = true
     check controller.press(other, padR1).len == 0
 
+suite "the triggers":
+  func row(number, x, y: int; height = 20): Control =
+    Control(number: number, x: x, y: y, width: 90, height: height)
+  # Two columns with a row in the first that cannot be chosen, below a bar and above another.
+  let screen = Screen(controls: @[
+    row(1, 0, 10, height = 31), row(2, 0, 100), row(3, 0, 121, height = 21), row(4, 0, 163),
+    row(5, 100, 100), row(6, 100, 121), row(9, 0, 400, height = 31)])
+  proc jump(x, y: int; button: GamepadButton): (int, int) =
+    var (controller, screen) = (Controller(), screen)
+    screen.mouse = MouseState(x: x, y: y)
+    let mouse = controller.press(screen, button)[^1].mouse
+    (mouse.x, mouse.y)
+
+  test "go to the top and the bottom of the column that is selected":
+    check jump(10, 130, padR2) == screen.controls[3].middle
+    check jump(10, 170, padL2) == screen.controls[1].middle
+    check jump(150, 105, padR2) == screen.controls[5].middle
+    check jump(10, 105, padL2) == screen.controls[1].middle
+
+  test "stay on what is in no list":
+    for button in [padL2, padR2]: check jump(10, 15, button) == screen.controls[0].middle
+
 suite "what a controller has selected":
   let controls = @[Control(number: 1, x: 100, y: 100, width: 50, height: 20),
                    Control(number: 2, x: 100, y: 200, width: 50, height: 20)]

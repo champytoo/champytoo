@@ -115,6 +115,11 @@ suite "the window":
     check actions.mapIt(it.kind) == [gamepadPressed, gamepadReleased, stickMoved, stickMoved]
     check actions[0].button == padA
     check actions[3].stick == (1.0, -1.0)
+    for far in [0.4, 0.6, 0.4, 0.6, 0.1]:
+      pushStick(GAMEPAD_AXIS_RIGHT_TRIGGER, int16(far * int16.high.float))
+    let pulls = window[].nextActions
+    check pulls.mapIt(it.kind) == [gamepadPressed, gamepadReleased]
+    check pulls.allIt(it.button == padR2)
 
   test "what the player answers in the dialog for a folder arrives":
     prepare()

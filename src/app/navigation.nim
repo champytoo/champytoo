@@ -4,7 +4,9 @@ import std/options
 import ../ui/controls
 import player_action
 
-const sidewaysCost = 3 ## a control straight ahead beats a nearer one off to the side
+const
+  sidewaysCost = 3 ## a control straight ahead beats a nearer one off to the side
+  mostRowsBetween = 2 ## in a list, that cannot be chosen
 
 func covers(control: Control; x, y: int): bool =
   x in control.x ..< control.x + control.width and y in control.y ..< control.y + control.height
@@ -53,3 +55,20 @@ func findNext*(controls: seq[Control]; x, y: int; direction: Direction): Option[
     if cost.isSome and cost.get < lowest:
       lowest = cost.get
       result = some(control)
+
+func isInColumn(one, other: Control): bool =
+  ## Do they look like rows of the same list? Areas that are split into rows differ by a pixel.
+  one.x == other.x and one.width == other.width and abs(one.height - other.height) <= 1
+
+func findEnd*(controls: seq[Control]; start: Control; direction: Direction): Control =
+  ## The last row up or down, in the column of a list that has the start in it.
+  result = start
+  while true:
+    var next = none(Control)
+    for control in controls:
+      if not control.isInColumn(start): continue
+      let step = if direction == up: result.y - control.y else: control.y - result.y
+      if step notin 1 .. (mostRowsBetween + 1) * (start.height + 1): continue
+      if next.isNone or abs(next.get.y - result.y) > step: next = some(control)
+    if next.isNone: return
+    result = next.get

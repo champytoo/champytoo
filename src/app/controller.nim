@@ -3,7 +3,7 @@
 ## The directions jump from control to control and the left stick moves the pointer freely. A and X
 ## are the mouse buttons, so holding A while moving drags. B and Start press the screen's Done, or
 ## click where nothing can be chosen, as on the logos. L1 and R1 turn the pages of a screen that has
-## several.
+## several. In a list L2 and R2 go to the top and the bottom of a column.
 ##
 ## With the directions something is always selected: what the pointer is on, or else what is nearest
 ## to it. The pointer goes there also when a new page comes. It never jumps for a player who has
@@ -114,13 +114,19 @@ func turnPage(screen: Screen; turning: Turning): seq[PlayerAction] =
       return @[toMouse(mouse)] & click(mouse) & toMouse(screen.mouse)
   @[]
 
+func goToEnd(controller: Controller; screen: Screen; direction: Direction): seq[PlayerAction] =
+  ## Go to the top or the bottom of the column that is selected.
+  let selected = controller.findSelected(screen)
+  if selected.isNone: @[]
+  else: @[toMouse(screen.pointAt(screen.controls.findEnd(selected.get, direction)))]
+
 func toDirection(button: GamepadButton): Option[Direction] =
   case button
   of padLeft: some(toLeft)
   of padRight: some(toRight)
   of padUp: some(up)
   of padDown: some(down)
-  of padA, padB, padX, padStart, padL1, padR1: none(Direction)
+  of padA, padB, padX, padStart, padL1, padR1, padL2, padR2: none(Direction)
 
 func press*(controller: var Controller; screen: Screen; button: GamepadButton): seq[PlayerAction] =
   ## What a button that went down does.
@@ -135,6 +141,8 @@ func press*(controller: var Controller; screen: Screen; button: GamepadButton): 
   of padX: controller.pressDown(screen, rightButton)
   of padL1: screen.turnPage(backward)
   of padR1: screen.turnPage(onward)
+  of padL2: controller.goToEnd(screen, up)
+  of padR2: controller.goToEnd(screen, down)
   of padB: (if isTyping: @[toKey(escapeKey)] else: screen.finish)
   of padStart: (if isTyping: @[toKey(enterKey)] else: screen.finish)
 
@@ -147,7 +155,7 @@ func release*(controller: var Controller; screen: Screen;
     @[]
   of padA: screen.comeUp(leftButton)
   of padX: screen.comeUp(rightButton)
-  of padB, padStart, padL1, padR1: @[]
+  of padB, padStart, padL1, padR1, padL2, padR2: @[]
 
 func push(stick: StickPosition): float = min(1.0, hypot(stick.x, stick.y))
   ## How far a stick is from its middle.

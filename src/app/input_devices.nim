@@ -8,6 +8,9 @@ type InputDevices* = object
   mouse: MouseState
   place: tuple[x, y: float] ## of the mouse on the picture, between its pixels too
   stick: StickPosition
+  pulled: set[padL2 .. padR2] ## the triggers, which tell how far they are pulled
+
+const (pulledFrom, releasedFrom) = (0.5, 0.3) ## so that one that trembles counts once
 
 proc moveMouse(devices: var InputDevices; x, y: float) =
   ## Remember where the mouse is, on the picture.
@@ -69,12 +72,24 @@ func toAction(event: GamepadButtonEvent): Option[PlayerAction] =
   elif event.down: some(PlayerAction(kind: gamepadPressed, button: button.get))
   else: some(PlayerAction(kind: gamepadReleased, button: button.get))
 
-func moveStick(devices: var InputDevices; event: GamepadAxisEvent): Option[PlayerAction] =
-  ## Remember where the left stick is.
+func pull(devices: var InputDevices; trigger: GamepadButton; far: float): Option[PlayerAction] =
+  ## A trigger is a button that goes down when it is pulled far enough.
+  if trigger notin devices.pulled and far > pulledFrom:
+    devices.pulled.incl trigger
+    some(PlayerAction(kind: gamepadPressed, button: trigger))
+  elif trigger in devices.pulled and far < releasedFrom:
+    devices.pulled.excl trigger
+    some(PlayerAction(kind: gamepadReleased, button: trigger))
+  else: none(PlayerAction)
+
+func moveAxis(devices: var InputDevices; event: GamepadAxisEvent): Option[PlayerAction] =
+  ## Remember where the left stick is, or the triggers.
   let position = event.value.float / int16.high.float
   case event.axis
   of uint8(GAMEPAD_AXIS_LEFTX): devices.stick.x = position
   of uint8(GAMEPAD_AXIS_LEFTY): devices.stick.y = position
+  of uint8(GAMEPAD_AXIS_LEFT_TRIGGER): return devices.pull(padL2, position)
+  of uint8(GAMEPAD_AXIS_RIGHT_TRIGGER): return devices.pull(padR2, position)
   else: return none(PlayerAction)
   some(PlayerAction(kind: stickMoved, stick: devices.stick))
 
@@ -99,7 +114,7 @@ proc toActions*(devices: var InputDevices; event: Event): seq[PlayerAction] =
   of EVENT_GAMEPAD_ADDED: discard openGamepad(event.gdevice.which) # or it reports nothing
   of EVENT_GAMEPAD_REMOVED: result.add PlayerAction(kind: gamepadRemoved)
   of EVENT_GAMEPAD_BUTTON_DOWN, EVENT_GAMEPAD_BUTTON_UP: result = event.gbutton.toAction.toSeq
-  of EVENT_GAMEPAD_AXIS_MOTION: result = devices.moveStick(event.gaxis).toSeq
+  of EVENT_GAMEPAD_AXIS_MOTION: result = devices.moveAxis(event.gaxis).toSeq
   else: discard
 
 func exactPlace*(devices: InputDevices; mouse: MouseState): tuple[x, y: float] =
