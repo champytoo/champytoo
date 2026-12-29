@@ -104,10 +104,12 @@ proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame
                "player. That begins anew. All else is as you left it.")))
   display.openGame(shelf, SavedGame(slot: slot), title())
 
-proc describe(games: seq[OriginalGame]): Finds =
+proc describe(games: seq[OriginalGame]; hasOlder: bool): Finds =
   ## What the page of a folder with these games says.
   result = Finds(subtitle: tr"Choose a Folder",
-    advice: tr"Look for the folder of Championship Manager 97/98 where you saved your game.")
+    advice: if hasOlder:
+              tr"These games are from an older CM2. Only those of 97/98 can be imported."
+            else: tr"Look for a folder with saved games of CM2 97/98. They appear in this list.")
   if games.len > 0:
     result.subtitle = tr"Choose a Saved Game"
     result.advice = tr"Choose the saved game to go on with."
@@ -123,5 +125,5 @@ proc importGame*(display: Display; shelf: GameShelf): bool =
     prompt: tr"Please enter the folder with your saved game. ~ is your home folder",
     look: proc (folder: string): Finds =
       games = folder.listOriginalGames
-      games.describe,
+      games.describe(folder.hasOlderGames),
     take: proc (folder: string; row: int): bool = display.keep(shelf, folder, games[row])))

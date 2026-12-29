@@ -194,6 +194,7 @@ suite "importing game data":
     let start = folder.playAlone(@[source, "\b\b\b\b1066", "\b\b\b\b2026", ""] & @newGameNames,
       @[importData, typed, everything, doneTarget, yesTarget, doneTarget, doneTarget] &
         @newGameClicks)
+    check start.clicker.findPages("Database ready to import: 02/03 (modified)").len > 0
     check start.clicker.findPages("The files say 2002").len > 0
     check start.clicker.findPages("any year from 1997 to 2090").len == 1
     check start.clicker.findPages("Moved Clubs").len == 1

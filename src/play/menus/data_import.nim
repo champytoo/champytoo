@@ -126,6 +126,18 @@ proc findImported(library: Library; kind: DataKind; source: string): Option[stri
   of commentData: (if library.hasComments(source): some("") else: none(string))
   of soundData: (if library.hasSounds(source): some("") else: none(string))
 
+proc nameNew(found: FoundData; kind: DataKind): string =
+  ## What is new, such as `1996-97`, or "" if nobody can tell. A database that somebody has changed
+  ## still has a season.
+  if kind notin {databaseData, photoData}: return ""
+  result = found.findKnownName({kind}).get("")
+  if result != "" or kind == photoData: return
+  try:
+    let draft = openDraft(openOfficial(found[kind]))
+    let season = draft.files[playerRecords].findOlderYear.get(draft.guessSeason).nameSeason
+    result = tr("{season} (modified)", season = season)
+  except DatabaseError: discard # The player hears of it when they import it.
+
 func joinKinds(kinds: set[DataKind]): string = toSeq(kinds).mapIt(it.trName).joinNames
 
 func describeMissing*(files: seq[string]): string =
@@ -159,10 +171,7 @@ proc look(task: DataImport; folder: string): Finds =
     let source = task.found[kind]
     let imported = library.findImported(kind, source)
     if imported.isNone: task.wanted.incl kind
-    task.names[kind] =
-      if imported.isSome: imported.get
-      elif kind in {databaseData, photoData}: task.found.findKnownName({kind}).get("")
-      else: ""
+    task.names[kind] = if imported.isSome: imported.get else: task.found.nameNew(kind)
   task.describe(folder)
 
 proc readDatabase(task: DataImport): Option[NewDatabase] =

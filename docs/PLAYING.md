@@ -128,9 +128,10 @@ folders in `databases` and `photos` there.
 
 You can have as many databases and collections of photos as you like. ChampyToo knows those of Championship Manager
 95/96, 96/97 and 97/98, and names them itself. That of 97/98 comes in two versions, from the CD (2.81) and from the last
-patch (2.93), which has the transfers until early 1998 and many corrections. You give a name to all others. When there
-is more than one database, each new game asks which one to use. You can change the photos at any time in the [game
-options](#game-options). There is only one commentary text and one set of sounds, so new ones replace the old.
+patch (2.93), which has the transfers until early 1998 and many corrections. You give a name to all others, and the page
+calls them `modified`. When there is more than one database, each new game asks which one to use. You can change the
+photos at any time in the [game options](#game-options). There is only one commentary text and one set of sounds, so new
+ones replace the old.
 
 ## Other databases
 
@@ -253,8 +254,9 @@ system, and where in the program it happened.
   You go on from the last main menu or the last step of a day. So if you were in the middle of a match, you play it
   again. There is only one autosave: when you go on with another game, that takes its place.
 - **Games of the original.** Choose `Import Saved Game` on the first menu to go on with a game that you saved in version
-  2.81 or 2.93 of the original. Go to the folder with your saved games, or type its path. ChampyToo only reads the
-  files. Version 2.81 did not record the most that each club pays a player, so these records begin anew.
+  2.81 or 2.93 of the original. Go to the folder with your saved games, or type its path. They appear by name at the top
+  of the list: choose one, and then a slot to keep it in. ChampyToo only reads the files. Version 2.81 did not record
+  the most that each club pays a player, so these records begin anew. Games of CM2 96/97 cannot be imported.
 
 ## Options
 

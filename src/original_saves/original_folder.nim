@@ -134,6 +134,10 @@ proc listOriginalGames*(folder: string): seq[OriginalGame] =
       except SavedGameError: discard # so it is not known
       result.add game
 
+proc hasOlderGames*(folder: string): bool =
+  ## Are there games of 96/97? Nothing here can read those.
+  folder.openGameFiles.findNames(factsFile, ".svg").len > 0
+
 proc readOriginalGame*(folder: string; game: OriginalGame; official: ReadOfficial;
                        random: Random): World =
   ## One of these games, which goes on with these random numbers. `official` gives the files that
