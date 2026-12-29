@@ -181,13 +181,13 @@ nine leagues, between two and three times as long as with three.
   5,000 with one league, and up to 9,900 with three. With `All` everybody in the database comes, except
   those who have retired. Then more players look for a club, and transfers are cheaper: in a trial, the average fee was
   about a third lower after three seasons. The days take longer too. This is also only for new games.
-- **Photos.** The button opens a page where you choose which photos are behind the pages, if you have imported more than
-  one collection. There you can also turn on `Fade between photos`: then the screen goes dark for a moment when another
-  photo comes, as in the original. It is `Off` at first, because pages come sooner without it. You can change both at
-  any time.
-- **Colors for skills.** If this is `On`, the skills on the page of a player have colors: red up to 5, orange up to 10,
-  yellow up to 15, and green above that. Injury proneness is the other way round, as less of it is better. It is `Off`
-  at first. You can change it at any time.
+- **Background photos.** The button opens a page where you choose which photos are behind the pages, if you have
+  imported more than one collection. There you can also turn on `Fade between photos`: then the screen goes dark for a
+  moment when another photo comes, as in the original. It is `Off` at first, because pages come sooner without it. You
+  can change both at any time.
+- **Color-coded player skills.** If this is `On`, the skills on the page of a player have colors: red up to 5, orange up
+  to 10, yellow up to 15, and green above that. Injury proneness is the other way round, as less of it is better. It is
+  `Off` at first. You can change it at any time.
 - **Match speed.** This is how fast a match goes that you watch, with its comments. The original has the first two
   speeds, and begins each half with `Normal`. You can change it at any time, also during a match.
 - **Crowd and referee sounds**, and **Spoken commentary.** The version for 97/98 came without them, but the two before

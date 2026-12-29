@@ -41,7 +41,7 @@ func describe(preference: Preference; isMissing: bool): OptionText =
   let (name, explanation) = case preference
     of screenFades: ("", "") # on the page about photos
     of skillColors:
-      (tr"Colors for skills",
+      (tr"Color-coded player skills",
        tr"From red for poor skills, through orange and yellow, to green for the best.")
     of crowdSounds:
       (tr"Crowd and referee sounds",
@@ -61,8 +61,8 @@ func describeSpeed(): OptionText =
              explanation: tr"During a match, the space bar changes it, or Select on a controller.")
 
 func describePhotos(): OptionText =
-  OptionText(name: tr"Photos",
-             explanation: tr"Which photos are behind the pages, and how they change.")
+  OptionText(name: tr"Background photos",
+             explanation: tr"Use the photos from your preferred CM2 version.")
 
 func describeCrt(): OptionText =
   OptionText(name: tr"CRT effects",
@@ -125,7 +125,7 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
 
 func photosView*(photos: seq[string]; current: string; fades: bool): PickView =
   ## The names of the collections, and below them whether the screen goes dark between two photos.
-  result = PickView(title: tr"Photos", subtitle: tr"Choose the Photos behind the Pages",
+  result = PickView(title: tr"Background Photos", subtitle: tr"Choose the Photos behind the Pages",
     advice: tr("You can add more with <{button}> in the first menu.",
                button = importDataItem.trName))
   for name in photos:
