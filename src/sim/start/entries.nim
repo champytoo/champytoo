@@ -7,6 +7,12 @@ import ../[calendar, games]
 type
   Month* = object
     year*, month*: int
+  DatabaseSeason* = object
+    ## When a game from a database begins.
+    first*: int ## the year in which its first season begins
+    inFiles*: int
+      ## The year that this is in the files. Old programs could only be moved to another season by
+      ## counting all years from a later one, so the files can say 2002 for 2026.
   TeamEntry* = object
     team*: Club ## all that is known but what follows
     country*: string
@@ -37,3 +43,10 @@ type
   NameEntry* = object
     ## A name that people have in a country, for players who are made up.
     country*, firstName*, familyName*: string
+
+const
+  usualSeason* = DatabaseSeason(first: 1997, inFiles: 1997)
+  possibleSeasons* = 1997 .. 2090 ## in which a game can begin
+
+func yearsAdded*(season: DatabaseSeason): int = season.first - season.inFiles
+  ## What makes a year of the files a real one.

@@ -12,7 +12,6 @@ const
   summer = 18
   usual = 28
   hurriedDays = 6
-  firstYear = 1997 ## in which the clubs are not in a hurry even in summer
   newSeasonDay = (7, 16) ## the month and the day from which the next deadline counts
 
 func findCountry(game: Game; nation: ClubId): Option[Country] =
@@ -62,7 +61,8 @@ func countBidInterval*(game: Game; nation: ClubId; date, today: Date): int =
     if deadline < date: return 0
     if deadline == date: return daily
     if date.daysUntil(deadline) < hurriedDays: return hurried
-  if today.year != firstYear and date.month in 6 .. 8: summer else: usual
+  # In the first year, the clubs are not in a hurry even in summer.
+  if today.year != game.firstSeason and date.month in 6 .. 8: summer else: usual
 
 func countBidInterval*(game: Game; nation: ClubId; date: Date): int =
   ## The same as it is seen now.

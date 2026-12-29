@@ -40,14 +40,16 @@ proc addTeams*(world: World; readOfficial: ReadOfficial; mixesUpClubs: bool) =
   game.findTeams(world.names, mixesUpClubs)
 
 proc noteDearestTransfer*(world: World) =
-  ## The dearest one of the world before the game. A database without the player has none.
+  ## The dearest one of the world before the game. A database without the player has none, nor has
+  ## one of another season.
+  if world.game.firstSeason != usualSeason.first: return
   let clubsByName = world.names.index(clubs)
   let nation = int(world.game.specialNations[theEnglish].get)
   let firstName = world.names.numberOf("Alan", firstNames, nation)
   let secondName = world.names.numberOf("Shearer", familyNames, nation)
   if firstName.isNone or secondName.isNone: return
   world.game.dearestTransfer = FeeRecord(
-    date: some(Date(year: 1997, month: 7, day: 26)), fee: 15_000_000,
+    date: some(Date(year: usualSeason.first, month: 7, day: 26)), fee: 15_000_000,
     firstName: firstName.get, secondName: secondName.get,
     otherClub: clubsByName.findTeam("Blackburn"), newClub: clubsByName.findTeam("Newcastle"))
 
@@ -56,7 +58,8 @@ proc addPlayers*(world: World; readOfficial: ReadOfficial) =
   ## up later.
   template game: untyped = world.game
   let (nationsByName, clubsByName) = (world.names.index(nations), world.names.index(clubs))
-  var entries = readOfficial(playerFile).readAnyDatabase.readPlayers.filterIt(
+  let season = readOfficial.readSeason
+  var entries = readOfficial(playerFile).readAnyDatabase.readPlayers(season).filterIt(
     nationsByName.findTeam(it.country).isSome)
   let newcomers = entries.choosePlayers(game, nationsByName, clubsByName,
                                         clubsByName.findUnknownClub, world.random)
@@ -73,7 +76,8 @@ proc addPlayers*(world: World; readOfficial: ReadOfficial) =
 proc addManagers*(world: World; readOfficial: ReadOfficial; mixesUpDates: bool) =
   template game: untyped = world.game
   let (nationsByName, clubsByName) = (world.names.index(nations), world.names.index(clubs))
-  var entries = readOfficial(managerFile).readAnyDatabase.readManagers.filterIt(
+  let season = readOfficial.readSeason
+  var entries = readOfficial(managerFile).readAnyDatabase.readManagers(season).filterIt(
     nationsByName.findTeam(it.country).isSome)
   for boss in entries.chooseManagers(game, nationsByName, clubsByName,
                                      clubsByName.findUnknownClub, world.random):
@@ -97,11 +101,11 @@ proc addExtraNames*(world: World; readOfficial: ReadOfficial) =
 proc addCareers*(world: World; readOfficial: ReadOfficial;
                  losesSingleNames, keepsWrongYears: bool) =
   ## What the players did before the game, as far as it is known.
-  let clubsByName = world.names.index(clubs)
+  let (clubsByName, season) = (world.names.index(clubs), readOfficial.readSeason)
   var reader = world.game.newReader(world.names.index(nations), clubsByName,
-                                    clubsByName.findUnknownClub, losesSingleNames,
+                                    clubsByName.findUnknownClub, season, losesSingleNames,
                                     keepsWrongYears)
-  for entry in readOfficial(careerFile).readCareers &
-      readOfficial(olderCareerFile).readCareers(hasCaps = false):
+  for entry in readOfficial(careerFile).readCareers(season = season) &
+      readOfficial(olderCareerFile).readCareers(hasCaps = false, season):
     let found = reader.take(world.game, entry)
     if found.isSome: world.playerAnnals[found.get.id].career = found.get.career

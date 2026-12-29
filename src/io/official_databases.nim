@@ -1,6 +1,6 @@
 ## The three databases that the game comes with: its teams, players and managers.
 
-import std/[options, parseutils, strutils, tables]
+import std/[math, options, parseutils, strutils, tables]
 import ../sim/games
 import bytes, databases
 import ../sim/start/entries except Table
@@ -22,9 +22,11 @@ const
     "Consistency", "Creativity", "Determination", "Dirtyness", "Dribbling", "Flair", "Heading",
     "Influence", "Inj Prone", "Adaptability", "Off the ball", "Pace", "Passing", "Positioning",
     "Set Pieces", "Shooting", "Stamina", "Strength", "Tackling", "Technique"]
+  century = 100
   mostInDate = 9999 ## A larger number is no part of a date.
-  (thisYear, olderYear) = (1997, 1994)
-    ## in which the ages in the database are right, or most of those in one from before
+  olderYear = 1994 ## in which most of the ages are right in a database from before 1997/98
+  youngestAge = 16 ## Who is younger is in no database.
+  longestContract = 12 ## No contract ends later than so many years after the first season begins.
 
 func leadingNumber(text: string): int =
   ## The number that a text begins with, or 0. One that is too large is not known.
@@ -38,20 +40,27 @@ func partsOf(date: string; mostParts: int): seq[int] =
   result = @[]
   for part in date.split(divider, maxsplit = mostParts - 1): result.add part.leadingNumber
 
-func toDate*(text: string): Option[Date] =
-  ## A date such as `13.8.70`, or none if it makes no sense.
-  let parts = text.partsOf(3)
-  if parts.len == 3 and parts[0] in 1 .. 31 and parts[1] in 1 .. 12 and parts[2] in 0 .. 81:
-    some(Date(day: parts[0], month: parts[1], year: firstYear + parts[2]))
-  else: none(Date)
+func toYear(lastDigits, latest: int): int =
+  ## The year with these last two digits that is not after the latest one.
+  latest - floorMod(latest - lastDigits, century)
 
-func toMonth*(text: string): Option[Month] =
-  ## A month such as `7.96`. The years before 10 are those of the next century.
+func toDate*(text: string; season = usualSeason): Option[Date] =
+  ## The day when somebody was born, such as `13.8.70`, or none if it makes no sense.
+  let parts = text.partsOf(3)
+  if parts.len != 3 or parts[0] notin 1 .. 31 or parts[1] notin 1 .. 12 or
+      parts[2] notin 0 ..< century: return none(Date)
+  let year = parts[2].toYear(latest = season.inFiles - youngestAge)
+  if year < firstYear: none(Date)
+  else: some(Date(day: parts[0], month: parts[1], year: year + season.yearsAdded))
+
+func toMonth*(text: string; season = usualSeason): Option[Month] =
+  ## A month such as `7.96`. In the files of 1997/98, the years before 10 are those of the next
+  ## century.
   let parts = text.partsOf(2)
-  if parts.len == 2 and parts[1] >= 0 and parts[0] in 1 .. 12:
-    let century = if parts[1] < 10: firstYear + 100 else: firstYear
-    some(Month(month: parts[0], year: century + parts[1]))
-  else: none(Month)
+  if parts.len != 2 or parts[1] < 0 or parts[0] notin 1 .. 12: return none(Month)
+  let year = if parts[1] < century: parts[1].toYear(latest = season.inFiles + longestContract)
+             else: firstYear + parts[1]
+  some(Month(month: parts[0], year: year + season.yearsAdded))
 
 func value(database: Database; row: int; field: string): int =
   database.number(row, field).get(unknown)
@@ -124,21 +133,21 @@ func readTeams*(database: Database): seq[TeamEntry] =
     entry.team.readHome(database, row)
     result.add entry
 
-func readBirth(database: Database; row: int): Date =
+func readBirth(database: Database; row: int; season: DatabaseSeason): Date =
   ## If only the age is known, then only the year.
   let age = database.value(row, "Age")
-  database.text(row, "Date of Birth").toDate.get(
+  database.text(row, "Date of Birth").toDate(season).get(
     Date(year: if age == 0: firstYear
                elif database.isOlder: olderYear - age
-               else: thisYear - age))
+               else: season.first - age))
 
-func readPlayer(player: var Player; database: Database; row: int) =
+func readPlayer(player: var Player; database: Database; row: int; season: DatabaseSeason) =
   template read(field: string): int = database.value(row, field)
   player.firstName = database.text(row, "First Name")
   player.secondName = database.text(row, "Second Name")
   player.caps = read("Caps")
   player.goals = read("Goals")
-  player.born = database.readBirth(row)
+  player.born = database.readBirth(row, season)
   for position, fit in player.positions.mpairs: fit = Fit(read(positionFields[position]) and 3)
   for side, fit in player.sides.mpairs: fit = Fit(read(sideFields[side]) and 3)
   player.ability = read("Ability")
@@ -148,15 +157,15 @@ func readPlayer(player: var Player; database: Database; row: int) =
     value = read(attributeFields[attribute])
     if value > int8.high: value -= byteValues # a few that are below 0 lost their sign
 
-func readPlayers*(database: Database): seq[PlayerEntry] =
+func readPlayers*(database: Database; season = usualSeason): seq[PlayerEntry] =
   ## All of `PLAYERS.DB1`.
   result = @[]
   for row in 0 ..< database.len:
     var entry = PlayerEntry(country: database.text(row, "Nation"),
                             club: database.text(row, "Current Club"),
-                            joined: database.text(row, "Date Joined").toMonth,
-                            contractEnds: database.text(row, "Contract Ends").toMonth)
-    entry.player.readPlayer(database, row)
+                            joined: database.text(row, "Date Joined").toMonth(season),
+                            contractEnds: database.text(row, "Contract Ends").toMonth(season))
+    entry.player.readPlayer(database, row, season)
     result.add entry
 
 func readManager(manager: var Manager; database: Database; row: int) =
@@ -170,7 +179,7 @@ func readManager(manager: var Manager; database: Database; row: int) =
   manager.formation = formations.find(database.text(row, "Formation"))
   manager.style = styles.getOrDefault(database.text(row, "Style"), unknown)
 
-func readManagers*(database: Database): seq[ManagerEntry] =
+func readManagers*(database: Database; season = usualSeason): seq[ManagerEntry] =
   ## All of `MGDATA.DB1`.
   result = @[]
   for row in 0 ..< database.len:
@@ -178,8 +187,8 @@ func readManagers*(database: Database): seq[ManagerEntry] =
                              favoriteClub: database.text(row, "Favoured Club"),
                              club: database.text(row, "Current Club"),
                              nationalTeam: database.text(row, "National Job"),
-                             joinedClub: database.text(row, "Date Joined").toMonth,
-                             joinedNationalTeam: database.text(row, "Date Started").toMonth,
+                             joinedClub: database.text(row, "Date Joined").toMonth(season),
+                             joinedNationalTeam: database.text(row, "Date Started").toMonth(season),
                              confidence: 100 * database.value(row, "Board Conf."),
                              isPlaying: database.value(row, "Playing ?") != 0)
     entry.manager.readManager(database, row)

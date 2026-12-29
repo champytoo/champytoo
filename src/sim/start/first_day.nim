@@ -96,7 +96,7 @@ func signFirstContract*(market: var Market; id: PlayerId; random: var Random) =
 # each club a first team that has played together for long.
 
 const
-  startDate = Date(year: 1997, month: 7, day: 16)
+  startDay = on(16, 7)
   firstRating = 676 ## of a player in a match, in hundredths
   grades = 1 .. 20
   usualReputation = 5
@@ -115,17 +115,13 @@ type KeepHabits* = proc (id: PlayerId; place: int) {.noSideEffect, gcsafe.}
   ## Note that a player has always played at a place of a formation.
 
 func beginCalendar*(game: var Game) =
-  ## Set the date. The next World Cup will be in France, and the next European Championship in the
-  ## Netherlands.
-  game.today = some(startDate)
-  game.weekday = startDate.weekday
-  game.season = startDate.year
-  game.firstSeason = startDate.year
+  ## Set the date, in the first season.
+  let today = startDay.dateIn(game.firstSeason)
+  game.today = some(today)
+  game.weekday = today.weekday
+  game.season = game.firstSeason
   game.seasonsBegun = 1
   game.usualRating = firstRating
-  for (competition, country) in [(worldCup, france), (worldCupPlayoffs, france),
-                                 (europeanChampionship, netherlands)]:
-    game.competitions[game.famous[competition]].host = some(game.leagues[country].nations[0])
 
 func fillGround(club: var Club) =
   if club.capacity notin 1000 .. 200_000: club.capacity = usualCapacity

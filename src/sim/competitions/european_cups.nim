@@ -38,7 +38,6 @@ const
                      portugal] ## in the order in which their clubs are looked for
   championsBeforeSeconds = 16
   leagueCupUntil = 1999 ## The winner of England's plays in Europe.
-  firstGameSeason* = 1997
   turkey* = "Turkey"
   cupWinnersOf1997* = [
     england: "Chelsea", scotland: "Kilmarnock", germany: "Stuttgart", france: "Nice",

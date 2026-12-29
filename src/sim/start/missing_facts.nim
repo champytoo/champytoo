@@ -12,23 +12,22 @@ import profiles
 const
   unknownYear = 1900
   youngestAge = 16
-  youngestYear = 1981 ## for somebody who would be younger still
   sweeperLimit = 3 ## how well a defender can play behind the others is below this
   britishSweeperLimit = 2 ## where next to no team plays with a sweeper
 
 func drawOther(others: Others; random: var Random): Profile =
   others.look(PlayerId(random.below(others.count)))
 
-func completeBirth(player: var Player; today: Date; others: Others; random: var Random) =
+func completeBirth(player: var Player; game: Game; others: Others; random: var Random) =
   ## Make up what is missing of the date of birth, so that he is old enough. The year and the month
-  ## are those of other players.
+  ## are those of other players. Who would be too young has the age for the first season.
   template born: untyped = player.born
   while true:
     while born.year == unknownYear: born.year = others.drawOther(random).born.year
     while born.month == 0: born.month = others.drawOther(random).born.month
     if born.day == 0: born.day = random.below(monthDays(born.year, born.month)) + 1
-    if player.age(today) >= youngestAge: return
-    born = Date(year: youngestYear)
+    if player.age(game.today.get) >= youngestAge: return
+    born = Date(year: game.firstSeason - youngestAge)
 
 func drawFit(random: var Random): Fit = Fit(random.below(2) + 1)
 
@@ -327,7 +326,7 @@ func complete*(game: Game; id: PlayerId; others: Others; kept: set[Bug];
   ## The player with everything known.
   result = game.players[id]
   let today = game.today.get
-  result.completeBirth(today, others, random)
+  result.completeBirth(game, others, random)
   result.completePositions(game.isBritish(result.nation.get), random)
   result.completeSides(random)
   result.fitPlacesTogether

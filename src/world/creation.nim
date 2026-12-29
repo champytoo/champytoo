@@ -4,8 +4,9 @@ import std/[algorithm, options, sequtils, sugar, tables]
 import ../io/game_files
 import ../sim/[bugs, teams]
 import ../sim/competitions/[competition_ranks, european_cups, official_competitions]
+import ../sim/countries/tournaments
 import ../sim/players/health
-import ../sim/start/[beginnings, first_day, missing_facts, profiles]
+import ../sim/start/[beginnings, entries, first_day, missing_facts, profiles]
 import ../sim/transfers/[market, moves, squad_planning, wages]
 import bookkeeping, landmarks, new_people, worlds
 from ../sim/transfers/worth import misjudgements
@@ -37,12 +38,16 @@ func rankInEurope(game: Game): seq[ClubId] =
 
 proc award(world: World; names: openArray[FamousCompetition]; ranking: seq[ClubId]) =
   ## Let two others of the best have played each last final whose winner or loser is not there. Such
-  ## a name can also be taken for a country's: Roma, without a club of that name, for Romania.
+  ## a name can also be taken for a country's: Roma, without a club of that name, for Romania. If the
+  ## game begins in another season than 1997, nobody has written down any last final.
+  let lastYear = world.game.firstSeason
   for i, name in names:
     template finals: untyped = world.campaigns[world.game.famous[name]].finals
-    if finals.len == 0 or world.game.isClub(finals[0].winner) and
+    if finals.len == 0: continue
+    if lastYear == usualSeason.first and world.game.isClub(finals[0].winner) and
         world.game.isClub(finals[0].runnerUp): continue
     if ranking.len < 2 * i + 2: return
+    if lastYear != usualSeason.first: finals.insert PastFinal(year: lastYear)
     finals[0].winner = some(ranking[2 * i])
     finals[0].runnerUp = some(ranking[2 * i + 1])
 
@@ -51,7 +56,7 @@ proc awardLastTitles(world: World) =
   for country, league in game.leagues:
     if not league.isPlayed: continue
     var names = @[topDivisions[country], nationalCups[country]]
-    let leagueCup = leagueCupFor(country, firstGameSeason)
+    let leagueCup = leagueCupFor(country, usualSeason.first)
     if leagueCup.isSome: names.add leagueCup.get
     world.award(names, game.rankClubs(country))
   world.award([championsLeague, cupWinnersCup, uefaCup], game.rankInEurope)
@@ -96,6 +101,30 @@ proc addPastFinals(world: World; mixesUpClubs: bool) =
 # The first day of a new game: everybody gets what the official files do not say, and the clubs
 # plan who is to come.
 
+func nextWith(tournament: FourYears; season: int): int =
+  ## The year in which a tournament is held next, at the end of a season.
+  result = season
+  while result.inFourYears != tournament: inc result
+  inc result
+
+proc chooseHosts(world: World) =
+  ## Decide where the next World Cup and the next European Championship are held. The first ones after
+  ## 1997 are in France and in the Netherlands.
+  template game: untyped = world.game
+  let countries = world.names.index(nations)
+  for (cup, season, known) in [(worldCup, withWorldCup, france),
+                               (europeanChampionship, withEuropeanChampionship, netherlands)]:
+    let isWorldCup = cup == worldCup
+    let planned = findPlannedHost(season.nextWith(game.firstSeason), isWorldCup)
+    let host =
+      if game.firstSeason == usualSeason.first: game.leagues[known].nations[0]
+      elif planned.isSome: countries.findTeam(planned.get).get
+      else: game.drawHost(isWorldCup, listPlannedHosts(isWorldCup).mapIt(
+        countries.findTeam(it).get), past = @[], world.random)
+    game.competitions[game.famous[cup]].host = some(host)
+  game.competitions[game.famous[worldCupPlayoffs]].host = game.competitions[
+    game.famous[worldCup]].host
+
 proc beginTeams(world: World) =
   ## Set the date, and let all teams be complete.
   template game: untyped = world.game
@@ -104,6 +133,7 @@ proc beginTeams(world: World) =
     game.completeTeam(id, world.random)
     game.beginTeam(id, world.random)
     for points in world.clubAnnals[id].europeanPoints.mitems: points = game.clubs[id].europeanPoints
+  world.chooseHosts
   game.sortByName
 
 proc beginPlayer*(world: World; market: var Market; id: PlayerId; others: Others; books: Books;
@@ -178,6 +208,7 @@ proc setUp*(wanted: NewWorld): World =
   result = World(random: wanted.random)
   for country in wanted.leagues: result.game.leagues[country].isPlayed = true
   result.game.choices = wanted.choices
+  result.game.firstSeason = wanted.readOfficial.readSeason.first
   result.game.isBeingSetUp = true
   result.game.hasForeignerRule = true
 

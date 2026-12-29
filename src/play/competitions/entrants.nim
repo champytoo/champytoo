@@ -3,6 +3,7 @@
 import std/[algorithm, options, sequtils]
 import ../../sim/[lists, random, teams]
 import ../../sim/competitions/[competition_ranks, cup_draws, cup_plans, european_cups]
+import ../../sim/start/entries
 import european_places, league_season, organizer
 
 # --- Cup entrants ---
@@ -112,7 +113,11 @@ proc enter(organizer: Organizer; selection: Selection; club: ClubId; place: int)
   organizer.addEntrant(selection.cup, club)
   organizer.expectedPlaceOf(club, selection.cup) = place
 
-proc isInFirstSeason(organizer: Organizer): bool = organizer.game.season == firstGameSeason
+proc isInFirstSeason(organizer: Organizer): bool = 
+  organizer.game.season == organizer.game.firstSeason
+
+proc isIn1997(organizer: Organizer): bool = organizer.game.season == usualSeason.first
+  ## Then it is known who had won the cups in truth.
 
 proc choose(organizer: Organizer; selection: Selection; country: ClubId; luck: int;
             place = none(int)): Option[ClubId] =
@@ -171,7 +176,7 @@ proc enterCupWinners(organizer: Organizer; selection: Selection; country: Countr
 
 proc chooseCupWinners(organizer: Organizer; selection: Selection; nation: ClubId) =
   const luck = 3
-  if organizer.isInFirstSeason:
+  if organizer.isIn1997:
     for country, league in organizer.game.leagues:
       let known = organizer.findTeamNamed(cupWinnersOf1997[country])
       if league.nations[0] == nation and known.isSome and organizer.game.isReal(known.get):
@@ -193,7 +198,7 @@ proc enterNextBest(organizer: Organizer; selection: Selection; nation: ClubId) =
   const luck = 1
   let share = organizer.world.readPlaces(nation)
   let played = organizer.findPlayed(nation)
-  let hasLeagueCup = played.isNone and organizer.isInFirstSeason and
+  let hasLeagueCup = played.isNone and organizer.isIn1997 and
     nation == organizer.game.leagues[england].nations[0]
   for number in 1 .. share.places - ord(hasLeagueCup):
     let club =

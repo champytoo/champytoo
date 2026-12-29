@@ -10,7 +10,6 @@ import bids, contracts, market, wages, worth
 # new one that his club offers him.
 
 const
-  firstYear = 1997 ## the first permits hold for longer than a year
   neverPlayed = -95
   weekLength = 7
   monthsForRenewal* = 3 ## the last ones of a contract, when it is time for a new one
@@ -38,7 +37,9 @@ func reviewPermit*(market: var Market; id: PlayerId): Outcome =
   if market.findEnd(player).isToday or not player.isAnniversary(market.today) or
       player.nation == market[club].country or not market.game.isForeigner(player, club) or
       not market.isEnglishOrScottish(some(market.countryOfPlay(player))): return
-  player.hasWorkPermit = player.settled >= settledAbroad or market.today.year == firstYear
+  # The first permits hold for longer than a year.
+  player.hasWorkPermit = player.settled >= settledAbroad or
+    market.today.year == market.game.firstSeason
   if market[club].isLedByHuman:
     reports(if player.hasWorkPermit: permitRenewed else: permitExpired, id, club)
   else: Outcome()

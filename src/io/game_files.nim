@@ -3,6 +3,7 @@
 
 import std/[algorithm, options, os, sequtils, strutils, tables]
 import databases
+import ../sim/start/entries
 
 # --- Files of a folder ---
 
@@ -49,6 +50,9 @@ const
   commentaryFile* = "eng_mtch.txt"
   ownCommentary* = staticRead("../../assets/match_comments.txt")
   careerFile* = "plhist98.bin"
+  seasonFile* = "season.txt"
+    ## In which season a game begins, for databases of others: `2026 2002`, where the second one is
+    ## how the files write the first.
   olderCareerFile* = "plhist.bin" ## in the versions before
   noCareers = "\0\0" ## how many there are
 
@@ -57,7 +61,7 @@ func standIn(name: string): Option[string] =
   case name
   of commentaryFile: some(ownCommentary)
   of careerFile, olderCareerFile: some(noCareers)
-  of "exnmes.txt", "hiscores.bin": some("")
+  of "exnmes.txt", "hiscores.bin", seasonFile: some("")
   else: none(string)
 
 func hasOlderPlayers(files: GameFiles): bool =
@@ -83,6 +87,18 @@ proc openOfficial*(folder: string): ReadOfficial =
     let ours = name.standIn
     if ours.isNone: raise newException(IOError, "there is no " & name & " in " & folder)
     ours.get
+
+func toSeasonFile*(season: DatabaseSeason): string = $season.first & " " & $season.inFiles & "\n"
+
+proc readSeason*(readOfficial: ReadOfficial): DatabaseSeason =
+  ## When a game from these files begins: in 1997, if they do not say anything else that is possible.
+  let words = readOfficial(seasonFile).splitWhitespace
+  result = usualSeason
+  if words.len != 2: return
+  try: result = DatabaseSeason(first: words[0].parseInt, inFiles: words[1].parseInt)
+  except ValueError: return
+  if result.first notin possibleSeasons or result.inFiles notin possibleSeasons:
+    result = usualSeason
 
 # --- Folders of the computer ---
 # The player chooses one of them.

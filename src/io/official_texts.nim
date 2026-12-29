@@ -30,7 +30,7 @@ func takeByte(cursor: var Cursor): int = int(cursor.takeNumber(uint8))
 func takeText(cursor: var Cursor): string = cursor.takeBytes(cursor.takeByte).decode
   ## A text after its length.
 
-func takeSpells(cursor: var Cursor): seq[Spell] =
+func takeSpells(cursor: var Cursor; season: DatabaseSeason): seq[Spell] =
   ## Each has its year in front. A star before the club says that he was there on loan. Without a
   ## real name it is the same as before.
   const noMore = 0xFF
@@ -43,22 +43,22 @@ func takeSpells(cursor: var Cursor): seq[Spell] =
     else: club = ""
     club.removePrefix('*')
     let games = cursor.takeByte
-    result.add Spell(year: firstYear + year, club: club, isOnLoan: isOnLoan, games: games,
+    result.add Spell(year: firstYear + year + season.yearsAdded, club: club, isOnLoan: isOnLoan, games: games,
                      goals: cursor.takeByte)
 
-func takeCareer(cursor: var Cursor; hasCaps: bool): CareerEntry =
+func takeCareer(cursor: var Cursor; hasCaps: bool; season: DatabaseSeason): CareerEntry =
   result = CareerEntry(name: cursor.takeText, country: cursor.takeText,
-                       born: cursor.takeText.toDate)
+                       born: cursor.takeText.toDate(season))
   if hasCaps:
     result.caps = cursor.takeByte
     result.goals = cursor.takeByte
-  result.spells = cursor.takeSpells
+  result.spells = cursor.takeSpells(season)
 
-func readCareers*(data: string; hasCaps = true): seq[CareerEntry] =
+func readCareers*(data: string; hasCaps = true; season = usualSeason): seq[CareerEntry] =
   ## All of `PLHIST98.BIN`, or of `PLHIST.BIN`, which does not say how often players were capped. If
   ## the end of the file is missing, these are the careers before that.
   var cursor = Cursor(data: data)
   result = @[]
   try:
-    for _ in 1 .. int(cursor.takeNumber(int16)): result.add cursor.takeCareer(hasCaps)
+    for _ in 1 .. int(cursor.takeNumber(int16)): result.add cursor.takeCareer(hasCaps, season)
   except StoredError: discard

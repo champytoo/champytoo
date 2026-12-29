@@ -6,7 +6,7 @@ import ../[games, random, teams]
 import ../players/[habits, health, injuries, morale, skills]
 import ../teams/[formations, suitability]
 import ../transfers/worth
-import profiles
+import entries, profiles
 
 export worth.Misjudgement
 
@@ -95,7 +95,7 @@ func beginHealth(game: Game; id: PlayerId; player: var Player; others: Others;
                   random: var Random): Option[Exchange] =
   ## Let a few be hurt already: those who really were, and some more by chance.
   result = none(Exchange)
-  if game.seasonsBegun == 1:
+  if game.seasonsBegun == 1 and game.season == usualSeason.first:
     for patient in patients:
       if patient.name == player.firstName & " " & player.secondName:
         result = game.hurt(id, player, patient, others, random)

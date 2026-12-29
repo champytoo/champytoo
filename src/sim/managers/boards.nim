@@ -107,7 +107,7 @@ func mayJudge*(game: Game; team: ClubId; outlook: Outlook): bool =
   if game.isNational(team):
     game.today.get.seasonOf.endsWithTournament and month notin 6 .. 7 or outlook.fate == cannotGoUp
   else:
-    let firstMonth = if year == 1997: 9 else: 8
+    let firstMonth = if year == game.firstSeason: 9 else: 8
     month >= firstMonth or month <= 2 or not outlook.hasMatches
 
 func dismiss*(game: var Game; team: ClubId) =

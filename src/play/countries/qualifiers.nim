@@ -3,7 +3,7 @@
 
 import std/[options, sequtils]
 import ../../sim/[calendar, random, teams]
-import ../../sim/competitions/league_plans
+import ../../sim/competitions/[league_plans, standings]
 import ../../sim/countries/[qualifiers_1997, tournaments]
 import ../competitions/[cups, groups, league_season, organizer]
 import ../matches/arranging
@@ -58,7 +58,6 @@ proc drawQualifiers(organizer: Organizer; plan: QualifierPlan) =
   organizer.enterDraw(cup, organizer.entrantsOf(cup))
   organizer.fillGroups(cup, plan.groups)
   organizer.beginKnockout(cup, 0, organizer.listTeams(cup))
-  organizer.tellGroups(cup)
 
 proc spread(organizer: Organizer; drift: Drift; teams: array[MatchSide, ClubId];
             date: Date): Date =
@@ -131,6 +130,31 @@ proc beginAsKnown(organizer: Organizer; plan: QualifierPlan) =
     organizer.arrangeWithUnder21(Proposal(competition: cup, teams: teams),
                                  Date(day: match.day, month: match.month, year: knownYear))
 
+func drawGoals(random: var Random; own, other: Club; isAtHome: bool): int =
+  ## What a match without players may end like: a better country scores more.
+  const (usual, perGoal) = (2, 40)
+  random.below(max(1, usual + ord(isAtHome) + (own.standing - other.standing) div perGoal))
+
+proc makeUpResults(organizer: Organizer; cup: CompetitionId; rounds: Slice[int]) =
+  ## Fill the tables with results of matches that nobody has played.
+  template game: untyped = organizer.game
+  for group in 0 ..< game.competitions[cup].groups:
+    let teams = organizer.tableOf(cup, group).lines.mapIt(it.club)
+    for i, lines in listMatches(teams.len, meetings = 2):
+      if i div (teams.len div 2) notin rounds: continue
+      let (home, away) = (teams[lines[homeSide]], teams[lines[awaySide]])
+      let goals = [organizer.random.drawGoals(game.clubs[home], game.clubs[away], isAtHome = true),
+                   organizer.random.drawGoals(game.clubs[away], game.clubs[home], isAtHome = false)]
+      for side in MatchSide:
+        organizer.tableOf(cup, group).noteResult([home, away][ord(side)], goals, side)
+
+proc beginInMiddle(organizer: Organizer; plan: QualifierPlan) =
+  ## A game that begins in another year than 1997 has had no draw. In the second season of the
+  ## qualifiers, half of the matches are over too.
+  organizer.drawQualifiers(plan)
+  if organizer.game.season.inFourYears == plan.seasons[1]:
+    organizer.makeUpResults(organizer.game.famous[plan.cup], plan.matchesOf(plan.seasons[0]))
+
 proc playQualifiers*(organizer: Organizer; plan: QualifierPlan) =
   ## What the qualifiers do every day.
   let today = organizer.game.today.get
@@ -139,6 +163,9 @@ proc playQualifiers*(organizer: Organizer; plan: QualifierPlan) =
   if today.isOn(seasonStart) and isKnown: organizer.beginAsKnown(plan)
   if season.inFourYears == plan.drawnIn and today.isOn(drawDay):
     organizer.drawQualifiers(plan)
+    organizer.tellGroups(organizer.game.famous[plan.cup])
   if not plan.isPlayedHere(season): return
-  if today.isOn(seasonStart) and not isKnown: organizer.beginSeason(plan)
+  if today.isOn(seasonStart) and not isKnown:
+    if season == organizer.game.firstSeason: organizer.beginInMiddle(plan)
+    organizer.beginSeason(plan)
   organizer.judgeGroups(organizer.game.famous[plan.cup], plan.groups)

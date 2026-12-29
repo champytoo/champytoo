@@ -48,9 +48,9 @@ func wantsToLeave(market: Market; player: Player; patience: int): Option[Complai
 func isLeftOut(market: Market; player: Player; patience: int): bool =
   ## Does he play too little for his reputation? The more patience he has, the less he minds. With
   ## `reversedPatience` it is the other way round.
-  const (firstSeason, october) = (1997, 10)
+  const october = 10
   let today = market.today
-  if today.year == firstSeason and today.month < october or
+  if today.year == market.game.firstSeason and today.month < october or
       market.age(player) <= player.aging mod 5 + 18:
     return false
   let club = player.club.get

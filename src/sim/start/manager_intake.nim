@@ -13,7 +13,6 @@ import entries
 const
   mostManagers = 380 ## of the computer, with as many leagues as the original can have
   managersPerLeague = 50 ## for each one more
-  firstSeason = 1997 ## the year in which the game begins
   usualConfidence = 5000
   aYear = 12 ## months: nobody knows how long the others were there
   matchesToProve: array[bool, int] = [40, 5] ## of a new manager, for a club and for a country
@@ -83,7 +82,8 @@ func takeIn*(entry: ManagerEntry; boss: Boss; game: Game): Manager =
   if boss.club.isSome and game.clubs[boss.club.get].isUnder21: result.club = none(ClubId)
   result.nationalTeam = boss.nationalTeam
 
-func hire(team: var Club; id: ManagerId; entry: ManagerEntry; mixesUpDates: bool) =
+func hire(team: var Club; id: ManagerId; entry: ManagerEntry; firstSeason: int;
+          mixesUpDates: bool) =
   ## Let a team have its manager. One who came this year has some matches before he is judged. The
   ## original looked for a club at the day when the manager took over a country, and the other way
   ## round.
@@ -110,7 +110,7 @@ func employ*(game: var Game; id: ManagerId; entry: ManagerEntry; mixesUpDates: b
   ## Let everybody know of a manager who came into the game.
   template manager: untyped = game.managers[id]
   let team = if manager.club.isSome: manager.club else: manager.nationalTeam
-  if team.isSome: game.clubs[team.get].hire(id, entry, mixesUpDates)
+  if team.isSome: game.clubs[team.get].hire(id, entry, game.firstSeason, mixesUpDates)
   if entry.isPlaying:
     manager.player = manager.findSelf(game.players)
     if manager.player.isSome: game.players[manager.player.get].manager = some(id)
@@ -124,15 +124,16 @@ type
     nations*, clubs*: NameIndex
     unknownClub*: ClubId
     keepsWrongYears: bool
+    season: DatabaseSeason
     players: Table[string, seq[PlayerId]] ## by their names, in capitals
     isKnown: seq[bool] ## for each player, whether his career was found
 
 func newReader*(game: Game; nations, clubs: NameIndex; unknownClub: ClubId;
-                losesSingleNames, keepsWrongYears: bool): Reader =
+                season: DatabaseSeason; losesSingleNames, keepsWrongYears: bool): Reader =
   ## The careers have a comma behind a name such as `Juninho` too. The original did not expect that,
   ## and so did not find those who have no first name. It also believes every year.
   result = Reader(nations: nations, clubs: clubs, unknownClub: unknownClub,
-                  keepsWrongYears: keepsWrongYears,
+                  season: season, keepsWrongYears: keepsWrongYears,
                   isKnown: newSeq[bool](game.players.len))
   for id, player in game.players:
     let divider = if player.firstName == "" and losesSingleNames: "" else: ","
@@ -155,15 +156,17 @@ func readCareer(reader: Reader; spells: seq[Spell]): Career =
     if spell.isOnLoan: season.arrival.kind = onLoan
     season.record = PlayingRecord(games: spell.games, goals: spell.goals)
     result.insert season
-  if not reader.keepsWrongYears: result.correctYears(firstSeason)
+  if not reader.keepsWrongYears: result.correctYears(reader.season.first)
 
 func findPlayer(reader: Reader; game: Game; entry: CareerEntry;
                 lastClub: ClubId): Option[PlayerId] =
   ## The last one of that name who fits. If there is none with the same birthday and club, it may be
-  ## another day for those who play abroad, and another club for somebody from the same country.
+  ## another day for those who play abroad, and another club for somebody from the same country. In
+  ## another season than that of 1997, this would be somebody else with the same name.
   let nation = reader.nations.findTeam(entry.country)
   result = none(PlayerId)
   for isStrict in [true, false]:
+    if not isStrict and reader.season != usualSeason: return
     for id in reader.players.getOrDefault(entry.name.toCapitals):
       template player: untyped = game.players[id]
       let club = player.club.get
