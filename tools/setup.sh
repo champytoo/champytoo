@@ -47,3 +47,5 @@ fetch_package() { # NAME REPOSITORY COMMIT
 }
 fetch_package sdl3 https://github.com/nim-lang/sdl3 32112b94786a0130e9726a099696eaeaa35bc11e
 fetch_package zippy https://github.com/guzba/zippy d04ef53d76132bbd46e4a4a9058440831f0b4824
+fetch_package ogg https://github.com/xiph/ogg be05b13e98b048f0b5a0f5fa8ce514d56db5f822 # v1.3.6
+fetch_package vorbis https://github.com/xiph/vorbis 0657aee69dec8508a0011f47f3b69d7538e9d262 # v1.3.7

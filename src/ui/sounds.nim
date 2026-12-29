@@ -2,7 +2,7 @@
 
 import std/times
 import ../io/sound_files
-export Noise
+export Noise, speechRate
 
 type
   SoundKind* = enum
@@ -17,7 +17,6 @@ type
 
 const
   noiseRate* = 11025 ## of the numbers of a noise in a second
-  speechRate* = 22050
   bytesOfSpeech = 2 ## for each number
 
 func lengthOfSpeech*(recording: string): Duration =

@@ -45,8 +45,8 @@ The same rule, choosing a team, was written in each language that was tried. All
 | Fennel, as it was | 140-250 µs | |
 | The original in the emulator | 900-1,400 µs | |
 
-Nim won for rules that read almost like sentences, a compiler that points out a forgotten case, functions that provably
-change nothing (`func`), memory that looks after itself, and small programs without a runtime to install.
+Nim won for rules that read almost like sentences, a compiler that points out a forgotten case, functions that touch no
+files and no global data (`func`), memory that looks after itself, and small programs without a runtime to install.
 
 - **The price: few people know it.** That may put off contributors, so the code is kept simple enough for somebody who
   has used Python, and clever features such as macros are not used.
@@ -163,6 +163,10 @@ nothing changes by itself. These are used:
 
 - **SDL**, through `nim-lang/sdl3`: see above.
 - **zippy** (`guzba/zippy`) packs saved games: a fifth smaller than with our own code, in half the time.
+- **Ogg and Vorbis** (`xiph/ogg`, `xiph/vorbis`) pack the voices of older versions when they are imported, in an eighth
+  of their size. The lowest quality is enough: the user heard no difference between six of them (2026-12-29). Our own
+  code for IMA ADPCM made larger files, and added some noise. They are plain C, and `src/io/ogg_files.nim` compiles them
+  into the program.
 
 ## Name and license
 
@@ -170,10 +174,10 @@ nothing changes by itself. These are used:
 original's say.
 
 **The GNU General Public License, version 3 or later** (the user, 2026-12-28), as what protects the freedom of players
-most: whoever passes on a changed version has to give its source. With a permission for app stores, whose terms
-conflict with it: every author has to agree to that, so it was added while there was one. SDL (zlib), zippy and Nim's
-`sdl3` (both MIT) go together with it. Unicorn is under the GPL too, version 2, and only used by tests, which nobody
-distributes.
+most: whoever passes on a changed version has to give its source. With a permission for app stores, whose terms conflict
+with it: every author has to agree to that, so it was added while there was one. SDL (zlib), zippy and Nim's `sdl3`
+(both MIT), Ogg and Vorbis (BSD) go together with it. Unicorn is under the GPL too, version 2, and only used by tests,
+which nobody distributes.
 
 **Nothing of the original's files goes along with the game** (the user, 2026-12-28): whoever plays has a copy. Others
 may play with another database, and then ChampyToo has a photo and comments of its own (`assets/`). The original's

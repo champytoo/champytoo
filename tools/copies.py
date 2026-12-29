@@ -61,7 +61,8 @@ def read_sources(program):
     """The C code of each module of a program."""
     build = json.loads((CACHE / program / f'{program}.json').read_text())
     # Not all in the folder: old files stay there.
-    return [Path(item).with_suffix('').read_text(errors='replace') for item in build['link']]
+    return [Path(item).with_suffix('').read_text(errors='replace') for item in build['link']
+            if item.endswith('.nim.c.o')]   # and not those of a library in C
 
 
 def read_calls(program):

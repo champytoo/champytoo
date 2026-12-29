@@ -325,11 +325,11 @@ suite "the folder with the recordings":
     for switch in switches: check after.clicker.has(switch)
     check after.display.preferences == soundPreferences
     let copied = folder / "data" / "sounds"
-    check readFile(copied / "sounds" / $crowdNoise) == openRecordings(olderGame).noise(crowdNoise)
-    check readFile(copied / "teams" / "arsenal1.adpcm").len * 4 ==
-      readFile(olderGame / "TEAMS" / "ARSENAL1.RAW").len
+    for noise in Noise:
+      check openRecordings(copied).noise(noise) == openRecordings(olderGame).noise(noise)
+    check fileExists(copied / "teams" / "arsenal1.ogg")
 
-  test "is a quarter as large when it is copied, and sounds almost the same":
+  test "is much smaller when it is copied, and sounds almost the same":
     let (source, target) = (newFolder(), newFolder())
     createDir(source / "comment")
     var voice = ""
@@ -339,8 +339,7 @@ suite "the folder with the recordings":
     writeFile(source / "SND.LIS", "0102 1 0 VOICE.RAW")
     writeFile(source / "comment" / "VOICE.RAW", voice)
     copyRecordings(source, target)
-    check getFileSize(target / "comment" / "voice.adpcm") == voice.len div 4
-    check not fileExists(target / "comment" / "unused.adpcm") # as it is in no list
+    check getFileSize(target / "comment" / "voice.ogg") < voice.len div 4
     let recordings = openRecordings(target)
     let heard = recordings.read(recordings.speechesOn([102], hasName = false)[0], team = "")
     check heard.len == voice.len

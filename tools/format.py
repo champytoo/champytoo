@@ -46,9 +46,7 @@ def format(path):
 
 
 def list_files():
-    command = ['git', 'ls-files', '--cached', '--others', '--exclude-standard', 'src/*.nim', 'tests/*.nim']
-    names = subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True).stdout.split('\n')
-    return [ROOT / name for name in names if name and (ROOT / name).exists()]
+    return [name for folder in ['src', 'tests'] for name in sorted((ROOT / folder).rglob('*.nim'))]
 
 
 def main():

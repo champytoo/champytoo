@@ -84,6 +84,7 @@ def read_compiled(program, folder):
     build = json.loads((CACHE / program / f'{program}.json').read_text())
     compiled = defaultdict(set)
     for item in build['link']:   # not all in the cache: old files stay there
+        if not item.endswith('.nim.c.o'): continue   # of a library in C
         for routine, number, module in COMPILED.findall(
                 Path(item).with_suffix('').read_text(errors='replace')):
             # `OOZsrcZsimZlong95name` is `../src/sim/long_name`, from the folder of the program.

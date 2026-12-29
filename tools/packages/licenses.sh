@@ -13,6 +13,8 @@ cp "$2/LICENSE.txt" "$1/SDL.txt"
 cp "$2/LICENSE-yuv2rgb.txt" "$1/SDL-yuv2rgb.txt"
 cp work/packages/sdl3/LICENSE.md "$1/SDL-for-Nim.txt"
 cp work/packages/zippy/LICENSE "$1/zippy.txt"
+cp work/packages/ogg/COPYING "$1/Ogg.txt"
+cp work/packages/vorbis/COPYING "$1/Vorbis.txt"
 if [ -e work/nim/copying.txt ]; then cp work/nim/copying.txt "$1/Nim.txt"
 else cp "$NIM_LICENSE" "$1/Nim.txt"; fi
 cat > "$1/README.txt" <<END

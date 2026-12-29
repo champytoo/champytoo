@@ -93,7 +93,7 @@ No technical reason was found that rules it out. A trial package was built from 
 on ARM64. What the trial showed, for whoever writes the manifest:
 
 - The runtime `org.freedesktop.Platform` 26.08 has SDL 3.4, so SDL need not be built. Nim can be built from
-  `nim-2.4.5.tar.xz` of the release that `tools/setup.sh` names. The commits of `sdl3` and `zippy` are there too.
+  `nim-2.4.5.tar.xz` of the release that `tools/setup.sh` names. The commits of the libraries are there too.
 - `tools/packages/install_linux.sh` puts the program, the `.desktop` file, the metainfo and the icon in place. The
   licenses have to be added.
 - The id `io.github.champytoo.champytoo` fits the address of the repository. An administrator of the organization on

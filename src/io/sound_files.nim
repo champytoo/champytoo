@@ -9,60 +9,8 @@
 ## `assets/spoken_names.txt` says the same for the names of teams, and `assets/extra_comments.txt`
 ## for what was recorded, but never used.
 
-import std/[options, os, sequtils, strutils, tables]
-import bytes, game_files
-
-# --- Packed voices ---
-# A voice in a quarter of its size, as "IMA ADPCM" does it: four bits for each number say how far it
-# is from the one before, and the steps get longer or shorter with what there is to say. A little
-# noise is added that way, 22 dB below the voice.
-
-const
-  stepLengths = [
-    7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66,
-    73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408,
-    449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066,
-    2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630,
-    9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794,
-    32767]
-  stepChanges = [-1, -1, -1, -1, 2, 4, 6, 8] ## of the place in the list, by how far it went
-  (farthest, downwards) = (7, 8) ## the first three bits, and the last one
-
-type Voice = object
-  ## How far the packing or unpacking has come.
-  value, step: int
-
-func follow(voice: var Voice; code: int) =
-  ## Go on by one number.
-  let length = stepLengths[voice.step]
-  let distance = (2 * (code and farthest) + 1) * length div 8
-  let value = if code >= downwards: voice.value - distance else: voice.value + distance
-  voice.value = value.clamp(int(int16.low), int(int16.high))
-  voice.step = (voice.step + stepChanges[code and farthest]).clamp(0, stepLengths.high)
-
-func packNumber(voice: var Voice; number: int): int =
-  let distance = number - voice.value
-  result = min(farthest, 4 * abs(distance) div stepLengths[voice.step])
-  if distance < 0: result += downwards
-  voice.follow(result)
-
-func packVoice*(recording: string): string =
-  ## Two numbers in each byte. If there is an odd one, or half a number, it is left out.
-  const pair = 2 * sizeof(int16)
-  result = newString(recording.len div pair)
-  var voice = Voice()
-  for i, codes in result.mpairs:
-    let first = voice.packNumber(recording.read(i * pair, int16))
-    codes = char(first + 16 * voice.packNumber(recording.read(i * pair + sizeof(int16), int16)))
-
-func unpackVoice*(packed: string): string =
-  result = newString(2 * sizeof(int16) * packed.len)
-  var (voice, at) = (Voice(), 0)
-  for codes in packed:
-    for code in [ord(codes) mod 16, ord(codes) div 16]:
-      voice.follow(code)
-      result.write(at, int16(voice.value))
-      at += sizeof(int16)
+import std/[options, os, sequtils, strutils, tables, typedthreads]
+import game_files, ogg_files
 
 # --- Recordings ---
 
@@ -90,7 +38,8 @@ type
 const
   listFile = "snd.lis"
   (commentFolder, teamFolder, noiseFolder) = ("comment", "teams", "sounds")
-  (ending, packedEnding) = (".raw", ".adpcm")
+  (ending, packedEnding) = (".raw", ".ogg")
+  speechRate* = 22050 ## of the numbers of a voice in a second
   silence = "silent.raw"
   mostDigits = 4 ## of the number of a comment
   otherMeaning = 410 ## Then the goalkeeper tipped the ball behind, and now he loses it.
@@ -182,7 +131,7 @@ proc readVoice(files: GameFiles; file: string): string =
   ## A part of what is said. If a file is damaged, half a number at its end is left out: nothing
   ## could be heard with it.
   let packed = file.toPacked
-  if files.findPath(packed).isSome: return files.readIfPossible(packed).unpackVoice
+  if files.findPath(packed).isSome: return files.readIfPossible(packed).fromOgg
   result = files.readIfPossible(file)
   result.setLen(result.len - result.len mod sizeof(int16))
 
@@ -221,17 +170,38 @@ proc read*(recordings: Recordings; speech: Speech; team: string): string =
   of nameLast: comment & recordings.teams.readVoice(team)
 
 # --- Copies ---
-# The recordings in the program's own folder.
+# The recordings in the program's own folder. Several threads pack the voices: there are thousands.
+
+const packers = 4
+
+type Packing = object
+  ## The work of one thread.
+  source, target: string
+  files: seq[string]
+  isDone: bool
+
+proc pack(packing: ptr Packing) {.thread.} =
+  try:
+    let files = openGameFiles(packing.source)
+    for file in packing.files:
+      writeFile(packing.target / file.toPacked, files.readIfPossible(file).toOgg(speechRate))
+    packing.isDone = true
+  except CatchableError: discard # whoever waits for it sees that
 
 proc packVoices(source, target: string) =
+  ## Raises an `IOError` if that is not possible.
   if source == "": return
   createDir(target)
-  let files = openGameFiles(source)
-  for file in files.findNames("", ending):
-    writeFile(target / file.toPacked, files.readIfPossible(file).packVoice)
+  var packings: array[packers, Packing]
+  for packing in packings.mitems: (packing.source, packing.target) = (source, target)
+  for i, file in openGameFiles(source).findNames("", ending): packings[i mod packers].files.add file
+  var threads: array[packers, Thread[ptr Packing]]
+  for i, thread in threads.mpairs: createThread(thread, pack, addr packings[i])
+  joinThreads(threads)
+  if not packings.allIt(it.isDone): raise newException(IOError, "not all voices were packed")
 
 proc copyRecordings*(source, target: string) =
-  ## Copy all that can be heard in a match, the voices in a quarter of their size.
+  ## Copy all that can be heard in a match, the voices in an eighth of their size.
   let list = openGameFiles(source).readIfPossible(listFile)
   if list != "": writeFile(target / listFile, list)
   for name in [commentFolder, teamFolder]: packVoices(source.findInner(name), target / name)
