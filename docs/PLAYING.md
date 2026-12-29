@@ -81,6 +81,8 @@ If you use the directions, something fitting is selected when a new screen comes
 - where you decide about something, what changes nothing, such as `No`;
 - in other menus the first button, and in other lists the first entry.
 
+While a match is played nothing is selected, as **Action** only stops it.
+
 You do not see the pointer while you use the directions. With the left stick it comes back. It moves slowly when you
 push the stick a little, and gets faster and faster while you push it all the way.
 

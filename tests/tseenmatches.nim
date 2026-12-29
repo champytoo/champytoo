@@ -325,7 +325,7 @@ proc hearFirstMatch(): seq[SoundKind] =
   heard
 
 proc openAtKickOff(): seq[ShownPage] =
-  ## A kick-off page that names somebody, his own page, and what comes after that.
+  ## A kick-off page that names somebody, his own page, and the two that come after that.
   let folder = newFolder()
   let (seen, leader) = (new seq[ShownPage], Leader())
   func findNamed(page: ShownPage): seq[Control] =
@@ -342,7 +342,7 @@ proc openAtKickOff(): seq[ShownPage] =
       seen[].add page
       case seen[].len
       of 1: clicker.click(page.findNamed[0].number)
-      of 2: clicker.click(doneTarget)
+      of 2 .. 3: clicker.click(doneTarget)
       else: clicker.leave
   discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
                           gameFolder = inventedFolder)
@@ -351,10 +351,11 @@ proc openAtKickOff(): seq[ShownPage] =
 suite "a match of a whole game":
   test "waits for the kick-off again after the page of a player":
     let pages = openAtKickOff()
-    require pages.len == 3
+    require pages.len == 4
     check pages[0].opening.start == some(doneTarget)
     check pages[1].controls != pages[0].controls
     check pages[2].controls == pages[0].controls
+    check pages[3].controls.len == 0 # nothing is selected while the match goes on
 
   test "is heard while somebody plays, also with the extra comments":
     let heard = hearFirstMatch()

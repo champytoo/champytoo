@@ -64,6 +64,7 @@ type
     opening*: Opening
     back*: Option[int]
       ## the number of the button that leads back and changes nothing, unless that is `Done`
+    isOnlyWatched*: bool ## Nothing can be clicked now, also not what was there before.
     endsProgram*: bool ## Does its `Done` do that? Then the Enter key does not press it.
   Style* = object
     ## How a text looks.

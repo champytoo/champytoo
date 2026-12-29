@@ -243,6 +243,9 @@ proc act(roamer: Roamer; clicker: Clicker; world: World) =
     roamer.trail.add '"' & word & '"'
     clicker.enter(word)
     roamer.needsClub = false # unless they are refused, which that page says again
+  elif controls.len == 0: # a match, which any key stops
+    roamer.trail.add "stops"
+    clicker.press
   else:
     let number = roamer.choose(controls)
     roamer.trail.add $number

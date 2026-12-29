@@ -81,13 +81,14 @@ func addPressure(page: var Page; match: Match; pressure: Pressure) =
   page.addPart(border, right - 1, awaySide)
 
 func addGround(page: var Page; game: Game; match: Match) =
-  ## The part of the match, and where it is.
+  ## The part of the match, and where it is. While it is played, a click anywhere only stops it.
   let isSudden = match.rules.afterDraw == suddenDeath and
     match.period in {firstExtraTime, secondExtraTime}
   let name = periodNames[match.period].tr
   let period = if isSudden: tr("Sudden Death {period}", period = name) else: name
   let text = tr("{period} From {ground}", period = period, ground = game.describeGround(match))
   page.addBar(bottomBar, [barButton(none(int), @[text], large)])
+  page.isOnlyWatched = true
 
 func runningPage*(lettering: Lettering; game: Game; report: MatchReport; pressure: Pressure;
                   isKickOff: bool; leavesTraces = false): Page =

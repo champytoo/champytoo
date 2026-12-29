@@ -131,7 +131,8 @@ proc act(clicker: Clicker) =
     dec clicker.wanders
     if isTyping: clicker.enter(clicker.chance.sample(someWords))
     else: clicker.click(clicker.chance.sample(controls).number)
-  elif controls.len == 0 and not isTyping: clicker.write("") # a photo, which any key ends
+  elif controls.len == 0 and not isTyping and (not clicker.goesOn or clicker.decide == nil):
+    clicker.write("") # a photo, which any key ends
   elif clicker.numbers.len == 0 and clicker.decide != nil: clicker.decide(clicker)
   elif clicker.leaves and clicker.numbers.len == 0: clicker.leave
   else: doAssert false, "the game waits with nothing left to click: " & $clicker.texts[^1]

@@ -75,6 +75,9 @@ proc settle(display: WindowDisplay) =
 
 proc add(display: WindowDisplay; page: Page) =
   display.board.add(page.strokes)
+  if page.isOnlyWatched:
+    display.clickables = Clickables()
+    return
   for target in page.targets:
     display.clickables.add(target)
     display.opened.incl target.pages
