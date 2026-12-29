@@ -75,11 +75,9 @@ func writeBytes*(memory: OriginalMemory; address: Address; data: string) =
 
 func readText*(memory: OriginalMemory; address: Address): string =
   ## The zero-terminated text at `address`.
-  var next = address
-  result = ""
-  while (let character = memory.read(next, uint8); character != 0):
-    result.add char(character)
-    inc next
+  var size = 0
+  while memory.read(address + uint32(size), uint8) != 0: inc size
+  memory.readBytes(address, size)
 
 func allocate*(memory: OriginalMemory; size: uint32): Option[Address] =
   ## The address of `size` new bytes, or none when the memory is full.

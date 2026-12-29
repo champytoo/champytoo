@@ -300,7 +300,8 @@ proc fillUp(computer: Computer; partial: PartialGame; id: ClubId; isForMatch: bo
   ## Do all that the original's routine does for a team.
   let memory = computer.memory
   let surroundings = Surroundings(
-    names: memory.readNames, homes: memory.readHomes, playerCount: memory.countPlayers,
+    listNames: proc (): seq[KnownName] = memory.readNames,
+    homes: memory.readHomes, playerCount: memory.countPlayers,
     spell: proc (place: int): string = memory.readText(memory.readNameText(place)))
   var filling = Filling(club: id, spareIds: memory.findSpareIds(surroundings.playerCount))
   partial.refreshFor(memory, id, filling.spareIds)

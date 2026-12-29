@@ -1,6 +1,6 @@
 ## What is connected to the PC: the clock, the disk, the graphics card, the keyboard and the mouse.
 
-import std/[algorithm, deques, locks, options, os, strutils, times]
+import std/[algorithm, deques, locks, options, os, sequtils, strutils, tables, times]
 import addresses, processor
 import app/player_input
 import io/game_files
@@ -58,10 +58,19 @@ proc ticks*(clock: Clock): uint32 =
 #
 # The game's folder is only ever read. A file opened for writing is copied to the other folder
 # first, and from then on that copy is the file.
+#
+# The files of a snapshot are large, and few of them are ever opened. So they stay in the snapshot
+# until somebody wants them.
 
 type
+  Stretch* = object
+    ## A part of a file.
+    path*: string
+    start*: int64
+    size*: int
   Disk* = object
     writtenFolder*: string
+    waiting: TableRef[string, Stretch] ## written files that are not in that folder yet, by name
     game*: GameFiles ## the game's own files
   OpenMode* = enum
     reading, changing, creating
@@ -84,14 +93,29 @@ func nameOf(dosPath: string): string =
 
 proc newDisk*(gameFolder, writtenFolder: string): Disk =
   ## The program's folder. Both folders must exist.
-  Disk(writtenFolder: writtenFolder, game: openGameFiles(gameFolder))
+  Disk(writtenFolder: writtenFolder, waiting: newTable[string, Stretch](),
+       game: openGameFiles(gameFolder))
+
+proc read*(stretch: Stretch): string =
+  let file = open(stretch.path)
+  defer: file.close
+  file.setFilePos(stretch.start)
+  result = newString(stretch.size)
+  if stretch.size > 0 and file.readBuffer(addr result[0], stretch.size) != stretch.size:
+    raise newException(IOError, stretch.path & " is not whole")
 
 func writtenPath(disk: Disk; dosPath: string): string =
   ## Where the program's own version of a file is, or would be.
   disk.writtenFolder / nameOf(dosPath)
 
+proc bring(disk: Disk; name: string) =
+  ## Let a written file be in the folder, if there is one with this name.
+  var stretch: Stretch
+  if disk.waiting.pop(name, stretch): writeFile(disk.writtenFolder / name, stretch.read)
+
 proc findPath*(disk: Disk; dosPath: string): Option[string] =
   ## The file the program gets when it reads `dosPath`.
+  disk.bring(nameOf(dosPath))
   let written = disk.writtenPath(dosPath)
   if fileExists(written): some(written) else: disk.game.findPath(nameOf(dosPath))
 
@@ -162,22 +186,30 @@ proc close*(file: DiskFile) =
 
 proc delete*(disk: Disk; dosPath: string): bool =
   ## Delete the program's own version of a file; true if there was one.
+  disk.bring(nameOf(dosPath))
   result = fileExists(disk.writtenPath(dosPath))
   if result: removeFile(disk.writtenPath(dosPath))
 
 proc writtenFiles*(disk: Disk): seq[string] =
   ## The names of all files that the program has written.
+  result = toSeq(disk.waiting.keys)
   for kind, path in walkDir(disk.writtenFolder, relative = true):
     if kind == pcFile: result.add path
   result.sort
 
 proc readWritten*(disk: Disk; name: string): string =
   ## The contents of a file that the program has written.
-  readFile(disk.writtenFolder / name)
+  if name in disk.waiting: disk.waiting[name].read else: readFile(disk.writtenFolder / name)
 
 proc replaceWritten*(disk: Disk; name, contents: string) =
   ## Give the program a file that it has written before.
+  disk.waiting.del(name)
   writeFile(disk.writtenFolder / name, contents)
+
+proc replaceWritten*(disk: Disk; name: string; contents: Stretch) =
+  ## The same with what is in another file, which has to stay as it is.
+  discard disk.delete(name)
+  disk.waiting[name] = contents
 
 # --- Graphics card ---
 # The graphics card: a picture of 640x480 in 256 colors, which the program sees through a window

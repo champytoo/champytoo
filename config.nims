@@ -13,6 +13,8 @@ switch("define", "nimStackTraceOverride") # see `src/app/problems.nim`
 const joining = when defined(linux): "-flto=auto" else: "-flto=thin" # as GCC and Clang call it
 switch("passC", joining) # one module's small routines within another: half the time
 switch("passL", joining)
+when defined(macosx): # it keeps what it worked out, as most is the same the next time
+  switch("passL", "-Wl,-cache_path_lto," & thisDir() & "/work/lto")
 switch("passC", "-ffp-contract=off") # else a Mac rounds sums of products differently from a PC
 
 # The compiler keeps the style: names as they were declared, nothing unused.

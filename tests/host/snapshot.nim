@@ -104,8 +104,10 @@ proc restoreSnapshot*(computer: Computer; path: string) =
     computer.memory.writeBytes(address, file.readExactly(size))
   let card = file.readExactly(header.cardSize)
   copyMem(addr computer.card.contents, addr card[0], card.len)
+  var start = file.getFilePos
   for (name, size) in header.writtenFiles:
-    computer.disk.replaceWritten(name, file.readExactly(size))
+    computer.disk.replaceWritten(name, Stretch(path: path, start: start, size: size))
+    start += size
   for i, register in savedRegisters: computer.processor[register] = header.registers[i]
   computer.memory.writePageCounts(header.pageCounts)
   computer.reopenFiles(header.openFiles)

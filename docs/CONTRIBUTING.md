@@ -339,7 +339,7 @@ Write a new tool only when an existing one cannot answer the question.
 tools/bin/nim c -r src/champytoo.nim                 # play
 tools/bin/nim c -r tests/tbans.nim                   # one test
 tools/bin/nim c -r tests/invent.nim work/invented    # an invented game: CM9798=work/invented plays it
-sh tools/check.sh                                    # every check, two to five minutes with the original
+sh tools/check.sh                                    # every check, two to three minutes with the original
 python3 tools/format.py                              # format all files as the check wants them
 python3 tools/lengths.py                             # routines and modules that are too long
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do

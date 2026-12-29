@@ -10,13 +10,14 @@ type
     ## The work on one team. The changes are also made in the game that it is done with.
     club*: ClubId
     models: seq[PlayerId] ## for new ones, as far as they are not used
-    choice: Option[NameChoice] ## once somebody new is needed, as it takes long to find
+    names: seq[KnownName] ## all, once somebody new is needed, as they take long to list
+    choice: Option[NameChoice] ## the same with those that suit this team
     spareIds*: seq[PlayerId] ## numbers that no player has, for new ones
     newPlayers*: seq[NewPlayer]
     attempts*: int ## to make up a player; it fails if nobody is a model for him
   Surroundings* = object
     ## What does not change meanwhile.
-    names*: seq[KnownName]
+    listNames*: proc (): seq[KnownName] {.noSideEffect.}
     spell*: Spelling
     homes*: seq[Home]
     playerCount*: int ## how many there are who are not made up
@@ -80,12 +81,13 @@ func findModel(game: Game; models: seq[PlayerId]; need: Need; nation: ClubId;
     if best.isSome: return best
   none(PlayerId)
 
-func chooseNames(game: Game; surroundings: Surroundings; id: ClubId): NameChoice =
+func chooseNames(game: Game; filling: Filling; homes: seq[Home]): NameChoice =
   ## What new players of a team can be called.
+  let id = filling.club
   let home = if game.clubs[id].isUnder21: game.clubs[id].nation.get else: game.homeOf(id)
   template list(kind: NameKind): seq[int] =
     var random = beginNames(int(id), kind, game.clubs[home].personality)
-    listNames(surroundings.names, surroundings.homes, home, kind, random)
+    listNames(filling.names, homes, home, kind, random)
   NameChoice(first: list(firstName), family: list(familyName))
 
 func addNewPlayer(game: var Game; filling: var Filling; need: Need; surroundings: Surroundings) =
@@ -94,9 +96,11 @@ func addNewPlayer(game: var Game; filling: var Filling; need: Need; surroundings
   inc filling.attempts
   if model.isNone: return
   let id = filling.spareIds[filling.newPlayers.len]
-  if filling.choice.isNone: filling.choice = some(game.chooseNames(surroundings, filling.club))
+  if filling.choice.isNone:
+    filling.names = surroundings.listNames()
+    filling.choice = some(game.chooseNames(filling, surroundings.homes))
   let newPlayer = game.makeUp(id, model.get, filling.club, need.isYoung, filling.choice.get,
-                              surroundings.names, surroundings.spell)
+                              filling.names, surroundings.spell)
   filling.newPlayers.add newPlayer
   var player = game.players[model.get]
   newPlayer.change(player)

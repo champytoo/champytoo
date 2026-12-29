@@ -1,6 +1,7 @@
 ## The texts in the files of the original, one byte for each letter, as UTF-8 and back.
 
 import std/unicode
+from std/strutils import allCharsInSet
 
 type SpecialByte = range['\x80' .. '\x9F']
 
@@ -17,6 +18,7 @@ func toRune(letter: char): Rune =
 
 func decode*(text: string): string =
   ## A text of the original as UTF-8.
+  if text.allCharsInSet({'\0' .. '\x7F'}): return text
   result = ""
   for letter in text: result.add letter.toRune
 

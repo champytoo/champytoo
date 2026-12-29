@@ -1,7 +1,7 @@
 ## The original in the emulator: does it run, and does what helps it along do the same as its own
 ## routines?
 
-import std/[monotimes, options, random, strutils, times]
+import std/[monotimes, options, random, sequtils, strutils, times]
 import helpers/[pairs, player, states, suites]
 import host/[addresses, computer, devices, live_game, original, processor, snapshot]
 import original_saves/original_memory
@@ -150,6 +150,7 @@ suite "the game in progress":
 
 const
   withoutShortcuts = OriginalOptions(takesShortcuts: false)
+  slowOriginal = OriginalOptions(takesShortcuts: false, showsOwnPages: false)
   freeMemory = 0x30000'u32 ## where a test may put things for the original to work on
 
 type Name = object
@@ -246,6 +247,20 @@ proc countNames(player: Player; country, kind: uint32): uint32 =
       countAt))
   player.computer.memory.read(Address(countAt), uint32)
 
+proc wanderAbout(player: Player): seq[uint32] =
+  ## Open pages of the original's own and move players about; returns what each picture was.
+  result = @[]
+  for number in [2, 0, 3, 1]:
+    if player.has(number): player.press(number)
+    result.add player.pictureChecksum
+    let draggable = player.controlNumbers.filterIt(player.isDraggable(it))
+    if draggable.len > 0:
+      player.holdAt(draggable[0], (300, 200), (320, 240))
+      result.add player.pictureChecksum
+    player.click(5, 5)
+    if player.has(doneControl): player.press(doneControl)
+    result.add player.pictureChecksum
+
 suite "shortcuts":
   test "through the table of names":
     let names = makeNames(1500)
@@ -270,6 +285,13 @@ suite "shortcuts":
     check history == slow.loadHistory(250)
     check history.count({'\1' .. '\xFF'}) > 1000 # it is not blank any more
     check firstDifference(quick, slow, capitalsScratch) == ""
+
+  test "through what is drawn":
+    for state in [mainMenu, matchDay]:
+      let quick = restore(state, originalOnly)
+      let slow = restore(state, slowOriginal)
+      check quick.wanderAbout == slow.wanderAbout
+      check firstDifference(quick, slow, capitalsScratch) == ""
 
   test "through the names for a new player":
     let quick = restore(created)

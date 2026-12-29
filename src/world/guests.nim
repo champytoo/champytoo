@@ -63,6 +63,7 @@ func findSpareIds(world: World): seq[PlayerId] =
 
 func forgetFormer(world: World; ids: seq[PlayerId]) =
   ## Others get the numbers of these.
+  if ids.len == 0: return # it would take long to find that out in all reports
   world.formerGuests.keepItIf(it.id notin ids)
   var numbers: set[int16]
   for id in ids: numbers.incl int16(id)
@@ -76,7 +77,8 @@ func fillUpTeam*(world: World; id: ClubId; canPlay: CanPlay = canPlayAny) =
   template game: untyped = world.game
   let count = game.players.len
   let surroundings = Surroundings(
-    names: world.names.names.map(toKnownName), homes: game.listHomes, playerCount: count,
+    listNames: proc (): seq[KnownName] = world.names.names.map(toKnownName),
+    homes: game.listHomes, playerCount: count,
     spell: proc (place: int): string = world.names.names[place].text)
   var filling = Filling(club: id, spareIds: world.findSpareIds)
   game.players.items.setLen(int(filling.spareIds[^1]) + 1)

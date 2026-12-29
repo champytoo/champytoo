@@ -3,6 +3,7 @@
 import std/[options, tables]
 import addresses, computer, live_game, processor
 import original_saves/original_memory
+from ui/pictures import pictureWidth
 
 # --- Capitals ---
 # The original's way of writing a text in capitals, which it compares names by.
@@ -303,6 +304,105 @@ proc takeHistoryShortcuts*(computer: Computer) =
     if playersByName.len == 0: playersByName = computer.memory.indexPlayers
     computer.skipOthers(playersByName))
 
+# --- Drawing shortcuts ---
+# The original's loops through a part of the picture, which go from pixel to pixel.
+#
+# A step does all rows but the last at once. The original does that one itself, and leaves all
+# registers and its stack as it always does.
+
+const
+  hiddenPageAt = 0xA47680'u32.listed ## where the address of the hidden page is
+  drawingColor = 0xADFE5C'u32.listed
+  textPlaceAt = 0xADFE62'u32.listed ## of the next letter: x, then y
+  letterBits = 8 ## in a row of a letter, or in a part of it if it is wider
+
+  # Where these loops begin with a row.
+  keepRow = 0x1B14C'u32 ## it remembers a part of the picture
+  putBackRow = 0x1B1C9'u32
+  invertRow = 0x18D2F'u32 ## it shows where something is chosen
+  widePartRow = 0x1A760'u32 ## of a letter
+  lastPartRow = 0x1A7E7'u32
+  copyToCard = 0x191BA'u32 ## one instruction for a whole row
+
+proc copyRows(computer: Computer; isKeeping: bool) =
+  ## Copy rows from the picture, which is at `edi`, to where they are remembered, at `ebx`, or back.
+  template cpu: untyped = computer.processor
+  let memory = computer.memory
+  let done = memory.read(cpu[esp], uint16).int
+  let rows = memory.read(cpu[esp] + 4, uint16).int - done - 1
+  if rows <= 0: return
+  let width = int(cpu[esi] and 0xFFFF)
+  let (shownAt, keptAt) = (cpu[edi], cpu[ebx])
+  for row in 0 ..< rows:
+    let shown = memory.place(shownAt + uint32(row * pictureWidth), width)
+    let kept = memory.place(keptAt + uint32(row * width), width)
+    if isKeeping: copyMem(kept, shown, width) else: copyMem(shown, kept, width)
+  cpu[edi] = shownAt + uint32(rows * pictureWidth)
+  cpu[ebx] = keptAt + uint32(rows * width)
+  memory.write(cpu[esp], uint32(done + rows))
+
+proc keepRows(computer: Computer) = computer.copyRows(isKeeping = true)
+
+proc putRowsBack(computer: Computer) = computer.copyRows(isKeeping = false)
+
+proc invertRows(computer: Computer) =
+  template cpu: untyped = computer.processor
+  let memory = computer.memory
+  let (first, last) = (memory.read(cpu[esp] + 0xC, int16).int, cast[int16](cpu[esi] and 0xFFFF).int)
+  let row = memory.read(cpu[esp] + 8, uint32)
+  let rows = memory.read(cpu[esp] + 0x24, int16).int - int(row and 0xFFFF)
+  if rows <= 0 or first notin 0 .. last: return
+  let color = memory.read(drawingColor, uint8)
+  let size = rows * pictureWidth
+  let pixels = memory.view(cpu[edi], size, uint8)
+  for start in countup(0, size - 1, pictureWidth):
+    for x in first .. last: pixels[start + x] = pixels[start + x] xor color
+  memory.write(cpu[esp] + 8, row + uint32(rows))
+  cpu[edi] = cpu[edi] + uint32(size)
+
+proc drawLetterRows(computer: Computer; width: int) =
+  ## All but the last of a part of a letter, whose bits are at `edi`.
+  template cpu: untyped = computer.processor
+  let memory = computer.memory
+  let row = cast[int16](cpu[esi] and 0xFFFF).int
+  let rows = memory.read(cpu[esp] + 0x18, int16).int - row - 1
+  if rows <= 0: return
+  let x = memory.read(textPlaceAt, int16).int
+  let y = memory.read(textPlaceAt + 2, int16).int + row
+  let color = memory.read(drawingColor, uint8)
+  let bits = memory.view(cpu[edi], rows, uint8)
+  let start = memory.read(hiddenPageAt, Address).int + y * pictureWidth + x
+  let pixels = memory.view(Address(start), rows * pictureWidth, uint8)
+  for i in 0 ..< rows:
+    for column in 0 ..< width:
+      if (bits[i] and (0x80'u8 shr column)) != 0: pixels[i * pictureWidth + column] = color
+  cpu[edi] = cpu[edi] + uint32(rows)
+  cpu[esi] = cpu[esi] + uint32(rows)
+
+proc drawWidePart(computer: Computer) = computer.drawLetterRows(letterBits)
+
+proc drawLastPart(computer: Computer) =
+  let width = computer.memory.read(computer.processor[esp] + 0x10, int16)
+  computer.drawLetterRows(int(width))
+
+proc copyRowToCard(computer: Computer) =
+  ## Leave nothing for the instruction to do.
+  template cpu: untyped = computer.processor
+  let size = 4 * cpu[ecx]
+  let memory = computer.memory
+  copyMem(memory.place(cpu[edi], int(size)), memory.place(cpu[esi], int(size)), size)
+  cpu[esi] = cpu[esi] + size
+  cpu[edi] = cpu[edi] + size
+  cpu[ecx] = 0
+
+proc takeDrawingShortcuts*(computer: Computer) =
+  computer.onReaching(keepRow, keepRows)
+  computer.onReaching(putBackRow, putRowsBack)
+  computer.onReaching(invertRow, invertRows)
+  computer.onReaching(widePartRow, drawWidePart)
+  computer.onReaching(lastPartRow, drawLastPart)
+  computer.onReaching(copyToCard, copyRowToCard)
+
 # --- Shortcuts ---
 # Faster ways through the original's slowest loops, with exactly the same results.
 
@@ -312,3 +412,4 @@ proc takeShortcuts*(computer: Computer) =
   computer.takeSortShortcuts
   computer.takeHistoryShortcuts
   computer.takeNameChoiceShortcuts
+  computer.takeDrawingShortcuts

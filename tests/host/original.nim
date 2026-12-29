@@ -227,3 +227,7 @@ proc close*(original: Original) =
     GC_unref(original)
   original.task = nil
   original.computer.forgetSteps
+  # What showed its pages often still knows the computer, and that knows it too. So the computer
+  # would never leave memory.
+  reset(original.computer.processor[])
+  reset(original.computer.memory[])

@@ -17,9 +17,16 @@ export creation, worlds
 # --- Invented files ---
 # The files of an invented game, for tests that need nothing of the original.
 
-let inventedFolder* = newFolder()
+var written = "" ## where they are, once they are written
 
-inventedFolder.writeInventedGame(seed = 1)
+proc makeInventedFolder*(): string =
+  if written == "":
+    written = newFolder()
+    written.writeInventedGame(seed = 1)
+  written
+
+template inventedFolder*: string = makeInventedFolder()
+  ## It is only made if a test asks for it, as each run of the program would have to wait for it.
 
 # --- Invented worlds ---
 # Worlds of the invented game that tests begin with. The port makes them alone, so these tests need

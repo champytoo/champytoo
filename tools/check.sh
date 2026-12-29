@@ -12,8 +12,8 @@
 # A test skips itself when it needs a recorded season or a graphics card that is not there. The end
 # of the output names those tests, so that nobody believes that they have passed.
 #
-# The files that took longest the last time begin first, so that nobody waits for a long one in the
-# end. `work/test_times.txt` remembers how long that was.
+# Each suite is a run of its own. Those that took longest the last time begin first, so that nobody
+# waits for a long one in the end. `work/test_times.txt` remembers how long that was.
 cd "$(dirname "$0")/.."
 results=$(mktemp -d)
 trap 'rm -rf "$results"' EXIT
@@ -30,24 +30,33 @@ join() { # TEST...
   echo '{.push warning[UnusedImport]: off.}'
   for test in "$@"; do echo "import $(basename "$test" .nim)"; done
 }
-longest_first() { # TEST... ; a file that is not known yet comes first
-  printf '%s\n' "$@" | awk '
-    BEGIN { while ((getline line < "work/test_times.txt") > 0) { split(line, a, " "); time[a[2]] = a[1] } }
-    { print ($1 in time ? time[$1] : 9999), $1 }' |
-    sort -rn | cut -d' ' -f2
+suites() { # TEST... ; prints the file and the name of each suite, such as "tests/tmenus.nim the menus"
+  grep '^suite "' "$@" /dev/null | sed 's/^\([^:]*\):suite "\(.*\)":$/\1 \2/'
+}
+longest_first() { # reads what `suites` prints; one that is not known yet comes first
+  awk '
+    BEGIN {
+      while ((getline line < "work/test_times.txt") > 0) {
+        time[substr(line, index(line, " ") + 1)] = line + 0
+      }
+    }
+    { print ($0 in time ? time[$0] : 9999), $0 }' |
+    sort -rn | cut -d' ' -f2-
 }
 run() { # TEST... ; those that are free with the program that finds nothing of the original
-  longest_first "$@" | xargs -P "$at_a_time" -n 1 sh -c '
-    result=$results/$(basename "$1" .nim)
+  suites "$@" | longest_first | tr '\n' '\0' | xargs -0 -P "$at_a_time" -n 1 sh -c '
+    file=${1%% *}
+    suite=${1#* }
+    result=$(mktemp "$results/$(basename "$file" .nim).XXXXXX")
     program=work/bin/all_tests
-    if grep -q "^## Needs nothing of the original\.$" "$1"; then
+    if grep -q "^## Needs nothing of the original\.$" "$file"; then
       program=work/bin/free_tests
       export CM9798="$results/no-game"
     fi
     begun=$(date +%s)
-    sed -n "s/^suite \"\(.*\)\":$/\1::/p" "$1" | tr "\n" "\0" | xargs -0 "$program" \
-        > "$result.txt" 2>&1 || touch "$result.failed"
+    "$program" "$suite::" > "$result.txt" 2>&1 || touch "$result.failed"
     grep -q "\[OK\]\|\[SKIPPED\]" "$result.txt" || touch "$result.failed"
+    rm "$result"
     echo "$(($(date +%s) - begun)) $1" >> "$results/.times"' check ||
     touch "$results/run.failed"
   sort -rn "$results/.times" > work/test_times.txt
@@ -91,7 +100,7 @@ awk 'length > 100 { print FILENAME ":" FNR ": longer than 100"; bad = 1 } END { 
 sed -n 's/^suite "\(.*\)":$/\1/p' $all | sort | uniq -d | sed 's/$/: the name of two suites/' \
     > "$results/suites.txt"
 [ ! -s "$results/suites.txt" ] || touch "$results/suites.failed"
-grep -H '\[SKIPPED\]' "$results"/t*.txt 2> /dev/null | sed "s|.*/\(t[a-z]*\)\.txt:|skipped, as something is missing: \1:|"
+grep -H '\[SKIPPED\]' "$results"/t*.txt 2> /dev/null | sed "s|.*/\(t[a-z]*\)\.[^:]*:|skipped, as something is missing: \1:|"
 fixes=$(sed '1,/^## /d' docs/FIXES.md | grep -c '^- ●')
 grep -q "^\*\*$fixes issues " docs/FIXES.md || {
   echo "docs/FIXES.md lists $fixes issues, but its first line has another number" > "$results/fixes.txt"
@@ -99,7 +108,7 @@ grep -q "^\*\*$fixes issues " docs/FIXES.md || {
 }
 for failed in "$results"/*.failed; do
   [ -e "$failed" ] || {
-    echo "ok: $(ls "$results" | sed 's/\.txt//' | tr '\n' ' ')"
+    echo "ok: $(ls "$results" | sed 's/\..*//' | uniq | tr '\n' ' ')"
     [ -n "$has_original" ] || echo "not run without the original: $(echo $others | wc -w | tr -d " ") files of tests"
     exit 0
   }

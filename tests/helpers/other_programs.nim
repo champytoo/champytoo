@@ -168,8 +168,8 @@ proc saveGame*(program: AnyProgram): string =
   ## A folder with the game as the program saves it now.
   for number in [saving, saveNow, stay]: program.press(number)
   result = newFolder()
-  let written = program.computer.disk.writtenFolder
-  for name in program.computer.disk.writtenFiles: copyFile(written / name, result / name)
+  let disk = program.computer.disk
+  for name in disk.writtenFiles: writeFile(result / name, disk.readWritten(name))
 
 proc saveGame*(format: SaveFormat): string =
   ## A folder with a game that has gone on for a few weeks.

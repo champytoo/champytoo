@@ -139,11 +139,12 @@ func isMember(game: Game; team: ClubId; player: PlayerId): bool =
 
 proc sitOut*(world: World; contest: var Contest) =
   ## Let the match pass for everybody else.
-  for side in MatchSide:
-    let team = contest.team(side).club.get
-    for id in world.playerAnnals.ids:
-      if contest.game.isMember(team, id):
-        contest.sitOut(side, id, world.playerAnnals[id].habits)
+  var members: array[MatchSide, seq[PlayerId]] # one team after the other, as each needs some luck
+  for id in world.playerAnnals.ids:
+    for side, team in contest.match.teams:
+      if contest.game.isMember(team.club.get, id): members[side].add id
+  for side, ids in members:
+    for id in ids: contest.sitOut(side, id, world.playerAnnals[id].habits)
 
 func fileReport(world: World; match: CurrentMatch): int =
   ## Keep what is known of a match, and return the number of its report. What is only of use during
