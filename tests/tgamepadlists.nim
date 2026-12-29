@@ -173,6 +173,13 @@ suite "the directions in a list":
       if control.number == 11: control.width -= 40
     check uneven.walk(10, downCommand, downCommand, upCommand) == [11, 12, 11]
 
+  test "lead to each row also if they lie over each other by a pixel":
+    let rows = toSeq(0 .. 4).mapIt(Control(number: it, y: 21 * it, width: 90, height: 22,
+                                           isEntry: true))
+    let screen = Screen(page: ShownPage(controls: rows))
+    check screen.walk(0, downCommand, downCommand, downCommand, downCommand) == [1, 2, 3, 4]
+    check screen.walk(4, upCommand, upCommand, upCommand, upCommand) == [3, 2, 1, 0]
+
   test "lead to the next column also from a row that it does not have":
     check screen.walk(12, rightCommand) == [21]
 

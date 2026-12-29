@@ -7,6 +7,7 @@ import player_input
 const
   sidewaysCost = 3 ## a control straight ahead beats a nearer one off to the side
   mostRowsBetween = 2 ## in a list, that cannot be chosen
+  mostOverlap = 1 ## pixels, as rows whose heights were rounded can lie over each other
   hardlyFurther = 4 ## pixels, as boxes beside each other do not all have the same width
 
 type Lean* = Option[Direction]
@@ -41,10 +42,10 @@ func findNearest*(controls: seq[Control]; x, y: int): Option[Control] =
 func isBeyond*(control, start: Control; direction: Direction): bool =
   ## Does it begin only where the start ends?
   case direction
-  of toLeft: control.x + control.width <= start.x
-  of toRight: control.x >= start.x + start.width
-  of up: control.y + control.height <= start.y
-  of down: control.y >= start.y + start.height
+  of toLeft: control.x + control.width <= start.x + mostOverlap
+  of toRight: control.x + mostOverlap >= start.x + start.width
+  of up: control.y + control.height <= start.y + mostOverlap
+  of down: control.y + mostOverlap >= start.y + start.height
 
 func isBeside(one, other: Control): bool =
   ## Are they in the same row?

@@ -120,7 +120,7 @@ proc arrangeKnockout(organizer: Organizer; cup: CompetitionId; knockout: Knockou
 proc goOn(organizer: Organizer; plan: FinalsPlan) =
   ## Begin the next stage, or end the tournament.
   let cup = organizer.game.famous[plan.cup]
-  if organizer.world.hostGrounds.len == 0: organizer.chooseGrounds(cup) # older games do not have them
+  if organizer.world.hostGrounds.len == 0: organizer.chooseGrounds(cup) # older games have none
   let next = plan.findKnockout(organizer.game.competitions[cup].currentRound) + 1
   if next > plan.knockouts.high:
     organizer.endDraws(cup)

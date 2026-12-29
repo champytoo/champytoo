@@ -313,8 +313,8 @@ func takeAll(source: var Cursor; shape: Shape): string =
   source.takeRecords(source.left div shape.before, shape)
 
 # --- 95/96 ---
-# Its records only lack a few bytes that those of 96/97 have. What is new there is said here. And the
-# length of a text has one byte in front of it, not two.
+# Its records only lack a few bytes that those of 96/97 have. What is new there is said here. And a
+# text has its length in one byte in front of it, not in two.
 
 const
   firstTerms = Shape(before: 22, now: 23, fields: @[

@@ -19,8 +19,8 @@ import world/[game_store, soundness]
 import sim/start/entries
 
 # --- Files ---
-# A tiny game as 96/97 would save it: a league of two clubs, a player and a manager. That of 95/96 is
-# the same without what is new in 96/97, but it has competitions that are gone since.
+# A tiny game as 96/97 would save it: a league of two clubs, a player and a manager. That of 95/96
+# is the same without what is new in 96/97, but it has competitions that are gone since.
 
 const
   slot = 3
@@ -105,7 +105,8 @@ func storeTeam(team: int; program: Program): string =
   result.write(0x46, int32(1_250_000)) # its cash
   result.write(0x41A, int16(123)) # the last number
   let names = [teamNames[team], teamNames[team], "Somewhere", "The Meadow"]
-  result = names.mapIt(it.stored(program)).join & result.storedBy(program, [0x14 .. 0x15, 0x4D .. 0x56])
+  let record = result.storedBy(program, [0x14 .. 0x15, 0x4D .. 0x56])
+  result = names.mapIt(it.stored(program)).join & record
 
 func storePlayer(program: Program): string =
   ## She earns 2500 a week at Ada Town.
