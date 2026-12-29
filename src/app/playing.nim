@@ -81,9 +81,9 @@ func selected(playing: Playing; isBusy: bool): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
   if not (playing.hasGlow and playing.use.isController) or isBusy: return none(Area)
   let control = playing.controller.findSelected(playing.screen)
-  if control.isSome:
-    some(area(control.get.x, control.get.y, control.get.width, control.get.height))
-  else: none(Area)
+  if control.isNone: none(Area)
+  elif control.get.landing.isSome: control.get.landing
+  else: some(area(control.get.x, control.get.y, control.get.width, control.get.height))
 
 func hasPointer(playing: Playing): bool =
   ## Is the pointer shown? Nobody needs it who goes from one control to the next, and sees the glow.

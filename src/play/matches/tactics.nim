@@ -1,6 +1,6 @@
 ## Show the page of a team's tactics until the player leaves it.
 
-import std/[math, options]
+import std/[math, options, sequtils]
 import ../../sim/[games, teams]
 import ../../sim/matches/[match_plans, matches]
 import ../../sim/teams/lineups
@@ -44,7 +44,8 @@ proc prepare(pages: TeamPages; game: Game; session: Session): Tactics =
 proc moveDuty(display: Display; tactics: var Tactics; duty: Duty; picked: int) =
   ## Let another player do what the mark that is dragged stands for.
   let marks = shirtRange(dutyTargets[duty])
-  let target = display.askWhereDropped(DragRanges(woken: marks))
+  let goals = marks.toSeq.filterIt(tactics.lineup.plays(it - marks.a + 1))
+  let target = display.askWhereDropped(DragRanges(woken: marks, goals: goals))
   if target.isNone: return
   let number = picked - marks.a + 1
   let other = if target.get in marks: target.get - marks.a + 1
@@ -64,8 +65,9 @@ proc movePlayer(display: Display; tactics: var Tactics; session: var Session; pi
   ## Put a player at another place, or with the right button tell him where to run.
   let number = picked - playerTarget + 1
   let isRun = display.wasRightButton
+  let goals = placeRange().toSeq.filterIt(not isRun or it != placeTarget + goalPlace)
   let target = display.askWhereDropped(DragRanges(stopped: shirtRange(playerTarget),
-                                                  woken: placeRange()))
+                                                  woken: placeRange(), goals: goals))
   if target.isNone or target.get notin placeRange(): return
   let place = target.get - placeTarget
   if isRun:
@@ -82,10 +84,14 @@ proc bringOn(display: Display; game: Game; tactics: var Tactics; session: var Se
              picked: int): bool =
   ## Bring on the player whose shirt is dragged onto that of another, or the other way round. True
   ## if the page has to be shown again.
-  let target = display.askWhereDropped(DragRanges())
-  if target.isNone or target.get notin shirtRange(shirtTarget): return false
-  let players = tactics.match.teams[tactics.side].sortOut(picked - shirtTarget + 1,
-                                                          target.get - shirtTarget + 1)
+  let shirts = shirtRange(shirtTarget)
+  let team = tactics.match.teams[tactics.side]
+  func sortOut(target: int): Option[tuple[coming, leaving: int]] =
+    team.sortOut(picked - shirts.a + 1, target - shirts.a + 1)
+  let goals = shirts.toSeq.filterIt(it == picked or it.sortOut.isSome)
+  let target = display.askWhereDropped(DragRanges(goals: goals))
+  if target.isNone or target.get notin shirts: return false
+  let players = target.get.sortOut
   if players.isNone: return false
   let (coming, leaving) = players.get
   template competition: untyped = game.competitions[tactics.match.competition.get]

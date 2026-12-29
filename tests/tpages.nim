@@ -86,11 +86,11 @@ proc giveNumbers(club: var Club; numbers: Numbers) =
   for place, number in numbers:
     if number.isSome: club.shirts[number.get].wearer = club.squad[place]
 
-proc clickNumbers(before: Numbers; places: openArray[int]; button = leftButton): Numbers =
-  ## The numbers of the first players in the list after somebody has clicked these places.
+proc visitSquad(before: Numbers; act: proc (clicker: Clicker) {.gcsafe.}): Numbers =
+  ## The numbers of the first players in the list after somebody has done something on their page.
+  ## `act` does the next thing, or nothing when that was all.
   let folder = newFolder()
   let numbers = new Numbers
-  var places = places.toDeque
   var hasBegun = false
   proc prepare(clicker: Clicker; world: World) =
     (clicker.numbers, clicker.words) = (newGameClicks.toDeque, newGameNames.toDeque)
@@ -100,18 +100,38 @@ proc clickNumbers(before: Numbers; places: openArray[int]; button = leftButton):
       if clicker.isAtMenu:
         clicker.numbers = [first].toDeque
         clicker.click(ord(squadsItem))
-      elif not clicker.has(shirtTarget): clicker.click(doneTarget)
+      elif not clicker.has(shirtTarget) and clicker.has(doneTarget): clicker.click(doneTarget)
       elif not hasBegun:
         club.giveNumbers(before) # as the page has put the list in its order by now
         hasBegun = true
         clicker.click(doneTarget)
-      elif places.len > 0: clicker.click(places.popFirst, button)
       else:
-        numbers[] = club.readNumbers[0 ..< before.len]
-        clicker.leave
+        let count = clicker.clicked.len
+        clicker.act
+        if clicker.clicked.len == count:
+          numbers[] = club.readNumbers[0 ..< before.len]
+          clicker.leave
   discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
                           gameFolder = inventedFolder)
   numbers[]
+
+proc clickNumbers(before: Numbers; places: openArray[int]; button = leftButton): Numbers =
+  ## The same after they have clicked these places.
+  var places = places.toDeque
+  before.visitSquad(proc (clicker: Clicker) =
+    if places.len > 0: clicker.click(places.popFirst, button))
+
+proc findGoals(picked: int): seq[int] =
+  ## Where somebody without a mouse can go who has taken hold of this number.
+  let goals = new seq[int]
+  var isHeld = false
+  discard visitSquad(@[some(1), some(2)], proc (clicker: Clicker) =
+    if isHeld: goals[] = clicker.exchange.readControls.mapIt(it.number)
+    else:
+      isHeld = true
+      clicker.clicked.add picked
+      clicker.pickUp(picked))
+  goals[]
 
 proc findStart(page: Page): int =
   ## What is selected on a new page for whoever plays without a mouse.
@@ -196,6 +216,13 @@ suite "a click on the number of a player":
   test "does nothing if all are taken":
     let before = toSeq(1 .. shirtCount).mapIt(some(it)) & none(int)
     check before.clickNumbers([shirtCount]) == before
+
+suite "a number that is dragged":
+  test "can only go to the other numbers without a mouse":
+    for picked in [two, shirtTarget]:
+      let reached = findGoals(picked)
+      check reached.len > 2
+      check reached == toSeq(0 ..< reached.len) # the boxes of the players in the list
 
 suite "a right click on a number":
   let before = @[some(1), none(int), some(3), none(int)]

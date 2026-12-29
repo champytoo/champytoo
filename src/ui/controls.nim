@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/lists
-import preferences
+import areas, preferences
 
 # --- Clicks ---
 # What a clicked button stands for.
@@ -27,6 +27,7 @@ type
     isEntry*: bool ## of a list, and not a button
     repeats*: bool ## as long as the button is held
     hasTwoWays*: bool ## A click on its left half goes back, and one on its right half forward.
+    landing*: Option[Area] ## where that will be which is dropped on it, if not on all of it
   Opening* = object
     ## Where somebody without a mouse begins on a page.
     screen*: string ## Pages with the same one are one screen, on which the selection stays where it

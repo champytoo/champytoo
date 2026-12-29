@@ -116,12 +116,22 @@ When you come back to a screen, what you had selected there is selected again, s
 In the main menu that lasts until the next day, and on other screens until you are in the main menu. If you have used
 the left stick last, the pointer stays where it is.
 
+## Players on the pitch
+
+On the page for tactics you can drag a player to another place with **Action**. The directions then lead from place to
+place, as the players are shown there, and also between the two in the middle of a line of four: the line makes room
+when you let go there. If somebody has the place already, the two change places. With **Alternate Action** you drag
+where the player runs to.
+
 ## Numbers of the shirts
 
 On the page of your squad you can drag a number to a player, as in the original. When a player has no number, you can
 also click the box in front of his name. Then he gets the lowest number that is free. With **Alternate Action**, such as
 a right click, he gets the lowest free number of a substitute, from 12 on. When a player has a number, **Alternate
 Action** on the box takes it away.
+
+While you drag something without a mouse, the directions only lead to where you can drop it. From a number they lead
+from box to box, and during a match they lead from a shirt to those that it can be exchanged with.
 
 ## Importing game data
 

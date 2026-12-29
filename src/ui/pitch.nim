@@ -168,8 +168,10 @@ func addPitch*(page: var Page; game: Game; lineup: Lineup; targets: Option[Pitch
   page.addPicture(pitchPicture, pitchArea.x, pitchArea.y)
   if targets.isSome:
     for place in goalPlace .. lastPlace:
+      # In a line that closes up, players are not in the middle of their places.
+      let landing = playerArea(place, lineup.chooseWeights(place))
       page.targets.add Target(number: targets.get.place + place, area: placeArea(place, even),
-                              isResting: true)
+                              isResting: true, landing: some(landing))
   for number in lineup.playing: page.addRun(lineup, number)
   for number in lineup.playing:
     let place = lineup.club.shirts[number].place

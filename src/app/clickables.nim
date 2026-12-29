@@ -13,6 +13,7 @@ type
   OpenPages* = array[PageKind, int] ## how many of each kind there are on top of each other
   Clickables* = object
     targets: seq[Target] ## in the order of their numbers
+    goals: seq[int] ## of what is dragged now, if only some targets are
 
 const mostOpenPages = 2 ## of a kind; then its names cannot be clicked any more
 
@@ -65,22 +66,34 @@ func rest(clickables: var Clickables; range: Slice[int]; isResting: bool) =
 
 func beginDragging*(clickables: var Clickables; ranges: DragRanges) =
   ## Let those count that only do so while something is dragged, and not those that do else.
+  clickables.goals = ranges.goals
   clickables.rest(ranges.stopped, isResting = true)
   clickables.rest(ranges.woken, isResting = false)
 
 func endDragging*(clickables: var Clickables; ranges: DragRanges) =
+  clickables.goals = @[]
   clickables.rest(ranges.stopped, isResting = false)
   clickables.rest(ranges.woken, isResting = true)
+
+func reachableArea(target: Target): Area =
+  ## Where somebody without a mouse goes. Things can land so close to each other that they overlap,
+  ## so it is only the middle half of that.
+  if target.landing.isNone: return target.area
+  let landing = target.landing.get
+  let width = landing.width div 2
+  area(landing.x + landing.width div 2 - width div 2, landing.y, width, landing.height)
 
 func listControls*(clickables: Clickables; open: OpenPages): seq[Control] =
   ## What somebody without a mouse can go to.
   result = @[]
   for target in clickables.listAwake(open):
-    let area = target.area
+    if clickables.goals.len > 0 and target.number notin clickables.goals: continue
+    let area = target.reachableArea
     result.add Control(number: target.number, x: area.x, y: area.y, width: area.width,
                        height: area.height, turnings: target.turnings,
                        sideways: target.sideways, isEntry: target.isEntry,
-                       repeats: target.repeats, hasTwoWays: target.hasTwoWays)
+                       repeats: target.repeats, hasTwoWays: target.hasTwoWays,
+                       landing: target.landing)
 
 func pages*(target: Target): set[PageKind] =
   ## Which pages belong to the names on a target.

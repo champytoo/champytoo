@@ -157,8 +157,12 @@ func settle(controller: Controller; screen: Screen): seq[PlayerEvent] =
   else: @[toMouse(screen.pointAt(selected.get))]
 
 func pressDown(controller: Controller; screen: Screen; button: MouseButton): seq[PlayerEvent] =
-  ## Press a mouse button on what is selected.
-  result = controller.settle(screen)
+  ## Press a mouse button on what is selected. For who goes from one control to the next, that is in
+  ## its middle: what is dragged from there also lands in the middle of its goal.
+  let selected = controller.findSelected(screen)
+  let isBeside = selected.isSome and selected.get.middle != (screen.mouse.x, screen.mouse.y)
+  result = if isBeside and not controller.movesFreely: @[toMouse(screen.pointAt(selected.get))]
+           else: @[]
   var mouse = if result.len > 0: result[^1].mouse else: screen.mouse
   mouse.buttons.incl button
   result.add toMouse(mouse)
@@ -199,15 +203,16 @@ func addLetter(controller: var Controller; last: Option[char]): seq[PlayerEvent]
   @[toKey(firstLetter(1, controller.typesCapitals))]
 
 func findNext(screen: Screen; direction: Direction; lean: Lean; isHeld: bool): Option[Control] =
-  ## What a direction leads to. If it is held, or something is dragged, that ends with the last row
-  ## of the screen.
+  ## What a direction leads to. If it is held, that ends with the last row of the screen, and if
+  ## something is dragged, at every end.
   let here = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
   let start = here.get(Control(x: screen.mouse.x, y: screen.mouse.y))
   result = if here.isSome and screen.controls.isInList(start):
              screen.controls.findNextInList(start, direction, lean)
            else: screen.controls.findNext(start, direction, lean)
-  if result.isNone and not isHeld and screen.mouse.buttons == {}:
-    result = screen.controls.findAcross(start, direction, lean)
+  if screen.mouse.buttons != {}:
+    return if result.isSome and result.get.isBeyond(start, direction): result else: none(Control)
+  if result.isNone and not isHeld: result = screen.controls.findAcross(start, direction, lean)
 
 func turnSideways(controller: var Controller; screen: Screen; direction: Direction;
                   next: Option[Control]; isHeld: bool): Option[seq[PlayerEvent]] =

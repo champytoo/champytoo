@@ -49,6 +49,7 @@ type
     isHint*: bool ## to point at it is enough
     repeats*: bool ## as long as the button is held
     hasTwoWays*: bool ## back with its left half, and forward with its right one
+    landing*: Option[Area] ## where that will be which is dropped on it, if not on all of it
     turnings*: set[Turning] ## of the pages, for which a controller has buttons
     sideways*: set[Turning] ## of the pages, for who goes left or right from the end of a row
   Photo* = object
@@ -245,8 +246,9 @@ func letTurnSideways*(page: var Page; previous, next: Option[int]) =
 func letTurn*(page: var Page; previous, next: int) = page.letTurn(some(previous), some(next))
   ## The same. A number may belong to no target.
 
-func isEntry*(target: Target): bool = target.box.isNone and not target.isHint
+func isEntry*(target: Target): bool =
   ## Is it an entry of a list? Those have no boxes.
+  target.box.isNone and not target.isHint and target.landing.isNone
 
 func findOpening*(page: Page): Opening =
   ## Where to begin on the page. If it does not say so itself, as one with a `Done` does, that is

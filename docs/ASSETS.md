@@ -42,10 +42,10 @@ slanted strokes, as that of Wine looks like a narrow "u" with a tail.
 of the source look like blocks. Its "v", "w", "x", "y", "N", "V", "W", "X", "Y" and "Z" are so narrow that their slanted
 strokes are steep and uneven. The arms of its "k" are uneven too, and its apostrophe, hyphen, question mark and
 exclamation mark are thin or narrow. Its "4" is wider than the other digits, which would leave large gaps between those.
-The diagonal of its "2" is uneven, its "3" leans to the right, its "5" is square, and its "6" has a thin hook. All of
-these were drawn anew with the original's in view. The "b", "c", "d", "g", "o", "p", "q", "C", "G", "O" and "Q" lost a
-few pixels in their curves. The "b", "d", "e", "o", "p", "q", "x", "C", "O", "S", "X" and "Z" have the same pixels as
-the original's since then. `tools/make_fonts.py` has the drawings and the rules.
+The diagonal of its "2" is uneven, its "3" leans to the right and is narrow at its shoulders, its "5" is square, and its
+"6" has a thin hook. All of these were drawn anew with the original's in view. The "b", "c", "d", "g", "o", "p", "q",
+"C", "G", "O" and "Q" lost a few pixels in their curves. The "b", "d", "e", "o", "p", "q", "x", "C", "O", "S", "X" and
+"Z" have the same pixels as the original's since then. `tools/make_fonts.py` has the drawings and the rules.
 
 **The letters of `larger.bdf` are two pixels lower than those of the source**, as X.org has no Helvetica with capitals
 of 17 pixels. `tools/make_fonts.py` takes two rows out of each letter where that shows least. In `large.bdf` and

@@ -63,6 +63,9 @@ type
     ## Which targets change their part while something is dragged.
     stopped*: Slice[int] = 1 .. 0 ## these do not count; none, unless some are named
     woken*: Slice[int] = 1 .. 0 ## and these do
+    goals*: seq[int]
+      ## Where it does something to drop it. Only these can be reached without a mouse, if any are
+      ## named.
 
 const noticeableTime* = initDuration(milliseconds = 500)
   ## for a page about something that is done rarely, and often too fast to be seen

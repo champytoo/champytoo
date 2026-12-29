@@ -4,8 +4,11 @@
 
 import std/[options, sequtils]
 import helpers/suites
-import app/[controller, navigation, player_input, steering]
-import ui/[areas, controls, pictures, typing]
+import app/[clickables, controller, navigation, player_input, steering]
+import sim/[clubs, games]
+import sim/teams/lineups
+import ui/[areas, controls, display, lettering, page, pictures, typing]
+from ui/tactics import Tactics, placeTarget, playerTarget, tacticsPage
 
 suite "the buttons and the stick":
   test "moves the pointer with the stick, the faster the further and the longer it is pushed":
@@ -266,3 +269,84 @@ suite "where a controller begins on a new page":
     player.controller.moveStick((0.0, 0.0))
     player.see("other", some(1))
     check player.screen.mouse == MouseState()
+
+# --- Pitch ---
+# Dragging a player to another place on the page of the tactics.
+
+type Pitch = object
+  clickables: Clickables
+  open: OpenPages
+  controller: Controller
+  screen: Screen
+
+proc newPitch(): Pitch =
+  ## The page of a team that plays 4-4-2.
+  var game = Game()
+  game.clubs.add Club(englishShortName: "Town")
+  var tactics = Tactics(isOurs: true, lineup: Lineup(club: game.clubs[ClubId(0)],
+                                                     shirtsInUse: lineupSize))
+  tactics.lineup.club.takeFormation(usualFormation)
+  for number in 1 .. lineupSize:
+    game.players.add games.Player(secondName: "Lovelace")
+    tactics.lineup.club.shirts[number].wearer = some(PlayerId(number - 1))
+  result = Pitch()
+  for target in tacticsPage(readGameFonts().measure, game, tactics).targets:
+    result.clickables.add target
+
+proc look(pitch: var Pitch) =
+  pitch.screen.page = ShownPage(number: 1, controls: pitch.clickables.listControls(pitch.open))
+
+proc press(pitch: var Pitch; command: Command) =
+  for event in pitch.controller.press(pitch.screen, command): pitch.screen.mouse = event.mouse
+
+proc pickUp(pitch: var Pitch; shirt: int) =
+  ## Take hold of a player, a little beside his middle.
+  pitch.look
+  let player = pitch.screen.page.controls.find(playerTarget + shirt - 1).get.middle
+  pitch.screen.mouse = MouseState(x: player.x + 9, y: player.y)
+  pitch.press(actionCommand)
+  let places = placeTarget .. placeTarget + lastPlace
+  pitch.clickables.beginDragging(DragRanges(
+    stopped: playerTarget ..< playerTarget + shirtCount, woken: places, goals: toSeq(places)))
+  pitch.look
+
+proc place(pitch: Pitch): int =
+  ## Where he is when he is dropped now.
+  let mouse = pitch.screen.mouse
+  pitch.clickables.findAt(mouse.x, mouse.y, pitch.open).get.number - placeTarget
+
+suite "a player who is dragged over the pitch":
+  const forward = 10 # beside the middle of the last line
+
+  proc walk(commands: varargs[Command]): seq[int] =
+    result = @[]
+    var pitch = newPitch()
+    pitch.pickUp(forward)
+    result.add pitch.place
+    for command in commands:
+      pitch.press(command)
+      result.add pitch.place
+
+  test "goes to the players of the midfield, and between the two in its middle":
+    check walk(downCommand, downCommand, rightCommand, rightCommand, rightCommand) ==
+      [27, 22, 17, 18, 19, 20]
+
+  test "stays on the pitch":
+    check walk(leftCommand, leftCommand, upCommand) == [27, 26, 26, 26]
+    check walk(rightCommand, rightCommand, rightCommand, rightCommand) == [27, 28, 29, 30, 30]
+    let goalwards = walk(repeat(downCommand, 7))
+    check goalwards[^3 .. ^1] == [2, goalPlace, goalPlace]
+
+  test "lands where the players of the formation are shown":
+    var pitch = newPitch()
+    pitch.look
+    let players = pitch.screen.page.controls
+    pitch.pickUp(forward)
+    for number, place in allFormations[usualFormation].places:
+      if number > lineupSize: break
+      let (player, goal) = (players.find(playerTarget + number - 1).get,
+                            pitch.screen.page.controls.find(placeTarget + place).get)
+      check goal.middle == player.middle
+      check goal.landing == some(area(player.x, player.y, player.width, player.height))
+      pitch.screen.mouse = MouseState(x: goal.middle.x, y: goal.middle.y)
+      check pitch.place == place

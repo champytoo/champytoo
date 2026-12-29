@@ -13,7 +13,8 @@ import ../doors
 import team_pages
 
 const
-  duringDragging = DragRanges(stopped: shirtTarget .. doneTarget) # nothing is dropped there
+  duringDragging = DragRanges(stopped: shirtTarget .. doneTarget, # nothing is dropped there
+                              goals: toSeq(shirtBoxTarget ..< nameTarget))
   seasonStart = (month: 7, day: 15) ## no match of the season is before it
 
 proc listMembers(world: World; team: ClubId; topic: SquadTopic): seq[SquadMember] =

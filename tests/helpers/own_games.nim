@@ -81,6 +81,10 @@ proc click*(clicker: Clicker; number: int; button = leftButton) =
   let control = clicker.find(number)
   for buttons in [{}, {button}, {}]: clicker.moveTo(control, buttons)
 
+proc pickUp*(clicker: Clicker; number: int) =
+  ## Take hold of something, and do not let go yet.
+  for buttons in [{}, {leftButton}]: clicker.moveTo(clicker.find(number), buttons)
+
 proc drag*(clicker: Clicker; number, onto: int) =
   let (picked, goal) = (clicker.find(number), clicker.find(onto))
   for buttons in [{}, {leftButton}]: clicker.moveTo(picked, buttons)
