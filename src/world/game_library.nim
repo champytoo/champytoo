@@ -2,7 +2,7 @@
 ## comments on matches, and sounds. All of it is copied, so that it does not matter what becomes of
 ## the folders that it came from.
 
-import std/[options, os, sequtils, strutils]
+import std/[algorithm, options, os, sequtils, strutils]
 import ../io/[game_files, sealed_files, sound_files]
 import ../sim/start/entries
 
@@ -105,6 +105,9 @@ func mainFolder*(library: Library): string =
   ## Where the player finds the files that the program uses.
   if library.copy != "": library.copy else: library.folder
 
+func ownFolder*(library: Library): string = library.folder
+  ## Where all is that the player has brought.
+
 func toFolderName*(name: string): string =
   ## A name that a folder can have on any system, as close as possible to one that somebody typed.
   result = name
@@ -183,17 +186,42 @@ proc keepDatabase*(library: Library; name: string; files: openArray[DataFile]) =
   library.bring(library.folderOf(databaseData, name), folder):
     for (file, contents) in files: writeFile(folder / file.toUpperAscii, contents)
 
+proc hasDatabase*(library: Library; files: openArray[DataFile]): bool =
+  ## Was a database with exactly these files brought in, whatever it is called?
+  let files = @files
+  library.folderOf(databaseData).listFolders.anyIt(
+    (let there = openOfficial(it); files.allIt(there(it.name) == it.contents)))
+
+proc findPhotoFiles(folder: string): seq[string] =
+  ## All photos of a folder, and the picture of the pitch.
+  result = @[]
+  let files = openGameFiles(folder)
+  for file in files.findNames("", photoEnding) & files.findNames(pitchFile, ""):
+    result.add files.findPath(file).get
+
 proc bringPhotos*(library: Library; name, source: string) =
-  ## Copy all photos of a folder, and the picture of the pitch.
-  let files = openGameFiles(source)
   library.bring(library.folderOf(photoData, name), folder):
-    for file in files.findNames("", photoEnding) & files.findNames(pitchFile, ""):
-      copyFile(files.findPath(file).get, folder / file)
+    for path in source.findPhotoFiles: copyFile(path, folder / path.extractFilename.toLowerAscii)
+
+proc hasPhotos*(library: Library; source: string): bool =
+  ## Are they all in a collection that was brought in? The same name and size is enough.
+  proc measure(folder: string): seq[(string, BiggestInt)] =
+    folder.findPhotoFiles.mapIt((it.extractFilename.toLowerAscii, it.getFileSize)).sorted
+  let wanted = source.measure
+  library.folderOf(photoData).listFolders.anyIt(it.measure == wanted)
 
 proc bringComments*(library: Library; source: string) =
   let contents = openOfficial(source)(commentaryFile)
   library.bring(library.folderOf(commentData), folder):
     writeFile(folder / commentaryFile, contents)
 
+proc hasComments*(library: Library; source: string): bool =
+  let copied = library.folderOf(commentData)
+  copied.has(commentData) and
+    openOfficial(copied)(commentaryFile) == openOfficial(source)(commentaryFile)
+
 proc bringSounds*(library: Library; source: string) =
   library.bring(library.folderOf(soundData), folder): copyRecordings(source, folder)
+
+proc hasSounds*(library: Library; source: string): bool =
+  isCopied(source, library.folderOf(soundData))

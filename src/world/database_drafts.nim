@@ -116,12 +116,20 @@ func moveClubs*(draft: DatabaseDraft): seq[MovedClub] =
 func guessSeason*(draft: DatabaseDraft): int = draft.files[playerRecords].guessSeason
   ## In which year a season begins by these files.
 
+func listFiles(draft: DatabaseDraft): seq[DataFile] =
+  result = @[]
+  for kind, file in fileNames: result.add (file, draft.files[kind].contents)
+
+proc hasDatabase*(library: Library; draft: DatabaseDraft): bool =
+  ## Was it brought in before, and has not been changed since?
+  library.hasDatabase(draft.listFiles)
+
 proc keep*(library: Library; name: string; draft: DatabaseDraft; readOfficial: ReadOfficial;
            season: DatabaseSeason) =
   ## Put a database into the library, with all else that belongs to it. That comes from
   ## `readOfficial`, as the draft did. Raises an `IOError` or an `OSError` if that is not possible.
-  var files: seq[DataFile] = @[(seasonFile, season.toSeasonFile)]
-  for kind, file in fileNames: files.add (file, draft.files[kind].contents)
+  var files = draft.listFiles
+  files.add (seasonFile, season.toSeasonFile)
   for file in [careerFile, olderCareerFile, extraNamesFile, oldHallFile]:
     files.add (file, readOfficial(file))
   library.keepDatabase(name, files)

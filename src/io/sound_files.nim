@@ -9,7 +9,7 @@
 ## `assets/spoken_names.txt` says the same for the names of teams, and `assets/extra_comments.txt`
 ## for what was recorded, but never used.
 
-import std/[options, os, sequtils, strutils, tables, typedthreads]
+import std/[options, os, sequtils, sets, strutils, tables, typedthreads]
 import game_files, ogg_files
 
 # --- Recordings ---
@@ -207,3 +207,15 @@ proc copyRecordings*(source, target: string) =
   for name in [commentFolder, teamFolder]: packVoices(source.findInner(name), target / name)
   let noises = source.findInner(noiseFolder)
   if noises != "": copyDir(noises, target / noiseFolder)
+
+proc isCopied*(source, copy: string): bool =
+  ## Is all that can be heard in a folder in this copy of one? Voices are told by their names, as
+  ## packing changes them a little.
+  proc readList(folder: string): string = openGameFiles(folder).readIfPossible(listFile)
+  if source.readList != copy.readList: return false
+  for name in [commentFolder, teamFolder]:
+    let packed = copy.openInner(name).findNames("", packedEnding).toHashSet
+    for file in source.openInner(name).findNames("", ending):
+      if file.toPacked notin packed: return false
+  let (noises, copied) = (source.openInner(noiseFolder), copy.openInner(noiseFolder))
+  toSeq(Noise).allIt(noises.readIfPossible($it) == copied.readIfPossible($it))

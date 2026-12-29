@@ -64,7 +64,7 @@ proc turn*(pages: var Pages; number: int): bool =
   elif number == nextTarget: pages.shown = min(pages.shown + 1, pages.count)
 
 proc pick*(display: Display; view: PickView): Option[int] =
-  ## A row of a list; none if the player leaves it.
+  ## A row of a list, or `cornerRow` or `actionRow`; none if the player leaves it.
   var view = view
   view.pages = Pages(shown: 1, count: view.rows.len.countPages)
   result = none(int)
@@ -72,6 +72,8 @@ proc pick*(display: Display; view: PickView): Option[int] =
     display.show(pickPage(display.lettering, view))
     let number = display.ask
     if number == doneTarget: return
+    if number == cornerTarget: return some(cornerRow)
+    if number == actionTarget: return some(actionRow)
     if not view.pages.turn(number):
       result = some(view.pages.rowsShown(view.rows.len).a + number - firstPickTarget)
 

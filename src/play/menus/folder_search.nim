@@ -1,9 +1,9 @@
 ## Let the player go through folders, for what the program can use and for saves of the original.
 
-import std/[options, os]
+import std/[options, os, sequtils]
 import ../../io/[game_files, texts]
 import ../../original_saves/[original_folder, stored_games]
-import ../../ui/[display, languages, menus, page_parts, wording]
+import ../../ui/[display, languages, menus, wording]
 import ../../world/game_store
 import game_shelf, menus
 
@@ -15,14 +15,18 @@ type
     ## What a folder has of what the player looks for.
     rows*: seq[PickRow]
     subtitle*, advice*: string
+    canAct*: bool ## Is there anything for the action of the search?
   FolderSearch* = object
     title*: string
-    question*: string ## on the page with the places to begin at
-    places*: seq[Place]
-    prompt*: string ## to type a folder
+    start*: string ## the folder to begin with
+    prompt*: string ## to type another one
+    target*: string ## where files are copied to, if the player is to know that
+    action*: string ## what a button does with all that is in the folder, if there is one
     look*: proc (folder: string): Finds {.gcsafe.}
     take*: proc (folder: string; row: int): bool {.gcsafe.}
-      ## Do something with what the player has chosen. False to go on looking.
+      ## Do something with the row that the player has chosen, or for `actionRow` with all. False
+      ## to go on looking.
+  Way = tuple[folder: string; row: PickRow] ## from one folder to another
 
 proc typeFolder(display: Display; search: FolderSearch): Option[string] =
   ## Let the player type a folder; none if they give up, or if there is no such folder.
@@ -34,47 +38,33 @@ proc typeFolder(display: Display; search: FolderSearch): Option[string] =
     display.tell(Message(heading: search.title, title: tr"No Such Folder",
                          text: tr("There is no folder <{folder}>.", folder = typed)))
 
-proc choosePlace(display: Display; search: FolderSearch): Option[string] =
-  ## Where to begin; none if the player does not want to any more.
-  result = none(string)
-  var names: seq[string]
-  for place in search.places: names.add place.name
-  names.add tr"Type A Folder"
-  while result.isNone:
-    display.show(placesPage(display.lettering, search.title, search.question, names))
-    let number = display.ask
-    if number == doneTarget: return
-    result = if number < search.places.len: findFolder(search.places[number].folder)
-             else: display.typeFolder(search)
-
-proc goThrough(display: Display; search: FolderSearch; start: string): bool =
-  ## Go from this folder to others. False if the player leaves.
-  var folder = start
-  result = false
-  while not result:
-    let finds = search.look(folder)
-    var view = PickView(title: search.title, subtitle: finds.subtitle, advice: finds.advice,
-                          path: folder.readable, rows: finds.rows, canCancel: true)
-    var folders: seq[string] ## of the rows after the finds, which come first
-    let above = folder.parentDir
-    if above notin ["", folder]:
-      folders.add above
-      view.rows.add PickRow(name: "..", note: tr"Folder Above")
-    for inner in folder.listFolders:
-      folders.add inner
-      view.rows.add PickRow(name: inner.extractFilename.readable, note: tr"Folder")
-    let row = display.pick(view)
-    if row.isNone: return
-    if row.get < finds.rows.len: result = search.take(folder, row.get)
-    else: folder = folders[row.get - finds.rows.len]
+proc listWays(folder: string): seq[Way] =
+  ## Up, or to the other drives if there is nothing above, and then into the folders.
+  result = @[]
+  let above = folder.parentDir
+  if above notin ["", folder]: result.add (above, PickRow(name: "..", note: tr"Folder Above"))
+  else:
+    for drive in listDrives():
+      if drive != folder:
+        result.add (drive, PickRow(name: tr("Drive {letter}", letter = drive[0])))
+  for inner in folder.listFolders:
+    result.add (inner, PickRow(name: inner.extractFilename.readable, note: tr"Folder"))
 
 proc search*(display: Display; search: FolderSearch): bool =
-  ## Let the player search. False if they leave without a find.
+  ## Let the player go from folder to folder. False if they leave without a find.
+  var folder = search.start.normalizedPath
   result = false
   while not result:
-    let start = display.choosePlace(search)
-    if start.isNone: return
-    result = display.goThrough(search, start.get)
+    let (finds, ways) = (search.look(folder), folder.listWays)
+    let row = display.pick(PickView(title: search.title, subtitle: finds.subtitle,
+      advice: finds.advice, path: folder.readable,
+      target: search.target.readable, corner: tr"Type A Folder",
+      action: search.action, canAct: finds.canAct,
+      rows: finds.rows & ways.mapIt(it.row), canCancel: true))
+    if row.isNone: return
+    if row.get == cornerRow: folder = display.typeFolder(search).get(folder)
+    elif row.get == actionRow or row.get < finds.rows.len: result = search.take(folder, row.get)
+    else: folder = ways[row.get - finds.rows.len].folder
 
 # --- Game import ---
 # Let the player find a game that the original has saved, keep it among the port's own, and go on
@@ -115,8 +105,7 @@ proc describe(games: seq[OriginalGame]): Finds =
 proc importGame*(display: Display; shelf: GameShelf): bool =
   ## True if there is a game now to go on with.
   var games: seq[OriginalGame] ## in the folder whose page is shown
-  display.search(FolderSearch(title: title(), question: tr"Where Is Your Saved Game ?",
-    places: shelf.listPlaces,
+  display.search(FolderSearch(title: title(), start: shelf.findStart,
     prompt: tr"Please enter the folder with your saved game. ~ is your home folder",
     look: proc (folder: string): Finds =
       games = folder.listOriginalGames

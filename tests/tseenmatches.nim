@@ -310,7 +310,6 @@ suite "extra comments":
 
 suite "the folder with the recordings":
   const
-    homePlace = 0
     options = startTargets[StartItem.choicesItem]
     switches = [crowdSounds, spokenComments].mapIt(firstPreferenceTarget + ord(it))
 
@@ -320,7 +319,7 @@ suite "the folder with the recordings":
     let before = folder.start(options)
     for switch in switches: check not before.clicker.has(switch)
     check before.clicker.findPages("Add it with <Import Game Data>").len == 1
-    let after = folder.start(startTargets[importDataItem], homePlace, firstPickTarget, doneTarget,
+    let after = folder.start(startTargets[importDataItem], actionTarget, doneTarget,
                              options)
     for switch in switches: check after.clicker.has(switch)
     check after.display.preferences == soundPreferences
@@ -337,8 +336,9 @@ suite "the folder with the recordings":
       voice.setLen(voice.len + 2)
       voice.write(2 * i, int16(9000 * sin(i / 10) + 3000 * sin(i / 3)))
     writeFile(source / "SND.LIS", "0102 1 0 VOICE.RAW")
-    writeFile(source / "comment" / "VOICE.RAW", voice)
+    for name in ["VOICE.RAW", "UNUSED.RAW"]: writeFile(source / "comment" / name, voice)
     copyRecordings(source, target)
+    check fileExists(target / "comment" / "unused.ogg") # in no list, but perhaps of use later
     check getFileSize(target / "comment" / "voice.ogg") < voice.len div 4
     let recordings = openRecordings(target)
     let heard = recordings.read(recordings.speechesOn([102], hasName = false)[0], team = "")

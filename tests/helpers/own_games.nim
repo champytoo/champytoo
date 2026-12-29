@@ -15,7 +15,6 @@ import ui/menus as front_menu
 import sim/teams except Place
 import world/worlds except Exchange
 import sim/matches/contests except Place
-from play/menus/game_shelf import Place
 from folders import gameFolder
 
 export bugs, game_store, newAutosave, worlds
@@ -170,7 +169,7 @@ proc newWindow(exchange: exchange.Exchange; clicker: Clicker; luck: Random;
   newWindowDisplay(exchange, clicker, newPhotos(files, luck), readGameFonts().measure)
 
 proc playWith*(folder: string; autosave: Autosave; luck: Random;
-               prepare: proc (clicker: Clicker; world: World); places: seq[Place] = @[];
+               prepare: proc (clicker: Clicker; world: World); places: seq[string] = @[];
                kept: set[Bug] = {}; gameFolder = gameFolder): Played =
   ## Let somebody play who was prepared for it, until they close the window or the program ends.
   ## Games of the original are in the `places`, and the files of the game in the `gameFolder`.
@@ -185,7 +184,7 @@ proc playWith*(folder: string; autosave: Autosave; luck: Random;
 
 proc playUntilClosed*(folder: string; autosave: Autosave; words: openArray[string];
                       clicks: openArray[int]; wanders = 0; leaves = true; skipsNews = false;
-                      places: seq[Place] = @[]; gameFolder = gameFolder): Played =
+                      places: seq[string] = @[]; gameFolder = gameFolder): Played =
   ## Type and click all this, and so many things at random, and then close the window.
   let (words, clicks) = (words.toDeque, clicks.toDeque)
   proc prepare(clicker: Clicker; world: World) =

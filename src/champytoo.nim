@@ -18,7 +18,7 @@ import ui/[display, languages, lettering]
 proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
   ## Play, with what the player has brought and with the copy of the original in a folder, if any.
   let folder = savedGamesFolder()
-  let places = if gameFolder == "": @[] else: @[placeOfOwnCopy(gameFolder)]
+  let places = if gameFolder == "": @[] else: @[gameFolder]
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let canShowCrt = window[].canShowCrt
   let session = startSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =

@@ -111,7 +111,7 @@ type
   WholeGame = ref object
     parts: GameParts
     world*: World
-    places: seq[Place] ## that may have games of the original
+    places: seq[string] ## that may have games of the original
     store: GameStore
     autosave: Autosave
     kept: set[Bug] ## of the original, because the player wants them
@@ -143,7 +143,7 @@ proc putTogether(game: WholeGame) =
   doors.quitProgram = proc () = raise newException(ProgramQuit, "the player quits")
 
 proc newWholeGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
-                   autosave: Autosave; places: seq[Place] = @[]; kept: set[Bug] = {}): WholeGame =
+                   autosave: Autosave; places: seq[string] = @[]; kept: set[Bug] = {}): WholeGame =
   ## Put everything together. A copy of the original can be in one folder, or it is "". What the
   ## player saves or brings goes into the other. Games of the original are looked for in the
   ## `places` first, and its bugs can be `kept`.

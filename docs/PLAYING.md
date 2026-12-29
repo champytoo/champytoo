@@ -95,8 +95,11 @@ Action** on the box takes it away.
 ## Importing game data
 
 ChampyToo starts without any files of the original, and then shows a photo of its own. To begin a new game you need a
-database. Choose `Import Game Data` on the first menu and go to a folder, or type its path. ChampyToo also looks into
-the folders within it, and offers what it finds:
+database. Choose `Import Game Data` on the first menu. The page begins in your home folder. Go to another folder from
+there, or type its path with `Type A Folder`. ChampyToo also looks into the folders within it. When it finds something
+new, `Import` copies all of that at once. The list says what is new, and what you have already.
+
+This can be imported:
 
 | | What it is | Files |
 |---|---|---|
@@ -107,9 +110,10 @@ the folders within it, and offers what it finds:
 
 Your copy of Championship Manager 97/98 has all but the sounds. Those are in the [versions before it](#game-options).
 
-ChampyToo copies what you choose into the folder `port/data` beside your [saved games](#saved-games), and never changes
-the files that it came from. You can delete or rename the folders in `databases` and `photos` there. The path of `data`
-is on the first menu.
+The files are copied into the folder `port/data` beside your [saved games](#saved-games), whose path is on the page.
+ChampyToo never changes the files that they came from. When something has been imported before, the page only says so.
+To import it again, for example with another first season, delete its folder in `data` first. You can also rename the
+folders in `databases` and `photos` there.
 
 You can have as many databases and collections of photos as you like. ChampyToo knows those of Championship Manager
 95/96, 96/97 and 97/98, and names them itself. That of 97/98 comes in two versions, from the CD (2.81) and from the last
@@ -194,12 +198,12 @@ nine leagues, between two and three times as long as with three.
 - **Crowd and referee sounds**, and **Spoken commentary.** The version for 97/98 came without them, but the two before
   it had both. If you have a copy of Championship Manager 2, for 95/96 or 96/97, ChampyToo can play its sounds in your
   matches. You cannot turn them on before that. Choose `Import Game Data` on the first menu, go to the folder with
-  `CM2.EXE`, and choose `Import Sounds`. That turns both on. The copies are Ogg Vorbis files, so they take about 20 MB
-  and not 170 MB. When a match goes faster than normal, the murmur of the crowd goes on, and all else is silent.
-  Comments never name players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments
-  takes about a quarter longer, because the text waits for the voice. When you choose `Extra`, you also hear 172
-  comments that were recorded for those versions, but that they never play: about headers, free kicks into the wall,
-  penalties, injured players, or a dull spell.
+  `CM2.EXE`, and choose `Import`. That turns both on. All recordings are copied, also those that are never played. The
+  copies are Ogg Vorbis files, so they take about 20 MB and not 170 MB. When a match goes faster than normal, the murmur
+  of the crowd goes on, and all else is silent. Comments never name players, and a few kinds are not spoken, as they
+  were new in 97/98. A match with spoken comments takes about a quarter longer, because the text waits for the voice.
+  When you choose `Extra`, you also hear 172 comments that were recorded for those versions, but that they never play:
+  about headers, free kicks into the wall, penalties, injured players, or a dull spell.
 - **CRT effects.** The picture can look as on a monitor of 1997. The button opens a page of its own, where you see at
   once what each click does. The preset is `Classic` at first, and `Off` is for a sharp picture without any effect. With
   `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the scanlines

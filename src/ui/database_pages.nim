@@ -64,7 +64,6 @@ type
     color*: Option[PaletteColor]
 
 const
-  cornerTarget* = 98 ## the button below the title: to add, to delete, or to leave empty
   firstRowTarget* = 2
   recordWeights = [6, 4, 4]
   fieldColumns = 2
@@ -84,10 +83,6 @@ func databaseMenu*(lettering: Lettering; kinds: openArray[string]): Page =
   var menu = Menu(photo: anyPhoto, title: editItem.trName)
   for number, kind in kinds: menu.items.add MenuItem(text: kind, number: number)
   menuPage(lettering, Game(), menu)
-
-func addCorner(page: var Page; text: string) =
-  if text != "":
-    page.addButton(factfileArea, [text], some(cornerTarget), style(tiny, white), box(gray))
 
 func recordsPage*(lettering: Lettering; title, subtitle, corner: string; rows: seq[RecordRow];
                   pages: Pages): Page =

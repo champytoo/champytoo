@@ -172,41 +172,57 @@ type
     ## Something that can be picked.
     name*, note*: string
     isMarked*: bool ## It is what the player looks for among other rows, or has picked before.
+    isFixed*: bool ## It is only there to be read.
   PickView* = object
     title*, subtitle*: string
     advice*: string ## above the list
     path*: string ## of a folder, if the rows are what is in one
+    target*: string ## the folder that something is copied to, if it is about that
+    corner*: string ## what a button above the list says, if there is one
+    action*: string ## the same for another one, on the right
+    canAct*: bool ## or else that one is gray
     rows*: seq[PickRow]
     pages*: Pages
     canCancel*: bool ## Nothing comes of it if the player leaves without having picked a row.
 
 const
   firstPickTarget* = 2
+  (cornerRow*, actionRow*) = (-1, -2)
+    ## The player has pressed one of the buttons above the list, and not picked a row.
+  actionTarget* = 97
+  actionArea = area(520, 95, 101, 21)
   pickWeights = [3, 1]
   pathRoom = 480
-
-func placesPage*(lettering: Lettering; title, question: string; places: seq[string]): Page =
-  ## Where to look first. The target of each place is where it is in the list.
-  var menu = Menu(photo: anyPhoto, title: title, subtitle: question)
-  for number, place in places: menu.items.add MenuItem(text: place, number: number)
-  result = menuPage(lettering, Game(), menu, bottom = cancelButton)
-  result.back = some(doneTarget)
+  belowList = area(20, 423, 601, 18)
 
 func pickPage*(lettering: Lettering; view: PickView): Page =
   ## The targets of the rows that are shown are counted from `firstPickTarget`.
   result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages,
                     leave = if view.canCancel: cancelButton else: doneButton)
   if view.path != "": result.addFolder(view.path, pathRoom)
+  result.addCorner(view.corner)
+  if view.action != "":
+    result.addButton(actionArea, [view.action], if view.canAct: some(actionTarget) else: none(int),
+                     style(tiny, if view.canAct: white else: gray),
+                     box(if view.canAct: darkBlue else: darkGray))
+    if view.canAct: result.opening.start = some(actionTarget)
   result.opening.screen = view.title & view.path
   result.writeCentered(headerCells([1], 2 * rowsPerPage + 2)[0], [view.advice],
                        style(small, white))
+  if view.target != "":
+    let folder = lettering.endOf(view.target, tiny, pathRoom)
+    result.writeCentered(belowList, [tr("Files are imported to {folder}", folder = folder)],
+                         style(tiny, white))
   let shown = view.pages.rowsShown(view.rows.len)
   for i in shown:
     let row = view.rows[i]
     let cells = pickWeights.cells(i - shown.a)
     let whole = area(cells[0].x, cells[0].y, listArea.x + listArea.width - cells[0].x,
                      cells[0].height)
-    result.addTarget(firstPickTarget + i - shown.a, whole)
-    let color = if row.isMarked: softYellow else: silver
-    result.writeLeft(cells[0], " " & row.name, style(large, color))
+    if not row.isFixed:
+      let target = firstPickTarget + i - shown.a
+      result.addTarget(target, whole)
+      if result.opening.start.isNone: result.opening.start = some(target)
+    let color = if row.isMarked: softYellow elif row.isFixed: cyan else: silver
+    result.writeLeft(cells[0], " " & row.name, style(if row.isFixed: small else: large, color))
     result.writeCentered(cells[1], [row.note], style(small, color))

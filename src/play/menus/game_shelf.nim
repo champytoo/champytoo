@@ -104,10 +104,6 @@ proc restore*(autosave: Autosave; world: World; store: GameStore): DayStep =
 # The saved games, and what it takes to begin a new one or to go on with one of them.
 
 type
-  Place* = object
-    ## A folder where the player can begin to look for something.
-    name*: string ## in a few words
-    folder*: string
   GameShelf* = ref object
     world: World ## the game that is played; all parts have the same one
     store*: GameStore
@@ -115,17 +111,13 @@ type
     nextStep*: Option[DayStep] ## of a game that goes on from the autosave
     wanted: NewWorld
     database: string ## the folder of the one that a new game is made from
-    places: seq[Place]
+    places: seq[string]
     kept: set[Bug]
     additions*: set[StartItem] ## what the first menu offers beyond what the original did
     useFiles: proc () {.gcsafe.}
 
-func placeOfOwnCopy*(folder: string): Place =
-  ## Where the files are that the game uses.
-  Place(name: tr"Your Copy Of The Game", folder: folder)
-
 proc newShelf*(world: World; store: GameStore; autosave: Autosave;
-               places: seq[Place] = @[]; kept: set[Bug] = {};
+               places: seq[string] = @[]; kept: set[Bug] = {};
                useFiles: proc () {.gcsafe.} = nil): GameShelf =
   ## The world is filled when a game is chosen. A new one goes on with its random numbers. `places`
   ## may have games of the original, whose bugs in creating and restoring a game can be `kept`.
@@ -194,19 +186,11 @@ proc restore*(shelf: GameShelf; slot: SlotNumber) =
   shelf.findTeams
   if forgottenRecordTransfer in shelf.kept: shelf.world.noteDearestTransfer
 
-proc usualPlaces*(): seq[Place] =
-  ## Where anybody can begin to look. There is only room for some drives.
-  const mostDrives = 8
-  result = @[Place(name: tr"Your Home Folder", folder: getHomeDir())]
-  let drives = listDrives()
-  for drive in drives.toOpenArray(0, min(drives.len, mostDrives) - 1):
-    result.add Place(name: tr("Drive {letter}", letter = drive[0]), folder: drive)
-
-proc listPlaces*(shelf: GameShelf): seq[Place] =
-  ## Where to look for games of the original first.
+proc findStart*(shelf: GameShelf): string =
+  ## Where to look for games of the original first: where there are some, or else at home.
   for place in shelf.places:
-    if listOriginalGames(place.folder).len > 0: result.add place
-  result.add usualPlaces()
+    if listOriginalGames(place).len > 0: return place
+  getHomeDir()
 
 proc importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: SlotNumber) =
   ## Keep one of them in a slot, from where it can be restored. The folder stays as it is. Raises a

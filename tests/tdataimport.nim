@@ -8,7 +8,7 @@ import app/[photos, window_display]
 import io/[databases, game_files, official_databases]
 import sim/games
 import sim/start/[entries, team_intake]
-import ui/[game_options, letters, menus, page, page_parts]
+import ui/[game_options, letters, list_pages, menus, page, page_parts]
 import world/[database_drafts, game_store]
 
 # --- Made up mistakes ---
@@ -17,10 +17,7 @@ const
   folderName = when defined(windows): "My [old] games" else: "My [old] games?"
   importData = startTargets[importDataItem]
   noName = '\b'.repeat(10) ## to delete what is suggested
-  home = 0 ## where to begin to look
-  (everything, databaseRow, photoRow) = (firstPickTarget, firstPickTarget + 1, firstPickTarget + 2)
-
-let typed = 1 + listDrives().len ## the same, for a folder that the player types
+  (typed, everything) = (cornerTarget, actionTarget) ## on the page of a folder
 
 type Move = tuple[count: int; country, before, after: string]
 
@@ -172,13 +169,21 @@ suite "importing game data":
     for file in @databaseFiles & commentaryFile:
       check read(file) == openOfficial(source)(file)
 
-  test "brings only what the player wants":
+  test "does not offer what is there already":
     let folder = newFolder()
-    discard folder.playAlone([inventedFolder, noName & "Grounds"], importData, typed,
-                             photoRow, doneTarget)
-    let library = newGameStore(folder).library
-    check library.listPhotos.mapIt(it.name) == @["Grounds"]
-    check library.listDatabases.len == 0
+    discard folder.playAlone([inventedFolder, noName & "Mine"], importData, typed, everything,
+                             doneTarget)
+    let again = folder.playAlone([inventedFolder], importData, typed)
+    for words in ["Database already", "Photos already", "Commentary text already"]:
+      check again.clicker.findPages(words & " imported").len == 1
+    check again.clicker.findPages("ready to import").len == 0
+    check not again.clicker.has(everything)
+    let source = newFolder()
+    copyDir(inventedFolder, source)
+    writeFile(source / "ENG_MTCH.TXT", "another one")
+    let other = folder.playAlone([source], importData, typed)
+    check other.clicker.has(everything)
+    check other.clicker.findPages("Commentary text ready to import").len == 1
 
   test "asks when the first season is if the files are for another one":
     let (folder, source, draft) = (newFolder(), newFolder(), openInvented())
@@ -186,7 +191,7 @@ suite "importing game data":
     draft.moveTeams([(1, "England", "EPR", "ED1")])
     source.writeGame(draft)
     let start = folder.playAlone(@[source, "\b\b\b\b1066", "\b\b\b\b2026", ""] & @newGameNames,
-      @[importData, typed, databaseRow, doneTarget, yesTarget, doneTarget, doneTarget] &
+      @[importData, typed, everything, doneTarget, yesTarget, doneTarget, doneTarget] &
         @newGameClicks)
     check start.clicker.findPages("The files say 2002").len > 0
     check start.clicker.findPages("any year from 1997 to 2090").len == 1
@@ -196,20 +201,28 @@ suite "importing game data":
     check library.listDatabases.mapIt(it.name) == @["2026-27"]
     check openOfficial(library.listDatabases[0].folder).readSeason ==
       DatabaseSeason(first: 2026, inFiles: 2002)
+    # It is known again, although some clubs were moved.
+    let again = folder.playAlone([source], importData, typed, doneTarget)
+    check again.clicker.findPages("Database already imported").len == 1
 
-  test "says so if a database is damaged, and brings nothing":
+  test "says so if a database is damaged, and brings the rest":
     let (folder, source) = (newFolder(), newFolder())
     source.writeGame(openInvented())
     writeFile(source / "PLAYERS.DB1", "no database")
-    let start = folder.playAlone([source], importData, typed, everything, doneTarget)
+    let start = folder.playAlone([source, "Grounds"], importData, typed, everything, doneTarget,
+                                 doneTarget)
     check start.clicker.findPages("cannot be read").len == 1
-    check newGameStore(folder).library.listPhotos.len == 0
+    let library = newGameStore(folder).library
+    check library.listDatabases.len == 0
+    check library.listPhotos.len == 1
 
   test "asks before it replaces something":
-    let folder = newFolder()
-    let words = [inventedFolder, noName & "Mine"]
-    discard folder.playAlone(words, importData, typed, databaseRow, doneTarget)
-    let start = folder.playAlone(words, importData, typed, databaseRow, noTarget)
+    let (folder, source, draft) = (newFolder(), newFolder(), openInvented())
+    draft.joinIn("96")
+    source.writeGame(draft)
+    discard folder.playAlone([inventedFolder, noName & "Mine"], importData, typed, everything,
+                             doneTarget)
+    let start = folder.playAlone([source, noName & "Mine"], importData, typed, everything, noTarget)
     check start.clicker.findPages("<Mine> will be lost forever.").len == 1
 
   test "says which files a folder lacks":
@@ -219,8 +232,9 @@ suite "importing game data":
     check start.clicker.findPages("There are no files PLAYERS.DB1 and MGDATA.DB1 here.").len == 1
 
   test "begins where the player has their own folders":
-    let start = newFolder().playAlone([], importData, home, doneTarget)
+    let start = newFolder().playAlone([], importData, doneTarget)
     check start.clicker.findPages("Folder Above").len == 1
+    check start.clicker.findPages("Files are imported to").len == 1
 
 suite "several databases":
   proc newFolderWith(names: varargs[string]): string =

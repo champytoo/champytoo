@@ -85,6 +85,7 @@ type
     display: Display
     shelf: GameShelf
     found: FoundData ## in the folder whose page is shown
+    wanted: set[DataKind] ## what of it is new
   NewDatabase = object
     ## One that has been read, before it is copied.
     draft: DatabaseDraft
@@ -92,48 +93,71 @@ type
     season: DatabaseSeason
     moves: seq[MovedClub]
 
-func kindsIn(found: FoundData): seq[DataKind] = toSeq(DataKind).filterIt(found[it] != "")
+func kindsIn(found: FoundData): set[DataKind] = toSeq(DataKind).filterIt(found[it] != "").toSet
 
-func nameImport(kind: DataKind): string =
+func describe(kind: DataKind; isNew: bool): string =
   case kind
-  of databaseData: tr"Import Database"
-  of photoData: tr"Import Photos"
-  of commentData: tr"Import Commentary Text"
-  of soundData: tr"Import Sounds"
+  of databaseData: (if isNew: tr"Database ready to import" else: tr"Database already imported")
+  of photoData: (if isNew: tr"Photos ready to import" else: tr"Photos already imported")
+  of commentData:
+    if isNew: tr"Commentary text ready to import" else: tr"Commentary text already imported"
+  of soundData: (if isNew: tr"Sounds ready to import" else: tr"Sounds already imported")
+
+proc isImported(library: Library; kind: DataKind; source: string): bool =
+  ## Would an import change nothing? A database is mended first, as when it is imported.
+  case kind
+  of databaseData:
+    try:
+      let draft = openDraft(openOfficial(source))
+      discard draft.moveClubs
+      library.hasDatabase(draft)
+    except DatabaseError: false
+  of photoData: library.hasPhotos(source)
+  of commentData: library.hasComments(source)
+  of soundData: library.hasSounds(source)
+
+func joinKinds(kinds: set[DataKind]): string = toSeq(kinds).mapIt(it.trName).joinNames
 
 func describeMissing*(files: seq[string]): string =
   ## Which files a folder lacks for a new game.
   trCount(files.len, "There is no file {files} here.", "There are no files {files} here.",
           files = files.mapIt(it.toUpperAscii).joinNames)
 
-proc describe(found: FoundData; folder: string): Finds =
-  ## What the page of a folder says. If there is more than one thing, all can be taken at once.
-  let kinds = found.kindsIn
-  result = Finds(subtitle: tr"Choose a Folder")
-  if kinds.len > 1: result.rows.add PickRow(name: tr"Import Everything", isMarked: true)
-  for kind in kinds:
-    result.rows.add PickRow(name: kind.nameImport, isMarked: true,
-                            note: found[kind].lastPathPart.readable)
+proc describe(task: DataImport; folder: string): Finds =
+  ## What the page of a folder says: what can be imported, all at once, and what has been before.
+  result = Finds(subtitle: tr"Choose a Folder", canAct: task.wanted != {})
+  for kinds in [task.wanted, task.found.kindsIn - task.wanted]:
+    for kind in kinds:
+      let isNew = kind in task.wanted
+      result.rows.add PickRow(name: kind.describe(isNew), isMarked: isNew, isFixed: true)
   let missing = openGameFiles(folder).missingFiles
   result.advice =
-    if kinds.len > 0: tr"What you choose is copied into ChampyToo. These files stay as they are."
+    if result.canAct:
+      tr"<Import> copies the files into ChampyToo. Your original files are preserved."
+    elif result.rows.len > 0: tr"All that is here is in ChampyToo already."
     elif missing.len < databaseFiles.len: missing.describeMissing
     else: tr"Look for a folder with a database, photos or sounds of Championship Manager."
 
+proc look(task: DataImport; folder: string): Finds =
+  ## See what there is in a folder, and what of it is new.
+  let library = task.shelf.store.library
+  task.found = folder.findData
+  task.wanted = {}
+  for kind in task.found.kindsIn:
+    let source = task.found[kind]
+    if not library.isImported(kind, source): task.wanted.incl kind
+  task.describe(folder)
+
 proc readDatabase(task: DataImport): Option[NewDatabase] =
-  ## Read a database, mend it, and ask when it begins. None if that is not possible, or if the
-  ## player gives up.
-  let folder = task.found[databaseData]
-  var database = NewDatabase(files: openOfficial(folder))
-  try:
-    database.draft = openDraft(database.files)
-    database.moves = database.draft.moveClubs
-    let season = task.display.askForSeason(database.draft)
-    if season.isNone: return none(NewDatabase)
-    database.season = season.get
-  except DatabaseError as error:
-    task.display.tell(error[].tellUnreadable(title(), folder.readable))
-    return none(NewDatabase)
+  ## Read a database, mend it, and ask when it begins. None if the player gives up. Raises a
+  ## `DatabaseError` if it is damaged.
+  let source = task.found[databaseData]
+  var database = NewDatabase(files: openOfficial(source))
+  database.draft = openDraft(database.files)
+  database.moves = database.draft.moveClubs
+  let season = task.display.askForSeason(database.draft)
+  if season.isNone: return none(NewDatabase)
+  database.season = season.get
   some(database)
 
 proc mayReplace(display: Display; library: Library; title, name: string;
@@ -156,7 +180,9 @@ proc chooseName(task: DataImport; kinds: set[DataKind]; database: Option[NewData
     Option[string] =
   ## The same for what is imported. Only what is not from Championship Manager itself needs a name.
   let library = task.shelf.store.library
-  let known = task.found.findKnownName(kinds)
+  var known = task.found.findKnownName(kinds)
+  if known.isNone and databaseData in task.found.kindsIn - task.wanted:
+    known = task.found.findKnownName({databaseData}) # photos beside a database that is there
   if known.isNone:
     let suggested = if database.isSome: database.get.draft.suggestName(database.get.season)
                     else: tr"Photos"
@@ -187,14 +213,20 @@ proc use(task: DataImport; kinds: set[DataKind]; name: string) =
     store.keepPreferences(task.display)
   task.shelf.lookAgain
 
-proc bring(task: DataImport; kinds: set[DataKind]): bool =
-  ## Copy all this into the program. False if nothing comes of it.
+proc bring(task: DataImport): bool =
+  ## Copy all that is new into the program. False if nothing comes of it.
   result = false
   let display = task.display
+  var kinds = task.wanted
   var database = none(NewDatabase)
   if databaseData in kinds:
-    database = task.readDatabase
-    if database.isNone: return
+    try:
+      database = task.readDatabase
+      if database.isNone: return
+    except DatabaseError as error: # The rest may still be of use.
+      display.tell(error[].tellUnreadable(title(), task.found[databaseData].readable))
+      kinds.excl databaseData
+      if kinds == {}: return
   var name = ""
   if kinds * {databaseData, photoData} != {}:
     let chosen = task.chooseName(kinds * {databaseData, photoData}, database)
@@ -210,19 +242,13 @@ proc bring(task: DataImport; kinds: set[DataKind]): bool =
   if database.isSome: display.tellMoves(database.get.draft, database.get.moves)
   display.tell(Message(heading: title(), title: tr"Ready",
     text: if database.isSome: tr("New games can use the database <{name}> now.", name = name)
-          else: tr"All of it is in ChampyToo now."))
+          else: tr("This is in ChampyToo now: {files}.", files = kinds.joinKinds)))
 
 proc importData*(display: Display; shelf: GameShelf) =
   ## Let the player look for files that the program can use, and copy them.
   let task = DataImport(display: display, shelf: shelf)
-  discard display.search(FolderSearch(title: title(),
-    question: tr"Where Are the Database, Photos or Sounds ?", places: usualPlaces(),
+  discard display.search(FolderSearch(title: title(), start: getHomeDir(),
+    target: shelf.store.library.ownFolder, action: tr"Import",
     prompt: tr"Please enter full path name of directory",
-    look: proc (folder: string): Finds =
-      task.found = folder.findData
-      task.found.describe(folder),
-    take: proc (folder: string; row: int): bool =
-      let kinds = task.found.kindsIn
-      if kinds.len == 1: task.bring(kinds.toSet)
-      elif row == 0: task.bring(kinds.toSet)
-      else: task.bring({kinds[row - 1]})))
+    look: proc (folder: string): Finds = task.look(folder),
+    take: proc (folder: string; row: int): bool = task.bring))

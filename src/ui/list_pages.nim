@@ -1,5 +1,6 @@
 ## Pages with a list, of which the player sees a dozen rows at a time.
 
+import std/options
 import ../sim/[games, lists]
 import page, page_parts
 
@@ -11,6 +12,7 @@ const
   rowsPerPage* = 12
   listArea* = area(20, 120, 601, 301)
   (previousTarget*, nextTarget*) = (0, 1)
+  cornerTarget* = 98 ## the button below the title: to add something, for example
   margin = 2
 
 func countPages*(rows: int; perPage = rowsPerPage): int = max(1, (rows + perPage - 1) div perPage)
@@ -44,6 +46,10 @@ func listPage*(lettering: Lettering; game: Game; competition: CompetitionId; sub
   ## The same below the name of a competition.
   listPage(lettering, game, game.competitions[competition].name,
            game.competitions[competition].colors, subtitle, pages, isCounted)
+
+func addCorner*(page: var Page; text: string) =
+  if text != "":
+    page.addButton(factfileArea, [text], some(cornerTarget), style(tiny, white), box(gray))
 
 func addNumber*(page: var Page; area: Area; text: string) =
   ## The number of a row, in a small dark box.
