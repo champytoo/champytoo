@@ -39,13 +39,19 @@ static const float gamma = 2.4;
 static const float endOfDark = 0.65;
 static const float lift = 0.6;
 
+// Red, green and blue each lost light by themselves on a CRT. So the weaker ones of a color lost
+// more, and it got purer, above all the reds. Only `purity` of that is left here: at 0 a color would
+// lose its light as a whole, as its strongest part does.
+static const float purity = 0.33;
+
 // From the phosphors of the time (P22: red 0.647, 0.343, green 0.310, 0.594, blue 0.148, 0.062) and
-// a white of 7000 K to the colors of sRGB. Monitors were often set to 7800 K or more. But then white
-// loses a seventh of its light here, as there cannot be more blue than all.
+// a white of 6700 K to the colors of sRGB, whose own has 6500 K. Monitors were often set to 7800 K or
+// more. But then white loses a seventh of its light here, as there cannot be more blue than all, and
+// on a screen that is a little blue itself, such as the Steam Deck's, already 7000 K is too much.
 static const float3x3 fromPhosphors = {
-  0.9212, 0.0526, -0.0126,
-  0.0099, 0.9866, 0.0075,
-  -0.0138, -0.0030, 1.0913};
+  0.9430, 0.0525, -0.0120,
+  0.0101, 0.9846, 0.0072,
+  -0.0141, -0.0029, 1.0469};
 
 // On a CRT, white stood out from light gray more than it does today. So colors between `middle` and
 // the brightest get a little darker, by `spreading` at two thirds of the way.
@@ -65,11 +71,14 @@ float darkestAround(int2 place, float2 size) {
   return darkest;
 }
 
+// How much of its light each part of a color kept on a CRT. Black has none to lose.
+float3 keptBy(float3 color) { return max(pow(color, gamma), 1e-6) / max(toLight(color), 1e-6); }
+
 float3 lightOf(float3 color) {
-  float darkness = 1 - smoothstep(0, endOfDark, brightest(color));
-  float3 today = toLight(color);
-  float3 then = lerp(pow(color, gamma), today, lift * darkness);
-  return today * pow(max(then, 1e-6) / max(today, 1e-6), coloring); // black has no light
+  float most = brightest(color);
+  float darkness = 1 - smoothstep(0, endOfDark, most);
+  float3 kept = lerp(keptBy(most.xxx), keptBy(color), purity);
+  return toLight(color) * pow(lerp(kept, 1, lift * darkness), coloring);
 }
 
 float3 spreadColorAt(int2 place, float2 size) {

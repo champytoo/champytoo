@@ -72,9 +72,9 @@ const
   glowing = 1 .. 3 ## the halves that are added, as the largest is hardly blurred
   strengths: array[CrtEffect, array[EffectLevel, float]] = [
     scanlines: [0.0, 0.06, 0.13, 0.35],
-    phosphorDots: [0.0, 0.15, 0.3, 0.6],
+    phosphorDots: [0.0, 0.08, 0.15, 0.3],
     glow: [0.0, 0.02, 0.038, 0.1], # the part of each half that is added
-    monitorColors: [0.0, 0.5, 1.0, 2.0],
+    monitorColors: [0.0, 0.25, 0.5, 1.0],
     highlights: [0.0, 0.012, 0.025, 0.08],
     softness: [0.0, 0.04, 0.09, 0.4]]
     ## The user chose those of the classic look by eye: the weakest lines and dots, and else the

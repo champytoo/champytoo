@@ -111,7 +111,10 @@ is no effect of its own, as photos would only look grainy without it.
 - The glow gives back about as much light. When its light was taken from the letters instead, they were dull.
 - Darker corners, a curved screen, stronger dots and a bluer white were left out: they make text harder to read, or
   change the colors of the game too much.
-- White is that of 7000 K, although dosbox-staging takes 7800 K. The bluer white is, the less light is left of it.
+- White is that of 6700 K, although dosbox-staging takes 7800 K. The bluer white is, the less light is left of it. It
+  was 7000 K first, but on the Steam Deck the user found that too blue. Reds were too strong there too. So colors now
+  lose most of their light as a whole, and get only a little purer. `High` is as far as a CRT went by these rules, and
+  the classic look goes half the way.
 
 **Free fonts for everybody** (the user, 2026-12-28), also for players who have those of the original. The original's
 have no letters for Polish, Greek or Russian, and one set of fonts is easier to look after than two. They were chosen
