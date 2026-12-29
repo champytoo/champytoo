@@ -102,11 +102,12 @@ suite "the import of a game":
     check not played.says(".hidden")
     check played.world.dayOf == date
 
-  test "says that games of 96/97 cannot be imported":
-    let older = newFolder()
-    writeFile(older / "GNDATA1.SVG", "")
-    let played = newFolder().play(@[], [older], begin, cornerTarget, doneTarget)
-    check played.says("These games are from an older CM2.")
+  test "says so if another program has saved the game":
+    let unknown = newFolder()
+    writeFile(unknown / "GNDATA1.SVG", "")
+    let played = newFolder().play(unknown.placeOf, [], begin, firstRow, chosenSlot, doneTarget,
+                                  doneTarget)
+    check played.says("This game was not saved by CM2 96/97")
 
   test "goes back one step at a time":
     let played = newFolder().play(folder.placeOf, [], begin, firstRow, doneTarget,

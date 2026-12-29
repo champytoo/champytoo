@@ -7,7 +7,7 @@ import ../games
 # All that is known of each before the first day.
 
 type
-  OfficialCompetition = object
+  OfficialCompetition* = object
     ## A competition with what it takes from others, which are named by their marks.
     mark*: string ## a code that no other competition has, and that says which country it is from
     photo*: string ## the name of its picture; empty if any will do

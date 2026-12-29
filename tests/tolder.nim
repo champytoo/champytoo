@@ -146,7 +146,7 @@ suite "a game of another program":
 # 2.81 makes of it on the next day.
 
 const
-  transfersSize: array[OriginalProgram, int] = [4000 * 17, 2000 * 17]
+  transfersSize: array[LaterProgram, int] = [4000 * 17, 2000 * 17]
   (tradeCount, place) = (8, 14) ## in a squad
   (dealSize, mostDeals) = (673, 250)
   (wage, exchangedWage, contractYear) = (23_000, 17_000, 99'u8)
@@ -218,7 +218,7 @@ proc passDayWith(format: SaveFormat; folder: string): World =
 
 suite "a deal of version 2.81":
   comparedTest "pays the players what that version pays them":
-    for program in OriginalProgram:
+    for program in LaterProgram:
       let format = SaveFormat(program: program, version: version281)
       if not format.isThere: skip()
       else:

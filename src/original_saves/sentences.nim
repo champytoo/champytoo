@@ -1,6 +1,6 @@
 ## The original's book of names, and the sentences for matches in it.
 
-import std/[algorithm, options, sequtils, sets]
+import std/[algorithm, options, sequtils, sets, strutils]
 import ../io/[official_texts, records, texts]
 import ../sim/[games, name_book]
 import ../world/worlds
@@ -127,6 +127,12 @@ func renumberNames*(world: World; numbers: seq[int]) =
     annals.best.renumber(numbers)
     for page in annals.past.mitems: page.renumber(numbers)
 
+func isFormerSentence(name: SharedName): bool =
+  ## Is it one of those for the matches of 96/97? They begin with a number, such as `0001A`.
+  const digits = 4
+  name.holder == places and name.text.len > digits and
+    name.text[0 ..< digits].allCharsInSet(Digits) and name.text[digits] in UppercaseLetters
+
 proc readNamesAlone*(memory: OriginalMemory; world: World) =
   ## Read the names into a world, and let whoever refers to one have its new number.
   let live = memory.readBook
@@ -134,5 +140,5 @@ proc readNamesAlone*(memory: OriginalMemory; world: World) =
   var numbers: seq[int]
   for number, name in live.book.names:
     numbers.add world.names.names.len
-    if live.textOf(number) notin sentences: world.names.note name
+    if live.textOf(number) notin sentences and not name.isFormerSentence: world.names.note name
   world.renumberNames(numbers)

@@ -1,14 +1,15 @@
 ## Games that the other programs of the original have saved, in the form that version 2.93 for 16
 ## megabytes gives to its own.
 ##
-## There are four kinds of saved games. The program for 8 megabytes has less room: for 30
+## There are four kinds of saved games of 97/98, and those of its predecessor, for which
+## `predecessor_games.nim` is there. The program for 8 megabytes has less room: for 30
 ## competitions instead of 50, half as many clubs, and fewer matches on a day. Version 2.81 has sums
 ## of money as whole numbers in four bytes. It also lacks what version 2.93 knows since then: see
 ## `original_folder.nim`. Three fields more are not there, which nothing reads: they become 0.
 
 import std/algorithm
 import ../io/[bytes, season_layouts]
-import stored_games
+import predecessor_games, stored_games
 
 type
   Room = object
@@ -28,7 +29,7 @@ type
 const
   moneySize = 8
   narrowMoney = 4
-  rooms: array[GameVersion, array[OriginalProgram, Room]] = [
+  rooms: array[LaterVersion, array[LaterProgram, Room]] = [
     [Room(competitions: 50, clubs: 2300, transfers: 4000, names: 40000, tables: 80, sheets: 250,
           matches: 120),
      Room(competitions: 30, clubs: 1150, transfers: 2000, names: 14000, tables: 75, sheets: 200,
@@ -218,6 +219,7 @@ func toLatest*(contents, file: string; format: SaveFormat): string =
   ## it is damaged, unless `stored_games.nim` finds that out.
   const (playerSize, careerSeasonSize, feeAt, noteSize) = (0x168, 24, 5, 0x57)
   if format == latest: return contents
+  if format.version == version9697: return contents.fromPredecessor(file)
   var source = Cursor(data: contents)
   result = case file
     of "nmdata": source.takeNames(format)

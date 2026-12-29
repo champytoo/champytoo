@@ -3,7 +3,7 @@
 import std/[options, sequtils]
 import ../io/[databases, game_files, official_databases, official_texts]
 import ../sim/teams
-import ../sim/start/[entries, manager_intake, player_intake, team_intake]
+import ../sim/start/[entries, first_day, manager_intake, player_intake, team_intake]
 import ../ui/database_pages
 import landmarks, worlds
 
@@ -38,6 +38,23 @@ proc addTeams*(world: World; readOfficial: ReadOfficial; mixesUpClubs: bool) =
     team.newest.season = noYear
     world.clubAnnals.add ClubAnnals(season: emptyPage(), best: emptyPage())
   game.findTeams(world.names, mixesUpClubs)
+
+proc addStandIns*(world: World) =
+  ## Add the clubs that are none to a game that is without some of them, as 96/97 was.
+  template game: untyped = world.game
+  let clubsByName = world.names.index(clubs)
+  let missing = withStandIns(@[]).filterIt(clubsByName.findTeam(it.team.longName).isNone)
+  if missing.len == 0: return
+  let first = game.clubs.len
+  for number, entry in missing:
+    game.clubs.add entry.takeIn(ClubId(first + number), game, NameIndex(), world.names)
+    world.clubAnnals.add ClubAnnals(season: emptyPage(), best: emptyPage())
+  game.findTeams(world.names, mixesUpClubs = false)
+  for number in first ..< game.clubs.len:
+    game.clubs[ClubId(number)].newest.season = noYear
+    game.completeTeam(ClubId(number), world.random)
+    game.beginTeam(ClubId(number), world.random)
+  game.sortByName
 
 proc noteDearestTransfer*(world: World) =
   ## The dearest one of the world before the game. A database without the player has none, nor has

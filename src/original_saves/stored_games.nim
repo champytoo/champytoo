@@ -14,13 +14,15 @@ type
     ## The files are not as the original writes them.
   OriginalProgram* = enum
     ## The two programs of the original, by how the names of the files end that they save: for
-    ## computers with 16 megabytes of memory and for those with 8.
-    sixteenMegabytes = "s16", eightMegabytes = "s8"
+    ## computers with 16 megabytes of memory and for those with 8. The last one is from before them.
+    sixteenMegabytes = "s16", eightMegabytes = "s8", predecessor = "svg"
   GameVersion* = enum
-    ## Of the original, as it names itself.
-    version281 = "2.81", version293 = "2.93"
+    ## Of the original, as it names itself, and its predecessor by its season.
+    version281 = "2.81", version293 = "2.93", version9697 = "96/97"
+  LaterProgram* = range[sixteenMegabytes .. eightMegabytes] ## those of 97/98
+  LaterVersion* = range[version281 .. version293]
   SaveFormat* = object
-    ## Which program has saved a game. All four have files of their own form.
+    ## Which program has saved a game. All of them have files of their own form.
     program*: OriginalProgram
     version*: GameVersion
   HistoryFile* = enum
@@ -52,7 +54,7 @@ func records(table: RecordTable; most: int; texts: openArray[int];
 const
   latest* = SaveFormat(program: sixteenMegabytes, version: version293)
     ## The form that is read here. See `older_games.nim` for the others.
-  factsSizes: array[GameVersion, int] = [462, 471]
+  factsSizes: array[GameVersion, int] = [462, 471, 434]
   dayAt = 3 ## in the first file that is read of a game, and then the month and the year
   factsFile* = "gndata" ## which every saved game has
   namesFile*: StoredFile = ("nmdata", @[
@@ -151,10 +153,12 @@ func findNames(memory: OriginalMemory): Names =
     let place = records[number].text + 1
     result[memory.readText(place)] = place
 
-func findVersion*(facts: string): Option[GameVersion] =
-  ## Which version has saved the file with the facts? Each knows a different number of them.
+func findVersion*(facts: string; program: OriginalProgram): Option[GameVersion] =
+  ## Which version of a program has saved the file with the facts? Each knows a different number of
+  ## them.
   for version, size in factsSizes:
-    if facts.len == size: return some(version)
+    if facts.len == size and (version == version9697) == (program == predecessor):
+      return some(version)
   none(GameVersion)
 
 func readDate*(facts: string): Option[Date] =

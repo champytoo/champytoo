@@ -33,7 +33,7 @@ type
     ## Raised on the original's thread to end it.
 
 const
-  programNames: array[OriginalProgram, string] = ["cm2e16.exe", "cm2e8.exe"]
+  programNames: array[LaterProgram, string] = ["cm2e16.exe", "cm2e8.exe"]
   interruptsOn = 0x202
   descriptorSize = 8'u32
   readableCode = 0x9B'u32
@@ -44,7 +44,7 @@ const
 
   # Where the program waits for the mouse handler to change the button, without asking DOS for
   # anything: a loop at the end of dragging, and the routine that every other such loop calls.
-  buttonWaits: array[GameVersion, array[OriginalProgram, array[2, uint32]]] = [
+  buttonWaits: array[LaterVersion, array[LaterProgram, array[2, uint32]]] = [
     [[0x17DCD'u32, 0x135FC], [0x17DCD'u32, 0x135FC]],
     [[0x17E81'u32, 0x1367C], [0x17E91'u32, 0x1368C]]]
 

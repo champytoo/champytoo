@@ -64,6 +64,23 @@ proc awardLastTitles(world: World) =
 # --- New competitions ---
 # The competitions of a new game.
 
+proc add(world: World; official: OfficialCompetition) =
+  world.game.competitions.add official.competition
+  let table = LeagueTable(pointsPerWin: official.competition.pointsPerWin)
+  world.campaigns.add Campaign(
+    tables: newSeqWith(official.competition.groups, table), photo: official.photo,
+    pointMoney: official.pointMoney, winnerMoney: official.winnerMoney)
+
+proc addYoungMatches*(world: World) =
+  ## Add the matches of players under 21 to a game without them, as 96/97 was. There are no teams
+  ## for them, but the rules would take another competition for this one.
+  let number = world.game.competitions.len
+  for official in officialCompetitions({}):
+    if official.mark != competitionMarks[under21Matches]: continue
+    for text in official.texts: discard world.names.share(text, competitions, number)
+    world.add official
+    world.game.famous[under21Matches] = CompetitionId(number)
+
 proc addCompetitions(world: World) =
   ## All of them, but without who has won them before: there are no teams yet.
   let officials = officialCompetitions(world.game.playedLeagues)
@@ -73,11 +90,7 @@ proc addCompetitions(world: World) =
   var numbers: Table[string, CompetitionId]
   for number, official in officials:
     numbers[official.mark] = CompetitionId(number)
-    world.game.competitions.add official.competition
-    let table = LeagueTable(pointsPerWin: official.competition.pointsPerWin)
-    world.campaigns.add Campaign(
-      tables: newSeqWith(official.competition.groups, table), photo: official.photo,
-      pointMoney: official.pointMoney, winnerMoney: official.winnerMoney)
+    world.add official
   world.game.findCompetitions(numbers)
 
 proc addPastFinals(world: World; mixesUpClubs: bool) =

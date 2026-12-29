@@ -85,6 +85,16 @@ proc search*(display: Display; search: FolderSearch): bool =
 
 func title(): string = importItem.trName
 
+func describeLoss(version: GameVersion): string =
+  ## What the player should know about a game that another version has saved.
+  case version
+  of version281: tr("It was saved by version 2.81, which did not know the most that each club " &
+                    "pays a player. That begins anew. All else is as you left it.")
+  of version293: ""
+  of version9697: tr("It was saved by CM2 96/97, which knew less about clubs and managers. What " &
+                     "is missing was made up. The cups of this season go on as they began, and " &
+                     "have the rounds of 97/98 from the next season on.")
+
 proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame): bool =
   ## Put a game in a slot that the player chooses, and open it. False if nothing comes of it.
   let slots = shelf.readSlots
@@ -98,18 +108,15 @@ proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame
   except SavedGameError as error:
     display.tell(Message(heading: title(), title: game.name, text: error.msg))
     return false
-  if game.version == some(version281):
-    display.tell(Message(heading: title(), title: game.name,
-      text: tr("It was saved by version 2.81, which did not know the most that each club pays a " &
-               "player. That begins anew. All else is as you left it.")))
+  let loss = game.version.get.describeLoss
+  if loss != "": display.tell(Message(heading: title(), title: game.name, text: loss))
   display.openGame(shelf, SavedGame(slot: slot), title())
 
-proc describe(games: seq[OriginalGame]; hasOlder: bool): Finds =
+proc describe(games: seq[OriginalGame]): Finds =
   ## What the page of a folder with these games says.
   result = Finds(subtitle: tr"Choose a Folder",
-    advice: if hasOlder:
-              tr"These games are from an older CM2. Only those of 97/98 can be imported."
-            else: tr"Look for a folder with saved games of CM2 97/98. They appear in this list.")
+    advice: tr("Look for a folder with saved games of CM2 97/98 or 96/97. They appear in this " &
+               "list."))
   if games.len > 0:
     result.subtitle = tr"Choose a Saved Game"
     result.advice = tr"Choose the saved game to go on with."
@@ -125,5 +132,5 @@ proc importGame*(display: Display; shelf: GameShelf): bool =
     prompt: tr"Please enter the folder with your saved game. ~ is your home folder",
     look: proc (folder: string): Finds =
       games = folder.listOriginalGames
-      games.describe(folder.hasOlderGames),
+      games.describe,
     take: proc (folder: string; row: int): bool = display.keep(shelf, folder, games[row])))

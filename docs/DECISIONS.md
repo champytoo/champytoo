@@ -144,6 +144,10 @@ port's, values have names, so a save can still be opened after fields were added
 **Saves of the original can be imported** (decided 2026-12-27), so that nobody has to leave a career behind: those of
 both its programs, for computers with 16 and with 8 MB. The port only reads these formats.
 
+Those of CM2 96/97 can be too. They are first turned into the form of 97/98, so that all that follows is the same for
+both. Three cups and the World Cup have other rounds in 97/98. A cup that has begun goes on by its old plan
+(`src/sim/competitions/former_cups.nim`), as its clubs, draws and days would not fit the new one.
+
 **Checks for ranges and overflow stay on**, also in the finished game. In the test above that is 29 µs instead
 of 17, and it turns a silent wrong number into an error that says where it happened.
 

@@ -35,6 +35,9 @@ ALLOWED = {
     ('src/play/menus/database_editor.nim', 'UK Long Name'),
     ('src/play/menus/database_editor.nim', 'Second Name'),
     ('src/ui/lettering.nim', None),
+    # What 96/97 called some countries, which only finds them.
+    *(('src/original_saves/original_folder.nim', name) for name in (
+        'Netherlands', 'Holland', 'FYR Macedonia', 'Macedonia', 'Gambia', 'The Gambia')),
     # The names of people and clubs.
     ('src/ui/researchers.nim', None),
     *((f'src/play/competitions/{name}.nim', club) for name in ('match_results', 'season_outcomes')

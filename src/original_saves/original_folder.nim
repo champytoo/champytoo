@@ -1,12 +1,13 @@
 ## The games that the original has saved in a folder of the player's, made into the port's own.
 
-import std/[options, os, strutils, tables]
+import std/[options, os, sequtils, strutils, tables]
 import ../io/[databases, game_files, official_databases, texts]
 import ../sim/[calendar, random, teams]
-import ../sim/start/entries
+import ../sim/start/[entries, first_day, team_intake]
 import ../sim/transfers/wages
 import ../ui/[languages, menus]
-import ../world/[game_store, guests, landmarks, soundness, worlds]
+import ../world/[creation, game_store, guests, landmarks, new_people, record_books, soundness,
+                  worlds]
 import older_games, original_memory, sentences, stored_games, world_reader
 import ../sim/games except Table
 from ../sim/managers/boards import mendTrials
@@ -24,14 +25,18 @@ func slotNameIn(index: string; slot: int): string =
   name[0 ..< max(0, name.find('\0'))]
 
 # --- Facts that are missing ---
-# Version 2.81 of the original does not know them yet. For a game that it has saved they are made
-# up here, and nobody who plays is likely to notice.
+# Version 2.81 of the original does not know them yet, and 96/97 knows even less. For a game that
+# one of them has saved they are made up here, or found out from others.
 
 func namePeoples(game: var Game; entries: seq[TeamEntry]) =
   ## What the people of a country are called, such as "Italian", as in the database of the port.
   ## Clubs have their own name there.
+  const otherNames = {"Netherlands": "Holland", "FYR Macedonia": "Macedonia",
+                      "Gambia": "The Gambia"} ## in 96/97
   var peoples: tables.Table[string, string]
   for entry in entries: peoples[entry.team.longName] = entry.team.nationality
+  for (name, before) in otherNames:
+    if name in peoples: peoples[before] = peoples[name]
   for club in game.clubs.items.mitems:
     club.nationality = peoples.getOrDefault(club.longName, club.longName)
 
@@ -42,10 +47,46 @@ func limitWages(game: var Game) =
     if game.isReal(id) and not game.isNational(id):
       game.clubs[id].wageLimit = game.affordableWage(id, table = none(TablePlace), kept = {})
 
-func addMissingFacts(game: var Game; entries: seq[TeamEntry]) =
+func countSuitors(game: var Game) =
+  ## How many clubs have each player on their shortlist, which 96/97 lost count of.
+  for player in game.players.items.mitems: player.suitors = 0
+  for club in game.clubs.items:
+    for player in club.shortlist.mapIt(it.player).deduplicate:
+      if player.isSome: inc game.players[player.get].suitors
+
+proc noteDearestTransfers(world: World) =
+  ## The dearest ones of each country and of the world, of which 96/97 did not keep a list: they are
+  ## among those of the clubs. A club that has not bought anybody yet gets the usual price.
+  template game: untyped = world.game
+  for id in game.clubs.ids:
+    if game.clubs[id].isNational: continue
+    var (season, best) = (game.clubs[id].dearestPurchase, world.readBest(id).dearestPurchase)
+    (season.newClub, best.newClub) = (some(id), some(id))
+    let country = game.clubs[id].nation
+    if country.isSome:
+      if season.fee > game.clubs[country.get].dearestPurchase.fee:
+        game.clubs[country.get].dearestPurchase = season
+      if best.fee > game.clubs[country.get].transferRecord:
+        world.clubAnnals[country.get].best.dearestPurchase = best
+        world.clubAnnals[country.get].leaveToClub
+        game.clubs[country.get].transferRecord = best.fee
+    if best.fee > game.dearestTransfer.fee: game.dearestTransfer = best
+  for id in game.clubs.ids: game.guessRecord(id)
+
+proc addMissingFacts(world: World; version: GameVersion; entries: seq[TeamEntry]) =
   ## `entries` are the teams of the database.
+  if version == latest.version: return
+  template game: untyped = world.game
   game.namePeoples(entries)
   game.limitWages
+  if version != version9697: return
+  world.addYoungMatches
+  for player in game.players.items.mitems: player.hasWorkPermit = true # nobody needed one
+  for manager in game.managers.items.mitems:
+    manager.personality = world.random.below(personalities)
+  game.countSuitors
+  world.noteDearestTransfers
+  world.names.addOtherNames
 
 # --- Importing a game ---
 # Nothing of the original runs for it.
@@ -63,6 +104,7 @@ proc importGame*(read: FileReader; commentary: string; random: Random;
   result = memory.readWorld(histories)
   result.random = random
   result.game.mendTrials
+  result.addStandIns
   result.game.findTeams(result.names, mixesUpClubs)
   if not keepsWrongYears:
     for annals in result.playerAnnals.items.mitems: annals.career.correctYears(result.game.season)
@@ -83,7 +125,7 @@ type OriginalGame* = object
 
 const
   mostBytes = 64 * 1024 * 1024 ## The largest file of the original has a quarter of that.
-  indexNames: array[OriginalProgram, string] = ["gamess16.idx", "gamess8.idx"]
+  indexNames: array[OriginalProgram, string] = ["gamess16.idx", "gamess8.idx", "games.idx"]
 
 proc fail(text: string) {.noreturn.} = raise newException(SavedGameError, text)
 
@@ -130,30 +172,26 @@ proc listOriginalGames*(folder: string): seq[OriginalGame] =
       game.name = files.readSlotName(game)
       try:
         let contents = files.readWhole(facts)
-        (game.version, game.date) = (contents.findVersion, contents.readDate)
+        (game.version, game.date) = (contents.findVersion(program), contents.readDate)
       except SavedGameError: discard # so it is not known
       result.add game
-
-proc hasOlderGames*(folder: string): bool =
-  ## Are there games of 96/97? Nothing here can read those.
-  folder.openGameFiles.findNames(factsFile, ".svg").len > 0
 
 proc readOriginalGame*(folder: string; game: OriginalGame; official: ReadOfficial;
                        random: Random): World =
   ## One of these games, which goes on with these random numbers. `official` gives the files that
   ## the port comes with. Raises a `SavedGameError` if the game is no good.
   let files = openGameFiles(folder)
-  let version = files.readWhole(factsFile.nameIn(game.slot, game.program)).findVersion
+  let version = files.readWhole(factsFile.nameIn(game.slot, game.program)).findVersion(game.program)
   if version.isNone:
-    fail tr"This game was not saved by version 2.81 or 2.93, and others cannot be imported."
+    fail tr("This game was not saved by CM2 96/97, or by version 2.81 or 2.93 of CM2 97/98. " &
+            "Others cannot be imported.")
   let format = SaveFormat(program: game.program, version: version.get)
   try:
     result = importGame(proc (file: string): string =
                           files.readWhole(file.nameIn(game.slot, game.program))
                             .toLatest(file, format),
                         official.readCommentary, random)
-    if format.version == version281:
-      result.game.addMissingFacts(official.readTeams)
+    result.addMissingFacts(format.version, official.readTeams)
   except SavedGameError: raise
   except CatchableError, Defect: failAsDamaged() # Some number in it is one that cannot be.
   if result.findFault != "": failAsDamaged()

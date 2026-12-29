@@ -282,9 +282,12 @@ system, and where in the program it happened.
   You go on from the last main menu or the last step of a day. So if you were in the middle of a match, you play it
   again. There is only one autosave: when you go on with another game, that takes its place.
 - **Games of the original.** Choose `Import Saved Game` on the first menu to go on with a game that you saved in version
-  2.81 or 2.93 of the original. Go to the folder with your saved games, or type its path. They appear by name at the top
-  of the list: choose one, and then a slot to keep it in. ChampyToo only reads the files. Version 2.81 did not record
-  the most that each club pays a player, so these records begin anew. Games of CM2 96/97 cannot be imported.
+  2.81 or 2.93 of the original, or in its predecessor CM2 96/97. Go to the folder with your saved games, or type its
+  path. They appear by name at the top of the list: choose one, and then a slot to keep it in. ChampyToo only reads the
+  files. Version 2.81 did not record the most that each club pays a player, so these records begin anew.
+- **Games of CM2 96/97** go on from the same day, with the rules of 97/98. The cups of the season go on as they began,
+  and have the rounds of 97/98 from the next season on. That game did not know work permits, so all players who are
+  there have one. It did not know the personality of managers either, which ChampyToo makes up.
 
 ## Options
 

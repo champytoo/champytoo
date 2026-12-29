@@ -159,7 +159,7 @@ func completeTeam*(game: var Game; id: ClubId; random: var Random) =
   elif game.isPlayed(id) and club.cash notin funds.a .. funds.b:
     club.cash = funds.a
 
-func guessRecord(game: var Game; id: ClubId) =
+func guessRecord*(game: var Game; id: ClubId) =
   ## The dearest player that a team may have bought, by how good the leagues of its country are.
   template club: untyped = game.clubs[id]
   if club.transferRecord != 0 or club.isUnder21 or club.isReserveTeam or not game.isReal(id): return

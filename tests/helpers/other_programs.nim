@@ -36,9 +36,9 @@ const
   playedUntil = (month: 8, day: 11) ## after the first day of the league
   dayStep = initDuration(milliseconds = 100) ## pages stay for a while, so let the time fly
   leftoverSize = 0x200
-  indexNames: array[OriginalProgram, string] = ["gamess16.idx", "gamess8.idx"]
+  indexNames: array[LaterProgram, string] = ["gamess16.idx", "gamess8.idx"]
   index = "Small" & '\0'.repeat(555) ## of the slots: the first has this name
-  allPlaces: array[GameVersion, array[OriginalProgram, Places]] = [
+  allPlaces: array[LaterVersion, array[LaterProgram, Places]] = [
     [Places(controls: 0x8B09F4, day: 0x94C382, random: 0xF62E4, drawRandom: 0x1DC14,
             drawText: 0x1A5D8, forgetful: [0x88398'u32, 0x486CC]),
      Places(controls: 0x2F6338, day: 0x4B1D5A, random: 0xF62E0, drawRandom: 0x1DC14,
@@ -53,7 +53,7 @@ let oldFolder = getEnv("CM9798_V281", stateFolder.parentDir.parentDir / "cm9798-
 func places(program: AnyProgram): Places =
   allPlaces[program.format.version][program.format.program]
 
-proc folderOf(version: GameVersion): string =
+proc folderOf(version: LaterVersion): string =
   case version
   of version281: oldFolder
   of version293: gameFolder
