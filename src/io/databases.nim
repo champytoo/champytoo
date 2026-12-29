@@ -246,7 +246,8 @@ const
     ("Date Started", "Ap/Int"), ("Favoured Club", "Favoured"), ("Playing ?", "Playing"),
     ("Motivating Abil", "Ability"), ("Judgement", "Ability")] # of managers
     ## Each field that the files for 1997/98 have, and what it was called before.
-  lackingTexts = ["UK description", "Date Joined", "Contract Ends"]
+  nationality = "UK description" ## of a country, such as "Swedish"; new in version 2.93
+  lackingTexts = ["Date Joined", "Contract Ends"]
   lackingNumbers = ["Under 21", "B team ?", "Transfer Record", "Adaptability", "Board Conf.",
     "Reputation"] # of players, and only in 1995/96
     ## A number of 0 stands for one that nobody knows.
@@ -260,6 +261,7 @@ func findOlderYear*(players: Database): Option[int] =
 func readAnyDatabase*(data: string): Database =
   ## The database in the contents of a file of either version, with the names for 1997/98.
   result = data.readDatabase
+  result.supply(nationality, isText = true)
   if not result.isOlder: return
   for (name, before) in otherNames: result.rename(before, name)
   for name in lackingTexts: result.supply(name, isText = true)

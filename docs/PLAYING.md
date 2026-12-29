@@ -112,9 +112,10 @@ the files that it came from. You can delete or rename the folders in `databases`
 is on the first menu.
 
 You can have as many databases and collections of photos as you like. ChampyToo knows those of Championship Manager
-95/96, 96/97 and 97/98, and names them itself. You give a name to all others. When there is more than one database, each
-new game asks which one to use. You can change the photos at any time in the [game options](#game-options). There is
-only one commentary text and one set of sounds, so new ones replace the old.
+95/96, 96/97 and 97/98, and names them itself. That of 97/98 comes in two versions, from the CD (2.81) and from the last
+patch (2.93), which has the transfers until early 1998 and many corrections. You give a name to all others. When there
+is more than one database, each new game asks which one to use. You can change the photos at any time in the [game
+options](#game-options). There is only one commentary text and one set of sounds, so new ones replace the old.
 
 ## Other databases
 

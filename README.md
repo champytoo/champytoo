@@ -25,10 +25,10 @@ Download the file for your computer from the [latest release](https://github.com
 - **Linux and Steam Deck**: the `.AppImage`, with `x86_64` in its name for most computers and `aarch64` for those with
   an ARM processor. Allow it to run in its properties, or with `chmod +x`, and start it.
 
-ChampyToo starts without the files of the original, but you need them to begin a new game. They have to include the
-official patch v2.93. Choose `Import Game Data` on the first menu and go to their folder. ChampyToo copies what it
-needs, and never changes the files. It can also use [other databases](docs/PLAYING.md#other-databases), such as one for
-2026/27.
+ChampyToo starts without the files of the original, but you need them to begin a new game. Choose `Import Game Data` on
+the first menu and go to their folder. ChampyToo copies what it needs, and never changes the files. The best database is
+that of the official patch v2.93, but the one from the CD works too, and so do
+[other databases](docs/PLAYING.md#other-databases), such as one for 2026/27.
 
 [Playing ChampyToo](docs/PLAYING.md) has the keys, the controller, the options, and how to import a saved game.
 

@@ -102,6 +102,12 @@ suite "games from other databases":
   test "do not need to say which teams are of young players or of reserves":
     for field in ["Under 21", "B team ?"]: discard withoutNumber(teamFile, field).begin
 
+  test "do not need the words for nationalities, which version 2.81 does not have":
+    let teams = openOfficial(inventedFolder)(teamFile)
+    let world = withFile(teamFile, teams.replace("UK description", "Something else")).begin
+    let england = world.game.clubs[world.names.index(nations).findTeam("England").get]
+    check england.nationality == "England" # its name
+
 suite "mistakes in a database":
   func kinds(faults: seq[DatabaseFault]): seq[FaultKind] = faults.mapIt(it.kind)
 
