@@ -296,6 +296,7 @@ proc wait*(show: MatchShow; match: Match; passage: int) =
   show.passage = (passage + 1) mod passagesInMinute
 
 proc takeBreak*(show: MatchShow; match: Match) =
+  show.sounds.fallSilent
   show.showStop(case match.period
                 of firstHalf: tr"Half Time"
                 of secondHalf: tr"Normal Time"

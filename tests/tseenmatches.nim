@@ -242,7 +242,7 @@ suite "spoken comments":
   test "are only there if the player wants them":
     let listener = newListener({})
     check listener.say(goal) in longPauses .. longPauses + 10
-    listener.show.sounds.endMatch
+    listener.show.sounds.fallSilent
     check listener.exchange.takeSounds.len == 0
 
 suite "the crowd and the referee":
@@ -253,14 +253,14 @@ suite "the crowd and the referee":
     check listener.show.display.matchSpeed == threefoldSpeed
     check listener.exchange.takeSounds.mapIt(it.kind) ==
       [crowdBegins, speechBegins, noiseBegins, noiseBegins, speechEnds]
-    listener.show.sounds.endMatch
+    listener.show.sounds.fallSilent
     check listener.exchange.takeSounds.mapIt(it.kind) == [allEnds]
 
   test "go with the comments, and with the match until it ends":
     let listener = newListener({crowdSounds})
     discard listener.say(goal)
     discard listener.say(kickOff)
-    listener.show.sounds.endMatch
+    listener.show.sounds.fallSilent
     let sounds = listener.exchange.takeSounds
     check sounds.mapIt(it.kind) == [crowdBegins, noiseBegins, noiseBegins, noiseBegins, allEnds]
     let recordings = openRecordings(olderGame)
@@ -308,21 +308,28 @@ suite "extra comments":
     listener.show.beginMinute(Match())
     check listener.heard(speechBegins) == ["z"]
 
+proc hearFirstMatch(): seq[SoundKind] =
+  ## Begin a new game, and play until the first match of the player's team is over.
+  let folder = newFolder()
+  createDir(folder / "data" / "sounds")
+  copyRecordings(olderGame, folder / "data" / "sounds")
+  let listener = newListener(soundPreferences + {extraComments})
+  newGameStore(folder, inventedFolder).keepPreferences(listener.show.display)
+  var heard: seq[SoundKind]
+  let game = folder.playLeading(newGameNames, newGameClicks, gameFolder = inventedFolder,
+    isDone = proc (clicker: Clicker; world: World): bool =
+      heard.add clicker.exchange.takeSounds.mapIt(it.kind)
+      let team = world.findLed
+      clicker.isAtMenu and team.isSome and world.ownMatches(team.get) > 0)
+  check game.clicker.findPages("Full Time").len > 0
+  heard
+
 suite "a match of a whole game":
-  test "is heard from its beginning to its end, also with the extra comments":
-    let folder = newFolder()
-    createDir(folder / "data" / "sounds")
-    copyRecordings(olderGame, folder / "data" / "sounds")
-    let listener = newListener(soundPreferences + {extraComments})
-    newGameStore(folder, inventedFolder).keepPreferences(listener.show.display)
-    var heard: set[SoundKind]
-    let game = folder.playLeading(newGameNames, newGameClicks, gameFolder = inventedFolder,
-      isDone = proc (clicker: Clicker; world: World): bool =
-        for sound in clicker.exchange.takeSounds: heard.incl sound.kind
-        let team = world.findLed
-        clicker.isAtMenu and team.isSome and world.ownMatches(team.get) > 0)
-    check game.clicker.findPages("Full Time").len > 0
-    check heard >= {crowdBegins, noiseBegins, speechBegins, allEnds}
+  test "is heard while somebody plays, also with the extra comments":
+    let heard = hearFirstMatch()
+    check noiseBegins in heard and speechBegins in heard
+    let murmur = heard.filterIt(it in {crowdBegins, allEnds}).deduplicate(isSorted = true)
+    check murmur == [crowdBegins, allEnds, crowdBegins, allEnds] # nothing at half time
 
 suite "the folder with the recordings":
   const

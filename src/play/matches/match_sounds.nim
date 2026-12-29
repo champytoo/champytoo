@@ -48,9 +48,11 @@ proc play(sounds: MatchSounds; kind: SoundKind; noise: Noise) =
   if recording != "": sounds.display.play(Sound(kind: kind, recording: recording))
 
 proc beginCrowd*(sounds: MatchSounds) =
+  ## A part of the match begins. As in version 96/97, the murmur ends with it.
   if sounds.wants(crowdSounds): sounds.play(crowdBegins, crowdNoise)
 
-proc endMatch*(sounds: MatchSounds) =
+proc fallSilent*(sounds: MatchSounds) =
+  ## A part of the match is over, or somebody has left it.
   if sounds != nil and sounds.recordings != nil: sounds.display.play(Sound(kind: allEnds))
 
 proc makeNoise*(sounds: MatchSounds; comment: Comment) =
