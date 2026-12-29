@@ -297,6 +297,11 @@ the controller and the options. [PLAYING.md](PLAYING.md) describes that.
   title did not count for its manager. Now there are both, whichever comes first. `--keep-bug=unpaid-champions`
   restores it.
 
+- ●○○ **A club that comes into the lowest division knows what it can pay.** Each club has a limit for the wages
+  of new players. For a club that came up into the lowest division, the original worked it out from the club that
+  had gone down. After that it moves a little every day, so it was wrong for some months.
+  `--keep-bug=limit-of-relegated` restores it.
+
 - ●●○ **When two clubs still play for the title, both are paid for the season.** In Italy and Portugal there is
   a match for the title if the first two have the same points. Before that match everybody gets the money for
   their place. The original gave the share of both clubs to one of them, and wrote it into the career of its

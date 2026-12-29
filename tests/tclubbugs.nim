@@ -14,7 +14,7 @@ import sim/competitions/outcomes
 import sim/managers/[boards, job_market]
 import sim/players/reports
 import sim/teams/squads
-import sim/transfers/[market, squad_planning]
+import sim/transfers/[market, squad_planning, wages]
 import ui/lettering
 import world/[creation, game_store, worlds]
 
@@ -246,6 +246,18 @@ proc shareTitle(kept: set[Bug] = {}): tuple[clubs: seq[ClubId]; amounts: seq[flo
       inc result.notes
   check result.clubs[0] == clubs[0]
 
+proc limitOfNewcomer(kept: set[Bug]): tuple[limit, ofRelegated, own: float] =
+  ## What a club that comes into England's lowest division may pay a player, and what the one that
+  ## went down and itself can afford.
+  let league = newLeague(england, englishThird, kept)
+  let world = league.organizer.world
+  let before = world.clubsOf(englishThird)
+  let relegated = league.club(23)
+  league.organizer.relegate(Spot(competition: league.division, line: 23))
+  let newcomer = world.clubsOf(englishThird).filterIt(it notin before)[0]
+  func afford(club: ClubId): float = world.game.affordableWage(club, none(TablePlace), kept)
+  (world.game.clubs[newcomer].wageLimit, relegated.afford, newcomer.afford)
+
 suite "money of the leagues":
   test "goes to the Premier Division of Scotland, and not to the First":
     let game = newLeague(scotland, scottishPremier).organizer.world.game
@@ -271,3 +283,10 @@ suite "money of the leagues":
     let uneven = shareTitle({unevenSharedTitle})
     check uneven.clubs[0] == uneven.clubs[1]
     check uneven.notes == 1
+
+  test "sets the limit for wages of a club that comes from below by what it can pay itself":
+    let now = limitOfNewcomer({})
+    check now.limit == now.own
+    let before = limitOfNewcomer({limitOfRelegated})
+    check before.limit == before.ofRelegated
+    check before.limit != before.own

@@ -115,12 +115,14 @@ proc dismiss(organizer: Organizer; club: ClubId) =
   organizer.world.letManagerGo(club)
 
 proc replace(organizer: Organizer; club: ClubId; division: CompetitionId) =
-  ## Let another club come into the lowest division in the place of one that went down.
+  ## Let another club come into the lowest division in the place of one that went down. With
+  ## `limitOfRelegated` it gets the limit for wages that the other one could afford.
   let below = organizer.game.competitions[division].divisionBelow
   let other = organizer.chooseFromBelow(organizer.game.clubs[club].nation.get, below, division)
   organizer.game.clubs[other].welcome(division)
+  let payer = if limitOfRelegated in organizer.kept: club else: other
   organizer.game.clubs[other].wageLimit =
-    organizer.game.affordableWage(club, organizer.world.findStanding(club), organizer.kept)
+    organizer.game.affordableWage(payer, organizer.world.findStanding(payer), organizer.kept)
 
 proc relegate*(organizer: Organizer; spot: Spot) =
   if organizer.lineOf(spot).fate == goesDown: return

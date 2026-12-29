@@ -68,8 +68,9 @@ type Bug* = enum
   strangersAtHome = "strangers-at-home"
   temptingPrices = "tempting-prices"
   forgottenManagers = "forgotten-managers"
+  limitOfRelegated = "limit-of-relegated"
 
-const pageBugs* = {keptCancelledOffers .. forgottenManagers} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. limitOfRelegated} ## of what the port does itself
 
 # What a number becomes that does not fit where the original keeps it.
 
