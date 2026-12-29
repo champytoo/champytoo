@@ -96,7 +96,7 @@ Action** on the box takes it away.
 
 ChampyToo starts without any files of the original, and then shows a photo of its own. To begin a new game you need a
 database. Choose `Import Game Data` on the first menu. The page begins in your home folder. Go to another folder from
-there, or type its path with `Type A Folder`. ChampyToo also looks into the folders within it. When it finds something
+there, or type its path with `Type a folder`. ChampyToo also looks into the folders within it. When it finds something
 new, `Import` copies all of that at once. The list says what is new, and what you have already.
 
 This can be imported:

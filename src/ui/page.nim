@@ -278,10 +278,12 @@ func addTitle*(page: var Page; text: string; colors = titleColors; area = titleA
   let colors = if colors == Colors(): colorsOfNobody else: colors
   page.addTextBox(area, text, style(title, colors.text), box(colors.background))
 
-func addSubtitle*(page: var Page; text: string) =
-  ## A second title below the band.
+func addSubtitle*(page: var Page; text: string; raised = 0) =
+  ## A second title below the band. It can be `raised`, if there is something else below it.
   page.opening.screen.add "/" & text
-  page.writeCentered(subtitleArea, [text], style(subtitle, white))
+  var place = subtitleArea
+  place.y -= raised
+  page.writeCentered(place, [text], style(subtitle, white))
 
 func addNote*(page: var Page; area: Area; text: string; background = lightGray) =
   ## A small box, such as those at the upper edge.

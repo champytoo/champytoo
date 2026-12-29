@@ -136,7 +136,7 @@ proc describe(task: DataImport; folder: string): Finds =
       tr"<Import> copies the files into ChampyToo. Your original files are preserved."
     elif result.rows.len > 0: tr"All that is here is in ChampyToo already."
     elif missing.len < databaseFiles.len: missing.describeMissing
-    else: tr"Look for a folder with a database, photos or sounds of Championship Manager."
+    else: tr"Look for a folder with a database, photos or sounds of CM2."
 
 proc look(task: DataImport; folder: string): Finds =
   ## See what there is in a folder, and what of it is new.
@@ -248,6 +248,7 @@ proc importData*(display: Display; shelf: GameShelf) =
   ## Let the player look for files that the program can use, and copy them.
   let task = DataImport(display: display, shelf: shelf)
   discard display.search(FolderSearch(title: title(), start: getHomeDir(),
+    noteHead: tr("Type", context = "the head of a column"),
     target: shelf.store.library.ownFolder, action: tr"Import",
     prompt: tr"Please enter full path name of directory",
     look: proc (folder: string): Finds = task.look(folder),

@@ -26,16 +26,16 @@ func cells*(weights: openArray[int]; line: int; lines = rowsPerPage + 1): seq[Ar
   ## The cells of a row of the list, which begins half a row below the upper edge.
   listArea.inside(margin).shiftedRows(lines - 1)[line].columns(weights)
 
-func headerCells*(weights: openArray[int]; lines: int): seq[Area] =
-  ## The cells of a row at the upper edge.
-  listArea.inside(margin).rows(lines)[0].columns(weights)
+func headerCells*(weights: openArray[int]; lines: int; line = 0): seq[Area] =
+  ## The cells of a row at the upper edge, or of one so many lines below it.
+  listArea.inside(margin).rows(lines)[line].columns(weights)
 
 func listPage*(lettering: Lettering; game: Game; title: string; colors: Colors; subtitle: string;
-               pages: Pages; isCounted = true; leave = doneButton): Page =
+               pages: Pages; isCounted = true; leave = doneButton; raised = 0): Page =
   ## The page with no rows yet.
   result = newPage(lettering)
   result.addTitle(title, colors)
-  result.addSubtitle(subtitle)
+  result.addSubtitle(subtitle, raised)
   result.addToday(game)
   if isCounted: result.addPageCount(pages.shown, pages.count)
   result.addShade(listArea)

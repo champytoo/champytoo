@@ -177,6 +177,7 @@ type
     title*, subtitle*: string
     advice*: string ## above the list
     path*: string ## of a folder, if the rows are what is in one
+    heads*: array[2, string] ## of the columns, if it is to look like a table
     target*: string ## the folder that something is copied to, if it is about that
     corner*: string ## what a button above the list says, if there is one
     action*: string ## the same for another one, on the right
@@ -193,12 +194,42 @@ const
   actionArea = area(520, 95, 101, 21)
   pickWeights = [3, 1]
   pathRoom = 480
+  headHeight = 21
+  aboveList = area(20, 104, 495, 16) ## The button for all is on the right of it.
   belowList = area(20, 423, 601, 18)
+
+func addHeads(page: var Page; heads: array[2, string]) =
+  ## As above a league table.
+  for i, cell in headerCells(pickWeights, rowsPerPage + 1):
+    page.addTextBox(area(cell.x, cell.y, cell.width, headHeight), heads[i], style(small, black),
+                    box(gray))
+
+func addRows(page: var Page; view: PickView) =
+  ## Those that are on this page. In a table there is a line below those that only tell something.
+  let isTable = view.heads != default(array[2, string])
+  if isTable: page.addHeads(view.heads)
+  let shown = view.pages.rowsShown(view.rows.len)
+  for i in shown:
+    let row = view.rows[i]
+    let line = i - shown.a
+    let cells = if isTable: headerCells(pickWeights, rowsPerPage + 1, line + 1)
+                else: pickWeights.cells(line)
+    if not row.isFixed:
+      let target = firstPickTarget + line
+      page.addTarget(target, cells[0].upTo(cells[1]))
+      if page.opening.start.isNone: page.opening.start = some(target)
+    elif isTable and i < shown.b and not view.rows[i + 1].isFixed:
+      let y = cells[0].y + cells[0].height
+      page.addLine(listArea.x + 2, y, listArea.x + listArea.width - 3, y, cyan, isDashed = true)
+    let color = if row.isMarked: softYellow elif row.isFixed: cyan else: silver
+    page.writeLeft(cells[0], " " & row.name, style(if row.isFixed: small else: large, color))
+    page.writeCentered(cells[1], [row.note],
+                       style(small, if isTable and not row.isMarked: lightCyan else: color))
 
 func pickPage*(lettering: Lettering; view: PickView): Page =
   ## The targets of the rows that are shown are counted from `firstPickTarget`.
   result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages,
-                    leave = if view.canCancel: cancelButton else: doneButton)
+                    leave = if view.canCancel: cancelButton else: doneButton, raised = 5)
   if view.path != "": result.addFolder(view.path, pathRoom)
   result.addCorner(view.corner)
   if view.action != "":
@@ -207,22 +238,9 @@ func pickPage*(lettering: Lettering; view: PickView): Page =
                      box(if view.canAct: darkBlue else: darkGray))
     if view.canAct: result.opening.start = some(actionTarget)
   result.opening.screen = view.title & view.path
-  result.writeCentered(headerCells([1], 2 * rowsPerPage + 2)[0], [view.advice],
-                       style(small, white))
+  result.writeLeft(aboveList, view.advice, style(small, white))
   if view.target != "":
     let folder = lettering.endOf(view.target, tiny, pathRoom)
     result.writeCentered(belowList, [tr("Files are imported to {folder}", folder = folder)],
                          style(tiny, white))
-  let shown = view.pages.rowsShown(view.rows.len)
-  for i in shown:
-    let row = view.rows[i]
-    let cells = pickWeights.cells(i - shown.a)
-    let whole = area(cells[0].x, cells[0].y, listArea.x + listArea.width - cells[0].x,
-                     cells[0].height)
-    if not row.isFixed:
-      let target = firstPickTarget + i - shown.a
-      result.addTarget(target, whole)
-      if result.opening.start.isNone: result.opening.start = some(target)
-    let color = if row.isMarked: softYellow elif row.isFixed: cyan else: silver
-    result.writeLeft(cells[0], " " & row.name, style(if row.isFixed: small else: large, color))
-    result.writeCentered(cells[1], [row.note], style(small, color))
+  result.addRows(view)

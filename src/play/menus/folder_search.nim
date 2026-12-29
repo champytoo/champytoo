@@ -20,6 +20,7 @@ type
     title*: string
     start*: string ## the folder to begin with
     prompt*: string ## to type another one
+    noteHead*: string ## above the second column of the list
     target*: string ## where files are copied to, if the player is to know that
     action*: string ## what a button does with all that is in the folder, if there is one
     look*: proc (folder: string): Finds {.gcsafe.}
@@ -42,7 +43,7 @@ proc listWays(folder: string): seq[Way] =
   ## Up, or to the other drives if there is nothing above, and then into the folders.
   result = @[]
   let above = folder.parentDir
-  if above notin ["", folder]: result.add (above, PickRow(name: "..", note: tr"Folder Above"))
+  if above notin ["", folder]: result.add (above, PickRow(name: "..", note: tr"Parent folder"))
   else:
     for drive in listDrives():
       if drive != folder:
@@ -58,7 +59,8 @@ proc search*(display: Display; search: FolderSearch): bool =
     let (finds, ways) = (search.look(folder), folder.listWays)
     let row = display.pick(PickView(title: search.title, subtitle: finds.subtitle,
       advice: finds.advice, path: folder.readable,
-      target: search.target.readable, corner: tr"Type A Folder",
+      heads: [tr("Name", context = "the head of a column"), search.noteHead],
+      target: search.target.readable, corner: tr"Type a folder",
       action: search.action, canAct: finds.canAct,
       rows: finds.rows & ways.mapIt(it.row), canCancel: true))
     if row.isNone: return
@@ -106,6 +108,7 @@ proc importGame*(display: Display; shelf: GameShelf): bool =
   ## True if there is a game now to go on with.
   var games: seq[OriginalGame] ## in the folder whose page is shown
   display.search(FolderSearch(title: title(), start: shelf.findStart,
+    noteHead: tr("Details", context = "the head of a column"),
     prompt: tr"Please enter the folder with your saved game. ~ is your home folder",
     look: proc (folder: string): Finds =
       games = folder.listOriginalGames

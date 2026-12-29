@@ -98,7 +98,7 @@ suite "the import of a game":
                                   doneTarget, cornerTarget, previousTarget, nextTarget, nextTarget,
                                   firstRow + 2, firstRow + 1, firstRow, chosenSlot, ord(squadsItem))
     check played.says("There is no folder <nowhere>.")
-    check played.says("Folder Above")
+    check played.says("Parent folder")
     check not played.says(".hidden")
     check played.world.dayOf == date
 

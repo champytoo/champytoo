@@ -233,7 +233,7 @@ suite "importing game data":
 
   test "begins where the player has their own folders":
     let start = newFolder().playAlone([], importData, doneTarget)
-    check start.clicker.findPages("Folder Above").len == 1
+    check start.clicker.findPages("Parent folder").len == 1
     check start.clicker.findPages("Files are imported to").len == 1
 
 suite "several databases":
