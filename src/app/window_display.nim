@@ -33,7 +33,7 @@ type
 const
   outside = -2 ## the answer when something is dropped where no target is
   readingTime = initDuration(milliseconds = 2500) ## for a page that nobody has to answer
-  glance = initDuration(milliseconds = 5) ## for a question that is asked again and again
+  glance = initDuration(milliseconds = 10) ## for a question that is asked again and again
 
 proc newWindowDisplay*(exchange: Exchange; source: InputSource; photos: Photos;
                        lettering: Lettering; game = ShownGame()): WindowDisplay =

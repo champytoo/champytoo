@@ -128,6 +128,9 @@ func steer*(steering: var Steering; event: PlayerEvent;
     if event.kind != stickMoved: steering.tapped = none(SteeringKey) # a stick often trembles
     @[event]
 
+func isWaiting*(steering: Steering): bool = steering.tapped.isSome
+  ## Does time decide what a key means?
+
 func update*(steering: var Steering; seconds: float; canRepeat: bool): seq[PlayerEvent] =
   ## What happens by itself when `seconds` have gone by. `canRepeat` tells whether a button is
   ## selected that counts again and again.

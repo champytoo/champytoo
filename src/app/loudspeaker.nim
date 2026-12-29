@@ -52,10 +52,14 @@ proc makeNoise(speaker: Loudspeaker; recording: string) =
       ensure flushAudioStream(noise)
       return
 
-proc endAll(speaker: var Loudspeaker) =
-  speaker.crowdNoise = ""
+proc close*(speaker: var Loudspeaker) =
+  ## Be silent. The device would take power also while there is nothing to hear.
+  if speaker.device == 0: return
   for stream in @[speaker.crowd, speaker.speech] & @(speaker.noises):
-    ensure clearAudioStream(stream)
+    if stream != nil: destroyAudioStream(stream)
+  closeAudioDevice(speaker.device)
+  quitSubSystem(INIT_AUDIO)
+  speaker = Loudspeaker()
 
 proc obey(speaker: var Loudspeaker; sound: Sound) =
   case sound.kind
@@ -63,7 +67,7 @@ proc obey(speaker: var Loudspeaker; sound: Sound) =
   of noiseBegins: speaker.makeNoise(sound.recording)
   of speechBegins: speaker.say(sound.recording)
   of speechEnds: ensure clearAudioStream(speaker.speech)
-  of allEnds: speaker.endAll
+  of allEnds: speaker.close
 
 proc goOn(speaker: Loudspeaker) =
   ## Let the crowd go on.
@@ -75,16 +79,9 @@ proc play*(speaker: var Loudspeaker; sounds: seq[Sound]) =
   ## Begin with these, and go on with what there was. This has to be called again and again.
   if speaker.isBroken: return
   try:
-    if speaker.device == 0:
-      if sounds.len == 0: return
-      speaker.open
-    for sound in sounds: speaker.obey(sound)
+    for sound in sounds:
+      if speaker.device == 0 and sound.kind in {crowdBegins, noiseBegins, speechBegins}:
+        speaker.open
+      if speaker.device != 0: speaker.obey(sound)
     speaker.goOn
   except SdlError: speaker.isBroken = true
-
-proc close*(speaker: var Loudspeaker) =
-  if speaker.device == 0: return
-  for stream in @[speaker.crowd, speaker.speech] & @(speaker.noises):
-    if stream != nil: destroyAudioStream(stream)
-  closeAudioDevice(speaker.device)
-  speaker = Loudspeaker()

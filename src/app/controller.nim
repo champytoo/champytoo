@@ -279,6 +279,9 @@ func moveStick*(controller: var Controller; position: StickPosition) =
 func needsPointer*(controller: Controller): bool = controller.movesFreely
   ## Does the player have to see the pointer? With the directions the glow says where they are.
 
+func isMoving*(controller: Controller): bool = controller.held.isSome or controller.stick.isPushed
+  ## Does something go on by itself?
+
 func letGo*(controller: var Controller; screen: Screen): seq[PlayerEvent] =
   ## The controller is gone: nothing is held any more.
   controller = Controller()

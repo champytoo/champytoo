@@ -24,12 +24,17 @@ proc screen(playing: Playing): Screen =
   ## What the controller works with now.
   Screen(page: playing.page, mouse: playing.mouse, typing: playing.session.typing)
 
-proc nextEvents(playing: var Playing): seq[PlayerEvent] =
-  ## What the player does. Some keys stand for commands.
+proc pace(playing: Playing): Pace =
+  ## How soon something can happen that does not wake the window.
+  if playing.controller.isMoving or playing.steering.isWaiting: moves
+  elif playing.session.silence > DurationZero: computes
+  else: asleep
+
+proc interpret(playing: var Playing; events: seq[PlayerEvent]): seq[PlayerEvent] =
+  ## What the player asks for. Some keys stand for commands.
   let isTyping = playing.session.typing.isTyping
   result = @[]
-  playing.window[].letType(isTyping)
-  for event in playing.window[].nextEvents:
+  for event in events:
     if event.kind == keyEvent and event.code.isQuitting(isTyping):
       result.add quitCommand.begin
       continue
@@ -102,20 +107,26 @@ proc showNews(playing: var Playing) =
                                isBusy)
   playing.window[].refresh
 
+proc letPass(playing: var Playing; seconds: float) =
+  ## Go on with what happens by itself.
+  playing.window[].letPass(seconds)
+  playing.act(playing.steering.update(seconds, playing.canRepeat))
+  playing.act(playing.controller.update(playing.screen, seconds))
+
 proc goOn(playing: var Playing): Ending =
   ## Go on until the game ends, and return why. When the player closes the window, the game gets
   ## some time to keep what was played, unless they close it again.
   var leaveBy: Option[MonoTime]
   var lastTime = getMonoTime()
   while true:
+    playing.window[].letType(playing.session.typing.isTyping)
+    let news = playing.window[].nextEvents(playing.pace)
+    # The time that has gone by was before them, and can have been long.
     let now = getMonoTime()
-    let events = playing.nextEvents
-    playing.act(events)
-    let seconds = (now - lastTime).inMicroseconds.float / 1_000_000
-    playing.window[].letPass(seconds)
-    playing.act(playing.steering.update(seconds, playing.canRepeat))
-    playing.act(playing.controller.update(playing.screen, seconds))
+    playing.letPass((now - lastTime).inMicroseconds.float / 1_000_000)
     lastTime = now
+    let events = playing.interpret(news)
+    playing.act(events)
     if events.anyIt(it.kind == windowClosed):
       if leaveBy.isSome: return Ending(reason: left)
       leaveBy = some(now + mostPatience)
@@ -136,6 +147,7 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
   ## card is gone, that is raised, but the game is kept first.
   var playing = Playing(window: window, session: session, mouse: restingMouse(), hasGlow: hasGlow)
   defer: playing.speaker.close
+  session.wakeWith(wakeWindow)
   try: playing.goOn
   except SdlError:
     session.letKeep

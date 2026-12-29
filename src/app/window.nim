@@ -119,7 +119,13 @@ const
   smallestWidth = 320
   smallestHeight = 240
   smallScreen = 960 ## pixels: a window on a screen that is no higher would waste room
-  patience = 5'i32 ## milliseconds to wait for the player before looking at the game again
+
+type Pace* = enum
+  ## How soon the window looks again if nothing happens. The player and the game wake it before.
+  asleep, computes, moves
+
+const patience: array[Pace, int32] = [250, 10, 5] ## milliseconds
+const gamepadPatience = 16'i32 ## to look at the controllers, as often as most screens change
 
 proc `=copy`(target: var GameWindow; source: GameWindow) {.error.}
 
@@ -131,6 +137,8 @@ proc fitPicture(renderer: Renderer) =
 proc openRenderer(window: var GameWindow; title: string) =
   ## Show an empty window that can be drawn in.
   introduce()
+  # Else SDL looks at a controller a thousand times a second while it waits.
+  discard setHint(HINT_AUTO_UPDATE_JOYSTICKS, "0")
   ensure init(INIT_VIDEO or INIT_GAMEPAD)
   let shape = when defined(android): WINDOW_FULLSCREEN else: WINDOW_RESIZABLE
   window.window = createWindow(cstring(title), startWidth, startHeight,
@@ -323,11 +331,24 @@ proc letType*(window: GameWindow; isTyping: bool) =
   if needsTexts == textInputActive(window.window): return
   ensure if needsTexts: startTextInput(window.window) else: stopTextInput(window.window)
 
-proc nextEvents*(window: var GameWindow): seq[PlayerEvent] =
-  ## What the player has done since the last time. Waits a moment if that is nothing.
+proc wakeWindow*() {.nimcall, gcsafe, raises: [].} =
+  ## End its waiting. Any thread can do that.
+  var event: Event
+  event.`type` = EVENT_USER
+  discard pushEvent(event)
+
+proc isChanging(window: GameWindow): bool =
+  ## Does what it shows change by itself?
+  window.hasNews or window.fading.isOn or getMonoTime() < window.settlesAt
+
+proc nextEvents*(window: var GameWindow; pace = moves): seq[PlayerEvent] =
+  ## What the player has done since the last time. Waits a while if that is nothing.
+  updateGamepads()
+  var time = patience[if window.isChanging: moves else: pace]
+  if window.devices.needGamepads: time = min(time, gamepadPatience)
   var event: Event
   let keysWrite = not textInputActive(window.window)
-  var isThere = waitEventTimeout(event, patience)
+  var isThere = waitEventTimeout(event, time)
   result = @[]
   while isThere:
     if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST:

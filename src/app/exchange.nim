@@ -2,7 +2,7 @@
 
 import std/[atomics, locks, monotimes, options, os, times]
 import ../ui/[controls, draw_commands, sounds, typing]
-import player_input
+import player_input, sdl
 
 # --- Drawing queue ---
 # What the game has drawn, on its way from the game's thread to the window's.
@@ -28,9 +28,11 @@ proc add*(queue: var DrawingQueue; command: sink DrawCommand) =
     queue.commands.add command
     if isOnScreen: queue.shown = queue.commands.len
 
-proc finish*(queue: var DrawingQueue) =
-  ## The game has finished a picture.
-  withLock queue.turn: queue.finished = queue.commands.len
+proc finish*(queue: var DrawingQueue): bool {.discardable.} =
+  ## The game has finished a picture. Is there anything new on it?
+  withLock queue.turn:
+    result = queue.finished != queue.commands.len
+    queue.finished = queue.commands.len
 
 proc take*(queue: var DrawingQueue; unfinished = false): seq[DrawCommand] =
   ## The commands for the next picture, which leave the queue. With `unfinished`, also those for as
@@ -57,26 +59,30 @@ proc take*(queue: var DrawingQueue; unfinished = false): seq[DrawCommand] =
 # - whether a text is typed is copied here under a lock;
 # - when the game last began to compute is one number.
 #
-# The game waits in the channel. So whatever the player does wakes it, also closing the window.
+# The game waits in the channel. So whatever the player does wakes it, also closing the window. The
+# window sleeps too while nothing happens, as that saves the battery of a handheld, and the game
+# wakes it when it has something for it.
 
 type
   News* = tuple[drawings: seq[DrawCommand]; page: ShownPage]
     ## What was drawn since the last time, up to a whole picture, and what can be clicked on it.
   Exchange* = ref object of InputSource
     inputs: Channel[PlayerInput]
+    arrivals: SdlSemaphore ## one for each of them, to wait for the next with an end
     sounds: Channel[Sound]
     drawings: DrawingQueue
     busySince: Atomic[int64] ## 0 while the game waits for the player
     turn: Lock ## held to look at the two below or change them
     page: ShownPage
     typing: Typing
+    wake: Wake
     began: MonoTime
-
-const glance = 4 ## milliseconds between two looks at the channel, while there is a hurry
+  Wake* = proc () {.nimcall, gcsafe, raises: [].} ## wakes the window
 
 proc newExchange*(): Exchange =
   result = Exchange(began: getMonoTime())
   result.inputs.open
+  result.arrivals = createSemaphore(0)
   result.sounds.open
   result.drawings.init
   initLock(result.turn)
@@ -87,6 +93,11 @@ proc newExchange*(): Exchange =
 proc send*(exchange: Exchange; input: sink PlayerInput) =
   ## The player has done something.
   exchange.inputs.send input
+  signalSemaphore(exchange.arrivals)
+
+proc wakeWith*(exchange: Exchange; wake: Wake) =
+  ## Let the game wake the window like this from now on.
+  withLock exchange.turn: exchange.wake = wake
 
 proc takeNews*(exchange: Exchange): News =
   withLock exchange.turn: result = (exchange.drawings.take, exchange.page)
@@ -119,18 +130,29 @@ proc silence*(exchange: Exchange): Duration =
 
 # --- What the game does with it ---
 
+proc wakeWindow*(exchange: Exchange) =
+  ## There is something for the window.
+  var wake: Wake
+  withLock exchange.turn: wake = exchange.wake
+  if wake != nil: wake()
+
 proc draw*(exchange: Exchange; command: sink DrawCommand) = exchange.drawings.add command
 
-proc play*(exchange: Exchange; sound: sink Sound) = exchange.sounds.send sound
+proc play*(exchange: Exchange; sound: sink Sound) =
+  exchange.sounds.send sound
+  exchange.wakeWindow
 
-proc finishPicture*(exchange: Exchange) = exchange.drawings.finish
+proc finishPicture*(exchange: Exchange) =
   ## All that was drawn so far makes a whole picture.
+  if exchange.drawings.finish: exchange.wakeWindow
 
 proc finishPicture*(exchange: Exchange; page: sink ShownPage) =
   ## The same, with what can be clicked on it.
+  var isNew = false
   withLock exchange.turn:
+    isNew = exchange.drawings.finish or page != exchange.page
     exchange.page = page
-    exchange.drawings.finish
+  if isNew: exchange.wakeWindow
 
 proc tellTyping*(exchange: Exchange; typing: Typing) =
   withLock exchange.turn: exchange.typing = typing
@@ -147,6 +169,7 @@ method letPass*(exchange: Exchange; time: Duration) =
     sleep(int(rest.inMilliseconds) + 1)
 
 method next*(exchange: Exchange; patience: Option[Duration]): Option[PlayerInput] =
+  # What came by the first way below has left its signal, and then this only looks once more.
   if patience.isNone: return some(exchange.inputs.recv)
   let ending = getMonoTime() + patience.get
   while true:
@@ -154,5 +177,5 @@ method next*(exchange: Exchange; patience: Option[Duration]): Option[PlayerInput
     if isThere: return some(input)
     let rest = ending - getMonoTime()
     if rest <= DurationZero: break
-    sleep(min(glance, int(rest.inMilliseconds) + 1))
+    discard waitSemaphoreTimeout(exchange.arrivals, int32(rest.inMilliseconds) + 1)
   none(PlayerInput)

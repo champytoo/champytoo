@@ -2,7 +2,7 @@
 ##
 ## Needs nothing of the original.
 
-import std/[atomics, options, os, sequtils, strutils, unicode]
+import std/[atomics, monotimes, options, os, sequtils, strutils, times, unicode]
 import helpers/suites
 import app/[game_session, player_input, playing, sdl, window, window_display]
 import io/game_files
@@ -102,6 +102,18 @@ proc colorAt(window: var GameWindow; place: (int, int)): Color =
   doAssert readSurfacePixel(surface, cint(place[0]), cint(place[1]), result.red,
                             result.green, result.blue, alpha)
 
+template seconds(body: untyped): float =
+  ## How long something takes.
+  let start = getMonoTime()
+  body
+  (getMonoTime() - start).inMilliseconds.float / 1000
+
+proc letPassAll(window: var GameWindow) =
+  ## Go on until the window no longer draws itself again after a change.
+  discard window.nextEvents
+  sleep(1050)
+  window.refresh
+
 suite "the window":
   let window = new GameWindow
   window[].open("test", readGameFonts())
@@ -138,6 +150,26 @@ suite "the window":
     pushButton(EVENT_MOUSE_BUTTON_DOWN, BUTTON_LEFT, 63, 3)
     pushButton(EVENT_MOUSE_BUTTON_UP, BUTTON_LEFT, 63, 3)
     check window[].nextEvents.mapIt(it.mouse.buttons) == [{leftButton}, {}]
+
+  test "sleeps while nothing happens, until something wakes it":
+    discard window[].nextEvents # and nothing else is left
+    window[].letPassAll
+    let slept = seconds: discard window[].nextEvents(asleep)
+    check slept > 0.1
+    wakeWindow()
+    let woken = seconds: discard window[].nextEvents(asleep)
+    check woken < 0.1
+
+  test "looks at a controller many times a second, but not while another window is used":
+    var waited: seq[float]
+    pushChange(EVENT_GAMEPAD_ADDED)
+    for change in [EVENT_WINDOW_FOCUS_GAINED, EVENT_WINDOW_FOCUS_LOST]:
+      pushChange(change)
+      window[].letPassAll
+      waited.add(seconds do: discard window[].nextEvents(asleep))
+    check waited[0] < 0.1 and waited[1] > 0.1
+    for change in [EVENT_GAMEPAD_REMOVED, EVENT_WINDOW_FOCUS_GAINED]: pushChange(change)
+    discard window[].nextEvents
 
   test "keys and letters reach the game":
     for key in [SDLK_ESCAPE, SDLK_RETURN, SDLK_KP_ENTER]: pushKey(key)

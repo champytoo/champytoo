@@ -20,6 +20,7 @@ type
     stick: StickPosition
     holdsSelect, holdsStart: bool
     isSelectAlone: bool ## Has Start not been held since Select went down?
+    gamepads: int ## how many there are
     pulled: set[topCommand .. bottomCommand] ## the triggers, which tell how far they are pulled
 
 const
@@ -200,9 +201,12 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false)
     devices.trust = isMoved
     devices.changeButton(event.button, isDown = event.`type` == EVENT_MOUSE_BUTTON_DOWN)
     result.add toMouse(devices.mouse)
-  of EVENT_GAMEPAD_ADDED: discard openGamepad(event.gdevice.which) # or it reports nothing
+  of EVENT_GAMEPAD_ADDED:
+    discard openGamepad(event.gdevice.which) # or it reports nothing
+    inc devices.gamepads
   of EVENT_GAMEPAD_REMOVED:
     closeGamepad(getGamepadFromID(event.gdevice.which))
+    devices.gamepads = max(0, devices.gamepads - 1)
     (devices.holdsSelect, devices.holdsStart, devices.isSelectAlone) = (false, false, false)
     devices.pulled = {}
     devices.stick = (0.0, 0.0)
@@ -211,6 +215,9 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false)
     result = devices.toPlayerEvent(event.gbutton).toSeq
   of EVENT_GAMEPAD_AXIS_MOTION: result = devices.moveAxis(event.gaxis).toSeq
   else: discard
+
+func needGamepads*(devices: InputDevices): bool = devices.gamepads > 0 and not devices.isAway
+  ## Do we have to ask again and again what the player does? Controllers do not say so themselves.
 
 func exactPlace*(devices: InputDevices; mouse: MouseState): tuple[x, y: float] =
   ## Where to show the pointer for a mouse: between the original's pixels, if it is the real one

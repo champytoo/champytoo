@@ -39,6 +39,7 @@ proc play(session: GameSession) {.thread.} =
     try: Ending(reason: session.playToEnd)
     except Exception as problem:
       Ending(reason: failed, message: problem.msg, origin: problem.findOrigin))
+  session.exchange.wakeWindow
 
 proc startSession*(files: GameFiles; luck: Random; game: Game;
                    source: InputSource = nil): GameSession =
@@ -59,6 +60,9 @@ proc sendMouse*(session: GameSession; mouse: MouseState) =
 proc sendKey*(session: GameSession; code: KeyCode) =
   ## A key was pressed.
   session.send(PlayerInput(kind: keyInput, code: code))
+
+proc wakeWith*(session: GameSession; wake: Wake) = session.exchange.wakeWith(wake)
+  ## Let the game wake the window when it has something for it.
 
 proc quit*(session: GameSession) = session.send(PlayerInput(kind: quitInput))
   ## Lead the player to the first menu, or from there out of the program, as soon as the game waits

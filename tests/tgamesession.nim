@@ -2,7 +2,7 @@
 ##
 ## Needs nothing of the original.
 
-import std/[monotimes, options, os, sequtils, strutils, times]
+import std/[atomics, monotimes, options, os, sequtils, strutils, times]
 import helpers/[invented_worlds, port_display, suites]
 import app/[controller, exchange, game_session, photos, player_input, problems, sdl, settings,
             window, window_display]
@@ -35,6 +35,8 @@ proc playMenu(display: WindowDisplay) {.gcsafe.} =
     of workButton: sleep(longWork)
     of failButton: raise newException(ValueError, "it is broken")
     else: return
+
+var timesWoken: Atomic[int]
 
 type BrokenClock = ref object of InputSource
 
@@ -146,6 +148,21 @@ suite "a game of the port's own":
     check session.becomes(proc (): bool = session.silence == DurationZero)
     session.leave
     check session.endsAs(left)
+
+  test "wakes the window when there is something new, and only then":
+    let session = start()
+    session.waitForMenu
+    session.wakeWith(proc () {.nimcall, gcsafe, raises: [].} = discard timesWoken.fetchAdd(1))
+    sleep(longWork)
+    let before = timesWoken.load
+    session.press(askButton)
+    check session.becomes(proc (): bool = timesWoken.load > before)
+    sleep(longWork)
+    let after = timesWoken.load
+    sleep(longWork)
+    check timesWoken.load == after
+    session.leave
+    check session.becomes(proc (): bool = session.ending.isSome and timesWoken.load > after)
 
   test "can be played with a controller":
     let session = start()
