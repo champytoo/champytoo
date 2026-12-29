@@ -159,6 +159,12 @@ method usePhotos*(display: Display; folder: string) {.base, gcsafe.} =
   ## Take the photos behind the next pages from this folder.
   discard
 
+method mayReadFiles*(display: Display): bool {.base, gcsafe.} = true
+  ## Does the system let the program see the player's files? If not, only they can change that.
+
+method openFileSettings*(display: Display) {.base, gcsafe.} = discard
+  ## Let the system show where they can.
+
 method letPass*(display: Display; time: Duration) {.base, gcsafe.} =
   ## Go on after some time.
   raise newException(CatchableError, "there is no clock here")

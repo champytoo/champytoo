@@ -11,8 +11,9 @@ publication: nothing here publishes anything by itself.
 | Linux, x86-64 | `linux-x86_64.AppImage` | 4.4 MB | `sh tools/packages/linux.sh amd64` |
 | Linux, ARM64 | `linux-aarch64.AppImage` | 4.4 MB | `sh tools/packages/linux.sh arm64` |
 | Windows 10 or later, x86-64 | `windows.zip` | 3.5 MB | `sh tools/packages/windows.sh` |
+| Android 8 or later, ARM64 | `android.apk` | 12 MB | `sh tools/packages/android.sh` |
 
-The last three need Docker, on any computer. The packages come to `work/release/`. Each has one program with everything
+The last four need Docker, on any computer. The packages come to `work/release/`. Each has one program with everything
 in it, SDL too, and the licenses of all parts. `tools/packages/look_through.sh` stops the work if a package has a file
 of the original's kinds, or a path of the computer that it was made on.
 
@@ -20,8 +21,11 @@ of the original's kinds, or a path of the computer that it was made on.
   or ALSA when it starts. An AppImage is one file that runs without being installed, also on a Steam Deck. A `.deb` or
   `.rpm` would only be for some systems, and a `.tar.gz` leaves the player with a folder and no icon.
 - **Windows** gets a `.zip`, as an installer would add nothing but another warning.
-- SDL, Nim and the compiler for Windows have a fixed version and a checksum, in `build_sdl.sh`, `tools/setup.sh` and
-  `windows.Dockerfile`.
+- **Android** gets one `.apk` for devices with buttons, such as the handhelds of Retroid. Google's tools only run on
+  Intel processors, so on a Mac of today the build takes about five minutes. Whoever builds it accepts
+  [Google's terms](https://developer.android.com/studio/terms) for them.
+- SDL, Nim, the compiler for Windows and Google's tools have a fixed version and a checksum, in `build_sdl.sh`,
+  `tools/setup.sh`, `windows.Dockerfile` and `android.Dockerfile`.
 
 ## A release, step by step
 
@@ -61,6 +65,16 @@ The Microsoft Store signs packages itself, but its rules were not looked at.
 
 **Linux.** No warnings, but the player has to allow the file to run as a program.
 
+**Android.** The player has to allow the program that opens the file, such as the browser, to install others. Every
+package needs a signature, but anybody can make the key. `android.sh` makes one for tests in `work/android-key`. A
+player can only install a new version over the old one if both have the same key. So releases need one of their own,
+which must never be lost or published: name its folder with `ANDROID_KEY`. The user has not decided about it yet, and
+the workflow for releases makes no package for Android until then.
+
+Google wants to know who makes a program, also outside of its store. It began on 30 September 2026 in Brazil,
+Indonesia, Singapore and Thailand, and other countries follow from 2027. This is only for devices that Google has
+certified. The user would have to [register](https://developer.android.com/developer-verification).
+
 ## When a player reports an error
 
 `problem.txt` has a line such as `IndexDefect at 0x5B20 0x10C8 ...`. These are places in the program of that release.
@@ -70,6 +84,7 @@ Take the program out of the package, and ask for the names of the routines:
 atos -o ChampyToo.app/Contents/MacOS/ChampyToo -arch arm64 --offset 0x5B20 0x10C8   # x86_64 for an Intel Mac
 llvm-symbolizer --relative-address --obj=ChampyToo.exe 0x5B20 0x10C8                # Windows
 eu-addr2line -f -e squashfs-root/usr/bin/champytoo 0x5B20 0x10C8                    # Linux
+eu-addr2line -f -e lib/arm64-v8a/libchampytoo.so 0x5B20 0x10C8                      # Android
 ```
 
 The first three names belong to the report itself. `./ChampyToo-....AppImage --appimage-extract` writes

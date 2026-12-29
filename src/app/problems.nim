@@ -25,11 +25,34 @@ else:
   type SharedObject {.importc: "Dl_info", header: "<dlfcn.h>".} = object
     dli_fbase: pointer
 
-  proc backtrace(places: ptr pointer; most: cint): cint {.importc, header: "<execinfo.h>".}
   proc dladdr(place: pointer; found: var SharedObject): cint {.importc, header: "<dlfcn.h>".}
 
-  proc listPlaces(places: var openArray[pointer]): int =
-    backtrace(addr places[0], cint(places.len)).int
+  when defined(android): # whose C library has no such routine before version 13
+    type Walk = object
+      ## From a routine to its caller, and so on.
+      places: ptr UncheckedArray[pointer]
+      count, most: int
+
+    const (goesOn, isOver) = (cint(0), cint(5)) ## for the library
+    proc placeOf(caller: pointer): uint {.importc: "_Unwind_GetIP", cdecl.}
+    proc walk(step: proc (caller: pointer; walk: ptr Walk): cint {.cdecl, raises: [].};
+              walk: ptr Walk): cint {.importc: "_Unwind_Backtrace", cdecl, discardable.}
+
+    proc note(caller: pointer; walk: ptr Walk): cint {.cdecl.} =
+      if walk.count == walk.most: return isOver
+      walk.places[walk.count] = cast[pointer](placeOf(caller))
+      inc walk.count
+      goesOn
+
+    proc listPlaces(places: var openArray[pointer]): int =
+      var walk = Walk(places: cast[ptr UncheckedArray[pointer]](addr places[0]), most: places.len)
+      walk(note, addr walk)
+      walk.count
+  else:
+    proc backtrace(places: ptr pointer; most: cint): cint {.importc, header: "<execinfo.h>".}
+
+    proc listPlaces(places: var openArray[pointer]): int =
+      backtrace(addr places[0], cint(places.len)).int
 
   proc findStart(): uint =
     var found = default(SharedObject)

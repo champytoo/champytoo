@@ -27,21 +27,32 @@ proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Endin
                          newAutosave(folder / "autosave"), places, settings.keptBugs).play)
   window.play(session, settings.hasGlow)
 
-proc main() =
-  let settings = readSettings(commandLineParams())
+proc main(arguments: seq[string]): int =
+  let settings = readSettings(arguments)
   if settings.translationFile != "": speak(readFile(settings.translationFile).readTranslations)
   let gameFolder = findGame()
+  result = QuitSuccess
   let window = new GameWindow
   window[].open(programName, readGameFonts(), settings.lightMixing)
   let ending = window.play(gameFolder, settings)
   window[].close
   if ending.reason == failed:
     report(ending.message, ending.origin)
-    quit(QuitFailure)
+    result = QuitFailure
 
-when isMainModule:
-  try: main()
+proc run(arguments: seq[string]): int =
+  ## Play, and return what the program ends with.
+  try: main(arguments)
   except Exception as problem:
     report(problem.msg, problem.findOrigin)
-    quit(QuitFailure)
-  quit(QuitSuccess) # at once: the game may be in the middle of a long computation
+    QuitFailure
+
+when defined(android):
+  # There the program is a library. SDL calls this beside its own window, and then ends the program.
+  proc beginModules() {.importc: "NimMain", cdecl.}
+
+  proc begin(count: cint; words: cstringArray): cint {.exportc: "SDL_main", dynlib, cdecl.} =
+    beginModules()
+    cint(run(@[]))
+elif isMainModule:
+  quit(run(commandLineParams())) # at once: the game may be in the middle of a long computation

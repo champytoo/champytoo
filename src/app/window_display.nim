@@ -8,6 +8,8 @@ import ../io/game_files
 import ../ui/[areas, controls, display, letters, page, page_parts, sounds, typing]
 import clickables, drawing_board, exchange, hands, photos, player_input, shown_game
 
+when defined(android): import android
+
 export PageKind, PlayerLeft
 
 type
@@ -105,6 +107,11 @@ method addNote(display: WindowDisplay; page: Page; area: Area) =
 method forget(display: WindowDisplay; number: int) = display.board.forget(number)
 
 method play(display: WindowDisplay; sound: Sound) = display.exchange.play(sound)
+
+when defined(android):
+  method mayReadFiles(display: WindowDisplay): bool = android.mayReadFiles() != 0
+
+  method openFileSettings(display: WindowDisplay) = android.openFileSettings()
 
 method finish(display: WindowDisplay) = display.settle
 

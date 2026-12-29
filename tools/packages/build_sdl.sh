@@ -14,7 +14,7 @@ if [ -e "$folder/lib/pkgconfig/sdl3.pc" ] && [ "$(cat "$folder/built")" = "$vers
   echo "$folder is in place"
   exit 0
 fi
-rm -rf "$folder/source" "$folder/build"
+rm -rf "$folder/source" "$folder/build" "$folder/java"
 mkdir -p "$folder/source"
 curl -fsSL -o "$folder/source.tar.gz" \
   "https://github.com/libsdl-org/SDL/releases/download/release-$version/SDL3-$version.tar.gz"
@@ -30,6 +30,7 @@ cmake -S "$folder/source" -B "$folder/build" -DCMAKE_BUILD_TYPE=Release \
   > "$folder/build.txt"
 cmake --build "$folder/build" --parallel "${JOBS:-3}" >> "$folder/build.txt"
 cmake --install "$folder/build" >> "$folder/build.txt"
+cp -R "$folder/source/android-project/app/src/main/java" "$folder/java" # for Android only
 cp "$folder/source/LICENSE.txt" "$folder/LICENSE.txt"
 cp "$folder/source/src/video/yuv2rgb/LICENSE" "$folder/LICENSE-yuv2rgb.txt"
 rm -rf "$folder/source" "$folder/build" "$folder/source.tar.gz"

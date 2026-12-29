@@ -51,8 +51,19 @@ proc listWays(folder: string): seq[Way] =
   for inner in folder.listFolders:
     result.add (inner, PickRow(name: inner.extractFilename.readable, note: tr"Folder"))
 
+proc askForAccess(display: Display; title: string) =
+  ## Say that the program cannot see any files, and show where the player can change that.
+  if display.confirm(Message(heading: title, title: tr"Your Files Are Hidden",
+      text: tr("ChampyToo can only see your files if you allow it in the settings of your " &
+               "device. Then come back and choose <{button}> again. Open the settings now ?",
+               button = title))):
+    display.openFileSettings
+
 proc search*(display: Display; search: FolderSearch): bool =
   ## Let the player go from folder to folder. False if they leave without a find.
+  if not display.mayReadFiles:
+    display.askForAccess(search.title)
+    return false
   var folder = search.start.normalizedPath
   result = false
   while not result:

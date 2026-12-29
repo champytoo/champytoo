@@ -1,6 +1,6 @@
 ## The window: it shows the picture as large as fits, always 4:3, with its glow and its fades.
 
-import std/[math, options, sequtils]
+import std/[math, monotimes, options, sequtils, times]
 import ../ui/[areas, controls, draw_commands, lettering, pictures, preferences]
 import graphics_programs, input_devices, monitor, painter, pixel_canvas, player_input, sdl
 
@@ -110,6 +110,7 @@ type
     fading: Fading
     waitCursor: Cursor ## the system's, while the game computes
     hasNews: bool ## since the window was last drawn
+    settlesAt: MonoTime ## until when it is drawn again and again
 
 const
   startWidth = 960
@@ -129,12 +130,13 @@ proc openRenderer(window: var GameWindow; title: string) =
   ## Show an empty window that can be drawn in.
   introduce()
   ensure init(INIT_VIDEO or INIT_GAMEPAD)
+  let shape = when defined(android): WINDOW_FULLSCREEN else: WINDOW_RESIZABLE
   window.window = createWindow(cstring(title), startWidth, startHeight,
-                               WINDOW_RESIZABLE or WINDOW_HIGH_PIXEL_DENSITY)
+                               shape or WINDOW_HIGH_PIXEL_DENSITY)
   ensure window.window != nil
   window.window.showIcon
   window.renderer = window.window.newProgramRenderer
-  ensure setWindowMinimumSize(window.window, smallestWidth, smallestHeight)
+  discard setWindowMinimumSize(window.window, smallestWidth, smallestHeight) # not on Android
   window.renderer.fitPicture
   discard setRenderVSync(window.renderer, 1) # without it the picture only tears
 
@@ -268,7 +270,7 @@ proc draw(window: GameWindow) =
 
 proc refresh*(window: var GameWindow) =
   ## Show what is new, if anything is.
-  if not window.hasNews: return
+  if not window.hasNews and getMonoTime() >= window.settlesAt: return
   window.hasNews = false
   window.painter.useScale(window.bestScale)
   window.draw
@@ -305,7 +307,9 @@ proc nextEvents*(window: var GameWindow): seq[PlayerEvent] =
   var isThere = waitEventTimeout(event, patience)
   result = @[]
   while isThere:
-    if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST: window.hasNews = true
+    if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST:
+      # When somebody comes back to the game on Android, nothing can be drawn at once.
+      window.settlesAt = getMonoTime() + initDuration(seconds = 1)
     window.findPlace(event)
     let events = window.devices.toPlayerEvents(event)
     if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels

@@ -5,7 +5,8 @@
     python3 tools/make_icon.py assets/icon
 
 It writes `champytoo.png` for Linux and the window, `champytoo.ico` for Windows, `champytoo.icns` for
-Macs, and `football.png` for a line of text in a document.
+Macs, and `football.png` for a line of text in a document. Android gets `champytoo.png` too, and
+`tools/packages/android/icon.xml` says what is behind the ball there.
 """
 
 import sys

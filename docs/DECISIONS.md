@@ -196,8 +196,8 @@ player is told which clubs have moved (`game_library.nim`, `team_intake.nim`).
 ## Order of work
 
 **The Mac first, other systems when the game is complete.** Every change would otherwise have to be tried on all. Since
-2026-12-28 there are packages for Windows and Linux too. Phones were not tried. iOS allows no emulator that writes code
-while it runs, which is one more reason for the port to stand alone.
+2026-12-28 there are packages for Windows and Linux too, and since 2026-12-29 one for Android. iOS allows no emulator
+that writes code while it runs, which is one more reason for the port to stand alone.
 
 ## Packages for players
 
@@ -211,6 +211,11 @@ plan, but that container only exists for x86-64. Debian 11 has the same C librar
 
 **The program for Windows is compiled on Linux**, by `llvm-mingw`. So each computer with Docker can make it, and nobody
 has to keep one with Windows.
+
+**Android without Gradle or Android Studio.** There is one Java file of our own beside those of SDL, so the compilers
+and packers of Google's tools do everything in `android_build.sh`. It is for devices with a controller. The program asks
+to see all files of the player, as the folders of the original can be anywhere and Android's own picker would need a
+second way to read files. Google's store would not allow that, but the package is not made for it.
 
 **The same rules on each system.** Compilers may round differently when they join a multiplication and an addition, so
 `config.nims` forbids that. Of the functions for broken numbers the rules only use the square root and rounding.

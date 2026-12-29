@@ -75,11 +75,16 @@ match go from 2.6 to 2.4. The wages in Italy and Spain sink by about a third, as
 
 ## Other systems
 
-`tools/packages/` makes packages for Macs, Windows and Linux, and `docs/RELEASING.md` says how to release them. Still
-open:
+`tools/packages/` makes packages for Macs, Windows, Linux and Android, and `docs/RELEASING.md` says how to release them.
+Still open:
 
 - Nobody has played on a real computer with Windows or Linux, or on a Steam Deck. The packages were only started with
   Wine and in containers, where no sound can be heard and no controller is connected.
+- The package for Android has only run in an emulator with Android 13: the pages, a virtual controller, an import and
+  the beginning of a game. On a real device the speed, the sound and the look have to be tried. The user has a
+  Retroid Pocket Nova.
+- Releases for Android need a key that the user keeps, see `docs/RELEASING.md`. Then the workflow has to make that
+  package too, and `README.md` has to say how to install it.
 - The workflow for releases has never run on GitHub.
 - The user decides when the repository becomes public, and about a tap for Homebrew.
 - Parked by the user until the project has more players: Flathub, and everything that needs an account with Apple.

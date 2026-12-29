@@ -144,11 +144,13 @@ suite "the window":
     pushKey(SDLK_UP, isDown = false)
     pushKey(SDLK_LCTRL)
     pushKey(SDLK_DELETE)
+    pushKey(SDLK_AC_BACK) # a button of Android devices
     let events = window[].nextEvents
     check events.mapIt(it.kind) == [steeringPressed, steeringPressed, steeringReleased,
-                                     steeringPressed, steeringPressed]
-    check events.mapIt(it.key) == [upSteers, upSteers, upSteers, ctrlSteers, deleteSteers]
-    check events.mapIt(it.isRepeated) == [false, true, false, false, false]
+                                     steeringPressed, steeringPressed, steeringPressed]
+    check events.mapIt(it.key) == [upSteers, upSteers, upSteers, ctrlSteers, deleteSteers,
+                                   deleteSteers]
+    check events.mapIt(it.isRepeated) == [false, true, false, false, false, false]
 
   test "Select changes the speed when it comes up, unless it was held with Start to quit":
     pushGamepadButton(GAMEPAD_BUTTON_BACK, isDown = true)

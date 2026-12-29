@@ -65,7 +65,7 @@ func toSteeringKey(code: uint32): Option[SteeringKey] =
   of SDLK_PAGEDOWN: some(pageDownSteers)
   of SDLK_HOME: some(homeSteers)
   of SDLK_END: some(endSteers)
-  of SDLK_DELETE: some(deleteSteers)
+  of SDLK_DELETE, SDLK_AC_BACK: some(deleteSteers) # the second is a button of Android devices
   of SDLK_LCTRL, SDLK_RCTRL: some(ctrlSteers)
   of SDLK_LALT, SDLK_RALT: some(altSteers)
   of SDLK_LSHIFT, SDLK_RSHIFT: some(shiftSteers)

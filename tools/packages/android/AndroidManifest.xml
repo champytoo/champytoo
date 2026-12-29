@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android wants to know about the program. `tools/packages/android_build.sh` adds the versions. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.champytoo.champytoo">
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+  <!-- To import databases, photos, sounds and saved games from wherever the player has them. -->
+  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+  <application
+      android:label="ChampyToo"
+      android:icon="@mipmap/icon"
+      android:appCategory="game"
+      android:allowBackup="true"
+      android:extractNativeLibs="false"
+      android:hardwareAccelerated="true"
+      android:requestLegacyExternalStorage="true"
+      android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+    <!-- All these changes are for SDL to follow: Android must not start the program anew for them. -->
+    <activity
+        android:name=".ChampyTooActivity"
+        android:exported="true"
+        android:launchMode="singleInstance"
+        android:alwaysRetainTaskState="true"
+        android:screenOrientation="sensorLandscape"
+        android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density|touchscreen|colorMode">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
