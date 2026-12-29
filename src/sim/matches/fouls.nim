@@ -3,7 +3,7 @@
 import std/options
 import ../players
 import ../players/bans
-import contests, match_plans, pitch
+import contests, match_plans, permits, pitch
 
 type
   Tackle* = object
@@ -25,7 +25,6 @@ const
   challenges = {receivePass, runForPass, receiveHighBall, receiveHeader, runForHeader,
                 receiveFlickOn, dribblePast}
   injuringFouls = {plainFoul, badFoul, violence}
-  beforeTheGoal = {Zone(18), Zone(19), Zone(22), Zone(23)}
   beforeTheArea = {Zone(14), Zone(15)}
 
 func isFromSide(zone: Zone): bool = zone == ownGoal or not zone.isCentral
@@ -40,7 +39,7 @@ func judgeSituation(contest: var Contest; tackle: Tackle): Situation =
     result.isPenalty = true
     result.isLastMan = isGoalkeeper and not random.isOneIn(2) or random.isOneIn(5)
   elif (tackle.zone in beforeTheArea and random.isOneIn(10) or
-        tackle.zone in beforeTheGoal) and not tackle.start.isFromSide and
+        tackle.zone in shootingZones) and not tackle.start.isFromSide and
       (tackle.task in challenges or isGoalkeeper):
     result.isLastMan = true
     let isLucky = (not isGoalkeeper or random.isOneIn(5)) and not random.isOneIn(8)
@@ -50,15 +49,13 @@ func isCareful(contest: Contest; tackle: Tackle; situation: Situation): bool =
   ## Has the opponent a reason to hold back? He has with a yellow card, if he is about to miss a
   ## match of such a competition, or if a foul would cost too much.
   let side = tackle.side.other
-  let kind = contest.game.competitions[contest.match.competition.get].banKind
   # The original looks for the wearer among those of the last rating, and takes the first of all
   # players before it.
   let wearer = if foulsForOther in contest.mistakes:
                  some(contest.team(side).appearances[tackle.opponent].wearer.get(PlayerId(0)))
                else: contest.clubOf(side).shirts[tackle.opponent].wearer
   template isBanned: bool =
-    contest.match.competition.get notin contest.game.friendlies and
-      contest.game.players[wearer.get].bans[kind].state(contest.game.today.get) != notBanned
+    contest.game.banIn(wearer.get, contest.match.competition) != notBanned
   contest.team(side).appearances[tackle.opponent].yellowCards > 0 or
     situation.isPenalty or situation.isLastMan or isBanned
 
@@ -166,7 +163,7 @@ func findRestart(contest: var Contest; zone: Zone; isPenalty: bool): Restart =
   ## What a foul gives. Somebody can shoot with a free kick near the goal. The original is wrong by
   ## one zone, and has those at the left.
   let nearGoal = if oneSidedFreeKicks in contest.mistakes: {Zone(18), Zone(21), Zone(22)}
-                 else: beforeTheGoal
+                 else: shootingZones
   if isPenalty: penaltyKick
   elif zone in nearGoal and contest.random.isOneIn(2): freeKickNearGoal
   else: freeKick

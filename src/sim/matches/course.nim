@@ -9,9 +9,7 @@ export Ball
 # A passage of play: the man on the ball meets an opponent, and plays the ball or loses it. There
 # are six of them in a minute.
 
-const
-  changesSides = {ballLost, kickOffAfterGoal, goalKick}
-  attackingZones = Zone(17) .. high(Zone)
+const changesSides = {ballLost, kickOffAfterGoal, goalKick}
 
 func findZone(contest: var Contest; ball: Ball): Zone =
   ## Where play goes on.
@@ -33,7 +31,7 @@ proc placeBall(contest: var Contest; ball: var Ball) =
   ball.zone = contest.findZone(ball)
   ball.opponentZone = if ball.zone == ownGoal: Zone(contest.random.below(8) + 9)
                       else: ball.zone.seenByOpponent
-  if contest.isShown and ball.zone in attackingZones:
+  if contest.isShown and ball.zone.third == lastThird:
     contest.stage.notePressure(contest, ball.side)
 
 proc challenge(contest: var Contest; ball: var Ball): Duel =
@@ -181,13 +179,12 @@ proc shootOut*(contest: var Contest) =
   contest.match.decision = if isHome: homeByPenalties else: awayByPenalties
   contest.report(Event(kind: wonByPenalties, side: if isHome: homeSide else: awaySide))
 
-# --- Course ---
-# The course of a match, from the first kick-off to the last whistle.
+# --- Parts of the match ---
+# From the first kick-off to the last whistle.
 
 const
   passagesInMinute* = 6
   lastMinutes: array[firstHalf .. secondExtraTime, int] = [45, 90, 105, 120]
-  fullCondition = 10000
 
 func winner(contest: Contest): MatchSide =
   if contest.team(homeSide).goals > contest.team(awaySide).goals: homeSide else: awaySide
@@ -234,7 +231,7 @@ func rest(contest: var Contest) =
   for side in MatchSide:
     for shirt in contest.shirtsOnPitch(side):
       template condition: untyped = contest.wearerOf(side, shirt).condition
-      condition = (condition + fullCondition) div 2
+      condition = (condition + mostCondition) div 2
 
 proc countAwayGoals(contest: var Contest): bool =
   ## Do the goals away from home decide between two teams that are level after both legs?

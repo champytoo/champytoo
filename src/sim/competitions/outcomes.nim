@@ -5,6 +5,7 @@ import ../[clubs, games, lists, random, teams]
 import ../clubs/finances
 import ../matches/matches
 import ../players/morale
+import ../teams/squads
 import competition_ranks
 
 # --- Results ---
@@ -18,14 +19,6 @@ type Consequence* = enum
   winsPlayoff ## what that brings is up to the competition it belongs to
   winsTie
   winsCup
-
-func leadOf*(match: Match; side: MatchSide): int =
-  ## By how much a team is ahead with the first leg. Penalties and away goals count as one more.
-  const winners: array[MatchSide, set[Decision]] =
-    [{homeByAwayGoals, homeByPenalties}, {awayByAwayGoals, awayByPenalties}]
-  func count(side: MatchSide): int =
-    match.teams[side].goalsInTie + ord(match.decision in winners[side])
-  side.count - side.other.count
 
 func winner*(match: Match): MatchSide =
   ## Who goes on. If nobody is ahead, as when a trophy is shared, the away team counts as first.
@@ -78,6 +71,7 @@ const
   (titleConfidence, promotionConfidence) = (500, 250) ## times the importance of the division
   matchesForPromotion: array[Success, int] = [3, 3, 2] ## to prove himself, times the importance
   stagnation = 30 ## one of so many clubs that miss a title loses some of its name
+  proofShare = 90 ## to come through a stage counts less than a promotion for proving himself
 
 func mostRaise(game: Game; standard: int): int =
   ## The most that a contract adds to a wage after a success, unless that is less than the least.
@@ -85,28 +79,26 @@ func mostRaise(game: Game; standard: int): int =
   ## original's language, so that every rise is the least one.
   if fullBonuses in game.choices: standard ^ 3 else: standard xor 3
 
-func findRaise(game: Game; player: Player; standard: int): float =
+func raiseInLeague(game: Game; player: Player; standard: int): float =
   ## By how much a contract raises the wage after a success.
   roundDown(float(max(leastRaise, min(mostRaises * int(player.wage), game.mostRaise(standard)))))
 
+func earnsBonus(player: Player; bonus: Bonus): bool =
+  not player.isContractOver and bonus in player.bonuses
+
 func rewardPlayers(game: var Game; id: ClubId; bonus: Bonus; standard: int) =
   ## Raise the wages of those whose contracts say so.
-  for i in 0 ..< game.clubs[id].squadSize:
-    let member = game.clubs[id].squad[i]
-    if member.isNone: continue
-    template player: untyped = game.players[member.get]
-    if not player.isContractOver and bonus in player.bonuses:
-      player.wage += game.findRaise(player, standard)
+  for member in game.clubs[id].squadPlayers:
+    template player: untyped = game.players[member]
+    if player.earnsBonus(bonus): player.wage += game.raiseInLeague(player, standard)
 
 func moveSquad(game: var Game; id: ClubId; change: int; random: var Random) =
   ## Change the morale of all players of a team. For those who belong to another club, as in a
   ## national team, the manager there counts.
-  for i in 0 ..< game.clubs[id].squadSize:
-    let member = game.clubs[id].squad[i]
-    if member.isSome:
-      template player: untyped = game.players[member.get]
-      let motivation = if player.club.isSome: game.motivationFor(player.club.get) else: none(int)
-      player.changeMorale(change, player.age(game.today.get), motivation, random)
+  for member in game.clubs[id].squadPlayers:
+    template player: untyped = game.players[member]
+    let motivation = if player.club.isSome: game.motivationFor(player.club.get) else: none(int)
+    player.changeMorale(change, player.age(game.today.get), motivation, random)
 
 func praiseManager*(game: var Game; id: ClubId; points: int) =
   ## Count something for the manager of a team. National teams count more.
@@ -160,10 +152,8 @@ func succeed*(game: var Game; id: ClubId; division: CompetitionId; success: Succ
 
 func makeDue(game: var Game; id: ClubId; clause: ReleaseClause) =
   ## Players whose contracts say so may leave now.
-  for i in 0 ..< game.clubs[id].squadSize:
-    let member = game.clubs[id].squad[i]
-    if member.isNone: continue
-    template player: untyped = game.players[member.get]
+  for member in game.clubs[id].squadPlayers:
+    template player: untyped = game.players[member]
     if not player.isContractOver and clause in player.clauses: player.dueClauses.incl clause
 
 func missPromotion*(game: var Game; id: ClubId) = game.makeDue(id, nonPromotionRelease)
@@ -194,20 +184,11 @@ func welcome*(club: var Club; division: CompetitionId) =
   club.division = some(division)
   club.cash = float((club.reputation + 1) * cashPerReputation)
 
-func weighStage*(game: Game; competition: CompetitionId): int =
-  ## How much it counts to come through a stage, in percent. Early rounds of cups count less.
-  const levels = [(64, 75), (32, 80), (16, 85), (8, 90), (4, 95)] ## teams left at least
-  if not game.isMajor(competition) or
-      game.isOneOf(competition, {worldCup, europeanChampionship}): return 100
-  for (teams, weight) in levels:
-    if game.competitions[competition].teamsLeft >= teams: return weight
-  100
-
 func comeThrough*(game: var Game; id: ClubId; competition: CompetitionId;
                   expected, places: int): Outcome =
   ## A team has survived a group. `expected` is the place that it should reach among all teams, or 0
   ## if nobody said so; so many `places` were enough.
-  const (proofShare, points, confidence) = (90, 500, 100)
+  const (points, confidence) = (500, 100)
   template club: untyped = game.clubs[id]
   let weight = game.weighStage(competition)
   let (standard, importance) = (game.competitions[competition].standard,
@@ -236,10 +217,10 @@ func goOut*(game: var Game; id: ClubId; competition: CompetitionId; expected, pl
 
 const
   (cupPoints, tiePoints) = (5000, 500) ## of a manager, times the standard of the cup
-  confidence = 500 ## times the importance of the cup
-  matchesToProve = 3 ## the same
+  cupConfidence = 500 ## times the importance of the cup
+  matchesForCup = 3 ## to prove himself, times the same
 
-func findRaise(game: Game; player: Player; cup: CompetitionId): float =
+func raiseForCup(game: Game; player: Player; cup: CompetitionId): float =
   ## By how much a contract raises the wage for a trophy.
   const (domesticShare, domesticMost) = (0.5, 250) ## of the wage, and times the standard
   const (europeanShare, europeanLeast) = (3.0, 100.0)
@@ -255,12 +236,10 @@ func rewardPlayers(game: var Game; id: ClubId; cup: CompetitionId) =
     of domesticCup: domesticTrophyBonus
     of european: europeanTrophyBonus
     of league, international: return
-  for i in 0 ..< game.clubs[id].squadSize:
-    let member = game.clubs[id].squad[i]
-    if member.isNone: continue
-    template player: untyped = game.players[member.get]
-    if not player.isContractOver and bonus in player.bonuses:
-      player.wage = roundDown(player.wage + game.findRaise(player, cup))
+  for member in game.clubs[id].squadPlayers:
+    template player: untyped = game.players[member]
+    if player.earnsBonus(bonus):
+      player.wage = roundDown(player.wage + game.raiseForCup(player, cup))
 
 func winCup*(game: var Game; id: ClubId; cup: CompetitionId; random: var Random): Outcome =
   ## A team has won the final.
@@ -270,14 +249,13 @@ func winCup*(game: var Game; id: ClubId; cup: CompetitionId; random: var Random)
   game.moveSquad(id, importance, random)
   game.impress(id, cup)
   game.praiseManager(id, cupPoints * standard)
-  result.confidence = confidence * importance
+  result.confidence = cupConfidence * importance
   club.changeConfidence(result.confidence)
-  club.matchesToProve += matchesToProve * importance
+  club.matchesToProve += matchesForCup * importance
 
 func winTie*(game: var Game; id: ClubId; cup: CompetitionId; expected, teamsLeft: int): Outcome =
   ## A team goes on, and so many are left in the cup. The board only cares about a team that has
   ## come further than it should: `expected` is how many would be left then, or 0 if nobody said so.
-  const proofShare = 90
   template club: untyped = game.clubs[id]
   let weight = game.weighStage(cup)
   let importance = game.competitions[cup].importance

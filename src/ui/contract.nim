@@ -3,7 +3,7 @@
 import std/[options, sequtils, unicode]
 import ../sim/games
 import languages, names, page, page_parts, wording
-from player import bonusTexts
+from player import bonusTexts, clauseTexts
 
 type
   ContractPart* = enum
@@ -32,10 +32,6 @@ const
   itemStyle = style(large, gold)
   partTexts: array[ContractPart, Text] = [
     english"Basic Details", english"Performance Bonuses", english"Contract Clauses"]
-  clauseTexts: array[ReleaseClause, Text] = [ ## the last one is worded otherwise on his page
-    english"a big-club release clause", english"a relegation release clause",
-    english"a non-promotion release clause", english"a free transfer on expiry",
-    english"a management job release clause"]
 
 func addTerms(page: var Page; game: Game; view: ContractView): int =
   ## What the player and the board want. Returns how many rows that takes.
@@ -74,6 +70,10 @@ func addItems(page: var Page; title, nothing: string; items: seq[(int, string)])
     page.addTarget(target, contractDialog.row(rows + i))
   if items.len == 0: page.writeLeft(contractDialog.row(rows), " " & nothing, itemStyle)
 
+func name(clause: ReleaseClause): string =
+  ## The original has another name for one of them here than on the player's page.
+  if clause == managementRelease: tr"a management job release clause" else: clauseTexts[clause].tr
+
 func addPart(page: var Page; game: Game; view: ContractView) =
   let name = game.players[view.player].fullName
   case view.part
@@ -86,23 +86,16 @@ func addPart(page: var Page; game: Game; view: ContractView) =
   of contractClauses:
     page.addItems(tr("{name} wants the following clauses :-", name = name),
                   tr"No clauses wanted",
-                  view.demanded.clauses.toSeq.mapIt((firstClauseTarget + ord(it),
-                                                     clauseTexts[it].tr)))
-
-func partButton(part, shown: ContractPart): BarButton =
-  barButton(some(firstPartTarget + ord(part)), partTexts[part].tr.inRows, tiny,
-            if part == shown: softYellow else: silver, if part == shown: darkGray else: gray)
+                  view.demanded.clauses.toSeq.mapIt((firstClauseTarget + ord(it), it.name)))
 
 func contractPage*(lettering: Lettering; game: Game; view: ContractView): Page =
-  template club: untyped = game.clubs[view.club]
-  result = newPage(lettering)
-  result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle(tr("{name}'s Contract", name = game.players[view.player].secondName))
+  result = clubPage(lettering, game, view.club,
+                    tr("{name}'s Contract", name = game.players[view.player].secondName))
   result.opening.start = some(wageStepper.first)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
   result.addFactfile(factfileTarget, view.player)
   result.addPart(game, view)
-  result.addBar(partsArea, ContractPart.toSeq.mapIt(partButton(it, view.part)))
+  let parts = ContractPart.toSeq.mapIt((firstPartTarget + ord(it), partTexts[it].tr.inRows))
+  result.addTabs(partsArea, parts, firstPartTarget + ord(view.part))
   result.addBar(bottomBar, [barButton(some(offerTarget), tr"Offer Contract".inRows, tiny),
                             cancelButton], bottomWeights)
   result.back = some(doneTarget)

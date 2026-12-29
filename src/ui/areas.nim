@@ -56,6 +56,17 @@ func rows*(area: Area; count: int): seq[Area] =
   result = @[]
   for part in area.down.split(count): result.add area(area.across, part)
 
+func shiftedRows*(area: Area; count: int): seq[Area] =
+  ## So many rows, with half a row free above them and half a row below.
+  let rows = area.rows(count + 1)
+  result = @[]
+  for row in rows[0 ..< count]:
+    result.add area(row.x, row.y + rows[0].height div 2, row.width, row.height)
+
+func upTo*(first, last: Area): Area =
+  ## A cell of a row together with all up to another one.
+  area(first.x, first.y, last.x + last.width - first.x, first.height)
+
 func isOnLeft*(area: Area; x: int): bool = x <= area.x + area.width div 2
   ## Is this on the left half?
 

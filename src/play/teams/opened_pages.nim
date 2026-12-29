@@ -61,13 +61,13 @@ proc draw(world: World; lettering: Lettering; view: PlayerView): Page =
   world.seatPlayer(game, view.player)
   playerPage(lettering, game, view)
 
-proc showPlayer*(pages: TeamPages; player: PlayerId; kept: set[Bug] = {}) =
-  ## Show his page, with the bugs to be kept: a mood can lack its name, and a career that fills its
-  ## pages have an empty one more.
+proc showPlayer*(pages: TeamPages; player: PlayerId) =
+  ## Show his page. With the bugs of the original a mood can lack its name, and a career that fills
+  ## its pages has an empty one more.
   let (world, display) = (pages.world, pages.display)
-  var view = PlayerView(player: player, hidesWorstMood: namelessMood in kept,
+  var view = PlayerView(player: player, hidesWorstMood: namelessMood in pages.kept,
                         hasSkillColors: skillColors in display.preferences,
-                        career: CareerView(hasEmptyPage: emptyCareerPage in kept))
+                        career: CareerView(hasEmptyPage: emptyCareerPage in pages.kept))
   while true:
     view.actions = world.game.listActions(world.readPlayer(player))
     if pages.doors.isDealing: view.actions = view.actions * {callUp} # one deal at a time
@@ -136,11 +136,11 @@ proc showTeam*(pages: TeamPages; team: ClubId) =
   finally:
     if world.game.clubs[team].matchPhase == noMatch: world.sendGuestsAway(team)
 
-proc showManager*(pages: TeamPages; manager: ManagerId; kept: set[Bug] = {}) =
+proc showManager*(pages: TeamPages; manager: ManagerId) =
   ## Show what a manager has done.
   let world = pages.world
   pages.display.showManagerCareer(world.game, manager, world.managerNotes[manager],
-                                  writesWrongPlaces = wrongPlaceEndings in kept)
+                                  writesWrongPlaces = wrongPlaceEndings in pages.kept)
 
 proc showReport*(pages: TeamPages; report: MatchReport) =
   ## The page tells of the current match, so another one is in its place meanwhile.

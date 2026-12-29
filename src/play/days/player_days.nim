@@ -2,7 +2,6 @@
 ## news about them. What a player's day leads to is settled before the next step begins.
 
 import std/[options, tables]
-import ../../sim/teams
 import ../../sim/matches/permits
 import ../../sim/competitions/fixtures
 import ../../sim/countries/national_squads
@@ -10,7 +9,7 @@ import ../../sim/players/[development, health, player_days, reports]
 import ../../sim/start/profiles
 import ../../sim/transfers/joining
 import ../../ui/[display, national_squads, player_news]
-import ../../world/bookkeeping
+import ../../world/[bookkeeping, player_facts]
 import ../doors
 import everybody
 
@@ -43,12 +42,6 @@ func countDaysToSeason(days: PlayerDays; club: ClubId): Option[int] =
                               days.people.world.fixturesOn)
   if found.fixture.isSome: some(found.days) else: none(int)
 
-func isAwayWithCountry(days: PlayerDays; id: PlayerId): bool =
-  template player: untyped = days.game.players[id]
-  let under21 = if player.callUp == inUnder21Team: days.game.findUnder21(player.nation.get)
-                else: none(ClubId)
-  days.game.isAwayWithCountry(id, under21, days.people.world.fixturesOn)
-
 func findDuty(days: PlayerDays; nation: ClubId): Option[Duty] =
   ## The matches that a national team has to play soon, with its opponents and competitions by name.
   let gathering = days.game.findGathering(nation, days.people.world.fixturesOn)
@@ -64,7 +57,7 @@ proc openHelp(days: PlayerDays): HealthHelp =
     countDaysToMatch: proc (team: ClubId): Option[int] =
       {.cast(noSideEffect).}: days.countDays(team), # it only remembers the answer
     countDaysToSeason: proc (club: ClubId): Option[int] = days.countDaysToSeason(club),
-    isAwayWithCountry: proc (player: PlayerId): bool = days.isAwayWithCountry(player),
+    isAwayWithCountry: proc (player: PlayerId): bool = world.isAwayWithCountry(days.game, player),
     findDuty: proc (nation: ClubId): Option[Duty] = days.findDuty(nation))
 
 proc letIn(days: PlayerDays) =

@@ -21,7 +21,7 @@ proc beginSeason(kept: set[Bug]): World =
   result = newInventedWorld({france})
   let organizer = result.newOrganizer(newQuietDisplay(readGameFonts().measure), newDoors(),
                                       kept)
-  organizer.playToday(organizer.display)
+  organizer.playToday
 
 proc countMatches(world: World; first, last: Date): int =
   ## The matches of France's second division from one day to another.

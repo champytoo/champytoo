@@ -108,8 +108,8 @@ func readTeam(team: var Club; database: Database; row: int) =
   team.lastPosition = read("Last Position")
   team.cash = 1000 * float(read("Cash"))
   team.leagueStandard = read("League Std")
-  team.isUnder21 = read("Under 21") != 0
-  team.isReserveTeam = read("B team ?") != 0
+  team.isUnder21 = read("Under 21") > 0 ## not if it says nothing
+  team.isReserveTeam = read("B team ?") > 0
   team.transferRecord = float(read("Transfer Record"))
 
 func readTeams*(database: Database): seq[TeamEntry] =

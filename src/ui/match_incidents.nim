@@ -1,10 +1,10 @@
 ## The frame of the pages about a match, and what happened in it.
 
-import std/[options, sequtils, strutils, unicode]
+import std/[options, sequtils, unicode]
 import ../sim/[games, teams]
 import ../sim/clubs/neighbors
 import ../sim/matches/matches
-import languages, names, page, page_parts
+import languages, names, page, page_parts, wording
 
 # --- Report frame ---
 # The frame of the pages about a match: the score above, and below it the ways to look at it.
@@ -17,7 +17,7 @@ type
 const
   tacticsTargets*: array[MatchSide, int] = [5, 6]
   reportArea* = area(20, 90, 601, 311)
-  reportMargin* = 2
+  innerReportArea* = reportArea.inside(2)
 
   teamAreas: array[MatchSide, Area] = [area(0, 5, 319, 50), area(321, 5, 319, 50)]
   goalAreas: array[MatchSide, Area] = [area(266, 9, 50, 42), area(586, 9, 50, 42)]
@@ -34,9 +34,8 @@ func addTeams*(page: var Page; game: Game; match: Match) =
     page.addBox(teamAreas[side], box(colors.background))
     page.writeLeft(teamAreas[side], " " & game.clubs[team.club.get].shortName,
                    style(title, colors.text).onBox(colors.background))
-    page.addBox(goalAreas[side], box(white))
-    page.writeCentered(goalAreas[side], [$team.goals], style(subtitle, black).onBox(white))
-  page.addDate(game.weekday, game.today.get)
+    page.addTextBox(goalAreas[side], $team.goals, style(subtitle, black), box(white))
+  page.addToday(game)
 
 func describeGround*(game: Game; match: Match): string =
   ## Where a match is, and if both teams are far from home also whose ground it is.
@@ -85,7 +84,7 @@ func addNotes*(page: var Page; left, right: string) =
 func addViews(page: var Page; game: Game; match: Match; current: ReportView) =
   ## The buttons for the other ways to look at the match.
   template nameOf(side: MatchSide): string = game.clubs[match.teams[side].club.get].shortName
-  var buttons: seq[BarButton]
+  var tabs: seq[Tab]
   for view in ReportView:
     let texts = case view
       of homePlayersView: @[homeSide.nameOf, tr"Player Stats"]
@@ -93,10 +92,8 @@ func addViews(page: var Page; game: Game; match: Match; current: ReportView) =
       of statisticsView: tr"Match Stats".inRows
       of ratingsView: tr"Player Ratings".inRows
       of awayPlayersView: @[awaySide.nameOf, tr"Player Stats"]
-    buttons.add barButton(some(ord(view)), texts, tiny,
-                          if view == current: softYellow else: silver,
-                          if view == current: darkGray else: gray)
-  page.addBar(viewBar, buttons)
+    tabs.add (ord(view), texts)
+  page.addTabs(viewBar, tabs, ord(current))
 
 func isRunning*(game: Game; match: Match): bool =
   ## Is the match going on right now?
@@ -219,7 +216,7 @@ func describe(kind: IncidentKind; name: string): string =
 func write(page: var Page; report: MatchReport; row: Row; number: int; columns: seq[Area]) =
   ## Write a line, counted from 0, whose name leads to the player.
   if number >= rowCount: return
-  let down = reportArea.inside(reportMargin).down.split(rowCount)[number]
+  let down = innerReportArea.down.split(rowCount)[number]
   let first = nameColumns[row.side]
   func at(column: int): Area = area(columns[column].across, down)
   if row.wearer.isSome:
@@ -233,8 +230,8 @@ func write(page: var Page; report: MatchReport; row: Row; number: int; columns: 
 
 func addIncidents*(page: var Page; game: Game; report: MatchReport) =
   ## Everything that the page tells.
-  let columns = reportArea.inside(reportMargin).columns(columnWeights)
-  let rows = reportArea.inside(reportMargin).rows(rowCount)
+  let columns = innerReportArea.columns(columnWeights)
+  let rows = innerReportArea.rows(rowCount)
   template match: untyped = report.match
   func areaOf(number: int): Area = area(columns[0].across, rows[number].down)
   var used: array[MatchSide, int]
@@ -254,5 +251,5 @@ func addIncidents*(page: var Page; game: Game; report: MatchReport) =
   let isTooEarly = game.isRunning(match) and match.period == firstHalf
   if match.attendance != 0 and not isTooEarly and used[homeSide] < rowCount:
     page.writeLeft(areaOf(used[homeSide]),
-                   tr("Attendance {number}", number = insertSep($match.attendance, ',')),
+                   tr("Attendance {number}", number = groupDigits(match.attendance)),
                    style(large, cyan))

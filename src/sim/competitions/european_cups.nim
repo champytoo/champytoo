@@ -7,7 +7,7 @@ import competition_ranks, cup_plans
 export competition_ranks, cup_plans
 
 # --- European cups ---
-# The cups for clubs of Europe: when they are played, how they are drawn, and who may take part.
+# When they are played, how they are drawn, and who may take part.
 
 type
   Qualification* = enum
@@ -36,6 +36,7 @@ const
   bannedIn = 1998
   drawnCountries* = [england, scotland, italy, germany, france, spain, netherlands, belgium,
                      portugal] ## in the order in which their clubs are looked for
+  championsBeforeSeconds = 16
   leagueCupUntil = 1999 ## The winner of England's plays in Europe.
   firstGameSeason* = 1997
   turkey* = "Turkey"
@@ -99,12 +100,10 @@ const
 func placeOfChampion*(rank: int): int =
   ## Where the champion of a country is among all entrants, by the rank of the country. The seconds
   ## of the best countries come after those of the first sixteen.
-  const (lastBefore, seconds) = (16, 8)
-  if rank <= lastBefore: rank + 1 else: rank + seconds + 1
+  const seconds = 8
+  if rank <= championsBeforeSeconds: rank + 1 else: rank + seconds + 1
 
-func placeOfSecond*(rank: int): int =
-  const lastBefore = 16
-  rank + lastBefore + 1
+func placeOfSecond*(rank: int): int = championsBeforeSeconds + rank + 1
 
 func placeOfOthers*(cup: EuropeanCup): int =
   ## The place of those who only fill the cup up.
@@ -123,7 +122,6 @@ func leagueCupFor*(country: Country; year: int): Option[FamousCompetition] =
 func bannedClubIn*(year: int): string = (if year == bannedIn: bannedClub else: "")
   ## Who may not play in Europe that year in the original. The ban was lifted in truth, after the
   ## original had come out.
-
 
 func isFromSamePlace(one, other: Club): bool =
   ## Are they clubs of the same country, or countries of the same continent?
@@ -215,64 +213,18 @@ func winsFairPlay*(game: Game; country: EuropeanCountry; given: int; random: var
       country.rank + fairPlayPlaces - given > mostCountries
   else: false
 
-# --- European records ---
-# How well clubs and countries have done against those of other countries, which decides who is
-# seeded.
-
-const
-  yearsOfClubs = 5
-  yearsOfCountries = 3
-
-type
-  YearAbroad* = object
-    points*, matches*: int
-  EuropeanRecord* = array[1 .. yearsOfClubs, YearAbroad] ## the last year first
-  RecordSum = object
-    thousandths, matches: int
-
-func add(sum: var RecordSum; year: YearAbroad) =
-  const thousand = 1000
-  sum.thousandths += year.points * thousand
-  sum.matches += year.matches
-
-func average(sum: RecordSum): int = (if sum.matches == 0: 0 else: sum.thousandths div sum.matches)
-  ## Thousandths of a point for each match.
-
-func rateCountry*(record: EuropeanRecord; standing: int): int =
-  ## How good a national team is. If it has not played much, its players count too.
-  const enough = 30
-  var sum: RecordSum
-  for year in 1 .. yearsOfCountries: sum.add record[year]
-  if sum.matches >= enough: return sum.average
-  ((enough - sum.matches) * standing * 10 + sum.average * sum.matches) div enough
-
-func rateClub*(own: EuropeanRecord; ofCountry: openArray[EuropeanRecord];
-               yearsPlayed, standing: int): int =
-  ## How good a club is: as good as all of its country, or better. For the years before the game
-  ## its `standing` has to do.
-  const (matchesBefore, worth) = (10, 100)
-  var mine, ours: RecordSum
-  for record in ofCountry:
-    for year in 1 .. yearsOfClubs:
-      if year <= yearsPlayed: ours.add record[year]
-      else:
-        ours.matches += matchesBefore
-        ours.thousandths += standing * worth
-  for year in 1 .. min(yearsPlayed, yearsOfClubs): mine.add own[year]
-  max(ours.average, mine.average)
-
 # --- European points ---
-# How good the clubs of each country were in the cups of Europe in the last years. That decides how
-# many of them may take part.
+# How good the clubs of each country were against others from abroad in the last years. That decides
+# how many of them may take part.
 
-const yearsCounted* = 6 ## the season that is over, and those before
+const yearsCounted* = 6 ## this season, or the one that is over, and those before
 
 type
   EuropeanSeason* = object
     ## What a club has done there in a season.
     matches*: int ## 0 if it did not take part
     points*: int
-  History*[T] = array[yearsCounted, T] ## the latest season first
+  History*[T] = array[yearsCounted, T] ## this season first, or the latest that is over
 
 func rateCountry*(seasons: openArray[EuropeanSeason]): int =
   ## A thousand times the points that its clubs got on average, without those who stayed at home.
@@ -300,3 +252,42 @@ func followedBy*[T](history: History[T]; latest: T): History[T] =
   ## The same with one season more. The oldest is forgotten.
   result[0] = latest
   for year in 1 ..< yearsCounted: result[year] = history[year - 1]
+
+# --- European ratings ---
+# How good clubs and national teams were against those of other countries, which decides who is
+# seeded.
+
+type SeasonSum = object
+  ## Several seasons together.
+  thousandths, matches: int
+
+func add(sum: var SeasonSum; season: EuropeanSeason) =
+  sum.thousandths += season.points * 1000
+  sum.matches += season.matches
+
+func average(sum: SeasonSum): int = (if sum.matches == 0: 0 else: sum.thousandths div sum.matches)
+  ## Thousandths of a point for each match.
+
+func rateNationalTeam*(seasons: History[EuropeanSeason]; standing: int): int =
+  ## How good a national team was before this season. If it has not played much, its players count
+  ## too.
+  const (years, enough) = (3, 30)
+  var sum: SeasonSum
+  for year in 1 .. years: sum.add seasons[year]
+  if sum.matches >= enough: return sum.average
+  ((enough - sum.matches) * standing * 10 + sum.average * sum.matches) div enough
+
+func rateClub*(own: History[EuropeanSeason]; ofCountry: openArray[History[EuropeanSeason]];
+               yearsPlayed, standing: int): int =
+  ## How good a club was before this season: as good as all of its country, or better. For the years
+  ## before the game its `standing` has to do.
+  const (matchesBefore, worth) = (10, 100)
+  var mine, ours: SeasonSum
+  for seasons in ofCountry:
+    for year in 1 ..< yearsCounted:
+      if year <= yearsPlayed: ours.add seasons[year]
+      else:
+        ours.matches += matchesBefore
+        ours.thousandths += standing * worth
+  for year in 1 .. min(yearsPlayed, yearsCounted - 1): mine.add own[year]
+  max(ours.average, mine.average)

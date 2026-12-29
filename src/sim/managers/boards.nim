@@ -1,10 +1,11 @@
 ## What boards of clubs and associations of countries expect, and what they think of their managers.
 
 import std/options
-import ../[clubs, games, lists, teams]
-import ../clubs/[finances, neighbors]
+import ../[bugs, clubs, games, lists, teams]
+import ../clubs/finances
 import ../competitions/[competition_ranks, tables]
-import ../teams/lineups
+import ../countries/tournaments
+import ../teams/[lineups, squads]
 import ../transfers/shortlists
 
 # --- Boards ---
@@ -43,8 +44,6 @@ const
 
   bestStanding = 200
   leastFirstConfidence = 5000
-  usualFormation = 10 ## 4-4-2
-  usualStyle = 1
 
 func wealthyStanding*(game: Game; team: ClubId): int =
   ## How good and well known a team is, and how rich.
@@ -95,21 +94,18 @@ func demands*(game: Game; team: ClubId): int =
 func judge*(game: Game; team: ClubId; overflows = false): Job =
   Job(security: game.security(team, overflows), demands: game.demands(team))
 
-func seasonOf(date: Date): int =
-  ## The year in which the season of a date began, for the associations: on 16 July.
-  if (date.month, date.day) < (7, 16): date.year - 1 else: date.year
-
 func findWayToTournament*(game: Game): FamousCompetition =
   ## Where countries play this season to be in the next tournament.
-  if game.today.get.seasonOf mod 4 in 2 .. 3: europeanQualifiers else: worldCupQualifiers
+  case game.today.get.seasonOf.inFourYears
+  of afterWorldCup, withEuropeanChampionship: europeanQualifiers
+  of afterEuropeanChampionship, withWorldCup: worldCupQualifiers
 
 func mayJudge*(game: Game; team: ClubId; outlook: Outlook): bool =
   ## Is it a time of the year when a board acts? Before the last matches of a season it waits, and
   ## an association waits for the end of a tournament and of the way there.
   let (year, month) = (game.today.get.year, game.today.get.month)
   if game.isNational(team):
-    let isTournamentYear = game.today.get.seasonOf mod 2 != 0
-    isTournamentYear and month notin 6 .. 7 or outlook.fate == cannotGoUp
+    game.today.get.seasonOf.endsWithTournament and month notin 6 .. 7 or outlook.fate == cannotGoUp
   else:
     let firstMonth = if year == 1997: 9 else: 8
     month >= firstMonth or month <= 2 or not outlook.hasMatches
@@ -141,14 +137,9 @@ func expectPlace*(table: LeagueTable; team: ClubId; expected: int): int =
 func forgetPlans(game: var Game; team: ClubId) =
   ## What the last manager wanted from the players does not count any more.
   game.clearShortlist(team)
-  template club: untyped = game.clubs[team]
-  for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
-  club.takeFormation(usualFormation)
-  club.currentStyle = usualStyle
-  club.captain = 1
-  club.isCaptainChosen = false
-  for i in 0 ..< club.squadSize:
-    template status: untyped = game.players[club.squad[i].get].transferStatus
+  game.clubs[team].forgetTactics
+  for member in game.clubs[team].squadPlayers:
+    template status: untyped = game.players[member].transferStatus
     if status in {forSale, wantsToGo, forLoan}: status = undecided
 
 func engage*(game: var Game; team: ClubId; id: ManagerId) =

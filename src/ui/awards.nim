@@ -3,7 +3,8 @@
 import std/[options, sequtils, strutils]
 import ../sim/games
 import ../sim/competitions/awards
-import languages, names, page, page_parts, wording
+import languages, list_pages, names, page, page_parts, wording
+from menus import managersPhoto
 
 # --- Awards ---
 # The awards of the seasons: those of this one, and who won each of them before.
@@ -107,7 +108,7 @@ func addSeasons*(page: var Page; game: Game; places: seq[Area]; byLastYear = fal
     let name = if season < game.firstSeason: ""
                elif byLastYear: $(season + 1)
                else: describeSeason(season)
-    page.addButton(place, [name], none(int), style(small, cyan), box(darkBlue))
+    page.addNumber(place, name)
 
 iterator given(game: Game; years: seq[AnnualAwards]): (int, AnnualAwards) =
   ## The awards of each season that has some, and how many years ago that was.
@@ -142,9 +143,8 @@ func divisionColumns(area: Area; game: Game; country: Country): seq[Area] =
 func addDivisionNames(page: var Page; game: Game; country: Country; line: Area) =
   ## The heads of these columns.
   for i, division in game.leagues[country].divisions:
-    page.addButton(line.divisionColumns(game, country)[i + 1],
-                   [game.competitions[division].shortName], none(int), style(tiny, silver),
-                   box(gray))
+    page.addTextBox(line.divisionColumns(game, country)[i + 1],
+                    game.competitions[division].shortName, style(tiny, silver), box(gray))
 
 func addPastDivisions(page: var Page; game: Game; years: seq[AnnualAwards]; country: Country;
                       view: range[pastManagers .. pastTopScorers]) =
@@ -166,7 +166,7 @@ func annualAwardsPage*(lettering: Lettering; game: Game; years: seq[AnnualAwards
   result = newPage(lettering, awardsPhoto)
   result.addTitle(tr("{country} Annual Awards", country = country.adjective),
                   game.competitions[game.leagues[country].divisions[0]].colors)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addToday(game)
   if view != thisSeason: result.addShade(listArea)
   case view
   of thisSeason: result.addThisSeason(game, years[0], country)
@@ -181,7 +181,6 @@ func annualAwardsPage*(lettering: Lettering; game: Game; years: seq[AnnualAwards
 # The managers of the month of a season.
 
 const
-  managersPhoto = Photo(file: "bobby.pcx")
   firstWinnerTarget = 10
   mostDivisions = 4 ## of a country
   seasonMonths = [8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6] ## of a season
@@ -203,14 +202,13 @@ func monthlyAwardsPage*(lettering: Lettering; game: Game; awards: MonthlyAwards;
   result.addTitle(tr"Managers Of The Month",
                   game.competitions[game.leagues[country].divisions[0]].colors)
   result.addSubtitle(tr("Season {season}", season = describeSeason(game.season)))
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addToday(game)
   result.addShade(monthsArea)
   let lines = monthsArea.inside(listMargin).rows(seasonMonths.len + 1)
   result.addDivisionNames(game, country, lines[0])
   for i, month in seasonMonths:
     let columns = lines[i + 1].divisionColumns(game, country)
-    result.addButton(columns[0], [shortenMonth(month, game.yearOf(month))], none(int),
-                     style(small, cyan), box(darkBlue))
+    result.addNumber(columns[0], shortenMonth(month, game.yearOf(month)))
     for division, award in awards[month][country]:
       if award.isSome:
         result.addWinner(game, award.get, columns[division + 1],

@@ -26,10 +26,6 @@ template matches(day: MatchDay): seq[Fixture] =
   ## Those of today as they are now.
   day.world.calendar.fixturesOn(day.world.game.today.get)
 
-func isOwn(world: World; match: Fixture): bool =
-  ## Does the player see something of it?
-  match.isToBeShown or match.teams.anyIt(world.game.isLedByHuman(it))
-
 func hasPlayersOfPerson(world: World; team: ClubId): bool =
   ## Has it players on loan from a club that a person leads?
   for player in world.game.clubs[team].squadPlayers:
@@ -79,7 +75,7 @@ proc playDay*(day: MatchDay) =
   for place in 0 ..< count:
     if not day.matches[place].isPlayed: day.play(day.matches[place])
     day.announce(day.matches[place], (place + 1) * 100 div count)
-  for match in day.played: day.organizer.settle(day.display, match)
+  for match in day.played: day.organizer.settle(match)
   day.played.setLen(0)
   day.host.forgetDay
 
@@ -112,7 +108,7 @@ proc isTalkedAbout(planner: MatchPlanner; fixture: Fixture): bool =
     if id == planner.game.famous[competition]: return true
   planner.hasPlayerInRound(id)
 
-proc showResults*(planner: MatchPlanner; display: Display) =
+proc showResults*(planner: MatchPlanner) =
   ## Show the matches of today that matter to somebody who plays: first those of their own teams,
   ## then all others. No page comes twice.
   let today = planner.game.today.get
@@ -123,9 +119,9 @@ proc showResults*(planner: MatchPlanner; display: Display) =
       let fixture = planner.fixturesOn(today, none(ClubId))[place]
       if fixture.teams[homeSide] in seen: continue
       if (if isOwn: planner.game.concernsPlayer(fixture) else: planner.isTalkedAbout(fixture)):
-        planner.showDay(display, DayWish(date: today, team: some(fixture.teams[homeSide])), seen)
+        planner.showDay(DayWish(date: today, team: some(fixture.teams[homeSide])), seen)
 
-proc tellNextMatches*(planner: MatchPlanner; display: Display) =
+proc tellNextMatches*(planner: MatchPlanner) =
   ## Tell everybody who plays when the next match of their team is, unless it is soon.
   let today = planner.game.today.get
   for team in planner.listOwnTeams:
@@ -134,6 +130,6 @@ proc tellNextMatches*(planner: MatchPlanner; display: Display) =
     if found.fixture.isNone or found.days <= knownAhead or found.fixture.get.isAnnounced: continue
     var fixture = found.fixture.get
     let news = planner.game.tellNextMatch(team, fixture)
-    display.tell(Message(team: team, title: news.title, text: news.text))
+    planner.display.tell(Message(team: team, title: news.title, text: news.text))
     fixture.isAnnounced = true
     planner.world.calendar.change(fixture)

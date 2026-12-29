@@ -3,7 +3,7 @@
 
 import std/options
 import ../app/[photos, shown_game, window_display]
-import ../sim/[bugs, games, teams]
+import ../sim/[games, teams]
 import ../sim/matches/matches
 import ../ui/[display, letters, notices, page]
 import teams/[opened_pages, team_pages]
@@ -60,18 +60,17 @@ proc leadBack(doors: Doors; display: WindowDisplay) =
   doors.openSearch = proc (team: ClubId; isShortlist: bool) =
     display.visit: before.openSearch(team, isShortlist)
 
-proc connect*(doors: Doors; display: WindowDisplay; pages: TeamPages;
-              kept: set[Bug] = {}) =
-  ## Let the doors lead to the pages of teams and of people in the window, with the bugs to be kept.
+proc connect*(doors: Doors; display: WindowDisplay; pages: TeamPages) =
+  ## Let the doors lead to the pages of teams and of people in the window.
   let photos = display.photos
   doors.untilBack = proc (action: proc () {.gcsafe.}) = display.untilBack(action)
   doors.leadBack(display)
   doors.openSquad = proc (team: ClubId) =
     display.whileOpen(clubPages, proc () = pages.showTeam(team))
   doors.openPlayer = proc (player: PlayerId) =
-    display.whileOpen(playerPages, proc () = pages.showPlayer(player, kept))
+    display.whileOpen(playerPages, proc () = pages.showPlayer(player))
   doors.openManager = proc (manager: ManagerId) =
-    display.whileOpen(managerPages, proc () = pages.showManager(manager, kept))
+    display.whileOpen(managerPages, proc () = pages.showManager(manager))
   doors.openReport = proc (report: MatchReport) = display.visit: pages.showReport(report)
   doors.showPhoto = proc (files: seq[string]) = photos.choose(files)
   proc showOnPhoto(files: seq[string]; page: ShowPage) =

@@ -1,7 +1,8 @@
 ## What the player is told about matches, before and after them.
 
-import std/[options, strutils]
-import ../sim/[games, teams]
+import std/[options, sequtils, strutils]
+import ../sim/games
+import ../sim/clubs/neighbors
 import ../sim/competitions/[competition_ranks, fixtures]
 import ../sim/matches/[match_verdicts, matches]
 import competition_news, display, languages, names, wording
@@ -27,6 +28,12 @@ func describeGround*(game: Game; ground, home: ClubId): string =
     else: "  " & tr("at  {town}", town = owner.town)
   elif hasOwnName: " " & tr("at {ground}", ground = owner.ground)
   else: ""
+
+func letterOfGround*(game: Game; team, opponent, ground: ClubId): string =
+  ## Whose ground it is for a team: `H` at home, `A` away and `N` on a neutral one.
+  if game.isAtHome(team, ground): "H"
+  elif game.isAtHome(opponent, ground): "A"
+  else: "N"
 
 func titleDraw(game: Game; id: CompetitionId; round: int; stage: string): MatchNews =
   ## A title for matches of a round. Only for some rounds are balls taken out of a hat.
@@ -70,16 +77,10 @@ func tellAboutNew(game: Game; fixture: Fixture): Option[MatchNews] =
   of secondLeg: return
   some(news)
 
-func concernsPlayer(game: Game; teams: openArray[ClubId]): bool =
-  ## Is it about a team of somebody who plays, or about a country whose leagues are played?
-  for team in teams:
-    if game.isLedByHuman(team) or game.isNational(team) and game.isPlayed(team): return true
-  false
-
 func tellAboutMatch*(game: Game; fixture: Fixture; reason: string): Option[MatchNews] =
   ## What the player hears about a match that has got its day. A reason is only given for one that
   ## had another day before.
-  if not game.concernsPlayer(fixture.teams) and
+  if not fixture.teams.anyIt(game.concernsPlayers(it)) and
       not game.isGreatEvening(fixture.competition, fixture.round): return
   if reason == "": return game.tellAboutNew(fixture)
   let names = game.longNames(fixture.teams)
@@ -102,7 +103,7 @@ func explainClash*(game: Game; fixture: Fixture): string =
 
 func tellAboutCancelled*(game: Game; fixture: Fixture; reason: string): Option[MatchNews] =
   ## What the player hears about a friendly match that will not be.
-  if not game.concernsPlayer(fixture.teams): return
+  if not fixture.teams.anyIt(game.concernsPlayers(it)): return
   let names = game.longNames(fixture.teams)
   let news = tr("The {round} match between {home} and {away} scheduled for {day} has been " &
                 "cancelled.", round = game.nameRound(fixture.competition, fixture.round, fullForm),
@@ -116,7 +117,7 @@ func tellAboutDraw*(game: Game; id: CompetitionId; teams: DrawnTeams): Option[Ma
   for side in teams:
     for team in side:
       if team.isSome: candidates.add team.get
-  if candidates.len <= teams.len or not game.concernsPlayer(candidates): return
+  if candidates.len <= teams.len or not candidates.anyIt(game.concernsPlayers(it)): return
   let number = game.competitions[id].currentRound
   let round = game.round(id, number)
   if game.competitions[id].kind == league or game.isInTable(id, number): return
@@ -140,11 +141,10 @@ func tellAboutDraw*(game: Game; id: CompetitionId; teams: DrawnTeams): Option[Ma
 
 func tellNextMatch*(game: Game; team: ClubId; fixture: Fixture): MatchNews =
   ## What a manager hears when the next match is not soon.
-  let opponent = fixture.teams[if fixture.teams[homeSide] == team: awaySide else: homeSide]
   MatchNews(title: tr"Next Fixture",
             text: tr("{team}'s next match is on the {day} against {opponent} ({round}).",
                      team = game.clubs[team].englishShortName, day = fixture.date.describeLongDay,
-                     opponent = game.clubs[opponent].englishLongName,
+                     opponent = game.clubs[fixture.opponentOf(team)].englishLongName,
                      round = game.nameRound(fixture.competition, fixture.round, fullForm)))
 
 # --- Friendly news ---

@@ -1,18 +1,19 @@
 ## Where the ball comes down: who gets it there, and what comes of it.
 
 import std/options
+import ../bugs
 import contests, duels, fouls, ideas, pitch, shots
 
 # --- Own goals ---
 # A defender who gets to the ball first in front of his own goal, and nearly or really scores.
 
 type Slip = object
-  side*: MatchSide ## the one that attacks
-  defender*: int ## the shirt of the other side's man
-  passer*: Option[int]
-  attempt*: Attempt ## what the attacker would have done
-  zone*: Zone
-  restart*: Restart
+  side: MatchSide ## the one that attacks
+  defender: int ## the shirt of the other side's man
+  passer: Option[int]
+  attempt: Attempt ## what the attacker would have done
+  zone: Zone
+  restart: Restart
 
 const
   spread = 640
@@ -69,7 +70,7 @@ proc score(contest: var Contest; slip: Slip; keeper: int; height: Height; margin
   contest.report(Event(kind: kickOffEvent, side: slip.side.other, given: kickOffAfterGoal))
   kickOffAfterGoal
 
-proc slip*(contest: var Contest; slip: Slip): Restart =
+proc slip(contest: var Contest; slip: Slip): Restart =
   ## Let the defender play the ball, and return how play goes on. After an answer of `playOn` it is
   ## loose in front of the goal.
   let side = slip.side.other
@@ -84,7 +85,6 @@ proc slip*(contest: var Contest; slip: Slip): Restart =
   else: contest.score(slip, keeper, height, number - 2 * keeping)
 
 # --- Deliveries ---
-# Where the ball comes down: who gets it there, and what comes of it.
 
 type Duel* = object
   ## Two who are after the ball. Without an opponent there is no resistance.
@@ -96,7 +96,6 @@ const
   noticed* = 40 ## less resistance than this is none
   looseImpetus = 200
   cornerPressure = 7
-  lastThirdStart = Zone(17)
   nearlyWon = 93 ## percent of the resistance
   clearlyWon = 100 ## whoever takes the ball so well keeps it
 
@@ -110,7 +109,7 @@ func isAlone*(delivery: Delivery): bool = delivery in {dribble, shot}
 
 func isNearlyWon*(duel: Duel; zone: Zone): bool =
   ## Can the defender only just get the ball behind his goal?
-  zone >= lastThirdStart and 100 * duel.strength div max(duel.resistance, 1) >= nearlyWon
+  zone.third == lastThird and 100 * duel.strength div max(duel.resistance, 1) >= nearlyWon
 
 proc drop*(contest: var Contest; ball: var Ball) =
   ## The ball is loose in front of the goal.

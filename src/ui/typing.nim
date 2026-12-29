@@ -23,7 +23,7 @@ func typingPage*(lettering: Lettering; game: Game; request: TextRequest): Page =
   ## The page before anything is typed.
   result = newPage(lettering)
   result.addTitle(request.title)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addToday(game)
   result.addBar(bottomBar, [barButton(none(int), @[request.prompt], medium)])
   result.addBox(field, glass)
   result.keep(field, emptyField)

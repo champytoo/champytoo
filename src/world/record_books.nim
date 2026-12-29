@@ -22,7 +22,7 @@ func readHolder(world: World; names: HolderNames): string =
   let (first, second) = (world.nameOf(names.first), world.nameOf(names.second))
   if first == "": second else: first & " " & second
 
-func isSeasonOver(world: World; id: ClubId): bool =
+func isSeasonOver*(world: World; id: ClubId): bool =
   ## Has a team no more matches but friendly ones?
   let search = FixtureSearch(club: some(id), isFriendly: some(false))
   search.findNext(world.game.today.get, forward, none(int), world.game,

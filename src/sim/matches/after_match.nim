@@ -1,12 +1,11 @@
 ## What a match leaves with everybody: those who played, those who did not, and their clubs.
 
-import std/[algorithm, options]
+import std/options
 import ../teams
-import ../clubs/[club_records, neighbors]
-import ../competitions/[competition_ranks, tables]
+import ../clubs/club_records
 import ../players/[bans, habits, morale]
 import ../teams/squads
-import contests, permits, season_counts, team_spirit
+import contests, permits, season_counts
 
 # --- Reactions ---
 # What a match does to a player who took part: his morale, his reputation, his form, and how used
@@ -64,7 +63,7 @@ func judgeMatch(contest: Contest; performance: Performance): int =
   ## How much better the match went for a player than usual, from about -8 to 8. In important
   ## matches his rating and the result count, in others not much does.
   let team {.cursor.} = contest.team(performance.side)
-  let lead = contest.match.findLead(performance.side)
+  let lead = contest.match.leadOf(performance.side)
   let resultPoints = clamp(evenResult + goalWorth * lead, leastResult, mostResult)
   let points = (resultPoints + 100 * contest.appearanceOf(performance).rating) div 2
   let usual = contest.game.usualRating
@@ -83,7 +82,7 @@ func findStage(contest: Contest; performance: Performance): int =
                                     contest.clubOf(awaySide).standing)
             else: friendlyLevel
   elif club.isNational: level = internationalLevel
-  else: level = max(level, 10 * contest.game.competitions[competition].standard)
+  else: level = max(level, 10 * contest.competition.standard)
   let points = 100 * contest.appearanceOf(performance).rating
   if points >= greatRating: min(highestReputation, level + points div 10 - 70) else: level
 
@@ -103,7 +102,7 @@ func changeReputation(contest: var Contest; performance: Performance; judgement:
   let stage = contest.findStage(performance)
   var change = judgement
   if change > 0:
-    if contest.game.competitions[contest.match.competition.get].kind > domesticCup: change *= 3
+    if contest.competition.kind > domesticCup: change *= 3
     change = min(change, max(0, stage - player.reputation))
   change += contest.ageing(age)
   let highest = min(player.ability + headroom, highestReputation)
@@ -119,7 +118,7 @@ func react*(contest: var Contest; performance: Performance; background: var Back
   contest.noteForm(performance, background.habits)
   contest.adapt(performance)
   let judgement = contest.judgeMatch(performance)
-  let doubt = if player.positions[goalkeeper] > 0: contest.random.below(3) else: 0
+  let doubt = if player.canKeepGoal: contest.random.below(3) else: 0
   contest.changeMorale(performance, clamp(judgement - doubt, -mostMoraleChange, mostMoraleChange))
   contest.changeReputation(performance, judgement)
   if not contest.game.isNational(id) and not contest.game.isBorrowed(id, player):
@@ -129,7 +128,7 @@ func react*(contest: var Contest; performance: Performance; background: var Back
 
 func rejoice(contest: var Contest; performance: Performance) =
   ## Whoever wins likes it. With a draw nothing changes.
-  let lead = contest.match.findLead(performance.side)
+  let lead = contest.match.leadOf(performance.side)
   if lead != 0:
     contest.changeMorale(performance, if lead > 0: leadMorale else: -leadMorale)
 
@@ -139,18 +138,11 @@ func rejoice(contest: var Contest; performance: Performance) =
 
 const usualRating = 7 ## that of a substitute who stays on the bench
 
-func shirtOf(contest: Contest; side: MatchSide; player: PlayerId): Option[int] =
-  for shirt, worn in contest.clubOf(side).shirts:
-    if worn.wearer == some(player): return some(int(shirt))
-  none(int)
-
 proc isFree(contest: var Contest; side: MatchSide; id: PlayerId): bool =
   ## Could the club have let him play?
-  let competition {.cursor.} = contest.game.competitions[contest.match.competition.get]
   template player: untyped = contest.game.players[id]
   player.daysInjured == 0 and
-    (contest.isFriendly or
-     player.bans[competition.banKind].state(contest.game.today.get) != bannedNow) and
+    contest.game.banIn(id, contest.match.competition) != bannedNow and
     not contest.game.isBorrowed(contest.team(side).club.get, player) and
     not contest.stage.isWithCountry(contest, id) and
     contest.stage.findCupBar(contest, side, id).isNone
@@ -165,18 +157,16 @@ func loseTouch(contest: var Contest; id: PlayerId; habits: var Habits; isOnBench
 
 proc sitOut*(contest: var Contest; side: MatchSide; id: PlayerId; habits: var Habits) =
   ## Let the match pass for somebody of a team, whether he played or not.
-  let shirt = contest.shirtOf(side, id)
+  let shirt = contest.clubOf(side).findShirt(id)
   let hasPlayed = shirt.isSome and contest.team(side).appearances[shirt.get].rating > 0
   if not hasPlayed and not contest.game.isNational(contest.team(side).club.get) and
       contest.isFree(side, id):
     contest.loseTouch(id, habits, isOnBench = shirt.isSome and shirt.get > lineupSize)
-  if shirt.isSome and shirt.get <= contest.lastShirt or contest.isFriendly: return
-  let kind = contest.game.competitions[contest.match.competition.get].banKind
-  template ban: untyped = contest.game.players[id].bans[kind]
-  if ban.state(contest.game.today.get) == bannedNow: ban.serve
+  let isNamed = shirt.isSome and shirt.get <= contest.lastShirt
+  if not isNamed and contest.game.banIn(id, contest.match.competition) == bannedNow:
+    contest.game.players[id].bans[contest.competition.banKind].serve
 
-# --- After match ---
-# What a match leaves with the players who took part and with their clubs.
+# --- The match counts ---
 
 type
   Backgrounds* = array[MatchSide, array[1 .. shirtCount, Background]]
@@ -206,66 +196,3 @@ func settle*(contest: var Contest; backgrounds: var Backgrounds; books: var Reco
     if isCounted: books[side].noteAverages(contest, side)
   let best = contest.findBest
   if isCounted and best.isSome: books[best.get.side].noteBest(contest, best.get)
-
-# --- Importance ---
-# How important a match is for a team, from 1 to 20.
-
-const
-  # The later the round of a great cup, the more its importance counts, in percent.
-  roundShares = [(64, 75), (32, 80), (16, 85), (8, 90), (4, 95)]
-  near = 50 ## a neighbour is less far away
-  mostRespect = 50 ## what a much better opponent adds, in tenths
-
-func expectPoints(table: LeagueTable; line: Standing): int =
-  ## What a team will have in the end if it goes on like this.
-  if line.played == 0: 0 else: table.matches * line.points div line.played
-
-func findGoals(table: LeagueTable; fate: Fate): seq[int] =
-  ## The places, counted from 0, that a team still wants to reach or to stay above.
-  let count = table.lines.len
-  result = @[]
-  if fate != champion: result.add 0
-  if table.goUp > 0 and fate notin {champion, goesUp}: result.add table.goUp - 1
-  if table.playToGoUp > 0 and fate notin {champion, goesUp, inPlayoffs}:
-    result.add table.goUp + table.playToGoUp - 1
-  if table.playToStay > 0 and fate notin {inPlayoffs, goesDown}:
-    result.add count - table.goDown - table.playToStay - 1
-  if table.goDown > 0 and fate != goesDown: result.add count - table.goDown - 1
-
-func findTension(table: LeagueTable; line: Standing): int =
-  ## How much a team needs its points, in percent: all that it can still win for a place that it
-  ## only just reaches. Early in the season it matters less.
-  var expected: seq[int]
-  for other in table.lines: expected.add table.expectPoints(other)
-  expected.sort(Descending)
-  let most = line.points + table.pointsPerWin * (table.matches - line.played)
-  for goal in table.findGoals(line.fate):
-    if expected[goal] in line.points + 1 .. most:
-      result = max(result, 100 * (expected[goal] - line.points) div (most - line.points))
-  let lateSeason = 3 * table.matches div 4
-  result = result * min(line.played, lateSeason) div lateSeason
-
-func findRoundShare(game: Game; id: CompetitionId): int =
-  ## What a match of a cup counts, by how many teams are left. In final tournaments all count fully.
-  if game.isMajor(id) and id notin [game.famous[worldCup], game.famous[europeanChampionship]]:
-    for (teams, share) in roundShares:
-      if game.competitions[id].teamsLeft >= teams: return share
-  100
-
-func isNeighbour(game: Game; one, other: ClubId): bool =
-  ## Are both teams from the same town?
-  game.countryOf(one) == game.countryOf(other) and game.clubs[one].town == game.clubs[other].town
-
-func findImportance*(contest: Contest; side: MatchSide; table: Option[LeagueTable]): int =
-  ## The importance of the match for a team, which has a line in the table if there is one.
-  template game: untyped = contest.game
-  let id = contest.match.competition.get
-  let (own, other) = (contest.team(side).club.get, contest.team(side.other).club.get)
-  result = 10 * game.competitions[id].importance
-  if table.isSome: result += table.get.findTension(table.get.findLine(own).get)
-  else: result = result * game.findRoundShare(id) div 100
-  let distance = game.clubs[own].findDistance(game.clubs[other])
-  if game.isNeighbour(own, other): result *= 2
-  elif distance.isSome and distance.get < near: result = result * (20 - distance.get div 5) div 10
-  let respect = game.clubs[other].standing - game.clubs[own].standing
-  result = clamp((result + clamp(respect, 0, mostRespect)) div 10, 1, 20)

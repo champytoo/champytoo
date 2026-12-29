@@ -103,7 +103,7 @@ func memberRows(count: int): seq[MemberRow] =
 func addShirtBox(page: var Page; area: Area; text: string; style: Style; box: BoxColor;
                  number: Option[int]) =
   ## A shirt number, or room for one, that can be dragged if it has a target.
-  page.addButton(area, [text], none(int), style, box)
+  page.addTextBox(area, text, style, box)
   if number.isSome:
     page.targets.add Target(number: number.get, area: area, box: some(box), isDraggable: true)
 
@@ -159,8 +159,8 @@ func addMembers(page: var Page; game: Game; squad: Squad) =
     template member: untyped = squad.members[i]
     if squad.notices[i].isSome:
       let notice = squad.notices[i].get
-      page.addButton(row.notice, [notice.mark], none(int),
-                     style(tiny, notice.noticeColors.text), box(notice.noticeColors.background))
+      page.addTextBox(row.notice, notice.mark,
+                      style(tiny, notice.noticeColors.text), box(notice.noticeColors.background))
     page.addTarget(nameTarget + i, row.name, player = some(member.id))
     page.writeLeft(row.name, " " & (if member.player.isMarked: "*" else: "") &
                    member.player.shortName, style(large, game.nameColor(squad.team, member)))
@@ -194,8 +194,7 @@ func addTopBar(page: var Page; game: Game; squad: Squad) =
                           isWorking = squad.isCompetitionOpening)
   let places = topBar.columns(buttons.len + 1)
   page.addTopic(places[0], squad.topic)
-  let rest = area(places[1].x, topBar.y, topBar.width - places[0].width, topBar.height)
-  page.addBar(rest, buttons)
+  page.addBar(places[1].upTo(places[^1]), buttons)
 
 func addLowerBars(page: var Page; squad: Squad) =
   ## The buttons below the list.
@@ -216,7 +215,7 @@ func squadPage*(lettering: Lettering; game: Game; squad: Squad): Page =
   let textColor = if club.homeColors.text == 0: softYellow else: club.homeColors.text
   result.addTitle(tr("{club} Squad", club = club.englishLongName),
                   Colors(text: textColor, background: club.homeColors.background))
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addToday(game)
   result.addButton(printArea, [tr"Print"], some(ord(printButton)), smallStyle, box(gray))
   if game.isPlayed(squad.team) and club.manager.isNone and not club.isReserveTeam:
     result.addButton(applyArea, [tr("Apply", context = "for a job")], some(ord(applyButton)),

@@ -1,10 +1,9 @@
 ## What a player did in his last matches, which says how he plays now and where.
 
 import ../players
+import ../teams/formations
 
-const
-  ratingCount* = 10
-  lineWidth = 5
+const ratingCount* = 10
 
 type
   TeamSort* = enum
@@ -28,18 +27,18 @@ func noteRating*(habits: var Habits; player: var Player; team: TeamSort; rating:
   of forClub: player.form = sum
   of forCountry: player.nationalForm = sum
 
-func toPastPlace(place: int): PastPlace =
-  if place == 0: return PastPlace(line: 0, column: inMiddle)
-  result.line = (place - 1) div lineWidth + 1
-  result.column = case (place - 1) mod lineWidth
+func toPastPlace(place: Place): PastPlace =
+  if place == goalPlace: return PastPlace(line: 0, column: inMiddle)
+  result.line = place.lineOf
+  result.column = case place.columnOf
     of 0: onLeft
     of lineWidth - 1: onRight
     else: inMiddle
 
-func notePlace*(habits: var Habits; place: int) =
+func notePlace*(habits: var Habits; place: Place) =
   ## He plays at this place of the formation once more.
   habits.places.note(place.toPastPlace)
 
-func settleIn*(habits: var Habits; place: int) =
+func settleIn*(habits: var Habits; place: Place) =
   ## Let him have played in all of his last matches at a place of a formation.
   for noted in habits.places.mitems: noted = place.toPastPlace

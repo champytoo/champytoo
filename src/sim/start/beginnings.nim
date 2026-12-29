@@ -3,12 +3,12 @@
 
 import std/options
 import ../[games, random, teams]
-import ../players/[habits, health, injuries, skills]
+import ../players/[habits, health, injuries, morale, skills]
 import ../teams/[formations, suitability]
 import ../transfers/worth
 import profiles
 
-export worth.Misjudgement, worth.misjudge
+export worth.Misjudgement
 
 type KnownPatient = tuple
   name: string
@@ -27,8 +27,6 @@ const
   fame = 1 .. 200 ## how well known a player can be
   mostStandard = 20 ## of a country's leagues
   usualFitness = 70
-  fullCondition = 10000
-  usualMorale = 10
   (youngAge, oldAge) = (22, 30)
   patients: seq[KnownPatient] = @[ ## who was really hurt in July 1997
     ("Alan Shearer", tornAnkleLigaments, (180, 130), 0, 0),
@@ -82,7 +80,7 @@ func beginCondition(game: Game; player: var Player; isNewcomer: bool; random: va
   player.clubAdaptation = game.drawAdaptation(player.nation.get, isNewcomer, random)
   player.nationalAdaptation = game.drawAdaptation(player.nation.get, isNewcomer, random)
   player.fitness = usualFitness
-  player.condition = fullCondition
+  player.condition = mostCondition
 
 func hurt(game: Game; id: PlayerId; player: var Player; patient: KnownPatient; others: Others;
           random: var Random): Option[Exchange] =

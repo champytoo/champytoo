@@ -1,4 +1,5 @@
-## How managers come, change from year to year, and retire.
+## How managers change from year to year and retire, and who comes after them. People who play begin
+## and stop too.
 
 import std/options
 import ../[games, random, teams]
@@ -66,7 +67,7 @@ func begin*(game: var Game; id: ManagerId; random: var Random) =
 
 func isOldEnough(game: Game; player: Player): bool =
   const (oldAge, keeperYears) = (32, 2)
-  let isKeeper = player.positions[goalkeeper] > 0
+  let isKeeper = player.canKeepGoal
   player.age(game.today.get) >= oldAge + (if isKeeper: keeperYears else: 0)
 
 func comesForward(game: Game; player: Player; random: var Random): bool =
@@ -123,8 +124,9 @@ func takeOver*(game: var Game; id: ManagerId; player: PlayerId; career: Career; 
   let experience = former.caps + random.swing(20)
   manager.reputation = former.potential * 10 div (20 - clamp(experience, 0, 50) div 5)
 
-# --- New managers ---
-# People who begin to play: which teams they can lead, and what kind of manager they are at first.
+# --- People who play ---
+# How somebody begins to play as a manager: which teams they can lead, and what kind of manager they
+# are at first. And how they stop.
 
 const
   mostHumans* = 16 ## people who play the same game, in the original
@@ -148,9 +150,6 @@ func newManager*(game: Game; team: ClubId; firstName, secondName: string): Manag
   Manager(firstName: firstName, secondName: secondName,
           nation: if game.isNational(team): some(team) else: game.clubs[team].nation,
           human: some(HumanId(game.humans.len)), reputation: startReputation)
-
-# --- Retirement ---
-# A person who plays stops being a manager.
 
 func retire*(game: var Game; manager: ManagerId) =
   ## Forget the person who plays as this manager. The last person gets the free number, so that the

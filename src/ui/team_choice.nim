@@ -3,7 +3,7 @@
 import std/[options, strutils, unicode]
 import ../sim/[games, teams]
 import ../sim/teams/team_kinds
-import languages, page, page_parts
+import languages, list_pages, names, page, page_parts
 
 const
   rows = 15
@@ -16,7 +16,6 @@ const
   nameShare = 4 ## of a column, for one that the country has
   kindsBar = area(10, 65, 621, 31)
   doneShare = 3 ## of the bar, for one that each page has
-  countrySize = 3 ## letters
 
   # The kinds that have a button, and what it says.
   kindButtons: array[representedTeams .. nonLeagueTeams, Text] = [
@@ -55,7 +54,7 @@ func describeOrigin(game: Game; id: ClubId; kind: TeamKind): string =
   if club.isNational: tr("(Int)", context = "the team of a country")
   elif kind == vacantTeams: "(" & game.competitions[club.division.get].code & ")"
   elif club.nation.isNone: "()"
-  else: "(" & game.clubs[club.nation.get].englishShortName.runeSubStr(0, countrySize) & ")"
+  else: game.countryCode(id)
 
 func isOffered(kind: TeamKind; request: TeamRequest): bool =
   ## Does the button of a kind work? With a team left out, the choice is for that team.
@@ -93,32 +92,26 @@ func addParts(page: var Page; game: Game; teams: seq[ClubId]; shown, count: int;
 func addList(page: var Page; game: Game; teams: seq[ClubId]; shown: int; kind: TeamKind) =
   ## The names on this page of the list, each with where the team is from.
   page.addShade(listArea)
-  let inner = listArea.inside(listMargin)
-  let across = inner.across.split([nameShare, 1, nameShare, 1, nameShare, 1])
-  let down = inner.down.split(rows + 1)
+  let lines = listArea.inside(listMargin).shiftedRows(rows)
   let first = (shown - 1) * teamsPerPage
   for i in 0 ..< min(teamsPerPage, teams.len - first):
     let id = teams[first + i]
-    let line = down[i mod rows]
-    let row = Stretch(start: line.start + down[0].size div 2, size: line.size)
+    let cells = lines[i mod rows].columns([nameShare, 1, nameShare, 1, nameShare, 1])
     let column = 2 * (i div rows)
-    let nameArea = area(across[column], row)
-    page.addTarget(i, nameArea)
-    page.writeLeft(nameArea, game.clubs[id].englishShortName,
+    page.addTarget(i, cells[column])
+    page.writeLeft(cells[column], game.clubs[id].englishShortName,
                    style(large, if game.isLedByHuman(id): softYellow else: silver))
-    page.writeLeft(area(across[column + 1], row), game.describeOrigin(id, kind),
-                   style(small, orange))
+    page.writeLeft(cells[column + 1], game.describeOrigin(id, kind), style(small, orange))
 
 func teamChoicePage*(lettering: Lettering; game: Game; request: TeamRequest; teams: seq[ClubId];
                      shown: int): Page =
   ## The page of the list with the number `shown`, from 1.
   result = newPage(lettering)
-  let count = (teams.len + teamsPerPage - 1) div teamsPerPage
+  let count = teams.len.countPages(teamsPerPage)
   result.addTitle(if request.newManager.isNone: tr"Select Team"
                   else: tr("Player #{number} Select Team", number = request.newManager.get))
-  if request.kind != vacantTeams and game.today.isSome:
-    result.addDate(game.weekday, game.today.get)
-  if count > 1: result.addPageCount(shown, count)
+  if request.kind != vacantTeams: result.addToday(game)
+  result.addPageCount(shown, count)
   if request.kind notin {vacantTeams, humanTeams} and request.limit != onlyNational:
     result.addKinds(request)
   result.addParts(game, teams, shown, count, request.kind)

@@ -91,7 +91,7 @@ func countryOfPlay*(market: Market; player: Player): ClubId =
 
 func areTied*(market: Market; one, other: ClubId): bool =
   ## Is one of them the reserve team of the other?
-  market.club(one).reserves == some(other) or market.club(other).reserves == some(one)
+  market.game.areTied(one, other)
 
 func isPlayerManager*(market: Market; player: Player; club: ClubId): bool =
   ## Does he manage the club himself?

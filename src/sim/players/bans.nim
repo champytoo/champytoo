@@ -30,10 +30,7 @@ func ban*(player: var Player; kind: BanKind; forPoints, forRedCard: int; today: 
   ban.matches += ban.latest
   ban.isAnnounced = false
   ban.start = none(Date)
-  if kind == domesticBan:
-    var start = today
-    for _ in 1 .. daysOfGrace: start = start.dayAfter
-    ban.start = some(start)
+  if kind == domesticBan: ban.start = some(today.daysLater(daysOfGrace))
 
 func serve*(ban: var Ban) =
   ## He has missed a match.

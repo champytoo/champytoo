@@ -15,23 +15,20 @@ from player import gameFolder
 
 const
   (playMatchesAt*, orderTablesAt*) = (0x53290'u32, 0x6A028'u32)
-  oldMistakes* = {low(OldMistake) .. high(OldMistake)}
 
-proc newMatchYear*(world: World; display: Display; doors: Doors; mistakes = oldMistakes;
+proc newMatchYear*(world: World; display: Display; doors: Doors; kept = pageBugs;
                    differsWhenWatched = false): WorldYear =
-  ## With the comments on matches, and the pages of teams and players.
-  let teamPages = world.newTeamPages(display, doors)
-  teamPages.mistakes = mistakes
-  teamPages.kept = pageBugs
+  ## With the comments on matches, and the pages of teams and players. Some bugs of the original can
+  ## be `kept` in the matches.
+  let teamPages = world.newTeamPages(display, doors, kept)
   doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
   doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player)
   let lines = readFile(gameFolder / commentaryFile).readComments
-  let host = world.newMatchHost(display, teamPages, doors, lines, mistakes, callsLateCupTied = true,
-                                leavesTraces = differsWhenWatched)
+  let host = teamPages.newMatchHost(lines, leavesTraces = differsWhenWatched)
   host.useOldSpeeds
   if differsWhenWatched: host.differWhenWatched
   newPeople(world, display, pageBugs).newWorldYear(doors, host)
 
-proc newMatchYear*(days: WorldDays; mistakes = oldMistakes;
+proc newMatchYear*(days: WorldDays; kept = pageBugs;
                    differsWhenWatched = false): WorldYear =
-  days.world.newMatchYear(days.display, days.newPhotoDoors, mistakes, differsWhenWatched)
+  days.world.newMatchYear(days.display, days.newPhotoDoors, kept, differsWhenWatched)

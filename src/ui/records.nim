@@ -2,8 +2,8 @@
 
 import std/[options, strutils]
 import ../sim/[clubs, games, teams]
-import ../sim/clubs/[club_history, club_records, neighbors]
-import display, languages, names, wording
+import ../sim/clubs/[club_history, club_records]
+import display, languages, match_news, names, wording
 
 # --- Record texts ---
 # The records of clubs as text: what was done, and when.
@@ -18,8 +18,6 @@ const
   indent = "  "
   lastMonthOfSeason = 7
   lastDayOfSeason = 15 ## of that month
-
-func separate(number: int): string = insertSep($number, ',')
 
 func describeTime(day, month, year: int; span: RecordSpan): string =
   ## The day of this season, or the month with its year.
@@ -49,13 +47,11 @@ func describeSpan(season: int; span: RecordSpan): string =
 
 func nameOpponent(game: Game; club, opponent, ground: ClubId): string =
   ## With a letter for whose ground it was.
-  let place = if game.isAtHome(club, ground): "H"
-              elif game.isAtHome(opponent, ground): "A"
-              else: "N"
-  tr("v {opponent} ({ground})", opponent = game.clubs[opponent].englishShortName, ground = place)
+  tr("v {opponent} ({ground})", opponent = game.clubs[opponent].englishShortName,
+     ground = game.letterOfGround(club, opponent, ground))
 
 func describe(game: Game; crowd: CrowdRecord; span: RecordSpan): RecordText =
-  RecordText(what: tr("{crowd} v {opponent}", crowd = separate(crowd.crowd),
+  RecordText(what: tr("{crowd} v {opponent}", crowd = groupDigits(crowd.crowd),
                       opponent = game.clubs[crowd.occasion.opponent].englishShortName),
              occasion: game.describe(crowd.occasion, span))
 
@@ -100,7 +96,7 @@ func describeSet(game: Game; club: ClubId; history: ClubHistory; book: SeasonBoo
   of highestCrowd: result = game.describe(records.crowds.biggest, span)
   of lowestCrowd: result = game.describe(records.crowds.smallest, span)
   of averageCrowd:
-    result = RecordText(what: separate(records.crowds.sum div records.crowds.matches),
+    result = RecordText(what: groupDigits(records.crowds.sum div records.crowds.matches),
                         occasion: describeSpan(records.crowds.season, span))
   of highestWin: result = game.describe(club, book.biggestWin, span, forgetsJuly)
   of highestDefeat: result = game.describe(club, book.biggestDefeat, span, forgetsJuly)
@@ -140,8 +136,6 @@ const titles: array[RecordKind, Text] = [
   english"Record Disciplinary Points", english"Record Goals In A Match",
   english"Record Transfer Fee Received"]
 
-func countPeople(crowd: int): string = insertSep($crowd, ',')
-
 func nameMatch(game: Game; occasion: Occasion; form = fullForm): string =
   game.nameRound(occasion.competition, occasion.round, form)
 
@@ -152,9 +146,9 @@ func describeCrowd(game: Game; crowd: CrowdRecord; isLow: bool; record: string):
   let (match, opponent) = (game.nameMatch(crowd.occasion), game.nameOpponent(crowd.occasion))
   if isLow:
     tr("The attendance of {crowd} in the {match} match at home to {opponent} is a {record} low.",
-       crowd = countPeople(crowd.crowd), match = match, opponent = opponent, record = record)
+       crowd = groupDigits(crowd.crowd), match = match, opponent = opponent, record = record)
   else: tr("The attendance of {crowd} in the {match} match at home to {opponent} is a {record}.",
-           crowd = countPeople(crowd.crowd), match = match, opponent = opponent, record = record)
+           crowd = groupDigits(crowd.crowd), match = match, opponent = opponent, record = record)
 
 func describeWin(game: Game; score: ScoreRecord; record: string): string =
   tr("The {goals}-{conceded} {match} win against {opponent} is a new {record}.",
@@ -207,7 +201,7 @@ func describe(game: Game; best: SeasonBook; kind: RecordKind; record, holder: st
   of lowCrowdRecord: game.describeCrowd(records.crowds.smallest, isLow = true, record)
   of averageCrowdRecord:
     tr("The average home attendance this season of {crowd} is a {record}.",
-       crowd = countPeople(records.crowds.sum div records.crowds.matches), record = record)
+       crowd = groupDigits(records.crowds.sum div records.crowds.matches), record = record)
   of winRecord: game.describeWin(best.biggestWin, record)
   of defeatRecord: game.describeDefeat(best.biggestDefeat, record)
   of goalRecord: records.describeFeat(mostGoals, record, holder)

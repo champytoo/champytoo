@@ -23,13 +23,11 @@ const
   leastMinutes = 60 ## for the man of the match
   hatTrick = 3
 
-func judgesGoalkeeper(player: Player): bool = player.positions[goalkeeper] > 0
-
 func findGrading(contest: Contest; side: MatchSide; player: Player; minutes: int): Grading =
   ## A goalkeeper has less to do, and does not gain from a team that is on top.
   func pressure(team: MatchTeam): int = 10 * team.goals + team.shotsOnTarget + team.shotsOffTarget
   let advantage = contest.team(side).pressure - contest.team(side.other).pressure
-  let isKeeper = player.judgesGoalkeeper
+  let isKeeper = player.canKeepGoal
   Grading(base: if isKeeper: 20 else: clamp(3 * advantage div 20 + 20, 5, 35) + 10,
           least: max(minutes div 4, 5) * (if isKeeper: 2 else: 1))
 
@@ -66,7 +64,7 @@ func rate(contest: var Contest; side: MatchSide; shirt: int) =
   template player: untyped = contest.wearerOf(side, shirt)
   let grading = contest.findGrading(side, player, contest.match.minutesPlayed(appearance))
   appearance.ratingPoints = appearance.judgeUsual(grading) + appearance.judgeExtra + 450 -
-    (if player.judgesGoalkeeper: 500 else: 0)
+    (if player.canKeepGoal: 500 else: 0)
   appearance.rating = clamp((appearance.ratingPoints + 500) div 1000, 1, 10)
 
 func isRatedNow(contest: Contest; appearance: Appearance): bool =

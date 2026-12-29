@@ -13,7 +13,7 @@ import entries
 const
   mostManagers = 380 ## of the computer, with as many leagues as the original can have
   managersPerLeague = 50 ## for each one more
-  thisYear = 1997
+  firstSeason = 1997 ## the year in which the game begins
   usualConfidence = 5000
   aYear = 12 ## months: nobody knows how long the others were there
   matchesToProve: array[bool, int] = [40, 5] ## of a new manager, for a club and for a country
@@ -56,7 +56,7 @@ func chooseManagers*(entries: seq[ManagerEntry]; game: Game; nations, clubs: Nam
                      unknownClub: ClubId; random: var Random): seq[Boss] =
   ## Those that come into the game, in the order of the database.
   let bosses = entries.listBosses(nations, clubs, unknownClub)
-  let ranking = rankBySwapping(bosses.mapIt(Natural(it.reputation)))
+  let ranking = rankBySwapping(bosses.mapIt(Natural(max(0, it.reputation))))
   var isTaken = newSeq[bool](bosses.len)
   let wanted = mostManagers + managersPerLeague * max(0, game.countLeagues - leaguesInOriginal)
   var count = 0
@@ -83,13 +83,13 @@ func takeIn*(entry: ManagerEntry; boss: Boss; game: Game): Manager =
   if boss.club.isSome and game.clubs[boss.club.get].isUnder21: result.club = none(ClubId)
   result.nationalTeam = boss.nationalTeam
 
-func hire(team: var Club; id: ManagerId; entry: ManagerEntry; mixesUpDates = false) =
+func hire(team: var Club; id: ManagerId; entry: ManagerEntry; mixesUpDates: bool) =
   ## Let a team have its manager. One who came this year has some matches before he is judged. The
   ## original looked for a club at the day when the manager took over a country, and the other way
   ## round.
   let isCountry = team.isNational
   let joined = if isCountry != mixesUpDates: entry.joinedNationalTeam else: entry.joinedClub
-  let isNew = joined.isSome and joined.get.year == thisYear
+  let isNew = joined.isSome and joined.get.year == firstSeason
   team.manager = some(id)
   team.monthsInCharge = if isNew: 0 else: aYear
   team.matchesToProve = if isNew: matchesToProve[isCountry] else: 0
@@ -117,8 +117,6 @@ func employ*(game: var Game; id: ManagerId; entry: ManagerEntry; mixesUpDates: b
 
 # --- Career intake ---
 # Whom the past careers belong to that a new game begins with.
-
-const lastYear = 1997 ## that a season can have begun in
 
 type
   Reader* = object
@@ -157,7 +155,7 @@ func readCareer(reader: Reader; spells: seq[Spell]): Career =
     if spell.isOnLoan: season.arrival.kind = onLoan
     season.record = PlayingRecord(games: spell.games, goals: spell.goals)
     result.insert season
-  if not reader.keepsWrongYears: result.correctYears(lastYear)
+  if not reader.keepsWrongYears: result.correctYears(firstSeason)
 
 func findPlayer(reader: Reader; game: Game; entry: CareerEntry;
                 lastClub: ClubId): Option[PlayerId] =

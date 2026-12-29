@@ -69,18 +69,18 @@ proc takeOffShortlist*(scouting: Scouting; player: PlayerId) =
 
 proc chooseSkillLimits(display: Display; scouting: Scouting; limits: var SkillLimits) =
   ## Show the page until the player leaves it.
-  var number = resetTarget
+  var number = resetLimitsTarget
   while number != doneTarget:
     display.show(skillLimitsPage(display.lettering, scouting.game, scouting.team, limits))
     number = display.ask
-    while number notin [doneTarget, resetTarget]:
+    while number notin [doneTarget, resetLimitsTarget]:
       let change = findChange(number)
       let limit = limits[change.skill][change.limit] + change.step
       if limit in leastSkill .. mostSkill:
         limits[change.skill][change.limit] = limit
         display.change(changedLimit(display.lettering, change, limits))
       number = display.ask
-    if number == resetTarget: limits = anySkills()
+    if number == resetLimitsTarget: limits = anySkills()
 
 # --- Player finder ---
 # Find the players that a search is for.
@@ -306,11 +306,12 @@ proc follow(page: var SearchPage; number: int; shownPlace: WantedPlace): Step =
   elif number in clubTargets: (if page.search.isShortlist: findAgain else: showAgain)
   else: page.choose(Question.clicked(number, firstQuestionTarget))
 
-proc searchPlayers*(display: Display; scouting: Scouting; isShortlist, keepsWrongAges: bool) =
+proc searchPlayers*(display: Display; scouting: Scouting; isShortlist: bool) =
   ## Show the page until the player leaves it. A search begins with what the last was for.
   let usual = usualCriteria(scouting.game.usualPlace(scouting.team, isShortlist))
   var page = SearchPage(display: display, scouting: scouting, search: Search(
-    team: scouting.team, isShortlist: isShortlist, keepsWrongAges: keepsWrongAges,
+    team: scouting.team, isShortlist: isShortlist,
+    keepsWrongAges: wrongSearchAges in scouting.people.kept,
     criteria: if isShortlist: usual else: scouting.last.criteria.get(usual)))
   var step = findAgain
   var shownPlace = usual.place

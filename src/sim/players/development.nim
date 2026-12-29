@@ -6,6 +6,27 @@ import ../start/profiles
 import ../transfers/shortlists
 import health, skills
 
+# --- Season review ---
+# What a season was like for all players together, before each of them gets better or worse.
+
+func wholeSeason(player: Player): PlayingRecord =
+  ## What he did in all matches, also for his country.
+  player.domesticSeason + player.europeanSeason + player.nationalSeason
+
+func averageRating*(players: List[PlayerId, Player]; before: int): int =
+  ## What a player got for a match on average, in hundredths. It counts as usual in the next season.
+  ## If nobody has played, what was usual `before` still is.
+  var all: PlayingRecord
+  for player in players.items: all = all + player.wholeSeason
+  all.averageRating.get(before)
+
+func forgetWishes*(game: var Game) =
+  ## Clubs that the computer leads look for players anew, and no player minds any more what his club
+  ## has refused.
+  for team in game.clubs.ids:
+    if not game.isLedByHuman(team): game.clearShortlist(team)
+  for player in game.players.items.mitems: player.refusedOffer = 0
+
 # --- Development ---
 # What a year does to a player, at the end of each season.
 #
@@ -32,7 +53,7 @@ type
     abilities, consistencies
   Levels* = array[SharedSkill, array[TalentGroup, seq[int]]]
     ## How good the players of each group are at it.
-  Rated* = tuple[id: PlayerId, level: int]
+  Rated* = tuple[id: PlayerId; level: int]
     ## Somebody, and how good he is at something.
 
 const
@@ -40,7 +61,6 @@ const
   enoughGames = 20
   unseenPenalty = 25 ## hundredths of a rating, for somebody who did not play
   keeperYears = 2 ## a goalkeeper ages later
-  highest = 20
   safeTalent = 110 ## so good that he does not think of retiring
   settledLeast = 5
   searches = 100
@@ -52,13 +72,10 @@ func bestFirst(list: openArray[Rated]): seq[Rated] =
 func seasonRating(player: Player; usual: int): int =
   ## How well he played this season, in hundredths. The fewer games he had, the nearer it is to a
   ## bit less than what is usual.
-  let season = player.domesticSeason + player.europeanSeason + player.nationalSeason
-  if season.games <= 0: return usual - unseenPenalty
-  let average = 100 * season.ratingSum div season.games
-  if season.games >= enoughGames: average
-  else:
-    ((usual - unseenPenalty) * (enoughGames - season.games) + average * season.games) div
-      enoughGames
+  let games = min(player.wholeSeason.games, enoughGames)
+  let average = player.wholeSeason.averageRating
+  if average.isNone: usual - unseenPenalty
+  else: ((usual - unseenPenalty) * (enoughGames - games) + average.get * games) div enoughGames
 
 func rankBySeason*(players: List[PlayerId, Player]; usualRating: int): seq[PlayerId] =
   ## All players, from the one with the best season to the last.
@@ -68,7 +85,7 @@ func rankBySeason*(players: List[PlayerId, Player]; usualRating: int): seq[Playe
   for (id, _) in ratings.bestFirst: result.add id
 
 func extraYears(player: Player): int =
-  if player.positions[goalkeeper] == 2: keeperYears else: 0
+  if player.isGoalkeeper: keeperYears else: 0
 
 func drawChange(player: Player; age, rank, count: int; random: var Random): int =
   ## How much better somebody gets who has this rank among so many, from 0 on.
@@ -84,11 +101,11 @@ func develop*(player: var Player; age, rank, count: int; random: var Random): De
   result.change = player.drawChange(age, rank, count, random)
   result.talent = player.usualLevel + 10 * result.change
   let worst = random.below(4) + 1
-  let best = highest - random.below(4)
+  let best = mostSkill - random.below(4)
   template steadiness: untyped = player.attributes[consistency]
   steadiness = max(worst, min(best, result.change div 2 * 3 + steadiness + age div 4 - 7))
   player.ability = max(1, min(player.potential,
-                              (result.talent * 20 + (highest - steadiness) * 65) div 20))
+                              (result.talent * 20 + (mostSkill - steadiness) * 65) div 20))
 
 func isStuckAbroad(game: Game; player: Player; age: int; development: Development): bool =
   ## Is he far from what he could be, in a country and at a club that nobody follows?
@@ -138,7 +155,7 @@ func teamToTell*(game: Game; id: PlayerId): Option[ClubId] =
   else: none(ClubId)
 
 func talentGroup(game: Game; player: Player): TalentGroup =
-  if player.positions[goalkeeper] > 0: goalkeepers
+  if player.canKeepGoal: goalkeepers
   elif game.isBritish(player.nation.get): britishPlayers
   else: otherPlayers
 
@@ -176,7 +193,7 @@ func updateUsualLevel*(player: var Player) =
   ## Work out what he mostly shows of his ability. A steady player has more good days.
   let steadiness = player.attributes[consistency]
   player.usualLevel = (player.ability * steadiness +
-                       player.ability.onBadDay * (highest - steadiness)) div highest
+                       player.ability.onBadDay * (mostSkill - steadiness)) div mostSkill
 
 func canSwap(game: Game; one, other: Profile): bool =
   ## Are the two about as good, and can each be as good as the other?
@@ -194,23 +211,3 @@ func drawSwap*(game: Game; others: Others; random: var Random): Option[array[2, 
     if one != other and game.canSwap(others.look(one), others.look(other)):
       return if search < searches: some([one, other]) else: none(array[2, PlayerId])
   none(array[2, PlayerId])
-
-# --- Season review ---
-# What a season was like for all players together, before each of them gets better or worse.
-
-func averageRating*(players: List[PlayerId, Player]; before: int): int =
-  ## What a player got for a match on average, in hundredths. It counts as usual in the next season.
-  ## If nobody has played, what was usual `before` still is.
-  var games, points: int
-  for player in players.items:
-    for season in [player.domesticSeason, player.europeanSeason, player.nationalSeason]:
-      games += season.games
-      points += season.ratingSum
-  if games > 0: 100 * points div games else: before
-
-func forgetWishes*(game: var Game) =
-  ## Clubs that the computer leads look for players anew, and no player minds any more what his club
-  ## has refused.
-  for team in game.clubs.ids:
-    if not game.isLedByHuman(team): game.clearShortlist(team)
-  for player in game.players.items.mitems: player.refusedOffer = 0

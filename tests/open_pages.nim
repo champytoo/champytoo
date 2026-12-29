@@ -6,7 +6,6 @@ import play/teams/[opened_pages, team_pages]
 import sim/lists
 import sim/matches/matches
 import world_days
-from sim/bugs import pageBugs
 
 const (managerPages, playerPages, clubPages) = (1, 2, 3) ## in the original's counts of open pages
 
@@ -28,8 +27,8 @@ proc openPages*(days: WorldDays; doors: Doors; teamPages: TeamPages) =
   doors.openSquad = proc (team: ClubId) =
     screen.whileOpen(clubPages, proc () = teamPages.showTeam(team))
   doors.openPlayer = proc (player: PlayerId) =
-    screen.whileOpen(playerPages, proc () = teamPages.showPlayer(player, pageBugs))
+    screen.whileOpen(playerPages, proc () = teamPages.showPlayer(player))
   doors.openManager = proc (manager: ManagerId) =
-    screen.whileOpen(managerPages, proc () = teamPages.showManager(manager, pageBugs))
+    screen.whileOpen(managerPages, proc () = teamPages.showManager(manager))
   doors.openReport = proc (report: MatchReport) = teamPages.showReport(report)
   days.openBy(doors)

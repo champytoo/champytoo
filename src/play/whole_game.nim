@@ -9,7 +9,7 @@ import ../world/game_store
 import competitions/competition_pages
 import countries/associations
 import days/[everybody, football_year]
-import managers/jobs
+import managers/job_days
 import matches/[arranging, fixtures, match_host, match_show, match_sounds]
 import menus/[game_shelf, main_menu, menus, start]
 import teams/[opened_pages, team_pages]
@@ -20,12 +20,12 @@ from ../world/worlds import World, isEmpty
 
 export game_shelf.Autosave, game_shelf.newAutosave
 
-# --- Person doors ---
-# What people decide on the pages of players and teams, for whoever opens these pages.
+# --- Decisions of people ---
 
 proc connect*(doors: Doors; people: People) =
-  ## Let the doors lead to it.
-  let (trade, display) = (people.newTrade, people.display)
+  ## Let the doors lead to what people decide on the pages of players and teams, and to the search
+  ## for players.
+  let (trade, display, last) = (people.newTrade, people.display, LastSearch())
   let house {.cursor.} = doors # which owns what follows, not the other way around
   doors.decideAboutOwn = proc (player: PlayerId) =
     house.whileDealing: display.decideAboutPlayer(trade, player)
@@ -33,15 +33,10 @@ proc connect*(doors: Doors; people: People) =
     house.whileDealing: display.decideAboutOther(trade, player, team)
   doors.callUp = proc (player: PlayerId) = people.letPersonCallUp(player)
   doors.applyForJob = proc (person: ManagerId; team: ClubId) = people.letPersonApply(person, team)
-
-proc connect*(doors: Doors; people: People; last: LastSearch; keepsWrongAges = false) =
-  ## Let the door lead to the search. Whoever is found there is wanted by the team that looks.
   doors.openSearch = proc (team: ClubId; isShortlist: bool) =
-    let world = people.world
-    world.game.offeredClub = some(team)
-    people.display.searchPlayers(Scouting(people: people, last: last, team: team), isShortlist,
-                                 keepsWrongAges)
-    world.game.offeredClub = none(ClubId)
+    people.world.game.offeredClub = some(team) # who wants whoever is found
+    display.searchPlayers(Scouting(people: people, last: last, team: team), isShortlist)
+    people.world.game.offeredClub = none(ClubId)
 
 # --- Game parts ---
 # All parts of a game, put together, and what they do on each step of a day.
@@ -54,21 +49,13 @@ type GameParts* = ref object
   menus*: Menus
   year*: WorldYear
   matchHost*: MatchHost
-  lastSearch: LastSearch
 
 proc connectClubs(doors: Doors; world: World; display: Display; kept: set[Bug]) =
   let planner = world.newMatchPlanner(display, doors)
   let house {.cursor.} = doors # which owns what follows, not the other way around
   doors.openClubInfo = proc (club: ClubId) =
     world.showClubInfo(display, house, club, forgetsJuly = forgottenJuly in kept)
-  doors.openFixtures = proc (team: ClubId) = planner.showTeamFixtures(display, team)
-
-proc newMatchHost(world: World; teamPages: TeamPages; lines: seq[CommentLine];
-                  kept: set[Bug]): MatchHost =
-  result = world.newMatchHost(teamPages.display, teamPages, teamPages.doors, lines, kept.inMatches,
-                              callsLateCupTied = lateSigningsCupTied in kept,
-                              leavesTraces = commentTraces in kept)
-  if watchedMatchesDiffer in kept: result.differWhenWatched
+  doors.openFixtures = proc (team: ClubId) = planner.showTeamFixtures(team)
 
 proc newGameParts*(world: World; display: Display; doors: Doors; store: GameStore;
                    lines: seq[CommentLine]; kept: set[Bug];
@@ -76,24 +63,17 @@ proc newGameParts*(world: World; display: Display; doors: Doors; store: GameStor
   ## Put everything together. The `lines` are what can be said about a match. All `doors` lead
   ## somewhere then, but for those to the pages of teams and people and to the end of the program,
   ## which the caller connects. `beforeMenu` is done each time that the main menu opens.
-  let (people, teamPages) = (world.newPeople(display, kept),
-                             world.newTeamPages(display, doors))
-  teamPages.mistakes = kept.inMatches
-  teamPages.kept = kept
-  teamPages.hasDeadButton = deadCompetitionButton in kept
+  let people = world.newPeople(display, kept)
+  let teamPages = world.newTeamPages(display, doors, kept)
   result = GameParts(display: display, doors: doors, shownWorld: world.newShownWorld(doors),
-                     teamPages: teamPages, lastSearch: LastSearch(),
-                     menus: world.newMenus(store, display, doors, beforeMenu))
-  result.menus.keepsWrongYear = wrongTransferYear in kept
-  result.menus.writesWrongPlaces = wrongPlaceEndings in kept
-  result.menus.overflowsTrust = overflowingTrust in kept
-  result.menus.lacksSpace = noSpaceForManagers in kept
+                     teamPages: teamPages,
+                     menus: world.newMenus(store, display, doors, kept, beforeMenu))
   doors.connectClubs(world, display, kept)
   doors.connect(people)
-  doors.connect(people, result.lastSearch, keepsWrongAges = wrongSearchAges in kept)
   doors.connectCompetitions(world, display, result.menus, forgetsDutchDraw = noDutchDraw in kept)
   doors.enterHallOfFame = proc (people: seq[BestManager]) = store.enter(people)
-  result.matchHost = world.newMatchHost(teamPages, lines, kept)
+  result.matchHost = teamPages.newMatchHost(lines, leavesTraces = commentTraces in kept)
+  if watchedMatchesDiffer in kept: result.matchHost.differWhenWatched
   result.matchHost.useSounds(newMatchSounds(display, store))
   result.year = people.newWorldYear(doors, result.matchHost,
                                     letsBannedHolderPlay = bannedHolderPlays in kept)
@@ -165,7 +145,7 @@ proc newWholeGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck:
                                        beforeMenu = proc () = game.keepPlace)
   display.game = game.parts.shownWorld
   (display.preferences, display.matchSpeed) = (game.store.preferences, game.store.matchSpeed)
-  game.parts.doors.connect(display, game.parts.teamPages, kept)
+  game.parts.doors.connect(display, game.parts.teamPages)
   game.parts.doors.leave = proc () = raise newException(PlayerQuit, "the player quits")
   game
 

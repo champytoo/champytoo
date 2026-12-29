@@ -2,12 +2,12 @@
 
 import std/math
 import ../../sim/[games, teams]
-import ../../sim/competitions/[european_cups, official_competitions]
+import ../../sim/competitions/[cup_draws, european_cups]
 import ../../ui/[display, languages]
 import ../../world/worlds
 import organizer
 
-export european_cups, official_competitions
+export cup_draws, european_cups
 
 # --- Chosen entrants ---
 # Letting chance and strength decide who of a country comes into a competition.
@@ -42,13 +42,6 @@ func readPlaces*(world: World; country: ClubId): EuropeanCountry =
     if ranked.country == country:
       return EuropeanCountry(country: country, places: ranked.places, rank: i + 1)
   EuropeanCountry(country: country, rank: noRank)
-
-func readRecord*(world: World; team: ClubId): EuropeanRecord =
-  ## How a team has done against those of other countries.
-  template seasons: untyped = world.clubAnnals[team].europeanSeasons
-  result = default(EuropeanRecord)
-  for year, sum in result.mpairs:
-    sum = YearAbroad(points: seasons[year].points, matches: seasons[year].matches)
 
 func fairPlayNews(game: Game; country: ClubId): Message =
   Message(team: country, title: tr"Fair Play Award",

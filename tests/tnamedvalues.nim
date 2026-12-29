@@ -23,6 +23,10 @@ suite "named values":
       check false
     except StoredError as error: check error.msg == "there is no Weekday with the number 7"
 
+  test "a ranking of nothing is empty":
+    check rankBySwapping(@[]).len == 0
+    check rankBySwapping(@[Natural(1), 3, 2]) == @[1, 2, 0]
+
   test "a choice by chance takes one number, and leaves nothing out":
     var random, alone = Random(state: 1)
     var (heights, fouls): (set[Height], set[Foul]) = ({}, {})

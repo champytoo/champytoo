@@ -1,12 +1,12 @@
-## What a computer manager wants from a match while it goes on, and how players are changed.
+## What a computer manager wants from a match while it goes on, and how a team is changed for it.
 
 import std/options
 import ../[games, lists, teams]
-import ../teams/[lineups, selection]
-import contests, matches, team_spirit
+import ../teams/[lineups, selection, squads]
+import contests, matches
 
-# --- Match plans ---
-# What a computer manager wants from a match while it goes on, and how he changes his team for it.
+# --- Wishes ---
+# What a computer manager wants from the match: by the score, the time and how good both teams are.
 
 type
   Moment* = enum
@@ -69,15 +69,12 @@ func isHopeless(contest: Contest; deficit, strength: int): bool =
 
 func isForTable(contest: Contest): bool =
   ## Do the teams play for points in a table?
-  contest.match.rules.isInGroups and
-    contest.game.competitions[contest.match.competition.get].groups > 0
+  contest.match.rules.isInGroups and contest.competition.groups > 0
 
 func findPlan(contest: Contest; side: MatchSide; moment: Moment; lead: int): int =
   ## How much a team should attack by the book.
-  let isOpponentAtHome = contest.game.isAtHome(contest.team(side.other).club.get,
-                                               contest.match.venue)
   let time = if contest.match.rules.isSecondLeg: max(moment, afterBreak) else: moment
-  (if isOpponentAtHome: plansAway else: plansAtHome)[time][Standing(clamp(lead, -3, 3))]
+  (if contest.isAtHome(side.other): plansAway else: plansAtHome)[time][Standing(clamp(lead, -3, 3))]
 
 func findWish*(contest: Contest; side: MatchSide; moment: Moment): Wish =
   ## What a computer manager wants from the match now.
@@ -100,59 +97,68 @@ func findWish*(contest: Contest; side: MatchSide; moment: Moment): Wish =
   let isOneUp = contest.team(side).sentOffCount < contest.team(side.other).sentOffCount
   if isOneUp: max(wish, play) else: wish
 
-func findShirt(club: Club; player: PlayerId): Option[Shirt] =
-  ## The place that a player got in a team.
-  for shirt in club.shirts:
-    if shirt.wearer == some(player): return some(shirt)
-  none(Shirt)
+# --- Substitutions ---
+# Players who come on and go off during a match.
 
-func bringOn(contest: var Contest; side: MatchSide; shirt: int) =
-  template appearance: untyped = contest.team(side).appearances[shirt]
-  appearance.status = cameOn
-  appearance.minuteOn = contest.match.minuteToNote
-  inc contest.team(side).substitutions
+func isReplaceable(appearance: Appearance): bool =
+  ## Is he on the pitch, or does he lie there injured?
+  appearance.isOnPitch or appearance.status == injured
 
-func takeOff(contest: var Contest; side: MatchSide; shirt: int) =
-  template appearance: untyped = contest.team(side).appearances[shirt]
-  appearance.status = if appearance.status == injured: carriedOff else: replaced
-  appearance.minuteOff = contest.match.minuteToNote
-  inc contest.team(side).replacedCount
+func sortOut*(team: MatchTeam; number, other: int): Option[tuple[coming, leaving: int]] =
+  ## Which one of two shirts comes on for the other, in whatever order they are given.
+  template appearances: untyped = team.appearances
+  if appearances[number].status == onBench and appearances[other].isReplaceable:
+    some((number, other))
+  elif appearances[other].status == onBench and appearances[number].isReplaceable:
+    some((other, number))
+  else: none(tuple[coming, leaving: int])
 
-func isAmongFirst(club: Club; player: PlayerId): bool =
-  for number in 1 .. lineupSize:
-    if club.shirts[number].wearer == some(player): return true
-  false
+func canSubstitute*(team: MatchTeam; competition: Competition): bool =
+  ## May the team still bring somebody on?
+  team.substitutions < competition.mostSubstitutions
+
+func bringOn(team: var MatchTeam; shirt, minute: int) =
+  team.appearances[shirt].status = cameOn
+  team.appearances[shirt].minuteOn = minute
+  inc team.substitutions
+
+func takeOff(team: var MatchTeam; shirt, minute: int) =
+  let wasInjured = team.appearances[shirt].status == injured
+  team.appearances[shirt].status = if wasInjured: carriedOff else: replaced
+  team.appearances[shirt].minuteOff = minute
+  inc team.replacedCount
+
+func substitute*(match: var Match; side: MatchSide; club: var Club; coming, leaving: int) =
+  ## Bring one shirt on for another, who leaves him his place.
+  match.teams[side].bringOn(coming, match.minuteToNote)
+  match.teams[side].takeOff(leaving, match.minuteToNote)
+  club.swapPlaces(coming, leaving)
+
+# --- Changes ---
+# When a computer manager changes his team during a match, and how.
 
 func follow(contest: var Contest; side: MatchSide; chosen: Club; event: var Event) =
-  ## Bring on and take off who has to, for the team that was chosen. Everybody keeps his shirt.
+  ## Bring on and take off who has to, for the team that was chosen. Everybody keeps his shirt, but
+  ## gets the place of the one that was chosen for him.
   let old = contest.clubOf(side)
+  let minute = contest.match.minuteToNote
   contest.clubOf(side) = chosen
-  for i in 0 ..< old.squadSize:
-    let id = old.squad[i].get
+  for id in old.squadPlayers:
     let number = contest.game.players[id].matchShirt
     if number == 0: continue
-    let status = contest.team(side).appearances[number].status
+    template appearance: untyped = contest.team(side).appearances[number]
     let shirt = chosen.findShirt(id)
     if shirt.isSome:
-      contest.clubOf(side).shirts[number] = shirt.get
-      if status == onBench and chosen.isAmongFirst(id):
-        contest.bringOn(side, number)
+      contest.clubOf(side).shirts[number] = chosen.shirts[shirt.get]
+      if appearance.status == onBench and shirt.get <= lineupSize:
+        contest.team(side).bringOn(number, minute)
         event.coming.add number
     else:
       contest.clubOf(side).shirts[number] = old.shirts[number]
       contest.clubOf(side).shirts[number].wearer = some(id)
-      if status >= injured:
-        contest.takeOff(side, number)
+      if appearance.isReplaceable:
+        contest.team(side).takeOff(number, minute)
         event.leaving.add number
-
-proc nameDuties(contest: var Contest; side: MatchSide) =
-  ## Choose the captain and those who take set pieces from who is on the pitch now.
-  let id = contest.team(side).club.get
-  var lineup = newLineup(contest.clubOf(side), contest.lastShirt - lineupSize,
-                         contest.team(side).appearances)
-  contest.game.chooseCaptain(id, lineup, contest.random, strangersAtHome in contest.mistakes)
-  contest.game.chooseTakers(id, lineup, contest.random)
-  contest.clubOf(side) = lineup.club
 
 proc changeTeam(contest: var Contest; side: MatchSide; wish: Wish) =
   ## Choose the team anew for what its manager wants.
@@ -167,9 +173,7 @@ proc changeTeam(contest: var Contest; side: MatchSide; wish: Wish) =
                  of 1 .. high(int): moreAttacking
   if event.coming.len > 0 or event.change != sameFormation: contest.report(event)
   contest.nameDuties(side)
-  contest.judgeTeam(side)
-  contest.judgeSkills(side)
-  contest.judgeEfforts
+  contest.judgeChange(side)
   contest.clubOf(side).lastWish = ord(wish)
 
 proc react*(contest: var Contest; side: MatchSide; moment: Moment) =
@@ -196,36 +200,3 @@ proc thinkAhead*(contest: var Contest) =
     let isPatient = not contest.random.isOneIn(impatience)
     let moment = findMoment(contest.match.minute, isPatient)
     if moment.isSome: contest.react(side, moment.get)
-
-# --- Substitutions ---
-# Bring a player on for another during a match.
-
-func isReplaceable(appearance: Appearance): bool =
-  ## Is he on the pitch, or does he lie there injured?
-  appearance.isOnPitch or appearance.status == injured
-
-func sortOut*(team: MatchTeam; number, other: int): Option[tuple[coming, leaving: int]] =
-  ## Which one of two shirts comes on for the other, in whatever order they are given.
-  template appearances: untyped = team.appearances
-  if appearances[number].status == onBench and appearances[other].isReplaceable:
-    some((number, other))
-  elif appearances[other].status == onBench and appearances[number].isReplaceable:
-    some((other, number))
-  else: none(tuple[coming, leaving: int])
-
-func canSubstitute*(team: MatchTeam; competition: Competition): bool =
-  ## May the team still bring somebody on?
-  team.substitutions < competition.mostSubstitutions
-
-func substitute*(match: var Match; side: MatchSide; club: var Club; coming, leaving: int) =
-  ## Bring one shirt on for another, who leaves him his place.
-  let minute = match.minuteToNote
-  template team: untyped = match.teams[side]
-  team.appearances[coming].status = cameOn
-  team.appearances[coming].minuteOn = minute
-  let wasInjured = team.appearances[leaving].status == injured
-  team.appearances[leaving].status = if wasInjured: carriedOff else: replaced
-  team.appearances[leaving].minuteOff = minute
-  inc team.substitutions
-  inc team.replacedCount
-  club.swapPlaces(coming, leaving)

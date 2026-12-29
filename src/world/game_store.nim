@@ -7,7 +7,7 @@ import ../ui/[languages, menus, preferences]
 import worlds
 
 # --- Saved games ---
-# Saved games. Each is one file: what it is, and then the whole world.
+# Each is one file: what it is, and then the whole world.
 #
 # The values in it have names, so a game from before a field was added or removed can still be
 # opened. Only if something gets another meaning, the format needs a new version.
@@ -42,13 +42,14 @@ func toSavedGame*(world: World; name: string): string =
   contents.add pack(toStored(world[]))
   seal(contents, gameSignature, gameVersion)
 
+func unreadable(reason: string): ref SavedGameError =
+  newException(SavedGameError, tr("This saved game cannot be read: {reason}.", reason = reason))
+
 template explain(body: untyped) =
   ## Tell the player in plain words if the data are no good.
   try: body
   except SealError as error: raise newException(SavedGameError, complaints[error.problem].tr)
-  except StoredError as error:
-    raise newException(SavedGameError,
-                       tr("This saved game cannot be read: {reason}.", reason = error.msg))
+  except StoredError as error: raise unreadable(error.msg)
 
 func readTitle*(data: string): SaveTitle =
   ## What a saved game is.
@@ -75,11 +76,15 @@ proc save*(world: World; name, path: string) =
                        tr("The game could not be saved. Perhaps the disk is full, or nobody may " &
                           "write to the folder of the saved games."))
 
-proc restore*(path: string): World = readSavedGame(readFile(path))
-  ## The game in a file.
+proc restore*(path: string): World =
+  ## The game in a file. Raises a `SavedGameError` if it is damaged or cannot be read.
+  let data = try: readFile(path)
+             except IOError as error: raise unreadable(error.msg)
+  readSavedGame(data)
 
 # --- Game store ---
-# The app's folder with the saved games, and what belongs to no single one of them.
+# The folder with the slots for saved games, the best managers of all games, and what the player
+# prefers.
 
 type GameStore* = ref object
   folder: string
@@ -94,6 +99,7 @@ type GameStore* = ref object
 
 const
   hallFile = "hall-of-fame"
+  hallSignature = "ChampyToo hall of fame\n"
   choicesFile = "game-options"
   choicesSignature = "ChampyToo game options\n"
   preferencesFile = "preferences"
@@ -101,19 +107,18 @@ const
   speedFile = "match-speed"
   speedSignature = "ChampyToo match speed\n"
   soundFile = "sound-folder"
-  fameSignature = "ChampyToo hall of fame\n"
   storeVersion = 1
 
 proc readKept[T: enum | set](path, signature: string; usual = default(T)): T =
-  ## What was kept in a file. Without it, or if it is damaged, everything is as usual.
+  ## What was kept in a file. If that is missing or no good, everything is as usual.
   if not fileExists(path): return usual
   result = default(T)
-  try: readStored(readFile(path).openSeal(fameSignature, storeVersion), result)
-  except SealError, StoredError: result = usual
+  try: readStored(readFile(path).openSeal(signature, storeVersion), result)
+  except SealError, StoredError, IOError: result = usual
 
 proc keepFile[T: enum | set](path, signature: string; value: T) =
   ## If the file cannot be written, they last until the program ends.
-  try: replaceFile(path, seal(toStored(value), fameSignature, storeVersion))
+  try: replaceFile(path, seal(toStored(value), signature, storeVersion))
   except IOError, OSError: discard
 
 proc readLine(path: string): string =
@@ -148,16 +153,16 @@ proc readName(store: GameStore; slot: SlotNumber): string =
   ## One that cannot be read still has to be shown, so that it can be deleted.
   if not store.isUsed(slot): return slot.unusedName
   try: readFile(store.pathOf(slot)).readTitle.name
-  except SavedGameError: tr("Damaged Game #{slot}", slot = slot)
+  except SavedGameError, IOError: tr("Damaged Game #{slot}", slot = slot)
 
 proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
-  ## At first there are those who came with the game, and so again if the file is damaged.
+  ## At first there are those who came with the game, and so again if the file is no good.
   let path = store.folder / hallFile
   try:
     if fileExists(path):
-      readStored(readFile(path).openSeal(fameSignature, storeVersion), result)
+      readStored(readFile(path).openSeal(hallSignature, storeVersion), result)
       return
-  except SealError, StoredError: discard
+  except SealError, StoredError, IOError: discard
   readOfficial("hiscores.bin").readBestManagers
 
 proc keepChoices*(store: GameStore; choices: set[GameChoice]) =
@@ -188,7 +193,7 @@ proc open*(store: GameStore; readOfficial: ReadOfficial) =
 proc saveHall*(store: GameStore) =
   ## Keep the best managers for the next games.
   replaceFile(store.folder / hallFile,
-              seal(toStored(store.bestManagers), fameSignature, storeVersion))
+              seal(toStored(store.bestManagers), hallSignature, storeVersion))
 
 proc enter*(store: GameStore; people: seq[BestManager]) =
   ## Give people the places among the best managers that they have earned.
@@ -212,13 +217,13 @@ proc markOfSaved*(store: GameStore; slot: SlotNumber): Option[int] =
   ## a whole number is the most that can be stored.
   if store.isUsed(slot): some(int(checksum(readFile(store.pathOf(slot))) shr 2)) else: none(int)
 
-proc put*(store: GameStore; slot: SlotNumber; name: string; world: World) =
+proc keepOther*(store: GameStore; slot: SlotNumber; name: string; world: World) =
   ## Keep a game that comes from elsewhere.
   world.save(name, store.pathOf(slot))
   store.names[slot] = name
 
 proc restore*(store: GameStore; slot: SlotNumber): World = restore(store.pathOf(slot))
-  ## The game in a slot. Raises a `SavedGameError` if it is damaged.
+  ## The game in a slot. Raises a `SavedGameError` if that is not possible.
 
 proc delete*(store: GameStore; slot: SlotNumber) =
   ## Delete the game in a slot for good.

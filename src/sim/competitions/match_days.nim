@@ -31,7 +31,7 @@ func attractsCrowds(game: Game; club: ClubId): bool =
 func fillsTown(game: Game; proposal: Proposal; other: Fixture): bool =
   ## Would two large crowds be in the same town?
   let (home, otherHome) = (proposal.teams[homeSide], other.teams[homeSide])
-  game.isNeighbour(otherHome, home) and game.isAtHome(otherHome, other.ground) and
+  game.isNeighbor(otherHome, home) and game.isAtHome(otherHome, other.ground) and
     game.attractsCrowds(home) and game.attractsCrowds(otherHome) and
     0 in [game.findTier(home), game.findTier(otherHome)]
 
@@ -98,8 +98,6 @@ func hasLeaguePause(request: DayRequest; date: Date; game: Game; leagueDays: Lea
     if not game.isNational(team) and game.isPlayed(team) and
         leagueDays(date, game.clubs[team].division.get) == restDay: return true
   false
-
-func isChristmas(date: Date): bool = date.month == 12 and date.day in 24 .. 25
 
 func isLimit(request: DayRequest; date: Date; game: Game): bool =
   ## Nothing can be today, or when the next round begins.

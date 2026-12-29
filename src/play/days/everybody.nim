@@ -29,7 +29,7 @@ proc newPeople*(world: World; display: Display; kept: set[Bug] = {}): People =
 
 func misjudged*(people: People): set[Misjudgement] =
   ## What stays wrong when it is judged how good a player seems.
-  misjudge(forgottenPrime in people.kept, ignoredSkills in people.kept)
+  people.kept.misjudgements
 
 proc enterMarket(people: People) =
   ## Let the rules have the game. The templates below are safer.

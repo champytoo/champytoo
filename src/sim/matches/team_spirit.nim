@@ -2,7 +2,7 @@
 ## the pitch, how hard it tries, and how much the crowd frightens it.
 
 import std/options
-import ../teams
+import ../[bugs, teams]
 import ../players/skills
 import contests, pitch
 
@@ -54,17 +54,17 @@ func findSpirit(contest: Contest; side: MatchSide): Spirit =
     result.total.weight += weight
   contest.addManager(side, result)
 
-func addStrength(team: var MatchTeam; place: int) =
+func addStrength(team: var MatchTeam; place: Place) =
   ## Count a man for the part of the pitch where he plays; between two of them for both.
   func add(team: var MatchTeam; thirds: varargs[Third]) =
     for third in thirds: team.lineStrengths[third] += strengthOfOne div thirds.len
-  if place == goalPlace: return
-  case (place - 1) div lineWidth
-  of 0, 1: team.add ownThird
-  of 2: team.add ownThird, middleThird
-  of 3: team.add middleThird
-  of 4: team.add middleThird, lastThird
-  else: team.add lastThird
+  case lineOf(place)
+  of 0: discard
+  of 1, 2: team.add ownThird
+  of 3: team.add ownThird, middleThird
+  of 4: team.add middleThird
+  of 5: team.add middleThird, lastThird
+  of 6: team.add lastThird
 
 func judgeTeam*(contest: var Contest; side: MatchSide) =
   ## Work out how strong a team is with those who play now, and how well each plays among them.
@@ -82,19 +82,11 @@ func judgeTeam*(contest: var Contest; side: MatchSide) =
     team.appearances[shirt].level = team.appearances[shirt].ownLevel + 3 * (others - usualSpirit)
   team.standing = if count > 0: sum div count else: 0
 
-func findLead*(match: Match; side: MatchSide): int =
-  ## By how many goals a team leads, with those of the first leg.
-  const winners: array[MatchSide, set[Decision]] = [
-    {homeByAwayGoals, homeByPenalties}, {awayByAwayGoals, awayByPenalties}]
-  func count(match: Match; side: MatchSide): int =
-    match.teams[side].goalsInTie + ord(match.decision in winners[side])
-  match.count(side) - match.count(side.other)
-
 func findEffort(contest: Contest; side: MatchSide): int =
   ## A team that leads against a weaker one takes it easy, the sooner the better its last matches.
   template team: untyped = contest.team(side)
   template opponent: untyped = contest.team(side.other)
-  let lead = contest.match.findLead(side)
+  let lead = contest.match.leadOf(side)
   let advantage = team.standing - opponent.standing + 20 * lead
   let safeLead = (if contest.clubOf(side).isNational: 7 else: 5) -
     contest.clubOf(side).recentForm div 33
@@ -117,7 +109,7 @@ func isAbroad(contest: Contest): bool =
 func isHostile(contest: Contest): bool =
   ## Is the match at the home side's own ground, or at least in its country?
   let ground = contest.match.venue
-  contest.game.isAtHome(contest.team(homeSide).club.get, ground) or
+  contest.isAtHome(homeSide) or
     contest.game.countryOf(ground) == contest.clubOf(homeSide).nation and
     contest.game.countryOf(ground) != contest.clubOf(awaySide).nation
 

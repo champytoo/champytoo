@@ -6,110 +6,8 @@ import ../sim/clubs/finances
 import ../sim/transfers/search
 import languages, names, page, page_parts, wording
 
-# --- Skill limits ---
-# How much of each skill a search is for.
-
-type
-  LimitChange = object
-    ## What a button does to the limits.
-    skill*: Attribute
-    limit*: Limit
-    step*: int
-
-const
-  resetLimitsTarget = 0
-  firstLimitTarget = 1 ## of four in each row: less and more for the least, and for the most
-  buttonsPerRow = 4
-  resetArea = area(0, 57, 101, 21)
-  limitsArea = area(10, 90, 621, 351)
-  headWeights = [8, 6, 6]
-  rowWeights = [8, 1, 4, 1, 1, 4, 1]
-  buttonColumns = [1, 3, 4, 6]
-  buttonSigns = ["-", "+", "-", "+"]
-  numberColumns: array[Limit, int] = [2, 5]
-
-func title(skill: Attribute): string =
-  case skill
-  of adaptability: tr"Adaptability"
-  of aggression: tr"Aggression"
-  of bigOccasion: tr"Big Occasion"
-  of character: tr"Character"
-  of consistency: tr"Consistency"
-  of creativity: tr"Creativity"
-  of determination: tr"Determination"
-  of dirtiness: tr"Dirtiness"
-  of dribbling: tr"Dribbling"
-  of flair: tr"Flair"
-  of heading: tr"Heading/Aerial Ability"
-  of influence: tr"Influence"
-  of injuryProneness: tr"Injury Proneness"
-  of offTheBall: tr"Off The Ball"
-  of pace: tr"Pace/Rushing Out"
-  of passing: tr"Passing"
-  of positioning: tr"Positioning"
-  of setPieces: tr"Set Pieces"
-  of shooting: tr"Shooting"
-  of stamina: tr"Stamina"
-  of strength: tr"Strength"
-  of tackling: tr"Tackling/Shot Stopping"
-  of technique: tr"Technique"
-
-func rowAreas(row: int; weights: openArray[int]): seq[Area] =
-  ## The areas in a row of the list; the one with the number 0 has the heads.
-  limitsArea.rows(searchedSkills.len + 1)[row].columns(weights)
-
-func addNumber(page: var Page; place: int; limit: Limit; limits: SkillLimits; isNew: bool) =
-  ## One limit of the skill at a place of the list. It is `isNew` on a page that is there already.
-  let area = rowAreas(place + 1, rowWeights)[numberColumns[limit]]
-  let kept = 2 * place + ord(limit)
-  let plain = style(small, silver)
-  if isNew: page.putBack(area, kept)
-  else:
-    page.addPanel(area)
-    page.keep(area, kept)
-  page.writeCentered(area, [$limits[searchedSkills[place]][limit]],
-                     if isNew: plain else: plain.onShade)
-
-func addSkill(page: var Page; place: int; limits: SkillLimits) =
-  ## The row of a skill, with the buttons to change its limits.
-  let areas = rowAreas(place + 1, rowWeights)
-  page.addPanel(areas[0])
-  page.writeLeft(areas[0], "  " & searchedSkills[place].title, style(small, gold).onShade)
-  for i, column in buttonColumns:
-    page.addButton(areas[column], [buttonSigns[i]],
-                   some(firstLimitTarget + buttonsPerRow * place + i), style(small, cyan),
-                   box(darkBlue), repeats = true)
-  for limit in Limit: page.addNumber(place, limit, limits, isNew = false)
-
-func skillLimitsPage*(lettering: Lettering; game: Game; team: ClubId; limits: SkillLimits): Page =
-  ## The whole page, for the search of a team.
-  result = newPage(lettering)
-  template club: untyped = game.clubs[team]
-  result.addTitle(tr("{club} Search Attributes", club = club.englishShortName), club.homeColors)
-  result.addDate(game.weekday, game.today.get)
-  let reset = tr("Reset", context = "what a search is for")
-  result.addBar(resetArea, [barButton(some(resetLimitsTarget), @[reset], tiny)])
-  let heads = rowAreas(0, headWeights)
-  result.addPanel(heads[0])
-  for i, text in [tr"Minimum Value", tr"Maximum Value"]:
-    result.addButton(heads[i + 1], [text], none(int), style(tiny, silver), box(gray))
-  for place in 0 .. searchedSkills.high: result.addSkill(place, limits)
-  result.addDone
-  result.opening.start = some(firstLimitTarget)
-
-func findChange*(number: int): LimitChange =
-  ## What the button with this number changes.
-  let button = (number - firstLimitTarget) mod buttonsPerRow
-  LimitChange(skill: searchedSkills[(number - firstLimitTarget) div buttonsPerRow],
-              limit: if button < 2: least else: most, step: if button mod 2 == 0: -1 else: 1)
-
-func changedLimit*(lettering: Lettering; change: LimitChange; limits: SkillLimits): Page =
-  ## Only the number that was changed.
-  result = newPage(lettering)
-  result.addNumber(searchedSkills.find(change.skill), change.limit, limits, isNew = true)
-
 # --- Search ---
-# The search for players: what to look for, and a list of who was found.
+# The page with what to look for, and a list of who was found.
 
 type
   FoundPlayer* = object
@@ -200,7 +98,7 @@ func describePlace(game: Game; team: ClubId; place: WantedPlace): string =
   of homePlayersAbroad: tr"Foreign Based Home Players"
   of anywhere: tr"Based Anywhere"
   of homePlayers:
-    tr("Nationality {nationality}", nationality = game.clubs[game.homeOf(team).get].nationality)
+    tr("Nationality {nationality}", nationality = game.clubs[game.countryOf(team).get].nationality)
   of firstLeagueScout: tr"Recommended By League Scout 1"
   of secondLeagueScout: tr"Recommended By League Scout 2"
   of thirdLeagueScout: tr"Recommended By League Scout 3"
@@ -249,8 +147,7 @@ func addLeftButton(page: var Page; view: SearchView; button: LeftButton): Target
   let area = bar.columns(count)[ord(button)]
   let isWhite = button == removeButton and view.isRemoving
   let background = box(if isWhite: white else: gray)
-  page.addButton(area, [button.name], none(int), style(tiny, if isWhite: black else: white),
-                 background)
+  page.addTextBox(area, button.name, style(tiny, if isWhite: black else: white), background)
   Target(number: ord(button), area: area, box: some(background))
 
 func addRightBar(page: var Page; view: SearchView; game: Game) =
@@ -282,8 +179,7 @@ func addMark(page: var Page; area: Area; scout: int) =
   let background = if isForLeague: darkestBlue
                    elif scout == europeanScout.scout.get: red
                    else: darkBlue
-  page.addButton(area, ["H"], none(int), style(tiny, if isForLeague: softYellow else: silver),
-                 box(background))
+  page.addTextBox(area, "H", style(tiny, if isForLeague: softYellow else: silver), box(background))
 
 func describePlace(game: Game; player: Player): string =
   ## The division of a player's club if that is played, or else the country where he is.
@@ -301,8 +197,8 @@ func addNumbers(page: var Page; player: Player; row: ListRow) =
     page.writeLeft(row[column], " " & align($count, 2),
                    style(tiny, if count == 0: darkCyan else: cyan))
   let rating = season.averageRating
-  page.addButton(row[ratingColumn], [if rating.isSome: describeRating(rating.get) else: "----"],
-                 none(int), style(tiny, if rating.isSome: cyan else: black), box(darkBlue))
+  page.addTextBox(row[ratingColumn], if rating.isSome: describeRating(rating.get) else: "----",
+                  style(tiny, if rating.isSome: cyan else: black), box(darkBlue))
 
 func addPlayer(page: var Page; view: SearchView; game: Game; found: FoundPlayer; place: int;
                row: ListRow) =
@@ -329,8 +225,7 @@ func addList(page: var Page; view: SearchView; game: Game) =
   page.addShade(listArea)
   let rows = listRows()
   for column in gamesColumn .. assistsColumn:
-    page.addButton(rows[0][column], [countHeads[column].tr], none(int), style(tiny, softYellow),
-                   box(gray))
+    page.addTextBox(rows[0][column], countHeads[column].tr, style(tiny, softYellow), box(gray))
   for place, found in view.players: page.addPlayer(view, game, found, place, rows[place + 1])
   let scout = view.criteria.place.scout
   if scout.isSome:
@@ -344,8 +239,8 @@ func searchPage*(lettering: Lettering; game: Game; view: SearchView): Page =
   let name = club.englishShortName
   result.addTitle(if view.isShortlist: tr("{club} Short List", club = name)
                   else: tr("{club} Player Search", club = name), club.homeColors)
-  result.addDate(game.weekday, game.today.get)
-  if view.pageCount > 1: result.addPageCount(view.shown, view.pageCount)
+  result.addToday(game)
+  result.addPageCount(view.shown, view.pageCount)
   for button in resetButton .. (if view.isShortlist: removeButton else: skillsButton):
     result.targets.add result.addLeftButton(view, button)
   result.addRightBar(view, game)
@@ -363,3 +258,104 @@ func removeButtonAlone*(lettering: Lettering; view: SearchView): Page =
   ## Only the button that changes what a click does. It can be clicked as before.
   result = newPage(lettering)
   discard result.addLeftButton(view, removeButton)
+
+# --- Skill limits ---
+# The page for how much of each skill a search is for.
+
+type
+  LimitChange = object
+    ## What a button does to the limits.
+    skill*: Attribute
+    limit*: Limit
+    step*: int
+
+const
+  resetLimitsTarget* = 0
+  firstLimitTarget = 1 ## of four in each row: less and more for the least, and for the most
+  buttonsPerRow = 4
+  limitsArea = area(10, 90, 621, 351)
+  headWeights = [8, 6, 6]
+  rowWeights = [8, 1, 4, 1, 1, 4, 1]
+  buttonColumns = [1, 3, 4, 6]
+  buttonSigns = ["-", "+", "-", "+"]
+  numberColumns: array[Limit, int] = [2, 5]
+
+func title(skill: Attribute): string =
+  case skill
+  of adaptability: tr"Adaptability"
+  of aggression: tr"Aggression"
+  of bigOccasion: tr"Big Occasion"
+  of character: tr"Character"
+  of consistency: tr"Consistency"
+  of creativity: tr"Creativity"
+  of determination: tr"Determination"
+  of dirtiness: tr"Dirtiness"
+  of dribbling: tr"Dribbling"
+  of flair: tr"Flair"
+  of heading: tr"Heading/Aerial Ability"
+  of influence: tr"Influence"
+  of injuryProneness: tr"Injury Proneness"
+  of offTheBall: tr"Off The Ball"
+  of pace: tr"Pace/Rushing Out"
+  of passing: tr"Passing"
+  of positioning: tr"Positioning"
+  of setPieces: tr"Set Pieces"
+  of shooting: tr"Shooting"
+  of stamina: tr"Stamina"
+  of strength: tr"Strength"
+  of tackling: tr"Tackling/Shot Stopping"
+  of technique: tr"Technique"
+
+func rowAreas(row: int; weights: openArray[int]): seq[Area] =
+  ## The areas in a row of the list; the one with the number 0 has the heads.
+  limitsArea.rows(searchedSkills.len + 1)[row].columns(weights)
+
+func addNumber(page: var Page; place: int; limit: Limit; limits: SkillLimits; isNew: bool) =
+  ## One limit of the skill at a place of the list. It is `isNew` on a page that is there already.
+  let area = rowAreas(place + 1, rowWeights)[numberColumns[limit]]
+  let kept = 2 * place + ord(limit)
+  let plain = style(small, silver)
+  if isNew: page.putBack(area, kept)
+  else:
+    page.addPanel(area)
+    page.keep(area, kept)
+  page.writeCentered(area, [$limits[searchedSkills[place]][limit]],
+                     if isNew: plain else: plain.onShade)
+
+func addSkill(page: var Page; place: int; limits: SkillLimits) =
+  ## The row of a skill, with the buttons to change its limits.
+  let areas = rowAreas(place + 1, rowWeights)
+  page.addPanel(areas[0])
+  page.writeLeft(areas[0], "  " & searchedSkills[place].title, style(small, gold).onShade)
+  for i, column in buttonColumns:
+    page.addButton(areas[column], [buttonSigns[i]],
+                   some(firstLimitTarget + buttonsPerRow * place + i), style(small, cyan),
+                   box(darkBlue), repeats = true)
+  for limit in Limit: page.addNumber(place, limit, limits, isNew = false)
+
+func skillLimitsPage*(lettering: Lettering; game: Game; team: ClubId; limits: SkillLimits): Page =
+  ## The whole page, for the search of a team.
+  result = newPage(lettering)
+  template club: untyped = game.clubs[team]
+  result.addTitle(tr("{club} Search Attributes", club = club.englishShortName), club.homeColors)
+  result.addToday(game)
+  let reset = tr("Reset", context = "what a search is for")
+  result.addBar(factfileArea, [barButton(some(resetLimitsTarget), @[reset], tiny)])
+  let heads = rowAreas(0, headWeights)
+  result.addPanel(heads[0])
+  for i, text in [tr"Minimum Value", tr"Maximum Value"]:
+    result.addTextBox(heads[i + 1], text, style(tiny, silver), box(gray))
+  for place in 0 .. searchedSkills.high: result.addSkill(place, limits)
+  result.addDone
+  result.opening.start = some(firstLimitTarget)
+
+func findChange*(number: int): LimitChange =
+  ## What the button with this number changes.
+  let button = (number - firstLimitTarget) mod buttonsPerRow
+  LimitChange(skill: searchedSkills[(number - firstLimitTarget) div buttonsPerRow],
+              limit: if button < 2: least else: most, step: if button mod 2 == 0: -1 else: 1)
+
+func changedLimit*(lettering: Lettering; change: LimitChange; limits: SkillLimits): Page =
+  ## Only the number that was changed.
+  result = newPage(lettering)
+  result.addNumber(searchedSkills.find(change.skill), change.limit, limits, isNew = true)

@@ -16,15 +16,25 @@ type TeamPages* = ref object
   world*: World
   display*: Display
   doors*: Doors
-  mistakes*: set[OldMistake] ## for a comparison with the original
-  ignoresShirtClicks*: bool ## the same: numbers of shirts are only dragged
-  kept*: set[Bug] ## the same, for what players think of their club
-  hasDeadButton*: bool ## the same: nothing leads to a third page of a competition behind others
+  kept*: set[Bug] ## of the original that stay
+  ignoresShirtClicks*: bool ## numbers of shirts are only dragged, for tests beside the original
 
-const mostWithDeadButton = 2 ## pages of competitions that can be open at the same time
+const
+  mostWithDeadButton = 2 ## pages of competitions that can be open at the same time
+  bugsInMatches: array[OldMistake, Bug] = [
+    foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer,
+    leaningLeft: Bug.leaningLeft, staminaByExperience: Bug.staminaByExperience,
+    blamelessKeepers: Bug.blamelessKeepers, oneSidedFreeKicks: Bug.oneSidedFreeKicks,
+    strangersAtHome: Bug.strangersAtHome]
 
-func newTeamPages*(world: World; display: Display; doors: Doors): TeamPages =
-  TeamPages(world: world, display: display, doors: doors)
+func newTeamPages*(world: World; display: Display; doors: Doors; kept: set[Bug] = {}): TeamPages =
+  TeamPages(world: world, display: display, doors: doors, kept: kept)
+
+func mistakes*(pages: TeamPages): set[OldMistake] =
+  ## What the rules of a match do wrongly, as a player wants these bugs of the original to stay.
+  result = {}
+  for mistake, bug in bugsInMatches:
+    if bug in pages.kept: result.incl mistake
 
 proc readGame*(pages: TeamPages; team: ClubId): Game =
   ## The game as it is now, with the players who are made up for this team.
@@ -61,8 +71,8 @@ proc ratePlayers*(pages: TeamPages) =
     contest.rateEverybody(isFinal = false)
 
 proc canOpenCompetition*(pages: TeamPages): bool =
-  ## Is there room for one more page of a competition?
-  not pages.hasDeadButton or pages.doors.openCompetitions < mostWithDeadButton
+  ## Does a button lead to one more page of a competition? The original's was dead if two were open.
+  deadCompetitionButton notin pages.kept or pages.doors.openCompetitions < mostWithDeadButton
 
 # --- Team choice ---
 # Let the player choose a team.

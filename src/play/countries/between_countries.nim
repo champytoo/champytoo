@@ -26,14 +26,15 @@ proc keepLeaguesFree*(organizer: Organizer; cup: CompetitionId; rounds: Slice[in
 
 proc rate(organizer: Organizer; team: ClubId): int =
   ## How good a team was against others from abroad, and how good its country was.
-  let own = organizer.world.readRecord(team)
-  if organizer.game.isNational(team): return own.rateCountry(organizer.game.clubs[team].standing)
-  var ofCountry: seq[EuropeanRecord]
+  template seasonsOf(id: ClubId): untyped = organizer.world.clubAnnals[id].europeanSeasons
+  if organizer.game.isNational(team):
+    return team.seasonsOf.rateNationalTeam(organizer.game.clubs[team].standing)
+  var ofCountry: seq[History[EuropeanSeason]]
   for id, club in organizer.game.clubs:
     if club.nation == organizer.game.clubs[team].nation and not organizer.game.isNational(id):
-      ofCountry.add organizer.world.readRecord(id)
-  own.rateClub(ofCountry, organizer.game.season - organizer.game.firstSeason,
-               organizer.game.findPull(team))
+      ofCountry.add id.seasonsOf
+  team.seasonsOf.rateClub(ofCountry, organizer.game.season - organizer.game.firstSeason,
+                          organizer.game.findPull(team))
 
 proc orderByRecord*(organizer: Organizer; cup: CompetitionId; first = none(ClubId)) =
   ## Put those first who have the best record, but one team before all others if there is one.
@@ -44,8 +45,7 @@ proc orderByRecord*(organizer: Organizer; cup: CompetitionId; first = none(ClubI
   teams.sortBySwapping(proc (one, other: Rated): bool = one.rating > other.rating)
   organizer.replaceEntrants(cup, teams.mapIt(it.team))
 
-proc seed*(organizer: Organizer; display: Display; cup: CompetitionId; levels: seq[int];
-           hasBye = false) =
+proc seed*(organizer: Organizer; cup: CompetitionId; levels: seq[int]; hasBye = false) =
   ## Make the first entrants seeds of these levels, and tell the people whose teams they are.
   let teams = organizer.entrantsOf(cup)
   var seeds: seq[Seed]
@@ -53,4 +53,4 @@ proc seed*(organizer: Organizer; display: Display; cup: CompetitionId; levels: s
   organizer.campaign(cup).seeds = seeds
   for seed in seeds:
     let news = organizer.game.tellAboutSeed(cup, seed.team, seed.group, hasBye)
-    if news.isSome: display.tell(news.get)
+    if news.isSome: organizer.display.tell(news.get)

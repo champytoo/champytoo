@@ -54,9 +54,11 @@ type
     bestAverage*: AverageRecord
     goalsInMatch*: MatchRecord
 
-const
-  pointsPerYellow = 5 ## for national teams, for which nobody counts the points
-  pointsPerRed = 10
+func pointsForCards*(record: PlayingRecord): int =
+  ## The disciplinary points of a player for his country or in Europe, where nobody counts them
+  ## match by match.
+  const (perYellow, perRed) = (5, 10)
+  perYellow * record.yellowCards + perRed * record.redCards
 
 func occasionFor(contest: Contest; side: MatchSide): Occasion =
   let today = contest.game.today.get
@@ -79,9 +81,7 @@ func seasonFor(player: Player; isNational: bool): PlayingRecord =
 
 func countPoints(player: Player; isNational: bool): int =
   ## The disciplinary points of a player.
-  if isNational: pointsPerRed * player.nationalSeason.redCards +
-                 pointsPerYellow * player.nationalSeason.yellowCards
-  else: player.season.discipline
+  if isNational: player.nationalSeason.pointsForCards else: player.season.discipline
 
 func note(records: var ClubRecords; feat: SeasonFeat; number: int; player: PlayerId; season: int) =
   if number > records.seasons[feat].number:

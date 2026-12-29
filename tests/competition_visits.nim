@@ -44,8 +44,7 @@ proc newVisit*(path: string; prepare: proc (memory: OriginalMemory) = nil): Visi
   doors.openReport = proc (report: MatchReport) = teamPages.showReport(report)
   doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
   doors.connect(newPeople(world, display))
-  let menus = world.newMenus(newGameStore(newFolder()), display, doors)
-  menus.writesWrongPlaces = true
+  let menus = world.newMenus(newGameStore(newFolder()), display, doors, {wrongPlaceEndings})
   doors.connectCompetitions(world, display, menus, forgetsDutchDraw = true)
   days.openBy(doors)
   Visit(days: days, doors: doors, chance: Random(state: 1998),
@@ -144,8 +143,7 @@ proc openTable*(visit: Visit; competition: CompetitionId; team: Option[ClubId]) 
                          proc (pages: Pair) = pages.walkTables(name))
 
 proc openDay*(visit: Visit; wish: DayWish; walk: proc (pages: Pair)) =
-  let (organizer, display, computer) = (visit.organizer, visit.days.display,
-                                        visit.days.hosted)
+  let (organizer, computer) = (visit.organizer, visit.days.hosted)
   let registers = @[(eax, wish.date.day), (edx, wish.date.month),
                     (ebx, wish.date.year - firstYear),
                     (ecx, if wish.team.isSome: int(wish.team.get) else: nobody)]
@@ -155,7 +153,7 @@ proc openDay*(visit: Visit; wish: DayWish; walk: proc (pages: Pair)) =
     hosted = proc () = discard computer.call(dayPageAt, registers, stack),
     own = proc () =
       var seen: HashSet[ClubId]
-      organizer.planner.showDay(display, wish, seen), walk)
+      organizer.planner.showDay(wish, seen), walk)
   visit.days.compareWorlds("the matches of " & $wish.date)
 
 proc wantSome*(pages: Pair; where: string) =
@@ -175,9 +173,9 @@ proc readReports*(pages: Pair; first: int; where: string) =
 proc openMatches*(visit: Visit; name: string; walk: proc (pages: Pair)) =
   ## The calendar of a team.
   let (days, team) = (visit.days, visit.game.findTeam(name))
-  let (organizer, display) = (visit.organizer, days.display)
+  let organizer = visit.organizer
   days.comparePage("the matches of " & name, teamPageAt,
-                   proc () = organizer.planner.showTeamFixtures(display, team),
+                   proc () = organizer.planner.showTeamFixtures(team),
                    @[(eax, int(team))], walk)
 
 const
@@ -229,9 +227,9 @@ proc forgetAnnouncements*(memory: OriginalMemory) =
 
 proc tellNextMatches*(visit: Visit): int =
   ## Returns how many people were told.
-  let (organizer, display) = (visit.organizer, visit.days.display)
+  let organizer = visit.organizer
   visit.days.compareStep("the next matches", nextMatchesAt,
-                         proc () = organizer.planner.tellNextMatches(display))
+                         proc () = organizer.planner.tellNextMatches)
 
 proc showRules*(visit: Visit; id: CompetitionId; round: int) =
   let (computer, world, display) = (visit.days.hosted, visit.days.world, visit.days.display)

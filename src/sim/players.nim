@@ -4,7 +4,9 @@ import std/options
 import players/injuries
 import calendar, lists
 
-const placeCount* = 20 ## of the last matches of a player
+const
+  placeCount* = 20 ## of the last matches of a player
+  mostCondition* = 10000
 
 type
   Position* = enum
@@ -100,7 +102,7 @@ type
     loanUse*: LoanUse
     daysAfterLoan*: int ## counted down from 30 when one is over, though nothing depends on it
     fitness*: int ## of 100
-    condition*: int ## of 10000
+    condition*: int ## of `mostCondition`
     injury*: Injury ## the last one, which counts as long as `daysInjured` is not 0
     daysInjured*: int ## so many more
     isInjuryKnown*: bool ## the doctors have found out what it is
@@ -143,6 +145,8 @@ func playsFor*(player: Player): ClubId = (if player.isOnLoan: player.loanClub el
 
 func isGoalkeeper*(player: Player): bool = player.positions[goalkeeper] == 2
   ## Is the goal his own place? For others it is at best the last resort.
+
+func canKeepGoal*(player: Player): bool = player.positions[goalkeeper] > 0
 
 func age*(player: Player; today: Date): int =
   player.born.yearsUntil(today)

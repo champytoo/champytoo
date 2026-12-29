@@ -5,6 +5,7 @@
 
 import std/options
 import ../[bugs, games, random, teams]
+import ../clubs/neighbors
 import boards
 
 type
@@ -44,12 +45,9 @@ func present(manager: Manager; isNational: bool): Option[ClubId] =
   ## The job of this kind that he has now.
   if isNational: manager.nationalTeam else: manager.club
 
-func sharesTown(game: Game; one, other: ClubId): bool =
-  game.countryOf(one) == game.countryOf(other) and game.clubs[one].town == game.clubs[other].town
-
-func isNeighbor(game: Game; team: ClubId; former: Option[ClubId]): bool =
-  ## Would he go to the other club of the town where he works or has worked?
-  former.isSome and former.get != team and game.sharesTown(team, former.get)
+func wouldGoToRivals(game: Game; team: ClubId; former: Option[ClubId]): bool =
+  ## Is it the other club of the town where he works or has worked?
+  former.isSome and former.get != team and game.isNeighbor(team, former.get)
 
 func mayPlayAt(game: Game; team: ClubId): bool =
   ## Can its manager be one of its players? Not in Italy, and not if there is no room.
@@ -66,8 +64,8 @@ func maySwitch(game: Game; vacancy: Vacancy; manager: Manager): bool =
   else:
     (manager.human.isSome or manager.hasRetired or manager.nationalTeam.isNone) and
       (manager.player.isNone or game.mayPlayAt(vacancy.team)) and
-      not game.isNeighbor(vacancy.team, manager.club) and
-      not game.isNeighbor(vacancy.team, manager.lastClub)
+      not game.wouldGoToRivals(vacancy.team, manager.club) and
+      not game.wouldGoToRivals(vacancy.team, manager.lastClub)
 
 func canBeAsked(game: Game; vacancy: Vacancy; manager: Manager): bool =
   if manager.hasRetired: return false

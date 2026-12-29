@@ -7,7 +7,13 @@ import ../sim/transfers/deals
 import languages, names, page, page_parts, wording
 
 # --- Bids ---
-# Bids in words.
+# Bids in words, and what the pages about them have in common.
+
+const
+  priceDialog = Dialog(area: area(20, 120, 601, 301), rowCount: 12)
+  priceColumns = [3, 2, 2, 2]
+  textStyle = style(large, silver)
+  threeButtons = [1, 3, 1] ## how wide they are
 
 func describeBid*(game: Game; player: PlayerId; bid: Bid): string =
   ## Such as `£1.5M part exchange offer for John Smith of Arsenal`.
@@ -48,9 +54,6 @@ const
   priceStepper* = Stepper(label: english"Asking Price", first: 1, room: 4)
   setPriceTarget* = 4
   automaticTarget* = 5
-  priceDialog = Dialog(area: area(20, 120, 601, 301), rowCount: 12)
-  labelWeights = [3, 2, 2, 2]
-  buttonWeights = [1, 3, 1]
 
 func addWords(page: var Page; game: Game; view: AskingPriceView): Area =
   ## What to know about the price, in a dim area. Returns the row for choosing it, right below.
@@ -62,18 +65,15 @@ func addWords(page: var Page; game: Game; view: AskingPriceView): Area =
 
 func askingPricePage*(lettering: Lettering; game: Game; view: AskingPriceView): Page =
   template player: untyped = game.players[view.player]
-  template club: untyped = game.clubs[player.club.get]
-  result = newPage(lettering)
-  result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle(tr("{name} Asking Price", name = player.secondName))
+  result = clubPage(lettering, game, player.club.get,
+                    tr("{name} Asking Price", name = player.secondName))
   result.opening.start = some(priceStepper.first)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
   let row = result.addWords(game, view)
-  result.addStepper(row, row.columns(labelWeights)[0], priceStepper, describePrice(view.price))
+  result.addStepper(row, row.columns(priceColumns)[0], priceStepper, describePrice(view.price))
   result.addBar(bottomBar, [
     barButton(some(setPriceTarget), tr"Set Asking Price".inRows, tiny),
     cancelButton,
-    barButton(some(automaticTarget), tr"Automatic Ask Price".inRows, tiny)], buttonWeights)
+    barButton(some(automaticTarget), tr"Automatic Ask Price".inRows, tiny)], threeButtons)
   result.back = some(doneTarget)
 
 func newPricePart*(lettering: Lettering; game: Game; view: AskingPriceView): Page =
@@ -100,33 +100,30 @@ const
   cashStepper* = Stepper(label: english"Cash Offering", first: 3, room: 10)
   makeOfferTarget* = 6
   firstExchangeTarget* = 10 ## the others follow
-  offerDialog = Dialog(area: area(20, 120, 601, 301), rowCount: 12)
-  offerColumns = [3, 2, 2, 2]
 
-  textStyle = style(large, silver)
   totalStyle = style(large, lightCyan)
   totalPart = 1 ## the number under which its background is remembered
-  switchesArea = area(0, 57, 141, 21)
+  offerSwitches = area(0, 57, 141, 21).columns(2) ## to exchange players, and to take them out
   bottomWeights = [1, 4]
 
 func addSwitch(page: var Page; area: Area; text: string; number: int; isOn = false) =
   ## A small button that is white while it is on.
-  page.addButton(area, [text], none(int), style(tiny, if isOn: black else: white),
-                 box(if isOn: white else: gray))
+  page.addTextBox(area, text, style(tiny, if isOn: black else: white),
+                  box(if isOn: white else: gray))
   page.targets.add Target(number: number, area: area, box: some(box(gray)))
 
 func addExchanges(page: var Page; game: Game; bid: Bid; firstRow: int) =
   ## The players who are a part of the bid.
   for i, exchange in bid.exchanges:
-    let row = offerDialog.row(firstRow + i)
-    let columns = row.columns(offerColumns)
+    let row = priceDialog.row(firstRow + i)
+    let columns = row.columns(priceColumns)
     page.writeLeft(columns[0], " + " & game.players[exchange.player].fullName, textStyle)
     page.addTarget(firstExchangeTarget + i, columns[0], player = some(exchange.player))
     page.writeLeft(columns[1], describePrice(exchange.worth), textStyle)
 
 func addTotal*(page: var Page; row: Area; total: float) =
   ## What the bid is worth with all players.
-  let columns = row.columns(offerColumns)
+  let columns = row.columns(priceColumns)
   page.writeLeft(columns[0], " " & tr"Total Value", textStyle)
   page.writeLeft(columns[1], describePrice(total), totalStyle)
 
@@ -151,24 +148,23 @@ func explain(game: Game; view: OfferView): string =
 
 func total(view: OfferView): float = view.cash + view.bid.exchangeWorth
 
+func totalRow(bid: Bid; firstRow: int): Area = priceDialog.row(firstRow + 1 + bid.exchanges.len)
+  ## The row for what the bid is worth, below the money in the first row and the players.
+
 func offerPage*(lettering: Lettering; game: Game; view: OfferView): Page =
-  template club: untyped = game.clubs[view.bid.club]
-  result = newPage(lettering)
-  result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle(tr("Offer For {name}", name = game.players[view.player].secondName))
+  result = clubPage(lettering, game, view.bid.club,
+                    tr("Offer For {name}", name = game.players[view.player].secondName))
   result.opening.start = some(cashStepper.first)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  let switches = switchesArea.columns(2)
-  result.addSwitch(switches[0], tr"Exchange", exchangeTarget)
-  result.addSwitch(switches[1], tr"Remove", removeTarget)
-  let first = result.addDialog(offerDialog, game.explain(view))
-  let row = offerDialog.row(first)
-  result.addStepper(row, row.columns(offerColumns)[0], cashStepper, describePrice(view.cash))
+  result.addSwitch(offerSwitches[0], tr"Exchange", exchangeTarget)
+  result.addSwitch(offerSwitches[1], tr"Remove", removeTarget)
+  let first = result.addDialog(priceDialog, game.explain(view))
+  let row = priceDialog.row(first)
+  result.addStepper(row, row.columns(priceColumns)[0], cashStepper, describePrice(view.cash))
   result.addExchanges(game, view.bid, first + 1)
   if view.bid.exchanges.len > 0:
-    let totalRow = offerDialog.row(first + 1 + view.bid.exchanges.len)
-    result.keep(totalRow.columns(offerColumns)[1], totalPart)
-    result.addTotal(totalRow, view.total)
+    let row = view.bid.totalRow(first)
+    result.keep(row.columns(priceColumns)[1], totalPart)
+    result.addTotal(row, view.total)
   result.addBar(bottomBar, [barButton(some(makeOfferTarget), tr"Make Offer".inRows, tiny),
                             cancelButton], bottomWeights)
   result.back = some(doneTarget)
@@ -176,19 +172,18 @@ func offerPage*(lettering: Lettering; game: Game; view: OfferView): Page =
 func newCashPart*(lettering: Lettering; game: Game; view: OfferView): Page =
   ## The money and the total alone, for the page that is there.
   var measured = newPage(lettering)
-  let first = measured.addDialog(offerDialog, game.explain(view))
+  let first = measured.addDialog(priceDialog, game.explain(view))
   result = newPage(lettering)
-  result.showAmount(offerDialog.row(first), cashStepper, describePrice(view.cash))
+  result.showAmount(priceDialog.row(first), cashStepper, describePrice(view.cash))
   if view.bid.exchanges.len > 0:
-    let row = offerDialog.row(first + 1 + view.bid.exchanges.len)
-    let area = row.columns(offerColumns)[1]
+    let area = view.bid.totalRow(first).columns(priceColumns)[1]
     result.putBack(area, totalPart)
     result.writeLeft(area, describePrice(view.total), totalStyle)
 
 func newRemovePart*(lettering: Lettering; isRemoving: bool): Page =
   ## The button to take players out alone.
   result = newPage(lettering)
-  result.addSwitch(switchesArea.columns(2)[1], tr"Remove", removeTarget, isRemoving)
+  result.addSwitch(offerSwitches[1], tr"Remove", removeTarget, isRemoving)
 
 # --- Approach ---
 # The page on which a person decides about a bid for one of their players.
@@ -207,8 +202,7 @@ const
   considerTarget* = 4
   refuseTarget* = 5
 
-  wideSwitchesArea = area(0, 57, 211, 21)
-  waitingWeights = [1, 3, 1]
+  approachSwitches = area(0, 57, 211, 21).columns(3) ## the last one leads to the player's page
   oldPriceStyle = style(large, paleGray)
 
 func explain(game: Game; view: ApproachView): string =
@@ -226,7 +220,7 @@ func explain(game: Game; view: ApproachView): string =
 
 func addPrice(page: var Page; game: Game; view: ApproachView; first: int) =
   ## What the club offers, from this row on.
-  let columns = offerDialog.row(first).columns(offerColumns)
+  let columns = priceDialog.row(first).columns(priceColumns)
   page.writeLeft(columns[0], " " & tr"Cash Offering", textStyle)
   page.writeLeft(columns[1], describePrice(view.bid.cash), textStyle)
   if view.bid.cash != view.firstCash:
@@ -234,7 +228,7 @@ func addPrice(page: var Page; game: Game; view: ApproachView; first: int) =
                    oldPriceStyle)
   page.addExchanges(game, view.bid, first + 1)
   if view.bid.exchanges.len > 0:
-    page.addTotal(offerDialog.row(first + 1 + view.bid.exchanges.len), view.bid.value)
+    page.addTotal(view.bid.totalRow(first), view.bid.value)
 
 func addAnswers(page: var Page; view: ApproachView; isContractOver: bool) =
   ## The buttons at the bottom. Without a contract there is nothing to decide.
@@ -243,32 +237,27 @@ func addAnswers(page: var Page; view: ApproachView; isContractOver: bool) =
   let refuse = barButton(some(refuseTarget), tr"Refuse Offer".inRows, tiny)
   if isContractOver: page.addDone
   elif view.moment == lastChance: page.addBar(bottomBar, [accept, refuse])
-  else: page.addBar(bottomBar, [accept, consider, refuse], waitingWeights)
+  else: page.addBar(bottomBar, [accept, consider, refuse], threeButtons)
   # A player should not be sold by a press too many.
   if not isContractOver:
     page.opening.start = some(if view.moment == lastChance: refuseTarget else: considerTarget)
 
 func approachPage*(lettering: Lettering; game: Game; view: ApproachView): Page =
   template player: untyped = game.players[view.player]
-  template club: untyped = game.clubs[view.team]
-  result = newPage(lettering)
-  result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle(tr("Approach For {name}", name = player.secondName))
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result = clubPage(lettering, game, view.team, tr("Approach For {name}", name = player.secondName))
   if view.canExchange:
-    let areas = wideSwitchesArea.columns(3)
-    result.addSwitch(areas[0], tr"Exchange", exchangeTarget)
-    result.addSwitch(areas[1], tr"Remove", removeTarget)
-    result.addFactfile(factfileTarget, view.player, areas[2])
+    result.addSwitch(approachSwitches[0], tr"Exchange", exchangeTarget)
+    result.addSwitch(approachSwitches[1], tr"Remove", removeTarget)
+    result.addFactfile(factfileTarget, view.player, approachSwitches[2])
   else: result.addFactfile(factfileTarget, view.player)
-  let first = result.addDialog(offerDialog, game.explain(view))
+  let first = result.addDialog(priceDialog, game.explain(view))
   if view.bid.kind != onLoan and view.bid.value != 0: result.addPrice(game, view, first)
   result.addAnswers(view, player.isContractOver)
 
 func newApproachRemovePart*(lettering: Lettering; isRemoving: bool): Page =
   ## The button to take players out alone.
   result = newPage(lettering)
-  result.addSwitch(wideSwitchesArea.columns(3)[1], tr"Remove", removeTarget, isRemoving)
+  result.addSwitch(approachSwitches[1], tr"Remove", removeTarget, isRemoving)
 
 # --- Exchange ---
 # The page with the players who can be a part of the price for another one.
@@ -289,11 +278,9 @@ type
     namesWrongClub*: bool ## the bug of the original that the list says it is the seller's
 
 const
-  switchArea = area(0, 57, 101, 21)
-  listDialog = Dialog(area: area(20, 120, 601, 301), rowCount: 15)
+  candidatesDialog = Dialog(area: area(20, 120, 601, 301), rowCount: 15)
   halfWeights = [5, 2, 2, 5, 2, 2]
   halfColumns = halfWeights.len div 2
-  nameStyle = style(large, silver)
   positionStyle = style(small, lightCyan)
   worthStyle = style(medium, orange)
 
@@ -325,27 +312,23 @@ func candidateRow(place, count: int): seq[Area] =
   ## The columns for a candidate. They are in two halves, half a row below the others.
   let isRight = count > 1 and place >= count div 2
   let row = place - (if isRight: count div 2 else: 0) + 1
-  var area = listDialog.row(row)
-  area.y += listDialog.row(0).height div 2
+  var area = candidatesDialog.row(row)
+  area.y += candidatesDialog.row(0).height div 2
   let columns = area.columns(halfWeights)
   if isRight: columns[halfColumns .. ^1] else: columns[0 ..< halfColumns]
 
 func addCandidate(page: var Page; game: Game; view: ExchangeView; place: int) =
   template player: untyped = game.players[view.candidates[place].id]
   let columns = candidateRow(place, view.candidates.len)
-  page.writeLeft(columns[0], " " & player.shortName, nameStyle)
+  page.writeLeft(columns[0], " " & player.shortName, textStyle)
   page.addTarget(firstExchangeTarget + place, columns[0], player = some(view.candidates[place].id))
   page.writeLeft(columns[1], " " & player.describePositions, positionStyle)
   page.writeLeft(columns[2], " " & describePrice(view.candidates[place].worth), worthStyle)
 
 func exchangePage*(lettering: Lettering; game: Game; view: ExchangeView): Page =
-  template club: untyped = game.clubs[view.leader]
-  result = newPage(lettering)
-  result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle(tr"Part Exchange")
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  result.addSwitch(switchArea, tr"Exchange", exchangeTarget)
-  discard result.addDialog(listDialog, game.explain(view), mostRows = 1)
+  result = clubPage(lettering, game, view.leader, tr"Part Exchange")
+  result.addSwitch(factfileArea, tr"Exchange", exchangeTarget)
+  discard result.addDialog(candidatesDialog, game.explain(view), mostRows = 1)
   for place in 0 ..< view.candidates.len: result.addCandidate(game, view, place)
   result.addBar(bottomBar, [cancelButton])
   result.back = some(doneTarget)
@@ -353,4 +336,4 @@ func exchangePage*(lettering: Lettering; game: Game; view: ExchangeView): Page =
 func newChoosingPart*(lettering: Lettering; isChoosing: bool): Page =
   ## The button that lets clicks choose alone.
   result = newPage(lettering)
-  result.addSwitch(switchArea, tr"Exchange", exchangeTarget, isChoosing)
+  result.addSwitch(factfileArea, tr"Exchange", exchangeTarget, isChoosing)

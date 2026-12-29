@@ -6,7 +6,6 @@ import ../../sim/[calendar, random]
 import ../../sim/competitions/cup_draws
 import ../../sim/countries/tournaments
 import ../../sim/matches/grounds
-import ../../ui/display
 import ../competitions/[cups, european_places, groups, league_season, organizer]
 import ../matches/arranging
 import between_countries, national_matches
@@ -58,20 +57,20 @@ proc moveToTop(organizer: Organizer; cup: CompetitionId; team: ClubId;
     (own, line) = (organizer.random.below(groups), organizer.random.below(groupSize))
   swap(organizer.tableOf(cup, own).lines[line].club, organizer.tableOf(cup, group).lines[0].club)
 
-proc arrangeOn(organizer: Organizer; display: Display; cup: CompetitionId; round, ground: int;
+proc arrangeOn(organizer: Organizer; cup: CompetitionId; round, ground: int;
                teams: array[MatchSide, ClubId]) =
   ## Arrange a match on one of the grounds of the tournament.
-  organizer.planner.arrange(display, Arrangement(
+  organizer.planner.arrange(Arrangement(
     start: organizer.game.competitions[cup].rounds[round].date.get,
     ground: some(organizer.world.hostGrounds[ground]),
     proposal: Proposal(competition: cup, round: round, teams: teams)))
 
-proc arrangeGroupMatches(organizer: Organizer; display: Display; plan: FinalsPlan) =
+proc arrangeGroupMatches(organizer: Organizer; plan: FinalsPlan) =
   let cup = organizer.game.famous[plan.cup]
   for round, matches in plan.groupMatches:
     for match in matches:
       let lines = organizer.tableOf(cup, ord(match.group) - ord('A')).lines
-      organizer.arrangeOn(display, cup, round, match.ground,
+      organizer.arrangeOn(cup, round, match.ground,
                           [lines[match.first - 1].club, lines[match.second - 1].club])
 
 proc chooseGrounds(organizer: Organizer; cup: CompetitionId) =
@@ -81,7 +80,7 @@ proc chooseGrounds(organizer: Organizer; cup: CompetitionId) =
   let chosen = organizer.game.chooseHostGrounds(cup)
   grounds = chosen & grounds[min(chosen.len, grounds.len) .. ^1]
 
-proc drawFinals(organizer: Organizer; display: Display; plan: FinalsPlan) =
+proc drawFinals(organizer: Organizer; plan: FinalsPlan) =
   ## Find out who comes, and draw the groups.
   let cup = organizer.game.famous[plan.cup]
   organizer.inviteQualified(plan)
@@ -91,7 +90,7 @@ proc drawFinals(organizer: Organizer; display: Display; plan: FinalsPlan) =
   organizer.orderByRecord(cup, first = some(entrants[0]))
   let groups = organizer.game.competitions[cup].groups
   let places = groups * plan.groups.size
-  organizer.seed(display, cup, toSeq(0 ..< places).mapIt(1 + it div groups))
+  organizer.seed(cup, toSeq(0 ..< places).mapIt(1 + it div groups))
   # One too many can have qualified, if teams in second place cannot be told apart.
   organizer.enterDraw(cup, organizer.entrantsOf(cup)[0 ..< places])
   organizer.fillGroups(cup, plan.groups)
@@ -101,24 +100,23 @@ proc drawFinals(organizer: Organizer; display: Display; plan: FinalsPlan) =
     let holder = organizer.lastFinalOf(cup).winner
     if holder != host: organizer.moveToTop(cup, holder, plan.holderGroup.get, plan.groups.size)
   organizer.chooseGrounds(cup)
-  organizer.arrangeGroupMatches(display, plan)
-  organizer.tellGroups(display, cup)
+  organizer.arrangeGroupMatches(plan)
+  organizer.tellGroups(cup)
 
-proc arrangeKnockout(organizer: Organizer; display: Display; cup: CompetitionId;
-                     knockout: Knockout) =
+proc arrangeKnockout(organizer: Organizer; cup: CompetitionId; knockout: Knockout) =
   ## Those who have won meet as they stand in the list.
   let ties = organizer.contendersOf(cup).pairInOrder
   organizer.keepTies(cup, ties)
   if knockout.thirdPlace.isSome:
     let (round, ground) = knockout.thirdPlace.get
     let losers = organizer.campaign(cup).losers
-    organizer.arrangeOn(display, cup, round, ground, [losers[0], losers[1]])
+    organizer.arrangeOn(cup, round, ground, [losers[0], losers[1]])
   for i, match in knockout.matches:
-    organizer.arrangeOn(display, cup, match.round, match.ground,
+    organizer.arrangeOn(cup, match.round, match.ground,
                         [ties[i].home.team.get, ties[i].away.team.get])
   if knockout.makesLosers: organizer.campaign(cup).losers.setLen(0)
 
-proc goOn(organizer: Organizer; display: Display; plan: FinalsPlan) =
+proc goOn(organizer: Organizer; plan: FinalsPlan) =
   ## Begin the next stage, or end the tournament.
   let cup = organizer.game.famous[plan.cup]
   let next = plan.findKnockout(organizer.game.competitions[cup].currentRound) + 1
@@ -129,16 +127,16 @@ proc goOn(organizer: Organizer; display: Display; plan: FinalsPlan) =
   if next == 0:
     organizer.beginKnockout(cup, knockout.firstRound, organizer.listThrough(cup, plan.order))
   else: organizer.beginRound(cup, knockout.firstRound)
-  organizer.arrangeKnockout(display, cup, knockout)
+  organizer.arrangeKnockout(cup, knockout)
 
-proc playTournament*(organizer: Organizer; display: Display; plan: FinalsPlan) =
+proc playTournament*(organizer: Organizer; plan: FinalsPlan) =
   ## What a tournament does every day.
   if organizer.game.season.inFourYears != plan.season: return
   let cup = organizer.game.famous[plan.cup]
   if organizer.game.today.get.isOn(seasonStart): organizer.prepare(plan)
   if organizer.findEnding(organizer.game.famous[plan.lastBefore]) == justEnded:
-    organizer.drawFinals(display, plan)
+    organizer.drawFinals(plan)
   let round = organizer.game.competitions[cup].currentRound
   if organizer.game.competitions[cup].rounds[round].isInGroups:
-    organizer.judgeGroups(display, cup, plan.groups)
-  if organizer.findEnding(cup) == justEnded: organizer.goOn(display, plan)
+    organizer.judgeGroups(cup, plan.groups)
+  if organizer.findEnding(cup) == justEnded: organizer.goOn(plan)

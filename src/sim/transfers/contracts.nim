@@ -2,7 +2,7 @@
 
 import std/math
 import ../[games, random]
-import ../clubs/[finances, neighbors]
+import ../clubs/finances
 import bids, market, worth
 
 # --- Contracts ---
@@ -50,6 +50,18 @@ func replaceContract*(player: var Player; contract: Contract) =
   player.isContractOver = contract.isOver
   player.daysOutOfContract = 0
   player.hasExtended = false
+
+func sign*(player: var Player; contract: Contract; today: Date) =
+  ## Let a contract that he was offered begin.
+  player.wage = contract.wage
+  player.joined = some(today)
+  player.contractEnds = contract.ends
+  player.bonuses = contract.bonuses
+  player.clauses = contract.clauses
+  player.dueClauses = {} # those of the old contract
+  player.isContractOver = false
+  player.daysOutOfContract = 0
+  player.offer = none(Contract) # last, as the contract can be this one
 
 func findCompensation*(player: Player; today: Date): float =
   ## What a club has to pay to end a contract now. While a game is set up, not all have an end.

@@ -155,7 +155,8 @@ proc showTransferMenu*(menus: Menus) =
     of playerSearch, shortlist: menus.searchForTeam(page)
     of latestTransfers: display.showLatestTransfers(world.game, world.transfers)
     of britishTransfers .. releasedPlayers:
-      display.showMonths(world.game, world.transfers, page, menus.keepsWrongYear)
+      display.showMonths(world.game, world.transfers, page,
+                         keepsWrongYear = wrongTransferYear in menus.kept)
 
 # --- Main menu ---
 # Show the front menu before each day, until the player goes on.
@@ -182,7 +183,7 @@ proc showBoard(menus: Menus) =
   if choice.isNone or not game.isLedByHuman(choice.get): return
   let team = choice.get
   let finances = game.findFinances(team, game.clubs[team].lastMonth.balance)
-  menus.display.tell(game.tellOpinion(team, finances, menus.overflowsTrust))
+  menus.display.tell(game.tellOpinion(team, finances, overflowingTrust in menus.kept))
 
 proc clearDesk(menus: Menus) =
   ## Forget what earlier pages have left: players who were made up, and offers to managers.

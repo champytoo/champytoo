@@ -19,6 +19,8 @@ const
   usualPenaltyTaker = 9
   usualCornerTaker = 11
   usualFreeKickTaker = 8
+  usualFormation* = 10 ## 4-4-2
+  usualStyle* = 1
 
 func newLineup*(club: Club; substitutes: int;
                 appearances: array[1 .. shirtCount, Appearance]): Lineup =
@@ -75,7 +77,7 @@ func fillPlaces(lineup: var Lineup) =
       inc next
 
 func canKeepGoal(lineup: Lineup; number: int; players: List[PlayerId, Player]): bool =
-  players[lineup.club.shirts[number].wearer.get].positions[goalkeeper] > 0
+  players[lineup.club.shirts[number].wearer.get].canKeepGoal
 
 func putGoalkeeperInGoal(lineup: var Lineup; players: List[PlayerId, Player]) =
   ## If somebody else is in goal, exchange him with the first who can keep it.
@@ -117,6 +119,12 @@ func emptyShirts*(club: var Club) =
   for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
   club.captain = 1
   club.isCaptainChosen = false
+
+func forgetTactics*(club: var Club) =
+  ## Let a team play in the usual way, until somebody chooses another one and who is in it.
+  club.takeFormation(usualFormation)
+  club.emptyShirts
+  club.currentStyle = usualStyle
 
 func movePlayer*(lineup: var Lineup; number, place: int) =
   ## Put a player at another place. Whoever has it already gets his.

@@ -9,11 +9,9 @@ import ../../sim/transfers/shortlists
 import ../../ui/[display, national_squads, page_parts]
 import ../../world/bookkeeping
 import ../days/everybody
-import ../../ui/national_squads as squad_words
 
-# --- Associations ---
-# The associations of all countries: whom their managers call up, and what the people who play have
-# to do about their own squads.
+# --- Squads ---
+# Whom managers call up, and what the people who play have to do about their own squads.
 
 type WriteCallUp = proc (game: Game; team: ClubId; players: seq[PlayerId]; squad: string): Message
   {.nimcall, noSideEffect, gcsafe.} ## which players are called up, and for what

@@ -11,9 +11,9 @@ import ../doors
 import ../matches/arranging
 import organizer
 
-# --- Match results ---
-# What happens when a match is over: the result goes into the table, or somebody goes on in the cup
-# and somebody is out; then both teams hear what it was worth.
+# --- Tables and cups ---
+# The result goes into the table, or somebody goes on in the cup and somebody is out. Then both
+# teams hear what it was worth.
 
 type Meeting = object
   ## A match by who has won it.
@@ -32,18 +32,13 @@ const
   yearsToPrepare = 4 ## for the host of a tournament
   placedTeams = 4 ## in the League Cup of Germany
 
-proc pay*(organizer: Organizer; display: Display; team: ClubId; prize: Prize) =
+proc pay*(organizer: Organizer; team: ClubId; prize: Prize) =
   ## Give a team money that it has won.
-  if organizer.game.isLedByHuman(team): display.tell(organizer.game.tellPrize(team, prize))
+  if organizer.game.isLedByHuman(team):
+    organizer.display.tell(organizer.game.tellPrize(team, prize))
   organizer.game.clubs[team].take(prize)
 
-proc tellBoard(organizer: Organizer; display: Display; team: ClubId; change: int;
-               event: string) =
-  ## Let the board of a person say what it thinks of something.
-  let comment = organizer.game.commentOnEvent(team, change, event)
-  if comment.isSome and organizer.game.isLedByHuman(team): display.tell(comment.get)
-
-proc countInTable(organizer: Organizer; display: Display; match: Match) =
+proc countInTable(organizer: Organizer; match: Match) =
   ## Count a match of a league or of a group.
   let id = match.competition.get
   let goals = [match.teams[homeSide].goals, match.teams[awaySide].goals]
@@ -63,14 +58,14 @@ proc countInTable(organizer: Organizer; display: Display; match: Match) =
   for side, team in match.teams:
     let points = goals.pointsFor(side, competition.pointsPerWin)
     if points > 0:
-      organizer.pay(display, team.club.get, Prize(
+      organizer.pay(team.club.get, Prize(
         reason: wonPoints, amount: float(points) * money, competition: id, points: points,
         matchRound: match.round))
 
-proc arrangeReplay(organizer: Organizer; display: Display; match: Match) =
+proc arrangeReplay(organizer: Organizer; match: Match) =
   ## Let the two play again, at the other one's ground.
   let teams = [match.teams[awaySide].club.get, match.teams[homeSide].club.get]
-  organizer.planner.arrange(display, Arrangement(
+  organizer.planner.arrange(Arrangement(
     start: organizer.game.dayOfReplay(match),
     proposal: Proposal(competition: match.competition.get, round: match.round + 1, teams: teams)))
 
@@ -104,14 +99,13 @@ proc choosePhoto(organizer: Organizer; meeting: Meeting; photo: string) =
   if [meeting.winner, meeting.loser] == [leagues[germany].nations[0], leagues[england].nations[0]]:
     organizer.choosePhoto(oldRivalsPhoto)
 
-proc payWinners(organizer: Organizer; display: Display; meeting: Meeting; amount: float;
-                isShared: bool) =
+proc payWinners(organizer: Organizer; meeting: Meeting; amount: float; isShared: bool) =
   if amount == 0: return
   let prize = if isShared:
       Prize(reason: sharedTitle, amount: amount * 0.5, competition: meeting.cup)
     else: Prize(reason: wonTitle, amount: amount, competition: meeting.cup)
-  organizer.pay(display, meeting.winner, prize)
-  if isShared: organizer.pay(display, meeting.loser, prize)
+  organizer.pay(meeting.winner, prize)
+  if isShared: organizer.pay(meeting.loser, prize)
 
 proc noteEndings(organizer: Organizer; meeting: Meeting; isShared: bool) =
   ## Write into the books of both who has won.
@@ -125,7 +119,7 @@ proc noteEndings(organizer: Organizer; meeting: Meeting; isShared: bool) =
 proc listPlannedHosts(organizer: Organizer; isWorldCup: bool): seq[ClubId] =
   listPlannedHosts(isWorldCup).mapIt(organizer.findCountryNamed(it))
 
-proc chooseHost(organizer: Organizer; display: Display; cup: CompetitionId) =
+proc chooseHost(organizer: Organizer; cup: CompetitionId) =
   ## After a tournament it is decided where the one four years later is held.
   let year = organizer.game.today.get.year + yearsToPrepare
   let isWorldCup = cup == organizer.game.famous[worldCup]
@@ -136,47 +130,46 @@ proc chooseHost(organizer: Organizer; display: Display; cup: CompetitionId) =
                                   organizer.campaign(cup).finals.filterIt(it.host.isSome)
                                     .mapIt(it.host.get), organizer.random)
   organizer.game.competitions[cup].host = some(host)
-  display.tell(organizer.game.tellHost(cup, year))
+  organizer.display.tell(organizer.game.tellHost(cup, year))
 
-proc celebrate(organizer: Organizer; display: Display; meeting: Meeting) =
+proc celebrate(organizer: Organizer; meeting: Meeting) =
   ## The final is over.
   let (cup, winner) = (meeting.cup, meeting.winner)
   let photo = organizer.campaign(cup).photo
   let isShared = meeting.match.leadOf(homeSide) == 0
   organizer.keepHistory(cup, winner, meeting.loser, hasFinal = true, isShared)
   organizer.choosePhoto(meeting, photo)
-  display.tell(organizer.game.tellTrophy(cup, winner))
+  organizer.display.tell(organizer.game.tellTrophy(cup, winner))
   organizer.noteEndings(meeting, isShared)
-  organizer.payWinners(display, meeting, organizer.campaign(cup).winnerMoney, isShared)
+  organizer.payWinners(meeting, organizer.campaign(cup).winnerMoney, isShared)
   let outcome = organizer.game.winCup(winner, cup, organizer.random)
-  organizer.tellBoard(display, winner, outcome.confidence,
+  organizer.tellBoard(winner, outcome.confidence,
                       tr("winning the {competition}", context = "We are delighted at ...",
                          competition = organizer.game.competitions[cup].name))
-  organizer.noteInCareer(winner, wonCompetition, @[int(cup)])
+  organizer.noteInCareer(winner, wonCompetition, cup)
   if cup in [organizer.game.famous[europeanChampionship], organizer.game.famous[worldCup]]:
-    organizer.chooseHost(display, cup)
+    organizer.chooseHost(cup)
 
-proc goOn(organizer: Organizer; display: Display; meeting: Meeting; teamsLeft: int) =
+proc goOn(organizer: Organizer; meeting: Meeting; teamsLeft: int) =
   ## The winner reaches the next round.
   let (cup, round, winner) = (meeting.cup, meeting.match.round, meeting.winner)
   let outcome = organizer.game.winTie(winner, cup, organizer.expectedPlaceOf(winner, cup),
                                       teamsLeft)
-  organizer.tellBoard(display, winner, outcome.confidence,
+  organizer.tellBoard(winner, outcome.confidence,
                       tr("the {round} win", context = "We are pleased at ...",
                          round = organizer.game.nameStage(meeting.match)))
-  organizer.noteInCareer(winner, reachedRound, @[int(cup), round])
+  organizer.noteInCareer(winner, reachedRound, cup, round)
 
-proc goOut(organizer: Organizer; display: Display; meeting: Meeting; teamsLeft: int) =
+proc goOut(organizer: Organizer; meeting: Meeting; teamsLeft: int) =
   let (cup, round, loser) = (meeting.cup, meeting.match.round, meeting.loser)
   let outcome = organizer.game.goOut(loser, cup, organizer.expectedPlaceOf(loser, cup), teamsLeft,
                                      organizer.random)
-  organizer.tellBoard(display, loser, outcome.confidence,
+  organizer.tellBoard(loser, outcome.confidence,
                       tr("the {round} exit", context = "We are disappointed at ...",
                          round = organizer.game.nameStage(meeting.match)))
-  organizer.noteInCareer(loser, leftCup, @[int(cup), round])
+  organizer.noteInCareer(loser, leftCup, cup, round)
 
-proc settleCup(organizer: Organizer; display: Display; match: Match;
-               consequence: Consequence) =
+proc settleCup(organizer: Organizer; match: Match; consequence: Consequence) =
   ## A cup goes on after a match that may have decided something.
   let meeting = Meeting(match: match, cup: match.competition.get,
                         winner: match.teams[match.winner].club.get,
@@ -184,18 +177,18 @@ proc settleCup(organizer: Organizer; display: Display; match: Match;
   let isByPlaces = organizer.isLeagueCupOfGermany(meeting.cup)
   if isByPlaces: organizer.putFirst(meeting.cup, meeting.winner, meeting.loser, placedTeams)
   if consequence == needsReplay:
-    organizer.arrangeReplay(display, match)
+    organizer.arrangeReplay(match)
     return
   if not isByPlaces: organizer.settleTies(meeting)
   organizer.noteLoser(meeting)
   if consequence == winsPlayoff: return
   let waiting = organizer.contendersOf(meeting.cup).len
   let teamsLeft = organizer.game.competitions[meeting.cup].teamsLeft - waiting + waiting div 2
-  if consequence == winsCup: organizer.celebrate(display, meeting)
-  else: organizer.goOn(display, meeting, teamsLeft)
-  organizer.goOut(display, meeting, teamsLeft)
+  if consequence == winsCup: organizer.celebrate(meeting)
+  else: organizer.goOn(meeting, teamsLeft)
+  organizer.goOut(meeting, teamsLeft)
 
-proc judge(organizer: Organizer; display: Display; match: Match; side: MatchSide) =
+proc judge(organizer: Organizer; match: Match; side: MatchSide) =
   ## What a team, its board and its manager get out of the match itself.
   let id = match.teams[side].club.get
   template game: untyped = organizer.game
@@ -208,33 +201,33 @@ proc judge(organizer: Organizer; display: Display; match: Match; side: MatchSide
   game.clubs[id].changeConfidence(verdict.confidence)
   if match.isWorthTelling(side) and game.isLedByHuman(id):
     let comment = game.commentOnResult(id, verdict.change, game.describeResult(match, side))
-    if comment.isSome: display.tell(comment.get)
+    if comment.isSome: organizer.display.tell(comment.get)
   let shock = game.findShock(match, side, verdict)
-  if shock != noShock: display.tell(game.tellShock(match, side, shock))
+  if shock != noShock: organizer.display.tell(game.tellShock(match, side, shock))
   game.praiseManager(id, game.managerPoints(match, side))
   var book = organizer.world.readSeason(id)
   book.noteScore(game, match, side)
   organizer.world.storeSeason(id, book)
 
-proc settle*(organizer: Organizer; display: Display; match: Match) =
+proc settle*(organizer: Organizer; match: Match) =
   ## Let the result of a match count.
   let consequence = organizer.game.findConsequence(match)
   case consequence
-  of countsInTable: organizer.countInTable(display, match)
+  of countsInTable: organizer.countInTable(match)
   of staysOpen: discard
-  of needsReplay, winsPlayoff, winsTie, winsCup: organizer.settleCup(display, match, consequence)
+  of needsReplay, winsPlayoff, winsTie, winsCup: organizer.settleCup(match, consequence)
   if match.competition.get in organizer.game.friendlies: return
-  for side in MatchSide: organizer.judge(display, match, side)
+  for side in MatchSide: organizer.judge(match, side)
 
 # --- Prizes ---
 # The money that teams of a world get for how they do.
 
-proc connectPrizes*(doors: Doors; display: Display; organizer: Organizer) =
+proc connectPrizes*(doors: Doors; organizer: Organizer) =
   ## Let whoever finds out that a team has earned some have it paid.
   doors.payPrize = proc (team: ClubId; competition: CompetitionId; round: int) =
     let amount = organizer.game.competitions[competition].prize
-    organizer.pay(display, team, Prize(reason: reachedRound, amount: amount,
-                                       competition: competition, round: round))
+    organizer.pay(team, Prize(reason: reachedRound, amount: amount,
+                              competition: competition, round: round))
   doors.payForPlace = proc (team: ClubId; amount: float; competition: CompetitionId; place: int) =
-    organizer.pay(display, team, Prize(reason: finishedAt, amount: amount,
-                                       competition: competition, place: place))
+    organizer.pay(team, Prize(reason: finishedAt, amount: amount,
+                              competition: competition, place: place))

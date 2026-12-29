@@ -90,7 +90,7 @@ func findUnder21*(game: Game; id: ClubId): Option[ClubId] =
   if not game.isNational(id): return none(ClubId)
   let name = game.clubs[id].englishLongName & " U21"
   for other, club in game.clubs:
-    if club.englishLongName == name: return some(other)
+    if club.isUnder21 and club.englishLongName == name: return some(other)
   none(ClubId)
 
 func findContinent*(game: Game; id: ClubId): Option[Continent] =

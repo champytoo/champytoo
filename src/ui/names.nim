@@ -1,6 +1,6 @@
-## What people, positions and rounds are called, and words for how somebody plays.
+## What people, countries, positions and rounds are called, and words for how somebody plays.
 
-import std/[sequtils, strutils, unicode]
+import std/[options, sequtils, strutils, unicode]
 import ../sim/[games, players]
 import ../sim/competitions/awards
 import ../sim/managers/career_notes
@@ -62,6 +62,13 @@ func waysToWrite*(person: Named): seq[string] =
              person.secondName & "," & person.firstName]
   if person.firstName != "": result.add person.initial & "." & person.secondName
 
+func countryCode*(game: Game; team: ClubId): string =
+  ## Three letters for the country of a club, such as `(Eng)`; nothing for a team without one.
+  let nation = game.clubs[team].nation
+  if nation.isNone: return ""
+  let letters = game.clubs[nation.get].englishShortName.toRunes
+  "(" & $letters[0 ..< min(3, letters.len)] & ")"
+
 # --- Position names ---
 # What a player is called for the places on the pitch that suit him.
 
@@ -96,8 +103,6 @@ func name(side: Side): string =
   of rightSide: tr("Right", context = "a side of the pitch")
   of leftSide: tr("Left", context = "a side of the pitch")
   of center: tr("Centre", context = "a side of the pitch")
-
-func isGoalkeeper(player: Player): bool = player.positions[goalkeeper] == ownPlace
 
 func describePositions*(player: Player): string =
   ## All in a few letters, such as `GK`, `D/DM C` or `S C`.
@@ -198,8 +203,8 @@ func nameRound*(game: Game; id: CompetitionId; round: int; form: NameForm): stri
   let stage = game.round(id, round).name(form)
   if stage == "": name else: tr("{competition} {round}", competition = name, round = stage)
 
-# --- Levels ---
-# Words for how a player feels and for how well he plays now.
+# --- Form ---
+# How a player feels, and how well he plays.
 
 func describeMorale*(level: range[0 .. highestLevel]): string =
   case level
@@ -219,9 +224,6 @@ func describeForm*(level: range[0 .. highestLevel]): string =
   of 4: tr("Very Good", context = "how a player plays now")
   of 5: tr("Superb", context = "how a player plays now")
 
-# --- Rating ---
-# How well somebody played, as a mark out of ten.
-
 func describeRating*(hundredths: int): string =
-  ## With two decimals, such as `7.25`.
+  ## How well somebody played, as a mark out of ten, such as `7.25`.
   $(hundredths div 100) & "." & align($(hundredths mod 100), 2, '0')

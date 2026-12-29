@@ -75,7 +75,7 @@ proc listLoanTeams(game: Game): seq[ClubId] =
   result = @[]
   for id, player in game.players:
     if player.club.isNone or player.loanClub.isNone or not player.isOnLoan: continue
-    if game.clubs[player.club.get].hasPlayer(id) and result.len < 2 * mostLoans:
+    if game.clubs[player.club.get].isInSquad(id) and result.len < 2 * mostLoans:
       result.add [player.club.get, player.loanClub.get]
 
 proc listTeams(game: Game; step: int): seq[ClubId] =

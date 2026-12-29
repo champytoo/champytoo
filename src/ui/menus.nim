@@ -105,10 +105,13 @@ func adjective(country: Country): string =
   of belgium: tr("Belgian", context = "a game: English and Dutch Game")
   of portugal: tr("Portuguese", context = "a game: English and Dutch Game")
 
+func addFolder(page: var Page; path: string; room: int) =
+  ## Which folder it is about. Of a long path the end says more.
+  page.addNote(folderRight, folderTop, page.lettering.endOf(path, tiny, room), toLeft = true)
+
 func addNotes(page: var Page; folder: string) =
   ## Which version of the game this is, and where it keeps its files.
-  page.addNote(folderRight, folderTop, page.lettering.endOf(folder.readable, tiny, mostOfFolder),
-               toLeft = true)
+  page.addFolder(folder.readable, mostOfFolder)
   page.addNote(versionLeft, versionTop, version)
 
 func startPage*(lettering: Lettering; folder: string; additions: set[StartItem]): Page =
@@ -132,10 +135,8 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): P
   result.addShade(leaguesArea)
   for number, row in leaguesArea.inside(leaguesMargin).rows(leaguesInOrder.len):
     let country = leaguesInOrder[number]
-    let isChosen = country in chosen
-    result.addButton(row, barButton(some(number), @[country.nameLeague], medium,
-                                    color = if isChosen: softYellow else: silver,
-                                    background = if isChosen: darkGray else: gray))
+    result.addButton(row, tabButton(number, @[country.nameLeague], isShown = country in chosen,
+                                    size = medium))
   result.addDone
   result.opening.start = some(0)
   result.back = some(escapeTarget)
@@ -180,8 +181,8 @@ type
 
 const
   firstFolderTarget* = 2
-  weights = [3, 1]
-  (pathRight, pathTop, pathRoom) = (635, 57, 480)
+  folderWeights = [3, 1]
+  pathRoom = 480
 
 func placesPage*(lettering: Lettering; title, question: string; places: seq[string]): Page =
   ## Where to look first. The target of each place is where it is in the list.
@@ -190,28 +191,18 @@ func placesPage*(lettering: Lettering; title, question: string; places: seq[stri
   result = menuPage(lettering, Game(), menu, bottom = cancelButton)
   result.back = some(doneTarget)
 
-func addPath(page: var Page; path: string) =
-  ## Which folder this is. Of a long path the end says more.
-  var shown = path
-  var start = 0
-  while page.lettering.width(shown, tiny) > pathRoom:
-    inc start
-    while start < path.high and path[start] in '\x80' .. '\xBF': inc start # within a letter
-    shown = "..." & path[start .. ^1]
-  page.addNote(pathRight, pathTop, shown, toLeft = true)
-
 func folderPage*(lettering: Lettering; view: FolderView): Page =
   ## What is in a folder. The targets of the rows that are shown are counted from
   ## `firstFolderTarget`.
   result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages)
-  result.addPath(view.path)
+  result.addFolder(view.path, pathRoom)
   result.opening.screen = view.path
   result.writeCentered(headerCells([1], 2 * rowsPerPage + 2)[0], [view.advice],
                        style(small, white))
   let shown = view.pages.rowsShown(view.rows.len)
   for i in shown:
     let row = view.rows[i]
-    let cells = weights.cells(i - shown.a)
+    let cells = folderWeights.cells(i - shown.a)
     let whole = area(cells[0].x, cells[0].y, listArea.x + listArea.width - cells[0].x,
                      cells[0].height)
     result.addTarget(firstFolderTarget + i - shown.a, whole)

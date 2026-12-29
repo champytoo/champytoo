@@ -5,7 +5,7 @@
 
 import std/options
 import play/days/everybody
-import play/managers/jobs
+import play/managers/job_days
 import sim/competitions/outcomes
 import sim/managers/boards
 import ui/lettering

@@ -101,8 +101,6 @@ const
   grades = 1 .. 20
   usualReputation = 5
   usualCapacity = 10_000
-  usualFormation = 10
-  usualStyle = 1
   mostStyle = 3
   (dark, light) = (0x87, 0x81) ## colors for a team without any
   funds = 1e5 .. 5e7 ## what a club can have at first
@@ -224,9 +222,7 @@ func beginClub*(game: var Game; id: ClubId; table: Option[TablePlace]; keepHabit
     club.wageLimit = game.affordableWage(id, table, kept)
     game.settleTeam(id, keepHabits, random)
   elif game.minorTeam == some(id): club.wageLimit = minorTeamsWages
-  club.takeFormation(usualFormation)
-  club.emptyShirts
-  club.currentStyle = usualStyle
+  club.forgetTactics
 
 func sortByName*(game: var Game) =
   ## List the clubs in the order of the alphabet.

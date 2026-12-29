@@ -1,18 +1,18 @@
-## The jobs of managers: boards part with them, teams look for new ones, and people resign.
+## What the days bring for the jobs of managers: boards part with them or tell them what they
+## think, and teams without a manager look for one.
 
 import std/[options, sequtils]
 import ../../sim/teams
 import ../../sim/clubs/finances
-import ../../sim/competitions/[fixtures, tables]
+import ../../sim/competitions/tables
 import ../../sim/managers/[boards, job_market]
 import ../../sim/transfers/joining
-import ../../ui/[board_news, display, languages, names]
-import ../../world/[bookkeeping, jobs, worlds]
+import ../../ui/[board_news, display]
+import ../../world/[jobs, record_books, worlds]
 import ../days/everybody
-import ../menus/menus
 
 # --- Vacancies ---
-# Teams without a manager in a world: whom they ask, and what people answer.
+# Teams without a manager: whom they ask, and what people answer.
 
 const
   (annoyance, moreAnnoyance) = (10, 11)
@@ -120,9 +120,8 @@ proc letPersonApply*(people: People; person: ManagerId; team: ClubId) =
   people.display.tell(game.confirmApplication(team, person))
   people.world.desks[game.managers[person].human.get].applications.note team
 
-# --- Jobs ---
-# The jobs of managers in a world from day to day: boards part with managers, or tell them what
-# they think of them.
+# --- Boards ---
+# What boards think of their managers, and when they part with them.
 
 const
   longestCharge = 120 ## months that are counted
@@ -136,10 +135,7 @@ func findOutlook(world: World; team: ClubId): Outlook =
     let place = campaign.findPlace(team)
     if place.isSome: result.fate = campaign.tables[place.get.group].lines[place.get.place].fate
   else:
-    let search = FixtureSearch(club: some(team), isFriendly: some(false))
-    let found = search.findNext(world.game.today.get, forward, none(int), world.game,
-                                world.fixturesOn)
-    result.hasMatches = found.fixture.isSome
+    result.hasMatches = not world.isSeasonOver(team)
 
 proc sendAway(people: People; team: ClubId; hasResigned: bool) =
   ## Let the manager of a team go. If he still plays, he leaves as a player too.
@@ -190,24 +186,3 @@ proc letBoardsDecide*(people: People) =
     if today.day == monthDays(today.year, today.month):
       club.monthsInCharge = min(club.monthsInCharge + 1, longestCharge)
       people.hearOpinion(id)
-
-# --- Resignation ---
-# Let a person give up the job at a team.
-
-func tellResignation(team: ClubId; club: Club; manager: Manager): Message =
-  let name = manager.fullName
-  Message(team: team, title: tr("{manager} Resigns", manager = name),
-          text: tr("{manager} has resigned as manager of {team}.", manager = name,
-                   team = club.englishLongName) & " " &
-                tr("{team} are now looking for a new manager.", team = club.englishShortName))
-
-proc resign*(menus: Menus; team: ClubId; isRetiring = false) =
-  ## Let the manager of a team leave it. Unless they retire, they are asked whether they mean it.
-  template game: untyped = menus.game
-  let club = game.clubs[team]
-  let manager = game.managers[club.manager.get]
-  if isRetiring or menus.display.confirm(Message(team: team, title: manager.fullName,
-      text: tr("Resign from your position as manager of {team} ?", team = club.englishLongName))):
-    menus.display.tell(if isRetiring: game.tellRetirement(team)
-                       else: tellResignation(team, club, manager))
-    menus.world.resign(team)

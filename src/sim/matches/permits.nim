@@ -1,7 +1,7 @@
 ## In which matches a player may play: he may be banned, or have played for others.
 
 import std/options
-import ../[games, teams]
+import ../games
 import ../competitions/[competition_ranks, fixtures]
 import ../players/bans
 import ../teams/[availability, squads]
@@ -90,7 +90,7 @@ func isAwayWithCountry*(game: Game; id: PlayerId; under21: Option[ClubId];
   ## a club that needs him now, unless it is for the team under 21, which is given then.
   template player: untyped = game.players[id]
   let team = under21.get(player.nation.get)
-  if some(id) notin game.clubs[team].squad[0 ..< game.clubs[team].squadSize]: return false
+  if not game.clubs[team].isInSquad(id): return false
   template playsSoon(team: ClubId; friendly: Option[bool]): bool =
     let search = FixtureSearch(club: some(team), isFriendly: friendly)
     search.findNext(game.today.get, forward, some(daysAway), game, fixturesOn).fixture.isSome
@@ -104,9 +104,8 @@ func canStandIn*(game: Game; id: PlayerId; team: ClubId; match: Match; cupBar: O
   ## team with too few of those gets others for the match.
   template player: untyped = game.players[id]
   let competition = match.competition.get
-  let isGuest = player.isOnLoan and player.loanClub == some(team) and not game.isNational(team)
   let opponent = match.teams[match.findSide(team).get.other].club
   player.daysInjured == 0 and cupBar.isNone and ban != bannedNow and
     (game.competitions[competition].foreigners >= anyForeigners or
      not game.isForeigner(player, team)) and
-    not (isGuest and player.club == opponent)
+    not (game.isBorrowed(team, player) and player.club == opponent)

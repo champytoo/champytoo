@@ -60,19 +60,21 @@ proc letJoin(menus: Menus; team: ClubId) =
                "reputation at club level, you may then be offered the job.", team = teamName)))
 
 proc addManagers*(menus: Menus) =
-  ## Let people join until nobody wants to any more. There has to be at least one.
+  ## Let people join until nobody wants to any more. There has to be at least one. The original only
+  ## has room for sixteen, and for no others once 400 managers have been in the game.
+  let lacksSpace = noSpaceForManagers in menus.kept
   while true:
     template game: untyped = menus.game
     let request = game.requestVacantTeam(number = game.humans.len + 1,
-                                         if menus.lacksSpace: mostHumans else: int.high)
+                                         if lacksSpace: mostHumans else: int.high)
     let team = menus.display.chooseTeam(game, request).team
     if team.isNone:
       if game.humans.len > 0: return
       menus.display.tell(noParticipants())
-    elif menus.lacksSpace and game.humans.len >= mostHumans:
+    elif lacksSpace and game.humans.len >= mostHumans:
       menus.display.tell(tooManyPeople())
       menus.display.waitForRelease
-    elif menus.lacksSpace and game.managers.len >= mostWithLittleSpace:
+    elif lacksSpace and game.managers.len >= mostWithLittleSpace:
       menus.display.tell(noSpace())
       return
     elif game.isLedByHuman(team.get):

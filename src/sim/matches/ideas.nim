@@ -25,7 +25,6 @@ type
     toDribble, toOpenUp, toSurprise, toPlayOn
 
 const
-  shootingZones = {Zone(18), Zone(19), Zone(22), Zone(23)}
   behindTheWings = Zone(17) .. Zone(20)
   openPlay* = {playOn, ballLost}
 
@@ -54,7 +53,7 @@ func chooseColumn(contest: var Contest; column: int): int =
 func chooseTarget(contest: var Contest; zone: Zone; isHeader: bool): Zone =
   ## Where the ball goes in open play: never back, and a header not far.
   const (lastRow, longestPass) = (5, 3)
-  if zone in Zone(17) .. high(Zone): return zoneAt(lastRow, contest.random.below(2) + 1)
+  if zone.third == lastThird: return zoneAt(lastRow, contest.random.below(2) + 1)
   result = zone
   while result == zone or not isHeader and result.row - zone.row > longestPass:
     let column = contest.chooseColumn(zone.column)
@@ -94,7 +93,7 @@ func findIdea(contest: var Contest; ball: Ball; player: Player): Idea =
   if opening > best: (result, best) = (toOpenUp, opening)
   let surprise = random.below(player.attributes[flair] + 3)
   if surprise > best: (result, best) = (toSurprise, surprise)
-  let strictness = case contest.game.competitions[contest.match.competition.get].kind
+  let strictness = case contest.competition.kind
     of league, domesticCup: 0
     of european, international: (if contest.clubOf(homeSide).isNational: 5 else: 3)
   if random.below(max(4, 22 - 3 * contest.match.minute div 10) + strictness) > best:

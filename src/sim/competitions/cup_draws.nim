@@ -1,11 +1,57 @@
 ## The draw of a cup: who is in it, in which order, and who meets whom.
 
 import std/[options, sequtils]
-import ../[games, lists, random]
+import ../[bugs, clubs, games, lists, random]
 import rounds
 
-# --- Draws ---
-# Drawing teams out of a pot.
+# --- Likely entrants ---
+# Which club of a country comes into a competition if nobody plays out who has earned it.
+
+type EntrantSearch* = object
+  nation*: ClubId ## whose clubs are meant
+  continent*: Option[Continent] ## instead of this, whose countries are
+  below*: Option[CompetitionId] ## only among the clubs that belong there
+  taken*: seq[ClubId] ## these are in a competition already that they cannot be in too
+  banned*: Option[ClubId]
+  luck*: int ## how much chance has to say, against how good the clubs are
+  place*: Option[int] ## that the club had in its league, if the season before the game counts
+
+func isCandidate(club: Club; id: ClubId; search: EntrantSearch): bool =
+  let isFromThere = if search.continent.isSome: club.continent == search.continent
+                    else: club.nation == some(search.nation)
+  isFromThere and not club.isUnder21 and some(id) != search.banned and
+    (search.below.isNone or club.division == search.below)
+
+func score(club: Club; luck: int; random: var Random): int =
+  let most = luck + (if random.isOneIn(3): 3 else: 2)
+  random.below(most) + club.standing div 10
+
+func findByPlace(game: Game; search: EntrantSearch): Option[ClubId] =
+  ## The best club that had the place. The original has no room for how good the very best clubs
+  ## are, and takes them for the worst.
+  var best: int
+  result = none(ClubId)
+  for id, club in game.clubs:
+    if not club.isCandidate(id, search) or id in search.taken or
+        club.lastPosition != search.place.get: continue
+    let score = wrapByte(club.standing)
+    if result.isNone or score > best: (result, best) = (some(id), score)
+
+func findEntrant*(game: Game; search: EntrantSearch; random: var Random): Option[ClubId] =
+  ## One of the best clubs. None if all are taken.
+  result = none(ClubId)
+  if search.place.isSome:
+    result = game.findByPlace(search)
+    if result.isSome: return
+  var best: int
+  for id, club in game.clubs:
+    if not club.isCandidate(id, search): continue
+    let score = club.score(search.luck, random) # those who are taken try their luck too
+    if id notin search.taken and (result.isNone or score > best):
+      (result, best) = (some(id), score)
+
+# --- Pots ---
+# Drawing one team after the other out of a pot.
 
 func drawOne*(teams: openArray[ClubId]; drawn: var seq[ClubId]; random: var Random;
               pot: openArray[ClubId]): ClubId =
@@ -36,8 +82,8 @@ func drawOrder*(teams: openArray[ClubId]; random: var Random): seq[ClubId] =
   result = @[]
   for _ in teams: discard teams.drawOne(result, random)
 
-# --- Cup draws ---
-# The draw of a cup: who is in it, in which order, and who meets whom.
+# --- Ties ---
+# Who meets whom.
 
 type
   Contender* = object
@@ -157,18 +203,17 @@ func drawRegional*(contenders: seq[Contender]; half: seq[ClubId]; random: var Ra
     let away = teams.drawOne(drawn, random, pot)
     result.add Tie(home: contenders[teams.find(home)], away: contenders[teams.find(away)])
 
-func pairInOrder*(contenders: seq[Contender]; random: var Random): seq[Tie] =
-  ## Each plays the one after it, and chance decides who of them is at home.
-  result = @[]
-  for i in 0 ..< contenders.len div 2:
-    result.add Tie(home: contenders[2 * i], away: contenders[2 * i + 1])
-    if random.below(2) == 0: swap(result[^1].home, result[^1].away)
-
 func pairInOrder*(contenders: seq[Contender]): seq[Tie] =
-  ## The same where it does not matter who is at home.
+  ## Each plays the one after it.
   result = @[]
   for i in 0 ..< contenders.len div 2:
     result.add Tie(home: contenders[2 * i], away: contenders[2 * i + 1])
+
+func pairInOrder*(contenders: seq[Contender]; random: var Random): seq[Tie] =
+  ## The same, but chance decides who of them is at home.
+  result = contenders.pairInOrder
+  for tie in result.mitems:
+    if random.below(2) == 0: swap(tie.home, tie.away)
 
 func letLowerPlayAtHome*(tie: var Tie; home, away: Rank) =
   if home.isBetter(away): swap(tie.home, tie.away)

@@ -20,7 +20,7 @@ const
 func isNewHere(market: Market; player: Player): bool =
   ## Is it too early for him to complain? The famous are less patient.
   not player.isContractOver and
-    player.joined.get(Date(year: 1900)).monthsUntil(market.today) < 18 - player.reputation div 25
+    player.joined.get(longAgo).monthsUntil(market.today) < 18 - player.reputation div 25
 
 func countPatience(market: Market; id: PlayerId): int =
   ## How much better than his club he can be before he minds.
@@ -31,14 +31,16 @@ func countPatience(market: Market; id: PlayerId): int =
     else: -20
   market.game.liking(id, player.club.get) + 25 - player.level div 5 + interest
 
+func restlessness(player: Player): int = (if player.transferStatus == wantsToGo: 10 else: 0)
+  ## What it adds to his wish to go that he has said so already.
+
 func wantsToLeave(market: Market; player: Player; patience: int): Option[Complaint] =
   ## Is he too good for his club?
-  const (fine, old, asked) = (150, 30, 10)
+  const (fine, old) = (150, 30)
   let club = player.club.get
-  let restlessness = if player.transferStatus == wantsToGo: asked else: 0
   if market[club].pull > fine or market.age(player) > old: return none(Complaint)
-  let comfort = (player.settled - restlessness) div 8
-  let excess = player.level + restlessness - (market[club].fairPull + patience + comfort)
+  let comfort = (player.settled - player.restlessness) div 8
+  let excess = player.level + player.restlessness - (market[club].fairPull + patience + comfort)
   if excess <= 0: none(Complaint)
   elif excess + patience + comfort < 0: some(wantsOtherClub)
   else: some(wantsBiggerClub)
@@ -52,14 +54,13 @@ func isLeftOut(market: Market; player: Player; patience: int): bool =
       market.age(player) <= player.aging mod 5 + 18:
     return false
   let club = player.club.get
-  let restlessness = if player.transferStatus == wantsToGo: 10 else: 0
   let homesick = if market.game.isFromElsewhere(club, player): player.reputation div 5 else: 0
   # The higher number lets about as many complain as in the original.
   let (impatience, usual) = if reversedPatience in market.kept: (patience, 40)
                             else: (-patience, 88)
   let expected = 4 * (player.reputation - market[club].fairPull + impatience) div 5 + usual -
                  player.attributes[determination] div 2 + homesick
-  let settled = player.settled - restlessness
+  let settled = player.settled - player.restlessness
   settled < expected and settled < mostSettled
 
 func lacksContract(market: Market; id: PlayerId): bool =

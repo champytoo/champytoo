@@ -17,7 +17,7 @@ type LineKind = enum
   emptyLine
 
 const
-  weights = [2, 1, 1, 1]
+  accountWeights = [2, 1, 1, 1]
   indent = "  "
   times = [english"This Month", english"This Season", english"Last Season"]
   lineNames: array[LineKind, Text] = [
@@ -51,7 +51,7 @@ func amountFor(accounts: Accounts; kind: LineKind): float =
 func addHeads(page: var Page; columns: seq[Area]) =
   page.addPanel(columns[0])
   for i, time in times:
-    page.addButton(columns[i + 1], [time.tr], none(int), style(small, lightCyan), box(darkestBlue))
+    page.addTextBox(columns[i + 1], time.tr, style(small, lightCyan), box(darkestBlue))
 
 func amountColor(kind: LineKind; amount: float): PaletteColor =
   ## Red is for costs and losses.
@@ -65,7 +65,7 @@ func addFinances(page: var Page; club: Club; area: Area; isKnown: bool) =
   let lines = area.rows(lineNames.len)
   let accounts = [club.accounts, club.thisSeason, club.lastSeason]
   for kind, name in lineNames:
-    let columns = lines[ord(kind)].columns(weights)
+    let columns = lines[ord(kind)].columns(accountWeights)
     if kind == headLine:
       page.addHeads(columns)
       continue
@@ -85,7 +85,7 @@ func addFinances(page: var Page; club: Club; area: Area; isKnown: bool) =
 # How a club did in a competition in each of the last seasons.
 
 const
-  margin = 2
+  listMargin = 2
   cupWeights = [1, 9]
 
 func buttonName(competition: Competition): seq[string] =
@@ -114,10 +114,10 @@ func describe(game: Game; finish: LeagueFinish): seq[string] =
 
 func addLeagueHistory(page: var Page; game: Game; history: ClubHistory; area: Area) =
   let heads = leagueHeads()
-  let lines = area.inside(margin).rows(history.seasons.len + 1)
+  let lines = area.inside(listMargin).rows(history.seasons.len + 1)
   for i, column in lines[0].columns(heads.len):
     if i > 0:
-      page.addButton(column, [heads[i]], none(int), style(small, black), box(gray))
+      page.addTextBox(column, heads[i], style(small, black), box(gray))
   page.addSeasons(game, lines[1 .. ^1].mapIt(it.columns(heads.len)[0]))
   for i, book in history.seasons:
     let columns = lines[i + 1].columns(heads.len)
@@ -126,7 +126,7 @@ func addLeagueHistory(page: var Page; game: Game; history: ClubHistory; area: Ar
     for number, text in texts:
       let column = columns[number + 1]
       if number < texts.high: page.writeCentered(column, [text], style(small, silver))
-      else: page.addButton(column, [text], none(int), style(small, silver), box(darkBlue))
+      else: page.addTextBox(column, text, style(small, silver), box(darkBlue))
 
 func describe(finish: CupFinish): string =
   case finish.ending
@@ -138,7 +138,7 @@ func describe(finish: CupFinish): string =
 func addCupHistory(page: var Page; game: Game; history: ClubHistory; id: CompetitionId;
                    area: Area) =
   let isTournament = game.competitions[id].kind == international
-  let lines = area.inside(margin).rows(history.seasons.len)
+  let lines = area.inside(listMargin).rows(history.seasons.len)
   page.addSeasons(game, lines.mapIt(it.columns(cupWeights)[0]), byLastYear = isTournament)
   for i, book in history.seasons:
     let finish = book.cups[int(id)]
@@ -190,7 +190,6 @@ const
   factArea = area(20, 170, 601, 241)
   factWeights = [3, 5, 5]
   seasonArea = area(20, 100, 601, 311)
-  listMargin = 2
   seasonWeights = [1, 4, 5]
 
 func describeGround(club: Club): string =
@@ -202,8 +201,7 @@ func describeGround(club: Club): string =
 
 func addGroundAndManager(page: var Page; game: Game; id: ClubId) =
   template club: untyped = game.clubs[id]
-  page.addBox(groundArea, box(darkestBlue))
-  page.writeCentered(groundArea, [club.describeGround], style(large, silver).onBox(darkestBlue))
+  page.addTextBox(groundArea, club.describeGround, style(large, silver), box(darkestBlue))
   page.addShade(managerArea)
   let line = managerArea.inside(listMargin)
   let manager = if club.manager.isNone: tr"Manager Unknown"
@@ -284,7 +282,7 @@ func clubInfoPage*(lettering: Lettering; game: Game; id: ClubId; history: ClubHi
   result = newPage(lettering)
   template club: untyped = game.clubs[id]
   result.addTitle(tr("{club} Info", club = club.englishLongName), club.homeColors)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addToday(game)
   result.addPageCount(1 + ord(topic), topicButtons.len)
   result.addTopics(topic, game.isNational(id))
   if choice.isNone: result.addShade(area(20, 100, 601, 341))

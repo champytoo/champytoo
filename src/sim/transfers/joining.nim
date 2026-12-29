@@ -88,6 +88,8 @@ func findReluctance*(market: Market; invitation: Invitation): Option[Reluctance]
 # --- Selling ---
 # Whether a club lets another one have a player.
 
+const fewestKeepers* = 2 ## that a club has to keep
+
 type
   Refusal* = enum
     ## Why a club does not even talk about a player.
@@ -118,7 +120,7 @@ func isKept(market: Market; player: Player): bool =
   ## Has his club said that nobody gets him before the last month of his contract?
   const june = 6
   player.transferStatus == keptByClub and market.today.monthsUntil(
-    Date(year: player.contractEnds.get(Date(year: 1900)).year, month: june, day: 1)) > 1
+    Date(year: player.contractEnds.get(longAgo).year, month: june, day: 1)) > 1
 
 func isRivalry(market: Market; player: Player; seller, buyer: ClubId): bool =
   ## Would a good player go to a rival of the same division?
@@ -127,10 +129,10 @@ func isRivalry(market: Market; player: Player; seller, buyer: ClubId): bool =
 
 func findShortage(market: Market; player: Player; seller: ClubId): Option[Refusal] =
   ## What a club would lack without him.
-  const (settlingMonths, fewestKeepers) = (18, 2)
+  const settlingMonths = 18
   template game: untyped = market.game
   template club: untyped = game.clubs[seller]
-  let joined = player.joined.get(Date(year: 1900))
+  let joined = player.joined.get(longAgo)
   if seller notin [game.freeTransfer.get, game.schoolboy.get, game.minorTeam.get] and
       joined.monthsUntil(market.today) <= settlingMonths:
     return some(arrivedLately)

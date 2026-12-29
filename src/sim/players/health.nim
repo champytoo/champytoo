@@ -7,21 +7,10 @@ import ../teams/squads
 import ../transfers/market
 import injuries, morale, reports
 
-# --- Health ---
-# A day for the health of a player: he trains, rests or heals, and may hurt himself.
-
-type
-  Plans = object
-    ## The days until the next match of a player's team, or none if that is too far away.
-    clubMatch*: Option[int] ## only known of clubs that are followed
-    countryMatch*: Option[int] ## none if he has nothing to do with his national team
+# --- Fitness ---
+# What a day of rest, of training or of healing does to the body of a player.
 
 const
-  mostDaysToMatch = 14 ## a team that plays so soon trains
-  summer = 7 .. 8 ## the months in which nobody trains at clubs that are not followed
-  carelessness = 5 ## added to how easily somebody gets hurt
-  trainings = 5000 ## of so many, that is how many hurt a player
-  keeperTrainings = 4000 ## more for each point that he is worth as a goalkeeper
   leastRested = 70
   mostTrained = 100
   leastInPreseason = 50
@@ -29,30 +18,6 @@ const
   healingChances = 40
   setbackDays = 5
   dayOfRest = 500
-  bestCondition = 10000
-
-func isSoon(days: Option[int]): bool = days.isSome and days.get <= mostDaysToMatch
-
-func isWithCountry*(player: Player; nationalTeam: Club; id: PlayerId): bool =
-  ## Has he to do with his national team this season?
-  player.nationalSeason.games != 0 or nationalTeam.isInSquad(id)
-
-func isTraining(game: Game; player: Player; plans: Plans): bool =
-  ## Does he train today, with his club or for his country?
-  if game.weekday == sunday: return false
-  let isActive = if game.isPlayed(player.playsFor): plans.clubMatch.isSoon
-                 else: game.today.get.month notin summer
-  isActive or plans.countryMatch.isSoon
-
-func hurtsHimself(player: Player; random: var Random): bool =
-  ## Does this day's training hurt somebody who is well?
-  random.below(trainings + keeperTrainings * player.positions[goalkeeper]) <
-    player.attributes[injuryProneness] + carelessness
-
-func isHealing(player: Player; random: var Random): bool =
-  ## Does this day help somebody who is hurt? If he is too badly hurt to go on, only every other one
-  ## does.
-  player.daysInjured != 0 and not (random.isOneIn(2) and player.endsCareer)
 
 func rest*(player: var Player; random: var Random) =
   ## Get less fit, by a day without training.
@@ -76,18 +41,11 @@ func heal(player: var Player; random: var Random) =
   if player.endsCareer and (not random.isOneIn(5) or player.daysInjured == 0):
     player.daysInjured += random.below(setbackDays) + 1
 
-func isInfectious(player: Player): bool =
-  player.daysInjured != 0 and player.injury.bodyPart == wholeBody
-
-func catches(player, sick: Player; random: var Random): bool =
-  ## Does a teammate catch what somebody has? Not if it is also what he had last.
-  player.daysInjured == 0 and player.injury != sick.injury and random.isOneIn(50)
-
 func recover*(player: var Player; random: var Random) =
   ## Get over the last match.
-  player.condition = min(player.condition + dayOfRest + random.below(100), bestCondition)
+  player.condition = min(player.condition + dayOfRest + random.below(100), mostCondition)
 
-# --- Injuring ---
+# --- Injuries ---
 # How a player gets hurt, and what it does to him.
 
 type
@@ -115,7 +73,7 @@ const
 
 func canHave(player: Player; injury: Injury; accident: Accident; age: int): bool =
   let part = injury.bodyPart
-  let isKeeper = player.positions[goalkeeper] > 0
+  let isKeeper = player.canKeepGoal
   part in areaParts[if isKeeper: upperHalf else: accident.area] and
     not (accident.isInMatch and part == wholeBody) and (isKeeper or part != hand) and
     (injury != shinSplints or age <= oldestWithShinSplints)
@@ -189,22 +147,71 @@ func injure*(game: Game; id: PlayerId; player: var Player; accident: Accident; o
     game.neverRecover(id, player, others, random)
   else: none(Exchange)
 
-# --- Health days ---
-# A day for the health of a player, with what it does to others and what people are told of it.
+# --- Days ---
+# A day for the health of a player: he trains, rests or heals, and may hurt himself. That can matter
+# to others, and people are told of it.
 
-type HealthHelp* = object
-  ## What the rules here have to ask others for.
-  others*: Others
-  countDaysToMatch*: proc (team: ClubId): Option[int] {.noSideEffect, gcsafe.}
-  countDaysToSeason*: proc (club: ClubId): Option[int] {.noSideEffect, gcsafe.}
-  isAwayWithCountry*: proc (player: PlayerId): bool {.noSideEffect, gcsafe.}
-  findDuty*: proc (nation: ClubId): Option[Duty] {.noSideEffect, gcsafe.}
-    ## none if his country has no match soon enough
+type
+  Plans = object
+    ## The days until the next match of a player's team, or none if that is too far away.
+    clubMatch: Option[int] ## only known of clubs that are followed
+    countryMatch: Option[int] ## none if he has nothing to do with his national team
+  HealthHelp* = object
+    ## What the rules here have to ask others for.
+    others*: Others
+    countDaysToMatch*: proc (team: ClubId): Option[int] {.noSideEffect, gcsafe.}
+    countDaysToSeason*: proc (club: ClubId): Option[int] {.noSideEffect, gcsafe.}
+    isAwayWithCountry*: proc (player: PlayerId): bool {.noSideEffect, gcsafe.}
+    findDuty*: proc (nation: ClubId): Option[Duty] {.noSideEffect, gcsafe.}
+      ## none if his country has no match soon enough
 
 const
-  preseasonStart = (month: 7, day: 16)
   famous = 160 ## so well known that everybody hears of a long injury
   longInjury = 7 ## days, for a national team
+  mostDaysToMatch = 14 ## a team that plays so soon trains
+  summer = 7 .. 8 ## the months in which nobody trains at clubs that are not followed
+  carelessness = 5 ## added to how easily somebody gets hurt
+  trainings = 5000 ## of so many, that is how many hurt a player
+  keeperTrainings = 4000 ## more for each point that he is worth as a goalkeeper
+
+func isSoon(days: Option[int]): bool = days.isSome and days.get <= mostDaysToMatch
+
+func isWithCountry*(player: Player; nationalTeam: Club; id: PlayerId): bool =
+  ## Has he to do with his national team this season?
+  player.nationalSeason.games != 0 or nationalTeam.isInSquad(id)
+
+func isTraining(game: Game; player: Player; plans: Plans): bool =
+  ## Does he train today, with his club or for his country?
+  if game.weekday == sunday: return false
+  let isActive = if game.isPlayed(player.playsFor): plans.clubMatch.isSoon
+                 else: game.today.get.month notin summer
+  isActive or plans.countryMatch.isSoon
+
+func readPlans(market: Market; id: PlayerId; help: HealthHelp): Plans =
+  ## The search for a match takes long, so it is only for the teams that matter.
+  template player: untyped = market.game.players[id]
+  let (team, nation) = (player.playsFor, player.nation.get)
+  result = Plans()
+  if market[team].isPlayed: result.clubMatch = help.countDaysToMatch(team)
+  if player.isWithCountry(market.club(nation), id):
+    result.countryMatch = help.countDaysToMatch(nation)
+
+func hurtsHimself(player: Player; random: var Random): bool =
+  ## Does this day's training hurt somebody who is well?
+  random.below(trainings + keeperTrainings * player.positions[goalkeeper]) <
+    player.attributes[injuryProneness] + carelessness
+
+func isHealing(player: Player; random: var Random): bool =
+  ## Does this day help somebody who is hurt? If he is too badly hurt to go on, only every other one
+  ## does.
+  player.daysInjured != 0 and not (random.isOneIn(2) and player.endsCareer)
+
+func isInfectious(player: Player): bool =
+  player.daysInjured != 0 and player.injury.bodyPart == wholeBody
+
+func catches(player, sick: Player; random: var Random): bool =
+  ## Does a teammate catch what somebody has? Not if it is also what he had last.
+  player.daysInjured == 0 and player.injury != sick.injury and random.isOneIn(50)
 
 func injure(market: var Market; id: PlayerId; injury: Option[Injury]; others: Others;
             random: var Random) =
@@ -224,15 +231,6 @@ func spreadIllness(market: var Market; id: PlayerId; help: HealthHelp; random: v
   for other in market.club(team).squadPlayers:
     if market.player(other).catches(sick, random):
       market.injure(other, some(sick.injury), help.others, random)
-
-func readPlans(market: Market; id: PlayerId; help: HealthHelp): Plans =
-  ## The search for a match takes long, so it is only for the teams that matter.
-  template player: untyped = market.game.players[id]
-  let (team, nation) = (player.playsFor, player.nation.get)
-  result = Plans()
-  if market[team].isPlayed: result.clubMatch = help.countDaysToMatch(team)
-  if player.isWithCountry(market.club(nation), id):
-    result.countryMatch = help.countDaysToMatch(nation)
 
 func playerToTell(market: Market; id: PlayerId): Option[ClubId] =
   ## The team of a person who wants to know how a player is. His country comes first.
@@ -307,8 +305,7 @@ func passHealthDay*(market: var Market; id: PlayerId; help: HealthHelp;
   if player.daysInjured != 0 and not player.isInjuryKnown:
     return market.tellAboutInjury(id, help)
   if player.isHealing(random): return market.getBetter(id, isTraining, help, random)
-  let today = market.today
-  if (today.month, today.day) == preseasonStart:
+  if market.today.isOn(seasonStart):
     player.startPreseason(help.countDaysToSeason(player.club.get))
   elif isTraining: player.train(random)
   else: player.rest(random)

@@ -13,7 +13,7 @@ func isInHisArea(market: Market; club: ClubId; scout: int; player: Player): bool
   ## Does the scout look at the country where the player is? The first three stay at home, the
   ## fourth looks at Europe, and the last at the rest of the world.
   let place = market.countryOfPlay(player)
-  let home = if market.club(club).isNational: some(club) else: market[club].country
+  let home = market.game.countryOf(club)
   if some(place) == home or
       market.game.isBritish(some(place)) and market.game.isBritish(home):
     scout <= 2

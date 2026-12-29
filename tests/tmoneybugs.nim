@@ -7,7 +7,7 @@ import std/options
 import play/doors
 import play/competitions/[competitions_today, league_days, organizer, season_outcomes]
 import sim/clubs/finances
-import ui/[display, lettering]
+import ui/lettering
 import world/[creation, worlds]
 import invented_worlds, quiet_display, suites
 
@@ -15,7 +15,6 @@ type
   League = object
     ## A league that has not begun, and all that it pays.
     organizer: Organizer
-    display: Display
     division: CompetitionId
     payments: ref seq[(ClubId, float)]
 
@@ -30,10 +29,9 @@ proc newLeague(country: Country; division: FamousCompetition; kept: set[Bug] = {
   doors.payForPlace = proc (team: ClubId; amount: float; competition: CompetitionId; place: int) =
     payments[].add (team, amount)
   let organizer = world.newOrganizer(display, doors, kept)
-  organizer.playToday(display) # which begins the season
+  organizer.playToday # which begins the season
   payments[].setLen(0)
-  League(organizer: organizer, display: display, division: world.game.famous[division],
-         payments: payments)
+  League(organizer: organizer, division: world.game.famous[division], payments: payments)
 
 template club(league: League; line: int): ClubId =
   league.organizer.tableOf(league.division).lines[line].club
@@ -49,10 +47,9 @@ proc goUpAsChampion(isPromotedFirst: bool; kept: set[Bug] = {}): tuple[money: fl
   let spot = Spot(competition: league.division, line: 0)
   let club = league.club(0)
   let before = league.pointsOf(club)
-  template fate: untyped = league.organizer.lineOf(spot).fate
-  if isPromotedFirst: league.organizer.winPromotion(league.display, spot, fate)
-  league.organizer.winLeague(league.display, spot, fate)
-  league.organizer.winPromotion(league.display, spot, fate)
+  if isPromotedFirst: league.organizer.winPromotion(spot)
+  league.organizer.winLeague(spot)
+  league.organizer.winPromotion(spot)
   result = (0.0, league.pointsOf(club) - before)
   for (receiver, amount) in league.payments[]:
     check receiver == club

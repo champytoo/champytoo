@@ -5,11 +5,12 @@
 
 import std/[options, sequtils]
 import play/doors
-import play/competitions/[competitions_today, organizer, playoffs]
+import play/competitions/[competitions_today, european_cups, organizer, playoffs]
 import invented_worlds, quiet_display, suites
 import sim/[calendar, name_book]
 import sim/competitions/[european_cups, friendlies, group_stages, rounds]
 import sim/matches/grounds
+import sim/teams
 import sim/teams/team_kinds
 import ui/[display, fixtures, lettering, page]
 import world/worlds
@@ -28,7 +29,7 @@ suite "competitions without the original":
       nextSunday = Date(year: 1998, month: 5, day: 10)
     let (world, display) = (newInventedWorld({italy}), newDisplay())
     let organizer = world.newOrganizer(display, newDoors())
-    organizer.playToday(display) # which begins the season
+    organizer.playToday # which begins the season
     world.game.today = some(lastLeagueDay.dayAfter)
     for plan in deciderPlans:
       if plan.league != italianFirst: continue
@@ -38,7 +39,7 @@ suite "competitions without the original":
       for line in table.lines.mitems: line.played = table.matches
       let line = plan.upperLine(table)
       for tied in [line, line + 1]: table.lines[tied].fate = inPlayoffs
-      organizer.holdDecider(display, plan)
+      organizer.holdDecider(plan)
       let fixtures = world.calendar.fixturesOn(nextSunday).filterIt(it.competition == cup)
       check fixtures.len == 1 and
         fixtures[0].teams == [table.lines[line].club, table.lines[line + 1].club]
@@ -53,7 +54,7 @@ suite "competitions without the original":
       let cup = world.game.famous[cupWinnersCupPlan.plan.cup]
       world.campaigns[cup].finals.insert PastFinal(
         year: season, winner: some(club), runnerUp: some(club))
-      organizer.playToday(display, cupWinnersCupPlan.plan.cup)
+      organizer.playToday(cupWinnersCupPlan.plan.cup)
       check (club in organizer.entrantsOf(cup)) == (kept == {})
 
   test "do without a holder who is banned":
@@ -73,10 +74,27 @@ suite "competitions without the original":
       world.campaigns[world.game.famous[cup.plan.cup]].finals.insert PastFinal(
         year: season, winner: some(banned), runnerUp: some(banned))
     for cup in cups:
-      organizer.playToday(display, cup.plan.cup)
+      organizer.playToday(cup.plan.cup)
       let entrants = organizer.entrantsOf(world.game.famous[cup.plan.cup])
       check entrants.len == cup.plan.teams
       check banned notin entrants
+
+  test "find an opponent for the best club of Europe when a database has few in South America":
+    for (gone, isHeld) in [(@["Brazil", "Uruguay"], true),
+                           (@["Brazil", "Argentina", "Uruguay"], false)]:
+      for seed in 1'u32 .. 5: # chance chooses the country
+        let (world, display) = (newInventedWorld({england}), newDisplay())
+        let countries = gone.mapIt(world.game.findTeam(it).get)
+        for id in world.game.clubs.ids:
+          template nation: untyped = world.game.clubs[id].nation
+          if not world.game.isNational(id) and nation.isSome and nation.get in countries:
+            nation = none(ClubId)
+        world.random = Random(state: seed)
+        let organizer = world.newOrganizer(display, newDoors())
+        world.game.today = some(seasonStart.dateIn(world.game.season))
+        organizer.holdWorldClubCup
+        let cup = world.game.famous[worldClubCup]
+        check (organizer.tiesOf(cup).len == 1) == isHeld
 
 suite "friendly matches without the original":
   test "are said to be matches on the page of a day":

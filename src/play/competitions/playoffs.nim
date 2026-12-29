@@ -4,16 +4,12 @@
 import std/[options, sequtils]
 import ../../sim/calendar
 import ../../sim/competitions/[cup_draws, group_stages]
-import ../../ui/display
 import cups, entrants, groups, organizer, season_outcomes
 
 proc findSpot(organizer: Organizer; seat: Seat): Spot =
   ## The place in a table that a seat stands for.
   let division = organizer.game.famous[seat.division]
   Spot(competition: division, line: seat.findLine(organizer.tableOf(division)))
-
-proc fateAt(organizer: Organizer; spot: Spot): Fate =
-  organizer.lineOf(spot).fate
 
 proc haveEnded(organizer: Organizer; divisions: seq[FamousCompetition]): bool =
   ## Is today the day after the last of them was over?
@@ -28,33 +24,32 @@ proc delayOf(organizer: Organizer; plan: PlayoffPlan; round: int; team: ClubId):
       return later.days
   0
 
-proc pairTeams(organizer: Organizer; display: Display; plan: PlayoffPlan) =
+proc pairTeams(organizer: Organizer; plan: PlayoffPlan) =
   ## Let each play the next one, first where chance says.
   let cup = organizer.game.famous[plan.cup]
   let round = organizer.game.competitions[cup].currentRound
   let ties = organizer.contendersOf(cup).pairInOrder(organizer.random)
   organizer.keepTies(cup, ties)
   for tie in ties:
-    organizer.arrangeTie(display, cup, round, tie,
-                         delay = organizer.delayOf(plan, round, tie.home.team.get))
+    organizer.arrangeTie(cup, round, tie, delay = organizer.delayOf(plan, round, tie.home.team.get))
 
-proc settle(organizer: Organizer; display: Display; plan: PlayoffPlan) =
+proc settle(organizer: Organizer; plan: PlayoffPlan) =
   ## Send the winners up, and those down whose place they have won.
   let winners = organizer.tiesOf(organizer.game.famous[plan.cup]).mapIt(it.home.team.get)
   for seat in plan.seats:
     let spot = organizer.findSpot(seat)
     if seat.side == aboveRelegated and organizer.clubAt(spot) notin winners:
-      organizer.relegate(display, spot, organizer.fateAt(spot))
+      organizer.relegate(spot)
   for name in plan.divisions:
     let division = organizer.game.famous[name]
     let table = organizer.tableOf(division)
     for line in table.goUp ..< table.goUp + table.playToGoUp:
       let spot = Spot(competition: division, line: line)
       if table.lines[line].club in winners:
-        organizer.winPromotion(display, spot, organizer.fateAt(spot))
+        organizer.winPromotion(spot)
       else: organizer.losePlayoffs(spot)
 
-proc holdPlayoffs*(organizer: Organizer; display: Display; plan: PlayoffPlan) =
+proc holdPlayoffs*(organizer: Organizer; plan: PlayoffPlan) =
   ## What playoffs do every day.
   let cup = organizer.game.famous[plan.cup]
   if organizer.game.today.get.isOn(seasonStart):
@@ -64,15 +59,15 @@ proc holdPlayoffs*(organizer: Organizer; display: Display; plan: PlayoffPlan) =
     let teams = plan.seats.mapIt(organizer.clubAt(organizer.findSpot(it)))
     for team in teams: organizer.addEntrant(cup, team)
     organizer.enterDraw(cup, teams)
-    organizer.pairTeams(display, plan)
+    organizer.pairTeams(plan)
   elif organizer.findEnding(cup) == justEnded:
     if organizer.game.competitions[cup].currentRound == plan.finalRound:
-      organizer.settle(display, plan)
+      organizer.settle(plan)
     else:
       organizer.beginRound(cup, plan.finalRound)
-      organizer.pairTeams(display, plan)
+      organizer.pairTeams(plan)
 
-proc arrangeDecider(organizer: Organizer; display: Display; plan: DeciderPlan) =
+proc arrangeDecider(organizer: Organizer; plan: DeciderPlan) =
   ## Let the two play on the next Sunday, the upper one at home.
   let (cup, league) = (organizer.game.famous[plan.cup], organizer.game.famous[plan.league])
   let table = organizer.tableOf(league)
@@ -88,9 +83,9 @@ proc arrangeDecider(organizer: Organizer; display: Display; plan: DeciderPlan) =
   let contenders = organizer.contendersOf(cup)
   let tie = Tie(home: contenders[0], away: contenders[1])
   organizer.keepTies(cup, @[tie])
-  organizer.arrangeTie(display, cup, 0, tie)
+  organizer.arrangeTie(cup, 0, tie)
 
-proc settle(organizer: Organizer; display: Display; plan: DeciderPlan) =
+proc settle(organizer: Organizer; plan: DeciderPlan) =
   ## Put the winner above the loser, and draw the consequences.
   let league = organizer.game.famous[plan.league]
   template table: untyped = organizer.tableOf(league)
@@ -98,21 +93,20 @@ proc settle(organizer: Organizer; display: Display; plan: DeciderPlan) =
   let winner = organizer.tiesOf(organizer.game.famous[plan.cup])[0].home.team.get
   if table.lines[line + 1].club == winner:
     swap(table.lines[line], table.lines[line + 1])
-  case plan.prize
+  case plan.stake
   of championship:
-    organizer.winLeague(display, Spot(competition: league, line: line), table.lines[line].fate)
+    organizer.winLeague(Spot(competition: league, line: line))
     organizer.keepHistory(league, table.lines[line].club, table.lines[line + 1].club)
   of safety:
-    organizer.relegate(display, Spot(competition: league, line: line + 1),
-                       table.lines[line + 1].fate)
+    organizer.relegate(Spot(competition: league, line: line + 1))
 
-proc holdDecider*(organizer: Organizer; display: Display; plan: DeciderPlan) =
+proc holdDecider*(organizer: Organizer; plan: DeciderPlan) =
   ## What a match for the title or against relegation does every day.
   let (cup, league) = (organizer.game.famous[plan.cup], organizer.game.famous[plan.league])
   if organizer.game.today.get.isOn(seasonStart): organizer.startSeason(cup, @[])
   if organizer.findEnding(league) == justEnded and plan.isNeeded(organizer.tableOf(league)):
-    organizer.arrangeDecider(display, plan)
-  elif organizer.findEnding(cup) == justEnded: organizer.settle(display, plan)
+    organizer.arrangeDecider(plan)
+  elif organizer.findEnding(cup) == justEnded: organizer.settle(plan)
 
 proc listGroupTeams(organizer: Organizer; plan: GroupPlayoffPlan): seq[ClubId] =
   ## In the Netherlands two clubs that may go down and six that may go up, in Belgium only the best
@@ -124,7 +118,7 @@ proc listGroupTeams(organizer: Organizer; plan: GroupPlayoffPlan): seq[ClubId] =
   result = @[]
   for line in table.goUp ..< table.goUp + table.playToGoUp: result.add table.lines[line].club
 
-proc holdGroupPlayoffs*(organizer: Organizer; display: Display; plan: GroupPlayoffPlan) =
+proc holdGroupPlayoffs*(organizer: Organizer; plan: GroupPlayoffPlan) =
   ## What playoffs in groups do every day. Their end is a matter of the divisions.
   let cup = organizer.game.famous[plan.cup]
   if organizer.game.today.get.isOn(seasonStart):
@@ -135,4 +129,4 @@ proc holdGroupPlayoffs*(organizer: Organizer; display: Display; plan: GroupPlayo
     for team in teams: organizer.addEntrant(cup, team)
     organizer.planRounds(cup, plan.rounds)
     organizer.enterDraw(cup, teams)
-    organizer.drawGroups(display, cup, playoffGroup)
+    organizer.drawGroups(cup, playoffGroup)

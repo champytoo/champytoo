@@ -50,8 +50,8 @@ proc newStart(luck = 7'u32): Start =
     days.hosted.onReaching(logosBegin, proc (computer: Computer) =
       computer.processor[eip] = logosEnd.listed)
     days.hosted.mendSlips
-  let menus = days.world.newMenus(newGameStore(newFolder()), days.display, days.newPhotoDoors)
-  menus.writesWrongPlaces = true
+  let menus = days.world.newMenus(newGameStore(newFolder()), days.display, days.newPhotoDoors,
+                                  {wrongPlaceEndings})
   let shelf = days.world.newShelf(menus.store, originalsFolder, newAutosave(""),
                                  kept = {Bug.low .. Bug.high})
   shelf.additions = {}
@@ -87,7 +87,7 @@ proc fill(start: Start; slots: openArray[int]) =
   ## Have something in these slots.
   let world = restore(mainMenu).readWorld
   for slot in slots:
-    start.menus.store.put(slot, "Unused Game #" & $slot, world)
+    start.menus.store.keepOther(slot, "Unused Game #" & $slot, world)
     if isAlone(): continue
     for file in slotFiles:
       start.days.hosted.disk.replaceWritten(file & $slot & ".s16", "a game")
@@ -99,7 +99,7 @@ proc saveGame(start: Start) =
   if not isAlone(): start.days.hosted.putGame(saved.computer, slot)
   let world = saved.readWorld
   world.game.offeredClub = none(ClubId) # which the files do not have
-  start.menus.store.put(slot, "Unused Game #" & $slot, world)
+  start.menus.store.keepOther(slot, "Unused Game #" & $slot, world)
 
 func forgetUnsaved(hosted, own: World) =
   ## The original does not keep its random numbers in a saved game. In the port nobody has offered

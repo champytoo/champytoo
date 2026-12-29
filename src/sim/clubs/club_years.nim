@@ -3,6 +3,7 @@
 import std/options
 import ../[games, random, teams]
 import ../competitions/competition_ranks
+import ../teams/squads
 import club_records, finances
 
 # --- Club weeks ---
@@ -56,8 +57,7 @@ func payWeek*(game: var Game; id: ClubId; week: Week; random: var Random) =
   if game.today.get.month in ticketMonths:
     club.sellSeasonTickets(game.findTier(id), week.matches, game.seasonsBegun, random)
   accounts[otherIncome] += float(club.expectCrowd(week.crowds)) * (1 / weeksInYear)
-  for i in 0 ..< club.squadSize:
-    let player = club.squad[i].get
+  for player in club.squadPlayers:
     if not game.players[player].isContractOver: accounts[playerWages] += game.players[player].wage
   let style = club.standing + (if club.hasGoneDown: movedDown else: 0)
   let upkeep = float(style * style * 150 div weeksInYear)

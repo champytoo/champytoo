@@ -78,7 +78,7 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
   ## All options. If the choices about the game are fixed, they are only shown.
   result = newPage(lettering)
   result.addTitle(tr"Game Options")
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addToday(game)
   var row = 0
   for choice in GameChoice:
     var text = choice.describe

@@ -119,10 +119,6 @@ const
   own = 2 ## how well a position or a side of his own suits a player
   neededGames = 3 ## for an average rating: one of so many matches of his club
 
-func homeOf*(game: Game; team: ClubId): Option[ClubId] =
-  ## The country of a team, which can be a national team itself.
-  if game.isNational(team): some(team) else: game.clubs[team].nation
-
 func baseOf*(game: Game; player: Player): Option[ClubId] =
   ## The country where a player plays. One without a club is where he is from.
   let club = player.club.get
@@ -175,7 +171,7 @@ func isWanted*(game: Game; player: Player; criteria: Criteria; keepsWrongAges: b
 
 func isFrom*(game: Game; team: ClubId; player: Player; place: WantedPlace): bool =
   ## Is he where the team looks for players? A scout looks anywhere, but only clubs have some.
-  let home = game.homeOf(team)
+  let home = game.countryOf(team)
   let base = game.baseOf(player)
   case place
   of basedAtHome: base == home

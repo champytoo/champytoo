@@ -39,7 +39,7 @@ proc newMadeUpSeason*(path: string; seed: int; hasTies = false;
   let doors = days.newPhotoDoors
   let organizer = days.world.newOrganizer(days.display, doors, pageBugs)
   organizer.letsBannedHolderPlay = true
-  doors.connectPrizes(days.display, organizer)
+  doors.connectPrizes(organizer)
   MadeUpSeason(days: days, organizer: organizer, chance: Random(state: uint32(seed)),
                hasTies: hasTies)
 
@@ -121,26 +121,26 @@ proc settleMatches(season: MadeUpSeason) =
       days.hosted.memory.writeMatch(match)
       discard days.hosted.call(settleAt, {eax: ord(isForTableOnly)}),
     own = proc () =
-      for match in matches: organizer.settle(days.display, match))
+      for match in matches: organizer.settle(match))
 
 proc goOn(season: MadeUpSeason) =
-  let (display, organizer) = (season.days.display, season.organizer)
-  season.compare("the competitions", playTodayAt, proc () = organizer.playToday(display))
+  let organizer = season.organizer
+  season.compare("the competitions", playTodayAt, proc () = organizer.playToday)
 
 proc orderTables(season: MadeUpSeason) =
-  let (display, organizer) = (season.days.display, season.organizer)
-  season.compare("the tables", orderTablesAt, proc () = organizer.orderTables(display))
+  let organizer = season.organizer
+  season.compare("the tables", orderTablesAt, proc () = organizer.orderTables)
 
 proc playDay(season: MadeUpSeason) =
   ## What a day has for competitions, after they have gone on in the morning.
-  let (display, organizer) = (season.days.display, season.organizer)
+  let organizer = season.organizer
   let today = season.game.today.get
   season.compare("the next matches", tellNextMatchesAt,
-                 proc () = organizer.planner.tellNextMatches(display))
+                 proc () = organizer.planner.tellNextMatches)
   season.settleMatches
   season.orderTables
   season.compare("the results", showResultsAt,
-                 proc () = organizer.planner.showResults(display),
+                 proc () = organizer.planner.showResults,
                  @[(eax, today.day), (edx, today.month), (ebx, today.year - firstYear)])
 
 proc isLastDay(season: MadeUpSeason): bool =
@@ -152,15 +152,15 @@ proc isLastDay(season: MadeUpSeason): bool =
 
 proc finishLeagues(season: MadeUpSeason) =
   ## What some leagues only settle when everything has been played.
-  let (display, organizer) = (season.days.display, season.organizer)
+  let organizer = season.organizer
   for ending in lastSteps:
     if not season.game.leagues[ending.country].isPlayed: continue
     let country = ending.country
     season.compare("the end in " & $country, ending.listing, proc () =
       case country
-      of belgium: organizer.finishBelgium(display)
-      of netherlands: organizer.finishNetherlands(display)
-      else: organizer.finishSpain(display))
+      of belgium: organizer.finishBelgium
+      of netherlands: organizer.finishNetherlands
+      else: organizer.finishSpain)
 
 proc playOn*(season: MadeUpSeason) =
   ## Let days go by until the season is over, with all that its last day decides.

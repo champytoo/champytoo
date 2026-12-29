@@ -101,7 +101,7 @@ func runningPage*(lettering: Lettering; game: Game; report: MatchReport; pressur
   result.addNotes(match.describeScore(hasShootout = match.period == shootout), report.occasion)
   result.addShade(reportArea)
   result.addIncidents(game, report)
-  let widest = if leavesTraces: reportArea.inside(reportMargin) else: reportArea
+  let widest = if leavesTraces: innerReportArea else: reportArea
   result.keep(widest.rowsArea.inside(-2), commentPart)
   result.addPressure(match, pressure)
   if isKickOff: result.addBar(bottomBar, [barButton(some(doneTarget), @[tr"Kick Off"], large)])
@@ -122,9 +122,8 @@ func speedPage*(lettering: Lettering; speed: MatchSpeed; isOverOther: bool): Pag
   ## which comes back after it.
   result = newPage(lettering)
   if not isOverOther: result.keep(speedArea.coveredByBox, speedPart)
-  result.addBox(speedArea, box(darkBlue))
   let text = if speed == normalSpeed: tr"Normal speed" else: tr("{speed} speed", speed = speed)
-  result.writeCentered(speedArea, [text], style(medium, softYellow).onBox(darkBlue))
+  result.addTextBox(speedArea, text, style(medium, softYellow), box(darkBlue))
 
 func withoutSpeed*(lettering: Lettering): Page =
   ## What changes when that note goes.

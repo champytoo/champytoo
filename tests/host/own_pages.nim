@@ -1,7 +1,7 @@
 ## All that the port does itself while the original does the rest.
 
 import sim/bugs
-from sim/transfers/worth import misjudge
+from sim/transfers/worth import misjudgements
 
 import
   beginnings_bridge,
@@ -43,7 +43,7 @@ proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   computer.showTeamChoice(display)
   computer.chooseTeams
   computer.completePlayers
-  market.beginPlayers(misjudge(forgottenPrime in keptBugs, ignoredSkills in keptBugs))
+  market.beginPlayers(keptBugs.misjudgements)
   computer.injurePlayers
   computer.noteSeasons
   computer.listNewNames

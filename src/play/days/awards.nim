@@ -9,9 +9,8 @@ import ../../sim/players/careers
 import ../../ui/[awards, competition_news, display, page_parts]
 import ../../world/[bookkeeping, record_books]
 import everybody
-import ../../ui/awards as awards_page
 
-# --- Awards ---
+# --- Looking at awards ---
 # Let the player look at the awards of the seasons and at the managers of the month.
 
 func nextCountry(game: Game; country: Country): Option[Country] =
@@ -45,9 +44,8 @@ proc showMonthlyAwards*(display: Display; game: Game; awards: MonthlyAwards) =
     if number == doneTarget: return
     elif number == nextCountryTarget: country = next
 
-# --- Awarding ---
-# Choose who gets the awards of a season and of a month in a world, tell the people whom it
-# concerns, and show all awards.
+# --- Giving awards ---
+# Choose who gets them, tell the people whom it concerns, and show them all.
 
 template game(people: People): untyped = people.world.game
 

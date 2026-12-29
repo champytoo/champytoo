@@ -44,8 +44,8 @@ proc openPages(doors: Doors; parts: GameParts) =
   ## Let the names lead to pages.
   let teamPages {.cursor.} = parts.teamPages
   doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
-  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player, pageBugs)
-  doors.openManager = proc (manager: ManagerId) = teamPages.showManager(manager, pageBugs)
+  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player)
+  doors.openManager = proc (manager: ManagerId) = teamPages.showManager(manager)
   doors.openReport = proc (report: MatchReport) = teamPages.showReport(report)
   doors.showPhoto = proc (files: seq[string]) = discard
   doors.showOnPhoto = proc (files: seq[string]; page: ShowPage) = page()

@@ -1,10 +1,10 @@
 ## The competitions of a new game, as they are in 1997, and how they ended before.
 
 import std/[options, parseutils, strutils, tables]
-import ../[games, random]
+import ../games
 
 # --- Official competitions ---
-# The competitions of a new game, as they are in 1997.
+# All that is known of each before the first day.
 
 type
   OfficialCompetition = object
@@ -44,8 +44,8 @@ const
   national = Habits(colors: Colors(text: 130, background: 156), foreigners: anyForeigners,
                     assimilated: anyForeigners)
 
-func describe(names: string; kind: CompetitionKind; habits: Habits; standard, importance: int;
-              photo = ""; bench = 5): OfficialCompetition =
+func competition(names: string; kind: CompetitionKind; habits: Habits; standard, importance: int;
+                 photo = ""; bench = 5): OfficialCompetition =
   ## The names are the mark, the code, the short name and the full one if it is another, divided by
   ## strokes.
   let parts = names.split('|')
@@ -64,8 +64,7 @@ func inGroups(official: OfficialCompetition; groups: int; groupNames = byNumber;
   result.competition.countsDifference = countsDifference
 
 func with(official: OfficialCompetition; leastSquad = 0; parts: seq[string] = @[];
-          pointMoney = 0.0;
-          prize = 0.0; winnerMoney = 0.0): OfficialCompetition =
+          pointMoney = 0.0; prize = 0.0; winnerMoney = 0.0): OfficialCompetition =
   result = official
   result.competition.leastSquad = leastSquad
   result.parts = parts
@@ -75,12 +74,12 @@ func with(official: OfficialCompetition; leastSquad = 0; parts: seq[string] = @[
 
 func cup(names: string; habits: Habits; standard, importance: int; photo = "";
          bench = 5): OfficialCompetition =
-  describe(names, domesticCup, habits, standard, importance, photo, bench)
+  competition(names, domesticCup, habits, standard, importance, photo, bench)
 
 func division(names: string; habits: Habits; standard, importance, leastSquad: int;
               placeMoney = 0.0; photo = ""; bench = 5; parts: seq[string] = @[];
               countsDifference = true): OfficialCompetition =
-  result = describe(names, league, habits, standard, importance, photo, bench)
+  result = competition(names, league, habits, standard, importance, photo, bench)
     .inGroups(1, countsDifference = countsDifference).with(leastSquad, parts)
   result.isDivision = true
   result.competition.placeMoney = placeMoney
@@ -88,7 +87,7 @@ func division(names: string; habits: Habits; standard, importance, leastSquad: i
 
 func friendlies(names: string; kind: CompetitionKind; habits: Habits): OfficialCompetition =
   ## Where everybody may play, and be taken off again.
-  result = describe(names, kind, habits, standard = 1, importance = 1)
+  result = competition(names, kind, habits, standard = 1, importance = 1)
   result.competition.mostSubstitutions = result.competition.substitutes
   result.competition.foreigners = anyForeigners
   result.competition.assimilated = anyForeigners
@@ -102,28 +101,28 @@ func lowerLeagues(names: string): OfficialCompetition =
 const
   playoffs = 20 ## how important they are
   betweenCountries = [
-    describe("WCF|WCF|W/Cup|World Cup", international, national, 20, 20, "bra_94.pcx")
+    competition("WCF|WCF|W/Cup|World Cup", international, national, 20, 20, "bra_94.pcx")
       .inGroups(8, byLetter).with(leastSquad = 22),
-    describe("WQP|WQP|W/Cup Qlfyng Playoff|World Cup Qualifying Playoff", international, national,
-             15, 20).with(leastSquad = 18),
-    describe("WCQ|WCQ|W/Cup Qlfyng|World Cup Qualifying Series", international, national, 15, 20)
+    competition("WQP|WQP|W/Cup Qlfyng Playoff|World Cup Qualifying Playoff", international,
+                national, 15, 20).with(leastSquad = 18),
+    competition("WCQ|WCQ|W/Cup Qlfyng|World Cup Qualifying Series", international, national, 15, 20)
       .inGroups(9).with(leastSquad = 18, parts = @["WQP"]),
-    describe("ECF|ECF|E/Champ Finals|European Championship Finals", international, national,
-             18, 20, "int_6.pcx").inGroups(4, byLetter).with(leastSquad = 22),
-    describe("ECQ|ECQ|E/Champ Qlfying|Euro Championship Qualifying Series", international, national,
-             13, 20).inGroups(9).with(leastSquad = 18, parts = @["ECF"]),
+    competition("ECF|ECF|E/Champ Finals|European Championship Finals", international,
+                national, 18, 20, "int_6.pcx").inGroups(4, byLetter).with(leastSquad = 22),
+    competition("ECQ|ECQ|E/Champ Qlfying|Euro Championship Qualifying Series", international,
+                national, 13, 20).inGroups(9).with(leastSquad = 18, parts = @["ECF"]),
     friendlies("INF|FR|Int Friendly|International Friendly", international, national)
       .with(leastSquad = 16),
     friendlies("U21|U21|Under 21 Match", international, national).with(leastSquad = 16),
-    describe("EUC|EUC|Champ Lge|European Champions League", european, continental, 20, 20,
+    competition("EUC|EUC|Champ Lge|European Champions League", european, continental, 20, 20,
              "ec_win.pcx").inGroups(6, byLetter)
       .with(prize = 1e6, pointMoney = 2.5e5, winnerMoney = 2e6),
-    describe("CWC|CWC|C/Win Cup|Cup Winners Cup", european, continental, 16, 18, "nayim.pcx")
+    competition("CWC|CWC|C/Win Cup|Cup Winners Cup", european, continental, 16, 18, "nayim.pcx")
       .with(prize = 2.5e5, winnerMoney = 1e6),
-    describe("UEC|UEC|UEFA Cup", european, continental, 15, 17, "uefacup.pcx")
+    competition("UEC|UEC|UEFA Cup", european, continental, 15, 17, "uefacup.pcx")
       .with(prize = 2.5e5, winnerMoney = 1e6),
-    describe("WCC|WCC|W/Club Cup|World Club Cup", european, continental, 20, 1),
-    describe("ESC|ESC|E/Super Cup|European Super Cup", european, continental, 15, 1),
+    competition("WCC|WCC|W/Club Cup|World Club Cup", european, continental, 20, 1),
+    competition("ESC|ESC|E/Super Cup|European Super Cup", european, continental, 15, 1),
     friendlies("EUF|FR|Friendly", european, continental)]
   ofCountries: array[Country, seq[OfficialCompetition]] = [
     england: @[
@@ -192,7 +191,7 @@ const
       cup("HFC|HFC|Amstel Cup", dutch, 8, 15, "hfc_roda.pcx")
         .inGroups(14, countsDifference = false),
       cup("HSC|HSC|Johan C-s|Johan Cruijff-schaal", dutch, 0, 1, bench = 3),
-      describe("HPL|HPL|Nederlandse Nacompetitie", league, dutch, 0, playoffs)
+      competition("HPL|HPL|Nederlandse Nacompetitie", league, dutch, 0, playoffs)
         .inGroups(2, countsDifference = false),
       division("HD1|HD1|PTT Tele|PTT Telecompetitie", dutch, 13, 10, 25),
       division("HD2|HD2|Toto Divisie", dutch, 7, 10, 20),
@@ -201,7 +200,7 @@ const
     belgium: @[
       cup("BFC|BFC|Beker van België", belgian, 8, 15).inGroups(0, countsDifference = false),
       cup("BSC|BSC|Super Cup van België", belgian, 0, 1),
-      describe("BPL|ER|België Nacompetitie", league, belgian, 0, playoffs)
+      competition("BPL|ER|België Nacompetitie", league, belgian, 0, playoffs)
         .inGroups(1, countsDifference = false),
       division("BD1|JL|Jupiler Liga", belgian, 11, 10, 25),
       division("BD2|TK|Tweede Klasse", belgian, 6, 10, 20),
@@ -297,50 +296,3 @@ func readPastFinals*(): Table[string, seq[NamedFinal]] =
 
 func misname*(name: string): string = misnamed.getOrDefault(name, name)
   ## How the original calls a club when it looks for it.
-
-# --- Likely entrants ---
-# Which club of a country comes into a competition if nobody plays out who has earned it.
-
-type EntrantSearch* = object
-  nation*: ClubId ## whose clubs are meant
-  continent*: Option[Continent] ## instead of this, whose countries are
-  below*: Option[CompetitionId] ## only among the clubs that belong there
-  taken*: seq[ClubId] ## these are in a competition already that they cannot be in too
-  banned*: Option[ClubId]
-  luck*: int ## how much chance has to say, against how good the clubs are
-  place*: Option[int] ## that the club had in its league, if the season before the game counts
-
-func isCandidate(club: Club; id: ClubId; search: EntrantSearch): bool =
-  let isFromThere = if search.continent.isSome: club.continent == search.continent
-                    else: club.nation == some(search.nation)
-  isFromThere and not club.isUnder21 and some(id) != search.banned and
-    (search.below.isNone or club.division == search.below)
-
-func score(club: Club; luck: int; random: var Random): int =
-  let most = luck + (if random.isOneIn(3): 3 else: 2)
-  random.below(most) + club.standing div 10
-
-func findByPlace(game: Game; search: EntrantSearch): Option[ClubId] =
-  ## The best club that had the place. The original has no room for how good the very best clubs
-  ## are, and takes them for the worst.
-  const (tooGood, room) = (128, 256)
-  var best: int
-  result = none(ClubId)
-  for id, club in game.clubs:
-    if not club.isCandidate(id, search) or id in search.taken or
-        club.lastPosition != search.place.get: continue
-    let score = if club.standing < tooGood: club.standing else: club.standing - room
-    if result.isNone or score > best: (result, best) = (some(id), score)
-
-func findEntrant*(game: Game; search: EntrantSearch; random: var Random): Option[ClubId] =
-  ## One of the best clubs. None if all are taken.
-  result = none(ClubId)
-  if search.place.isSome:
-    result = game.findByPlace(search)
-    if result.isSome: return
-  var best: int
-  for id, club in game.clubs:
-    if not club.isCandidate(id, search): continue
-    let score = club.score(search.luck, random) # those who are taken try their luck too
-    if id notin search.taken and (result.isNone or score > best):
-      (result, best) = (some(id), score)

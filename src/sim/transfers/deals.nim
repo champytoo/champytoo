@@ -66,9 +66,8 @@ func dropFinishedBids*(deals: var seq[Deal]; number: int): bool =
   if not result: deals.delete(number)
 
 const
-  shortestWait = 2 ## days
+  mostClubDays = 3 ## until his club decides
   mostExtraDays = 5 ## of thinking about a dear player
-  worthOfDay = 500_000.0 ## each time so much more is worth another day
 
 func exchangeWorth*(bid: Bid): float =
   ## What the players are worth whom a club offers.
@@ -89,11 +88,13 @@ func highestBid*(deal: Deal): float =
   result = 0.0
   for bid in deal.bids: result = max(result, bid.value)
 
-func openDeal*(player: PlayerId; worth: float; random: var Random): Deal =
-  ## A deal without a bid. The clubs and the player think longer the more he is worth.
+func openDeal*(player: PlayerId; worth: float; isByPerson: bool; random: var Random): Deal =
+  ## A deal without a bid. The player thinks longer the more he is worth, and everybody does if it
+  ## is a person who wants him.
+  let (shortestWait, worthOfDay) = if isByPerson: (2, 500_000.0) else: (1, 1_000_000.0)
   let extraDays = int(min(worth / worthOfDay, mostExtraDays))
   result = Deal(player: player)
-  result.waits[clubDecides] = shortestWait + random.below(2)
+  result.waits[clubDecides] = shortestWait + random.below(mostClubDays - shortestWait + 1)
   result.waits[playerDecides] = shortestWait + random.below(extraDays + 1)
   result.waits[playerSigns] = shortestWait + random.below(extraDays div 2 + 1)
 
@@ -114,6 +115,11 @@ func findBid*(deals: seq[Deal]; player: PlayerId; club: ClubId): Option[BidPlace
   for i, bid in deals[place.get].bids:
     if bid.club == club: return some(BidPlace(deal: place.get, bid: i))
   none(BidPlace)
+
+func isForPerson*(game: Game; deal: Deal): bool =
+  ## Does a person decide about the bids, as they lead his club or the one whose reserves it is?
+  let seller = game.players[deal.player].club.get
+  game.isLedByHuman(seller) or game.isReservesOfHuman(seller)
 
 func isWantedByHuman*(game: Game; deal: Deal): bool =
   ## Has a person made a bid, or put the player on their shortlist?

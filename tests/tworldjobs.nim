@@ -6,7 +6,7 @@ import candidates, countries, other_seasons, pairs, quiet_display, states, suite
 import host/[computer, live_game, live_jobs, manager_careers, processor]
 import play/doors
 import play/days/everybody
-import play/managers/jobs
+import play/managers/job_days
 import play/teams/[opened_pages, team_pages]
 import original_saves/original_memory
 import sim/[games, teams]
@@ -43,8 +43,7 @@ proc newJobs(path: string; prepare: proc (memory: OriginalMemory) = nil): Jobs =
   days.hosted.onReaching(beginsChoice, proc (computer: Computer) =
     computer.memory.write(computer.processor[esp] + luckAt, 0'u16))
   let doors = days.newPhotoDoors
-  let teamPages = days.world.newTeamPages(days.display, doors)
-  teamPages.kept = pageBugs
+  let teamPages = days.world.newTeamPages(days.display, doors, pageBugs)
   doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
   days.openBy(doors)
   Jobs(days: days, people: newPeople(days.world, days.display, slips), doors: doors)

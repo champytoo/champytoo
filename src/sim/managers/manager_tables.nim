@@ -19,6 +19,7 @@ type
 const
   comfortable = 3000 ## a manager who is more secure than this is no news
   freeJob = 10000 ## comes before all that are in danger
+  famousPlaces = 30 ## in the hall of fame
 
 func sortByValue(rows: var seq[TableRow]) =
   rows.sortBySwapping(func (one, other: TableRow): bool = one.value > other.value)
@@ -56,9 +57,11 @@ func isHuman*(game: Game; row: TableRow; kind: ManagerTableKind): bool =
   of byDanger: game.isLedByHuman(row.club.get)
 
 func rankBest*(best, others: seq[BestManager]): seq[BestManager] =
-  ## The hall of fame, with those others who have earned a place in it. It does not grow.
+  ## The hall of fame, with those others who have earned a place in it. It is full from the
+  ## beginning, unless the file with those who came with the game was missing.
   result = best
   for manager in others:
-    if manager.points <= result[^1].points: continue
-    result[^1] = manager
+    let isFull = result.len >= famousPlaces
+    if manager.points <= (if isFull: result[^1].points else: 0): continue
+    if isFull: result[^1] = manager else: result.add manager
     result.sortBySwapping(func (one, other: BestManager): bool = one.points > other.points)

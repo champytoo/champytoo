@@ -5,7 +5,6 @@ import std/[options, sequtils]
 import ../../sim/[calendar, random, teams]
 import ../../sim/competitions/league_plans
 import ../../sim/countries/[qualifiers_1997, tournaments]
-import ../../ui/display
 import ../competitions/[cups, groups, league_season, organizer]
 import ../matches/arranging
 import between_countries, national_matches
@@ -43,7 +42,7 @@ proc listTeams(organizer: Organizer; cup: CompetitionId): seq[ClubId] =
   for group in 0 ..< organizer.game.competitions[cup].groups:
     result.add organizer.tableOf(cup, group).lines.mapIt(it.club)
 
-proc drawQualifiers(organizer: Organizer; display: Display; plan: QualifierPlan) =
+proc drawQualifiers(organizer: Organizer; plan: QualifierPlan) =
   let cup = organizer.game.famous[plan.cup]
   organizer.startSeason(cup, organizer.findCountries(plan))
   organizer.prepareGroups(cup, plan.groups)
@@ -55,11 +54,11 @@ proc drawQualifiers(organizer: Organizer; display: Display; plan: QualifierPlan)
   for line in 0 ..< plan.groups.size:
     for group in 0 ..< organizer.game.competitions[cup].groups:
       if line < organizer.tableOf(cup, group).lines.len: levels.add line + 1
-  organizer.seed(display, cup, levels)
+  organizer.seed(cup, levels)
   organizer.enterDraw(cup, organizer.entrantsOf(cup))
   organizer.fillGroups(cup, plan.groups)
   organizer.beginKnockout(cup, 0, organizer.listTeams(cup))
-  organizer.tellGroups(display, cup)
+  organizer.tellGroups(cup)
 
 proc spread(organizer: Organizer; drift: Drift; teams: array[MatchSide, ClubId];
             date: Date): Date =
@@ -72,8 +71,7 @@ proc spread(organizer: Organizer; drift: Drift; teams: array[MatchSide, ClubId];
   if isMoved and date.month notin notMoved:
     result = date.daysLater(-organizer.random.below(mostDays))
 
-proc arrangeSeason(organizer: Organizer; display: Display; plan: QualifierPlan;
-                   rounds: Slice[int]) =
+proc arrangeSeason(organizer: Organizer; plan: QualifierPlan; rounds: Slice[int]) =
   ## Put the matches of one season into the calendar.
   let cup = organizer.game.famous[plan.cup]
   let teams = organizer.contendersOf(cup).mapIt(it.team.get)
@@ -89,10 +87,10 @@ proc arrangeSeason(organizer: Organizer; display: Display; plan: QualifierPlan;
       let date = organizer.spread(plan.drift, match,
                                   organizer.game.competitions[cup].rounds[round].date.get)
       organizer.arrangeWithUnder21(
-        display, Proposal(competition: cup, round: round, teams: match), date)
+        Proposal(competition: cup, round: round, teams: match), date)
     first += size
 
-proc beginSeason(organizer: Organizer; display: Display; plan: QualifierPlan) =
+proc beginSeason(organizer: Organizer; plan: QualifierPlan) =
   ## Half of the matches are in each season.
   let season = organizer.game.season.inFourYears
   if season == plan.seasons[0]:
@@ -104,7 +102,7 @@ proc beginSeason(organizer: Organizer; display: Display; plan: QualifierPlan) =
   for round in 0 .. plan.rounds.high:
     if round notin own: organizer.game.competitions[cup].rounds[round].date = none(Date)
   organizer.keepLeaguesFree(cup, 0 .. plan.rounds.high, aroundInternationals, isPause = true)
-  organizer.arrangeSeason(display, plan, own)
+  organizer.arrangeSeason(plan, own)
 
 proc fillKnownTables(organizer: Organizer; cup: CompetitionId; plan: GroupPlan) =
   ## Begin with the tables as they were in truth.
@@ -122,7 +120,7 @@ proc fillKnownTables(organizer: Organizer; cup: CompetitionId; plan: GroupPlan) 
       line.played = known.played
       line.points = known.points(hasExtraPoints = extraCzechPoints in organizer.kept)
 
-proc beginAsKnown(organizer: Organizer; display: Display; plan: QualifierPlan) =
+proc beginAsKnown(organizer: Organizer; plan: QualifierPlan) =
   ## Go on from where the qualifiers were in truth when the game begins.
   let cup = organizer.game.famous[plan.cup]
   organizer.fillKnownTables(cup, plan.groups)
@@ -130,17 +128,17 @@ proc beginAsKnown(organizer: Organizer; display: Display; plan: QualifierPlan) =
   organizer.keepLeaguesFree(cup, 0 .. roundsOf1997.high, aroundInternationals, isPause = true)
   for match in matchesOf1997:
     let teams = [organizer.findCountryNamed(match.home), organizer.findCountryNamed(match.away)]
-    organizer.arrangeWithUnder21(display, Proposal(competition: cup, teams: teams),
+    organizer.arrangeWithUnder21(Proposal(competition: cup, teams: teams),
                                  Date(day: match.day, month: match.month, year: knownYear))
 
-proc playQualifiers*(organizer: Organizer; display: Display; plan: QualifierPlan) =
+proc playQualifiers*(organizer: Organizer; plan: QualifierPlan) =
   ## What the qualifiers do every day.
   let today = organizer.game.today.get
   let season = organizer.game.season
   let isKnown = plan.cup == worldCupQualifiers and season == knownYear
-  if today.isOn(seasonStart) and isKnown: organizer.beginAsKnown(display, plan)
+  if today.isOn(seasonStart) and isKnown: organizer.beginAsKnown(plan)
   if season.inFourYears == plan.drawnIn and today.isOn(drawDay):
-    organizer.drawQualifiers(display, plan)
+    organizer.drawQualifiers(plan)
   if not plan.isPlayedHere(season): return
-  if today.isOn(seasonStart) and not isKnown: organizer.beginSeason(display, plan)
-  organizer.judgeGroups(display, organizer.game.famous[plan.cup], plan.groups)
+  if today.isOn(seasonStart) and not isKnown: organizer.beginSeason(plan)
+  organizer.judgeGroups(organizer.game.famous[plan.cup], plan.groups)

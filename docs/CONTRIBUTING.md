@@ -104,7 +104,7 @@ weeks later. Where is that?
    `daysOfGrace`, which is 14 days. The same module says whether somebody is banned today: `notBanned`, `bannedLater` or
    `bannedNow`.
 3. **Who asks?** `team_sheets.nim` asks when a team is picked, and `fouls.nim` asks when a player thinks of his next
-   tackle. Search for `.state(` to find the others.
+   tackle. Both use `banIn` in `src/sim/matches/permits.nim`. Search for `banIn` and `.state(` to find the others.
 4. **What does his manager hear?** `src/sim/players/player_days.nim` decides that there is news, and on which day.
    `src/ui/player_news.nim` has the words.
 5. **What is on his page?** `describeBan` in `src/ui/player.nim`: "Suspended for three matches starting ...".

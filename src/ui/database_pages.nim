@@ -91,9 +91,7 @@ func recordsPage*(lettering: Lettering; title, subtitle, corner: string; rows: s
   result.addCorner(corner)
   for i, row in rows:
     let cells = recordWeights.cells(i)
-    let whole = area(cells[0].x, cells[0].y, cells[2].x + cells[2].width - cells[0].x,
-                     cells[0].height)
-    result.addTarget(firstRowTarget + i, whole)
+    result.addTarget(firstRowTarget + i, cells[0].upTo(cells[2]))
     result.writeLeft(cells[0], " " & row.name, style(large, silver))
     result.writeLeft(cells[1], row.country, style(small, softYellow))
     result.writeLeft(cells[2], row.club, style(small, orange))

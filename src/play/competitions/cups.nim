@@ -3,7 +3,7 @@
 import std/[options, sequtils]
 import ../../sim/[calendar, games, random]
 import ../../sim/competitions/[cup_draws, cup_plans, domestic_cups, tables]
-import ../../ui/[display, match_news]
+import ../../ui/match_news
 import ../matches/arranging
 import entrants, groups, league_season, organizer
 
@@ -33,10 +33,8 @@ proc findEnding*(organizer: Organizer; id: CompetitionId; delay = 0): Ending =
   if today == workDay: justEnded else: endedBefore
 
 # --- Cups ---
-# A cup from the first draw to the final, by its plan.
-#
-# The cup itself only draws: who wins a match goes on by the rules for all matches. On the day
-# after a round, those who are left are drawn again, with a place kept for who wins a replay.
+# A cup only draws: who wins a match goes on by the rules for all matches. On the day after a round,
+# those who are left are drawn again, with a place kept for who wins a replay.
 
 proc planRounds*(organizer: Organizer; cup: CompetitionId; plans: seq[PlannedRound]) =
   ## Give each round its day.
@@ -98,12 +96,11 @@ proc findRank(organizer: Organizer; plan: CupPlan; contender: Contender): Rank =
       if standing.club == club: return some((division: i, line: line))
   none(tuple[division, line: int])
 
-proc arrangeTie*(organizer: Organizer; display: Display; cup: CompetitionId; round: int;
-                 tie: Tie; delay = 0) =
+proc arrangeTie*(organizer: Organizer; cup: CompetitionId; round: int; tie: Tie; delay = 0) =
   ## Put a match into the calendar on the day of its round, or so many days later.
   let date = organizer.game.competitions[cup].rounds[round].date.get.daysLater(delay)
   let teams = [tie.home.team.get, tie.away.team.get]
-  organizer.planner.arrange(display, Arrangement(start: date, proposal: Proposal(
+  organizer.planner.arrange(Arrangement(start: date, proposal: Proposal(
     competition: cup, round: round, teams: teams)))
 
 proc drawByRule(organizer: Organizer; plan: CupPlan; round: int): seq[Tie] =
@@ -135,24 +132,24 @@ proc drawByRule(organizer: Organizer; plan: CupPlan; round: int): seq[Tie] =
     for tie in result.mitems:
       tie.letLowerPlayAtHome(organizer.findRank(plan, tie.home), organizer.findRank(plan, tie.away))
 
-proc tellAboutDraw(organizer: Organizer; display: Display; cup: CompetitionId; tie: Tie) =
+proc tellAboutDraw(organizer: Organizer; cup: CompetitionId; tie: Tie) =
   ## Tell the people whose teams were drawn before it is certain who plays.
   let teams = [homeSide: [tie.home.team, tie.home.other], awaySide: [tie.away.team, tie.away.other]]
-  display.tell(organizer.planner, cup, organizer.game.tellAboutDraw(cup, teams))
+  organizer.planner.tell(cup, organizer.game.tellAboutDraw(cup, teams))
 
-proc draw(organizer: Organizer; display: Display; plan: CupPlan; round: int) =
+proc draw(organizer: Organizer; plan: CupPlan; round: int) =
   ## Draw who meets whom, and tell everybody.
   let cup = organizer.game.famous[plan.cup]
   if plan.areGroupsAt(round):
-    organizer.drawGroups(display, cup, plan.groups.get)
+    organizer.drawGroups(cup, plan.groups.get)
     return
   let ties = organizer.drawByRule(plan, round)
   if plan.drawRule != asPlanned: organizer.keepTies(cup, ties)
   for tie in ties:
-    if plan.isQuiet: organizer.arrangeTie(display, cup, round, tie)
-    else: organizer.tellAboutDraw(display, cup, tie)
+    if plan.isQuiet: organizer.arrangeTie(cup, round, tie)
+    else: organizer.tellAboutDraw(cup, tie)
 
-proc goOn(organizer: Organizer; display: Display; plan: CupPlan; round: int) =
+proc goOn(organizer: Organizer; plan: CupPlan; round: int) =
   ## Begin the next stage with those who are left, or end the cup.
   let cup = organizer.game.famous[plan.cup]
   if round >= plan.lastRound:
@@ -164,43 +161,47 @@ proc goOn(organizer: Organizer; display: Display; plan: CupPlan; round: int) =
     organizer.beginKnockout(cup, next, organizer.listThrough(cup, plan.knockoutOrder))
   else: organizer.beginRound(cup, next)
   organizer.enterTeams(plan, next)
-  organizer.draw(display, plan, next)
+  organizer.draw(plan, next)
 
-proc arrangeTies(organizer: Organizer; display: Display; cup: CompetitionId) =
+proc arrangeTies(organizer: Organizer; cup: CompetitionId) =
   ## Put the matches into the calendar whose teams are both certain.
   for i, tie in organizer.tiesOf(cup):
     if not tie.isReady: continue
-    organizer.arrangeTie(display, cup, organizer.game.competitions[cup].currentRound, tie)
+    organizer.arrangeTie(cup, organizer.game.competitions[cup].currentRound, tie)
     organizer.campaign(cup).draw[i].isArranged = true
 
-proc playOn*(organizer: Organizer; display: Display; plan: CupPlan) =
+proc isRoundOver(organizer: Organizer; plan: CupPlan; round: int): bool =
+  ## Is it the day on which a cup goes on after a round?
+  let cup = organizer.game.famous[plan.cup]
+  if plan.isQuiet: organizer.findEnding(cup, ord(plan.lateRound == some(round))) == justEnded
+  else: organizer.game.competitions[cup].isDrawDay(round, organizer.game.today.get)
+
+proc playOn*(organizer: Organizer; plan: CupPlan) =
   ## What a cup does every day once it is known who takes part.
   let cup = organizer.game.famous[plan.cup]
   let today = organizer.game.today.get
   let round = organizer.game.competitions[cup].currentRound
   if plan.groups.isSome and organizer.game.competitions[cup].rounds[round].isInGroups:
-    organizer.judgeGroups(display, cup, plan.groups.get, forgetsLast = plan.cup == dutchCup)
+    organizer.judgeGroups(cup, plan.groups.get, forgetsLast = plan.cup == dutchCup)
   if today.isOn(plan.start.get(seasonStart)):
     organizer.enterTeams(plan, 0)
-    organizer.draw(display, plan, round)
-  elif (if plan.isQuiet: organizer.findEnding(cup, ord(plan.lateRound == some(round))) == justEnded
-        else: organizer.game.competitions[cup].isDrawDay(round, today)):
-    organizer.goOn(display, plan, round)
-  if not plan.isQuiet: organizer.arrangeTies(display, cup)
+    organizer.draw(plan, round)
+  elif organizer.isRoundOver(plan, round): organizer.goOn(plan, round)
+  if not plan.isQuiet: organizer.arrangeTies(cup)
 
-proc playCup*(organizer: Organizer; display: Display; plan: CupPlan) =
+proc playCup*(organizer: Organizer; plan: CupPlan) =
   ## What a domestic cup does every day.
   if organizer.game.today.get.isOn(seasonStart): organizer.beginCup(plan)
-  organizer.playOn(display, plan)
+  organizer.playOn(plan)
 
-proc playLeagueCup*(organizer: Organizer; display: Display) =
+proc playLeagueCup*(organizer: Organizer) =
   ## The same for the English League Cup, whose plan depends on how many clubs play in Europe.
   if organizer.game.today.get.isOn(seasonStart):
     organizer.world.lateEntrants = organizer.findClubsInEurope(england).len
-  organizer.playCup(display, planLeagueCup(organizer.world.lateEntrants))
+  organizer.playCup(planLeagueCup(organizer.world.lateEntrants))
 
 # --- Super cups ---
-# The super cups: two teams and one match, or one at home and one away, before the season begins.
+# Two teams and one match, or one at home and one away, before the season begins.
 
 proc findTeams(organizer: Organizer; plan: SuperCupPlan): array[2, ClubId] =
   ## The champions and the winners of the cup, or somebody else if they are the same.
@@ -217,7 +218,7 @@ proc findTeams(organizer: Organizer; plan: SuperCupPlan): array[2, ClubId] =
         result[1] = club
         return
 
-proc holdTie*(organizer: Organizer; display: Display; cup: CompetitionId;
+proc holdTie*(organizer: Organizer; cup: CompetitionId;
               teams: array[2, ClubId]; rounds: seq[PlannedRound]; drawsAgain = false) =
   ## Let two teams play for a cup.
   organizer.startSeason(cup, @teams)
@@ -226,9 +227,9 @@ proc holdTie*(organizer: Organizer; display: Display; cup: CompetitionId;
   var tie = organizer.contendersOf(cup).pairInOrder(organizer.random)[0]
   organizer.keepTies(cup, @[tie])
   if drawsAgain and organizer.random.below(2) == 1: swap(tie.home, tie.away)
-  organizer.arrangeTie(display, cup, 0, tie)
+  organizer.arrangeTie(cup, 0, tie)
 
-proc holdSuperCup*(organizer: Organizer; display: Display; plan: SuperCupPlan) =
+proc holdSuperCup*(organizer: Organizer; plan: SuperCupPlan) =
   ## Arrange a super cup on the first day of the season.
-  organizer.holdTie(display, organizer.game.famous[plan.cup], organizer.findTeams(plan),
+  organizer.holdTie(organizer.game.famous[plan.cup], organizer.findTeams(plan),
                     plan.rounds, plan.drawsAgain)

@@ -6,11 +6,10 @@
 import std/options
 import ../[games, teams]
 import ../matches/matches
+import ../players/morale
 import formations
 
 type
-  Place* = range[goalPlace .. lastPlace]
-  Line* = range[0 .. 6] ## the goal and the six lines of the pitch
   Spot* = object
     ## What a player is wanted for.
     place*, run*: Place ## where he runs to from there; the same if he stays
@@ -40,7 +39,6 @@ type
 const
   linePositions: array[1 .. 6, Position] = [sweeper, defender, anchor, midfielder,
                                              support, attacker] ## from the own goal on
-  trueGoalkeeper = 2
   (lineWorth, sideWorth, mostForSide) = (60, 40, 80) ## points for a skill of 1
   goalWorth = 120
   leastFit = 160 ## points, of 200
@@ -48,7 +46,6 @@ const
   scale = 200
   greatMatch = 15 ## importance; below it there is room for the young
   fewGames = 10
-  usualMorale* = 10
   usualRunning = 30 ## what three average skills give for a run to another place
   settlingTime = 60 ## minutes: only then does his play today count in full
   percent = 100
@@ -70,19 +67,17 @@ func rateHalfSide(side, center: Fit): int =
 
 func rateSide(player: Player; place: Place): int =
   ## Points for the side of the pitch.
-  case range[0 .. lineWidth - 1]((place - 1) mod lineWidth)
+  case place.columnOf
   of 0: player.sides[leftSide] * sideWorth
   of 1: rateHalfSide(player.sides[leftSide], player.sides[center])
   of 2: player.sides[center] * sideWorth
   of 3: rateHalfSide(player.sides[rightSide], player.sides[center])
   of 4: player.sides[rightSide] * sideWorth
 
-func lineOf*(place: Place): Line = (place + lineWidth - 1) div lineWidth
-
 func rateLine(player: Player; line: Line): int =
   ## Points for the line that a place is in.
-  if line == 0: (if player.positions[goalkeeper] > 0: goalWorth else: never)
-  elif player.positions[goalkeeper] == trueGoalkeeper: never
+  if line == 0: (if player.canKeepGoal: goalWorth else: never)
+  elif player.isGoalkeeper: never
   else: lineWorth * player.positions[linePositions[line]]
 
 func rateColumn(player: Player; place: Place; forLine: int): int =
@@ -147,15 +142,13 @@ func judge(player: Player; occasion: Occasion; appearance: Option[Appearance]): 
   let isTested = not occasion.isBeingSetUp
   Judgement(level: occasion.ratePlayer(player), appearance: appearance,
             isLost: isTested and player.daysInjured >= longInjury,
-            isUnknown: player.isMadeUp and player.positions[goalkeeper] == 0,
+            isUnknown: player.isMadeUp and not player.canKeepGoal,
             health: (if isTested: player.countTiredness - player.daysInjured.injuryCost else: 0),
             running: player.attributes[stamina] + player.attributes[positioning] +
               player.attributes[offTheBall] - usualRunning)
 
-func fitsPlace*(player: Player; place: Place): bool =
+func fitsPlace*(player: Player; place: Place): bool = player.rateSkill(place) >= leastFit
   ## Is the place, or one much like it, his own?
-  let forLine = player.rateLine(lineOf(place))
-  forLine + player.rateColumn(place, forLine) >= leastFit
 
 func toRating(judgement: Judgement; points: int; isGoal: bool; minute: int): Rating =
   ## What the points for a place are worth from this player.

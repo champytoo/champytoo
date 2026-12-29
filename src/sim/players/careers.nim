@@ -69,8 +69,8 @@ func sumSeason*(career: Career; year: int; teams: openArray[ClubId]): PlayingRec
 func realGoals*(season: CareerSeason; player: Player): int =
   ## The goals that he scored. Some old records of goalkeepers have those that they let in instead,
   ## which do not count.
-  let isGoalkeeper = player.positions[goalkeeper] > 0
-  if isGoalkeeper and season.record.goals * 100 div max(1, season.record.games) >= mostRealGoals: 0
+  let share = season.record.goals * 100 div max(1, season.record.games)
+  if player.canKeepGoal and share >= mostRealGoals: 0
   else: season.record.goals
 
 func countGames*(career: Career): int =

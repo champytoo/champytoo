@@ -35,9 +35,6 @@ func isBest*(contest: Contest; performance: Performance): bool =
   contest.match.bestTeam == contest.team(performance.side).club and
     contest.match.bestShirt == performance.shirt
 
-func isFriendly*(contest: Contest): bool =
-  contest.match.competition.get in contest.game.friendlies
-
 func changeMorale*(contest: var Contest; performance: Performance; change: int) =
   ## Let something raise or lower a player's morale.
   template player: untyped = contest.playerOf(performance)
@@ -135,7 +132,7 @@ func countInternational(contest: var Contest; performance: Performance) =
 func count*(contest: var Contest; performance: Performance) =
   ## Put what a player did into his records. Friendly matches of clubs do not count, nor do those
   ## of players under 21.
-  case contest.game.competitions[contest.match.competition.get].kind
+  case contest.competition.kind
   of league, domesticCup:
     if contest.isFriendly: return
     contest.payBonuses(performance)

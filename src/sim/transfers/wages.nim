@@ -15,7 +15,7 @@ const
   wageBills = [7000.0, 7000, 7000, 7000, 8500, 10_000, 12_500, 15_000, 17_500, 25_000, 40_000,
                65_000, 100_000, 125_000, 150_000, 175_000, 200_000, 250_000, 300_000, 400_000,
                500_000]
-  weeksInYear = 52
+  weeksInYear* = 52
   half = 0.5
   lastPlace = 20 ## in whose terms prizes are reckoned
   placeOfNewcomers = 16 ## in a division, from 0
@@ -135,7 +135,7 @@ func countYears*(market: Market; player: Player; outlook: Outlook; extraYears: r
     elif age in 24 .. 27: (if outlook == forLong: extraYears + 5 else: 3)
     else: (if outlook == forLong: extraYears + 4 else: 2)
   result = most div 2 + 1 + player.level div 130
-  if age < 32 + (if player.positions[goalkeeper] > 0: 2 else: 0):
+  if age < 32 + (if player.canKeepGoal: 2 else: 0):
     let promise = 50 - 5 * (10 * player.level div player.potential)
     result += promise div (age * 12 div 16 - 8)
     if overflowingDemands in market.kept: result = wrapByte(result)

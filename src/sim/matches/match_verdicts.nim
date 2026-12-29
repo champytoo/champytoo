@@ -1,29 +1,11 @@
-## What a result does for each of the two teams, whatever it means in its competition.
+## What a result does for each of the two teams, whatever it means in its competition: for its form,
+## its board, its manager and its books.
 
 import std/options
 import ../[clubs, games, teams]
 import ../clubs/[club_records, neighbors]
 import ../competitions/[competition_ranks, outcomes]
 import matches
-
-# --- Recent form ---
-# How a club has done lately.
-
-func followedBy(form: Form; latest: int): Form =
-  result[0] = latest
-  for i in 1 .. high(form): result[i] = form[i - 1]
-
-func noteForm*(club: var Club; isAtHome: bool; value: int) =
-  ## Put what the latest match was worth before the others, of which the oldest is forgotten.
-  if isAtHome: club.homeForm = club.homeForm.followedBy(value)
-  else: club.awayForm = club.awayForm.followedBy(value)
-  club.recentForm = 0
-  for form in [club.homeForm, club.awayForm]:
-    for worth in form: club.recentForm += abs(worth)
-
-# --- Match verdicts ---
-# What a result does for each of the two teams, whatever it means in its competition: for its form,
-# its board, its manager and its books.
 
 type
   Verdict* = object
@@ -41,9 +23,7 @@ func countsForCountry*(game: Game; id: CompetitionId): bool =
   ## Does a match there give a team points for the cups of the next years?
   const wanted = {championsLeague .. uefaCup, worldCup, worldCupQualifiers, europeanChampionship,
                   europeanQualifiers}
-  for competition in wanted:
-    if game.famous[competition] == id: return true
-  false
+  game.isOneOf(id, wanted)
 
 func pointsForCountry*(game: Game; match: Match; side: MatchSide): int =
   ## Late rounds give one point more, and to begin with a phase of groups two.
@@ -54,6 +34,18 @@ func pointsForCountry*(game: Game; match: Match; side: MatchSide): int =
   if round.stage in eveningStages and round.leg in {singleMatch, firstLeg}: inc result
   elif round.stage in phaseStages and
       (number == 0 or game.round(id, number - 1).stage != round.stage): result += 2
+
+func followedBy(form: Form; latest: int): Form =
+  result[0] = latest
+  for i in 1 .. high(form): result[i] = form[i - 1]
+
+func noteForm*(club: var Club; isAtHome: bool; value: int) =
+  ## Put what the latest match was worth before the others, of which the oldest is forgotten.
+  if isAtHome: club.homeForm = club.homeForm.followedBy(value)
+  else: club.awayForm = club.awayForm.followedBy(value)
+  club.recentForm = 0
+  for form in [club.homeForm, club.awayForm]:
+    for worth in form: club.recentForm += abs(worth)
 
 func noteForm*(game: var Game; match: Match; side: MatchSide) =
   let (goals, others) = (match.teams[side].goals, match.teams[side.other].goals)

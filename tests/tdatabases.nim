@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils, strutils]
-import io/game_files
+import io/[databases, game_files]
 import play/days/[everybody, football_year]
 import sim/[games, name_book, random, teams]
 import sim/start/team_intake
@@ -35,6 +35,12 @@ proc withFile(file, contents: string): ReadOfficial =
   ## The same with other contents of one file.
   let others = openOfficial(inventedFolder)
   result = proc (name: string): string {.gcsafe.} = (if name == file: contents else: others(name))
+
+proc withoutNumber(file, field: string): ReadOfficial =
+  ## The same where nobody in one file has a number in a field.
+  var changed = openOfficial(inventedFolder)(file).readAnyDatabase
+  for row in 0 ..< changed.len: changed.write(row, field, none(int))
+  withFile(file, changed.contents)
 
 proc rename(teams: var TeamList; country, name: string) =
   ## Call a country something else, also where its clubs name it.
@@ -74,6 +80,13 @@ suite "games from other databases":
     check world.names.index(nations).findTeam("Peru").isNone
     for id, club in world.game.clubs:
       if world.game.isReal(id) and not club.isNational: check club.nation.isSome
+
+  test "do not need to know the reputation of anybody":
+    for file in [teamFile, playerFile, managerFile]:
+      discard withoutNumber(file, "Reputation").begin
+
+  test "do not need to say which teams are of young players or of reserves":
+    for field in ["Under 21", "B team ?"]: discard withoutNumber(teamFile, field).begin
 
 suite "mistakes in a database":
   func kinds(faults: seq[DatabaseFault]): seq[FaultKind] = faults.mapIt(it.kind)

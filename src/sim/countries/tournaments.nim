@@ -23,6 +23,9 @@ func inFourYears*(season: int): FourYears =
   ## What there is in a season, given by the year in which it begins.
   afterWorldCup.turned(season - firstAfterWorldCup)
 
+func endsWithTournament*(season: int): bool =
+  season.inFourYears in {withEuropeanChampionship, withWorldCup}
+
 # --- Tournaments ---
 # The World Cup and the European Championship, with their qualifiers: when they are played, how
 # many teams there are, and who meets whom where.

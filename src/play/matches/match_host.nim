@@ -16,40 +16,28 @@ import match_report, match_show, match_sounds, tactics
 
 export bugs
 
-# --- Kept bugs ---
-# What the rules of a match do wrongly when a player wants bugs of the original to stay.
-
-const bugsInMatches: array[OldMistake, Bug] = [
-  foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer,
-  leaningLeft: Bug.leaningLeft,
-  staminaByExperience: Bug.staminaByExperience, blamelessKeepers: Bug.blamelessKeepers,
-  oneSidedFreeKicks: Bug.oneSidedFreeKicks, strangersAtHome: Bug.strangersAtHome]
-
-func inMatches*(kept: set[Bug]): set[OldMistake] =
-  result = {}
-  for mistake, bug in bugsInMatches:
-    if bug in kept: result.incl mistake
-
 # --- Named team ---
 # Can a match begin with the team that a person has named, and what is wrong with it?
+
+iterator wearers(contest: Contest; side: MatchSide): tuple[shirt: int; player: PlayerId] =
+  ## Everybody with a shirt that this match has a use for.
+  for shirt in 1 .. contest.lastShirt:
+    let wearer = contest.clubOf(side).shirts[shirt].wearer
+    if wearer.isSome: yield (shirt, wearer.get)
 
 func describeObstacles(contest: Contest; side: MatchSide; saysTooLate: bool): seq[Message] =
   ## Everybody who was named but cannot play.
   result = @[]
-  for shirt in 1 .. contest.lastShirt:
-    let wearer = contest.clubOf(side).shirts[shirt].wearer
-    if wearer.isNone: continue
-    let obstacle = contest.findObstacle(side, wearer.get)
+  for shirt, player in contest.wearers(side):
+    let obstacle = contest.findObstacle(side, player)
     if obstacle.isSome:
       result.add contest.describeObstacle(side, shirt, obstacle.get, saysTooLate)
 
 func countForeigners(contest: Contest; side: MatchSide): int =
   let team = contest.team(side).club.get
   result = 0
-  for shirt in 1 .. contest.lastShirt:
-    let wearer = contest.clubOf(side).shirts[shirt].wearer
-    if wearer.isSome and contest.game.isForeigner(contest.game.players[wearer.get], team):
-      inc result
+  for _, player in contest.wearers(side):
+    if contest.game.isForeigner(contest.game.players[player], team): inc result
 
 func judgeTeam*(contest: Contest; side: MatchSide;
                 saysTooLate = true): tuple[canPlay: bool; faults: seq[Message]] =
@@ -175,14 +163,9 @@ method injure*(stage: WorldStage; contest: var Contest; player: PlayerId; isHead
 
 type
   MatchHost* = ref object
-    world: World
-    display: Display
     pages: TeamPages
-    doors: Doors
     stage: WorldStage
     show: MatchShow
-    mistakes: set[OldMistake]
-    callsLateCupTied: bool ## Is a player who was signed too late said to be cup tied?
     before: Table[PlayerId, Standing] ## of everybody in the squads of today
   Standing = object
     ## What a player was in the team before the matches of the day.
@@ -191,15 +174,17 @@ type
 
 const notYet = -1
 
-proc newMatchHost*(world: World; display: Display; pages: TeamPages; doors: Doors;
-                   lines: seq[CommentLine] = @[]; mistakes: set[OldMistake] = {};
-                   callsLateCupTied = false; leavesTraces = false): MatchHost =
-  ## The `lines` are what can be said about a match that somebody watches.
-  let show = MatchShow(display: display, pages: pages, lines: lines,
+proc newMatchHost*(pages: TeamPages; lines: seq[CommentLine] = @[];
+                   leavesTraces = false): MatchHost =
+  ## The `lines` are what can be said about a match that somebody watches. With `leavesTraces`
+  ## something of each comment stays on the page, as in the original.
+  let show = MatchShow(display: pages.display, pages: pages, lines: lines,
                        leavesTraces: leavesTraces)
-  MatchHost(world: world, doors: doors, stage: world.newWorldStage(show), show: show,
-            mistakes: mistakes, display: display, pages: pages,
-            callsLateCupTied: callsLateCupTied)
+  MatchHost(pages: pages, stage: pages.world.newWorldStage(show), show: show)
+
+template world(host: MatchHost): World = host.pages.world
+
+template display(host: MatchHost): Display = host.pages.display
 
 proc differWhenWatched*(host: MatchHost) =
   ## Let matches go another way when somebody watches them, as the original's do.
@@ -237,23 +222,18 @@ proc note(host: MatchHost; game: Game; id: PlayerId) =
 proc noteStandings(host: MatchHost; contest: Contest) =
   ## Remember what the naming of the teams changes, and what is of no interest after the match.
   ## Some belong to two teams that play today, and are looked at again only if they have a shirt
-  ## now. That may be from an earlier match, and its wearer may have left since then. Shirts that
-  ## this match has no use for do not count.
+  ## now. That may be from an earlier match, and its wearer may have left since then.
   for side in MatchSide:
     for id in contest.clubOf(side).squadPlayers:
       if id notin host.before: host.note(contest.game, id)
-    for shirt in 1 .. contest.lastShirt:
-      let wearer = contest.clubOf(side).shirts[shirt].wearer
-      if wearer.isSome: host.note(contest.game, wearer.get)
+    for _, id in contest.wearers(side): host.note(contest.game, id)
 
 proc bringBackStandings(host: MatchHost; contest: var Contest) =
   ## Those who have a shirt are again what they were. Guests were nothing.
   for side in MatchSide:
-    for shirt in 1 .. contest.lastShirt:
-      let wearer = contest.clubOf(side).shirts[shirt].wearer
-      if wearer.isNone: continue
-      let standing = host.before.getOrDefault(wearer.get)
-      template player: untyped = contest.game.players[wearer.get]
+    for _, id in contest.wearers(side):
+      let standing = host.before.getOrDefault(id)
+      template player: untyped = contest.game.players[id]
       (player.isUnavailable, player.matchShirt) = (standing.isUnavailable, standing.matchShirt)
 
 proc forgetDay*(host: MatchHost) = host.before.clear
@@ -290,7 +270,8 @@ proc nameByComputer(host: MatchHost; contest: var Contest; side: MatchSide): boo
 proc isContent(host: MatchHost; contest: var Contest; side: MatchSide): bool =
   ## Tell a person what is wrong with their team. If it can play, ask whether it shall.
   let team = contest.team(side).club.get
-  let (canPlay, faults) = contest.judgeTeam(side, saysTooLate = not host.callsLateCupTied)
+  let (canPlay, faults) = contest.judgeTeam(side,
+    saysTooLate = lateSigningsCupTied notin host.pages.kept)
   host.share(contest):
     for fault in faults: host.display.tell(fault)
   if not canPlay: return false
@@ -305,7 +286,7 @@ proc nameByPerson(host: MatchHost; contest: var Contest; side: MatchSide) =
   ## Let a person name their team, on its own page, until they are content with one that can play.
   if not contest.isLedByHuman(side): return
   while true:
-    host.share(contest): host.doors.openSquad(host.world.current.match.teams[side].club.get)
+    host.share(contest): host.pages.doors.openSquad(host.world.current.match.teams[side].club.get)
     if host.isContent(contest, side): break
   contest.prepare(side)
 
@@ -359,6 +340,10 @@ proc setUp(host: MatchHost; contest: var Contest; fixture: Fixture) =
     for side in MatchSide: contest.team(side).firstLegGoals = goals[side]
   for side in MatchSide: contest.clubOf(side).matchPhase = beforeMatch
 
+func isOwn*(world: World; fixture: Fixture): bool =
+  ## Does the player see something of this match?
+  fixture.isToBeShown or fixture.teams.anyIt(world.game.isLedByHuman(it))
+
 func toMatch(world: World; fixture: Fixture): Match =
   result = Match(competition: some(fixture.competition), round: fixture.round,
                  rules: world.game.round(fixture.competition, fixture.round),
@@ -370,7 +355,7 @@ func toMatch(world: World; fixture: Fixture): Match =
 proc play(host: MatchHost; fixture: Fixture) =
   let world = host.world
   var hasReport = false
-  world.withContest(host.stage, host.mistakes, contest):
+  world.withContest(host.stage, host.pages.mistakes, contest):
     host.setUp(contest, fixture)
     hasReport = host.holdMatch(contest)
     for side in MatchSide: contest.clubOf(side).matchPhase = noMatch
@@ -384,10 +369,8 @@ proc hold*(host: MatchHost; fixture: Fixture): Match =
   let world = host.world
   let before = world.current
   world.current = CurrentMatch(match: world.toMatch(fixture))
-  let isWatched = fixture.isToBeShown or
-    fixture.teams.anyIt(world.game.isLedByHuman(it))
-  if isWatched:
-    host.doors.playOnPhoto(@(world.game.clubs[fixture.ground].groundPhotos), proc () =
+  if world.isOwn(fixture):
+    host.pages.doors.playOnPhoto(@(world.game.clubs[fixture.ground].groundPhotos), proc () =
       host.play(fixture))
   else: host.play(fixture)
   result = world.current.match

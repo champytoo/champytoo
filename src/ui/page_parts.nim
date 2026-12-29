@@ -1,8 +1,24 @@
-## What pages are put together from: rows of buttons, menus, amounts to choose, and longer texts.
+## What pages are put together from: headings, rows of buttons, menus, amounts to choose, and longer
+## texts.
 
 import std/[options, strutils]
 import ../sim/[games, lists]
 import languages, page
+
+# --- Headings ---
+# What stands above most pages.
+
+func addToday*(page: var Page; game: Game) =
+  ## Today's date. Before a game has begun there is none.
+  if game.today.isSome: page.addDate(game.weekday, game.today.get)
+
+func clubPage*(lettering: Lettering; game: Game; club: ClubId; subtitle: string;
+               photo = Photo()): Page =
+  ## A page below the name of a team, in its colors, with nothing on it yet.
+  result = newPage(lettering, photo)
+  result.addTitle(game.clubs[club].englishLongName, game.clubs[club].homeColors)
+  result.addSubtitle(subtitle)
+  result.addToday(game)
 
 # --- Bars ---
 # Rows of buttons, such as those at the bottom of most pages.
@@ -16,7 +32,7 @@ type
     background*: PaletteColor
     club*: Option[ClubId] ## whose page it opens
 
-  Tab* = tuple[number: int, texts: seq[string]]
+  Tab* = tuple[number: int; texts: seq[string]]
 
 const
   bottomBar* = area(10, 445, 621, 31)
@@ -50,14 +66,15 @@ func addSquad*(page: var Page; number: int; club: ClubId) =
   page.addButton(factfileArea, [tr"Squad"], some(number), style(tiny, white), box(gray),
                  club = some(club))
 
+func tabButton*(number: int; texts: seq[string]; isShown: bool; size = tiny): BarButton =
+  ## A button to choose what the page shows. It looks pressed if that is what the page shows now.
+  barButton(some(number), texts, size, color = if isShown: softYellow else: silver,
+            background = if isShown: darkGray else: gray)
+
 func addTabs*(page: var Page; area: Area; tabs: openArray[Tab]; shown: int) =
-  ## Buttons to choose what the page shows, with the present choice pressed.
+  ## Several of these.
   var buttons: seq[BarButton]
-  for tab in tabs:
-    let isShown = tab.number == shown
-    buttons.add barButton(some(tab.number), tab.texts, tiny,
-                          color = if isShown: softYellow else: silver,
-                          background = if isShown: darkGray else: gray)
+  for tab in tabs: buttons.add tabButton(tab.number, tab.texts, isShown = tab.number == shown)
   page.addBar(area, buttons)
 
 func namedDone(name: string): BarButton = barButton(some(doneTarget), @[name], large)
@@ -92,37 +109,37 @@ type
     items*: seq[MenuItem]
 
 const
-  space = 4 ## between buttons
+  buttonGap = 4
   pageWidth = 640
-  middle = 270 ## of the rows, from the top
+  menuMiddle = 270 ## of the rows, from the top
   buttonWidth = 130
   tallButton = 110
   lowButton = 80 ## when there are three rows
   lowestButton = 70 ## when there are four
 
   # How many buttons each row has, by how many there are.
-  rows = [@[1], @[2], @[2, 1], @[2, 2], @[3, 2], @[3, 3], @[4, 3], @[4, 4], @[3, 3, 3],
-          @[3, 4, 3], @[4, 4, 3], @[4, 4, 4], @[3, 4, 3, 3]]
+  buttonsInRows = [@[1], @[2], @[2, 1], @[2, 2], @[3, 2], @[3, 3], @[4, 3], @[4, 4], @[3, 3, 3],
+                   @[3, 4, 3], @[4, 4, 3], @[4, 4, 4], @[3, 4, 3, 3]]
 
 func span(size, count: int): int =
-  ## How much room buttons in a row take, with the space between them.
-  count * (size + space) - space
+  ## How much room buttons in a row take, with the gaps between them.
+  count * (size + buttonGap) - buttonGap
 
 func addLargeButtons*(page: var Page; items: seq[MenuItem]) =
   ## The buttons in the middle of the page.
-  let counts = rows[items.len - 1]
+  let counts = buttonsInRows[items.len - 1]
   let height = case counts.len
     of 1, 2: tallButton
     of 3: lowButton
     else: lowestButton
-  let top = middle - span(height, counts.len) div 2
+  let top = menuMiddle - span(height, counts.len) div 2
   var shown = 0
   for row, count in counts:
     let left = (pageWidth - span(buttonWidth, count)) div 2
     for column in 0 ..< count:
       let item = items[shown]
-      page.addButton(area(left + column * (buttonWidth + space), top + row * (height + space),
-                          buttonWidth, height),
+      page.addButton(area(left + column * (buttonWidth + buttonGap),
+                          top + row * (height + buttonGap), buttonWidth, height),
                      item.text.inRows, some(item.number), style(large, silver), glass)
       inc shown
 
@@ -131,7 +148,7 @@ func menuPage*(lettering: Lettering; game: Game; menu: Menu; bottom = doneButton
   result = newPage(lettering, menu.photo)
   result.addTitle(menu.title, menu.colors)
   result.addSubtitle(if menu.subtitle == "": tr"Please Select" else: menu.subtitle)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addToday(game)
   result.addLargeButtons(menu.items)
   if menu.items.len > 0: result.opening.start = some(menu.items[0].number)
   result.addBar(bottomBar, [bottom])
@@ -150,18 +167,18 @@ type
     room*: int ## the weight of the amount's width
 
 const
-  textStyle = style(large, silver)
+  rowStyle = style(large, silver)
 
 func columns(row: Area; stepper: Stepper): seq[Area] =
   ## The label, `-`, the amount, `+`, `=`, and room that is left over.
   row.columns([9, 1, stepper.room, 1, 1, 11])
 
 func write(page: var Page; area: Area; amount: string) =
-  page.writeLeft(area, "  " & amount, textStyle)
+  page.writeLeft(area, "  " & amount, rowStyle)
 
 func addStepper*(page: var Page; row, labelArea: Area; stepper: Stepper; amount: string) =
   ## The whole row.
-  page.writeLeft(labelArea, " " & stepper.label.tr, textStyle)
+  page.writeLeft(labelArea, " " & stepper.label.tr, rowStyle)
   let columns = row.columns(stepper)
   func addStep(page: var Page; column: int; text: string; change: StepperChange) =
     page.addButton(columns[column], [text], some(stepper.first + ord(change)),
@@ -250,30 +267,25 @@ func addParagraphs*(page: var Page; area: Area; text: string; style: Style;
 # A box that explains what the pointer is on.
 
 const
-  room = area(20, 80, 601, 341)
-  roomWeights = [1, 5, 1]
-  rowCount = 5
+  hintArea = area(20, 80, 601, 341).columns([1, 5, 1])[1].rows(5)[2] ## in the middle of the page
   behindHint = 0 ## what the hint covers is remembered under this number
-  rowHeight = 15
-  mostRows = 3 ## below the title
-
-func hintArea(): Area = area(room.columns(roomWeights)[1].across, room.down.split(rowCount)[2])
+  hintRowHeight = 15
+  mostHintRows = 3 ## below the title
 
 func hintPage*(lettering: Lettering; title, text: string; isFirst: bool): Page =
   ## Show a hint. What the first one covers comes back at the end.
-  let area = hintArea()
   result = newPage(lettering)
-  if isFirst: result.keep(area, behindHint)
-  result.addBox(area, box(gray))
-  let row = area(area.x + 10, area.y + 10, area.width - 20, rowHeight)
-  result.writeAt(row.x, row.y, title, style(small, softYellow))
-  result.addParagraphs(area(row.x, row.y + rowHeight, row.width, rowHeight), text,
-                       style(small, white), mostRows)
+  if isFirst: result.keep(hintArea, behindHint)
+  result.addBox(hintArea, box(gray))
+  let inner = hintArea.inside(10)
+  result.writeAt(inner.x, inner.y, title, style(small, softYellow))
+  result.addParagraphs(area(inner.x, inner.y + hintRowHeight, inner.width, hintRowHeight), text,
+                       style(small, white), mostHintRows)
 
 func endOfHint*(lettering: Lettering): Page =
   ## As in the original, the black line at the right edge of the box stays.
   result = newPage(lettering)
-  result.putBack(hintArea(), behindHint)
+  result.putBack(hintArea, behindHint)
 
 # --- Dialog ---
 # The large dim area in the middle of a page on which people agree about something: a text, and
@@ -285,13 +297,12 @@ type Dialog* = object
 
 const
   wordsArea = area(30, 130, 580, 23) ## of the first row
-  wordsStyle = style(large, silver)
 
 func row*(dialog: Dialog; number: int): Area =
   ## One of its rows. The first ones are below the text.
   dialog.area.inside(2).rows(dialog.rowCount)[number]
 
-func addDialog*(page: var Page; dialog: Dialog; text: string; style = wordsStyle;
+func addDialog*(page: var Page; dialog: Dialog; text: string; style = rowStyle;
                 mostRows = int.high): int =
   ## Dim the area and write the text. Returns the number of the first free row.
   page.addShade(dialog.area)

@@ -1,4 +1,7 @@
 ## The computer chooses a team: the formation, who plays where, the bench, and who has which duty.
+##
+## Each formation that the manager may use is filled with the players who suit it best, and the one
+## with the best team is taken. How well a player suits a place is in `suitability.nim`.
 
 import std/options
 import ../[games, lists, random, teams]
@@ -11,23 +14,23 @@ import availability, formations, lineups, suitability
 # shirt so far.
 
 type
-  Member* = range[0 .. 63]
+  Member = range[0 .. 63]
     ## A player by his place in the squad. There are not so many, but sets of up to 64 are fastest.
-  Members* = set[Member]
+  Members = set[Member]
   SquadPlaces = object
     players: array[mostSquadPlayers, PlayerId]
     ratings: array[mostSquadPlayers, Ratings]
-    everybody*: Members
-    available*: Members ## those who can play
+    everybody: Members
+    available: Members ## those who can play
     goalkeepersOnly: Members ## of them, those who come on in goal or not at all
-    foreigners*: Members
-    onBench*, onPitch*, cameOn*: Members ## now, if the match is on
-    formation*: int
-    wearers*: array[1 .. shirtCount, Option[Member]] ## of each shirt
-  Exchange* = object
+    foreigners: Members
+    onBench, onPitch, cameOn: Members ## now, if the match is on
+    formation: int
+    wearers: array[1 .. shirtCount, Option[Member]] ## of each shirt
+  Exchange = object
     ## A shirt that somebody has to give up, and who gets it then, if anybody can.
-    shirt*: Option[int]
-    coming*: Option[Member]
+    shirt: Option[int]
+    coming: Option[Member]
 
 const
   firstEleven = 1 .. 11
@@ -65,7 +68,7 @@ func findPlaces(game: Game; match: Match; id: ClubId; side: MatchSide;
     if game.isForeigner(player, id): result.foreigners.incl i
   if isDuringMatch: result.available = result.available * (result.onBench + result.onPitch)
 
-func empty*(places: var SquadPlaces; formation: int) =
+func empty(places: var SquadPlaces; formation: int) =
   ## Take back all shirts, to begin with another formation.
   places.formation = formation
   reset places.wearers
@@ -86,11 +89,11 @@ func spotOf(places: SquadPlaces; shirt: int): Spot =
   Spot(place: allFormations[places.formation].places[shirt],
        run: allFormations[places.formation].runs[shirt], isOnBench: shirt notin firstEleven)
 
-func rateAt*(places: SquadPlaces; member: Member; spot: Spot): int =
+func rateAt(places: SquadPlaces; member: Member; spot: Spot): int =
   ## How well a player suits it.
   places.ratings[member].at(spot)
 
-func count*(places: SquadPlaces; shirts: Slice[int]; members: Members): int =
+func count(places: SquadPlaces; shirts: Slice[int]; members: Members): int =
   ## How many of these shirts one of the `members` has.
   result = 0
   for shirt in shirts:
@@ -190,7 +193,7 @@ func rateCorners(player: Player): int =
 func rateFreeKicks(player: Player): int =
   5 * (player.attributes[shooting] + player.attributes[setPieces] + 2 * (player.usualLevel div 10))
 
-func chooseCaptain*(game: Game; team: ClubId; lineup: var Lineup; random: var Random;
+func chooseCaptain(game: Game; team: ClubId; lineup: var Lineup; random: var Random;
                     strangersAtHome: bool) =
   ## Make the best of those who play captain. For `strangersAtHome` see `isFromElsewhere`.
   let isLucky = game.isLedByHuman(team)
@@ -202,7 +205,7 @@ func chooseCaptain*(game: Game; team: ClubId; lineup: var Lineup; random: var Ra
   lineup.club.captain = best.number.get(noCaptain)
   lineup.club.isCaptainChosen = true
 
-func chooseTakers*(game: Game; team: ClubId; lineup: var Lineup; random: var Random) =
+func chooseTakers(game: Game; team: ClubId; lineup: var Lineup; random: var Random) =
   ## Choose who takes penalties, corners and free kicks.
   let isLucky = game.isLedByHuman(team)
   func luck(random: var Random): int = (if isLucky: random.below(takerLuck) else: 0)
@@ -217,11 +220,8 @@ func chooseTakers*(game: Game; team: ClubId; lineup: var Lineup; random: var Ran
   lineup.club.freeKicks = freeKicks.number.get(noTaker)
   for number in lineup.club.nextPenalties.mitems: number = noTaker
 
-# --- Selection ---
-# The computer chooses a team: the formation, who plays where, and the bench.
-#
-# Each formation that the manager may use is filled with the players who suit it best, and the one
-# with the best team is taken. How well a player suits a place is in `suitability.nim`.
+# --- Formations and teams ---
+# The best team for each formation, as far as the match allows it, and the best of these formations.
 
 type
   Wish* = enum
@@ -263,14 +263,14 @@ func weigh(tendency: Tendency): Weights =
   ## How much each place counts for a team that wants this.
   result[goalPlace] = goalWeight
   for place in goalPlace + 1 .. lastPlace:
-    let (defense, midfield, attack) = lineShares[(place - 1) div lineWidth]
+    let (defense, midfield, attack) = lineShares[lineOf(place) - 1]
     result[place] = defense * tendency.defending + midfield * tendency.midfieldPlay +
         attack * tendency.attacking
 
 func findLimits(game: Game; match: Match; side: MatchSide): Limits =
   ## What the match of today allows.
-  let competition {.cursor.} = game.competitions[match.competition.get]
-  let team {.cursor.} = match.teams[side]
+  template competition: untyped = game.competitions[match.competition.get]
+  template team: untyped = match.teams[side]
   Limits(bench: firstEleven.b + 1 .. firstEleven.b + competition.substitutes,
          foreigners: competition.foreigners, sentOff: team.sentOffCount,
          substitutionsLeft: competition.mostSubstitutions - team.substitutions)
@@ -412,15 +412,24 @@ func lineupOf(contest: Contest; side: MatchSide): Lineup =
 func ensureCaptain*(contest: var Contest; side: MatchSide;
                     mustBeChosen = false): Option[PlayerId] =
   ## Make the best of those who play captain if whoever was it does not, or if nobody chose him and
-  ## somebody should have. Returns him if that was necessary.
+  ## somebody should have. Returns the new one, if there is one. If nobody plays, nothing changes.
   var lineup = contest.lineupOf(side)
   let captain = lineup.club.captain
   if captain in 1 .. lineup.shirtsInUse and lineup.plays(captain) and
-      (lineup.club.isCaptainChosen or not mustBeChosen): return
+      (lineup.club.isCaptainChosen or not mustBeChosen): return none(PlayerId)
   contest.game.chooseCaptain(contest.team(side).club.get, lineup, contest.random,
                              strangersAtHome in contest.mistakes)
+  if lineup.club.captain == noCaptain: return none(PlayerId)
   contest.clubOf(side) = lineup.club
   lineup.club.shirts[lineup.club.captain].wearer
+
+func nameDuties*(contest: var Contest; side: MatchSide) =
+  ## Choose the captain and those who take set pieces from who is on the pitch now.
+  let id = contest.team(side).club.get
+  var lineup = contest.lineupOf(side)
+  contest.game.chooseCaptain(id, lineup, contest.random, strangersAtHome in contest.mistakes)
+  contest.game.chooseTakers(id, lineup, contest.random)
+  contest.clubOf(side) = lineup.club
 
 func judgeChange*(contest: var Contest; side: MatchSide) =
   ## Work out how strong a team is now, and how hard both try.

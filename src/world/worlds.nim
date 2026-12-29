@@ -209,7 +209,7 @@ func emptyPage*(): SeasonPage =
   result.biggestDefeat.occasion = never
 
 # --- Worlds ---
-# The one place that owns the state of a game. Whoever shows it or changes it does so right here.
+# All of it together. Whoever shows a game or changes it does so right here.
 
 type
   Desk* = object

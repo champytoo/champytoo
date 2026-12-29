@@ -8,7 +8,7 @@ import sim/[games, random]
 import sim/competitions/outcomes
 import ui/[display, game_options, letters, menus, page_parts]
 import world/game_store
-import io/game_files
+import io/[game_files, sealed_files, stored_values]
 import invented_files, own_games, suites
 from folders import newFolder
 
@@ -111,3 +111,18 @@ suite "the preferences of a player":
     for name in ["preferences", "match-speed"]: writeFile(folder / name, "nothing")
     check newGameStore(folder).preferences == usualPreferences
     check newGameStore(folder).matchSpeed == normalSpeed
+
+  test "are still there after the version that first kept them":
+    # Each kind of file began with its own words then.
+    let folder = newFolder()
+    writeFile(folder / "preferences",
+              seal(toStored({screenFades}), "ChampyToo preferences\n", version = 1))
+    writeFile(folder / "match-speed",
+              seal(toStored(sixfoldSpeed), "ChampyToo match speed\n", version = 1))
+    writeFile(folder / "game-options",
+              seal(toStored({fullBonuses}), "ChampyToo game options\n", version = 1))
+    let store = newGameStore(folder)
+    store.open(openOfficial(inventedFolder))
+    check store.preferences == {screenFades}
+    check store.matchSpeed == sixfoldSpeed
+    check store.choices == {fullBonuses}

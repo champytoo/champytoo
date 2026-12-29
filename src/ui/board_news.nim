@@ -1,12 +1,12 @@
-## What boards of clubs and associations of countries say to and about managers.
+## What the boards of clubs and the associations of countries say to and about managers.
 
 import std/options
 import ../sim/[games, teams]
 import ../sim/managers/[boards, job_market]
-import competition_news, display, languages, names, wording
+import display, languages, names, wording
 
-# --- Board news ---
-# What boards of clubs and associations of countries say about managers.
+# --- Opinions ---
+# What a board thinks of its manager, and of the money of the club.
 
 const (worst, best) = (3000, 7000) ## when a board says that things must improve, or gives praise
 
@@ -54,7 +54,7 @@ func describe(finances: Finances): string =
   if finances.lastProfit != 0: result.add " " & finances.lastProfit.describeProfit(isBad)
 
 func tellOpinion*(game: Game; team: ClubId; finances: Finances; overflows = false): Message =
-  ## What a board thinks of its manager, and of the money of the club.
+  ## The page with all of that.
   let security = game.security(team, overflows)
   result = Message(team: team, title: tr"Overall Performance",
                    text: security.describeMood(game.describeBoard(team)))
@@ -62,24 +62,33 @@ func tellOpinion*(game: Game; team: ClubId; finances: Finances; overflows = fals
   elif security >= best: result.text.add " " & tr"Keep up the good work !"
   if not game.isNational(team): result.text.add " " & finances.describe
 
+# --- Jobs ---
+# Who leaves a team, and who comes.
+
+func describeVacancy(game: Game; team: ClubId): string =
+  tr("{team} are now looking for a new manager.", team = game.clubs[team].englishShortName)
+
+func describeDismissal*(game: Game; id: ClubId; manager: string): string =
+  ## What is announced when a team has sacked its manager.
+  let team = game.clubs[id].englishLongName
+  let news = if not game.isLedByHuman(id):
+    tr("{manager} has been sacked as manager of {team}.", manager = manager, team = team)
+  elif game.isNational(id):
+    tr("After a Football Association meeting, it has been decided to terminate your {team} " &
+       "manager's contract with immediate effect.", team = team)
+  else: tr("After an emergency board meeting, it has been decided to terminate your {team} " &
+           "manager's contract with immediate effect.", team = team)
+  news & " " & game.describeVacancy(id)
+
 func tellParting*(game: Game; team: ClubId; hasResigned: bool): Message =
-  ## A team parts with its manager.
-  let club = game.clubs[team]
-  let (name, manager) = (club.englishLongName, game.managers[club.manager.get].fullName)
-  let news = if game.isLedByHuman(team):
-    if game.isNational(team):
-      tr("After a Football Association meeting, it has been decided to terminate your {team} " &
-         "manager's contract with immediate effect.", team = name)
-    else: tr("After an emergency board meeting, it has been decided to terminate your {team} " &
-             "manager's contract with immediate effect.", team = name)
-  elif hasResigned:
-    tr("{manager} has resigned as manager of {team}.", manager = manager, team = name)
-  else: tr("{manager} has been sacked as manager of {team}.", manager = manager, team = name)
-  let title = if hasResigned: tr("{manager} Resigns", manager = manager)
-              else: tr("{manager} Sacked", manager = manager)
-  Message(team: team, title: title,
-          text: news & " " & tr("{team} are now looking for a new manager.",
-                                team = club.englishShortName))
+  ## A team parts with its manager. To a person it is always said that the team has decided so.
+  let manager = game.managers[game.clubs[team].manager.get].fullName
+  let text = if hasResigned and not game.isLedByHuman(team):
+    tr("{manager} has resigned as manager of {team}.", manager = manager,
+       team = game.clubs[team].englishLongName) & " " & game.describeVacancy(team)
+  else: game.describeDismissal(team, manager)
+  Message(team: team, text: text, title: if hasResigned: tr("{manager} Resigns", manager = manager)
+                                         else: tr("{manager} Sacked", manager = manager))
 
 func tellDoubts*(game: Game; team: ClubId): Message =
   ## A board thinks about parting with its manager.
@@ -162,8 +171,51 @@ func confirmApplication*(game: Game; team: ClubId; id: ManagerId): Message =
           text: tr("{team} acknowledge your interest.",
                    team = game.clubs[team].englishLongName))
 
-# --- Board comments ---
-# What a board tells its manager about results, and everybody about one who retires.
+func tellRetirement*(game: Game; team: ClubId): Message =
+  ## A manager stops for good.
+  let club = game.clubs[team]
+  let manager = game.managers[club.manager.get]
+  Message(team: team, title: tr("{manager} Retires", manager = manager.secondName),
+          text: tr("{manager} has resigned from his job as {team} manager, and retired from " &
+                   "football.", manager = manager.fullName, team = club.englishLongName) & " " &
+                game.describeVacancy(team))
+
+# --- Verdicts ---
+# What a board tells its manager about results.
+
+const
+  boardMessage = english"Board Message"
+  associationMessage = english"FA Message"
+  smallestNews = 500 ## A board says nothing about smaller changes of its confidence.
+
+func describeReaction(change: int; reason: string): string =
+  ## How a board feels about something that changed its confidence so much.
+  if change < -2500: tr("We are extremely disappointed at {reason}.", reason = reason)
+  elif change < -1000: tr("We are very disappointed at {reason}.", reason = reason)
+  elif change < -500: tr("We are disappointed at {reason}.", reason = reason)
+  elif change < 1000: tr("We are pleased at {reason}.", reason = reason)
+  elif change < 2500: tr("We are very pleased at {reason}.", reason = reason)
+  else: tr("We are delighted at {reason}.", reason = reason)
+
+func describeVerdict*(change: int; reason: string): Option[string] =
+  ## What a board says to its manager about something, if that is important enough.
+  if change notin -smallestNews .. smallestNews - 1: some(change.describeReaction(reason))
+  else: none(string)
+
+func titleOfVerdict*(game: Game; id: ClubId): string =
+  if game.isNational(id): associationMessage.tr else: boardMessage.tr
+
+func describePosition*(verdict: int): Option[string] =
+  ## What a board says about the place in the league, from how content it is with it; nothing if
+  ## the place is as expected.
+  if verdict in 4500 .. 5499: return
+  some(if verdict < 2500: tr"We are very disappointed with the current league position."
+       elif verdict < 3500: tr"We expect a much higher league position."
+       elif verdict < 5000: tr"We expect a higher league position."
+       elif verdict < 6500: tr"We are satisfied with the current league position."
+       elif verdict < 7500: tr"We are pleased with the current league position."
+       elif verdict < 8500: tr"We are very pleased with the current league position."
+       else: tr"We are delighted with the current league position.")
 
 func commentOnResult*(game: Game; team: ClubId; change: int; match: string): Option[Message] =
   ## A match that changed what the board thinks of its manager. Of small changes it says nothing.
@@ -182,12 +234,3 @@ func commentOnEvent*(game: Game; team: ClubId; change: int; event: string): Opti
   let verdict = change.describeVerdict(event)
   if verdict.isNone: return
   some(Message(team: team, title: game.titleOfVerdict(team), text: verdict.get))
-
-func tellRetirement*(game: Game; team: ClubId): Message =
-  ## A manager stops for good.
-  let club = game.clubs[team]
-  let manager = game.managers[club.manager.get]
-  Message(team: team, title: tr("{manager} Retires", manager = manager.secondName),
-          text: tr("{manager} has resigned from his job as {team} manager, and retired from " &
-                   "football.", manager = manager.fullName, team = club.englishLongName) & " " &
-                tr("{team} are now looking for a new manager.", team = club.englishShortName))

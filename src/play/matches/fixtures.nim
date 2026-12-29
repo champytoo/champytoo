@@ -1,24 +1,20 @@
 ## Let the player look at matches, those of a day or of a team, and arrange friendly ones.
 
 import std/[options, sets]
-import ../../sim/teams
+import ../../sim/[calendar, teams]
 import ../../sim/competitions/[competition_ranks, friendlies, match_days]
-import ../../ui/[display, fixtures, languages, names, page_parts, wording]
+import ../../ui/[display, fixtures, languages, list_pages, names, page_parts, wording]
 import arranging
 
 # --- Day fixtures ---
 # Let the player look at the matches of a day.
 
-type
-  DayWish* = object
-    ## What somebody wants to see.
-    date*: Date
-    team*: Option[ClubId] ## the page with this team comes first
-    competition*: Option[CompetitionId] ## or the one with this competition
-    canChangeDate*: bool
-  DayStep = enum
-    ## What comes after a click.
-    showDay, leaveDay, changeDate
+type DayWish* = object
+  ## What somebody wants to see.
+  date*: Date
+  team*: Option[ClubId] ## the page with this team comes first
+  competition*: Option[CompetitionId] ## or the one with this competition
+  canChangeDate*: bool
 
 proc sortDay*(planner: MatchPlanner; date: Date): seq[Fixture] =
   ## Put the matches of a day in order, and return them.
@@ -62,64 +58,67 @@ proc listMatch(planner: MatchPlanner; fixture: Fixture): ListedMatch =
   if planner.game.round(fixture.competition, fixture.round).leg == secondLeg:
     result.firstLeg = some(planner.game.findFirstLeg(fixture, planner.fixturesOn))
 
-proc findOtherDate(planner: MatchPlanner; wish: DayWish; direction: SearchDirection): Option[Date] =
-  ## The next day, or the one before, with a match of the same team or competition.
-  if wish.date.isEndOfSeason(direction): return
-  let start = if direction == forward: wish.date.dayAfter else: wish.date.dayBefore
-  let search = FixtureSearch(club: wish.team, competition: wish.competition)
+proc findDay(planner: MatchPlanner; search: FixtureSearch; start: Date;
+             direction: SearchDirection): Option[Date] =
   let found = search.findNext(start, direction, none(int), planner.game, planner.fixturesOn)
   if found.fixture.isSome: some(found.date) else: none(Date)
+
+proc findOtherDate(planner: MatchPlanner; wish: DayWish; direction: SearchDirection): Option[Date] =
+  ## The next day, or the one before, with a match of the same team or competition.
+  if wish.date.isEndOfSeason(direction): return none(Date)
+  let start = if direction == forward: wish.date.dayAfter else: wish.date.dayBefore
+  planner.findDay(FixtureSearch(club: wish.team, competition: wish.competition), start, direction)
 
 proc findDay*(planner: MatchPlanner; competition: CompetitionId; direction: SearchDirection):
              Option[Date] =
   ## The next day with a match of a competition from today on, or the last one before today.
   let today = planner.game.today.get
   let start = if direction == forward: today else: today.dayBefore
-  if start.isEndOfSeason(forward) and direction == backward: return
-  let search = FixtureSearch(competition: some(competition))
-  let found = search.findNext(start, direction, none(int), planner.game, planner.fixturesOn)
-  if found.fixture.isSome: some(found.date) else: none(Date)
+  if start.isEndOfSeason(forward) and direction == backward: return none(Date)
+  planner.findDay(FixtureSearch(competition: some(competition)), start, direction)
 
-proc openReport*(planner: MatchPlanner; display: Display; fixture: Fixture) =
+proc openReport*(planner: MatchPlanner; fixture: Fixture) =
   ## Show how a match went, if anybody wrote it down.
   if fixture.report.isSome: planner.doors.openReport(planner.world.reports[fixture.report.get - 1])
-  else: display.tell(Message(competition: some(fixture.competition),
-                             text: tr"No stats available for this match", isLine: true))
+  else: planner.display.tell(Message(competition: some(fixture.competition),
+                                     text: tr"No stats available for this match", isLine: true))
 
-proc follow(planner: MatchPlanner; display: Display; number: int; fixtures: seq[ListedMatch]) =
+proc follow(planner: MatchPlanner; number: int; matches: seq[ListedMatch]) =
   ## Do what a click on one of the matches asks for.
   template isIn(first: DayTarget): bool = number in ord(first) ..< ord(first) + targetsOfKind
   if number == ord(viewTable):
-    planner.doors.openTable(fixtures[0].fixture.competition, none(ClubId))
+    planner.doors.openTable(matches[0].fixture.competition, none(ClubId))
   elif isIn(toBeShown):
-    var fixture = fixtures.findRow(planner.game, number - ord(toBeShown)).fixture
+    var fixture = matches.findRow(planner.game, number - ord(toBeShown)).fixture
     fixture.isToBeShown = not fixture.isToBeShown
     planner.world.calendar.change(fixture)
   elif isIn(report):
-    planner.openReport(display, fixtures.findRow(planner.game, number - ord(report)).fixture)
+    planner.openReport(matches.findRow(planner.game, number - ord(report)).fixture)
 
-proc browseDay(planner: MatchPlanner; display: Display; wish: var DayWish;
-               seen: var HashSet[ClubId]): DayStep =
-  ## Show the pages of a day until the player leaves or wants to see another one.
+proc viewPage(planner: MatchPlanner; wish: DayWish; parts: seq[DayPart]; page: int): DayView =
+  ## One of the pages of a day, from 0.
+  let all = planner.fixturesOn(wish.date, none(ClubId))
+  let fixtures = all[parts[page]]
+  result = DayView(date: wish.date, page: page + 1, pageCount: parts.len,
+                   rows: planner.game.countRoom(fixtures, last = all[parts[^1]]),
+                   buttons: if wish.canChangeDate: dateButtons else: tableButton)
+  for fixture in fixtures: result.part.add planner.listMatch(fixture)
+
+proc browseDay(planner: MatchPlanner; wish: var DayWish; seen: var HashSet[ClubId]): bool =
+  ## Show the pages of a day. True if the player wants to see another one, whose date the wish has
+  ## then, and false if they leave.
   let sorted = planner.sortDay(wish.date)
-  result = leaveDay
+  result = false
   if sorted.len == 0: return
   let parts = planner.game.splitDay(sorted)
   var page = planner.game.findPart(sorted, parts, wish)
   while true:
-    let all = planner.fixturesOn(wish.date, none(ClubId))
-    let fixtures = all[parts[page]]
-    var view = DayView(date: wish.date, page: page + 1, pageCount: parts.len,
-                       rows: planner.game.countRoom(fixtures, last = all[parts[^1]]),
-                       buttons: if wish.canChangeDate: dateButtons else: tableButton)
-    for fixture in fixtures:
-      view.part.add planner.listMatch(fixture)
-      for team in fixture.teams: seen.incl team
-    display.show(dayPage(display.lettering, planner.game, view))
-    var isWaiting = true
-    while isWaiting:
-      isWaiting = false
-      let number = display.ask
+    let view = planner.viewPage(wish, parts, page)
+    for match in view.part:
+      for team in match.fixture.teams: seen.incl team
+    planner.display.show(dayPage(planner.display.lettering, planner.game, view))
+    while true: # until a button leads somewhere
+      let number = planner.display.ask
       case number
       of doneTarget: return
       of ord(earlierDate), ord(laterDate):
@@ -127,20 +126,22 @@ proc browseDay(planner: MatchPlanner; display: Display; wish: var DayWish;
         let date = planner.findOtherDate(wish, direction)
         if date.isSome:
           wish.date = date.get
-          return changeDate
-        isWaiting = true
+          return true
       of ord(previousPage), ord(nextPage):
         let next = if number == ord(nextPage): page + 1 else: page - 1
-        if next in parts.low .. parts.high: page = next
-        else: isWaiting = true
-      else: planner.follow(display, number, view.part)
+        if next in parts.low .. parts.high:
+          page = next
+          break
+      else:
+        planner.follow(number, view.part)
+        break
     discard planner.sortDay(wish.date)
 
-proc showDay*(planner: MatchPlanner; display: Display; wish: DayWish; seen: var HashSet[ClubId]) =
+proc showDay*(planner: MatchPlanner; wish: DayWish; seen: var HashSet[ClubId]) =
   ## Show the matches of a day, and of others if the player goes there. The teams that were on a
   ## page are added to those already seen.
   var current = wish
-  while planner.browseDay(display, current, seen) == changeDate: discard
+  while planner.browseDay(current, seen): discard
 
 # --- Team fixtures ---
 # Let the player look at the matches of a team, and arrange or call off friendly ones.
@@ -159,18 +160,16 @@ type
     ## What comes after a click.
     wait, showAgain, listAgain, leave
 
-const
-  mostCancelled = 10 ## friendly matches of a team that are counted
-  seasonStart = (month: 7, day: 16)
+const mostCancelled = 10 ## friendly matches of a team that are counted
 
-func countPages(page: TeamPage): int = max(1, (page.days.len + daysPerPage - 1) div daysPerPage)
+func pageCount(page: TeamPage): int = page.days.len.countPages(daysPerPage)
 
 proc listDays(page: var TeamPage; planner: MatchPlanner) =
   ## Find all days to show, and begin where the season is now.
   page.days.setLen(0)
   let today = planner.game.today.get
   var current = none(int)
-  var date = Date(year: planner.game.season, month: seasonStart.month, day: seasonStart.day)
+  var date = seasonStart.dateIn(planner.game.season)
   while true:
     let fixtures = planner.fixturesOn(date, some(page.team))
     if fixtures.len > 0 or page.kind == wholeSeason:
@@ -180,7 +179,7 @@ proc listDays(page: var TeamPage; planner: MatchPlanner) =
       page.days.add TeamDay(date: date, fixture: fixture)
     if date.isEndOfSeason: break
     date = date.dayAfter
-  page.page = if current.isSome: current.get div daysPerPage else: page.countPages - 1
+  page.page = if current.isSome: current.get div daysPerPage else: page.pageCount - 1
 
 proc findUse(planner: MatchPlanner; page: TeamPage; date: Date): DayUse =
   ## What a day without a match is good for.
@@ -195,35 +194,34 @@ proc findUse(planner: MatchPlanner; page: TeamPage; date: Date): DayUse =
     offeredDay
   else: refusedDay
 
-proc showPage(page: var TeamPage; planner: MatchPlanner; display: Display) =
+proc showPage(page: var TeamPage; planner: MatchPlanner) =
   let first = page.page * daysPerPage
   let shown = first ..< min(first + daysPerPage, page.days.len)
   page.isCancelling = false
   for i in shown:
     if page.days[i].fixture.isNone: page.days[i].use = planner.findUse(page, page.days[i].date)
-  display.show(teamFixturesPage(display.lettering, planner.game, TeamView(
+  planner.display.show(teamFixturesPage(planner.display.lettering, planner.game, TeamView(
     team: page.team, kind: page.kind, opponent: page.opponent,
     isManaged: planner.game.isLedByHuman(page.team), days: page.days[shown],
-    page: page.page + 1, pageCount: page.countPages)))
+    page: page.page + 1, pageCount: page.pageCount)))
 
-proc switchCancelling(page: var TeamPage; display: Display): TeamStep =
+proc switchCancelling(page: var TeamPage; planner: MatchPlanner): TeamStep =
   ## Let clicks call off matches, or no longer.
   page.isCancelling = not page.isCancelling
-  display.change(cancelButtonAlone(display.lettering, page.isCancelling))
-  display.letClubsOpen(not page.isCancelling)
+  planner.display.change(cancelButtonAlone(planner.display.lettering, page.isCancelling))
+  planner.display.letClubsOpen(not page.isCancelling)
   wait
 
-proc callOff(page: var TeamPage; planner: MatchPlanner; display: Display;
-    fixture: Fixture): TeamStep =
+proc callOff(page: var TeamPage; planner: MatchPlanner; fixture: Fixture): TeamStep =
   ## Cancel a match, if it is a friendly one and the player is sure.
   let title = tr"Cancel Fixture"
   let team = page.team
   if fixture.competition notin planner.game.friendlies:
-    display.tell(Message(team: team, title: title,
-                         text: tr"You are only allowed to cancel friendly matches."))
+    planner.display.tell(Message(team: team, title: title,
+                                 text: tr"You are only allowed to cancel friendly matches."))
     return showAgain
   let opponent = planner.game.clubs[fixture.teams[fixture.otherSide(team)]].englishLongName
-  if not display.confirm(Message(team: team, title: title,
+  if not planner.display.confirm(Message(team: team, title: title,
       text: tr("Cancel the friendly match against {opponent} on {day} ?", opponent = opponent,
                day = fixture.date.weekday.describeLong(fixture.date)))):
     return showAgain
@@ -233,8 +231,7 @@ proc callOff(page: var TeamPage; planner: MatchPlanner; display: Display;
   page.opponent = none(ClubId)
   listAgain
 
-proc arrangeFriendly(page: var TeamPage; planner: MatchPlanner; display: Display;
-                     date: Date): TeamStep =
+proc arrangeFriendly(page: var TeamPage; planner: MatchPlanner; date: Date): TeamStep =
   ## Agree on a match with the chosen opponent. Somebody who manages it is asked, too.
   let (team, opponent) = (page.team, page.opponent.get)
   let (name, day) = (planner.game.clubs[opponent].englishLongName,
@@ -243,9 +240,9 @@ proc arrangeFriendly(page: var TeamPage; planner: MatchPlanner; display: Display
                                     opponent = name, day = day)
                  else: tr("Arrange an away friendly match with {opponent} on {day} ?",
                           opponent = name, day = day)
-  if not display.confirm(Message(team: team, title: tr"Arrange Friendly", text: question)):
+  if not planner.display.confirm(Message(team: team, title: tr"Arrange Friendly", text: question)):
     return showAgain
-  if planner.game.isLedByHuman(opponent) and not display.confirm(Message(
+  if planner.game.isLedByHuman(opponent) and not planner.display.confirm(Message(
       team: opponent, title: tr"Accept Friendly",
       text: tr("Accept {club}'s offer of a friendly match ?",
                club = planner.game.clubs[team].englishShortName))): return showAgain
@@ -261,30 +258,30 @@ proc chooseOpponent(page: var TeamPage; planner: MatchPlanner; isHome: bool): Te
   listAgain
 
 proc turnPage(page: var TeamPage; step: int): TeamStep =
-  if page.page + step notin 0 ..< page.countPages: return wait
+  if page.page + step notin 0 ..< page.pageCount: return wait
   page.page += step
   showAgain
 
-proc followDay(page: var TeamPage; planner: MatchPlanner; display: Display; number: int): TeamStep =
+proc followDay(page: var TeamPage; planner: MatchPlanner; number: int): TeamStep =
   ## Do what a click on one of the days asks for.
   template isIn(first: TeamTarget): bool = number in ord(first) ..< ord(first) + daysPerPage
   template day(first: TeamTarget): TeamDay =
     page.days[page.page * daysPerPage + number - ord(first)]
   if isIn(opponentName) and page.isCancelling:
-    return page.callOff(planner, display, day(opponentName).fixture.get)
+    return page.callOff(planner, day(opponentName).fixture.get)
   if isIn(matchReport) and not page.isCancelling:
-    planner.openReport(display, day(matchReport).fixture.get)
+    planner.openReport(day(matchReport).fixture.get)
   elif isIn(offeredMatch) and not page.isCancelling:
-    return page.arrangeFriendly(planner, display, day(offeredMatch).date)
+    return page.arrangeFriendly(planner, day(offeredMatch).date)
   showAgain
 
-proc follow(page: var TeamPage; planner: MatchPlanner; display: Display; number: int): TeamStep =
+proc follow(page: var TeamPage; planner: MatchPlanner; number: int): TeamStep =
   case number
   of doneTarget: leave
   of ord(printButton): wait
   of ord(homeButton), ord(awayButton):
     page.chooseOpponent(planner, isHome = number == ord(homeButton))
-  of ord(cancelButton): page.switchCancelling(display)
+  of ord(cancelButton): page.switchCancelling(planner)
   of ord(playedDaysButton), ord(wholeSeasonButton):
     let kind = CalendarView.clicked(number, ord(playedDaysButton))
     if kind == page.kind: return wait
@@ -293,14 +290,14 @@ proc follow(page: var TeamPage; planner: MatchPlanner; display: Display; number:
     listAgain
   of ord(previousScreen): page.turnPage(-1)
   of ord(nextScreen): page.turnPage(1)
-  else: page.followDay(planner, display, number)
+  else: page.followDay(planner, number)
 
-proc showTeamFixtures*(planner: MatchPlanner; display: Display; team: ClubId) =
+proc showTeamFixtures*(planner: MatchPlanner; team: ClubId) =
   ## Show the matches of a team until the player leaves.
   var page = TeamPage(team: team)
   var step = listAgain
   while step != leave:
     if step in {showAgain, listAgain}:
       if step == listAgain: page.listDays(planner)
-      page.showPage(planner, display)
-    step = page.follow(planner, display, display.ask)
+      page.showPage(planner)
+    step = page.follow(planner, planner.display.ask)

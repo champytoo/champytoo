@@ -32,7 +32,7 @@ proc newSeason(country: Country; kept: set[Bug]): Organizer =
     discard
   let display = newQuietDisplay(readGameFonts().measure)
   result = world.newOrganizer(display, doors, kept)
-  result.playToday(display)
+  result.playToday
   for player in world.game.players.items.mitems:
     (player.clauses, player.isContractOver) = (leavers, false)
 
@@ -53,7 +53,7 @@ proc endPlayoffs(kept: set[Bug]): Organizer =
                                                 table.lines[^1].club])
   result.world.game.competitions[cup].lastMatch = game.today
   result.world.game.today = some(game.today.get.dayAfter)
-  result.holdPlayoffs(newQuietDisplay(readGameFonts().measure), plan)
+  result.holdPlayoffs(plan)
 
 proc isReleased(age: int; kept: set[Bug]): bool =
   ## May somebody go to a much bigger club, so many days after he has signed his contract?
@@ -94,7 +94,7 @@ suite "contracts and prices":
   test "let players leave when their club is not promoted in Spain":
     for kept in [set[Bug]({}), {forgottenClauses}]:
       let organizer = newSeason(spain, kept)
-      organizer.finishSpain(newQuietDisplay(readGameFonts().measure))
+      organizer.finishSpain
       let table = organizer.tableOf(organizer.world.game.famous[spanishSecond])
       for i, line in table.lines:
         if organizer.world.game.clubs[line.club].isReserveTeam: continue

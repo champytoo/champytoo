@@ -3,10 +3,11 @@
 import std/options
 import ../../sim/[games, teams]
 import ../../sim/managers/[career_notes, manager_tables]
-import ../../ui/[display, languages, list_pages, managers, menus, names, notices, page_parts]
+import ../../ui/[board_news, display, languages, list_pages, managers, menus, names, notices, page,
+                 page_parts]
 import ../../world/[game_store, jobs, worlds]
 import ../menus/menus
-import jobs, new_managers
+import new_managers
 
 # --- Manager career ---
 # Show what a manager has done, until the player leaves the page.
@@ -74,21 +75,14 @@ func findHuman(game: Game; rows: seq[TableRow]; kind: ManagerTableKind): int =
 proc showManagerTable(menus: Menus; kind: ManagerTableKind) =
   ## Show a table, from the page with one of the people who play, until the player leaves it.
   template game: untyped = menus.game
-  let rows = game.listRows(kind, menus.overflowsTrust)
+  let rows = game.listRows(kind, overflowingTrust in menus.kept)
   if rows.len == 0:
     menus.display.tell(emptyTable(kind))
     return
-  let count = (rows.len + rowsPerPage - 1) div rowsPerPage
-  var shown = game.findHuman(rows, kind) div rowsPerPage + 1
-  while true:
-    menus.display.show(managerTablePage(menus.display.lettering, game, kind, rows, shown, count,
-                                        menus.writesWrongPlaces))
-    var number = menus.display.ask
-    while number == previousTarget and shown == 1 or number == nextTarget and shown == count:
-      number = menus.display.ask
-    if number == doneTarget: return
-    elif number == previousTarget: dec shown
-    elif number == nextTarget: inc shown
+  menus.display.browse(rows.len.countPages, first = game.findHuman(rows, kind) div rowsPerPage + 1,
+                       makePage = proc (pages: Pages): Page =
+    managerTablePage(menus.display.lettering, menus.game, kind, rows, pages,
+                     wrongPlaceEndings in menus.kept))
 
 func listPeople*(game: Game): seq[BestManager] =
   ## What the people who play have earned so far.
@@ -108,6 +102,24 @@ proc showHallOfFame*(menus: Menus) =
 
 # --- Manager menu ---
 # Let the people who play look at their careers, join, resign, go on holiday or retire.
+
+func tellResignation(team: ClubId; club: Club; manager: Manager): Message =
+  let name = manager.fullName
+  Message(team: team, title: tr("{manager} Resigns", manager = name),
+          text: tr("{manager} has resigned as manager of {team}.", manager = name,
+                   team = club.englishLongName) & " " &
+                tr("{team} are now looking for a new manager.", team = club.englishShortName))
+
+proc resign(menus: Menus; team: ClubId; isRetiring = false) =
+  ## Let the manager of a team leave it. Unless they retire, they are asked whether they mean it.
+  template game: untyped = menus.game
+  let club = game.clubs[team]
+  let manager = game.managers[club.manager.get]
+  if isRetiring or menus.display.confirm(Message(team: team, title: manager.fullName,
+      text: tr("Resign from your position as manager of {team} ?", team = club.englishLongName))):
+    menus.display.tell(if isRetiring: game.tellRetirement(team)
+                       else: tellResignation(team, club, manager))
+    menus.world.resign(team)
 
 proc offerHoliday(menus: Menus; team: ClubId) =
   ## Let the computer lead a team while its manager is away, or no longer.

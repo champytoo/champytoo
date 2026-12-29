@@ -1,10 +1,8 @@
-## Which leagues a game can have, and what sets some competitions apart from the others.
+## Which competitions there are, what sets some of them and of their rounds apart from the others,
+## and in which order they have their turn.
 
 import std/options
 import ../[games, teams]
-
-# --- Leagues ---
-# Which leagues a game can have.
 
 const leaguesInOriginal* = 3 ## The original has no room for more in one game.
 
@@ -70,7 +68,7 @@ func isMajor*(game: Game; id: CompetitionId): bool = game.isOneOf(id, majorCompe
   ## number of the World Cup, which is one too.
 
 func finalStageOf*(game: Game; id: CompetitionId): Option[CompetitionId] =
-  ## What national teams qualify for in a competition.
+  ## What a country qualifies for in a competition, if it is about that.
   if id == game.famous[europeanQualifiers]: some(game.famous[europeanChampionship])
   elif id == game.famous[worldCupQualifiers]: some(game.famous[worldCup])
   else: none(CompetitionId)
@@ -101,6 +99,15 @@ func isGreatEvening*(game: Game; id: CompetitionId; round: int): bool =
   ## Is it a final, or a semi-final that everybody talks about?
   not game.isPlayoff(id, round) and (game.isFinal(id, round) or
     game.round(id, round).isSemiFinal and game.isOneOf(id, greatCups))
+
+func weighStage*(game: Game; competition: CompetitionId): int =
+  ## How much it counts to come through a stage, in percent. Early rounds of cups count less.
+  const levels = [(64, 75), (32, 80), (16, 85), (8, 90), (4, 95)] ## teams left at least
+  if not game.isMajor(competition) or
+      game.isOneOf(competition, {worldCup, europeanChampionship}): return 100
+  for (teams, weight) in levels:
+    if game.competitions[competition].teamsLeft >= teams: return weight
+  100
 
 func findTier*(game: Game; id: ClubId): int =
   ## How many divisions are above a club's; 3 for those below all that are played.

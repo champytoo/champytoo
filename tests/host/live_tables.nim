@@ -27,7 +27,7 @@ proc writeTable*(memory: OriginalMemory; competition: CompetitionId; group: int;
   let number = memory.findTable(competition, group)
   var fields = table
   memory.open(number, isWriting = true).exchange(fields)
-  memory.write(tablesAt + uint32(number * tableSize) + teamCountAt, int8(table.lines.len))
+  memory.write(tablesAt + uint32(number * tableSize) + teamsInTableAt, int8(table.lines.len))
   for i, line in fields.lines.mpairs:
     memory.openLine(number, i, isWriting = true).exchange(line)
 

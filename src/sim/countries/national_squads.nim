@@ -26,7 +26,7 @@ type
 
   Under21Match = object
     ## The next one of the players under 21 of a country.
-    isDue*: bool ## it is time to call them up
+    isDue*: bool ## it is time to call them up, as always on the first day of a season
     date*: Date ## or the last day on which somebody looked for it
 
 const
@@ -34,9 +34,8 @@ const
   (firstToReplace, lastToReplace) = (3, 9) ## days before the match
   usualSquad = 18
   daysBeforeUnder21 = 1 .. 28
-  firstDayOfSeason = (month: 7, day: 16) ## on which all of them are called up
   busyDays = 2
-  seasonStart = (month: 8, day: 1) ## later matches are for another squad
+  autumn = on(1, 8) ## matches from then on are for another squad than those of the summer
 
 func add(gathering: var Gathering; fixture: Fixture; days: int; game: Game) =
   gathering.fixtures.add fixture
@@ -70,7 +69,7 @@ func findGathering*(game: Game; team: ClubId; fixturesOn: FixturesOn): Gathering
   var last = next
   while true:
     let start = last.date.dayAfter
-    if (start.month, start.day) == seasonStart: return
+    if start.isOn(autumn): return
     last = find(start, forward)
     if last.fixture.isNone or last.days >= mostBetween: return
     result.add last.fixture.get, last.days + 2, game
@@ -80,7 +79,7 @@ func findUnder21Match*(game: Game; team: ClubId; fixturesOn: FixturesOn): Under2
   let today = game.today.get
   let found = search.findNext(today, forward, some(mostDaysAhead), game, fixturesOn)
   Under21Match(date: found.date,
-               isDue: (today.month, today.day) == firstDayOfSeason or
+               isDue: today.isOn(seasonStart) or
                       found.fixture.isSome and found.days in daysBeforeUnder21)
 
 func findClubMatch*(game: Game; club: ClubId; date: Date; fixturesOn: FixturesOn): FixtureFound =
@@ -150,7 +149,7 @@ func isFree(game: Game; player: Player; matches: Matches): bool =
 func suits(player: Player; wanted: Wanted): bool =
   ## Is he a goalkeeper if one is wanted, and none otherwise? If a goalkeeper has withdrawn, anybody
   ## is better than nobody.
-  let isKeeper = player.positions[goalkeeper] > 0
+  let isKeeper = player.canKeepGoal
   if wanted.place == goalPlace: isKeeper or wanted.isReplacement else: not isKeeper
 
 func canCome(player: Player; matches: Matches; wanted: Wanted): bool =

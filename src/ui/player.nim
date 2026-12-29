@@ -3,9 +3,14 @@
 import std/[options, sequtils, unicode]
 import ../sim/[games, teams]
 import ../sim/players/[bans, careers, injuries, skills]
-import ../sim/teams/[availability, formations, squads]
+import ../sim/teams/[availability, squads]
 import ../sim/transfers/player_choices
-import languages, names, page, page_parts, transfers, wording
+import languages, list_pages, names, page, page_parts, transfers, wording
+
+const
+  topicArea = area(20, 170, 601, 186) ## of the part of the page that is shown
+  topicRows = 11
+  missing = "-"
 
 # --- Player facts ---
 # The parts of a player's page about his health and bans, his contract, and his future.
@@ -14,17 +19,14 @@ type Fact* = tuple[name, text: string]
   ## A line of such a part. Without a name it goes on with what is above it.
 
 const
-  factsArea = area(20, 170, 601, 186)
-  factRows = 11
   factWeights = [3, 5]
   clausesRow = 3 ## at the earliest
-  nothing = "-"
   banNames: array[BanKind, Text] = [
     english"Domestic bans", english"European bans", english"International bans"]
   bonusTexts*: array[Bonus, Text] = [
     english"a win bonus", english"a goal bonus", english"a promotion bonus",
     english"a domestic trophy bonus", english"a European trophy bonus"]
-  clauseTexts: array[ReleaseClause, Text] = [
+  clauseTexts*: array[ReleaseClause, Text] = [
     english"a big-club release clause", english"a relegation release clause",
     english"a non-promotion release clause", english"a free transfer on expiry",
     english"a management job offer release clause"]
@@ -41,7 +43,7 @@ func describeBan(ban: Ban; today: Date): string =
   let matches = trCount(ban.matches, "{number} match", "{number} matches",
                         number = ban.matches.spell)
   case ban.state(today)
-  of notBanned: nothing
+  of notBanned: missing
   of bannedNow: tr("Suspended for {matches}", matches = matches)
   of bannedLater: tr("Suspended for {matches} starting {day}", matches = matches,
                      day = ban.start.get.describeDay)
@@ -51,25 +53,25 @@ func listHealth(player: Player; today: Date): seq[Fact] =
   let isInjured = player.daysInjured != 0
   result.add (tr"Injuries", player.describeInjury)
   result.add (tr"Period out",
-              if not isInjured: nothing
+              if not isInjured: missing
               elif not player.isInjuryKnown: tr"Not yet known"
               else: player.daysInjured.describeAbsence.capitalize)
   result.add (tr"Physical condition",
-              if isInjured: nothing else: $player.physicalCondition & "%")
+              if isInjured: missing else: $player.physicalCondition & "%")
   for kind, ban in player.bans: result.add (banNames[kind].tr, ban.describeBan(today))
 
 func describeContractEnd(player: Player): string =
   if not player.isContractOver and player.contractEnds.isSome:
     let day = player.contractEnds.get.shortDate
     if player.hasWorkPermit: day else: tr("{day} No Work Permit", day = day)
-  elif player.transferStatus == released: nothing
+  elif player.transferStatus == released: missing
   else: tr"Out of contract"
 
 func addTerms(facts: var seq[Fact]; name: string; terms: seq[string]) =
   ## Some of what a contract says, a line for each.
   for i, term in terms:
     facts.add (if i == 0: (name, term.capitalize) else: ("", "+ " & term))
-  if terms.len == 0: facts.add (name, nothing)
+  if terms.len == 0: facts.add (name, missing)
 
 func listContract(player: Player): seq[Fact] =
   ## What binds him to his club.
@@ -78,7 +80,7 @@ func listContract(player: Player): seq[Fact] =
     for bonus in player.bonuses: bonuses.add bonusTexts[bonus].tr
     for clause in player.clauses: clauses.add clauseTexts[clause].tr
   result.add (tr"Contract expires", player.describeContractEnd)
-  result.add (tr"Basic wage", if player.isContractOver: nothing
+  result.add (tr"Basic wage", if player.isContractOver: missing
                               elif player.wage == 0: ""
                               else: player.wage.describeMoney)
   result.addTerms(tr"Bonuses", bonuses)
@@ -87,19 +89,19 @@ func listContract(player: Player): seq[Fact] =
 
 func listFuture(player: Player; news: TransferNews): seq[Fact] =
   ## Whether he may leave, and what for.
-  func orNothing(text: string): string = (if text == "": nothing else: text)
+  func orNothing(text: string): string = (if text == "": missing else: text)
   @[(tr"Availability", statusTexts[player.transferStatus].tr),
     (tr"Value", news.value.describePrice),
     (tr"Firm offers", news.bidders.orNothing),
     (tr("Interested", context = "the clubs that think of buying a player"),
      news.suitors.orNothing),
     (tr"Future", if news.complaint != "": news.complaint
-                 elif player.transferStatus == released: nothing
+                 elif player.transferStatus == released: missing
                  else: tr"Happy to stay at the club")]
 
 func addFacts(page: var Page; facts: seq[Fact]) =
   ## The lines, in rows of their own that are all there. More than fit are left out.
-  for row, line in factsArea.rows(factRows):
+  for row, line in topicArea.rows(topicRows):
     let columns = line.columns(factWeights)
     for column in columns: page.addPanel(column)
     if row < facts.len:
@@ -126,12 +128,11 @@ const
   careerWeights = [4, 12, 5, 3, 3, 3, 3, 3, 3, 3, 3]
   firstCareerColumn = 3
   seasonsPerPage = 12
-  missing = "-"
   noRating = "----"
 
 func addHeads(page: var Page; columns: openArray[Area]) =
   for i, column in columns:
-    page.addButton(column, [heads[i].tr], none(int), style(tiny, silver), box(gray))
+    page.addTextBox(column, heads[i].tr, style(tiny, silver), box(gray))
 
 func addNumbers(page: var Page; columns: openArray[Area]; numbers: openArray[string];
                 color: PaletteColor) =
@@ -141,8 +142,8 @@ func addRating(page: var Page; area: Area; record: PlayingRecord; color: Palette
   ## The average rating, or dashes without one.
   let rating = record.averageRating
   let isKnown = rating.isSome and record.ratingSum != 0
-  page.addButton(area, [if isKnown: describeRating(rating.get) else: noRating], none(int),
-                 style(small, if isKnown: color else: black), box(darkBlue))
+  page.addTextBox(area, if isKnown: describeRating(rating.get) else: noRating,
+                  style(small, if isKnown: color else: black), box(darkBlue))
 
 func numbersOf(record: PlayingRecord; goals: int): seq[string] =
   ## What stands below the heads, but for the rating.
@@ -167,14 +168,12 @@ func addSeasonRecord(page: var Page; player: Player) =
     page.addRating(columns[^1], record, softYellow)
 
 func pageCount*(view: CareerView): int =
-  let count = view.career.len + (if view.hasEmptyPage: 1 else: 0)
-  max(1, (count + seasonsPerPage - 1) div seasonsPerPage)
+  countPages(view.career.len + (if view.hasEmptyPage: 1 else: 0), seasonsPerPage)
 
 func addSeason(page: var Page; game: Game; player: Player; season: CareerSeason;
                columns: seq[Area]) =
   ## A line of the career. Of seasons before the game began, little is known.
-  page.addButton(columns[0], [describeSeason(season.year)], none(int), style(small, cyan),
-                 box(darkBlue))
+  page.addNumber(columns[0], describeSeason(season.year))
   let club = if season.club.isSome: game.clubs[season.club.get].englishShortName else: tr"Unknown"
   page.writeLeft(columns[1], "  " & club, style(small, silver))
   if season.isArrival:
@@ -187,15 +186,15 @@ func addSeason(page: var Page; game: Game; player: Player; season: CareerSeason;
   page.addRating(columns[^1], season.record, cyan)
 
 func addTotal(page: var Page; player: Player; career: Career; columns: seq[Area]) =
-  page.addButton(columns[0], [tr"Total"], none(int), style(small, black), box(lightGray))
+  page.addTextBox(columns[0], tr"Total", style(small, black), box(lightGray))
   page.writeLeft(columns[1], "  " & tr"All clubs", style(small, silver))
   page.addNumbers(columns[firstCareerColumn .. ^1],
                   [$career.countGames, $career.countGoals(player)], silver)
-  page.addButton(columns[^1], [noRating], none(int), style(small, black), box(darkBlue))
+  page.addTextBox(columns[^1], noRating, style(small, black), box(darkBlue))
 
 func addCareer(page: var Page; game: Game; player: Player; view: CareerView) =
   ## Some of his seasons, and what he did in all.
-  if view.pageCount > 1: page.addPageCount(view.shown, view.pageCount)
+  page.addPageCount(view.shown, view.pageCount)
   page.addShade(careerArea)
   let lines = careerArea.inside(listMargin).rows(seasonsPerPage + 2)
   page.addHeads(lines[0].columns(careerWeights)[firstCareerColumn .. ^1])
@@ -212,8 +211,6 @@ type
   Label = tuple[text: Text; attribute: Attribute]
 
 const
-  skillsArea = area(20, 170, 601, 186)
-  skillRows = 11
   skillWeights = [3, 1, 3, 1]
   moodWeights = [3, 1, 2, 2] ## for the last rows at the right, where words need more room
   conditionWeights = [3, 1, 4, 0]
@@ -258,18 +255,17 @@ func colorOf(attribute: Attribute; skill: int): PaletteColor =
 
 func addSkills(page: var Page; player: Player; age: int; hasColors: bool) =
   ## The attributes, from the top left to the right.
-  let isGoalkeeper = player.positions[goalkeeper] == ownPlace
-  let labels = if isGoalkeeper: goalkeeperLabels else: playerLabels
-  let lines = skillsArea.rows(skillRows)
+  let labels = if player.isGoalkeeper: goalkeeperLabels else: playerLabels
+  let lines = topicArea.rows(topicRows)
   func places(number: int): (Area, Area) =
-    let columns = lines[number mod skillRows].columns(skillWeights)
-    if number < skillRows: (columns[0], columns[1]) else: (columns[2], columns[3])
+    let columns = lines[number mod topicRows].columns(skillWeights)
+    if number < topicRows: (columns[0], columns[1]) else: (columns[2], columns[3])
   for i, label in labels:
     let (left, right) = places(i)
     let skill = player.skill(label.attribute, age)
     page.addPair(left, right, label.text.tr, if skill == 0: missing else: $skill,
                  valueColor = if hasColors: label.attribute.colorOf(skill) else: gold)
-  if isGoalkeeper:
+  if player.isGoalkeeper:
     for i, name in unusedByGoalkeepers:
       let (left, right) = places(labels.len + i)
       page.addPair(left, right, name.tr, missing, paleGray)
@@ -279,7 +275,7 @@ func addPlayerSkills*(page: var Page; player: Player; age: int; hidesWorstMood: 
   ## What he can do at his age, and how he feels. The worst form or morale can have a dash for its
   ## name, as in the original.
   page.addSkills(player, age, hasColors)
-  let lines = skillsArea.rows(skillRows)
+  let lines = topicArea.rows(topicRows)
   for i, (name, text, isWorst) in [
       (tr"Current Form", player.formLevel.describeForm, player.formLevel == 0),
       (tr"Morale", player.moraleLevel.describeMorale, player.morale == 0)]:
@@ -332,7 +328,7 @@ func addHead(page: var Page; game: Game; id: PlayerId) =
   let shirt = club.findShirt(id)
   page.addTitle((if shirt.isSome: $shirt.get & " " else: "") & player.fullName & " (" &
                 club.englishShortName & ")", club.homeColors)
-  page.addDate(game.weekday, game.today.get)
+  page.addToday(game)
   if player.isOnLoan:
     let text = tr("On Loan From {club}",
                   club = game.clubs[player.club.get].englishShortName)
@@ -351,7 +347,7 @@ func describe(game: Game; id: PlayerId; action: PlayerAction): seq[string] =
   of callUp:
     let nation = game.players[id].nation.get
     @[game.clubs[nation].englishShortName,
-      if game.clubs[nation].hasPlayer(id): tr("Withdraw", context = "from a national squad")
+      if game.clubs[nation].isInSquad(id): tr("Withdraw", context = "from a national squad")
       else: tr("Call up", context = "to a national squad")]
 
 func addTopics(page: var Page; game: Game; view: PlayerView) =
@@ -359,9 +355,7 @@ func addTopics(page: var Page; game: Game; view: PlayerView) =
   template player: untyped = game.players[view.player]
   var buttons: seq[BarButton]
   for topic in player.listTopics:
-    let isShown = topic == view.topic
-    buttons.add barButton(some(ord(topic)), topicTexts[topic].tr.inRows, tiny,
-                          if isShown: softYellow else: silver, if isShown: darkGray else: gray)
+    buttons.add tabButton(ord(topic), topicTexts[topic].tr.inRows, isShown = topic == view.topic)
   for action in view.actions:
     buttons.add barButton(some(ord(action)), game.describe(view.player, action), tiny, silver)
   page.addBar(topicBar, buttons)
@@ -380,8 +374,7 @@ func describeCaps(game: Game; player: Player): string =
 
 func addOrigin(page: var Page; game: Game; player: Player) =
   ## Where he plays, how old he is and where he is from.
-  page.addButton(positionsArea, [player.spellPositions], none(int), style(large, silver),
-                 box(darkestBlue))
+  page.addTextBox(positionsArea, player.spellPositions, style(large, silver), box(darkestBlue))
   page.addShade(originArea)
   page.writeCentered(originArea.inside(originMargin),
                      [tr("Born {day} (Age {age}). {country}.", day = player.born.shortDate,
@@ -438,11 +431,7 @@ func describe(option: OtherPlayerOption; player: Player): string =
 
 func playerOptionsPage(lettering: Lettering; game: Game; team: ClubId; id: PlayerId;
                        items: seq[MenuItem]): Page =
-  template club: untyped = game.clubs[team]
-  result = newPage(lettering)
-  result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle(game.players[id].fullName)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result = clubPage(lettering, game, team, game.players[id].fullName)
   if items.len > 0:
     result.addLargeButtons(items)
     result.opening.start = some(items[0].number)

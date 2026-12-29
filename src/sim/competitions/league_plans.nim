@@ -126,8 +126,6 @@ func planFor*(division: FamousCompetition; season: int; kept: set[Bug]): LeagueP
 type IsFree = proc (date: Date): bool {.noSideEffect.}
   ## Can a league play on a day?
 
-const restingDays = [24, 25] ## of December
-
 func isFor(date: Date; isMidweek, onSundays: bool): bool =
   ## Leagues play on Saturdays and on holidays, or on Sundays, and on Wednesdays if these are too
   ## few.
@@ -140,8 +138,7 @@ func findRounds*(first, last: Date; wanted: int; onSundays: bool; isFree: IsFree
   for isMidweek in [false, true]:
     var date = first
     while result.len < wanted and date <= last:
-      let isResting = date.month == 12 and date.day in restingDays
-      if not isResting and date.isFor(isMidweek, onSundays) and isFree(date) and
+      if not date.isChristmas and date.isFor(isMidweek, onSundays) and isFree(date) and
           date.dayBefore notin result: result.add date
       date = date.dayAfter
   if result.len < wanted: raise newException(ValueError, "there are too few days for a league")
@@ -215,7 +212,7 @@ func keepNeighborsApart*(game: Game; teams: seq[ClubId]): seq[ClubId] =
   for i, team in teams:
     for other in teams[i + 1 .. ^1]:
       if pairs < half and not team.hasPlace and not other.hasPlace and
-          game.isNeighbour(team, other):
+          game.isNeighbor(team, other):
         places[pairs] = some(team)
         places[half + pairs] = some(other)
         inc pairs

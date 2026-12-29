@@ -45,7 +45,7 @@ proc visitClub(): seq[int] =
   let world = newListWorld()
   let visitor = Visitor(lettering: newReader([]).lettering, world: world,
                         answers: [firstClubTarget, doneTarget].toDeque)
-  visitor.searchPlayers(visitor.scoutFor(world), isShortlist = true, keepsWrongAges = false)
+  visitor.searchPlayers(visitor.scoutFor(world), isShortlist = true)
   visitor.seen.map(countListed)
 
 suite "the search for players":
@@ -54,7 +54,7 @@ suite "the search for players":
     let world = newListWorld()
     let display = newReader([removeTarget, skillsTarget, doneTarget, firstPlayerTarget, noTarget,
                              doneTarget])
-    display.searchPlayers(display.scoutFor(world), isShortlist = true, keepsWrongAges = false)
+    display.searchPlayers(display.scoutFor(world), isShortlist = true)
     check display.seen.anyIt(it.targets.mapIt(it.number) == @[yesTarget, noTarget])
 
   test "looks at the shortlist again after the page of a club":

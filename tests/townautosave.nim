@@ -26,7 +26,7 @@ proc newDealing(seed: int): World =
   for seller in clubs:
     for place in 0 ..< wanted:
       let player = result.game.clubs[seller].squad[place * bidders].get
-      var deal = openDeal(player, worth = 0, random)
+      var deal = openDeal(player, worth = 0, isByPerson = true, random)
       for club in clubs:
         if club == seller: continue
         var bid = openBid(club, unlisted, today)
@@ -116,4 +116,12 @@ suite "the autosave of the port alone":
     check not folder.offers
     writeFile(path, kept)
     folder.putGame(newDealing(5), slot, inventedFolder)
+    check not folder.offers
+
+  test "is not offered when its file cannot be read":
+    let folder = newFolderWith(newDealing(3))
+    let path = folder / "autosave"
+    discard folder.start(restoreGame)
+    check folder.offers
+    setFilePermissions(path, {})
     check not folder.offers

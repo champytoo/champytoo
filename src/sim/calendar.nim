@@ -3,8 +3,7 @@
 import lists
 import std/times except Month
 
-# --- Calendar ---
-# Dates, and how much time is between them.
+# --- Dates ---
 
 type
   Date* = object
@@ -12,6 +11,8 @@ type
   Weekday* = enum
     sunday = "Sun", monday = "Mon", tuesday = "Tue", wednesday = "Wed", thursday = "Thu",
     friday = "Fri", saturday = "Sat"
+
+const longAgo* = Date(year: 1900) ## for a date that nobody has written down
 
 func monthDays*(year, month: int): int = getDaysInMonth(mJan.after(month - 1), year)
 
@@ -87,7 +88,9 @@ func dateIn*(day: SeasonDay; season: int): Date =
   ## The same day and month in the season that begins in a year.
   Date(year: (if day < seasonStart: season + 1 else: season), month: day.month, day: day.day)
 
-func isLeapYear(year: int): bool = monthDays(year, 2) == 29
+func seasonOf*(date: Date): int =
+  ## The year in which the season of a date began.
+  if date < seasonStart.dateIn(date.year): date.year - 1 else: date.year
 
 func dateFor*(day: SeasonDay; season: int): Date =
   ## The date that has the same weekday as it is planned for.
@@ -105,6 +108,9 @@ func isEasterMonday(date: Date): bool =
   if date.month != 4 or date.weekday != monday: return false
   let friday = date.daysLater(-3)
   friday.month == 4 and friday.day in 8 .. 14
+
+func isChristmas*(date: Date): bool = date.month == 12 and date.day in 24 .. 25
+  ## Is it one of the days on which nobody plays?
 
 func isHoliday*(date: Date): bool =
   ## Do leagues play on such a day even if it is not a Saturday?

@@ -1,5 +1,4 @@
-## Lists and named values: lists that go by a number of their own kind, values of enums, and
-## sorting.
+## Lists that go by a number of their own kind, the values of enums, and sorting like the original.
 
 import std/[hashes, math, options]
 
@@ -103,6 +102,7 @@ func sortByWorth*[T, W](list: var openArray[T]; worths: seq[W]) =
 func rankBySwapping*(worths: seq[Natural]): seq[int] =
   ## The same order for a long list, by a number that each item has: the places of those with the
   ## highest come first. It is quicker, as it knows when the highest that is left was found.
+  if worths.len == 0: return @[]
   var items: seq[tuple[worth, place: int]]
   var left = newSeq[int](max(worths) + 1) ## how many items of each worth are not in order yet
   for place, worth in worths:

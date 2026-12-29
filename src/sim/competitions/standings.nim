@@ -47,8 +47,6 @@ func noteTable*(finish: var LeagueFinish; line: Standing) =
 # --- Mutual points ---
 # Teams with the same points, told apart by the matches between them.
 
-const (winPoints, drawPoints) = (2, 1)
-
 func findTied(table: LeagueTable; border: int): Slice[int] =
   ## All lines with as many points as those on each side of a border in the table.
   result = border - 1 .. border
@@ -58,6 +56,7 @@ func findTied(table: LeagueTable; border: int): Slice[int] =
 func compareTied*(table: var LeagueTable; border: int; matches: seq[Fixture]): Slice[int] =
   ## Order those with the same points at a border by the points from their own matches, and return
   ## which lines they have.
+  const pointsPerWin = 2
   result = table.findTied(border)
   for match in matches:
     var lines: array[MatchSide, int] = [-1, -1]
@@ -65,14 +64,63 @@ func compareTied*(table: var LeagueTable; border: int; matches: seq[Fixture]): S
       for side in MatchSide:
         if table.lines[line].club == match.teams[side]: lines[side] = line
     if lines[homeSide] < 0 or lines[awaySide] < 0: continue
-    let (home, away) = (match.goals[homeSide], match.goals[awaySide])
-    if home == away:
-      for side in MatchSide: table.lines[lines[side]].mutualPoints += drawPoints
-    else:
-      let winner = if home > away: homeSide else: awaySide
-      table.lines[lines[winner]].mutualPoints += winPoints
+    for side in MatchSide:
+      table.lines[lines[side]].mutualPoints += match.goals.pointsFor(side, pointsPerWin)
   table.lines.toOpenArray(result.a, result.b).sortBySwapping(proc (one, other: Standing): bool =
     one.mutualPoints > other.mutualPoints)
+
+# --- League verdicts ---
+# What the table of a league makes certain, however the matches that are left end.
+
+type
+  VerdictKind* = enum
+    winsTitle, winsPromotion, reachesPlayoffs, cannotGoUp, hasToPlayToStay, goesDownNow
+  Verdict* = object
+    kind*: VerdictKind
+    line*: int ## of the table, from 0
+  Zones = object
+    ## The parts of a table, by the lines that they begin with.
+    playoffs, middle, danger, relegation, ending: int
+
+func zones(table: LeagueTable): Zones =
+  let count = table.lines.len
+  Zones(playoffs: table.goUp, middle: table.goUp + table.playToGoUp,
+        danger: count - table.goDown - table.playToStay, relegation: count - table.goDown,
+        ending: count)
+
+func judgeTop(table: LeagueTable; zones: Zones; plan: LeaguePlan): seq[Verdict] =
+  ## Who is certain to go up or to play for it.
+  func listSafe(kind: VerdictKind; first: int): seq[Verdict] =
+    ## The teams above a line that nobody from there on can catch.
+    result = @[]
+    for line in 0 ..< first:
+      if not table.canBeCaught(line, first ..< zones.ending):
+        result.add Verdict(kind: kind, line: line)
+  let promoted = if promotions in plan.leftForLater: @[]
+                 else: listSafe(winsPromotion, zones.playoffs)
+  let players = if table.playToGoUp > 0: listSafe(reachesPlayoffs, zones.middle) else: @[]
+  if lostHopes in plan.leftForLater: players & promoted else: promoted & players
+
+func judgeBottom*(table: LeagueTable; kind: VerdictKind; first: int): seq[Verdict] =
+  ## Who is below a line and cannot come above it any more.
+  result = @[]
+  for line in first ..< table.lines.len:
+    if not table.canCatch(line, 0 ..< first): result.add Verdict(kind: kind, line: line)
+
+func judge*(table: LeagueTable; plan: LeaguePlan; leaderIsReserveTeam = false): seq[Verdict] =
+  ## All that is certain now, in the order to tell it. Reserve teams cannot win a league.
+  let zones = table.zones
+  let isShared = plan.titleRule == byPlayoff and table.hasSamePoints(0, 1)
+  if not table.canBeCaught(0, 1 ..< zones.ending) and not isShared and not leaderIsReserveTeam:
+    result.add Verdict(kind: winsTitle, line: 0)
+  result.add table.judgeTop(zones, plan)
+  if table.goUp > 0 and lostHopes notin plan.leftForLater:
+    result.add table.judgeBottom(cannotGoUp, zones.middle)
+  if table.playToStay > 0: result.add table.judgeBottom(hasToPlayToStay, zones.danger)
+  if relegations notin plan.leftForLater:
+    for verdict in table.judgeBottom(goesDownNow, zones.relegation):
+      if plan.division != italianFirst or
+          not table.hasSamePoints(verdict.line, zones.relegation - 1): result.add verdict
 
 # --- Table parts ---
 # A competition's tables in parts that fit on a page: those of all divisions that are linked, from
@@ -141,62 +189,8 @@ func otherPart*(parts: seq[TablePart]; shown: int): Option[int] =
 func hasZoneFrom*(table: LeagueTable; line: int): bool =
   ## Does it mean something else to be on this line than on the one above it? If nobody goes up, the
   ## first is still the champion.
-  let bottom = table.lines.len - table.goDown
-  line > 0 and line in [max(table.goUp, 1), table.goUp + table.playToGoUp,
-                        bottom - table.playToStay, bottom]
-
-# --- League verdicts ---
-# What the table of a league makes certain, however the matches that are left end.
-
-type
-  VerdictKind* = enum
-    winsTitle, winsPromotion, reachesPlayoffs, cannotGoUp, hasToPlayToStay, goesDownNow
-  Verdict* = object
-    kind*: VerdictKind
-    line*: int ## of the table, from 0
-  Zones = object
-    ## The parts of a table, by the lines that they begin with.
-    playoffs, middle, danger, relegation, ending: int
-
-func zones(table: LeagueTable): Zones =
-  let count = table.lines.len
-  Zones(playoffs: table.goUp, middle: table.goUp + table.playToGoUp,
-        danger: count - table.goDown - table.playToStay, relegation: count - table.goDown,
-        ending: count)
-
-func judgeTop(table: LeagueTable; zones: Zones; plan: LeaguePlan): seq[Verdict] =
-  ## Who is certain to go up or to play for it.
-  func listSafe(kind: VerdictKind; first: int): seq[Verdict] =
-    ## The teams above a line that nobody from there on can catch.
-    result = @[]
-    for line in 0 ..< first:
-      if not table.canBeCaught(line, first ..< zones.ending):
-        result.add Verdict(kind: kind, line: line)
-  let promoted = if promotions in plan.leftForLater: @[]
-                 else: listSafe(winsPromotion, zones.playoffs)
-  let players = if table.playToGoUp > 0: listSafe(reachesPlayoffs, zones.middle) else: @[]
-  if lostHopes in plan.leftForLater: players & promoted else: promoted & players
-
-func judgeBottom*(table: LeagueTable; kind: VerdictKind; first: int): seq[Verdict] =
-  ## Who is below a line and cannot come above it any more.
-  result = @[]
-  for line in first ..< table.lines.len:
-    if not table.canCatch(line, 0 ..< first): result.add Verdict(kind: kind, line: line)
-
-func judge*(table: LeagueTable; plan: LeaguePlan; leaderIsReserveTeam = false): seq[Verdict] =
-  ## All that is certain now, in the order to tell it. Reserve teams cannot win a league.
   let zones = table.zones
-  let isShared = plan.titleRule == byPlayoff and table.hasSamePoints(0, 1)
-  if not table.canBeCaught(0, 1 ..< zones.ending) and not isShared and not leaderIsReserveTeam:
-    result.add Verdict(kind: winsTitle, line: 0)
-  result.add table.judgeTop(zones, plan)
-  if table.goUp > 0 and lostHopes notin plan.leftForLater:
-    result.add table.judgeBottom(cannotGoUp, zones.middle)
-  if table.playToStay > 0: result.add table.judgeBottom(hasToPlayToStay, zones.danger)
-  if relegations notin plan.leftForLater:
-    for verdict in table.judgeBottom(goesDownNow, zones.relegation):
-      if plan.division != italianFirst or
-          not table.hasSamePoints(verdict.line, zones.relegation - 1): result.add verdict
+  line > 0 and line in [max(zones.playoffs, 1), zones.middle, zones.danger, zones.relegation]
 
 # --- Club tables ---
 # The clubs of a competition in order of their form or of their crowds.
@@ -238,19 +232,12 @@ type
   PlayerSeason* = tuple[player: PlayerId; record: PlayingRecord]
   RankedPlayer* = tuple[player: PlayerId; value: int]
 
-const
-  fewGames = 3 ## say nothing about how good somebody is
-  yellowPoints = 5 ## for the discipline where nobody else counts points
-  redPoints = 10
+const fewGames = 3 ## say nothing about how good somebody is
 
 func tooFewGames*(kind: CompetitionKind; leaderGames: int): int =
   ## So many games are too few for an average rating. In a league it depends on how often the leader
   ## of the table has played.
   if kind == league: max(fewGames, leaderGames div 3) else: fewGames
-
-func countDiscipline(record: PlayingRecord): int =
-  ## The points for the cards of a player.
-  record.yellowCards * yellowPoints + record.redCards * redPoints
 
 func listOutsideLeagues*(game: Game; kind: CompetitionKind): seq[PlayerSeason] =
   ## What everybody has done for his club in Europe or for his country. Nobody counts the points of
@@ -258,7 +245,7 @@ func listOutsideLeagues*(game: Game; kind: CompetitionKind): seq[PlayerSeason] =
   result = @[]
   func total(record: PlayingRecord): PlayingRecord =
     result = record
-    result.discipline = record.countDiscipline
+    result.discipline = record.pointsForCards
   case kind
   of european:
     for id, player in game.players: result.add (id, player.europeanSeason.total)

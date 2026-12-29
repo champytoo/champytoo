@@ -35,7 +35,7 @@ func isAbsent(week: UnseenWeek; game: Game; place: int): bool =
 
 func isNeeded(week: UnseenWeek; player: Player; random: var Random): bool =
   ## Is there a place in the team? Now and then there are substitutes.
-  let isKeeper = player.positions[goalkeeper] > 0
+  let isKeeper = player.canKeepGoal
   if isKeeper and week.keepers == 0: true
   else: week.outfielders < random.below(3) + 10 and not isKeeper
 
@@ -68,8 +68,7 @@ func play(game: Game; club: ClubId; player: Player; random: var Random): Afterno
   ## How the match goes for somebody.
   template attributes: untyped = player.attributes
   var feat = player.physicalCondition * player.ability div 100
-  let nerve = 3 * random.below(20)
-  let spirit = (attributes[bigOccasion] * (nerve + 20) + (80 - nerve) * player.morale) div 100
+  let spirit = player.nerve(stress = random.below(20))
   if random.below(20) > max(min((spirit - 10) div 3 + attributes[consistency], 20), 1):
     feat -= random.below(100)
   feat = min(max(feat + (spirit - 10) * random.below(5), 1), player.potential)
@@ -78,7 +77,7 @@ func play(game: Game; club: ClubId; player: Player; random: var Random): Afterno
   let base = int((200 - float(standard) * 2.5) * float(feat) * 0.005 + float(5 * (20 - standard)))
   result.points = (base + random.swing(100)) * 90 div 50 + 520
   result.rating = clamp(result.points div 100, leastRating, mostRating)
-  if player.positions[goalkeeper] == 0: result.score(player, spirit, random)
+  if not player.canKeepGoal: result.score(player, spirit, random)
   result.isBest = result.rating >= greatRating and
     random.upTo(2 * (mostRating - result.rating)) == 0
   result.isBooked = random.below(cardChance) < 5 * attributes[dirtiness]
@@ -120,7 +119,7 @@ func takePart(week: var UnseenWeek; game: var Game; place: int; id: PlayerId; ra
   game.riskInjury(id, player, week.others, random)
   game.players[id] = player
   week.hasPlayed[place] = true
-  if player.positions[goalkeeper] > 0: inc week.keepers else: inc week.outfielders
+  if player.canKeepGoal: inc week.keepers else: inc week.outfielders
 
 func stayAway(week: var UnseenWeek; game: var Game; place: int; id: PlayerId; random: var Random) =
   ## Whoever is not in the team gets a middling form.

@@ -47,13 +47,12 @@ proc lookAtAskers(pages: Pair): tuple[pages, askers: int] =
                  else: yes), "the answer")
 
 proc openPlayersFrom(doors: Doors; teamPages: TeamPages) =
-  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player, pageBugs)
+  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player)
 
 proc compareWishes(days: WorldDays; people: People; day: int) =
   ## A day on which some players ask to leave.
   let doors = newDoors()
-  let teamPages = days.world.newTeamPages(days.display, doors)
-  teamPages.kept = pageBugs
+  let teamPages = days.world.newTeamPages(days.display, doors, pageBugs)
   doors.openPlayersFrom(teamPages)
   days.openBy(doors)
   days.goTo(day)

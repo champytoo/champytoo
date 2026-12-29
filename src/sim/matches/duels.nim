@@ -39,7 +39,6 @@ const
                      keepGoal}
   headerDuels = {receiveHighBall, clearHighBall}
   crowding = 8000 ## at a set piece everybody waits for the ball
-  fullCondition = 10000
   evenStrength: array[Third, int] = [85, 80, 35] ## of the line of a team in each third
 
 func findSetPieceTaker(contest: Contest; call: Call): Option[int] =
@@ -79,12 +78,12 @@ func findPresence(contest: var Contest; call: Call; shirt, bonus: int): int =
   let leansLeft = leaningLeft in contest.mistakes
   let (staying, running) = (presence(spot.place, call.zone, leansLeft),
                             presence(spot.run, call.zone, leansLeft))
-  if staying == running: return running * player.condition div fullCondition + bonus
+  if staying == running: return running * player.condition div mostCondition + bonus
   let sense = player.attributes[positioning] + player.attributes[offTheBall]
   let isRight = contest.random.upTo(80) < sense and
-    contest.random.upTo(12500) < player.condition
+    contest.random.upTo(5 * mostCondition div 4) < player.condition
   let nearest = if isRight: max(staying, running) else: min(staying, running)
-  result = nearest * player.condition div fullCondition + bonus
+  result = nearest * player.condition div mostCondition + bonus
   if call.task in headerDuels: result = player.attributes[heading] * result div 10
 
 proc findNearest(contest: var Contest; call: Call; search: Search): Option[int] =
@@ -154,10 +153,10 @@ proc countFailure*(contest: var Contest; side: MatchSide; shirt: Option[int]; ta
 
 func isCredited(contest: var Contest; side: MatchSide; shirt: int): bool =
   ## Does a midfielder get something extra for his work? Those before and behind them less often.
-  case (contest.clubOf(side).shirts[shirt].place - 1) div lineWidth
-  of 3: not contest.random.isOneIn(4)
-  of 2, 4: not contest.random.isOneIn(2) and not contest.random.isOneIn(4)
-  else: false
+  case lineOf(contest.clubOf(side).shirts[shirt].place)
+  of 4: not contest.random.isOneIn(4)
+  of 3, 5: not contest.random.isOneIn(2) and not contest.random.isOneIn(4)
+  of 0, 1, 2, 6: false
 
 func count(tally: var Tally) =
   inc tally.tried

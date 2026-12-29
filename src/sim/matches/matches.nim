@@ -134,6 +134,14 @@ func isLevel*(match: Match): bool =
   ## Would the match have no winner now?
   match.teams[homeSide].goalsInTie == match.teams[awaySide].goalsInTie
 
+func leadOf*(match: Match; side: MatchSide): int =
+  ## By how much a team is ahead with the first leg. Penalties and away goals count as one more.
+  const winners: array[MatchSide, set[Decision]] =
+    [{homeByAwayGoals, homeByPenalties}, {awayByAwayGoals, awayByPenalties}]
+  func count(side: MatchSide): int =
+    match.teams[side].goalsInTie + ord(match.decision in winners[side])
+  side.count - side.other.count
+
 func opponentOf*(fixture: Fixture; club: ClubId): ClubId =
   ## The other one of the two teams.
   if fixture.teams[homeSide] == club: fixture.teams[awaySide] else: fixture.teams[homeSide]

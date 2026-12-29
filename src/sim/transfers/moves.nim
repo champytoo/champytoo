@@ -95,8 +95,6 @@ type
       ## Write it into the careers of those who manage the old club or the new one.
     tell*: proc (market: var Market; news: MoveNews; random: var Random) {.noSideEffect, gcsafe.}
 
-const weeks = 52 # in a year
-
 func leave(market: var Market; id: PlayerId; club: ClubId) =
   market.game.clubs[club].takeOffShirt(id)
   market.game.clubs[club].leaveSquad(id)
@@ -110,20 +108,12 @@ func sign(market: var Market; move: Move; random: var Random) =
   ## and earns much.
   template player: untyped = market.game.players[move.player]
   let contract = move.contract
-  player.wage = contract.wage
-  player.contractEnds = contract.ends
-  player.bonuses = contract.bonuses
-  player.clauses = contract.clauses
-  player.dueClauses = {} # those of the old contract
-  player.daysOutOfContract = 0
-  player.isContractOver = false
-  player.offer = none(Contract)
+  player.sign(contract, market.today)
   player.hasWorkPermit = true
-  player.joined = some(market.today)
   player.transferStatus = keptByClub
-  let years = contract.ends.get(Date(year: 1900)).year - market.today.year
+  let years = contract.ends.get(longAgo).year - market.today.year
   let worth = market.estimateWorth(move.player, untroubled, none(ClubId), random)
-  player.askingPrice = max(move.fee, min(worth, float(years) * contract.wage * weeks))
+  player.askingPrice = max(move.fee, min(worth, float(years) * contract.wage * weeksInYear))
   if stuckPrice notin market.kept: player.isPriceFixed = false # that was up to the old club
 
 func bar(market: var Market; news: MoveNews; books: Books; random: var Random) =

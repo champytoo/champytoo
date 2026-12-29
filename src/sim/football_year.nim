@@ -1,12 +1,12 @@
-## What happens on each day of a football year, what lies ahead, and how everybody begins a season.
+## The football year: what happens on each day and in which order, what lies ahead, and how
+## everybody begins a season.
 
 import std/options
 import competitions/fixtures
+import countries/tournaments
 import calendar, games, players, random, teams
 
-# --- Football year ---
-# What happens on each day of a football year, and in which order.
-#
+# --- The steps of a day ---
 # A year ends on July 15th at the latest, and the next one begins the day after.
 
 type
@@ -49,21 +49,17 @@ type
     wantsMenu*: bool ## the player has asked for it with a key
 
 const
-  (yearEnd, yearStart) = ((day: 15, month: 7), (day: 16, month: 7))
+  yearEnd = on(15, 7) ## the next day is `seasonStart`
   summer = 6 .. 7 ## months without awards
   longTime = 28 ## days without a save
   longTurn = 7 ## days after which the main menu opens anyway
   squadNotice = 10 ## days before a match of a national team
 
-func isOn(date: Date; day: tuple[day, month: int]): bool = (date.day, date.month) == day
-
-func isYearStart*(date: Date): bool = date.isOn(yearStart)
+func isYearStart*(date: Date): bool = date.isOn(seasonStart)
 
 func hasSummerTournament(today: Date): bool =
   ## Is this a year of a world or a European championship?
-  let isAfterStart = (today.month, today.day) >= (yearStart.month, yearStart.day)
-  let season = if isAfterStart: today.year else: today.year - 1
-  season mod 2 != 0
+  today.seasonOf.endsWithTournament
 
 func endsSeason(day: YearDay; outlook: Outlook): bool =
   ## The season ends when everything is played, but not before a summer tournament is over.

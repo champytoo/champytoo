@@ -2,7 +2,7 @@
 
 import io/club_layouts
 import original_saves/[competition_reader, history_reader]
-import sim/clubs/neighbors
+import sim/bugs
 import world/worlds
 
 proc squeeze*(world: World) =

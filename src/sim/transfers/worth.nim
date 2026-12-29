@@ -36,11 +36,15 @@ const
   # The most that an old one is worth, from 29 years on.
   worthOfAge = [7500.0, 5000, 2500, 2000, 1250, 750, 500, 250, 125, 100, 75, 50]
   oldAge = 29
-  goalkeeperYears = 2 ## that goalkeepers last longer
+  keeperYears = 2 ## that goalkeepers last longer
   thousands = 1000.0
   mostWorth = 3e7
   percent = 0.01
   tenth = 0.1
+
+func whatToPay*(player: Player): WorthOf =
+  ## What of his worth a club has to pay: without a contract he brings less.
+  if player.isContractOver: freeOnContractEnd else: asked
 
 func misjudge*(market: Market; player: Player; club: Option[ClubId]): int =
   ## How far the computer's manager of a club is wrong about a player. People have to make their own
@@ -89,12 +93,12 @@ func limitByAge(market: Market; player: Player; worth: float; settled, standing:
   result = worth
   if age <= youngAge and settled > regular and player.level - tooGood > standing:
     result = min(2500 + worth, float(settled * 3 div 5 - 35) * worth * tenth)
-  let isOldAt = oldAge + (if player.positions[goalkeeper] > 0: goalkeeperYears else: 0)
+  let isOldAt = oldAge + (if player.canKeepGoal: keeperYears else: 0)
   if age >= isOldAt:
     result = min(result, worthOfAge[min(age, 40) - isOldAt])
 
 func ageAtContractEnd*(player: Player): int =
-  player.born.yearsUntil(player.contractEnds.get(Date(year: 1900)))
+  player.born.yearsUntil(player.contractEnds.get(longAgo))
 
 func shareLeft*(market: Market; player: Player; age: int): int =
   ## How much of his worth is left, in hundredths, as he can go for nothing when his contract ends.
@@ -106,8 +110,7 @@ func shareLeft*(market: Market; player: Player; age: int): int =
 
 func shareLeft(market: Market; player: Player; hasPrice: bool): int =
   ## The same at his age now, but for a price that he already has at the end of his contract.
-  let age = if hasPrice: 0 else: market.age(player)
-  market.shareLeft(player, if age == 0: player.ageAtContractEnd else: age)
+  market.shareLeft(player, if hasPrice: player.ageAtContractEnd else: market.age(player))
 
 func countSettled(market: Market; player: Player; random: var Random): int =
   ## How much he has played with his team. Of the players of a minor team that is not known.
@@ -164,16 +167,15 @@ const
   mostSteadiness = 20
   enoughGames = 20 ## to judge him by this season alone
   seasonEnd = (month: 6, day: 16) ## of the month that follows it
-  keeperYears = 2 ## that goalkeepers last longer
   grownUp = 29
   mostBonus = 35 ## for his skills
   mostDoubt = 20 ## how far he can be from his reputation
 
-func misjudge*(forgetsPrime, ignoresSkills: bool): set[Misjudgement] =
+func misjudgements*(kept: set[Bug]): set[Misjudgement] =
   ## Those that are to stay.
   result = {}
-  if forgetsPrime: result.incl noPrime
-  if ignoresSkills: result.incl skippedSkills
+  if forgottenPrime in kept: result.incl noPrime
+  if ignoredSkills in kept: result.incl skippedSkills
 
 func demand(attribute: Attribute; keeper, back, middle, front: Effect): Demand =
   Demand(attribute: attribute, effects: [goalkeeper: keeper, sweeper: (0, 0), defender: back,

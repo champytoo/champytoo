@@ -4,7 +4,7 @@ import std/strutils
 import ../sim/games
 import ../sim/players/careers
 import ../sim/transfers/transfers
-import languages, names, page, page_parts, wording
+import languages, list_pages, names, page, page_parts, wording
 
 type
   ShownClubs* = enum
@@ -20,9 +20,6 @@ type
     clubs*: ShownClubs
 
 const
-  rows = 12
-  listArea = area(20, 120, 601, 301)
-  listMargin = 2
   columnWeights = [6, 14, 16, 6] ## date, player, clubs and fee
   buttonsArea = area(0, 57, 0, 21)
   firstPlayerTarget = 10
@@ -73,7 +70,7 @@ func describeClubs(game: Game; transfer: Transfer; clubs: ShownClubs): string =
   of onlyOldClub: tr("From {club}", club = oldName)
   of onlyNewClub: tr("To {club}", club = newName)
 
-func pageCount*(view: TransferView): int = (view.transfers.len + rows - 1) div rows
+func pageCount*(view: TransferView): int = view.transfers.len.countPages
   ## How many pages the list needs.
 
 func previousTarget*(view: TransferView): int = view.buttons.len
@@ -85,8 +82,7 @@ func addTransfer(page: var Page; game: Game; transfer: Transfer; clubs: ShownClu
                  areas: seq[Area]) =
   ## One line of the list. A click on the name leads to the player.
   let (dateArea, playerArea, clubsArea, feeArea) = (areas[0], areas[1], areas[2], areas[3])
-  page.addBox(dateArea, box(darkBlue))
-  page.writeCentered(dateArea, [transfer.date.describe], style(small, cyan).onBox(darkBlue))
+  page.addNumber(dateArea, transfer.date.describe)
   page.addTarget(number, playerArea, player = some(transfer.player))
   page.writeLeft(playerArea, " " & game.players[transfer.player].fullName, style(large, silver))
   page.writeLeft(clubsArea, " " & game.describeClubs(transfer, clubs), style(medium, lightCyan))
@@ -95,21 +91,18 @@ func addTransfer(page: var Page; game: Game; transfer: Transfer; clubs: ShownClu
 func addList(page: var Page; game: Game; view: TransferView; shown: int) =
   ## The transfers on one page of the list.
   page.addShade(listArea)
-  let lines = listArea.inside(listMargin).rows(rows + 1)
-  let first = (shown - 1) * rows
-  for row in 0 ..< min(rows, view.transfers.len - first):
-    var line = lines[row]
-    line.y += lines[0].height div 2
-    page.addTransfer(game, view.transfers[first + row], view.clubs, firstPlayerTarget + row,
-                     line.columns(columnWeights))
+  let rows = Pages(shown: shown, count: view.pageCount).rowsShown(view.transfers.len)
+  for i in rows:
+    page.addTransfer(game, view.transfers[i], view.clubs, firstPlayerTarget + i - rows.a,
+                     columnWeights.cells(i - rows.a))
 
 func transferListPage*(lettering: Lettering; game: Game; view: TransferView; shown: int): Page =
   ## The page of a list with the number `shown`, from 1.
   result = newPage(lettering)
   result.addTitle(view.title, view.colors)
   result.addSubtitle(view.subtitle)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  if view.pageCount > 1: result.addPageCount(shown, view.pageCount)
+  result.addToday(game)
+  result.addPageCount(shown, view.pageCount)
   if view.buttons.len > 0:
     var buttons: seq[BarButton]
     for number, text in view.buttons: buttons.add barButton(some(number), @[text], tiny)

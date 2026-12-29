@@ -2,14 +2,13 @@
 
 import std/[algorithm, options, sequtils, sugar, tables]
 import ../io/game_files
-import ../play/days/club_days
 import ../sim/[bugs, teams]
 import ../sim/competitions/[competition_ranks, european_cups, official_competitions]
 import ../sim/players/health
 import ../sim/start/[beginnings, first_day, missing_facts, profiles]
-import ../sim/transfers/[market, moves, wages]
+import ../sim/transfers/[market, moves, squad_planning, wages]
 import bookkeeping, landmarks, new_people, worlds
-from ../sim/transfers/worth import misjudge
+from ../sim/transfers/worth import misjudgements
 
 export bugs, game_files
 
@@ -155,8 +154,8 @@ proc beginGame*(world: World; misjudged: set[Misjudgement]; kept: set[Bug]) =
     world.beginClubs(market)
     market.planAllSquads(books.releaser, world.random)
 
-# --- Creation ---
-# A new game, made from the official files alone.
+# --- Steps ---
+# All that has to be done for a new game, step by step, so that the player can be told.
 
 type
   LoadingStep* = enum
@@ -211,8 +210,7 @@ proc load*(world: World; wanted: NewWorld; step: LoadingStep) =
     discard # the original makes files for these; here they are empty, or not of this game
   of beginGame:
     world.layOutTrophies
-    world.beginGame(misjudge(forgottenPrime in kept, ignoredSkills in kept),
-                    kept)
+    world.beginGame(kept.misjudgements, kept)
 
 proc endSetUp*(world: World) =
   ## The game can be played now.

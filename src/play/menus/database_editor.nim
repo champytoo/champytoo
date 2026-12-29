@@ -19,12 +19,6 @@ func title(): string = editItem.trName
 proc tell(editor: Editor; heading, text: string) =
   editor.display.tell(Message(heading: title(), title: heading, text: text))
 
-proc turn(pages: var Pages; number: int): bool =
-  ## Go to another page of a list, if this is one of the buttons for that.
-  result = number in [previousTarget, nextTarget]
-  if number == previousTarget: pages.shown = max(pages.shown - 1, 1)
-  elif number == nextTarget: pages.shown = min(pages.shown + 1, pages.count)
-
 func rowsOn[T](pages: Pages; rows: seq[T]; perPage: int): seq[T] =
   rows[pages.rowsShown(rows.len, perPage)]
 

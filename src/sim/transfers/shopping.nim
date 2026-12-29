@@ -22,21 +22,13 @@ const
   mostWishes = 5 ## that a club looks at in a day
   weekend = {sunday, saturday}
 
-func countTalks(market: Market; club: ClubId; withOwnPlayers: bool): int =
-  ## How many bids a club has made, and for how many of its players there are some.
-  result = 0
-  for deal in market.deals:
-    if withOwnPlayers and market.player(deal.player).club == some(club): inc result
-    for bid in deal.bids:
-      if bid.club == club: inc result
-
 func canShop(market: Market; club: ClubId): bool =
   ## May a computer's club look for players, and does it have the money and the time?
   let business = market[club]
   not market.club(club).isNational and not business.isLedByHuman and
     (business.funds > 0 or business.isPlayed) and
     market.country(business.country).bidInterval != 0 and
-    market.countTalks(club, withOwnPlayers = false) < mostTalks
+    market.deals.listWanted(club).len < mostTalks
 
 func findInterval(market: Market; id: ClubId): int =
   ## In how many days a club looks for players once: more often if it has too few.
@@ -71,7 +63,7 @@ func canGet(market: var Market; id: PlayerId; club: ClubId; random: var Random):
       market.findReluctance(Invitation(player: id, buyer: club, isLoan: isLoan)).isSome:
     return false
   let price = if status in {forLoan, released}: 0.0
-              else: market.estimateWorth(id, market.player(id).asked, some(club), random)
+              else: market.estimateWorth(id, market.player(id).whatToPay, some(club), random)
   market.askBoards(id, club, price) == agreed
 
 func tryToGet(market: var Market; club: ClubId; wish: ShortlistPlace; expected: Hindrance;
@@ -92,7 +84,7 @@ func goShopping(market: var Market; club: ClubId; outside: Outside; random: var 
       if wish.player.isSome and
           market.player(wish.player.get).isTurnOf(round, market.today.month) and
           market.tryToGet(club, wish, nothingHinders, outside.decide, random): return
-  if market.countTalks(club, withOwnPlayers = true) == 0:
+  if market.game.countTalks(market.deals, club) == 0:
     market.planSquad(club, everything, outside.release, random)
 
 func joinTalks(market: var Market; number: int; club: ClubId; decide: DecideBid;

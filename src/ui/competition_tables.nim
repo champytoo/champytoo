@@ -32,7 +32,6 @@ const
   gap = 4 ## between two zones
   (lineStart, lineEnd) = (22, 618)
   bottomWeights = [1, 1, 3, 1]
-  nationLetters = 3
   (printTarget*, recordTarget*, previousTableTarget*, nextTableTarget*, otherPartTarget*) =
     (0, 1, 2, 3, 4)
   firstPlaceTarget* = 10
@@ -67,62 +66,55 @@ func describe(fate: Fate; kind: CompetitionKind): string =
   of goesDown: "R"
   of undecidedYet, inPlayoffs, cannotGoUp: ""
 
-func addHead(page: var Page; columns, rows: seq[Stretch]; record: RecordKind) =
-  ## What the columns mean.
-  var width = 0
-  for column in recordColumns: width += columns[column].size
-  let across = Stretch(start: columns[recordColumns.a].start, size: width)
-  page.addTarget(recordTarget, area(across, rows[0]))
-  page.writeCentered(area(across, rows[0]), [recordNames[record].tr], style(small, silver))
+func addHeads(page: var Page; list: Area; record: RecordKind) =
+  ## What the columns mean, and above some of them which matches are counted.
+  let rows = list.rows(rowCount)
+  let named = rows[0].columns(tableWeights)[recordColumns]
+  let title = named[0].upTo(named[^1])
+  page.addTarget(recordTarget, title)
+  page.writeCentered(title, [recordNames[record].tr], style(small, silver))
+  let columns = rows[1].columns(tableWeights)
   for i, name in columnNames():
-    page.addButton(area(columns[playedColumn + i], rows[1]), [name], none(int),
-                   style(small, black), box(gray))
+    page.addTextBox(columns[playedColumn + i], name, style(small, black), box(gray))
 
-func addNumbers(page: var Page; columns: seq[Stretch]; row: Stretch; record: Record;
-                points: int) =
+func addNumbers(page: var Page; columns: seq[Area]; record: Record; points: int) =
   let balance = record.balance
   for i, number in [record.played, balance.won, balance.drawn, balance.lost, balance.scored,
                     balance.conceded]:
-    page.writeCentered(area(columns[playedColumn + i], row), [align($number, 2)],
-                       style(medium, lightCyan))
-  page.addButton(area(columns[pointsColumn], row), [align($points, 2)], none(int),
-                 style(medium, paleCyan), box(darkBlue))
+    page.writeCentered(columns[playedColumn + i], [align($number, 2)], style(medium, lightCyan))
+  page.addTextBox(columns[pointsColumn], align($points, 2), style(medium, paleCyan), box(darkBlue))
 
-func addTeam(page: var Page; game: Game; columns: seq[Stretch]; row: Stretch; club: ClubId;
-             showsNation: bool; number: int) =
+func addTeam(page: var Page; game: Game; columns: seq[Area]; club: ClubId; showsNation: bool;
+             number: int) =
   ## The name of a team, and in European cups where it is from.
-  let team = game.clubs[club]
-  var name = columns[nameColumn]
-  if not showsNation: name.size += columns[nationColumn].size
-  page.addTarget(number, area(name, row), club = some(club))
-  page.writeLeft(area(name, row), team.englishShortName,
+  let name = columns[nameColumn].upTo(columns[if showsNation: nameColumn else: nationColumn])
+  page.addTarget(number, name, club = some(club))
+  page.writeLeft(name, game.clubs[club].englishShortName,
                  style(large, if game.isLedByHuman(club): softYellow else: silver))
   if showsNation:
-    let nation = if team.nation.isSome: game.clubs[team.nation.get].englishShortName else: ""
-    page.writeCentered(area(columns[nationColumn], row),
-                       ["(" & nation[0 ..< min(nationLetters, nation.len)] & ")"],
-                       style(small, orange))
+    page.writeCentered(columns[nationColumn], [game.countryCode(club)], style(small, orange))
 
 func addLines(page: var Page; game: Game; part: TablePart; table: LeagueTable; record: RecordKind;
-              columns, rows: seq[Stretch]) =
+              list: Area) =
   ## The teams, with a gap where another zone begins.
   let kind = game.competitions[part.competition].kind
-  var offset = rows[1].size div 2
+  let rows = list.rows(rowCount)
+  var offset = rows[1].height div 2
   for i in 0 ..< part.count:
     let number = part.first + i
     let line = table.lines[number]
+    var row = rows[i + 2] # below the heads
     if table.hasZoneFrom(number):
-      let y = rows[i + 2].start + offset + gap div 2
+      let y = row.y + offset + gap div 2
       page.addLine(lineStart, y, lineEnd, y, cyan, isDashed = true)
       offset += gap
-    let row = Stretch(start: rows[i + 2].start + offset, size: rows[i + 2].size)
-    page.addButton(area(columns[placeColumn], row), [ordinal(number + 1)],
-                   some(firstPlaceTarget + i), style(tiny, cyan), box(darkBlue))
-    page.writeCentered(area(columns[fateColumn], row), [line.fate.describe(kind)],
-                       style(large, lightCyan))
-    page.addTeam(game, columns, row, line.club, showsNation = kind == european,
-                 firstClubTarget + i)
-    page.addNumbers(columns, row, line.countOnly(record), line.points)
+    row.y += offset
+    let columns = row.columns(tableWeights)
+    page.addButton(columns[placeColumn], [ordinal(number + 1)], some(firstPlaceTarget + i),
+                   style(tiny, cyan), box(darkBlue))
+    page.writeCentered(columns[fateColumn], [line.fate.describe(kind)], style(large, lightCyan))
+    page.addTeam(game, columns, line.club, showsNation = kind == european, firstClubTarget + i)
+    page.addNumbers(columns, line.countOnly(record), line.points)
 
 func tablePage*(lettering: Lettering; game: Game; parts: seq[TablePart]; shown: int;
                 table: LeagueTable; record: RecordKind): Page =
@@ -140,16 +132,14 @@ func tablePage*(lettering: Lettering; game: Game; parts: seq[TablePart]; shown: 
     let name = competition.groupNames.nameGroup(part.group)
     result.addSubtitle(if table.hasBegun: tr("Group {group}", group = name)
                        else: tr("Group {group} Draw", group = name))
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  if parts.len > 1: result.addPageCount(shown + 1, parts.len)
+  result.addToday(game)
+  result.addPageCount(shown + 1, parts.len)
   result.addButton(printArea, [tr"Print"], some(printTarget), style(tiny, white), box(gray))
   let top = if isGroup: listTopBelowGroup else: listTop
   let list = area(listLeft, top, listWidth, listBottom - top)
   result.addShade(list)
-  let inner = list.inside(listMargin)
-  let (columns, rows) = (inner.across.split(tableWeights), inner.down.split(rowCount))
-  result.addHead(columns, rows, record)
-  result.addLines(game, part, table, record, columns, rows)
+  result.addHeads(list.inside(listMargin), record)
+  result.addLines(game, part, table, record, list.inside(listMargin))
   let other = if isTop: tr"Bottom Section" else: tr"Top Section"
   result.addBar(bottomBar, [barButton(some(previousTableTarget), tr"Previous Table".inRows, tiny),
                             barButton(some(nextTableTarget), tr"Next Table".inRows, tiny),
@@ -168,7 +158,6 @@ const
   clubTitles: array[ClubTableKind, Text] = [english"Team Form", english"Average Attendance"]
   # Behind the name there is an empty column.
   clubWeights: array[ClubTableKind, seq[int]] = [@[2, 10, 4, 3, 3], @[2, 10, 7, 3]]
-  firstListedClubTarget = 2
   formPitch = 11 ## so that the results of all clubs are below each other
   resultLetters = [(winForm, "W"), (scoreDrawForm, "X"), (goallessForm, "D"), (lossForm, "L")]
 
@@ -182,18 +171,18 @@ func describe(form: Form): string =
 func addRow(page: var Page; game: Game; kind: ClubTableKind; row: ClubTableRow; place: string;
             line: int) =
   ## One club.
+  const firstTarget = 2
   let cells = clubWeights[kind].cells(line)
   let club = game.clubs[row.club]
   page.addNumber(cells[0], place)
-  page.addTarget(firstListedClubTarget + line, cells[1], club = some(row.club))
+  page.addTarget(firstTarget + line, cells[1], club = some(row.club))
   page.writeLeft(cells[1], " " & club.englishLongName,
                  style(large, if game.isLedByHuman(row.club): softYellow else: silver))
   case kind
   of byForm:
     for i, form in [club.homeForm, club.awayForm]:
-      page.addButton(cells[3 + i], [form.describe], none(int),
-                     style(tiny, black).spaced(formPitch), box(gray))
-  of byCrowds: page.addValue(cells[3], insertSep($row.value, ','))
+      page.addTextBox(cells[3 + i], form.describe, style(tiny, black).spaced(formPitch), box(gray))
+  of byCrowds: page.addValue(cells[3], groupDigits(row.value))
 
 func clubTablePage*(lettering: Lettering; game: Game; competition: CompetitionId;
                     kind: ClubTableKind; rows: seq[ClubTableRow]; pages: Pages;
@@ -265,12 +254,8 @@ func addProgress(page: var Page; matches, places: Scale; line: Standing) =
 
 func progressPage*(lettering: Lettering; game: Game; competition: CompetitionId;
                    table: LeagueTable; line: Standing): Page =
-  let club = game.clubs[line.club]
-  result = newPage(lettering, anyPhoto)
-  result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle(tr("{competition} Progress",
-                        competition = game.competitions[competition].name))
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  let subtitle = tr("{competition} Progress", competition = game.competitions[competition].name)
+  result = clubPage(lettering, game, line.club, subtitle, anyPhoto)
   let matches = graphArea.across.scaleFor(table.matches)
   let places = graphArea.down.scaleFor(table.lines.len)
   result.addShade(graphArea)
@@ -283,8 +268,7 @@ func progressPage*(lettering: Lettering; game: Game; competition: CompetitionId;
 # The best players of a competition.
 
 const
-  columns = [2, 10, 8, 2]
-  (firstPlayerTarget, firstPlayersClubTarget) = (2, 3) ## those of the next row are two higher
+  playerWeights = [2, 10, 8, 2]
   buttons: array[PlayerTable, Text] = [
     english"Top Average Ratings", english"Top Goalscorers", english"Most Goal Assists",
     english"Most M-O-M Awards", english"Worst Discipline"]
@@ -309,15 +293,16 @@ func playerTablesMenu*(lettering: Lettering; game: Game; competition: Competitio
 func addRow(page: var Page; game: Game; competition: CompetitionId; table: PlayerTable;
             row: RankedPlayer; line: int; place: string) =
   ## One player, with their club, or their country in international matches.
-  let cells = columns.cells(line)
+  const (firstPlayer, firstClub) = (2, 3) ## those of the next row are two higher
+  let cells = playerWeights.cells(line)
   let player = game.players[row.player]
   let team = if game.competitions[competition].kind == international: player.nation
              else: player.club
   page.addNumber(cells[0], place)
-  page.addTarget(firstPlayerTarget + 2 * line, cells[1], player = some(row.player))
+  page.addTarget(firstPlayer + 2 * line, cells[1], player = some(row.player))
   let isOwn = player.club.isSome and game.isLedByHuman(player.club.get)
   page.writeLeft(cells[1], " " & player.fullName, style(large, if isOwn: softYellow else: silver))
-  page.addTarget(firstPlayersClubTarget + 2 * line, cells[2], club = team)
+  page.addTarget(firstClub + 2 * line, cells[2], club = team)
   if team.isSome:
     page.writeLeft(cells[2], " " & game.clubs[team.get].englishShortName, style(medium, lightCyan))
   page.addValue(cells[3], if table == byRating: row.value.describeRating else: $row.value)

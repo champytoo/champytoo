@@ -62,7 +62,7 @@ proc putGame*(folder: string; world: World; slot: SlotNumber; gameFolder = gameF
   ## Let a game be the only saved one. It was saved last when it says so itself.
   let store = newGameStore(folder)
   store.open(openOfficial(gameFolder))
-  store.put(slot, "From the original", world)
+  store.keepOther(slot, "From the original", world)
 
 func findPages*(clicker: Clicker; text: string): seq[int] =
   ## Which pages said this. The words of a letter are drawn one by one.

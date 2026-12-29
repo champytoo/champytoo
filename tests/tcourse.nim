@@ -7,7 +7,7 @@ import host/[hosted_world, live_random]
 import play/doors
 import play/days/football_year
 import original_saves/original_memory
-import sim/random
+import sim/[bugs, random]
 import sim/competitions/rounds
 import sim/matches/contests
 import world/worlds
@@ -37,13 +37,13 @@ proc compareDays(month: string; daysOfMonth: Slice[int]; rule = none(AfterDraw))
   result = days.world.reports[before .. ^1].countIt(it.match.teams[homeSide].score.shootout >= 0)
   days.close
 
-proc playFinal(mistakes: set[OldMistake]): World =
+proc playFinal(kept: set[Bug]): World =
   ## Play a final in a ground too small for its fans.
   let player = restoreFrom(seasonFolder / "1998-05")
   player.computer.memory.write(dayAt, 13'u8)
   result = player.computer.readWorld
   player.close
-  result.newMatchYear(newQuickWatcher(), newDoors(), mistakes).perform(matchesArePlayed)
+  result.newMatchYear(newQuickWatcher(), newDoors(), kept).perform(matchesArePlayed)
 
 suite "the course of a match":
   comparedTest "is the original's":
@@ -56,6 +56,6 @@ suite "the course of a match":
     for rule in withShootout: check compareDays("1997-11", 4 .. 4, some(rule)) > 0
 
   test "changes with each mistake that is left out":
-    let asBefore = playFinal(oldMistakes)
-    for mistake in [OldMistake.foulsForOther, OldMistake.hushedCrowd]:
-      check findDifference(playFinal(oldMistakes - {mistake})[], asBefore[]) != ""
+    let asBefore = playFinal(pageBugs)
+    for bug in [wrongFouler, Bug.hushedCrowd]:
+      check findDifference(playFinal(pageBugs - {bug})[], asBefore[]) != ""

@@ -3,10 +3,10 @@
 import std/options
 import ../[clubs, games, lists, random, teams]
 import ../teams/squads
-import injuries
+import injuries, skills
 
-# --- New names ---
-# Names for players who come up without being in the database: which ones a country has to offer.
+# --- Names ---
+# Which names a country has to offer for players who are not in the database.
 
 type
   NameKind* = enum
@@ -65,8 +65,8 @@ func listNames*(names: openArray[KnownName]; homes: openArray[Home]; nation: Clu
       result.add place
       if random.below(repeatOdds) > 0 and kind == familyName: isTaken[place] = true
 
-# --- New players ---
-# Players who are made up for a team that has too few. Each is like a real one, with another name.
+# --- Made-up players ---
+# They fill a team that has too few. Each is like a real one, with another name.
 
 type
   NameChoice* = object
@@ -90,7 +90,6 @@ const
   mostYears = 5 ## that a young player can be older, and one more
   mostAbility = 200
   mostReputation = 50
-  mostSkill = 20
   skillLuck = 5
   freshForm = 63
 
@@ -167,6 +166,12 @@ func makeUp*(game: Game; id, model: PlayerId; club: ClubId; isYoung: bool; choic
   result.bigOccasion = result.ability.drawSkill(random)
   result.consistency = result.ability.drawSkill(random)
 
+func forgetSeason(player: var Player) =
+  player.season = PlayingRecord()
+  player.domesticSeason = PlayingRecord()
+  player.europeanSeason = PlayingRecord()
+  player.nationalSeason = PlayingRecord()
+
 func change*(newPlayer: NewPlayer; player: var Player) =
   ## Turn a copy of the model into the new player, who has done nothing yet.
   player.nation = some(newPlayer.nation)
@@ -189,10 +194,7 @@ func change*(newPlayer: NewPlayer; player: var Player) =
   player.injury = noInjury
   player.daysInjured = 0
   (player.form, player.nationalForm) = (freshForm, freshForm)
-  player.season = PlayingRecord()
-  player.domesticSeason = PlayingRecord()
-  player.europeanSeason = PlayingRecord()
-  player.nationalSeason = PlayingRecord()
+  player.forgetSeason
   reset player.lastPlaces
 
 # --- Newcomers ---
@@ -299,7 +301,4 @@ func forgetPast*(game: Game; player: var Player) =
   player.daysInjured = 0
   player.endsCareer = false
   for ban in player.bans.mitems: ban.matches = 0
-  player.season = PlayingRecord()
-  player.domesticSeason = PlayingRecord()
-  player.europeanSeason = PlayingRecord()
-  player.nationalSeason = PlayingRecord()
+  player.forgetSeason

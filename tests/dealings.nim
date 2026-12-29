@@ -34,9 +34,8 @@ proc newDealing*(prepare: proc (memory: OriginalMemory) = nil;
   let (world, doors) = (days.world, newDoors())
   let people = newPeople(world, days.display, pageBugs)
   doors.connect(people)
-  let teamPages = world.newTeamPages(days.display, doors)
-  teamPages.kept = pageBugs
-  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player, pageBugs)
+  let teamPages = world.newTeamPages(days.display, doors, pageBugs)
+  doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player)
   days.openBy(doors)
   Dealing(days: days, doors: doors, people: people)
 

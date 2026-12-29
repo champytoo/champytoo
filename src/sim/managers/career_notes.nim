@@ -55,12 +55,6 @@ func hasLeftLately*(notes: seq[CareerNote]; team: ClubId; reputation, seasonsBeg
         seasonsBegun - note.season < grudge: return true
   false
 
-func findFinals*(game: Game; qualifiers: CompetitionId): Option[CompetitionId] =
-  ## What a country qualifies for in a competition, if it is about that.
-  if qualifiers == game.famous[europeanQualifiers]: some(game.famous[europeanChampionship])
-  elif qualifiers == game.famous[worldCupQualifiers]: some(game.famous[worldCup])
-  else: none(CompetitionId)
-
 func isFinal*(game: Game; note: CareerNote): bool =
   ## Was it the match for the cup itself?
   game.isFinal(note.competition.get, note.number)

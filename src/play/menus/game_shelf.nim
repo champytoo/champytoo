@@ -82,15 +82,16 @@ proc find*(autosave: Autosave; store: GameStore): Option[Kept] =
   ## What the file has, if there is one that can be read and fits the player's own save.
   if not fileExists(autosave.path): return
   let kept = try: autosave.open.kept
-             except SealError, StoredError: return
+             except SealError, StoredError, IOError, OSError: return
   if store.markOfSaved(SlotNumber(kept.slot)) == kept.saved: some(kept) else: none(Kept)
 
 proc restore*(autosave: Autosave; world: World; store: GameStore): DayStep =
   ## Go on from the file, and return the step that comes next. Raises a `SavedGameError` if it is
-  ## damaged.
+  ## damaged or cannot be read.
   var (kept, rest) =
     try: autosave.open
-    except SealError, StoredError: raise newException(SavedGameError, tr"The autosave is damaged.")
+    except SealError, StoredError, IOError, OSError:
+      raise newException(SavedGameError, tr"The autosave is damaged.")
   world[] = readSavedGame(rest.takeBytes(rest.left))[]
   store.slot = some(SlotNumber(kept.slot))
   store.name(store.slot.get, kept.name)
@@ -221,7 +222,7 @@ proc listDatabasePlaces*(shelf: GameShelf): seq[Place] =
 proc importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: SlotNumber) =
   ## Keep one of them in a slot, from where it can be restored. The folder stays as it is. Raises a
   ## `SavedGameError` if that is not possible.
-  shelf.store.put(into, game.name, readOriginalGame(folder, game, openOfficial(shelf.folder),
+  shelf.store.keepOther(into, game.name, readOriginalGame(folder, game, openOfficial(shelf.folder),
                                                     shelf.world.random))
 
 # --- Slots ---

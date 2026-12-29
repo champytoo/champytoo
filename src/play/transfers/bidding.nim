@@ -82,8 +82,7 @@ proc choose(swap: Swap; view: ExchangeView) =
       swap.add(view.candidates[place])
       return
 
-proc chooseExchange(display: Display; trade: Trade; place: BidPlace;
-                     side: ExchangeSide) =
+proc chooseExchange(display: Display; trade: Trade; place: BidPlace; side: ExchangeSide) =
   ## Add a player of the club that buys to its bid.
   trade.look
   let swap = Swap(display: display, trade: trade, place: place, deal: trade.deals[place.deal])
@@ -123,8 +122,7 @@ proc removeExchange*(trade: Trade; place: BidPlace; number: int) =
   ## Take a player out of a bid.
   trade.bidAt(place).exchanges.delete(number)
 
-proc changeCash(display: Display; trade: Trade; view: var OfferView;
-                change: StepperChange) =
+proc changeCash(display: Display; trade: Trade; view: var OfferView; change: StepperChange) =
   let cash = view.turn(change)
   if cash == view.cash: return
   view.cash = cash
@@ -172,8 +170,7 @@ proc showOffer(display: Display; trade: Trade; place: BidPlace; view: OfferView)
     elif view.isRemoving and exchange in 0 ..< view.bid.exchanges.len:
       trade.removeExchange(place, exchange)
 
-proc makeOffer*(display: Display; trade: Trade; place: BidPlace;
-                isAdjusting: bool): bool =
+proc makeOffer*(display: Display; trade: Trade; place: BidPlace; isAdjusting: bool): bool =
   ## Returns whether the bid is made. There is nothing to choose for a loan or without a fee.
   let old = trade.deals[place.deal]
   if old.bids[place.bid].kind in {onLoan, withoutFee}: return true
@@ -287,8 +284,7 @@ proc rememberRefusal(approach: Approach) =
   if approach.bid.value > approach.player.refusedOffer:
     approach.player.refusedOffer = approach.bid.value
 
-proc decideAboutBid*(display: Display; trade: Trade; place: BidPlace;
-                     moment: BidMoment) =
+proc decideAboutBid*(display: Display; trade: Trade; place: BidPlace; moment: BidMoment) =
   ## Ask the person until they have accepted, refused or put off the bid.
   var approach = Approach(display: display, trade: trade, place: place, moment: moment)
   approach.refresh
@@ -382,8 +378,7 @@ proc tellAnswer(day: var DealDay; bid: Bid; moment: BidMoment) =
   if day.isHuman(bid.club): day.tell(bid.club, title, day.describeOwn(bid))
   elif day.listener.isSome: day.tellOthers(title, day.describeOther(bid, moment))
 
-proc letClubAnswer*(display: Display; trade: Trade; place: BidPlace;
-                    moment: BidMoment) =
+proc letClubAnswer*(display: Display; trade: Trade; place: BidPlace; moment: BidMoment) =
   ## The days do not go by on their own any longer if somebody has to act now.
   trade.answerBid(place, moment)
   var day = DealDay(display: display, trade: trade, number: place.deal,
@@ -391,3 +386,11 @@ proc letClubAnswer*(display: Display; trade: Trade; place: BidPlace;
   let bid = day.deal.bids[place.bid]
   day.tellAnswer(bid, moment)
   if bid.answer != some(refused) and day.game.isWantedByHuman(day.deal): trade.stopGoingOn
+
+proc letSellerDecide*(display: Display; trade: Trade; place: BidPlace;
+                      moment: BidMoment): bool {.discardable.} =
+  ## Let whoever leads the club of the player decide about a bid. True if that was a person, who may
+  ## have looked around meanwhile and changed other things.
+  result = trade.game.isForPerson(trade.deals[place.deal])
+  if result: display.decideAboutBid(trade, place, moment)
+  else: display.letClubAnswer(trade, place, moment)

@@ -64,6 +64,15 @@ suite "the shelf of the port":
     let shelf = newSetting(folder).shelf
     check shelf.readSlots[2] == Slot(name: "Damaged Game #2", isUsed: true)
     expect SavedGameError: shelf.restore(2)
+  test "shows a game that nobody may read, and says why it cannot be opened":
+    let folder = newFolder()
+    let path = folder / "game-2.save"
+    writeFile(path, "a game")
+    setFilePermissions(path, {})
+    defer: setFilePermissions(path, {fpUserRead, fpUserWrite})
+    let shelf = newSetting(folder).shelf
+    check shelf.readSlots[2] == Slot(name: "Damaged Game #2", isUsed: true)
+    expect SavedGameError: shelf.restore(2)
   test "keeps the best managers of all games":
     let folder = newFolder()
     let store = newSetting(folder).store

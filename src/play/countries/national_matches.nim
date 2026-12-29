@@ -9,9 +9,8 @@ import ../competitions/[cups, organizer, season_outcomes]
 import ../matches/arranging
 import between_countries
 
-# --- National matches ---
-# Matches of countries, where the young teams of both meet on the day before, and the friendly ones
-# of a season.
+# --- Friendlies ---
+# The young teams of both countries meet on the day before, as they do in the qualifiers.
 
 const
   aroundInternationals* = -4 .. 1 ## days without league matches
@@ -30,10 +29,9 @@ proc arrangeUnder21(organizer: Organizer; teams: array[MatchSide, Option[ClubId]
                                   competition: organizer.game.findFriendlyCompetition(young)),
                          date)
 
-proc arrangeWithUnder21*(organizer: Organizer; display: Display;
-                         proposal: Proposal; date: Date) =
+proc arrangeWithUnder21*(organizer: Organizer; proposal: Proposal; date: Date) =
   ## Arrange a match of two countries, and one of their young teams.
-  organizer.planner.arrange(display, Arrangement(start: date, proposal: proposal))
+  organizer.planner.arrange(Arrangement(start: date, proposal: proposal))
   organizer.arrangeUnder21([homeSide: organizer.game.findUnder21(proposal.teams[homeSide]),
                             awaySide: organizer.game.findUnder21(proposal.teams[awaySide])],
                            date.dayBefore)
@@ -68,8 +66,7 @@ proc findOpponents(organizer: Organizer; cup: CompetitionId; team: ClubId) =
                              search.date.dayBefore)
     search.met.add opponent
 
-proc tellFriendlies(organizer: Organizer; display: Display; cup: CompetitionId;
-                    team: ClubId) =
+proc tellFriendlies(organizer: Organizer; cup: CompetitionId; team: ClubId) =
   ## Tell whom an important country plays.
   template game: untyped = organizer.game
   var opponents: seq[ClubId]
@@ -80,9 +77,9 @@ proc tellFriendlies(organizer: Organizer; display: Display; cup: CompetitionId;
         opponents.add(if fixture.teams[homeSide] == team: fixture.teams[awaySide]
                       else: fixture.teams[homeSide])
   if opponents.len > 0 and (game.isPlayed(team) or game.leagues[england].isPlayed):
-    display.tell(game.tellAboutFriendlies(team, opponents))
+    organizer.display.tell(game.tellAboutFriendlies(team, opponents))
 
-proc arrangeNationalFriendlies*(organizer: Organizer; display: Display) =
+proc arrangeNationalFriendlies*(organizer: Organizer) =
   ## On the first day of a season, find opponents for all countries, and tell who they are.
   if not organizer.game.today.get.isOn(seasonStart): return
   let cup = organizer.planFriendlies
@@ -95,7 +92,7 @@ proc arrangeNationalFriendlies*(organizer: Organizer; display: Display) =
       if game.hasFriendlies(team) and isLooking: organizer.findOpponents(cup, team)
   for team in game.clubs.ids:
     if game.hasFriendlies(team) and game.isImportant(team):
-      organizer.tellFriendlies(display, cup, team)
+      organizer.tellFriendlies(cup, team)
 
 # --- National playoffs ---
 # Two matches between countries that were second in their groups, for the last places in the World
@@ -119,7 +116,7 @@ proc findSeconds(organizer: Organizer; plan: PlayoffsPlan): seq[Spot] =
   for group in 0 ..< organizer.game.competitions[id].groups:
     result.add Spot(competition: id, group: group, line: second)
 
-proc drawPlayoffs(organizer: Organizer; display: Display; plan: PlayoffsPlan) =
+proc drawPlayoffs(organizer: Organizer; plan: PlayoffsPlan) =
   ## Chance decides who meets whom.
   let cup = organizer.game.famous[plan.cup]
   var teams: seq[ClubId]
@@ -133,21 +130,20 @@ proc drawPlayoffs(organizer: Organizer; display: Display; plan: PlayoffsPlan) =
   organizer.enterDraw(cup, teams)
   let ties = organizer.contendersOf(cup).pairInOrder(organizer.random)
   organizer.keepTies(cup, ties)
-  for tie in ties: organizer.arrangeTie(display, cup, 0, tie)
+  for tie in ties: organizer.arrangeTie(cup, 0, tie)
 
-proc sendWinners(organizer: Organizer; display: Display; plan: PlayoffsPlan) =
+proc sendWinners(organizer: Organizer; plan: PlayoffsPlan) =
   ## The winners come to the finals.
   let contenders = organizer.contendersOf(organizer.game.famous[plan.cup])
   let winners = contenders[0 ..< contenders.len div 2].mapIt(it.team)
   for spot in organizer.findSeconds(plan):
-    let line = organizer.lineOf(spot)
-    if some(line.club) in winners: organizer.comeThrough(display, spot, line.fate, places)
+    if some(organizer.clubAt(spot)) in winners: organizer.comeThrough(spot, places)
 
-proc holdNationalPlayoffs*(organizer: Organizer; display: Display; plan: PlayoffsPlan) =
+proc holdNationalPlayoffs*(organizer: Organizer; plan: PlayoffsPlan) =
   ## What these playoffs do every day.
   if organizer.game.season.inFourYears != plan.season: return
   if organizer.game.today.get.isOn(seasonStart): organizer.prepare(plan)
   if organizer.findEnding(organizer.game.famous[plan.qualifiers]) == justEnded:
-    organizer.drawPlayoffs(display, plan)
+    organizer.drawPlayoffs(plan)
   elif organizer.findEnding(organizer.game.famous[plan.cup]) == justEnded:
-    organizer.sendWinners(display, plan)
+    organizer.sendWinners(plan)

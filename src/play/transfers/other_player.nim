@@ -109,10 +109,7 @@ proc setState(interest: Interest; place: BidPlace; state: BidState) =
 
 proc askClub(interest: Interest; place: BidPlace; moment: BidMoment) =
   ## Let the club of the player decide about a bid, and forget the bid if it was refused.
-  let isHuman = interest.game.isLedByHuman(interest.seller) or
-    interest.game.isReservesOfHuman(interest.seller)
-  if isHuman: interest.display.decideAboutBid(interest.trade, place, moment)
-  else: interest.display.letClubAnswer(interest.trade, place, moment)
+  interest.display.letSellerDecide(interest.trade, place, moment)
   if interest.deals[place.deal].bids[place.bid].answer == some(refused):
     interest.setState(place, dropped)
 
@@ -121,7 +118,7 @@ proc openDeal(interest: Interest): int =
   let trade = interest.trade
   let worth = trade.estimateWorth(interest.id, some(interest.team))
   result = interest.deals.len
-  interest.deals.add openDeal(interest.id, worth, trade.random)
+  interest.deals.add openDeal(interest.id, worth, isByPerson = true, trade.random)
 
 proc putOnShortlist(interest: Interest) =
   ## Remember whom the team wants, if there is room.

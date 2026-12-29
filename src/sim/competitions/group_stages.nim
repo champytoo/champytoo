@@ -18,8 +18,6 @@ type
 
 const
   playoffGroup* = GroupPlan(size: 4, matches: 6, through: 1)
-
-const
   dutchPlayoffPlan* = GroupPlayoffPlan(
     cup: dutchPlayoffs, divisions: @[dutchFirst, dutchSecond],
     rounds: plannedGroups([on(20, 5), on(24, 5), on(28, 5), on(1, 6), on(5, 6), on(9, 6)]))
@@ -102,12 +100,13 @@ type
     rounds*: seq[PlannedRound]
     finalRound*: int
     laterFinals*: seq[LaterMatch]
-  Prize* = enum
+  Stake* = enum
+    ## What a single match is about.
     championship, safety
   DeciderPlan* = object
     ## Two clubs that cannot be told apart, and play a single match for it on the next Sunday.
     cup*, league*: FamousCompetition
-    prize*: Prize
+    stake*: Stake
 
 func seatsBelow(division: FamousCompetition): seq[Seat] =
   ## The first of the four plays the last, and the two in between each other.
@@ -131,9 +130,9 @@ const
     rounds: @[planned(final, 13, 5, noDecider, 1, firstLeg),
               planned(final, 20, 5, awayGoalsAndExtraTime, 0, secondLeg)])
   deciderPlans* = [
-    DeciderPlan(cup: italianChampionshipPlayoff, league: italianFirst, prize: championship),
-    DeciderPlan(cup: italianRelegationPlayoff, league: italianFirst, prize: safety),
-    DeciderPlan(cup: portugueseChampionshipPlayoff, league: portugueseFirst, prize: championship)]
+    DeciderPlan(cup: italianChampionshipPlayoff, league: italianFirst, stake: championship),
+    DeciderPlan(cup: italianRelegationPlayoff, league: italianFirst, stake: safety),
+    DeciderPlan(cup: portugueseChampionshipPlayoff, league: portugueseFirst, stake: championship)]
 
 func findLine*(seat: Seat; table: LeagueTable): int =
   ## The line of a table that belongs to a seat.
@@ -143,7 +142,7 @@ func findLine*(seat: Seat; table: LeagueTable): int =
 
 func upperLine*(plan: DeciderPlan; table: LeagueTable): int =
   ## The better one of the two places that a match is about. The other is the next one.
-  case plan.prize
+  case plan.stake
   of championship: 0
   of safety: table.lines.len - table.goDown - 1
 

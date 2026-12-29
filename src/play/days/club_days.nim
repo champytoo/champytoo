@@ -1,7 +1,8 @@
-## What the days bring to the clubs of a world, and when they think about their squads.
+## What the days bring to the clubs of a world: their money, matches that nobody sees, plans for the
+## next season, and the news of when players may change clubs.
 
 import std/[options, sequtils, sets]
-import ../../sim/[calendar, random, teams]
+import ../../sim/[calendar, teams]
 import ../../sim/clubs/club_years
 import ../../sim/matches/[permits, unseen_matches]
 import ../../sim/start/profiles
@@ -13,36 +14,16 @@ import everybody
 
 export market, squad_planning
 
-# --- Squad plans ---
-# All clubs think about their squads, for example near the end of a season.
-
 const clubsPerPage* = 20 ## A page about who is busy takes longer than a club does.
 
 func tellPlanning*(club: ClubId): Message = Message(team: club, title: tr"Shortlisting")
-
-proc planAllSquads*(market: var Market; release: ReleasePlayer; random: var Random;
-                    look: proc (club: ClubId) {.gcsafe.} = nil): seq[bool] {.discardable.} =
-  ## Let the clubs think about whom to sell, and then about whom to buy. The most attractive ones
-  ## come first, and what they plan can change the others. `look` hears of each that will buy.
-  ## Returns which clubs have planned.
-  result = @[]
-  for plan in whomToSell .. whomToBuy:
-    result = newSeq[bool](market.game.clubs.len)
-    while (let club = market.nextToPlan(result); club.isSome):
-      if plan == whomToBuy and look != nil: look(club.get)
-      market.planSquad(club.get, plan, release, random)
-      result[int(club.get)] = true
-
-# --- Club days ---
-# What the days bring to the clubs of a world: their money, matches that nobody sees, plans for the
-# next season, and the news of when players may change clubs.
 
 const
   firstWithTable = CompetitionId(0)
   planningDays = 25 .. 31 ## of May, on the Monday
   monthsWithoutMatches = 6 .. 8
 
-proc planAllSquads*(people: People) =
+proc letClubsPlan*(people: People) =
   ## Let all clubs think about whom to sell and to buy.
   var planned = 0
   proc tellWhoIsBusy(club: ClubId) =
@@ -106,7 +87,7 @@ proc letClubsLive*(people: People) =
     if isNational: game.clubs[id].bidInterval = game.countBidInterval(id, today)
     if game.hasUnseenMatches(id): world.makeUpMatches(id)
   if today.month == 5 and today.day in planningDays and game.weekday == monday:
-    people.planAllSquads
+    people.letClubsPlan
 
 proc tellDeadlines*(people: People) =
   ## Tell every person who leads a club of the deadlines in its country, once for each country.

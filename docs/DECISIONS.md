@@ -72,8 +72,8 @@ The port uses `nim-lang/sdl3`, which Nim's own makers look after, with the names
 Only `src/app/` knows SDL, so it can be replaced.
 
 It draws with SDL's "gpu" renderer where there is one, since that takes programs for the graphics card (shaders). The
-first makes a picture smaller without losing light (`src/app/monitor.nim`), and the second gives it the look of a CRT
-(`src/app/monitor.nim`).
+first makes a picture smaller without losing light, and the second gives it the look of a CRT. Both are used by
+`src/app/monitor.nim`.
 
 **These programs are written once, in HLSL, and compiled for all systems** with `tools/compile_shaders.sh`: Metal for
 Macs, SPIR-V for Vulkan, and DXIL for Windows, where SDL prefers Direct3D 12. The results are in the repository
@@ -129,7 +129,7 @@ half of them had 70 lines or fewer. To follow one thing, a reader had to open ma
 subject share a module, with a heading for each.
 
 **One place owns the game** (`src/world/`). Everything reads and changes that directly, and no copies have to be kept in
-step. The port is moving to this now.
+step.
 
 **The port has a saved game of its own.** The original's format is a picture of its memory, with its limits. In the
 port's, values have names, so a save can still be opened after fields were added.
@@ -143,9 +143,8 @@ of 17, and it turns a silent wrong number into an error that says where it happe
 **The compiler is as strict as helps the code.** `strictDefs` is on. `strictCaseObjects` was tried and is not: it lets
 a field of one kind of object be read only within a `case` of the same routine, so each routine for one kind of drawing
 or event would need a `case` whose other branch raises an error. Reading a wrong field raises one anyway, in every
-build.
-`AnyEnumConv` is on: no number becomes a named value without a word for what happens. `src/sim/lists.nim`
-says which there are.
+build. `AnyEnumConv` is on: no number becomes a named value without a word for what happens. `src/sim/lists.nim` says
+which there are.
 
 ## Speed
 

@@ -2,15 +2,14 @@
 
 import std/[options, sets]
 import ../../sim/competitions/[competition_ranks, rounds, standings]
-import ../../ui/[competition_info, competition_tables, display, list_pages, page, page_parts]
-import ../../world/record_books
+import ../../ui/[display, list_pages, page, page_parts]
+import ../../world/[record_books, worlds]
 import ../doors
 import ../matches/[arranging, fixtures]
 import ../menus/menus
 import european_places, organizer
 import ../../ui/competition_info as pages
 import ../../ui/competition_tables as pages
-import ../../world/worlds
 
 # --- Best players ---
 # Let the player look at who is best in a competition.
@@ -25,7 +24,7 @@ proc showPlayerTable(menus: Menus; competition: CompetitionId; table: PlayerTabl
   else:
     display.browse(rows.len.countPages, proc (pages: Pages): Page =
       playerTablePage(display.lettering, world.game, competition, table, rows, pages,
-                      menus.writesWrongPlaces))
+                      wrongPlaceEndings in menus.kept))
 
 proc showPlayerTables*(menus: Menus; competition: CompetitionId) =
   ## Let the player choose tables until they have seen enough.
@@ -81,14 +80,14 @@ proc showProgress(display: Display; game: Game; competition: CompetitionId; tabl
   display.show(progressPage(display.lettering, game, competition, table, table.lines[line]))
   while display.ask != doneTarget: discard
 
-proc showTables*(organizer: Organizer; display: Display; competition: CompetitionId;
-                 club: Option[ClubId]) =
+proc showTables*(organizer: Organizer; competition: CompetitionId; club: Option[ClubId]) =
   ## Show them from the one with a club on, until the player leaves them.
   template game: untyped = organizer.game
   let parts = game.listTableParts(competition, proc (id: CompetitionId; group: int): int =
     organizer.tableOf(id, group).lines.len)
   var shown = organizer.findPart(parts, competition, club)
   var record = overall
+  let display = organizer.display
   while true:
     let part = parts[shown]
     let table = organizer.tableOf(part.competition, part.group)
@@ -102,17 +101,18 @@ proc showTables*(organizer: Organizer; display: Display; competition: Competitio
     elif number in firstPlaceTarget ..< firstPlaceTarget + part.count:
       display.showProgress(game, part.competition, table, part.first + number - firstPlaceTarget)
 
-# --- Competition info ---
-# The pages about a competition: its matches, its draw, its tables, and how it ended in earlier
-# years.
+# --- Page of a competition ---
+# The page that leads to all others, and those of them that need little: its matches, its seeded
+# teams, and how it ended in earlier years.
 
 type CompetitionArchive = ref object
-  display: Display
   organizer: Organizer
   menus: Menus ## for the tables of players and clubs
   forgetsDutchDraw: bool ## as the original did, see `isDrawn`
 
 template world(archive: CompetitionArchive): World = archive.organizer.world
+
+template display(archive: CompetitionArchive): Display = archive.organizer.display
 
 template campaign(archive: CompetitionArchive; id: CompetitionId): Campaign =
   archive.world.campaigns[id]
@@ -152,7 +152,7 @@ proc showMatches(archive: CompetitionArchive; id: CompetitionId; direction: Sear
     display.tell(nothingFound(id, if direction == forward: noFixtures else: noResults))
   else:
     var seen: HashSet[ClubId]
-    organizer.showDay(display, DayWish(date: day.get, competition: some(id), canChangeDate: true),
+    organizer.showDay(DayWish(date: day.get, competition: some(id), canChangeDate: true),
                       seen)
 
 proc showTables(archive: CompetitionArchive; id: CompetitionId) =
@@ -160,11 +160,11 @@ proc showTables(archive: CompetitionArchive; id: CompetitionId) =
   template tables: untyped = archive.campaign(id).tables
   let isDrawn = tables.len > 0 and tables[0].lines.len > 1 and
     tables[0].lines[0].club != tables[0].lines[1].club
-  if isDrawn: archive.organizer.showTables(archive.display, id, none(ClubId))
+  if isDrawn: archive.organizer.showTables(id, none(ClubId))
   else: archive.display.tell(nothingFound(id, noTables))
 
 proc showClubs(archive: CompetitionArchive; id: CompetitionId; kind: ClubTableKind) =
-  archive.world.showClubTable(archive.display, id, kind, archive.menus.writesWrongPlaces)
+  archive.world.showClubTable(archive.display, id, kind, wrongPlaceEndings in archive.menus.kept)
 
 proc showTopic(archive: CompetitionArchive; id: CompetitionId; topic: CompetitionTopic) =
   ## Show what a button leads to.
@@ -198,7 +198,7 @@ proc connectCompetitions*(doors: Doors; world: World; display: Display; menus: M
                           forgetsDutchDraw = false) =
   ## Let the doors lead to the pages of competitions and to their tables.
   let organizer = world.newOrganizer(display, doors)
-  let archive = CompetitionArchive(display: display, organizer: organizer, menus: menus,
+  let archive = CompetitionArchive(organizer: organizer, menus: menus,
                                    forgetsDutchDraw: forgetsDutchDraw)
   let house {.cursor.} = doors # which owns what follows, not the other way around
   doors.openCompetition = proc (competition: CompetitionId) =
@@ -206,4 +206,4 @@ proc connectCompetitions*(doors: Doors; world: World; display: Display; menus: M
     archive.showCompetition(competition)
     dec house.openCompetitions
   doors.openTable = proc (competition: CompetitionId; team: Option[ClubId]) =
-    organizer.showTables(display, competition, team)
+    organizer.showTables(competition, team)

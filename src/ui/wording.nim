@@ -4,89 +4,8 @@ import std/strutils
 import ../sim/calendar
 import languages
 
-# --- Months ---
-# Months as text.
-
-func monthName*(month: range[1 .. 12]): string =
-  case month
-  of 1: tr("January", context = "a month")
-  of 2: tr("February", context = "a month")
-  of 3: tr("March", context = "a month")
-  of 4: tr("April", context = "a month")
-  of 5: tr("May", context = "a month")
-  of 6: tr("June", context = "a month")
-  of 7: tr("July", context = "a month")
-  of 8: tr("August", context = "a month")
-  of 9: tr("September", context = "a month")
-  of 10: tr("October", context = "a month")
-  of 11: tr("November", context = "a month")
-  of 12: tr("December", context = "a month")
-
-func shortMonthName*(month: range[1 .. 12]): string =
-  ## Such as `Jun`.
-  case month
-  of 1: tr("Jan", context = "a month in short")
-  of 2: tr("Feb", context = "a month in short")
-  of 3: tr("Mar", context = "a month in short")
-  of 4: tr("Apr", context = "a month in short")
-  of 5: tr("May", context = "a month in short")
-  of 6: tr("Jun", context = "a month in short")
-  of 7: tr("Jul", context = "a month in short")
-  of 8: tr("Aug", context = "a month in short")
-  of 9: tr("Sep", context = "a month in short")
-  of 10: tr("Oct", context = "a month in short")
-  of 11: tr("Nov", context = "a month in short")
-  of 12: tr("Dec", context = "a month in short")
-
-func describeYear*(year: int): string = align($(year mod 100), 2, '0')
-  ## Its last two digits.
-
-func describeSeason*(year: int): string =
-  ## A season by the year that it began in, such as `1997/8`.
-  $year & "/" & $((year + 1) mod 10)
-
-func describeMonth*(month, year: int): string =
-  ## Such as `June '99`.
-  tr("{month} '{year}", month = month.monthName, year = year.describeYear)
-
-func shortenMonth*(month, year: int): string =
-  ## Such as `Jun '99`.
-  tr("{month} '{year}", month = month.shortMonthName, year = year.describeYear)
-
-# --- Money ---
-# Amounts of money as text, in pounds.
-
-const (thousand, million, billion) = (1e3, 1e6, 1e9)
-
-func describeMoney*(amount: float): string =
-  ## With a comma after each three digits, such as `£1,250`.
-  "£" & insertSep($int(amount), ',')
-
-func describeAmount*(amount: float): string =
-  ## The same, but nothing at all for 0.
-  if amount == 0: "" else: describeMoney(amount)
-
-func countIn(amount, unit: float): string =
-  ## How many millions or billions an amount is, with up to three decimals.
-  let whole = int(amount / unit)
-  let rest = int((amount - float(whole) * unit) / (unit / 1000))
-  ($whole & "." & align($rest, 3, '0')).strip(leading = false, chars = {'0'})
-    .strip(leading = false, chars = {'.'})
-
-func shortenMoney*(amount: float): string =
-  ## In thousands, millions or billions, such as `£1.25m`.
-  if amount >= billion: tr("£{amount}B", context = "billions", amount = amount.countIn(billion))
-  elif amount >= million: tr("£{amount}m", context = "millions", amount = amount.countIn(million))
-  elif amount >= thousand:
-    tr("£{amount}k", context = "thousands", amount = int(amount / thousand))
-  else: "£" & $int(amount)
-
-func describePrice*(amount: float): string =
-  ## What someone costs, in short.
-  if amount == 0: tr("Free", context = "what a player costs") else: shortenMoney(amount)
-
-# --- Wording ---
-# Numbers, days and times in words.
+# --- Numbers ---
+# Numbers and places as words, and with their endings.
 
 func spellSmall(number: range[0 .. 19]): string =
   case number
@@ -123,11 +42,16 @@ func spellTens(tens: range[2 .. 9]): string =
   of 9: tr("ninety", context = "a number")
 
 func spell*(number: int): string =
-  ## A number up to 99 in words.
-  if number < 20: number.spellSmall
+  ## A number up to 99 in words, and any other in digits.
+  if number notin 0 .. 99: $number
+  elif number < 20: number.spellSmall
   elif number mod 10 == 0: spellTens(number div 10)
   else: tr("{tens}-{ones}", context = "a number such as twenty-one",
            tens = spellTens(number div 10), ones = spellSmall(number mod 10))
+
+func numberWord*(number: int): string =
+  ## How many there are of something, such as `no` or `two`.
+  if number == 0: tr("no", context = "a number of things, such as: no goals") else: number.spell
 
 func spellOrdinal*(number: range[1 .. 10]): string =
   ## A place up to the tenth in words.
@@ -164,6 +88,88 @@ func ordinal*(number: int; isWrongFrom111 = false): string =
   of third: tr("{number}rd", context = "a place in a table", number = number)
   of other: tr("{number}th", context = "a place in a table", number = number)
 
+# --- Money ---
+# Amounts of money as text, in pounds.
+
+const (thousand, million, billion) = (1e3, 1e6, 1e9)
+
+func groupDigits*(number: int): string = insertSep($number, ',')
+  ## With a comma after each three digits, such as `1,250`.
+
+func describeMoney*(amount: float): string =
+  ## In full, such as `£1,250`.
+  "£" & groupDigits(int(amount))
+
+func describeAmount*(amount: float): string =
+  ## The same, but nothing at all for 0.
+  if amount == 0: "" else: describeMoney(amount)
+
+func countIn(amount, unit: float): string =
+  ## How many millions or billions an amount is, with up to three decimals.
+  let whole = int(amount / unit)
+  let rest = int((amount - float(whole) * unit) / (unit / 1000))
+  ($whole & "." & align($rest, 3, '0')).strip(leading = false, chars = {'0'})
+    .strip(leading = false, chars = {'.'})
+
+func shortenMoney*(amount: float): string =
+  ## In thousands, millions or billions, such as `£1.25m`.
+  if amount >= billion: tr("£{amount}B", context = "billions", amount = amount.countIn(billion))
+  elif amount >= million: tr("£{amount}m", context = "millions", amount = amount.countIn(million))
+  elif amount >= thousand:
+    tr("£{amount}k", context = "thousands", amount = int(amount / thousand))
+  else: "£" & $int(amount)
+
+func describePrice*(amount: float): string =
+  ## What someone costs, in short.
+  if amount == 0: tr("Free", context = "what a player costs") else: shortenMoney(amount)
+
+# --- Dates ---
+# Days, months and seasons, and how long something takes.
+
+func monthName*(month: range[1 .. 12]): string =
+  case month
+  of 1: tr("January", context = "a month")
+  of 2: tr("February", context = "a month")
+  of 3: tr("March", context = "a month")
+  of 4: tr("April", context = "a month")
+  of 5: tr("May", context = "a month")
+  of 6: tr("June", context = "a month")
+  of 7: tr("July", context = "a month")
+  of 8: tr("August", context = "a month")
+  of 9: tr("September", context = "a month")
+  of 10: tr("October", context = "a month")
+  of 11: tr("November", context = "a month")
+  of 12: tr("December", context = "a month")
+
+func shortMonthName*(month: range[1 .. 12]): string =
+  ## Such as `Jun`.
+  case month
+  of 1: tr("Jan", context = "a month in short")
+  of 2: tr("Feb", context = "a month in short")
+  of 3: tr("Mar", context = "a month in short")
+  of 4: tr("Apr", context = "a month in short")
+  of 5: tr("May", context = "a month in short")
+  of 6: tr("Jun", context = "a month in short")
+  of 7: tr("Jul", context = "a month in short")
+  of 8: tr("Aug", context = "a month in short")
+  of 9: tr("Sep", context = "a month in short")
+  of 10: tr("Oct", context = "a month in short")
+  of 11: tr("Nov", context = "a month in short")
+  of 12: tr("Dec", context = "a month in short")
+
+func weekdayName(weekday: Weekday): string =
+  case weekday
+  of sunday: tr"Sunday"
+  of monday: tr"Monday"
+  of tuesday: tr"Tuesday"
+  of wednesday: tr"Wednesday"
+  of thursday: tr"Thursday"
+  of friday: tr"Friday"
+  of saturday: tr"Saturday"
+
+func describeYear*(year: int): string = align($(year mod 100), 2, '0')
+  ## Its last two digits.
+
 func ordinalDay*(day: int): string =
   ## A day of a month, such as `1st`. Many languages say that in another way than a place.
   case day.ordinalEnding
@@ -187,7 +193,29 @@ func describeMonth*(date: Date): string =
 
 func shortDate*(date: Date): string =
   ## A date such as `5.1.98`.
-  $date.day & "." & $date.month & "." & align($(date.year mod 100), 2, '0')
+  $date.day & "." & $date.month & "." & date.year.describeYear
+
+func describeLong*(weekday: Weekday; date: Date): string =
+  ## Such as `Wednesday 16th July 1997`.
+  tr("{weekday} {day} {month} {year}", weekday = weekday.weekdayName, day = date.day.ordinalDay,
+     month = date.month.monthName, year = date.year)
+
+func describeMatchDay*(date: Date): string =
+  ## When a match is, such as `Saturday 9th August`.
+  tr("{weekday} {day} {month}", weekday = date.weekday.weekdayName, day = date.day.ordinalDay,
+     month = date.month.monthName)
+
+func describeSeason*(year: int): string =
+  ## A season by the year that it began in, such as `1997/8`.
+  $year & "/" & $((year + 1) mod 10)
+
+func describeMonth*(month, year: int): string =
+  ## Such as `June '99`.
+  tr("{month} '{year}", month = month.monthName, year = year.describeYear)
+
+func shortenMonth*(month, year: int): string =
+  ## Such as `Jun '99`.
+  tr("{month} '{year}", month = month.shortMonthName, year = year.describeYear)
 
 func describeAbsence*(days: int): string =
   ## About how long somebody will be out.
@@ -213,33 +241,3 @@ func describeAbsence*(days: int): string =
   elif days <= 585: tr("about eighteen months", context = "how long somebody is out")
   elif days <= 675: tr("about twenty-one months", context = "how long somebody is out")
   else: tr("about two years", context = "how long somebody is out")
-
-# --- Number words ---
-# Small numbers as words, as the game's messages have them.
-
-func numberWord*(number: int): string =
-  ## How many there are of something, such as `no` or `two`.
-  if number == 0: tr("no", context = "a number of things, such as: no goals") else: number.spell
-
-# --- Dates ---
-# A date in words.
-
-func weekdayName(weekday: Weekday): string =
-  case weekday
-  of sunday: tr"Sunday"
-  of monday: tr"Monday"
-  of tuesday: tr"Tuesday"
-  of wednesday: tr"Wednesday"
-  of thursday: tr"Thursday"
-  of friday: tr"Friday"
-  of saturday: tr"Saturday"
-
-func describeLong*(weekday: Weekday; date: Date): string =
-  ## Such as `Wednesday 16th July 1997`.
-  tr("{weekday} {day} {month} {year}", weekday = weekday.weekdayName, day = date.day.ordinalDay,
-     month = date.month.monthName, year = date.year)
-
-func describeMatchDay*(date: Date): string =
-  ## When a match is, such as `Saturday 9th August`.
-  tr("{weekday} {day} {month}", weekday = date.weekday.weekdayName, day = date.day.ordinalDay,
-     month = date.month.monthName)

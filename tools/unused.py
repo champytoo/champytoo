@@ -46,7 +46,7 @@ def head_of(lines):
 
 def read_sources():
     """The exported routines, by module and name, who mentions which name, and who imports whom. Of each
-    routine it says in which line it is, its kind, and whether it is generic."""
+    routine it says in which line it is, its kind, and whether the C code has it if somebody calls it."""
     routines, mentions, importers = defaultdict(list), defaultdict(Counter), defaultdict(set)
     for path in sorted([*ROOT.glob('src/**/*.nim'), *ROOT.glob('tests/**/*.nim')]):
         module = str(path.relative_to(ROOT))
@@ -62,7 +62,8 @@ def read_sources():
                 mentions[name][module] -= 1
                 head = head_of(lines[number - 1:])
                 if star and '=' in head:   # else its body comes later
-                    routines[module, name].append((number, kind, '[' in head.split('=')[0]))
+                    is_seen = kind not in ('template', 'iterator') and '[' not in head.split('=')[0]
+                    routines[module, name].append((number, kind, is_seen))
     return routines, mentions, importers
 
 
@@ -105,8 +106,8 @@ def main():
         place = f'{module}:{", ".join(map(str, lines))}: {name}'
         if not users:
             unused.append(place)
-        elif 0 < max(in_app, in_tests) < len(lines) and not any(generic for _, _, generic in found):
-            unused.append(f'{place}, {len(lines) - max(in_app, in_tests)} of {len(lines)}')
+        elif 0 < max(in_app, in_tests) < sum(is_seen for _, _, is_seen in found):
+            unused.append(f'{place}, only {max(in_app, in_tests)} of them called')
         elif module.startswith('src/') and (in_app < in_tests or
                                             not any(user.startswith('src/') for user in users)):
             for_tests.append(place)

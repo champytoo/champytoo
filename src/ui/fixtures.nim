@@ -1,8 +1,7 @@
 ## The pages with matches: those of a day, and those of a team.
 
-import std/options
+import std/[options, strutils]
 import ../sim/[games, teams]
-import ../sim/clubs/neighbors
 import ../sim/competitions/competition_ranks
 import ../sim/matches/matches
 import colors, languages, match_news, names, page, page_parts, wording
@@ -96,12 +95,7 @@ func describeRound(round: CompetitionRound; isPlayed: bool; count: int): string 
 func shownName(game: Game; team: ClubId; competition: CompetitionId): string =
   ## The name of a team in a list. Among the young, all are under 21.
   result = game.clubs[team].englishShortName
-  if competition == game.famous[under21Matches]: result.setLen(result.len - under21Ending.len)
-
-func countryCode*(game: Game; team: ClubId): string =
-  ## Three letters for the country of a club, such as `(Eng)`; nothing for a team without one.
-  let nation = game.clubs[team].nation
-  if nation.isSome: "(" & game.clubs[nation.get].englishShortName.substr(0, 2) & ")" else: ""
+  if competition == game.famous[under21Matches]: result.removeSuffix(under21Ending)
 
 func addTeam(page: var Page; game: Game; match: ListedMatch; side: MatchSide; number: int;
              nameArea, countryArea: Area) =
@@ -145,8 +139,7 @@ func addMark(page: var Page; match: ListedMatch; side: MatchSide; markArea, goal
     let goals = match.firstLeg.get[side] +
       (if match.fixture.isPlayed: match.fixture.goals[side] else: 0)
     page.writeCentered(goalArea, [$goals], style(large, softYellow))
-  page.addBox(markArea, box(darkBlue))
-  page.writeCentered(markArea, [match.marks[side]], style(tiny, cyan).onBox(darkBlue))
+  page.addTextBox(markArea, match.marks[side], style(tiny, cyan), box(darkBlue))
 
 func addMatch(page: var Page; game: Game; match: ListedMatch; row: int; line: Area) =
   ## One line of the list.
@@ -168,8 +161,8 @@ func addMatches(page: var Page; game: Game; view: DayView) =
     inc row
     if game.isElsewhere(match.fixture):
       let columns = rows[row].columns(dayWeights)
-      let place = area(columns[2].x, columns[2].y + rows[1].height div 2,
-                       columns[5].x + columns[5].width - columns[2].x, columns[2].height)
+      var place = columns[2].upTo(columns[5])
+      place.y += rows[1].height div 2
       page.writeLeft(place, game.describeGround(match.fixture.ground,
                      match.fixture.teams[homeSide]), style(small, darkOrange))
       inc row
@@ -203,8 +196,8 @@ func dayPage*(lettering: Lettering; game: Game; view: DayView): Page =
   result.addTitle(competition.name, competition.colors)
   result.addSubtitle(game.round(first.competition, first.round).describeRound(
     first.isPlayed, view.part.len))
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  if view.pageCount > 1: result.addPageCount(view.page, view.pageCount)
+  result.addToday(game)
+  result.addPageCount(view.page, view.pageCount)
   if some(view.date) != game.today: result.addOtherDate(view)
   result.addBottom(ord(previousPage), ord(nextPage))
   result.addTopButtons(game, view)
@@ -265,12 +258,6 @@ func otherSide*(fixture: Fixture; team: ClubId): MatchSide =
   ## Where the opponent of a team is.
   if fixture.teams[homeSide] == team: awaySide else: homeSide
 
-func describeGround(game: Game; fixture: Fixture; team: ClubId): string =
-  ## Home, away or on neutral ground, for the team.
-  if game.isAtHome(team, fixture.ground): "H"
-  elif game.isAtHome(fixture.teams[fixture.otherSide(team)], fixture.ground): "A"
-  else: "N"
-
 func addFixture(page: var Page; game: Game; fixture: Fixture; team: ClubId; row: int;
                 columns: seq[Area]) =
   ## The opponent, whose page a click opens, where the match is, its competition and the goals.
@@ -284,7 +271,8 @@ func addFixture(page: var Page; game: Game; fixture: Fixture; team: ClubId; row:
                  style(large, silver))
   if isEuropean:
     page.writeCentered(columns[2], [game.countryCode(opponent)], style(small, orange))
-  page.writeCentered(columns[3], [game.describeGround(fixture, team)], style(small, gold))
+  page.writeCentered(columns[3], [game.letterOfGround(team, opponent, fixture.ground)],
+                     style(small, gold))
   page.writeLeft(columns[4], " " & game.nameRound(fixture.competition, fixture.round, shortForm),
                  style(medium, cyan))
   let own = if side == awaySide: homeSide else: awaySide
@@ -296,13 +284,11 @@ func addFixture(page: var Page; game: Game; fixture: Fixture; team: ClubId; row:
 func addFreeDay(page: var Page; game: Game; view: TeamView; day: TeamDay; row: int;
                 columns: seq[Area]) =
   ## Whether a friendly match can be on the day.
-  let area = area(columns[1].x, columns[1].y,
-                  columns[4].x + columns[4].width - columns[1].x, columns[1].height)
+  let area = columns[1].upTo(columns[4])
   if day.use == offeredDay: page.addTarget(ord(offeredMatch) + row, area)
   let color = if day.use in {unsuitableDay, refusedDay}: paleGray else: silver
   page.writeLeft(area, " " & day.describe(game, view), style(medium, color))
-  page.addBox(columns[5], box(gray))
-  page.writeCentered(columns[5], ["---"], style(small, black).onBox(gray))
+  page.addTextBox(columns[5], "---", style(small, black), box(gray))
 
 func addDays(page: var Page; game: Game; view: TeamView) =
   ## One line for each day. Before each week of the whole season is a gap.
@@ -319,9 +305,8 @@ func addDays(page: var Page; game: Game; view: TeamView) =
     let columns = line.columns(teamWeights)
     let (color, background) = if some(day.date) == game.today: (black, lightGray)
                               else: (cyan, darkBlue)
-    page.addBox(columns[0], box(background))
-    page.writeCentered(columns[0], [day.date.weekday.trName & " " & day.date.shortDate],
-                       style(small, color).onBox(background))
+    page.addTextBox(columns[0], day.date.weekday.trName & " " & day.date.shortDate,
+                    style(small, color), box(background))
     if day.fixture.isSome: page.addFixture(game, day.fixture.get, view.team, row, columns)
     else: page.addFreeDay(game, view, day, row, columns)
 
@@ -339,11 +324,12 @@ func cancelButtonAlone*(lettering: Lettering; isCancelling: bool): Page =
 
 func addViewButtons(page: var Page; shown: CalendarView) =
   ## The choice between the two kinds of this page.
-  func button(kind: CalendarView; target: TeamTarget; text: string): BarButton =
-    let (color, background) = if kind == shown: (softYellow, darkGray) else: (silver, gray)
-    barButton(some(ord(target)), text.inRows, tiny, color, background)
-  page.addBar(viewArea, [button(playedDays, playedDaysButton, tr"Fixtures And Results"),
-                         button(wholeSeason, wholeSeasonButton, tr"Full Season Calendar")])
+  let shownButton = case shown
+    of playedDays: playedDaysButton
+    of wholeSeason: wholeSeasonButton
+  page.addTabs(viewArea, [(ord(playedDaysButton), tr"Fixtures And Results".inRows),
+                          (ord(wholeSeasonButton), tr"Full Season Calendar".inRows)],
+               ord(shownButton))
 
 func teamFixturesPage*(lettering: Lettering; game: Game; view: TeamView): Page =
   template club: untyped = game.clubs[view.team]
@@ -351,8 +337,8 @@ func teamFixturesPage*(lettering: Lettering; game: Game; view: TeamView): Page =
   result.addTitle(tr("{club} Fixtures {season}", club = club.englishLongName,
                      season = describeSeason(game.season)),
                   club.homeColors)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  if view.pageCount > 1: result.addPageCount(view.page, view.pageCount)
+  result.addToday(game)
+  result.addPageCount(view.page, view.pageCount)
   result.addBar(printArea, [barButton(some(ord(printButton)), @[tr"Print"], tiny)])
   if view.kind == wholeSeason and view.isManaged:
     let home = tr("Home", context = "where a match is")

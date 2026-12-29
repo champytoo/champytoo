@@ -3,9 +3,9 @@
 import std/options
 import ../random
 import ../transfers/[contract_days, joining, market, worth]
-import bans, health, reports
+import bans, health, morale, reports
 
-export worth.Misjudgement, worth.misjudge
+export worth.Misjudgement
 
 # --- Ban reports ---
 # What people are told about the bans of their players.
@@ -49,7 +49,6 @@ func endBan(market: var Market; id: PlayerId; kind: BanKind): Outcome =
 # A day in the life of a player, step by step.
 
 const
-  usualMorale = 10
   forgottenShare = 40 ## how far a player without a club can fall below what he shows
   youngestContract = 12 ## months, before the club thinks of selling him again
 
@@ -73,7 +72,7 @@ func followWorth(market: var Market; id: PlayerId; random: var Random) =
   ## shortly before his contract is over.
   const (daysBefore, share) = (24.0, 0.04) # so that they make 1 with today
   template player: untyped = market.game.players[id]
-  let monthsLeft = market.today.monthsUntil(player.contractEnds.get(Date(year: 1900)))
+  let monthsLeft = market.today.monthsUntil(player.contractEnds.get(longAgo))
   if player.isPriceFixed and monthsLeft >= monthsForRenewal: return
   player.isPriceFixed = false
   let worth = market.estimateWorth(id, freeOnContractEnd, none(ClubId), random)
@@ -83,7 +82,7 @@ func followWorth(market: var Market; id: PlayerId; random: var Random) =
 func reconsider(market: var Market; id: PlayerId) =
   ## A club of the computer does not keep everybody for ever.
   template player: untyped = market.game.players[id]
-  let monthsHere = player.joined.get(Date(year: 1900)).monthsUntil(market.today)
+  let monthsHere = player.joined.get(longAgo).monthsUntil(market.today)
   if player.transferStatus == keptByClub and
       (player.isContractOver or monthsHere >= youngestContract) and
       not market[player.club.get].isLedByHuman:

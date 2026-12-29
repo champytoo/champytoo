@@ -1,14 +1,28 @@
-## The formations that a team can choose, and the places on the pitch that suit each player.
+## The places on the pitch, the formations that a team can choose, and where each player is at home.
 
 import ../[clubs, players]
 
+# --- Places ---
+# The pitch is seen from above and the team attacks upwards. Place 0 is the goal; the others are in
+# six lines of five, from 1 at the left in front of the goal to 30 at the right in attack.
+
+const
+  goalPlace* = 0
+  lastPlace* = 30
+  lineWidth* = 5
+
+type
+  Place* = range[goalPlace .. lastPlace]
+  Line* = range[0 .. 6] ## the goal and the six lines of the pitch
+
+func lineOf*(place: Place): Line = (place + lineWidth - 1) div lineWidth
+
+func columnOf*(place: Place): range[0 .. lineWidth - 1] = (place + lineWidth - 1) mod lineWidth
+  ## Where a place is in its line, from 0 at the left. The goal is in none.
+
 # --- Formations ---
-# The formations that a team can choose, in the order of the button.
-#
-# For each shirt, from 1 to 16, a formation has a place on the pitch, and where the player runs to
-# from there. The pitch is seen from above and the team attacks upwards. Place 0 is the goal; the
-# others are in six lines of five, from 1 at the left in front of the goal to 30 at the right in
-# attack.
+# The formations are in the order of the button. For each shirt, from 1 to 16, one has a place on
+# the pitch, and where the player runs to from there.
 
 type
   FormationName* = enum
@@ -27,9 +41,6 @@ type
     places*, runs*: array[1 .. shirtCount, int]
 
 const
-  goalPlace* = 0
-  lastPlace* = 30
-  lineWidth* = 5
   allFormations*: array[19, Formation] = [
     Formation(name: ultraDefensive,
               places: [0, 10, 6, 9, 3, 7, 14, 12, 13, 18, 28, 18, 0, 18, 28, 28],
@@ -89,7 +100,7 @@ const
               places: [0, 9, 7, 8, 20, 16, 18, 26, 30, 29, 27, 8, 0, 18, 10, 6],
               runs: [0, 10, 6, 8, 14, 12, 18, 26, 30, 29, 27, 8, 0, 18, 10, 6])]
 
-# --- Positions ---
+# --- Playing roles ---
 # Where on the pitch a player plays best.
 
 type
@@ -146,7 +157,7 @@ func listSides*(player: Player): seq[Side] =
 
 func rankPositions*(player: Player): int =
   ## How far back he plays, to list a team from the goalkeeper to the strikers.
-  if player.positions[goalkeeper].isOwn: return 35
+  if player.isGoalkeeper: return 35
   let place =
     if player.isStriker: 1
     elif player.isForward: 5

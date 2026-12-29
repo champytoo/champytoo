@@ -213,13 +213,18 @@ func addTarget*(page: var Page; number: int; area: Area; player = none(PlayerId)
 func addButton*(page: var Page; area: Area; texts: openArray[string]; number: Option[int];
                 style: Style; box: BoxColor; club = none(ClubId); player = none(PlayerId);
                 repeats = false) =
-  ## A box with one or two rows of text. Without a number it cannot be pressed. It can open the page
-  ## of a club or a player.
+  ## A box with one or two rows of text. Without a number it cannot be pressed now. It can open the
+  ## page of a club or a player.
   page.addBox(area, box)
   page.writeCentered(area, texts, style.onBox(box))
   if number.isSome:
     page.targets.add Target(number: number.get, area: area, box: some(box), club: club,
                             player: player, repeats: repeats)
+
+func addTextBox*(page: var Page; area: Area; text: string; style: Style; box: BoxColor) =
+  ## A box with a text that is no button.
+  page.addBox(area, box)
+  page.writeCentered(area, [text], style.onBox(box))
 
 func letTurn*(page: var Page; previous, next: int) =
   ## The targets with these numbers turn the pages of the screen. A number may belong to none.
@@ -271,8 +276,7 @@ func addTitle*(page: var Page; text: string; colors = titleColors; area = titleA
   ## The broad band with the name of the page.
   page.opening.screen = text
   let colors = if colors == Colors(): colorsOfNobody else: colors
-  page.addBox(area, box(colors.background))
-  page.writeCentered(area, [text], style(title, colors.text).onBox(colors.background))
+  page.addTextBox(area, text, style(title, colors.text), box(colors.background))
 
 func addSubtitle*(page: var Page; text: string) =
   ## A second title below the band.
@@ -281,8 +285,7 @@ func addSubtitle*(page: var Page; text: string) =
 
 func addNote*(page: var Page; area: Area; text: string; background = lightGray) =
   ## A small box, such as those at the upper edge.
-  page.addBox(area, box(background))
-  page.writeCentered(area, [text], style(tiny, black).onBox(background))
+  page.addTextBox(area, text, style(tiny, black), box(background))
 
 func addNote*(page: var Page; edge, y: int; text: string; toLeft = false) =
   ## The same, as wide as its text needs, from an edge on.
@@ -294,5 +297,5 @@ func addDate*(page: var Page; weekday: Weekday; date: Date) =
   page.addNote(dateArea, weekday.trName & " " & date.shortDate)
 
 func addPageCount*(page: var Page; number, count: int) =
-  ## Which one of several pages this is.
-  page.addNote(5, 0, tr("Page {number} of {count}", number = number, count = count))
+  ## Which one of several pages this is. If there is only one, nobody has to know.
+  if count > 1: page.addNote(5, 0, tr("Page {number} of {count}", number = number, count = count))

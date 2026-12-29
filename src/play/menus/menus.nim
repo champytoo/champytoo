@@ -1,15 +1,14 @@
 ## What all menus share: the game, where it is saved, turning pages, typing, and asking to save.
 
 import std/options
-import ../../sim/games
+import ../../sim/[bugs, games]
 import ../../sim/teams/team_kinds
 import ../../ui/[display, languages, list_pages, notices, page, page_parts, typing]
 import ../../world/[game_store, worlds]
 import ../doors
 import ../teams/team_pages
 
-# --- Menus ---
-# What all menus share: the game, where it is saved, and the ways to the pages that they lead to.
+export bugs
 
 type Menus* = ref object
   world*: World
@@ -18,17 +17,12 @@ type Menus* = ref object
   doors*: Doors
   beforeMenu*: proc () {.gcsafe.} ## done each time that the main menu opens, also after a page
   hasChoices*: bool ## Can the player see what was decided before the game began?
-  # Mistakes of the original:
-  keepsWrongYear*: bool ## in the lists of transfers, once the player has gone back beyond January
-  writesWrongPlaces*: bool ## `111st` and the like
-  overflowsTrust*: bool ## After much success the job of a manager is less safe.
-  lacksSpace*: bool
-    ## Nobody can join if sixteen people play, or once 400 managers have been in the game.
+  kept*: set[Bug] ## of the original that stay
 
 proc newMenus*(world: World; store: GameStore; display: Display; doors: Doors;
-               beforeMenu: proc () {.gcsafe.} = nil): Menus =
-  Menus(world: world, store: store, display: display, doors: doors, beforeMenu: beforeMenu,
-        hasChoices: true)
+               kept: set[Bug] = {}; beforeMenu: proc () {.gcsafe.} = nil): Menus =
+  Menus(world: world, store: store, display: display, doors: doors, kept: kept,
+        beforeMenu: beforeMenu, hasChoices: true)
 
 template game*(menus: Menus): untyped = menus.world.game
 
@@ -46,11 +40,11 @@ proc save*(menus: Menus; isSilent: bool) =
     menus.display.tell(Message(heading: gameName, title: tr"Save Game", text: error.msg))
 
 # --- Page turning ---
-# Turning the pages of a list.
 
-proc browse*(display: Display; count: int; makePage: proc (pages: Pages): Page {.gcsafe.}) =
+proc browse*(display: Display; count: int; makePage: proc (pages: Pages): Page {.gcsafe.};
+             first = 1) =
   ## Show the pages until the player leaves them. Each is made anew when it is shown.
-  var pages = Pages(shown: 1, count: count)
+  var pages = Pages(shown: first, count: count)
   while true:
     display.show(makePage(pages))
     var number = display.ask
@@ -63,8 +57,13 @@ proc browse*(display: Display; count: int; makePage: proc (pages: Pages): Page {
     of nextTarget: inc pages.shown
     else: discard # the page of a club or a player was open
 
+proc turn*(pages: var Pages; number: int): bool =
+  ## Go to another page of a list, if this is one of the buttons for that.
+  result = number in [previousTarget, nextTarget]
+  if number == previousTarget: pages.shown = max(pages.shown - 1, 1)
+  elif number == nextTarget: pages.shown = min(pages.shown + 1, pages.count)
+
 # --- Typing ---
-# Let the player type a text.
 
 const
   mostNameLetters* = 20 ## in the name of a person or a game
@@ -106,14 +105,13 @@ proc askForText*(display: Display; request: TextRequest; game = Game()): Option[
 
 type SaveOccasion* = enum
   ## Why the game is saved.
-  silently, wanted, fourWeeksLater, beforeStatistics, afterStatistics
+  fourWeeksLater, beforeStatistics, afterStatistics
 
 func about(text: string): Message = Message(heading: gameName, title: tr"Save Game", text: text)
 
 proc isSavingMeant*(display: Display; occasion: SaveOccasion): bool =
   ## Whether to save the game. Asks the player if need be.
   case occasion
-  of silently, wanted: result = true
   of fourWeeksLater:
     result = display.confirm(about(tr"It is now four weeks since you last saved the game data." &
       " >" & tr"Save game now ?"))

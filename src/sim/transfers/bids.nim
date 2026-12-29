@@ -1,7 +1,7 @@
 ## The bids of the computer's clubs, how they answer those of others, and what can keep them from
 ## it.
 
-import ../[random, teams]
+import ../random
 import ../clubs/finances
 import joining, market, search, shortlists, worth
 
@@ -80,14 +80,16 @@ func findHindrance*(market: Market; approach: Approach): Hindrance =
   for hindrance in found: return hindrance
   nothingHinders
 
+const settledAbroad* = 65 ## how settled a foreigner has to be to stay in England or Scotland
+
 func lacksWorkPermit(market: Market; player: Player; buyer: ClubId): bool =
   ## Would the authorities refuse a player from outside the European Union? England and Scotland
   ## only take the well-known ones and those who already play there, and sometimes others.
-  const (regular, chances, refusals) = (65, 5, 3)
+  const (chances, refusals) = (5, 3)
   let (country, nation) = (market[buyer].country, player.nation)
   if country == nation or market.country(nation).isInEuropeanUnion or
       not market.isEnglishOrScottish(country): return false
-  if market[player.club.get].country == country and player.settled >= regular: return false
+  if market[player.club.get].country == country and player.settled >= settledAbroad: return false
   player.caps == 0 and player.callUp == notCalledUp and
     market[nation.get].fairStanding >= player.reputation and player.schedule mod chances < refusals
 
@@ -123,27 +125,13 @@ const
     released: withoutFee, keptByClub: contractEnding]
     ## How a player would move, by what is written about him.
 
-func asked*(player: Player): WorthOf =
-  ## What of his worth a club has to pay: without a contract he brings less.
-  if player.isContractOver: freeOnContractEnd else: WorthOf.asked
-
-func openDeal(market: Market; id: PlayerId; club: ClubId; random: var Random): Deal =
-  ## A deal without a bid. The clubs and the player think longer the more he is worth.
-  const (worthOfDay, mostExtraDays) = (1e6, 5.0)
-  let worth = market.estimateWorth(id, freeOnContractEnd, some(club), random)
-  let extraDays = int(min(worth / worthOfDay, mostExtraDays))
-  result = Deal(player: id)
-  result.waits[clubDecides] = 1 + random.below(3)
-  result.waits[playerDecides] = 1 + random.below(extraDays + 1)
-  result.waits[playerSigns] = 1 + random.below(extraDays div 2 + 1)
-
 func namePrice(market: Market; id: PlayerId; buyer: ClubId; random: var Random): float =
   ## What a club offers at first: what the club of the player takes him to be worth, or itself if
   ## that is less, and still less if he has no contract or people have to decide.
   template player: untyped = market.game.players[id]
   let seller = player.club.get
-  result = market.estimateWorth(id, player.asked, some(seller), random)
-  result = min(result, market.estimateWorth(id, player.asked, some(buyer), random))
+  result = market.estimateWorth(id, player.whatToPay, some(seller), random)
+  result = min(result, market.estimateWorth(id, player.whatToPay, some(buyer), random))
   if player.isContractOver: result *= float(65 + random.below(20)) * percent
   elif market[seller].isLedByHuman: result *= float(80 + random.below(20)) * percent
   result = roundDown(result)
@@ -166,7 +154,7 @@ func canExchange(market: var Market; place: BidPlace; wish: ShortlistPlace;
     market.findReluctance(Invitation(player: id, buyer: seller, isDesperate: true)).isNone and
     market.findHindrance(Approach(player: id, buyer: seller, replaces: wish.insteadOf)) ==
       nothingHinders and
-    market.estimateWorth(id, WorthOf.asked, some(buyer), random) + bid.exchangeWorth <= bid.value
+    market.estimateWorth(id, asked, some(buyer), random) + bid.exchangeWorth <= bid.value
 
 func offerExchanges(market: var Market; place: BidPlace; random: var Random) =
   ## Pay a part of the price with players whom the other club has on its shortlist.
@@ -175,7 +163,7 @@ func offerExchanges(market: var Market; place: BidPlace; random: var Random) =
   for wish in market.club(seller).shortlist:
     if bid.exchanges.len == mostExchanges: return
     if wish.player.isNone or not market.canExchange(place, wish, random): continue
-    let worth = market.estimateWorth(wish.player.get, WorthOf.asked, some(bid.club), random)
+    let worth = market.estimateWorth(wish.player.get, asked, some(bid.club), random)
     bid.exchanges.add Exchange(player: wish.player.get, replaces: wish.insteadOf, worth: worth)
 
 func raiseBid*(market: var Market; place: BidPlace; random: var Random): bool =
@@ -201,7 +189,7 @@ func judgeBid(market: var Market; place: BidPlace; moment: BidMoment;
   template player: untyped = market.game.players[deal.player]
   if bid.kind in {onLoan, withoutFee} or market.club(bid.club).reserves == player.club:
     return accepted
-  let worth = market.estimateWorth(deal.player, WorthOf.asked, some(bid.club), random)
+  let worth = market.estimateWorth(deal.player, asked, some(bid.club), random)
   if worth == 0: return accepted
   # The original asks this too, but makes nothing of the answer. It can draw a random number.
   discard market.findRefusal(Enquiry(player: deal.player, buyer: bid.club), random)
@@ -229,9 +217,7 @@ func answerBid*(market: var Market; place: BidPlace; moment: BidMoment; random: 
 func concernsHuman(market: Market; deal: Deal): bool =
   ## Does a person have to hear of what happens?
   template player: untyped = market.game.players[deal.player]
-  let club = player.club.get
-  market.game.isWantedByHuman(deal) or market[club].isLedByHuman or
-    market.game.isReservesOfHuman(club) or
+  market.game.isWantedByHuman(deal) or market.game.isForPerson(deal) or
     player.isOnLoan and market[player.loanClub.get].isLedByHuman
 
 func placeBid(market: var Market; place: BidPlace; decide: DecideBid; random: var Random): bool =
@@ -245,11 +231,6 @@ func placeBid(market: var Market; place: BidPlace; decide: DecideBid; random: va
   else: market.answerBid(place, newBid, random)
   bid.answer != some(refused)
 
-func isForPerson*(market: Market; place: BidPlace): bool =
-  ## Does a person decide about a bid, or the computer?
-  let seller = market.player(market.deals[place.deal].player).club.get
-  market[seller].isLedByHuman or market.game.isReservesOfHuman(seller)
-
 func makeBid*(market: var Market; club: ClubId; wish: ShortlistPlace; decide: DecideBid;
               random: var Random): bool =
   ## Let a computer's club bid for a player from its shortlist, where he does not stay. Returns
@@ -257,7 +238,8 @@ func makeBid*(market: var Market; club: ClubId; wish: ShortlistPlace; decide: De
   let id = wish.player.get
   var number = market.deals.findDeal(id)
   if number.isNone and market.deals.len < mostDeals:
-    market.deals.add market.openDeal(id, club, random)
+    let worth = market.estimateWorth(id, freeOnContractEnd, some(club), random)
+    market.deals.add openDeal(id, worth, isByPerson = false, random)
     number = some(market.deals.high)
   result = false
   if number.isSome and market.deals[number.get].stage == clubDecides and

@@ -1,13 +1,11 @@
-## The players of a team: how to compare them, who wears which shirt, and how squads change.
+## The players of a team: how to compare them, who wears which shirt, and how a squad changes.
 
 import std/algorithm
 import ../[games, lists, teams]
 import formations, lineups
 
-# --- Squads ---
-# The players of a team: how to compare them, and who wears which shirt.
-#
-# Players without a shirt do not take part in the next match.
+# --- Members ---
+# Who is in the squad of a team, and what a list of its players can tell of each.
 
 type
   SquadTopic* = enum
@@ -24,19 +22,20 @@ type
 const
   mostBest = 3
   farOff = 3000 ## days: later than any contract ends
-  mostCondition = 10000
   highestLevel* = 5 ## of morale and form; the lowest is 0
   moralePerLevel = 4
-  noDate = Date(year: 1900) ## when a contract ends that nobody has written down
 
 iterator squadPlayers*(club: Club): PlayerId =
   ## Everybody in the squad, in the order last shown.
   for i in 0 ..< club.squadSize: yield club.squad[i].get
 
-func isInSquad*(club: Club; id: PlayerId): bool =
-  for player in club.squadPlayers:
-    if player == id: return true
-  false
+func findInSquad(club: Club; player: PlayerId): Option[int] =
+  ## His place in the squad.
+  for i in 0 ..< club.squadSize:
+    if club.squad[i] == some(player): return some(i)
+  none(int)
+
+func isInSquad*(club: Club; player: PlayerId): bool = club.findInSquad(player).isSome
 
 func isLentOut*(game: Game; team: ClubId; player: Player): bool =
   ## Does a player of this club play for another one now?
@@ -56,10 +55,6 @@ func physicalCondition*(player: Player): int =
   ## In percent.
   player.condition * player.fitness div mostCondition
 
-func averageRating(record: PlayingRecord): int =
-  ## In hundredths, or 0 without a game.
-  if record.games == 0: 0 else: record.ratingSum * 100 div record.games
-
 func measureFor*(member: SquadMember; topic: SquadTopic; isNational: bool; today: Date): float =
   ## The number by which a list about a topic compares a player. For a national team it counts what
   ## he did for his country.
@@ -72,12 +67,12 @@ func measureFor*(member: SquadMember; topic: SquadTopic; isNational: bool; today
     else: float(player.physicalCondition)
   of moraleLevel: float(moraleLevel(player))
   of playerForm: float(formLevel(player))
-  of averageRatings: float(record.averageRating)
+  of averageRatings: float(record.averageRating.get(0))
   of goalsScored: float(record.goals)
   of goalAssists: float(record.assists)
   of manOfMatchAwards: float(record.bestMan)
   of disciplinaryPoints: (if isNational: 0.0 else: float(player.season.discipline))
-  of contractEnd: float(max(0, farOff - today.daysUntil(player.contractEnds.get(noDate))))
+  of contractEnd: float(max(0, farOff - today.daysUntil(player.contractEnds.get(longAgo))))
   of weeklyWage: (if player.isContractOver: 0.0 else: player.wage)
   of estimatedValue: member.value
 
@@ -96,6 +91,9 @@ func findBest*(members: seq[SquadMember]): seq[PlayerId] =
           next = some(i)
     if next.isSome: result.add members[next.get].id
 
+# --- Shirts ---
+# Who wears which number. Players without a shirt do not take part in the next match.
+
 func findShirt*(club: Club; player: PlayerId): Option[int] =
   ## The number that a player wears.
   for number, shirt in club.shirts:
@@ -107,11 +105,6 @@ func findFreeShirt*(club: Club; first = 1): Option[int] =
   for number, shirt in club.shirts:
     if number >= first and shirt.wearer.isNone: return some(int(number))
   none(int)
-
-func hasPlayer*(club: Club; player: PlayerId): bool =
-  for other in club.squadPlayers:
-    if other == player: return true
-  false
 
 func swapDuties(club: var Club; number, other: int) =
   ## Let the captain and those who take set pieces stay the same persons when two change numbers.
@@ -129,53 +122,27 @@ func giveShirt*(club: var Club; number: int; player: PlayerId) =
   let before = club.findShirt(player)
   if before.isSome:
     club.shirts[before.get].wearer = none(PlayerId)
-    if wearer.isSome and club.hasPlayer(wearer.get):
+    if wearer.isSome and club.isInSquad(wearer.get):
       club.shirts[before.get].wearer = wearer
       if number <= lineupSize and before.get <= lineupSize: club.swapDuties(number, before.get)
   club.shirts[number].wearer = some(player)
 
-func dropFromSquad(club: var Club; player: PlayerId) =
-  ## Let somebody no longer belong to the squad. Its last one takes his place.
-  for i in 0 ..< club.squadSize:
-    if club.squad[i] == some(player):
-      club.squad[i] = club.squad[club.squadSize - 1]
-      dec club.squadSize
-      return
-
-func sendGuestsAway*(game: var Game; team: ClubId; playerCount: int): seq[PlayerId] =
-  ## Take back what a team got to be full for a while: players who were made up, who are returned,
-  ## and those who are only on loan. Everybody from `playerCount` on is made up.
-  template club: untyped = game.clubs[team]
-  var i = 0
-  result = @[]
-  while i < club.squadSize:
-    let member = club.squad[i].get
-    if int(member) < playerCount: inc i
-    else:
-      let shirt = club.findShirt(member)
-      if shirt.isSome: club.shirts[shirt.get].wearer = none(PlayerId)
-      club.dropFromSquad(member) # so that somebody else is at this place now
-      result.add member
-  if club.borrowed == 0: return
-  var borrowed: seq[PlayerId]
-  for member in club.squadPlayers:
-    if game.isBorrowed(team, game.players[member]): borrowed.add member
-  for member in borrowed.sortedByIt(int(it)): club.dropFromSquad(member)
-
-# --- Squad changes ---
-# What becomes of the squad of a club when a player comes or goes.
-
 func takeOffShirt*(club: var Club; player: PlayerId) =
   ## A player is not in the team for the next match any more.
-  for shirt in club.shirts.mitems:
-    if shirt.wearer == some(player):
-      shirt.wearer = none(PlayerId)
-      return
+  let shirt = club.findShirt(player)
+  if shirt.isSome: club.shirts[shirt.get].wearer = none(PlayerId)
 
-func findInSquad(club: Club; player: PlayerId): Option[int] =
-  for i in 0 ..< club.squadSize:
-    if club.squad[i] == some(player): return some(i)
-  none(int)
+# --- Squad changes ---
+# What becomes of a squad when a player comes or goes.
+
+func enterSquad*(game: var Game; id: ClubId; player: PlayerId) =
+  ## Clubs that are no real ones have no squad, and for a full one the player is forgotten.
+  template club: untyped = game.clubs[id]
+  if id in game.standIns or club.isInSquad(player): return
+  let most = if game.isBeingSetUp: fullSquad else: mostSquadPlayers
+  if club.squadSize >= most: return
+  club.squad[club.squadSize] = some(player)
+  inc club.squadSize
 
 func leaveSquad*(club: var Club; player: PlayerId) =
   ## The last one of the squad takes the place of a player who leaves.
@@ -191,19 +158,30 @@ func withdraw*(club: var Club; player: PlayerId; takesShirt: bool) =
     club.leaveSquad(player)
   inc club.missing
 
-func enterSquad*(game: var Game; id: ClubId; player: PlayerId) =
-  ## Clubs that are no real ones have no squad, and for a full one the player is forgotten.
-  if id in game.standIns or game.clubs[id].findInSquad(player).isSome: return
-  let most = if game.isBeingSetUp: fullSquad else: mostSquadPlayers
-  if game.clubs[id].squadSize >= most: return
-  game.clubs[id].squad[game.clubs[id].squadSize] = some(player)
-  inc game.clubs[id].squadSize
+func sendGuestsAway*(game: var Game; team: ClubId; playerCount: int): seq[PlayerId] =
+  ## Take back what a team got to be full for a while: players who were made up, who are returned,
+  ## and those who are only on loan. Everybody from `playerCount` on is made up.
+  template club: untyped = game.clubs[team]
+  var i = 0
+  result = @[]
+  while i < club.squadSize:
+    let member = club.squad[i].get
+    if int(member) < playerCount: inc i
+    else:
+      club.takeOffShirt(member)
+      club.leaveSquad(member) # so that somebody else is at this place now
+      result.add member
+  if club.borrowed == 0: return
+  var borrowed: seq[PlayerId]
+  for member in club.squadPlayers:
+    if game.isBorrowed(team, game.players[member]): borrowed.add member
+  for member in borrowed.sortedByIt(int(it)): club.leaveSquad(member)
 
 func rateSquad*(game: var Game; id: ClubId) =
   ## Work out how good a squad is: from the reputation of its best sixteen, who come first then, and
   ## from that of the club for as many as it does not have.
   const (counted, base, best) = (16, 26, 255)
-  if id in game.standIns or game.clubs[id].continent == some(defunct): return
+  if not game.isReal(id): return
   template club: untyped = game.clubs[id]
   var ranking: seq[tuple[player: PlayerId; reputation: int]]
   for i in 0 ..< club.squadSize:

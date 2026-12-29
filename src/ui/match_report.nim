@@ -63,7 +63,6 @@ const
     overallRating: (english"Overall Rating",
       english("A rating from 1-10 indicating how well the player performed overall. The higher " &
               "the number, the better he performed."))]
-  wholeCondition = 10000
 
 func heading*(count: Count): string =
   ## What stands above the numbers.
@@ -114,7 +113,7 @@ func count*(appearance: Appearance; count: Count): int =
   of shotsTried: tallies[shots].tried
   of shotsOnTarget: tallies[shots].done
   of goalsScored: appearance.goals
-  of conditionNow: appearance.fitness * appearance.condition div wholeCondition
+  of conditionNow: appearance.fitness * appearance.condition div mostCondition
   of overallRating: appearance.rating
 
 # --- Player numbers ---
@@ -130,7 +129,6 @@ type
 const
   ratingsTargets: array[MatchSide, int] = [10, 30]
   countTargets* = 50 .. 65 ## the headings, which explain themselves
-  ratingRows = 17 ## of the ratings half of one is free above the list, and half below
   ratingsWeights = [3, 1, 15, 4, 3, 1, 5, 3, 1, 15, 4, 3, 1]
   firstColumns: array[MatchSide, int] = [0, 7]
   countsWeights = [3, 1, 12, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
@@ -139,8 +137,8 @@ const
   darkNumbers = {tacklesTried .. tacklesAgainstChance, opponentsPassed, assistsGiven}
 
 func addShirt(page: var Page; number: int; area: Area) =
-  page.addButton(area, [$number], none(int), style(small, cyan),
-                 box(if number <= lineupSize: blue else: darkBlue))
+  page.addTextBox(area, $number, style(small, cyan),
+                  box(if number <= lineupSize: blue else: darkBlue))
 
 func addName(page: var Page; report: MatchReport; side: MatchSide; number: int; name: string;
              row: Row; target: int) =
@@ -168,24 +166,19 @@ func rowOf(columns: openArray[Area]; down: Stretch): Row =
 
 func addRatings(page: var Page; report: MatchReport; lastShirt: int) =
   ## Both teams, with how good each player was, up to the last number on a shirt.
-  let columns = reportArea.inside(reportMargin).columns(ratingsWeights)
-  let rows = reportArea.inside(reportMargin).down.split(ratingRows)
+  let columns = innerReportArea.columns(ratingsWeights)
+  let rows = innerReportArea.shiftedRows(mostShirts)
   for side, team in report.match.teams:
     let first = firstColumns[side]
     for number in report.match.listShirts(side, lastShirt):
-      let down = Stretch(start: rows[number - 1].start + rows[0].size div 2,
-                         size: rows[number - 1].size)
-      let row = columns[first .. first + ord(high(Column))].rowOf(down)
+      let row = columns[first .. first + ord(high(Column))].rowOf(rows[number - 1].down)
       let appearance = team.appearances[number]
       page.addShirt(number, row[shirtColumn])
       page.addCards(appearance, row[cardsColumn])
       page.addName(report, side, number, report.names[side][number].fullName, row,
                    ratingsTargets[side] + number - 1)
       page.addStatus(appearance, row[statusColumn])
-      if appearance.rating > 0:
-        page.writeCentered(row[ratingColumn], [$appearance.rating], style(small, lightCyan))
-      if appearance.goals > 0:
-        page.writeCentered(row[goalsColumn], [$appearance.goals], style(tiny, softYellow))
+      page.addRating(appearance, row[ratingColumn], row[goalsColumn])
 
 func colorOf(count: Count; number: int): PaletteColor =
   case count
@@ -196,8 +189,8 @@ func colorOf(count: Count; number: int): PaletteColor =
 
 func addCounts(page: var Page; report: MatchReport; side: MatchSide; lastShirt: int) =
   ## What each player of a team did.
-  let columns = reportArea.inside(reportMargin).columns(countsWeights)
-  let rows = reportArea.inside(reportMargin).down.split(ratingRows)
+  let columns = innerReportArea.columns(countsWeights)
+  let rows = innerReportArea.down.split(1 + mostShirts)
   for count in Count:
     let area = area(columns[firstCount + ord(count)].across, rows[0])
     page.addButton(area, [count.heading], some(countTargets.a + ord(count)), style(tiny, silver),
@@ -259,8 +252,8 @@ func listNumbers(match: Match): seq[tuple[name: string; numbers: array[MatchSide
 
 func addStatistics(page: var Page; match: Match) =
   ## Everything that the page tells.
-  let columns = reportArea.inside(reportMargin).columns(columnWeights)
-  let rows = reportArea.inside(reportMargin).down.split(statisticRows)
+  let columns = innerReportArea.columns(columnWeights)
+  let rows = innerReportArea.down.split(statisticRows)
   let shift = rows[0].size div 2
   let all = match.listNumbers
   for i, (name, numbers) in all:
@@ -269,8 +262,7 @@ func addStatistics(page: var Page; match: Match) =
     let color = if i in [0, all.high]: white else: lightCyan
     for side, column in sideColumns:
       let area = area(columns[column].across, down)
-      page.addButton(area, [numbers[side]], none(int), style(medium, color),
-                     box(darkBlue))
+      page.addTextBox(area, numbers[side], style(medium, color), box(darkBlue))
     page.writeCentered(area(columns[1].across, down), [name], style(large, silver))
 
 # --- Match report ---

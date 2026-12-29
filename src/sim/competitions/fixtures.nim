@@ -27,9 +27,7 @@ type
     freeDay, takenDay, restDay
   LeagueDays* = proc (date: Date; division: CompetitionId): LeagueUse {.noSideEffect, gcsafe.}
 
-const
-  seasonChange = 7 ## a season goes from 16 July to 15 July
-  lastDay: array[SearchDirection, int] = [15, 16]
+const lastDay: array[SearchDirection, SeasonDay] = [on(15, 7), seasonStart]
 
 func isPartOf(competition: CompetitionId; wanted: Competition): bool =
   ## Is it another part of the same competition, such as its last stage?
@@ -48,7 +46,8 @@ func fits(fixture: Fixture; search: FixtureSearch; game: Game): bool =
     (search.round.isNone or fixture.round == search.round.get)
 
 func isEndOfSeason*(date: Date; direction = forward): bool =
-  date.month == seasonChange and date.day == lastDay[direction]
+  ## Does a search end here, in this direction?
+  date.isOn(lastDay[direction])
 
 func findNext*(search: FixtureSearch; start: Date; direction: SearchDirection;
                mostDays: Option[int]; game: Game; fixturesOn: FixturesOn): FixtureFound =

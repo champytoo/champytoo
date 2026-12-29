@@ -6,7 +6,7 @@ import ../../sim/clubs/[club_records, club_years]
 import ../../sim/managers/[boards, manager_years]
 import ../../sim/players/[development, new_players]
 import ../../sim/start/[first_day, profiles]
-import ../../sim/transfers/shortlists
+import ../../sim/transfers/[contract_days, shortlists]
 import ../../ui/[board_news, competition_news, display, languages, notices]
 import ../../world/[bookkeeping, creation, guests, record_books, worlds]
 import ../doors
@@ -15,30 +15,29 @@ import club_days, everybody
 
 export display, everybody, competition_news
 
-# --- Year end ---
-# What players, managers and clubs of a world have in common at the end of a season: pages, and
-# names for those who are new.
+# --- Pages and names ---
+# What the parts below share: the pages about the end of a season, and names for those who are new.
 
 type YearEnd* = ref object
   people*: People
-  gone*: set[int16] ## the numbers of players whose place somebody else has by now
+  gone: set[int16] ## the numbers of players whose place somebody else has by now
   names: seq[KnownName] ## that somebody new can get, once somebody needs one
 
-template game*(ending: YearEnd): untyped = ending.people.market.game
+template game(ending: YearEnd): untyped = ending.people.market.game
 
-template world*(ending: YearEnd): World = ending.people.world
+template world(ending: YearEnd): World = ending.people.world
 
-template random*(ending: YearEnd): untyped = ending.people.random
+template random(ending: YearEnd): untyped = ending.people.random
 
 proc showWork(ending: YearEnd; work: string) =
   ## Show what takes a while now.
   let page = describeSeasonEnd(ending.game.season, work)
   ending.people.offMarket: ending.people.display.showBusy(page)
 
-proc tell*(ending: YearEnd; page: Message) =
+proc tell(ending: YearEnd; page: Message) =
   ending.people.whileOthersAct: ending.people.display.tell(page)
 
-proc drawName*(ending: YearEnd; nation: ClubId): tuple[first, second: string] =
+proc drawName(ending: YearEnd; nation: ClubId): tuple[first, second: string] =
   ## A name that somebody from a country could have.
   template known: untyped = ending.world.names.names
   if ending.names.len == 0: ending.names = known.map(toKnownName)
@@ -52,8 +51,7 @@ proc drawName*(ending: YearEnd; nation: ClubId): tuple[first, second: string] =
   (known[drawn.first].text, known[drawn.family].text)
 
 # --- Player years ---
-# The end of a season for the players of a world: who gets better or worse, who retires, and the
-# young player who comes for him.
+# Who gets better or worse, who retires, and the young player who comes for him.
 #
 # Hundreds of people change one after the other, and what happens to one can depend on those
 # before.
@@ -79,7 +77,7 @@ proc replace(ending: YearEnd; id: PlayerId) =
   ending.game.forgetPast(player)
   ending.begin(id)
   if ending.game.hasContract(player.club.get):
-    ending.people.market.signFirstContract(id, ending.random)
+    ending.people.market.signNewcomer(id, ending.random)
 
 proc retire(ending: YearEnd; id: PlayerId) =
   ## Tell the person whom it concerns about a player who stops, and put another one in his place. No
@@ -138,8 +136,7 @@ proc endForPlayers(ending: YearEnd) =
   ending.game.shareOut(before)
 
 # --- Manager years ---
-# The end of a season for the managers of a world: who becomes known, who retires, and who comes
-# for him.
+# Who becomes known, who retires, and who comes for him.
 
 proc leave(ending: YearEnd; id: ManagerId; club: ClubId) =
   ## Tell everybody that the manager of a club retires, and leave it without one. The database has
@@ -187,8 +184,7 @@ proc endForManagers*(ending: YearEnd) =
     inc manager.yearsInGame
 
 # --- Club years ---
-# The end of a season for the clubs of a world: money from their owners, and more seats in their
-# grounds.
+# Money from the owners of clubs, and more seats in their grounds.
 
 proc build(ending: YearEnd; id: ClubId) =
   ## Let a club enlarge its ground if it has to, which is the last that happens to it.
@@ -211,8 +207,8 @@ proc endForClubs(ending: YearEnd) =
     ending.build(id)
 
 # --- Closing books ---
-# The last day of a season for the books of a world: what players and clubs have done goes to their
-# pasts, and this season is empty again.
+# On the last day, what players and clubs have done goes to their pasts, and this season is empty
+# again.
 
 proc closeBook(world: World; club: ClubId; display: Display) =
   ## Look for records, and put the season to the other ones of a club.
@@ -233,8 +229,8 @@ proc closeBooks*(world: World; display: Display; doors: Doors) =
   world.closeEuropeanSeason
   inc world.game.seasonsBegun
 
-# --- Season end ---
-# The end of a season in a world.
+# --- The whole end ---
+# All of that together, except for the books. They are closed later, when the year is over.
 
 proc letYearPass*(people: People) =
   ## Let everybody be a year older.
@@ -249,4 +245,4 @@ proc letYearPass*(people: People) =
 proc endSeason*(people: People) =
   ## The same, and let all clubs think about the next season.
   people.letYearPass
-  people.planAllSquads
+  people.letClubsPlan

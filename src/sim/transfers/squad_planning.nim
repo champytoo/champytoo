@@ -3,7 +3,7 @@
 import std/sequtils
 import ../[bugs, games, lists, random, teams]
 import ../players/skills
-import ../teams/[availability, formations, suitability]
+import ../teams/[availability, formations, squads, suitability]
 import joining, market, scouts, shortlists, wages, worth
 
 # --- Offers ---
@@ -20,16 +20,13 @@ type
     income: float ## that they are to bring
 
 const
-  fewestKeepers = 2
   regular = 10 ## who has played as much with his team stays
   disappointment = -5 ## of a player who is put up for sale
   cashWanted = [1e6, 5e5, 3e5, 2e5] ## that a club wants to have, from the highest division down
 
-func isAnyKeeper(player: Player): bool = player.positions[goalkeeper] > 0
-
 func loseOne(stock: var Stock; player: Player) =
   dec stock.players
-  if player.isAnyKeeper: dec stock.keepers
+  if player.canKeepGoal: dec stock.keepers
 
 func price(market: var Market; id: PlayerId; random: var Random) =
   ## Ask for a player what he is worth.
@@ -69,7 +66,7 @@ func canSpare(market: Market; stock: Stock; player: Player): bool =
   if market.isPlayerManager(player, stock.club): false
   elif market[stock.club].isPlayed and
       stock.players <= market.game.competitions[club.division.get].leastSquad: false
-  else: not player.isAnyKeeper or stock.keepers > fewestKeepers
+  else: not player.canKeepGoal or stock.keepers > fewestKeepers
 
 func needsPractice(market: Market; stock: Stock; player: Player): bool =
   ## Is it better to lend him out? So it is with the young who are not yet good enough, but may
@@ -80,7 +77,7 @@ func needsPractice(market: Market; stock: Stock; player: Player): bool =
                   market.misjudge(player, some(stock.club))
   market.age(player) < grownUp and shortfall < patience + player.schedule mod patience -
       market.club(stock.club).personality mod patience or
-    player.isAnyKeeper and stock.keepers > fewestKeepers and player.settled < 0
+    player.canKeepGoal and stock.keepers > fewestKeepers and player.settled < 0
 
 func decide(market: var Market; stock: var Stock; id: PlayerId; release: ReleasePlayer;
             random: var Random) =
@@ -164,7 +161,8 @@ const
   fullNeed = 20
   enoughSkill = 80 ## of the points that a need gives
   suitable = 160 ## of the points for a place
-  groupSize = 11 ## the first team, the substitutes and the others
+  groupSize = 11 ## the first team and the substitutes
+  groupCount = 2
 
 func judgeLevel(market: Market; club: ClubId; player: Player): int =
   ## How good the manager of a club thinks that a player is.
@@ -191,7 +189,7 @@ func needLike(player: Player): Need =
 
 func rateSkill(player: Player; need: Need): int =
   ## How well a player does what is needed.
-  if player.positions[goalkeeper] > 0:
+  if player.canKeepGoal:
     return 2 * need.lines[0] * player.positions[goalkeeper]
   result = 0
   for position in sweeper .. attacker:
@@ -225,8 +223,7 @@ func isOutOfReach(market: var Market; club: ClubId; id: PlayerId; budget: float;
     return true
   let isLoan = player.transferStatus == forLoan
   if not isLoan and player.transferStatus != released:
-    let kind = if player.isContractOver: freeOnContractEnd else: asked
-    if market.estimateWorth(id, kind, some(club), random) > budget: return true
+    if market.estimateWorth(id, player.whatToPay, some(club), random) > budget: return true
   if market.findRefusal(Enquiry(player: id, buyer: club, isLoan: isLoan), random).isSome:
     return true
   let part = if player.transferStatus == released: partOfReleased else: wagePart
@@ -278,7 +275,7 @@ func rateCost(market: Market; club: ClubId; player: Player; price: float; gain: 
   let funds = market[club].funds
   var price = max(price, leastPrice)
   if market.hasFreeTransfers(market[player.club.get].country) and
-      market.today.monthsUntil(player.contractEnds.get(Date(year: 1900))) < lastMonths:
+      market.today.monthsUntil(player.contractEnds.get(longAgo)) < lastMonths:
     price = 0
   result = 0
   if funds - price < rich:
@@ -349,7 +346,7 @@ func improveSquad(market: var Market; search: var Search; squad: seq[PlayerId];
                   random: var Random) =
   ## Look for somebody better than each of the first team, from the worst on, and then than each of
   ## the substitutes.
-  for group in 1 .. 2:
+  for group in 1 .. groupCount:
     for i in countdown(group * groupSize - 1, (group - 1) * groupSize):
       if search.found >= mostFound: return
       if i >= squad.len: continue
@@ -387,8 +384,7 @@ func findReinforcements*(market: var Market; club: ClubId; squad: seq[PlayerId];
     if talent.isNone: return
     market.add(search, talent.get, none(PlayerId), 2, random)
 
-# --- Squad planning ---
-# What a computer's club does to have a better squad: whom it wants to buy, and to sell.
+# --- Plans ---
 
 type Plan* = enum
   ## What a club thinks about.
@@ -397,10 +393,9 @@ type Plan* = enum
 func rankSquad(market: Market; club: ClubId): seq[PlayerId] =
   ## The players of a club: first the eleven who have played most and then the next eleven, the best
   ## first in each group, and then the rest.
-  const (groupSize, groups) = (11, 2)
-  for i in 0 ..< market.club(club).squadSize: result.add market.club(club).squad[i].get
+  result = toSeq(market.club(club).squadPlayers)
   result.sortByWorth(result.mapIt(market.player(it).settled))
-  for group in 0 ..< groups:
+  for group in 0 ..< groupCount:
     let start = group * groupSize
     if start > result.high: return
     let last = min(start + groupSize, result.len) - 1
@@ -418,8 +413,8 @@ func planSquad*(market: var Market; club: ClubId; plan: Plan; release: ReleasePl
              else: squad.filterIt(market.player(it).club == some(club))
   market.findReinforcements(club, left, random)
 
-# --- Planning order ---
-# Which clubs plan their squads for the next season first.
+# --- All squads ---
+# All clubs plan their squads one after the other, for example near the end of a season.
 
 func canPlan(market: Market; club: ClubId): bool =
   ## Clubs that the computer leads and that can buy players.
@@ -428,10 +423,24 @@ func canPlan(market: Market; club: ClubId): bool =
   business.isReal and not business.isLedByHuman and not market.game.isNational(club) and
     (business.isPlayed or business.funds > 0 and business.pull >= attractive)
 
-func nextToPlan*(market: Market; hasPlanned: seq[bool]): Option[ClubId] =
+func nextToPlan(market: Market; hasPlanned: seq[bool]): Option[ClubId] =
   ## The club with the most pull among those that have not planned yet.
   result = none(ClubId)
   for club in market.game.clubs.ids:
     if not hasPlanned[int(club)] and market.canPlan(club) and
         (result.isNone or market[club].pull > market[result.get].pull):
       result = some(club)
+
+func planAllSquads*(market: var Market; release: ReleasePlayer; random: var Random;
+                    look: proc (club: ClubId) {.gcsafe.} = nil): seq[bool]
+                   {.discardable, effectsOf: look.} =
+  ## Let the clubs think about whom to sell, and then about whom to buy. The most attractive ones
+  ## come first, and what they plan can change the others. `look` hears of each that will buy.
+  ## Returns which clubs have planned.
+  result = @[]
+  for plan in whomToSell .. whomToBuy:
+    result = newSeq[bool](market.game.clubs.len)
+    while (let club = market.nextToPlan(result); club.isSome):
+      if plan == whomToBuy and look != nil: look(club.get)
+      market.planSquad(club.get, plan, release, random)
+      result[int(club.get)] = true

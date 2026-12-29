@@ -7,7 +7,7 @@ import ../../world/[bookkeeping, record_books]
 import ../doors
 import ../competitions/[competitions_today, league_days, match_results, organizer]
 import ../countries/associations
-import ../managers/jobs
+import ../managers/job_days
 import ../matches/[match_day, match_host]
 import ../teams/team_pages
 import ../transfers/market_days
@@ -16,9 +16,7 @@ import awards, club_days, everybody, player_days, season_end
 export games
 export football_year
 
-# --- Football year ---
-# Let the days go by, step after step.
-#
+# --- One step after the other ---
 # A step that others do can take long, with pages that wait for the player. So nobody waits for it
 # here: whoever has done one says so with `goOn`, and that begins the next one. A game that was
 # closed in the middle of a step goes on in it.
@@ -101,9 +99,7 @@ proc goOnAfterStart*(year: FootballYear; isSavedGame: bool) =
   year.keepWaiting(year.readDay, true)
   year.goOnAfter(clubsLookForPlayers)
 
-# --- World year ---
-# The football year of a world: what is done at each step of a day.
-#
+# --- The steps in a world ---
 # A step begins when somebody calls `playStep`, and it is over when that returns. So one can stop
 # between two steps, and the days do not pile up as calls within calls.
 
@@ -129,15 +125,13 @@ proc newWorldYear*(people: People; doors: Doors; host: MatchHost;
   let (world, display) = (people.world, people.display)
   let organizer = world.newOrganizer(display, doors, people.kept)
   organizer.letsBannedHolderPlay = letsBannedHolderPlay
-  doors.connectPrizes(display, organizer)
+  doors.connectPrizes(organizer)
   WorldYear(people: people, doors: doors, organizer: organizer,
             matchDay: world.newMatchDay(display, host, organizer))
 
 proc newWorldYear*(people: People; doors = newDoors()): WorldYear =
   ## The same with matches that nobody has comments for.
-  let (world, display) = (people.world, people.display)
-  people.newWorldYear(doors, world.newMatchHost(
-    display, world.newTeamPages(display, doors), doors))
+  people.newWorldYear(doors, people.world.newTeamPages(people.display, doors).newMatchHost)
 
 func nextStep*(year: WorldYear): Option[DayStep] = year.next
 
@@ -173,9 +167,8 @@ proc perform*(year: WorldYear; step: DayStep) =
   of clubsLiveOn: people.letClubsLive
   of playersLiveOn: people.letPlayersLive(year.doors)
   of boardsDecide: people.letBoardsDecide
-  of nextMatchesAreTold: year.organizer.planner.tellNextMatches(people.display)
-  of matchesAreMoved, moreMatchesAreMoved:
-    year.organizer.planner.showResults(people.display)
+  of nextMatchesAreTold: year.organizer.planner.tellNextMatches
+  of matchesAreMoved, moreMatchesAreMoved: year.organizer.planner.showResults
   of countriesNameSquads: people.letCountriesNameSquads
   of clubsLookForPlayers:
     year.doors.whileDealing:
@@ -185,7 +178,7 @@ proc perform*(year: WorldYear; step: DayStep) =
   of talksGoOn:
     year.doors.whileDealing: people.letTalksGoOn
   of matchesArePlayed: year.matchDay.playDay
-  of tablesAreOrdered: year.organizer.orderTables(people.display)
+  of tablesAreOrdered: year.organizer.orderTables
   of awardsOfMonthAreGiven: people.giveMonthlyAwards
   of awardsOfMonthAreShown: people.showMonthlyAwards
   of awardsOfYearAreGiven: people.giveAnnualAwards
@@ -193,10 +186,10 @@ proc perform*(year: WorldYear; step: DayStep) =
   of seasonEnds: people.endSeason
   of booksAreClosed: year.world.closeBooks(people.display, year.doors)
   of newSeasonBegins: people.letSeasonBegin
-  of competitionsGoOn: year.organizer.playToday(people.display)
-  of belgiansFinish: year.organizer.finishBelgium(people.display)
-  of dutchFinish: year.organizer.finishNetherlands(people.display)
-  of spaniardsFinish: year.organizer.finishSpain(people.display)
+  of competitionsGoOn: year.organizer.playToday
+  of belgiansFinish: year.organizer.finishBelgium
+  of dutchFinish: year.organizer.finishNetherlands
+  of spaniardsFinish: year.organizer.finishSpain
   of newYearIsSaved, dayIsPlanned, menuOpens, menuCloses, seasonIsSaved, longGameIsSaved,
       dayEnds:
     miss(step)

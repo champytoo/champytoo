@@ -175,6 +175,10 @@ method notePlace*(stage: Stage; contest: var Contest; player: PlayerId; place: i
 
 template team*(contest: Contest; side: MatchSide): untyped = contest.match.teams[side]
 
+template competition*(contest: Contest): untyped =
+  ## The competition that the match belongs to.
+  contest.game.competitions[contest.match.competition.get]
+
 template clubOf*(contest: Contest; side: MatchSide): untyped =
   ## The club that is a side of the match.
   contest.game.clubs[contest.match.teams[side].club.get]
@@ -190,6 +194,13 @@ func hasPerson*(contest: Contest): bool =
   ## Does a person lead one of the teams?
   contest.isLedByHuman(homeSide) or contest.isLedByHuman(awaySide)
 
+func isFriendly*(contest: Contest): bool =
+  contest.match.competition.get in contest.game.friendlies
+
+func isAtHome*(contest: Contest; side: MatchSide): bool =
+  ## Is the match at the team's own ground, which the home side of a final is not?
+  contest.game.isAtHome(contest.team(side).club.get, contest.match.venue)
+
 func isShown*(contest: Contest): bool =
   ## Does anybody watch?
   contest.match.showing == wholeMatch or contest.hasPerson
@@ -200,7 +211,7 @@ proc report*(contest: var Contest; event: Event) =
 
 func lastShirt*(contest: Contest): int =
   ## The highest number that a player has in this competition.
-  lineupSize + contest.game.competitions[contest.match.competition.get].substitutes
+  lineupSize + contest.competition.substitutes
 
 iterator shirtsOnPitch*(contest: Contest; side: MatchSide): int =
   ## Those who play now.

@@ -1,8 +1,9 @@
 ## The pitch as a match sees it: where the ball is, who is likely to be there, and how far it is
-## from one place to another.  The side with the ball sees 24 zones in six rows of four, from its
-## own goal on, each row from the left. The last row is the opponent's penalty area, with the goal
-## behind its two zones in the middle. Zone 0 is the own goal itself. The players' places are those
-## of `formations.nim`.
+## from one place to another.
+##
+## The side with the ball sees 24 zones in six rows of four, from its own goal on, each row from the
+## left. The last row is the opponent's penalty area, with the goal behind its two zones in the
+## middle. Zone 0 is the own goal itself. The players' places are those of `formations.nim`.
 
 import std/math
 import ../teams/formations
@@ -21,6 +22,7 @@ const
   lastZone = high(Zone)
   penaltyArea = Zone(21) .. lastZone
   inFrontOfGoal* = {Zone(22), Zone(23)}
+  shootingZones* = {Zone(18), Zone(19)} + inFrontOfGoal
   farAway = 100 ## a distance of one zone
 
   # How often the players of a line are in each row, and those of a column on each side.
@@ -36,8 +38,6 @@ const
   goalkeeperInGoal = 6000
   goalkeeperInFront = 2000
   forwardEase = 12 ## how much nearer a zone further back is than one further on
-
-type Place = range[goalPlace .. lastPlace]
 
 func row*(zone: Zone): int = (max(1, zone) - 1) div rowLength
   ## The row of a zone, from 0 at the own goal.
@@ -67,8 +67,8 @@ func findPresence(place: Place; zone: Zone; leansLeft: bool): int =
     of 2, 3: goalkeeperInFront
     else: 0
   else:
-    let column = (place - 1) mod lineWidth
-    rowShares[(place - 1) div lineWidth][zone.row] *
+    let column = place.columnOf
+    rowShares[place.lineOf - 1][zone.row] *
       (if zone != ownGoal: columnShares[column][zone.column]
        elif leansLeft: leaningShares[column]
        else: ownGoalShares[column])
@@ -87,8 +87,8 @@ func findRunLength(place, run: Place; leansLeft: bool): int =
   ## goalkeeper counts as if he had the third place of the first line.
   func measure(corner: int): float =
     func shares(place: Place): (int, int) =
-      let index = (if place == goalPlace: 3 else: place) - 1
-      (rowShares[index div lineWidth][0], columnShares[index mod lineWidth][corner])
+      let counted = if place == goalPlace: Place(3) else: place
+      (rowShares[counted.lineOf - 1][0], columnShares[counted.columnOf][corner])
     let ((rowShare, columnShare), (otherRowShare, otherColumnShare)) = (shares(place), shares(run))
     sqrt(float((rowShare - otherRowShare) ^ 2 + (columnShare - otherColumnShare) ^ 2))
   let left = measure(0)

@@ -3,7 +3,7 @@
 import std/options
 import ../[games, teams]
 import ../players/new_players
-import formations, suitability
+import formations, squads, suitability
 
 type
   Filling* = object
@@ -31,7 +31,6 @@ const
     ## A team, again and again until there are enough.
   squadSize = 22
   nationalSquadSize = 25
-  mostEver: array[bool, int] = [mostSquadPlayers, fullSquad] ## by whether the game is being set up
   fewestKeepers = 2
   fewestOthers = 16 ## who can play today
   (ownSkill, someSkill) = (160, 120)
@@ -41,22 +40,13 @@ const
   tooWeak = 50
   tooGoodForCountry = 35
 
-func addToSquad(game: var Game; id: ClubId; player: PlayerId) =
-  ## Let somebody belong to a team, if it has a place and he does not yet.
-  if id in game.standIns: return
-  template club: untyped = game.clubs[id]
-  if some(player) in club.squad.toOpenArray(0, club.squadSize - 1): return
-  if club.squadSize >= mostEver[game.isBeingSetUp]: return
-  club.squad[club.squadSize] = some(player)
-  inc club.squadSize
-
 func addBorrowed(game: var Game; id: ClubId; playerCount: int) =
   ## Let those who are on loan belong to the team.
   if game.clubs[id].borrowed == 0 or game.isNational(id): return
   for number in 0 ..< playerCount:
     let player = PlayerId(number)
     if game.players[player].isOnLoan and game.players[player].loanClub == some(id):
-      game.addToSquad(id, player)
+      game.enterSquad(id, player)
 
 func listModels(game: var Game; id: ClubId; playerCount: int): seq[PlayerId] =
   ## The players who can be a model for one of this team. Those who are too good or too weak get a
@@ -113,7 +103,7 @@ func addNewPlayer(game: var Game; filling: var Filling; need: Need; surroundings
   game.players[id] = player
   game.players[model.get].isMarked = true
   filling.models.delete(filling.models.find(model.get))
-  game.addToSquad(filling.club, id)
+  game.enterSquad(filling.club, id)
 
 func findMember(game: Game; id: ClubId; need: Need; isTaken: openArray[bool]): Option[int] =
   ## The first in the squad who can do it and does nothing else, by his place there.
@@ -155,7 +145,7 @@ func fillTeam*(game: var Game; filling: var Filling; canPlay: proc (id: PlayerId
   var count: array[bool, int] # of the goalkeepers and the others who can play
   for i in 0 ..< game.clubs[id].squadSize:
     let member = game.clubs[id].squad[i].get
-    if canPlay(member): inc count[game.players[member].positions[goalkeeper] == 0]
+    if canPlay(member): inc count[not game.players[member].canKeepGoal]
   var isTaken: array[mostSquadPlayers, bool]
   var i = 0
   while (count[false] < fewestKeepers or count[true] < fewestOthers) and

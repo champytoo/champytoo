@@ -59,10 +59,13 @@ func belongsIn(game: Game; transfer: Transfer; list: MonthlyList): bool =
     not isReleased and toSeq(countries[list]).anyIt(
       game.leagues[it].nations.anyIt(it in nations))
 
+func areTied*(game: Game; one, other: ClubId): bool =
+  ## Is one of them the reserve team of the other?
+  game.clubs[one].reserves == some(other) or game.clubs[other].reserves == some(one)
+
 func isWithinClub(game: Game; transfer: Transfer): bool =
   ## Did the player only move between a club and its reserves?
-  some(transfer.oldClub) == game.clubs[transfer.newClub].reserves or
-    some(transfer.newClub) == game.clubs[transfer.oldClub].reserves
+  game.areTied(transfer.oldClub, transfer.newClub)
 
 func isDearer(one, other: Transfer): bool =
   ## Did one cost more? Among those without a fee, loans come last.

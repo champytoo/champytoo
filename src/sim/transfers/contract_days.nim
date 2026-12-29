@@ -3,14 +3,13 @@
 import ../random
 import ../players/reports
 import ../teams/availability
-import bids, market, wages, worth
+import bids, contracts, market, wages, worth
 
 # --- Contract days ---
 # What a day brings to the contract of a player: his work permit, the end of the contract, and the
 # new one that his club offers him.
 
 const
-  regular = 65 ## how settled a foreigner has to be to stay in England or Scotland
   firstYear = 1997 ## the first permits hold for longer than a year
   neverPlayed = -95
   weekLength = 7
@@ -39,7 +38,7 @@ func reviewPermit*(market: var Market; id: PlayerId): Outcome =
   if market.findEnd(player).isToday or not player.isAnniversary(market.today) or
       player.nation == market[club].country or not market.game.isForeigner(player, club) or
       not market.isEnglishOrScottish(some(market.countryOfPlay(player))): return
-  player.hasWorkPermit = player.settled >= regular or market.today.year == firstYear
+  player.hasWorkPermit = player.settled >= settledAbroad or market.today.year == firstYear
   if market[club].isLedByHuman:
     reports(if player.hasWorkPermit: permitRenewed else: permitExpired, id, club)
   else: Outcome()
@@ -75,31 +74,17 @@ func offerContract(market: Market; id: PlayerId; random: var Random): Contract =
   template player: untyped = market.game.players[id]
   market.offerContract(id, player.club.get, player.findOutlook, random)
 
-func sign(player: var Player; today: Date) =
-  let offer = player.offer.get
-  player.wage = offer.wage
-  player.joined = some(today)
-  player.contractEnds = offer.ends
-  player.bonuses = offer.bonuses
-  player.clauses = offer.clauses
-  player.dueClauses = {}
-  player.isContractOver = false
-  player.hasExtended = true
-  player.daysOutOfContract = 0
-  player.offer = none(Contract)
-
-func signFirstContract*(market: var Market; id: PlayerId; random: var Random) =
+func signNewcomer*(market: var Market; id: PlayerId; random: var Random) =
   ## Let a newcomer sign with his first club.
   template player: untyped = market.game.players[id]
-  player.offer = some(market.offerContract(id, random))
-  player.sign(market.today)
+  player.sign(market.offerContract(id, random), market.today)
   player.hasExtended = false
 
 func makeOffer*(market: var Market; id: PlayerId; random: var Random) =
   ## Let a club of the computer think of the future, and perhaps offer a new contract.
   template player: untyped = market.game.players[id]
   let isNeeded = player.isContractOver or player.settled > almostAlways and
-    market.today.monthsUntil(player.contractEnds.get(Date(year: 1900))) < monthsForRenewal
+    market.today.monthsUntil(player.contractEnds.get(longAgo)) < monthsForRenewal
   if isNeeded and player.transferStatus notin {forSale, released} and player.offer.isNone and
       not market[player.club.get].isLedByHuman:
     player.offer = some(market.offerContract(id, random))
@@ -127,7 +112,8 @@ func answerOffer*(market: var Market; id: PlayerId; random: var Random): Outcome
   if market.findComplaint(id, random).isSome or
       not market.acceptsContract(id, club, player.offer.get, player.findOutlook):
     return market.reject(id, random)
-  player.sign(market.today)
+  player.sign(player.offer.get, market.today)
+  player.hasExtended = true
   market.changeMorale(id, happier, random)
   if market[club].isLedByHuman: contractSigned.reports(id, club) else: Outcome()
 

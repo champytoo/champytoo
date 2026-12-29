@@ -2,7 +2,7 @@
 ## played, up to a number that depends on the leagues.
 
 import std/[options, sequtils]
-import ../[games, lists, name_book, random, teams]
+import ../[bugs, games, lists, name_book, random, teams]
 import ../competitions/competition_ranks
 import entries
 
@@ -31,12 +31,13 @@ type
     isPlayed: seq[bool] ## for each team, whether it or its division is
 
 func judge(player: Player; nation, club: ClubId; game: Game): int =
-  ## How much a player matters. Of an unknown one it is told by his club, or by his country.
+  ## How much a player matters. Of an unknown one it is told by his club, or by his country, unless
+  ## these are unknown too.
   result = if player.reputation in known: (player.ability + player.reputation) div 2
            else: player.ability
   if player.potential < 0: result = max(result, leastPromise)
   if result notin known:
-    result = 10 * game.clubs[if game.isReal(club): club else: nation].reputation
+    result = 10 * max(0, game.clubs[if game.isReal(club): club else: nation].reputation)
 
 func listCandidates(entries: seq[PlayerEntry]; game: Game; nations, clubs: NameIndex;
                     unknownClub: ClubId): seq[Candidate] =
@@ -47,7 +48,7 @@ func listCandidates(entries: seq[PlayerEntry]; game: Game; nations, clubs: NameI
     result.add Candidate(nation: nation, club: club,
                          worth: entry.player.judge(nation, club, game),
                          isCapped: entry.player.caps > 0,
-                         isKeeper: entry.player.positions[goalkeeper] > 0)
+                         isKeeper: entry.player.canKeepGoal)
 
 func countWanted(game: Game): int =
   ## With more leagues than the original can have, more players are needed too.
@@ -59,7 +60,7 @@ func countWanted(game: Game): int =
 func countFrom(intake: Intake; nation: ClubId): int =
   ## How many from a country are taken. The original counts in one byte, so that after 127 it
   ## goes on at -128: large countries get another share, again and again.
-  (intake.ofNation[int(nation)] + 128) mod 256 - 128
+  wrapByte(intake.ofNation[int(nation)])
 
 func isKnownAbroad(game: Game; candidate: Candidate; intake: Intake): bool =
   ## Is he worth having although nothing is played where he is from? Of small countries a few are.

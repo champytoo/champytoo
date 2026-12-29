@@ -20,7 +20,7 @@ export match_days
 
 type MatchPlanner* = ref object
   world*: World
-  display: Display
+  display*: Display
   doors*: Doors
   fixturesOn*: FixturesOn ## the matches of a day, with their teams as they are now
   leagueDays*: LeagueDays
@@ -35,10 +35,9 @@ template random*(planner: MatchPlanner): untyped = planner.world.random
 
 proc showDraw*(planner: MatchPlanner; competition: CompetitionId) =
   ## Show all matches that were drawn for a round.
-  let (world, display) = (planner.world, planner.display)
-  let ties = world.campaigns[competition].ties
-  display.browse(ties.len.countPages, proc (pages: Pages): Page =
-    drawPage(display.lettering, world.game, competition, ties, pages))
+  let ties = planner.world.campaigns[competition].ties
+  planner.display.browse(ties.len.countPages, proc (pages: Pages): Page =
+    drawPage(planner.display.lettering, planner.game, competition, ties, pages))
 
 func listOwnTeams*(planner: MatchPlanner): seq[ClubId] =
   ## The teams of all who play.
@@ -75,21 +74,20 @@ proc tell*(display: Display; competition: CompetitionId; news: Option[MatchNews]
   ## Show a message about a match, if there is one.
   if news.isSome: display.tell(news.get.toMessage(competition))
 
-proc tellAboutDraw(display: Display; planner: MatchPlanner; competition: CompetitionId;
-                   news: MatchNews) =
+proc tellAboutDraw(planner: MatchPlanner; competition: CompetitionId; news: MatchNews) =
   ## Show a message from which one can look at the whole draw and come back.
+  let display = planner.display
   var buttons = newPage(display.lettering)
   buttons.addBar(drawButtonArea, [barButton(some(drawTarget), @[tr"View Draw"], tiny)])
   while true:
     if display.askAbout(news.toMessage(competition), buttons) == doneTarget: return
     display.visit: planner.showDraw(competition)
 
-proc tell*(display: Display; planner: MatchPlanner; competition: CompetitionId;
-           news: Option[MatchNews]) =
+proc tell*(planner: MatchPlanner; competition: CompetitionId; news: Option[MatchNews]) =
   ## Show a message about a match that may have been drawn, if there is one.
   if news.isNone: return
-  if news.get.canSeeDraw: display.tellAboutDraw(planner, competition, news.get)
-  else: display.tell(competition, news)
+  if news.get.canSeeDraw: planner.tellAboutDraw(competition, news.get)
+  else: planner.display.tell(competition, news)
 
 # --- Arranging ---
 # Arranging matches: finding a day and a ground, telling the player, and moving what is in the way.
@@ -148,16 +146,16 @@ proc book*(planner: MatchPlanner; proposal: Proposal; date: Date;
   template last: untyped = planner.game.competitions[proposal.competition].lastMatch
   if last.isNone or last.get < date: last = some(date)
 
-proc arrange*(planner: MatchPlanner; display: Display; wish: Arrangement) {.gcsafe.}
+proc arrange*(planner: MatchPlanner; wish: Arrangement) {.gcsafe.}
 
-proc moveAway(planner: MatchPlanner; display: Display; other: Fixture; reason: string) =
+proc moveAway(planner: MatchPlanner; other: Fixture; reason: string) =
   ## Find another day for a match that had to make way. A friendly one is just called off.
   template game: untyped = planner.game
   let id = other.competition
   let proposal = Proposal(competition: id, round: other.round, teams: other.teams)
   var wish = Arrangement(proposal: proposal, start: other.date, reason: reason)
   if id in game.friendlies:
-    display.tell(id, game.tellAboutCancelled(other, reason))
+    planner.display.tell(id, game.tellAboutCancelled(other, reason))
     return
   if game.competitions[id].kind == league:
     if other.date.month in leagueBreak:
@@ -167,10 +165,10 @@ proc moveAway(planner: MatchPlanner; display: Display; other: Fixture; reason: s
     else:
       wish.start = other.date.daysLater(week)
       wish.limit = game.competitions[id].ends
-  planner.arrange(display, wish)
+  planner.arrange(wish)
 
-proc isStillThere(planner: MatchPlanner; fixture: Fixture): Option[Fixture] =
-  ## The match as it is in the calendar now, where its place may be another one.
+proc findAgain(planner: MatchPlanner; fixture: Fixture): Option[Fixture] =
+  ## The match as it is in the calendar now, if it is still there. Its place may be another one.
   for other in planner.fixturesOn(fixture.date, none(ClubId)):
     if other.teams == fixture.teams and other.competition == fixture.competition and
         other.round == fixture.round: return some(other)
@@ -183,7 +181,7 @@ proc findLimit(game: Game; competition: CompetitionId; round: int): Option[Date]
     some(game.round(competition, limit).date.get.dayBefore)
   else: none(Date)
 
-proc arrangeOne(planner: MatchPlanner; display: Display; wish: Arrangement): DayFound =
+proc arrangeOne(planner: MatchPlanner; wish: Arrangement): DayFound =
   ## Arrange one leg.
   let limit = if wish.limit.isSome: wish.limit
               else: planner.game.findLimit(wish.proposal.competition, wish.proposal.round)
@@ -196,11 +194,11 @@ proc arrangeOne(planner: MatchPlanner; display: Display; wish: Arrangement): Day
   fixture.place = planner.fixturesOn(result.date, none(ClubId)).high
   var told = fixture
   told.teams = wish.proposal.teams
-  display.tell(planner, fixture.competition, planner.game.tellAboutMatch(told, wish.reason))
+  planner.tell(fixture.competition, planner.game.tellAboutMatch(told, wish.reason))
   fixture.isAnnounced = true
   planner.world.calendar.change(fixture)
 
-proc arrange*(planner: MatchPlanner; display: Display; wish: Arrangement) =
+proc arrange*(planner: MatchPlanner; wish: Arrangement) =
   ## Put a match into the calendar, and the second leg too if it is a first one. Less important ones
   ## that are in the way are moved.
   let id = wish.proposal.competition
@@ -211,20 +209,20 @@ proc arrange*(planner: MatchPlanner; display: Display; wish: Arrangement) =
   if next.start.isSameDayOfYear(planner.game.today.get):
     next.start = next.start.daysLater(if wish.direction == forward: 1 else: -1)
   var displaced: seq[Fixture]
-  var day = planner.arrangeOne(display, next)
+  var day = planner.arrangeOne(next)
   displaced.add day.displaced
   while planner.game.round(id, next.proposal.round).leg == firstLeg:
     inc next.proposal.round
     swap(next.proposal.teams[homeSide], next.proposal.teams[awaySide])
     next.start = planner.game.round(id, next.proposal.round).date.get
     (next.limit, next.ground) = (none(Date), none(ClubId))
-    day = planner.arrangeOne(display, next)
+    day = planner.arrangeOne(next)
     displaced.add day.displaced
   let cause = Fixture(date: day.date, competition: id, round: next.proposal.round,
                       teams: next.proposal.teams)
   let reason = planner.game.explainClash(cause)
   while displaced.len > 0:
-    let other = planner.isStillThere(displaced.pop)
+    let other = planner.findAgain(displaced.pop)
     if other.isSome:
       planner.world.calendar.remove(other.get.date, other.get.place)
-      planner.moveAway(display, other.get, reason)
+      planner.moveAway(other.get, reason)

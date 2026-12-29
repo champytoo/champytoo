@@ -107,7 +107,7 @@ const
   tableSize* = 0x67B
   lineSize* = 0x42
   linesAt = 8
-  tableTeamCountAt = 2'u32
+  teamsInTableAt* = 2'u32
   (firstTableAt*, pointsPerWinAt) = (0x51'u32, 0x52'u32)
   (entrantsAt*, entrantCountAt*) = (0x58'u32, 0x148'u32)
 
@@ -134,7 +134,7 @@ func readTable*(memory: OriginalMemory; competition: CompetitionId; group = 0): 
   let number = memory.findTable(competition, group)
   memory.open(number, isWriting = false).exchange(result)
   let start = tablesAt + uint32(number * tableSize)
-  result.lines.setLen(int(memory.read(start + tableTeamCountAt, int8)))
+  result.lines.setLen(int(memory.read(start + teamsInTableAt, int8)))
   for i, line in result.lines.mpairs:
     memory.openLine(number, i, isWriting = false).exchange(line)
   result.pointsPerWin = int(memory.read(competition.placeOf.address + pointsPerWinAt, int8))

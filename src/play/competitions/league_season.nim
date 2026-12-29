@@ -5,7 +5,6 @@ import ../../sim/calendar
 import ../../sim/managers/boards
 import ../../sim/competitions/[cup_draws, league_plans]
 import ../../sim/transfers/market
-import ../../ui/display
 import ../matches/arranging
 import organizer
 
@@ -77,8 +76,7 @@ func planMatch(plan: LeaguePlan; season: Competition; date: Date): Arrangement =
                                day: season.starts.get.day))
     else: result.limit = some(Date(year: date.year, month: 1, day: 31))
 
-proc arrangeMatches(organizer: Organizer; display: Display; plan: LeaguePlan;
-                    division: CompetitionId) =
+proc arrangeMatches(organizer: Organizer; plan: LeaguePlan; division: CompetitionId) =
   ## Put all matches of a season into the calendar.
   let table = organizer.tableOf(division)
   let season = organizer.game.competitions[division]
@@ -89,14 +87,14 @@ proc arrangeMatches(organizer: Organizer; display: Display; plan: LeaguePlan;
     var wish = plan.planMatch(season, season.rounds[round].date.get)
     let teams = [table.lines[places[homeSide]].club, table.lines[places[awaySide]].club]
     wish.proposal = Proposal(competition: division, round: 0, teams: teams)
-    organizer.planner.arrange(display, wish)
+    organizer.planner.arrange(wish)
 
 proc orderByName*(organizer: Organizer; competition: CompetitionId; group = 0) =
   ## Before the first match, a table is in the order of the alphabet.
   organizer.tableOf(competition, group).orderByName(
     proc (club: ClubId): string = organizer.game.clubs[club].englishShortName)
 
-proc beginLeague*(organizer: Organizer; display: Display; plan: LeaguePlan) =
+proc beginLeague*(organizer: Organizer; plan: LeaguePlan) =
   ## Prepare the season of a league.
   let division = organizer.game.famous[plan.division]
   let clubs = organizer.findClubs(plan.country, division)
@@ -104,5 +102,5 @@ proc beginLeague*(organizer: Organizer; display: Display; plan: LeaguePlan) =
   organizer.expect(division, clubs)
   organizer.planRounds(plan, division, (clubs.len - 1) * plan.meetings)
   organizer.drawPlaces(plan, division, clubs)
-  organizer.arrangeMatches(display, plan, division)
+  organizer.arrangeMatches(plan, division)
   organizer.orderByName(division)

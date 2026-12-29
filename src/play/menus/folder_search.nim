@@ -7,9 +7,8 @@ import ../../ui/[display, languages, list_pages, menus, page_parts, wording]
 import ../../world/game_store
 import game_shelf, menus
 
-# --- Folder search ---
-# Let the player go from folder to folder until something is found, such as a saved game. We only
-# look into a folder when the player opens it.
+# --- From folder to folder ---
+# We only look into a folder when the player opens it.
 
 type
   Finds* = object
@@ -54,11 +53,9 @@ proc choose(display: Display; view: var FolderView): Option[int] =
   while result.isNone:
     display.show(folderPage(display.lettering, view))
     let number = display.ask
-    case number
-    of doneTarget: return
-    of previousTarget: view.pages.shown = max(view.pages.shown - 1, 1)
-    of nextTarget: view.pages.shown = min(view.pages.shown + 1, view.pages.count)
-    else: result = some(view.pages.rowsShown(view.rows.len).a + number - firstFolderTarget)
+    if number == doneTarget: return
+    if not view.pages.turn(number):
+      result = some(view.pages.rowsShown(view.rows.len).a + number - firstFolderTarget)
 
 proc goThrough(display: Display; search: FolderSearch; start: string): bool =
   ## Go from this folder to others. False if the player leaves.
@@ -115,7 +112,7 @@ proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame
                "player. That begins anew. All else is as you left it.")))
   display.openGame(shelf, SavedGame(slot: slot), title())
 
-proc lookForGames(games: seq[OriginalGame]): Finds =
+proc describe(games: seq[OriginalGame]): Finds =
   ## What the page of a folder with these games says.
   result = Finds(subtitle: tr"Choose a Folder",
     advice: tr"Look for the folder of Championship Manager 97/98 where you saved your game.")
@@ -128,12 +125,14 @@ proc lookForGames(games: seq[OriginalGame]): Finds =
 
 proc importGame*(display: Display; shelf: GameShelf): bool =
   ## True if there is a game now to go on with.
+  var games: seq[OriginalGame] ## in the folder whose page is shown
   display.search(FolderSearch(title: title(), question: tr"Where Is Your Saved Game ?",
     places: shelf.listPlaces,
     prompt: tr"Please enter the folder with your saved game. ~ is your home folder",
-    look: proc (folder: string): Finds = folder.listOriginalGames.lookForGames,
-    take: proc (folder: string; row: int): bool =
-      display.keep(shelf, folder, folder.listOriginalGames[row])))
+    look: proc (folder: string): Finds =
+      games = folder.listOriginalGames
+      games.describe,
+    take: proc (folder: string; row: int): bool = display.keep(shelf, folder, games[row])))
 
 # --- Sound folder ---
 # Let the player say where the recordings of Championship Manager 2 are, which version 97/98 came

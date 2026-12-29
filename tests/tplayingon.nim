@@ -58,7 +58,7 @@ proc restoreByOriginal(folder: string): string =
 proc restoreByPort(folder: string): World =
   ## The game as it comes out of a slot of the port, with the clubs that the original mixes up.
   let store = newGameStore(newFolder())
-  store.put(5, "Small", importGame(
+  store.keepOther(5, "Small", importGame(
     proc (file: string): string = readFile(folder / file.nameIn(slot)),
     readFile(gameFolder / commentaryFile), Random(), mixesUpClubs = true, keepsWrongYears = true))
   store.restore(5)
@@ -83,11 +83,7 @@ proc perform(days: WorldDays; year: WorldYear; step: DayStep) =
 proc newPlayedYear(days: WorldDays): WorldYear =
   ## With all that the hosted game does by mistake.
   let doors = days.newPhotoDoors
-  let teamPages = days.world.newTeamPages(days.display, doors)
-  teamPages.mistakes = {low(OldMistake) .. high(OldMistake)}
-  teamPages.kept = pageBugs
-  let host = days.world.newMatchHost(days.display, teamPages, doors,
-                                     mistakes = teamPages.mistakes, callsLateCupTied = true)
+  let host = days.world.newTeamPages(days.display, doors, pageBugs).newMatchHost
   newPeople(days.world, days.display, pageBugs).newWorldYear(doors, host)
 
 proc playOn(days: WorldDays; lastDay: Date): int =

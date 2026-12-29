@@ -7,6 +7,7 @@ import ../[clubs, games, players, random, teams]
 # How good or bad news changes the morale of a player.
 
 const
+  usualMorale* = 10
   mostMorale = 20
   grownUp = 25
   steadyAge = 30
@@ -24,6 +25,11 @@ func changeMorale*(player: var Player; change, age: int; motivation: Option[int]
   if age < grownUp: change = (steadyAge - age) * change div 5
   let most = random.upTo(change)
   player.morale = clamp(player.morale + random.upTo(most), 1, mostMorale)
+
+func nerve*(player: Player; stress: int): int =
+  ## How ready he is for a match, from 1 to 20. The greater the stress, which is at most 20, the
+  ## more it is about how he bears great matches, and the less about his morale.
+  (player.attributes[bigOccasion] * (3 * stress + 20) + player.morale * (80 - 3 * stress)) div 100
 
 # --- Likings ---
 # Whom players like for no reason.

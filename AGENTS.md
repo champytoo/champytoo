@@ -3,7 +3,7 @@
 ChampyToo is a port of Championship Manager 97/98, written in Nim. This page only has what an agent needs beyond what
 every contributor does. Read these first:
 
-1. `docs/PLAN.md` has the approach, the milestones and the next step.
+1. `docs/PLAN.md` has the next step, and what is wanted later.
 2. `docs/CONTRIBUTING.md` has where things are, the guidelines for the code and the tests, how to fix a bug of the
    original, how to write a commit message, and the commands. Follow every rule there, also where no check looks.
 3. `docs/DECISIONS.md` has the reasons. Read it before you propose another language, library or approach, and change its

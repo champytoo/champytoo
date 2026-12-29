@@ -1,5 +1,7 @@
 ## The bugs of the original that the port does not have, unless a player wants them back.
 
+import std/math
+
 type Bug* = enum
   ## By these names a player or a test can ask to keep one. `docs/FIXES.md`
   ## describes them.
@@ -68,3 +70,11 @@ type Bug* = enum
   forgottenManagers = "forgotten-managers"
 
 const pageBugs* = {keptCancelledOffers .. forgottenManagers} ## of what the port does itself
+
+# What a number becomes that does not fit where the original keeps it.
+
+func wrapByte*(number: int): int = floorMod(number + 128, 256) - 128
+  ## In 8 bits, from -128 to 127.
+
+func wrapShort*(number: int): int = floorMod(number + 0x8000, 0x10000) - 0x8000
+  ## The same for 16 bits: whoever would have the most gets less than nothing.

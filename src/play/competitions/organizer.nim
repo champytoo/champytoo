@@ -1,10 +1,10 @@
 ## The organizer of all competitions, who keeps their tables, knows who takes part, and draws.
 
-import ../../sim/[bugs, games]
+import ../../sim/[bugs, games, teams]
 import ../../sim/clubs/club_records
 import ../../sim/competitions/[competition_ranks, cup_draws, rounds, tables]
 import ../../sim/managers/career_notes
-import ../../ui/display
+import ../../ui/[board_news, display]
 import ../../world/[bookkeeping, worlds]
 import ../matches/arranging
 import ../doors
@@ -53,6 +53,9 @@ template tableOf*(organizer: Organizer; spot: Spot): LeagueTable =
 
 template lineOf*(organizer: Organizer; spot: Spot): Standing =
   organizer.world.campaigns[spot.competition].tables[spot.group].lines[spot.line]
+
+template clubAt*(organizer: Organizer; spot: Spot): ClubId =
+  organizer.lineOf(spot).club
 
 template expectedPlaceOf*(organizer: Organizer; team: ClubId;
                           competition: CompetitionId): int =
@@ -181,17 +184,20 @@ proc keepHistory*(organizer: Organizer; competition: CompetitionId; winner, seco
     year: organizer.game.today.get.year, host: host, winner: some(winner), runnerUp: some(second),
     isShared: isShared)
 
-func toNote(event: CareerEvent; facts: seq[int]): CareerNote =
-  ## What is kept of the numbers about something that has happened.
-  result = CareerNote(event: event)
-  if event in {reachedRound .. wasRelegated}: result.competition = some(CompetitionId(facts[0]))
-  if event in {reachedRound, leftCup, finishedLeague}: result.number = facts[1]
+proc noteInCareer*(organizer: Organizer; team: ClubId; event: CareerEvent;
+                   competition: CompetitionId; number = 0) =
+  ## Write something down about the manager of a team, if it has one: what happened, where, and in
+  ## which round or at which place.
+  organizer.world.noteInCareer(organizer.game, team, CareerNote(
+    event: event, competition: some(competition), number: number))
 
-proc noteInCareer*(organizer: Organizer; team: ClubId; event: CareerEvent; facts: seq[int]) =
-  ## Write something down about the manager of a team, if it has one, with numbers about it.
-  organizer.world.noteInCareer(organizer.game, team, event.toNote(facts))
+# News, names and photos
 
-# Names and photos
+proc tellBoard*(organizer: Organizer; team: ClubId; change: int; reason: string) =
+  ## Let a board tell the person who leads its team what it thinks of something that changed its
+  ## confidence so much.
+  let comment = organizer.game.commentOnEvent(team, change, reason)
+  if comment.isSome and organizer.game.isLedByHuman(team): organizer.display.tell(comment.get)
 
 proc choosePhoto*(organizer: Organizer; file: string) =
   ## Take a photo for the pages from now on, if there is one of this name.

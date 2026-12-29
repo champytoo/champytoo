@@ -110,8 +110,8 @@ func isWithoutFriendlies*(round, season: int): bool =
   ## Is a day not used in a season? In December nobody plays if there is no tournament in summer,
   ## and else nobody on the last day before it.
   const (summer, december, last) = (0, 4, 9)
-  let isBeforeTournament = season.inFourYears in {withEuropeanChampionship, withWorldCup}
-  round == (if isBeforeTournament: last else: december) or round == summer and season > firstYear
+  let empty = if season.endsWithTournament: last else: december
+  round == empty or round == summer and season > firstYear
 
 func hasFriendlies*(game: Game; team: ClubId): bool = game.isNational(team) and
     not game.clubs[team].isUnder21

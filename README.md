@@ -54,7 +54,7 @@ clubs and people.
 You are welcome to do that. You do not need to know Nim or own the original to begin.
 
 - [Contributing](docs/CONTRIBUTING.md) leads from a clone to a first change, and has the guidelines and commands.
-- [The plan](docs/PLAN.md) has what is done, what comes next and what is wanted.
+- [The plan](docs/PLAN.md) has what comes next, and what is wanted.
 - [Decisions](docs/DECISIONS.md) says why it is made this way.
 - [Releasing](docs/RELEASING.md) is about the packages for each system.
 - [Working with the original](docs/ORIGINAL.md) is for looking up what the original does, and comparing with it.

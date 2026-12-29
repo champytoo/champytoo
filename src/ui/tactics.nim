@@ -10,7 +10,9 @@ import languages, names, page, page_parts, pitch, wording
 # --- Appearances ---
 # What the lists of those who play in a match have in common.
 
-const secondCardShift = 2 ## so that a red card after two yellow ones hides neither
+const
+  mostShirts* = 16 ## that the lists have room for
+  secondCardShift = 2 ## so that a red card after two yellow ones hides neither
 
 func addCards*(page: var Page; appearance: Appearance; area: Area) =
   ## The cards that a player was shown.
@@ -32,6 +34,13 @@ func addStatus*(page: var Page; appearance: Appearance; area: Area) =
   ## When a player came or went, in small letters.
   page.writeCentered(area, [appearance.describeStatus],
                      style(tiny, if appearance.status == cameOn: gold else: paleGray))
+
+func addRating*(page: var Page; appearance: Appearance; ratingArea, goalsArea: Area) =
+  ## How good a player was so far, and how often he has scored.
+  if appearance.rating > 0:
+    page.writeCentered(ratingArea, [$appearance.rating], style(small, lightCyan))
+  if appearance.goals > 0:
+    page.writeCentered(goalsArea, [$appearance.goals], style(tiny, softYellow))
 
 # --- Match rules ---
 # The rules of a match in words.
@@ -173,22 +182,18 @@ const
   bottomWeights = [4, 1]
   listArea = area(10, 100, 315, 341)
   listMargin = 2
-  listRows = 17 ## half of one is free above the list, and half below
   columnWeights: array[Column, int] = [3, 1, 15, 3, 3, 3, 3, 4, 3, 1]
 
 func listRow(number: int): Row =
   ## Where all about a shirt is in the list.
-  let across = listArea.inside(listMargin).across.split(columnWeights)
-  let down = listArea.inside(listMargin).down.split(listRows)
-  let y = down[number - 1].start + down[0].size div 2
+  let row = listArea.inside(listMargin).shiftedRows(mostShirts)[number - 1]
   result = default(Row)
-  for column, area in result.mpairs:
-    area = area(across[ord(column)], Stretch(start: y, size: down[number - 1].size))
+  for column, area in row.columns(columnWeights): result[Column(column)] = area
 
 func addShirt(page: var Page; tactics: Tactics; number: int; area: Area) =
   ## The box with the number of a shirt. During a match it is dragged to bring somebody on.
   let box = box(if number <= lineupSize: blue else: darkBlue)
-  page.addButton(area, [$number], none(int), style(small, cyan), box)
+  page.addTextBox(area, $number, style(small, cyan), box)
   let isWorn = tactics.lineup.club.shirts[number].wearer.isSome
   if tactics.isOurs and tactics.lineup.appearances.isSome and isWorn:
     page.targets.add Target(number: shirtTarget + number - 1, area: area, box: some(box),
@@ -234,10 +239,7 @@ func addAppearance(page: var Page; appearance: Appearance; row: Row) =
   ## What a player did in the match so far.
   page.addCards(appearance, row[cardsColumn])
   page.addStatus(appearance, row[statusColumn])
-  if appearance.rating > 0:
-    page.writeCentered(row[ratingColumn], [$appearance.rating], style(small, lightCyan))
-  if appearance.goals > 0:
-    page.writeCentered(row[goalsColumn], [$appearance.goals], style(tiny, softYellow))
+  page.addRating(appearance, row[ratingColumn], row[goalsColumn])
 
 func addList(page: var Page; game: Game; tactics: Tactics) =
   ## Everybody who has a shirt.

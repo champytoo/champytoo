@@ -4,7 +4,7 @@ import std/options
 import original_saves/[fixture_reader, original_memory]
 import sim/[games, random]
 import sim/competitions/fixtures
-import sim/transfers/[bids, market, moves, shopping]
+import sim/transfers/[market, moves, shopping]
 import computer, followed_game, live_books, live_deals, live_game, live_random, processor
 
 const
@@ -99,7 +99,7 @@ func outside*(live: LiveMarket): Outside =
   result.release = live.books.releaser
   result.decide = proc (market {.inject.}: var Market; place: BidPlace;
                         random {.inject.}: var Random) =
-    doOutside((if market.isForPerson(place): askHumanAt else: answerBidAt),
+    doOutside((if market.game.isForPerson(market.deals[place.deal]): askHumanAt else: answerBidAt),
               {eax: place.deal, edx: place.bid, ebx: ord(newBid)})
 
 template ask*(live: LiveMarket; question: untyped): untyped =

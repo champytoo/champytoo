@@ -1,8 +1,8 @@
 ## A day of the market: clubs and players decide about all deals, and new ones begin.
 
 import std/[options, strutils]
-import ../../sim/transfers/[bids, shopping]
-import ../../ui/[display, languages, names]
+import ../../sim/transfers/shopping
+import ../../ui/[languages, names]
 import ../days/everybody
 import bidding, contract_offer, signing, trade
 
@@ -11,12 +11,7 @@ import bidding, contract_offer, signing, trade
 
 proc askClub(day: var DealDay; bid: int; moment: BidMoment) =
   ## Let whoever leads the club decide. A bid that is refused is over.
-  if day.isHuman(day.seller) or day.game.isReservesOfHuman(day.seller):
-    day.display.decideAboutBid(day.trade, day.place(bid), moment)
-    day.readAll
-  else:
-    day.display.letClubAnswer(day.trade, day.place(bid), moment)
-    day.readDeal
+  if day.display.letSellerDecide(day.trade, day.place(bid), moment): day.readAll else: day.readDeal
   if day.deal.bids[bid].answer == some(refused): day.deal.bids[bid].state = dropped
   day.store
 
@@ -151,19 +146,22 @@ proc letPlayerDecide(day: var DealDay): bool =
 proc goOn(day: var DealDay): bool =
   ## Let everybody who has thought long enough decide, which can take a deal through several stages
   ## at once. Returns whether it is still there afterwards.
-  let steps = [clubDecides: letClubDecide, playerDecides: letPlayerDecide,
-               playerSigns: letPlayerSign]
   for stage in DealStage:
-    if day.deal.stage == stage:
-      if not steps[stage](day): return false
-      day.readDeal
+    if day.deal.stage != stage: continue
+    let isGoingOn = case stage
+      of clubDecides: day.letClubDecide
+      of playerDecides: day.letPlayerDecide
+      of playerSigns: day.letPlayerSign
+    if not isGoingOn: return false
+    day.readDeal
   true
 
-proc passDayOfDeals(display: Display; trade: Trade) =
-  ## The part of each day that belongs to the deals.
+proc letTalksGoOn*(people: People) =
+  ## Let everybody who takes part in a deal go on with it for a day.
+  let trade = people.newTrade
   if trade.deals.len == 0: return
   trade.look
-  var day = DealDay(display: display, trade: trade)
+  var day = DealDay(display: people.display, trade: trade)
   while day.number < trade.deals.len:
     day.readDeal
     if day.game.hasToEndToday(day.deal) and not day.deal.isUrgent:
@@ -171,17 +169,7 @@ proc passDayOfDeals(display: Display; trade: Trade) =
       day.store
     if day.game.isResting(day.deal) or day.goOn: inc day.number
 
-# --- Market days ---
-# The talks about players of a world, and the clubs that look for some.
-
-proc letTalksGoOn*(people: People) =
-  ## Let everybody who takes part in a deal go on with it for a day.
-  people.display.passDayOfDeals(people.newTrade)
-
-proc decide(people: People; trade: Trade; place: BidPlace; isForPerson: bool) =
-  ## Let whoever has the player answer a bid that was just made.
-  if isForPerson: people.display.decideAboutBid(trade, place, newBid)
-  else: people.display.letClubAnswer(trade, place, newBid)
+# --- New deals ---
 
 proc letClubsShop*(people: People) =
   ## Let the computer's clubs look for players.
@@ -189,8 +177,7 @@ proc letClubsShop*(people: People) =
   let outside = Outside(
     release: people.books.releaser,
     decide: proc (market: var Market; place: BidPlace; random: var Random) =
-      let isForPerson = market.isForPerson(place)
       {.cast(noSideEffect).}: # the rules see only that the market has changed
-        people.whileOthersAct: people.decide(trade, place, isForPerson))
+        people.whileOthersAct: people.display.letSellerDecide(trade, place, newBid))
   people.onNewMarket: people.market.shopAround(outside, people.random)
   people.showNews

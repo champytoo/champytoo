@@ -2,10 +2,11 @@
 
 import std/[options, sequtils, strutils]
 import ../sim/games
+import ../sim/competitions/competition_ranks
 import ../sim/managers/[career_notes, manager_tables]
 import ../sim/players/careers
 import ../sim/transfers/transfers
-import display, languages, list_pages, list_pages, menus, names, notices, page, page_parts, wording
+import display, languages, list_pages, menus, names, notices, page, page_parts, wording
 
 # --- Manager career ---
 # The page about what a manager has done.
@@ -36,7 +37,7 @@ const
   spaceBetweenSeasons = 2
 
 func pageCount*(career: CareerPage): int =
-  max(1, (career.notes.len + notesPerPage - 1) div notesPerPage)
+  career.notes.len.countPages(notesPerPage)
 
 func describeFee(arrival: Arrival): string =
   ## What a player cost.
@@ -64,7 +65,7 @@ func describeSigning(game: Game; deal: Deal): string =
 func describeRound(game: Game; note: CareerNote): string =
   ## How far a team came in a cup. To qualify for a championship is not a round.
   let cup = note.competition.get
-  let finals = game.findFinals(cup)
+  let finals = game.finalStageOf(cup)
   template stageOf(which: int): string = game.round(cup, which).name(shortStageForm)
   let name = game.competitions[finals.get(cup)].name
   if note.event == reachedRound:
@@ -120,21 +121,19 @@ func addNotes(page: var Page; game: Game; career: CareerPage) =
   ## last.
   page.addShade(notesArea)
   let inner = notesArea.inside(listMargin)
-  let down = inner.down.split(notesPerPage + 2)
-  let across = inner.across.split(noteWeights)
+  let lines = inner.shiftedRows(notesPerPage + 1)
   let first = (career.shown - 1) * notesPerPage
-  var space = down[0].size div 2
+  var space = 0
   for i in 0 ..< min(notesPerPage, career.notes.len - first):
     let note = career.notes[first + i]
     if i in 1 .. notesPerPage - 2 and note.season != career.notes[first + i - 1].season:
-      page.addDashes(inner.x, down[i].start + space + spaceBetweenSeasons div 2,
-                     inner.x + inner.width - 1, cyan)
+      let y = lines[i].y + space + spaceBetweenSeasons div 2
+      page.addDashes(inner.x, y, inner.x + inner.width - 1, cyan)
       space += spaceBetweenSeasons
-    var columns: seq[Area]
-    for part in across:
-      columns.add area(part, Stretch(start: down[i].start + space, size: down[i].size))
-    page.addButton(columns[0], [note.date.describeDay], none(int), style(small, cyan),
-                   box(darkBlue))
+    var line = lines[i]
+    line.y += space
+    let columns = line.columns(noteWeights)
+    page.addNumber(columns[0], note.date.describeDay)
     page.writeLeft(columns[1], " " & game.describe(note, career.writesWrongPlaces),
                    style(small, silver))
     let team = if note.team.isSome: game.clubs[note.team.get].englishLongName else: tr"No Club"
@@ -147,8 +146,8 @@ func managerCareerPage*(lettering: Lettering; game: Game; career: CareerPage): P
   result = newPage(lettering, managersPhoto)
   result.addTitle(tr("Career Of {manager}", manager = manager.fullName),
                   if team.isSome: game.clubs[team.get].homeColors else: titleColors)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  if career.pageCount > 1: result.addPageCount(career.shown, career.pageCount)
+  result.addToday(game)
+  result.addPageCount(career.shown, career.pageCount)
   result.addTopics(career.topic)
   result.addNotes(game, career)
   result.addBottom(previousNotes, nextNotes)
@@ -160,7 +159,6 @@ const
   tableNames: array[ManagerTableKind, Text] = [
     english"Overall Reputations", english"Performance Points", english"Job News"]
   tableTitle = english"Manager Table"
-  tableArea = area(20, 120, 601, 301)
   tableWeights = [2, 10, 7, 3]
   firstManagerTarget = 10
   firstClubTarget = firstManagerTarget + rowsPerPage
@@ -192,9 +190,10 @@ func describeClub(game: Game; row: TableRow): string =
   row.club.name & separator & row.nationalTeam.name
 
 func addRow(page: var Page; game: Game; kind: ManagerTableKind; row: TableRow; place: string;
-            line: int; columns: seq[Area]) =
+            line: int) =
   ## One manager or job.
-  page.addButton(columns[0], [place], none(int), style(small, cyan), box(darkBlue))
+  let columns = tableWeights.cells(line)
+  page.addNumber(columns[0], place)
   let manager = row.manager
   if manager.isSome:
     page.targets.add Target(number: firstManagerTarget + line, area: columns[1], manager: manager)
@@ -206,29 +205,18 @@ func addRow(page: var Page; game: Game; kind: ManagerTableKind; row: TableRow; p
   let club = if row.club.isSome: row.club else: row.nationalTeam
   if club.isSome: page.addTarget(firstClubTarget + line, columns[2], club = club)
   page.writeLeft(columns[2], " " & game.describeClub(row), style(medium, lightCyan))
-  page.addButton(columns[3], [kind.describe(row)], none(int),
-                 style(if kind == byPoints: small else: tiny, black), box(gray))
+  page.addTextBox(columns[3], kind.describe(row),
+                  style(if kind == byPoints: small else: tiny, black), box(gray))
 
 func managerTablePage*(lettering: Lettering; game: Game; kind: ManagerTableKind;
-                       rows: seq[TableRow]; shown, count: int; writesWrongPlaces = false): Page =
-  ## One of the `count` pages of a table.
-  result = newPage(lettering, managersPhoto)
-  result.addTitle(tableTitle.tr)
-  result.addSubtitle(tableNames[kind].tr)
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  if count > 1: result.addPageCount(shown, count)
-  result.addShade(tableArea)
-  let inner = tableArea.inside(listMargin)
-  let down = inner.down.split(rowsPerPage + 1)
-  let across = inner.across.split(tableWeights)
-  let first = (shown - 1) * rowsPerPage
-  for line in 0 ..< min(rowsPerPage, rows.len - first):
-    let row = Stretch(start: down[line].start + down[0].size div 2, size: down[line].size)
-    var columns: seq[Area]
-    for part in across: columns.add area(part, row)
-    let place = (first + line + 1).ordinal(isWrongFrom111 = writesWrongPlaces)
-    result.addRow(game, kind, rows[first + line], place, line, columns)
-  result.addBottom(previousTarget, nextTarget)
+                       rows: seq[TableRow]; pages: Pages; writesWrongPlaces = false): Page =
+  ## One of the pages of a table.
+  result = listPage(lettering, game, tableTitle.tr, titleColors, tableNames[kind].tr, pages)
+  result.photo = managersPhoto
+  let shown = pages.rowsShown(rows.len)
+  for i in shown:
+    let place = (i + 1).ordinal(isWrongFrom111 = writesWrongPlaces)
+    result.addRow(game, kind, rows[i], place, i - shown.a)
 
 func emptyTable*(kind: ManagerTableKind): Message =
   Message(heading: tableTitle.tr, title: tableNames[kind].tr, text: tr"No table to view",
@@ -240,26 +228,23 @@ func emptyTable*(kind: ManagerTableKind): Message =
 const
   (previousPeople*, nextPeople*) = (97, 98)
   peopleRows = 15
-  columns = 3
+  peopleColumns = 3
   peopleArea = area(20, 90, 601, 331)
-  peoplePerPage* = peopleRows * columns
+  peoplePerPage* = peopleRows * peopleColumns
 
 func managerChoicePage*(lettering: Lettering; game: Game; pages: Pages): Page =
   ## A list of everybody who plays. The first target of a page is that of the first person there.
   result = newPage(lettering, managersPhoto)
   result.addTitle(tr"Select Manager")
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addToday(game)
   if pages.count > 1:
     result.addPageCount(pages.shown, pages.count)
     result.addBottom(previousPeople, nextPeople)
   else: result.addDone
   result.addShade(peopleArea)
-  let inner = peopleArea.inside(listMargin)
-  let (across, down) = (inner.across.split(columns), inner.down.split(peopleRows + 1))
+  let lines = peopleArea.inside(listMargin).shiftedRows(peopleRows)
   for i, number in toSeq(pages.rowsShown(game.humans.len, peoplePerPage)):
-    let line = down[i mod peopleRows]
-    let place = area(across[i div peopleRows],
-                     Stretch(start: line.start + down[0].size div 2, size: line.size))
+    let place = lines[i mod peopleRows].columns(peopleColumns)[i div peopleRows]
     let manager = game.managers[game.humans[HumanId(number)].manager]
     result.addTarget(i, place)
     result.writeLeft(place, manager.fullName, style(large, softYellow))
@@ -276,17 +261,14 @@ func hallOfFamePage*(lettering: Lettering; game: Game; best: seq[BestManager]): 
   result = newPage(lettering, anyPhoto)
   result.addTitle(gameName)
   result.addSubtitle(tr"Hall Of Fame")
-  if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  result.addShade(tableArea)
-  let inner = tableArea.inside(listMargin)
-  let across = inner.across.split(@fameWeights & @fameWeights)
-  let down = inner.down.split(fameRows + 1)
+  result.addToday(game)
+  result.addShade(listArea)
+  let lines = listArea.inside(listMargin).shiftedRows(fameRows)
   for i, manager in best:
-    let (line, half) = (down[i mod fameRows], i div fameRows * fameWeights.len)
-    let row = Stretch(start: line.start + down[0].size div 2, size: line.size)
-    func column(number: int): Area = area(across[half + number], row)
-    result.addButton(column(0), [ordinal(i + 1)], none(int), style(tiny, cyan), box(darkBlue))
-    result.writeLeft(column(1), " " & manager.name, style(small, gold))
-    result.writeLeft(column(2), " " & manager.club, style(small, lightCyan))
-    result.addButton(column(3), [$manager.points], none(int), style(tiny, black), box(gray))
+    let halves = lines[i mod fameRows].columns(@fameWeights & @fameWeights)
+    let columns = halves[i div fameRows * fameWeights.len .. ^1]
+    result.addTextBox(columns[0], ordinal(i + 1), style(tiny, cyan), box(darkBlue))
+    result.writeLeft(columns[1], " " & manager.name, style(small, gold))
+    result.writeLeft(columns[2], " " & manager.club, style(small, lightCyan))
+    result.addTextBox(columns[3], $manager.points, style(tiny, black), box(gray))
   result.addDone

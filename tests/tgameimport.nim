@@ -1,7 +1,8 @@
 ## The pages on which the player finds a game of the original and keeps it.
 
-import std/[options, os, sequtils, strutils]
+import std/[deques, options, os, sequtils, strutils]
 import other_programs, own_games, states, suites
+import sim/random
 import original_saves/[original_folder, stored_games]
 import ui/[competition_menus, letters, list_pages, menus, page_parts]
 from play/menus/game_shelf import Place
@@ -40,6 +41,18 @@ proc fill(folder: string; count: int) =
 proc copyGame(folder: string): string =
   result = newFolder()
   for file in walkFiles(folder / "*"): copyFile(file, result / file.extractFilename)
+
+proc playWithout(folder: string): Played =
+  ## Choose a game that is taken away while the page with it is shown.
+  proc prepare(clicker: Clicker; world: World) =
+    clicker.numbers = [begin, firstPlace].toDeque
+    clicker.decide = proc (clicker: Clicker) =
+      removeDir(folder)
+      clicker.decide = nil
+      clicker.leaves = true
+      clicker.numbers = [chosenSlot, doneTarget].toDeque
+      clicker.click(firstRow)
+  newFolder().playWith(newAutosave(""), Random(state: 1), prepare, folder.placeOf)
 
 func dayOf(world: World): Option[Date] = world.game.today
 
@@ -95,6 +108,9 @@ suite "the import of a game":
                           doneTarget)
     check played.says("This saved game is damaged.")
     check not newGameStore(own).isUsed(chosenSlot)
+
+  test "says so when the game has gone from its folder meanwhile":
+    check playWithout(folder.copyGame).says("There is no file")
 
   test "replaces another game only if the player wants that":
     let own = newFolder()
