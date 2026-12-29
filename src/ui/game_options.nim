@@ -49,7 +49,7 @@ func describe(preference: Preference; isMissing: bool): OptionText =
        tr"In faster matches, only the murmur of the crowd can be heard.")
     of spokenComments:
       (tr"Spoken commentary",
-       tr("Only heard at normal match speed. Extra adds commentary that was " &
+       tr("Only heard at normal match speed. Extra includes commentary that was " &
          "recorded but never used in the original."))
     of extraComments: ("", "") # with the others
   let advice = tr("Needs Championship Manager 2, 95/96 or 96/97. Add it with <{button}>.",

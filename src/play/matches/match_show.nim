@@ -243,7 +243,6 @@ proc beginPlay*(show: MatchShow; match: Match) =
   show.sounds.beginCrowd
   show.display.change(clockPage(show.display.lettering, match))
   show.display.change(pressurePage(show.display.lettering, match, show.pressure))
-  if show.display.matchSpeed != normalSpeed and not show.hasOldSpeeds: show.noteSpeed
 
 proc beginPassage*(show: MatchShow; isSetPiece: bool) =
   if show.isNewPart:

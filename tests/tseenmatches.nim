@@ -77,11 +77,11 @@ suite "the speed of a match":
       if stroke.kind != lineStroke: continue
       check restored.covers(stroke.x, stroke.y) and restored.covers(stroke.toX, stroke.toY)
 
-  test "is at first what it was in the match before, and the page says so if it is not the usual":
+  test "is at first what it was in the match before, and the page says nothing of it":
     let watcher = newWatcher(sixfoldSpeed)
     watcher.show.beginPlay(Match())
     check abs(watcher.playMinute - usualMinute div 6) <= tolerance
-    check "6x speed" in watcher.texts
+    check "6x speed" notin watcher.texts
 
   test "changes in the middle of a comment, whose rest goes at the new one":
     let watcher = newWatcher()
