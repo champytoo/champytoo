@@ -105,6 +105,7 @@ type
     stick: StickPosition
     movesFreely: bool ## the stick was used last, and not a direction
     unmoved: tuple[x, y: float] ## parts of a pixel that the stick has still to move the pointer
+    hurriedFor: float ## seconds that the stick has been all the way
     typesCapitals: bool
     visits: Visits
     turned: TurnedPage
@@ -118,7 +119,12 @@ const
   firstRepeat = 0.35 ## seconds that a direction is held before it repeats
   nextRepeat = 0.09
   deadZone = 0.2 ## a stick that far from its middle still rests
-  stickSpeed = 500.0 ## pixels of the picture a second, with the stick all the way
+  allTheWay = 0.9 ## Some sticks come no further.
+  # Pixels of the picture a second:
+  slowest = 30.0 ## with the stick hardly pushed
+  quick = 700.0 ## at first, with the stick all the way
+  quickest = 1600.0 ## when it has been so for `hurryTime`
+  hurryTime = 0.6
 
 func controls(screen: Screen): seq[Control] = screen.page.controls
 
@@ -268,13 +274,23 @@ func letGo*(controller: var Controller; screen: Screen): seq[PlayerEvent] =
   controller = Controller()
   @[toMouse(MouseState(x: screen.mouse.x, y: screen.mouse.y))]
 
+func speedUp(controller: var Controller; seconds: float): float =
+  ## How fast the stick moves the pointer now. A small push is for small steps, and with the stick
+  ## all the way it gets faster and faster for a while.
+  let strength = min(1.0, (controller.stick.push - deadZone) / (allTheWay - deadZone))
+  controller.hurriedFor = if strength < 1: 0.0 else: min(hurryTime, controller.hurriedFor + seconds)
+  let top = quick + (quickest - quick) * controller.hurriedFor / hurryTime
+  slowest + (top - slowest) * pow(strength, 1.5)
+
 func followStick(controller: var Controller; screen: Screen; seconds: float): seq[PlayerEvent] =
-  ## Move the pointer the way the stick points, faster the further it is pushed.
-  let push = controller.stick.push
-  if push <= deadZone: return @[]
-  let distance = stickSpeed * push * seconds
-  let x = controller.unmoved.x + controller.stick.x * distance
-  let y = controller.unmoved.y + controller.stick.y * distance
+  ## Move the pointer the way the stick points.
+  if not controller.stick.isPushed:
+    controller.hurriedFor = 0
+    return @[]
+  let (stickX, stickY) = controller.stick
+  let distance = controller.speedUp(seconds) * seconds / hypot(stickX, stickY)
+  let x = controller.unmoved.x + stickX * distance
+  let y = controller.unmoved.y + stickY * distance
   controller.unmoved = (x - trunc(x), y - trunc(y))
   var mouse = screen.mouse
   mouse.x = clamp(mouse.x + int(x), 0, pictureWidth - 1)

@@ -5,17 +5,27 @@
 import std/[options, sequtils]
 import helpers/suites
 import app/[controller, navigation, player_input, steering]
-import ui/[controls, typing]
+import ui/[controls, pictures, typing]
 
 suite "the buttons and the stick":
-  test "moves the pointer with the stick, however little it is pushed":
-    var controller: Controller
-    var screen = Screen(mouse: MouseState(x: 320, y: 240))
-    controller.moveStick((0.25, 0.0))
-    for _ in 1 .. 120: # one second
-      for event in controller.update(screen, 1 / 120): screen.mouse = event.mouse
-    check screen.mouse.x in 350 .. 352
-    check screen.mouse.y == 240
+  test "moves the pointer with the stick, the faster the further and the longer it is pushed":
+    func move(stick: StickPosition; seconds: float): MouseState =
+      var controller: Controller
+      var screen = Screen(mouse: MouseState())
+      controller.moveStick(stick)
+      for _ in 1 .. int(seconds * 120):
+        for event in controller.update(screen, 1 / 120): screen.mouse = event.mouse
+      screen.mouse
+    check move((0.1, 0.0), 1.0) == MouseState() # it trembles
+    check move((0.25, 0.0), 1.0).x in 30 .. 60
+    let halfway = move((0.55, 0.0), 1.0)
+    check halfway.x in 200 .. 320 and halfway.y == 0
+    let first = move((1.0, 0.0), 0.2).x
+    check first in 140 .. 200
+    check move((1.0, 0.0), 0.4).x > 2 * first + 40
+    check move((1.0, 0.0), 0.7).x == pictureWidth - 1 # from one side to the other
+    let slanting = move((0.7, 0.7), 0.2)
+    check slanting.x == slanting.y and slanting.x < first
 
   test "shows the pointer only for the stick":
     var controller: Controller
