@@ -94,9 +94,9 @@ push the stick a little, and gets faster and faster while you push it all the wa
 When two buttons are as close as each other, you go on to the side where you went before. For example, right and then
 down leads down to the right.
 
-At the end of a list the directions lead to the buttons beyond it. If there are none on that side, they lead to the
-other end of the list, such as from the last column to the first. Down from the last row of the screen, such as from
-`Done`, leads to the first row, and up from the first row to the last. When you hold a direction, it stops there.
+At the end of a list the directions lead to the buttons beyond it. If there are none to the left or the
+right, they lead to the other end of the row. Down from the last row of the screen, such as from `Done`, leads to the
+first row, and up from the first row leads to the last. When you hold a direction, it stops there.
 
 When you go to the previous or the next page, the same place in the list stays selected. If the last page is too short
 for that, its last entry is, and when you turn back you are where you were.

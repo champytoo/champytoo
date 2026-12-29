@@ -134,6 +134,12 @@ suite "the directions in a list":
     other.page.controls.add Control(number: 5, x: 200, y: 130, width: 40, height: 30)
     check other.walk(10, rightCommand, rightCommand) == [20, 5]
 
+  test "lead up from the first row to a button below the list, if there is none above":
+    var other = lonely
+    other.page.controls.add button(3, 0, 300)
+    check other.walk(10, upCommand, downCommand, downCommand) == [3, 10, 11]
+    check other.walk(20, upCommand, upCommand) == [3, 12]
+
   test "lead to the next entry also if that is narrower":
     var uneven = lonely
     for control in uneven.page.controls.mitems:

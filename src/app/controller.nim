@@ -84,9 +84,9 @@ func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place]
 # The left stick moves the pointer freely, and the directions jump from control to control. The
 # action command is the left mouse button and the alternate command the right one. So something is
 # dragged when the pointer moves before the action command ends. When the page is turned, the same
-# row stays selected. At the end of a list with nothing beyond it, the directions go to its other
-# end, and from the last row of the screen to the first. On a button that goes forward or back, the
-# action command goes forward and the alternate command back.
+# row stays selected. At the end of a row of a list with nothing beside it, the directions go to its
+# other end, and from the last row of the screen to the first, also up and down in a list. On a
+# button that goes forward or back, the action command goes forward and the alternate command back.
 #
 # With the directions something is always selected: what the pointer is on, or else what is nearest
 # to it. On a new screen the pointer goes to the place to begin at, which `Visits` finds. It
@@ -199,10 +199,10 @@ func findNext(screen: Screen; direction: Direction; lean: Lean; isHeld: bool): O
   ## What a direction leads to. If it is held, or something is dragged, that ends with the last row
   ## of the screen.
   let here = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
-  if here.isSome and screen.controls.isInList(here.get):
-    return some(screen.controls.findNextInList(here.get, direction, lean))
   let start = here.get(Control(x: screen.mouse.x, y: screen.mouse.y))
-  result = screen.controls.findNext(start, direction, lean)
+  result = if here.isSome and screen.controls.isInList(start):
+             screen.controls.findNextInList(start, direction, lean)
+           else: screen.controls.findNext(start, direction, lean)
   if result.isNone and not isHeld and screen.mouse.buttons == {}:
     result = screen.controls.findAcross(start, direction, lean)
 

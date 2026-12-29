@@ -181,15 +181,18 @@ func findOtherEnd(row: seq[Control]; start: Control; direction: Direction): Cont
     if isFurther: result = control
 
 func findNextInList*(controls: seq[Control]; start: Control; direction: Direction;
-                     lean = none(Direction)): Control =
-  ## The next row or column of a list, or else what lies beyond its end. If nothing does, the list
-  ## begins again at the other end.
+                     lean = none(Direction)): Option[Control] =
+  ## The next row or column of a list, or else what lies beyond its end. If nothing does, a row
+  ## begins again at its other end. A column only does if nothing is beyond that end either: else
+  ## there is none here, and the screen begins again.
   let isAlong = direction in {up, down}
   let line = controls.filterIt(if isAlong: it.isInColumn(start) else: it.isBeside(start))
-  let next = if isAlong and controls.findEnd(start, direction) == start: none(Control)
-             else: line.filterIt(it.isBeyond(start, direction)).findClosest(start, direction)
-  if next.isSome: return next.get
-  let outside = controls.findOutside(start, direction, lean)
-  if outside.isSome: outside.get
-  elif isAlong: controls.findEnd(start, if direction == up: down else: up)
-  else: line.findOtherEnd(start, direction)
+  if not isAlong or controls.findEnd(start, direction) != start:
+    result = line.filterIt(it.isBeyond(start, direction)).findClosest(start, direction)
+    if result.isSome: return
+  result = controls.findOutside(start, direction, lean)
+  if result.isSome: return
+  if not isAlong: return some(line.findOtherEnd(start, direction))
+  let back = if direction == up: down else: up
+  let otherEnd = controls.findEnd(start, back)
+  if controls.findOutside(otherEnd, back, lean).isNone: result = some(otherEnd)
