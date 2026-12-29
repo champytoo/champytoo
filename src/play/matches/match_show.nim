@@ -67,7 +67,8 @@ const
   pauses: array[Pause, Duration] = [
     shortPause: initDuration(milliseconds = 600), pause: initDuration(milliseconds = 1200),
     longPause: initDuration(milliseconds = 2400)]
-  blinks: array[MatchSpeed, int] = [30, 18, 10]
+  oldSpeedUp = 3 ## The space bar made the original so many times as fast.
+  blinks: array[MatchSpeed, int] = [30, 22, 14, 8]
   oldBlinks = 30 ## The original blinks as long when it is fast.
   blinkTime = initDuration(milliseconds = 107)
     ## The original waits for 60, but by the clock of DOS, which only moved every 55: so most blinks
@@ -90,7 +91,13 @@ proc drawAll(show: MatchShow; isKickOff = false) =
     show.display.change(playPage(lettering, game, report.match))
   show.display.finish
 
-proc speedUp(show: MatchShow): int = speedUps[show.display.matchSpeed]
+proc speedUp(show: MatchShow): int =
+  ## How many times as fast as usual the match goes.
+  if show.hasOldSpeeds and show.display.matchSpeed != normalSpeed: oldSpeedUp
+  else: speedUps[show.display.matchSpeed]
+
+proc hurry(show: MatchShow; time: Duration): Duration = time div show.speedUp
+  ## How long it takes at the speed of now.
 
 proc noteSpeed(show: MatchShow) =
   ## Say for a moment how fast the match goes.
@@ -111,12 +118,12 @@ proc take(show: MatchShow; key: Option[char]) =
     return
   if show.hasOldSpeeds:
     show.display.matchSpeed =
-      if show.display.matchSpeed == normalSpeed: threefoldSpeed else: normalSpeed
+      if show.display.matchSpeed == normalSpeed: fastSpeed else: normalSpeed
     return
   show.display.matchSpeed = show.display.matchSpeed.next
   # If the match goes slower now, it does not have to wait for the passages that are over.
   show.minuteBegun = min(show.minuteBegun,
-                         show.display.time - show.passage * passageTime div show.speedUp)
+                         show.display.time - show.hurry(show.passage * passageTime))
   show.sounds.endSpeech
   show.noteSpeed
 
@@ -125,10 +132,11 @@ proc letPass(show: MatchShow; time: Duration) =
   var rest = time
   while rest > DurationZero:
     let speedUp = show.speedUp
-    var patience = rest div speedUp
+    let ending = show.hurry(rest)
+    var patience = ending
     if show.noteEnds.isSome:
       patience = min(patience, max(show.noteEnds.get - show.display.time, DurationZero))
-    let isLast = patience == rest div speedUp
+    let isLast = patience == ending
     let (key, passed) = show.display.findKeyWithin(patience)
     rest = if isLast and key.isNone: DurationZero else: rest - passed * speedUp
     show.take(key)
@@ -302,7 +310,7 @@ proc isStopped(show: MatchShow): bool =
       show.isInterrupted = false
       return true
     show.endNote
-    let time = (show.passage + 1) * passageTime div show.speedUp
+    let time = show.hurry((show.passage + 1) * passageTime)
     if show.display.time - show.minuteBegun >= time: break
   false
 

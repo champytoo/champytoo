@@ -8,7 +8,7 @@ import app/exchange
 import io/[sealed_files, stored_values]
 import sim/[games, random]
 import sim/competitions/outcomes
-import ui/[display, game_options, lettering, letters, menus, page, page_parts]
+import ui/[display, game_options, languages, lettering, letters, menus, page, page_parts]
 import world/game_store
 from helpers/folders import newFolder
 
@@ -127,6 +127,13 @@ suite "the rises of wages after a success":
     check raised({fullBonuses}, 10) == least
 
 suite "the options of a game":
+  test "show each match speed as a whole":
+    let lettering = readGameFonts().measure
+    for speed in MatchSpeed:
+      let page = lettering.gameOptionsPage(Game(), {}, {}, {}, speed, none(CrtLook),
+          isFixed = false)
+      check page.strokes.anyIt(it.kind == textStroke and it.text == speed.trName)
+
   test "are decided before it begins, shown in it, and saved with it":
     let folder = newFolder()
     let game = folder.play(newGameNames, @[optionsPage, wages, players, doneTarget] &
@@ -166,13 +173,13 @@ suite "the preferences of a player":
                                                    colored, speedTarget, doneTarget] &
                                    @newGameClicks & @look)
     check first.display.preferences == {screenFades, skillColors}
-    check first.display.matchSpeed == threefoldSpeed
+    check first.display.matchSpeed == fastSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
                                    ord(OptionsItem.choicesItem), photosTarget, fades,
                                    doneTarget, doneTarget, ord(saveItem), yesTarget, doneTarget])
     check second.display.preferences == {skillColors}
-    check second.display.matchSpeed == threefoldSpeed
+    check second.display.matchSpeed == fastSpeed
     check newGameStore(folder).preferences == {skillColors}
 
   test "tell the window at once how to look like a CRT, and also after the next start":
@@ -208,9 +215,9 @@ suite "the preferences of a player":
   test "are as usual if their file is damaged":
     let folder = newFolder()
     newGameStore(folder).keepPreferences(
-      Display(preferences: {screenFades}, matchSpeed: sixfoldSpeed, crt: CrtSettings(look: noLook)))
+      Display(preferences: {screenFades}, matchSpeed: fastestSpeed, crt: CrtSettings(look: noLook)))
     check newGameStore(folder).preferences == {screenFades}
-    check newGameStore(folder).matchSpeed == sixfoldSpeed
+    check newGameStore(folder).matchSpeed == fastestSpeed
     check newGameStore(folder).crt.look == noLook
     for name in ["preferences", "match-speed", "crt-look"]: writeFile(folder / name, "nothing")
     let store = newGameStore(folder)
@@ -231,11 +238,11 @@ suite "the preferences of a player":
     writeFile(folder / "preferences",
               seal(toStored({screenFades}), "ChampyToo preferences\n", version = 1))
     writeFile(folder / "match-speed",
-              seal(toStored(sixfoldSpeed), "ChampyToo match speed\n", version = 1))
+              seal(toStored(fastestSpeed), "ChampyToo match speed\n", version = 1))
     writeFile(folder / "game-options",
               seal(toStored({fullBonuses}), "ChampyToo game options\n", version = 1))
     let store = newGameStore(folder)
     store.open
     check store.preferences == {screenFades}
-    check store.matchSpeed == sixfoldSpeed
+    check store.matchSpeed == fastestSpeed
     check store.choices == {fullBonuses}

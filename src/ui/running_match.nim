@@ -125,7 +125,7 @@ func speedPage*(lettering: Lettering; speed: MatchSpeed; isOverOther: bool): Pag
   ## which comes back after it.
   result = newPage(lettering)
   if not isOverOther: result.keep(speedArea.coveredByBox, speedPart)
-  let text = if speed == normalSpeed: tr"Normal speed" else: tr("{speed} speed", speed = speed)
+  let text = if speed == normalSpeed: tr"Normal speed" else: speed.trName
   result.addTextBox(speedArea, text, style(medium, softYellow), box(darkBlue))
 
 func withoutSpeed*(lettering: Lettering): Page =

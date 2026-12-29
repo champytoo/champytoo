@@ -52,8 +52,8 @@ can only have those of Western Europe, as the files have no room for others.
 
 A device with a touch screen may show its own keyboard when you type a text. It does not while you use a controller.
 
-**Match Speed** leads to the next speed: normal, 3 and 6 times as fast, and then normal again. The page says for a
-moment which one it is. The next match begins with the speed that you used last.
+**Match Speed** leads to the next speed: `Normal`, `Fast (2x)`, `Faster (4x)`, `Fastest (8x)`, and then `Normal` again.
+The page says for a moment which one it is. The next match begins with the speed that you used last.
 
 **Back** leads back from every page that you have opened yourself, such as from the page of a player to his team, and
 from there to the main menu. It cancels where a page has `Cancel`, and answers a question with `No`. On the main menu,
@@ -210,8 +210,9 @@ nine leagues, between two and three times as long as with three.
 - **Color-coded player skills.** If this is `On`, the skills on the page of a player have colors: red up to 5, orange up
   to 10, yellow up to 15, and green above that. Injury proneness is the other way round, as less of it is better. It is
   `Off` at first. You can change it at any time.
-- **Match speed.** This is how fast a match goes that you watch, with its comments. The original has the first two
-  speeds, and begins each half with `Normal`. You can change it at any time, also during a match.
+- **Match speed.** This is how fast a match goes that you watch, with its comments. You can change it at any
+  time, also during a match. The original only has `Normal` and a speed three times as fast, and begins each half with
+  `Normal`.
 - **Crowd and referee sounds**, and **Spoken commentary.** The version for 97/98 came without them, but the two before
   it had both. If you have a copy of Championship Manager 2, for 95/96 or 96/97, ChampyToo can play its sounds in your
   matches. You cannot turn them on before that. Choose `Import Game Data` on the first menu, go to the folder with

@@ -58,8 +58,8 @@ suite "the speed of a match":
     let watcher = newWatcher()
     watcher.show.beginPlay(Match())
     check "Normal speed" notin watcher.texts
-    for (speed, name) in [(threefoldSpeed, "3x speed"), (sixfoldSpeed, "6x speed"),
-                          (normalSpeed, "Normal speed")]:
+    for (speed, name) in [(fastSpeed, "Fast (2x)"), (fasterSpeed, "Faster (4x)"),
+                          (fastestSpeed, "Fastest (8x)"), (normalSpeed, "Normal speed")]:
       watcher.script.press(space)
       discard watcher.playMinute
       check watcher.show.display.matchSpeed == speed
@@ -69,7 +69,7 @@ suite "the speed of a match":
 
   test "leaves nothing of its note behind":
     let lettering = readGameFonts().measure
-    let (note, after) = (lettering.speedPage(threefoldSpeed, isOverOther = false),
+    let (note, after) = (lettering.speedPage(fastSpeed, isOverOther = false),
                          lettering.withoutSpeed)
     let restored = after.strokes[0].part
     check note.strokes[0].part == restored
@@ -78,10 +78,10 @@ suite "the speed of a match":
       check restored.covers(stroke.x, stroke.y) and restored.covers(stroke.toX, stroke.toY)
 
   test "is at first what it was in the match before, and the page says nothing of it":
-    let watcher = newWatcher(sixfoldSpeed)
+    let watcher = newWatcher(fastestSpeed)
     watcher.show.beginPlay(Match())
-    check abs(watcher.playMinute - usualMinute div 6) <= tolerance
-    check "6x speed" notin watcher.texts
+    check abs(watcher.playMinute - usualMinute div 8) <= tolerance
+    check "Fastest (8x)" notin watcher.texts
 
   test "changes in the middle of a comment, whose rest goes at the new one":
     let watcher = newWatcher()
@@ -91,11 +91,11 @@ suite "the speed of a match":
     let time = watcher.measure(proc () =
       var random = Random(state: 1)
       watcher.show.say(Match(), some(Comment(number: 5)), random))
-    check abs(time - (600 + (longComment - 600) div 3)) <= tolerance
+    check abs(time - (600 + (longComment - 600) div 2)) <= tolerance
 
   test "changes while a goal blinks, which is over sooner then":
     func isAbout(time, blinks, pause: int): bool = abs(time - (blinks * 107 + pause)) <= 60
-    for (isPressed, blinks, pause) in [(false, 30, 600), (true, 18, 200)]:
+    for (isPressed, blinks, pause) in [(false, 30, 600), (true, 22, 300)]:
       let watcher = newWatcher()
       watcher.show.lines = @[CommentLine(number: 600, text: "Goal", goalParts: {0})]
       watcher.show.beginPlay(Match())
@@ -244,8 +244,8 @@ suite "spoken comments":
     check listener.heard(speechBegins) == ["S"]
 
   test "are for the normal speed only, and end when the match goes faster":
-    let fast = newListener({spokenComments, crowdSounds}, threefoldSpeed)
-    check fast.say(goal) in longPauses div 3 .. longPauses div 3 + 10
+    let fast = newListener({spokenComments, crowdSounds}, fastSpeed)
+    check fast.say(goal) in longPauses div 2 .. longPauses div 2 + 10
     check fast.exchange.takeSounds.mapIt(it.kind) == [crowdBegins]
     let listener = newListener({spokenComments})
     listener.script.press(' '.code, initDuration(seconds = 1))
@@ -263,7 +263,7 @@ suite "the crowd and the referee":
     let listener = newListener({crowdSounds, spokenComments})
     listener.script.press(' '.code, initDuration(milliseconds = 500)) # while somebody speaks
     for number in [kickOff, goal, corner]: discard listener.say(number)
-    check listener.show.display.matchSpeed == threefoldSpeed
+    check listener.show.display.matchSpeed == fastSpeed
     check listener.exchange.takeSounds.mapIt(it.kind) ==
       [crowdBegins, speechBegins, noiseBegins, noiseBegins, speechEnds]
     listener.show.sounds.fallSilent

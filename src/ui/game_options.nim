@@ -19,6 +19,7 @@ const
   rowHeights = [70, 70, 70, 82, 70] ## The fourth one has room for another line of text.
   (headHeight, lineHeight, margin) = (26, 15, 5)
   (nameWeight, valueWeight) = (12, 5)
+  besideValue = 8 ## at least, between the text of a button and its sides
 
 func describe(choice: GameChoice): OptionText =
   case choice
@@ -79,12 +80,17 @@ func placeOf(row, rows: int): Area =
   area(left + row div rowHeights.len * (columnWidth + columnGap), y, columnWidth, height)
 
 func addOption(page: var Page; place: Area; text: OptionText; value: string; target: Option[int]) =
-  ## A box with an option, whose button works if it has a target.
+  ## A box with an option, whose button works if it has a target. The button is wider if its text
+  ## needs that.
   page.addShade(place)
   let inner = place.inside(margin)
   let head = area(inner.x, inner.y, inner.width, headHeight).columns([nameWeight, valueWeight])
-  page.writeLeft(head[0], text.name, style(medium, softYellow))
-  page.addButton(head[1], [value], target, style(medium, silver),
+  let more = max(0, page.lettering.width(value, medium) + 2 * besideValue - head[1].width)
+  let (name, button) = (head[0], head[1])
+  page.writeLeft(area(name.x, name.y, name.width - more, name.height), text.name,
+                 style(medium, softYellow))
+  page.addButton(area(button.x - more, button.y, button.width + more, button.height),
+                 [value], target, style(medium, silver),
                  box(if target.isSome: darkBlue else: gray))
   let words = area(inner.x, inner.y + headHeight + 3, inner.width, lineHeight)
   page.addParagraphs(words, text.explanation, style(small, silver),
