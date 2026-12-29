@@ -187,7 +187,7 @@ proc letPass*(window: var GameWindow; seconds: float) =
 proc fillPixels(window: GameWindow) =
   ## Give the canvas's screen to the renderer.
   let picture = window.canvas.pictures[shownScreen]
-  var pixels {.noinit.}: array[pictureWidth * pictureHeight, uint32]
+  var pixels = newSeqUninit[uint32](pictureWidth * pictureHeight) # too large for some stacks
   for i, index in picture[]: pixels[i] = window.canvas.palette[index].toPixel
   window.pixels.fill(pixels, pictureWidth)
 
