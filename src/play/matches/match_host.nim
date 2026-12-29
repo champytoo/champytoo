@@ -95,7 +95,9 @@ method report*(stage: WorldStage; contest: var Contest; event: Event) =
   else: stage.show.report(contest, event, luck)
 
 method beginPart*(stage: WorldStage; contest: var Contest) =
-  stage.share(contest): stage.show.beginPart(contest)
+  if contest.match.period == firstHalf:
+    stage.show.sounds.beginMatch(contest) # which needs the clubs, so before the world has the game
+  stage.share(contest): stage.show.beginPart(contest.match, contest.random)
 
 method beginPlay*(stage: WorldStage; contest: var Contest) = stage.show.beginPlay(contest.match)
 

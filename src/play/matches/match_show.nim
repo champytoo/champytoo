@@ -228,14 +228,13 @@ proc report*(show: MatchShow; contest: Contest; event: Event; ofMatch: var Rando
   show.say(contest.match, comment, ofMatch)
   show.endReport(event)
 
-proc beginPart*(show: MatchShow; contest: Contest) =
-  if contest.match.period == firstHalf: # nothing is left of the match before
-    show.chance = contest.random
+proc beginPart*(show: MatchShow; match: Match; luck: Random) =
+  if match.period == firstHalf: # nothing is left of the match before
+    show.chance = luck
     show.isInterrupted = false
     if show.hasOldSpeeds: show.display.matchSpeed = normalSpeed
     show.telling = waits
     show.waiting.setLen(0)
-    show.sounds.beginMatch(contest)
   for i, side in show.pressure.mpairs: side = if i mod 2 == 0: homeSide else: awaySide
   show.drawAll(isKickOff = true)
 

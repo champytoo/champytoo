@@ -308,6 +308,22 @@ suite "extra comments":
     listener.show.beginMinute(Match())
     check listener.heard(speechBegins) == ["z"]
 
+suite "a match of a whole game":
+  test "is heard from its beginning to its end, also with the extra comments":
+    let folder = newFolder()
+    createDir(folder / "data" / "sounds")
+    copyRecordings(olderGame, folder / "data" / "sounds")
+    let listener = newListener(soundPreferences + {extraComments})
+    newGameStore(folder, inventedFolder).keepPreferences(listener.show.display)
+    var heard: set[SoundKind]
+    let game = folder.playLeading(newGameNames, newGameClicks, gameFolder = inventedFolder,
+      isDone = proc (clicker: Clicker; world: World): bool =
+        for sound in clicker.exchange.takeSounds: heard.incl sound.kind
+        let team = world.findLed
+        clicker.isAtMenu and team.isSome and world.ownMatches(team.get) > 0)
+    check game.clicker.findPages("Full Time").len > 0
+    check heard >= {crowdBegins, noiseBegins, speechBegins, allEnds}
+
 suite "the folder with the recordings":
   const
     options = startTargets[StartItem.choicesItem]
