@@ -18,7 +18,7 @@ const
   choiceRows = 2 ## An option about a game is as high as two others.
   rowHeights = [70, 70, 70, 82, 70] ## The fourth one has room for another line of text.
   (headHeight, lineHeight, margin) = (26, 15, 5)
-  (nameWeight, valueWeight) = (7, 2)
+  (nameWeight, valueWeight) = (12, 5)
 
 func describe(choice: GameChoice): OptionText =
   case choice
@@ -117,8 +117,9 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
     let isMissing = preference in soundPreferences - sounds
     let text = preference.describe(isMissing)
     let isOn = preference in preferences and not isMissing
-    let value = if preference == spokenComments and isOn and extraComments in preferences:
-                  tr("Extra", context = "spoken commentary")
+    let value = if preference == spokenComments and isOn:
+                  if extraComments in preferences: tr("Extra", context = "spoken commentary")
+                  else: tr("Original", context = "spoken commentary")
                 else: text.values[isOn]
     result.addOption(placeOf(row, 1), text, value,
                      if isMissing: none(int) else: some(firstPreferenceTarget + ord(preference)))

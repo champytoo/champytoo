@@ -376,7 +376,9 @@ suite "the folder with the recordings":
   test "can also be used for comments that were never heard before":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
-    check folder.start(options, switches[1]).display.preferences == {spokenComments}
+    let original = folder.start(options, switches[1])
+    check original.display.preferences == {spokenComments}
+    check original.clicker.findPages("Original").len > 0
     let extra = folder.start(options, switches[1])
     check extra.display.preferences == {spokenComments, extraComments}
     check extra.clicker.findPages("Extra").len > 0
