@@ -19,6 +19,7 @@ import world/creation
 import ui/managers as manager_pages
 import ui/search as search_page
 from helpers/folders import newFolder
+from sim/transfers/player_choices import listForLoan, offerContract
 from ui/tactics as tactics_page import Tactics, tacticsPage
 
 # --- The page of a player ---
@@ -128,6 +129,24 @@ suite "where a page begins":
     for chosen in [{}, {england}]:
       check leaguesPage(lettering, chosen, "folder").findStart == 0
     check managerChoicePage(lettering, game, Pages(shown: 1, count: 1)).findStart == 0
+
+  test "is the first item of a menu, which is Done only in the main menu":
+    let (lettering, game) = (readGameFonts().measure, Game())
+    for (menu, first) in [(managersMenu(), ord(reputationsItem)),
+                          (optionsMenu(hasNewItems = true), ord(saveItem))]:
+      let page = menuPage(lettering, game, menu)
+      check page.targets.anyIt(it.number == doneTarget)
+      check page.findStart == first
+    var begun = game
+    begun.today = some(Date(year: 1997, month: 7, day: 1))
+    check mainMenuPage(lettering, begun).findStart == ord(goOnItem)
+
+  test "is the first of what can be done about a player, or Done if that is nothing":
+    var game = Game()
+    game.clubs.add Club(englishShortName: "Town")
+    game.players.add Player(secondName: "Lovelace", club: some(ClubId(0)))
+    for (options, start) in [(@[listForLoan, offerContract], ord(listForLoan)), (@[], doneTarget)]:
+      check ownPlayerPage(readGameFonts().measure, game, PlayerId(0), options).findStart == start
 
   test "is the first number of the tactics during a match, and before it Done":
     var game = Game()

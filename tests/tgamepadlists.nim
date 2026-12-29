@@ -188,9 +188,9 @@ const
     (doneTarget, doneTarget), # the page of the player
     (someMember, doneTarget),
     (0, doneTarget), # the team that was clicked
-    (ord(goOnItem), ord(optionsItem)),
-    (doneTarget, doneTarget),
-    (ord(goOnItem), ord(squadsItem)),
+    (ord(squadsItem), ord(optionsItem)), # back in the main menu
+    (ord(saveItem), doneTarget),
+    (ord(optionsItem), ord(squadsItem)),
     (0, 0),
     (shirtBoxTarget, doneTarget)]
 

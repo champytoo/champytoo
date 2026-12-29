@@ -241,15 +241,22 @@ suite "where a controller begins on a new page":
     player.see("squad", some(1))
     check player.selected == 3
 
-  test "is the first entry again after the main menu, and always the same there":
+  test "is the first entry again after the main menu, but there it is where the player was":
     var player: Player
-    for _ in 1 .. 2:
-      player.see("menu", some(99), isHome = true)
-      check player.selected == 99
+    for expected in [99, 3, 2]:
+      player.see("Monday", some(99), isHome = true)
+      check player.selected == expected
       player.press(upCommand)
       player.see("squad", some(1))
       check player.selected == 1
       player.press(downCommand)
+
+  test "is what the main menu says on a new day":
+    var player: Player
+    for day in ["Monday", "Tuesday", "Monday"]:
+      player.see(day, some(99), isHome = true)
+      check player.selected == 99
+      player.press(upCommand)
 
   test "does not matter to who uses the stick or the mouse":
     var player: Player

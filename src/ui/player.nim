@@ -434,6 +434,7 @@ func playerOptionsPage(lettering: Lettering; game: Game; team: ClubId; id: Playe
   result = clubPage(lettering, game, team, game.players[id].fullName)
   if items.len > 0: result.addLargeButtons(items)
   result.addDone
+  if items.len > 0: result.opening.start = some(items[0].number) # as in a menu
 
 func ownPlayerPage*(lettering: Lettering; game: Game; id: PlayerId;
                     options: seq[OwnPlayerOption]): Page =

@@ -1,6 +1,6 @@
 ## Playing without a mouse: what the commands of the player do to the pointer, page after page.
 
-import std/[math, options, strutils]
+import std/[math, options, sequtils, strutils]
 import ../ui/[controls, page_parts, pictures, typing]
 import navigation, player_input
 
@@ -23,7 +23,8 @@ func firstLetter(step: int; capital: bool): char =
 # The screens that the player has been on since the main menu, for who goes from button to button.
 #
 # A new screen has a place to begin at. When the player comes back to a screen, such as the squad
-# after the page of a player, they are where they left it.
+# after the page of a player, they are where they left it. That is also so for the main menu, but it
+# is a new screen on each day, and the others are forgotten there.
 
 type
   Place* = tuple[x, y: int] ## of the pointer
@@ -73,7 +74,7 @@ func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place]
     let screen = page.opening.screen
     let isSame = screen != "" and screen == visits.screen
     (visits.page, visits.screen) = (page.number, screen)
-    if page.opening.isHome: visits.visits = @[]
+    if page.opening.isHome: visits.visits.keepItIf(it.screen == screen)
     if not isSame or page.opening.isHome:
       result = visits.goBack(screen)
       if result.isNone: result = page.findStart

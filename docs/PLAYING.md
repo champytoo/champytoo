@@ -82,9 +82,10 @@ If you use the directions, something fitting is selected when a new screen comes
 - in the squad of your own team the box for the number of the first player, and in the tactics during a match his
   number;
 - where you have to choose something, such as the leagues or your team, the first entry;
+- in a menu its first button, which is `Done` in the main menu on a new day;
 - on all other screens with a `Done` that button;
 - where you decide about something, what changes nothing, such as `No`;
-- in other menus the first button, and in other lists the first entry.
+- in other lists the first entry.
 
 While a match is played nothing is selected, as **Action** only stops it.
 
@@ -101,8 +102,9 @@ first row, and up from the first row leads to the last. When you hold a directio
 When you go to the previous or the next page, the same place in the list stays selected. If the last page is too short
 for that, its last entry is, and when you turn back you are where you were.
 
-When you come back to a screen, what you had selected there is selected again. That lasts until you are in the main
-menu. If you have used the left stick last, the pointer stays where it is.
+When you come back to a screen, what you had selected there is selected again, such as `Squad Details` in the main menu.
+In the main menu that lasts until the next day, and on other screens until you are in the main menu. If you have used
+the left stick last, the pointer stays where it is.
 
 ## Numbers of the shirts
 

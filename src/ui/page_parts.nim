@@ -148,14 +148,15 @@ func addLargeButtons*(page: var Page; items: seq[MenuItem]) =
       inc shown
 
 func menuPage*(lettering: Lettering; game: Game; menu: Menu; bottom = doneButton): Page =
-  ## The whole page, with one wide button at the bottom.
+  ## The whole page, with one wide button at the bottom. Whoever plays without a mouse begins at the
+  ## first item and not at `Done`, as one opens a menu to go further.
   result = newPage(lettering, menu.photo)
   result.addTitle(menu.title, menu.colors)
   result.addSubtitle(if menu.subtitle == "": tr"Please Select" else: menu.subtitle)
   result.addToday(game)
   result.addLargeButtons(menu.items)
-  if menu.items.len > 0: result.opening.start = some(menu.items[0].number)
   result.addBar(bottomBar, [bottom])
+  if menu.items.len > 0: result.opening.start = some(menu.items[0].number)
 
 # --- Stepper ---
 # A row for choosing an amount: what it is, and buttons for less, for more, and to begin again.
