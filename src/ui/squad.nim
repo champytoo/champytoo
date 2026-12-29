@@ -3,8 +3,8 @@
 import std/options
 import ../sim/[games, teams]
 import ../sim/matches/matches
-import ../sim/teams/[availability, lineups, positions, squads]
-import bars, levels, money, names, page, rating, wording
+import ../sim/teams/[availability, lineups, squads]
+import bars, languages, levels, money, names, page, position_names, rating, wording
 
 type
   Squad* = object
@@ -23,7 +23,7 @@ type
     applyButton, reservesButton
   TopicText = object
     ## How the list speaks of a topic.
-    title: string
+    title: Text
     hasDash: bool ## instead of 0
   MemberRow = object
     ## The parts of the list that belong to a player.
@@ -47,17 +47,37 @@ const
   smallStyle = style(tiny, white)
 
   topicTexts: array[SquadTopic, TopicText] = [
-    TopicText(title: "Playing Positions"), TopicText(title: "Physical Condition", hasDash: true),
-    TopicText(title: "Morale Level"), TopicText(title: "Player Form"),
-    TopicText(title: "Average Ratings", hasDash: true),
-    TopicText(title: "Goals Scored", hasDash: true),
-    TopicText(title: "Goal Assists", hasDash: true),
-    TopicText(title: "Man Of Match Awards", hasDash: true),
-    TopicText(title: "Disciplinary Points", hasDash: true),
-    TopicText(title: "Contract Ends", hasDash: true),
-    TopicText(title: "Weekly Wage", hasDash: true), TopicText(title: "Estimated Value")]
-  noticeTexts: array[Notice, string] = ["Wp", "Inj", "Sus", "Int", "Clu", "Cup", "Trd", "Fgn",
-    "Bid", "Wnt", "Lst", "Req", "Loa", "Ctr", "Unh"]
+    TopicText(title: english"Playing Positions"),
+    TopicText(title: english"Physical Condition", hasDash: true),
+    TopicText(title: english"Morale Level"),
+    TopicText(title: english"Player Form"),
+    TopicText(title: english"Average Ratings", hasDash: true),
+    TopicText(title: english"Goals Scored", hasDash: true),
+    TopicText(title: english"Goal Assists", hasDash: true),
+    TopicText(title: english"Man Of Match Awards", hasDash: true),
+    TopicText(title: english"Disciplinary Points", hasDash: true),
+    TopicText(title: english"Contract Ends", hasDash: true),
+    TopicText(title: english"Weekly Wage", hasDash: true),
+    TopicText(title: english"Estimated Value")]
+
+func mark(notice: Notice): string =
+  ## Three letters or less that stand beside a name.
+  case notice
+  of noWorkPermit: tr("Wp", context = "he has no work permit")
+  of injury: tr("Inj", context = "he is injured")
+  of suspension: tr("Sus", context = "he is suspended")
+  of awayWithCountry: tr("Int", context = "he is with the team of his country")
+  of neededByClub: tr("Clu", context = "his club needs him")
+  of cupTied: tr("Cup", context = "he is cup tied")
+  of justMoved: tr("Trd", context = "he was transferred too late to play")
+  of foreigner: tr("Fgn", context = "he is a foreigner")
+  of bidMade: tr("Bid", context = "a club has made a bid for him")
+  of wanted: tr("Wnt", context = "another club wants him")
+  of listed: tr("Lst", context = "he is transfer listed")
+  of askedToLeave: tr("Req", context = "he has requested a transfer")
+  of offeredForLoan: tr("Loa", context = "he is listed for loan")
+  of contractEnding: tr("Ctr", context = "his contract ends")
+  of unhappy: tr("Unh", context = "he is unhappy")
 
 func noticeColors(notice: Notice): Colors =
   ## Red for what keeps him out of any match, blue for the rules of one, gray for rumors.
@@ -125,8 +145,8 @@ func describeFact(member: SquadMember; topic: SquadTopic): string =
   case topic
   of playingPositions: member.player.describePositions
   of physicalCondition: $number & "%"
-  of moraleLevel: moraleLevels[number]
-  of playerForm: formLevels[number]
+  of moraleLevel: number.describeMorale
+  of playerForm: number.describeForm
   of averageRatings: describeRating(number)
   of goalsScored, goalAssists, manOfMatchAwards, disciplinaryPoints: $number
   of contractEnd: member.player.describeContractEnd
@@ -139,38 +159,38 @@ func addMembers(page: var Page; game: Game; squad: Squad) =
     template member: untyped = squad.members[i]
     if squad.notices[i].isSome:
       let notice = squad.notices[i].get
-      page.addButton(row.notice, [noticeTexts[notice]], none(int),
+      page.addButton(row.notice, [notice.mark], none(int),
                      style(tiny, notice.noticeColors.text), box(notice.noticeColors.background))
     page.addTarget(nameTarget + i, row.name, player = some(member.id))
     page.writeLeft(row.name, " " & (if member.player.isMarked: "*" else: "") &
                    member.player.shortName, style(large, game.nameColor(squad.team, member)))
     page.writeLeft(row.fact, member.describeFact(squad.topic), style(small, gold))
 
-func barButton(button: SquadButton; texts: array[2, string]; isWorking = true;
+func barButton(button: SquadButton; texts: seq[string]; isWorking = true;
                club = none(ClubId)): BarButton =
-  barButton(if isWorking: some(ord(button)) else: none(int), @texts, tiny, silver, club = club)
+  barButton(if isWorking: some(ord(button)) else: none(int), texts, tiny, silver, club = club)
 
 func addTopic(page: var Page; area: Area; topic: SquadTopic) =
   ## The button that changes what the list tells, forward and back.
   let isUsual = topic == playingPositions
   let background = if isUsual: gray else: darkGray
-  page.addButton(area, topicTexts[topic].title.splitRows, some(ord(topicButton)),
+  page.addButton(area, topicTexts[topic].title.tr.inRows, some(ord(topicButton)),
                  style(tiny, if isUsual: silver else: softYellow), box(background))
   page.addArrows(area, background)
 
 func addTopBar(page: var Page; game: Game; squad: Squad) =
   ## The buttons above the list.
   template club: untyped = game.clubs[squad.team]
-  var buttons = @[barButton(generalButton, ["General", "Info"])]
+  var buttons = @[barButton(generalButton, tr"General Info".inRows)]
   let hasUnder21 = game.findUnder21(squad.team).isSome
-  buttons.add barButton(relatedButton,
-                        if hasUnder21: ["Under 21", "Squad"] else: ["Transfer", "Ins/Outs"])
+  let related = if hasUnder21: tr"Under 21 Squad" else: tr"Transfer Ins/Outs"
+  buttons.add barButton(relatedButton, related.inRows)
   if club.reserves.isSome:
-    buttons.add barButton(reservesButton, [club.englishShortName, "B Squad"])
-  buttons.add barButton(tacticsButton, ["Match", "Tactics"])
+    buttons.add barButton(reservesButton, @[club.englishShortName, tr"B Squad"])
+  buttons.add barButton(tacticsButton, tr"Match Tactics".inRows)
   if squad.competition.isSome:
     buttons.add barButton(competitionButton,
-                          game.competitions[squad.competition.get].name.splitRows,
+                          @(game.competitions[squad.competition.get].name.splitRows),
                           isWorking = squad.isCompetitionOpening)
   let places = topBar.columns(buttons.len + 1)
   page.addTopic(places[0], squad.topic)
@@ -182,11 +202,11 @@ func addLowerBars(page: var Page; squad: Squad) =
   let hasMatch = squad.nextMatch.isSome
   let opponent = if hasMatch: some(squad.nextMatch.get.opponentOf(squad.team)) else: none(ClubId)
   page.addBar(lowerBar, [
-    barButton(oppositionButton, ["Opposition", "Squad"], isWorking = hasMatch, club = opponent),
-    barButton(meetingButton, ["Previous", "Meeting"], isWorking = hasMatch),
-    barButton(lastMatchButton, ["Previous", "Match"]),
-    barButton(fixturesButton, ["Fixtures", "& Results"]),
-    barButton(tablesButton, ["View", "Tables"])])
+    barButton(oppositionButton, tr"Opposition Squad".inRows, isWorking = hasMatch, club = opponent),
+    barButton(meetingButton, tr"Previous Meeting".inRows, isWorking = hasMatch),
+    barButton(lastMatchButton, tr"Previous Match".inRows),
+    barButton(fixturesButton, tr"Fixtures & Results".inRows),
+    barButton(tablesButton, tr"View Tables".inRows)])
   page.addDone
 
 func squadPage*(lettering: Lettering; game: Game; squad: Squad): Page =
@@ -194,12 +214,13 @@ func squadPage*(lettering: Lettering; game: Game; squad: Squad): Page =
   template club: untyped = game.clubs[squad.team]
   result = newPage(lettering)
   let textColor = if club.homeColors.text == 0: softYellow else: club.homeColors.text
-  result.addTitle(club.englishLongName & " Squad",
+  result.addTitle(tr("{club} Squad", club = club.englishLongName),
                   Colors(text: textColor, background: club.homeColors.background))
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
-  result.addButton(printArea, ["Print"], some(ord(printButton)), smallStyle, box(gray))
+  result.addButton(printArea, [tr"Print"], some(ord(printButton)), smallStyle, box(gray))
   if game.isPlayed(squad.team) and club.manager.isNone and not club.isReserveTeam:
-    result.addButton(applyArea, ["Apply"], some(ord(applyButton)), smallStyle, box(gray))
+    result.addButton(applyArea, [tr("Apply", context = "for a job")], some(ord(applyButton)),
+                     smallStyle, box(gray))
   result.addTopBar(game, squad)
   result.addShade(listArea)
   result.addShirts(game, squad)

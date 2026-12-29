@@ -4,7 +4,7 @@ import std/options
 import ../sim/games
 import ../sim/clubs/home_grounds
 import ../sim/matches/matches
-import bars, colors, day_fixtures, months, page, round_names, wording
+import bars, colors, day_fixtures, languages, months, page, round_names, wording
 
 type
   CalendarView* = enum
@@ -49,10 +49,10 @@ func describe(day: TeamDay; game: Game; view: TeamView): string =
   let opponent = if view.opponent.isSome: game.clubs[view.opponent.get].englishShortName else: ""
   case day.use
   of busyDay: ""
-  of freeDay: " No fixture"
-  of unsuitableDay: " Free date, but unsuitable for friendly"
-  of refusedDay: " Free date, but " & opponent & " are unavailable"
-  of offeredDay: " Free date for friendly with " & opponent
+  of freeDay: tr"No fixture"
+  of unsuitableDay: tr"Free date, but unsuitable for friendly"
+  of refusedDay: tr("Free date, but {opponent} are unavailable", opponent = opponent)
+  of offeredDay: tr("Free date for friendly with {opponent}", opponent = opponent)
 
 func otherSide*(fixture: Fixture; team: ClubId): MatchSide =
   ## Where the opponent of a team is.
@@ -93,7 +93,7 @@ func addFreeDay(page: var Page; game: Game; view: TeamView; day: TeamDay; row: i
                   columns[4].x + columns[4].width - columns[1].x, columns[1].height)
   if day.use == offeredDay: page.addTarget(ord(offeredMatch) + row, area)
   let color = if day.use in {unsuitableDay, refusedDay}: paleGray else: silver
-  page.writeLeft(area, day.describe(game, view), style(medium, color))
+  page.writeLeft(area, " " & day.describe(game, view), style(medium, color))
   page.addBox(columns[5], box(gray))
   page.writeCentered(columns[5], ["---"], style(small, black).onBox(gray))
 
@@ -113,14 +113,14 @@ func addDays(page: var Page; game: Game; view: TeamView) =
     let (color, background) = if some(day.date) == game.today: (black, lightGray)
                               else: (cyan, darkBlue)
     page.addBox(columns[0], box(background))
-    page.writeCentered(columns[0], [$day.date.weekday & " " & day.date.shortDate],
+    page.writeCentered(columns[0], [day.date.weekday.trName & " " & day.date.shortDate],
                        style(small, color).onBox(background))
     if day.fixture.isSome: page.addFixture(game, day.fixture.get, view.team, row, columns)
     else: page.addFreeDay(game, view, day, row, columns)
 
 func cancelBarButton(isCancelling: bool): BarButton =
   let (color, background) = if isCancelling: (black, white) else: (white, gray)
-  barButton(some(ord(cancelButton)), @["Cancel"], tiny, color, background)
+  barButton(some(ord(cancelButton)), @[tr"Cancel"], tiny, color, background)
 
 func cancelButtonAlone*(lettering: Lettering; isCancelling: bool): Page =
   ## The button that lets clicks call off matches, to draw it anew. It looks pressed or not, but a
@@ -132,23 +132,26 @@ func cancelButtonAlone*(lettering: Lettering; isCancelling: bool): Page =
 
 func addViewButtons(page: var Page; shown: CalendarView) =
   ## The choice between the two kinds of this page.
-  func button(kind: CalendarView; target: TeamTarget; texts: seq[string]): BarButton =
+  func button(kind: CalendarView; target: TeamTarget; text: string): BarButton =
     let (color, background) = if kind == shown: (softYellow, darkGray) else: (silver, gray)
-    barButton(some(ord(target)), texts, tiny, color, background)
-  page.addBar(viewArea, [button(playedDays, playedDaysButton, @["Fixtures", "And Results"]),
-                         button(wholeSeason, wholeSeasonButton, @["Full Season", "Calendar"])])
+    barButton(some(ord(target)), text.inRows, tiny, color, background)
+  page.addBar(viewArea, [button(playedDays, playedDaysButton, tr"Fixtures And Results"),
+                         button(wholeSeason, wholeSeasonButton, tr"Full Season Calendar")])
 
 func teamFixturesPage*(lettering: Lettering; game: Game; view: TeamView): Page =
   template club: untyped = game.clubs[view.team]
   result = newPage(lettering)
-  result.addTitle(club.englishLongName & " Fixtures " & describeSeason(game.season),
+  result.addTitle(tr("{club} Fixtures {season}", club = club.englishLongName,
+                     season = describeSeason(game.season)),
                   club.homeColors)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   if view.pageCount > 1: result.addPageCount(view.page, view.pageCount)
-  result.addBar(printArea, [barButton(some(ord(printButton)), @["Print"], tiny)])
+  result.addBar(printArea, [barButton(some(ord(printButton)), @[tr"Print"], tiny)])
   if view.kind == wholeSeason and view.isManaged:
-    result.addBar(friendlyArea, [barButton(some(ord(homeButton)), @["Home"], tiny),
-                                 barButton(some(ord(awayButton)), @["Away"], tiny),
+    let home = tr("Home", context = "where a match is")
+    let away = tr("Away", context = "where a match is")
+    result.addBar(friendlyArea, [barButton(some(ord(homeButton)), @[home], tiny),
+                                 barButton(some(ord(awayButton)), @[away], tiny),
                                  cancelBarButton(isCancelling = false)])
   result.addDays(game, view)
   result.addViewButtons(view.kind)

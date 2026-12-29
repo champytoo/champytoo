@@ -1,5 +1,6 @@
 ## The transfer market of the computer's clubs, in the place of the original's.
 
+import std/strutils
 import io/[meanings, texts]
 import play/days/squad_plans
 import original_saves/[addresses, game_reader, original_memory]
@@ -61,7 +62,10 @@ proc readMove(computer: Computer; registers: Registers; market: Market): Move =
                 exchanges: max(0, int(exchanges)), becomesManager: exchanges == managerToo,
                 isSecret: tribunal == notTold)
   if result.isSecret: return
-  result.rejected = memory.readText(memory.read(stack + 28, Address)).decode
+  let rejected = memory.readText(memory.read(stack + 28, Address)).decode # as `A, B and C`
+  if rejected != "":
+    let parts = rejected.rsplit(" and ", maxsplit = 1)
+    result.rejected = parts[0].split(", ") & parts[1 .. ^1]
   if exchanges > 0:
     let deal = market.deals[memory.read(stack + 20, int16)]
     for exchange in deal.bids[memory.read(stack + 24, int8)].exchanges:

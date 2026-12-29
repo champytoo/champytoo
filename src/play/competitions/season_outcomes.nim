@@ -6,7 +6,7 @@ import ../../sim/teams
 import ../../sim/clubs/finances
 import ../../sim/competitions/[competition_ranks, season_outcomes]
 import ../../sim/transfers/wage_limits
-import ../../ui/[display, names, table_news]
+import ../../ui/[display, languages, names, table_news]
 import ../../world/[bookkeeping, jobs]
 import chosen_entrants, organizer
 
@@ -14,7 +14,6 @@ const
   settledAbove = {champion, goesUp}
   promotionPhotos = [("Juventus", "gen_2.pcx"), ("Dortmund", "gen_3.pcx"),
                      ("Borussia MGB", "ger_1.pcx")]
-  managerSacked = "Sacked"
 
 template clubAt*(organizer: Organizer; spot: Spot): ClubId =
   organizer.lineOf(spot).club
@@ -64,13 +63,15 @@ proc winLeague*(organizer: Organizer; display: Display; spot: Spot; fate: Fate) 
   organizer.announce(display, titleWon, club, spot.competition, isForAll = above.isNone)
   if above.isNone:
     let outcome = organizer.succeed(club, spot, title)
-    organizer.tellBoard(display, club, outcome.confidence, "winning the title")
+    organizer.tellBoard(display, club, outcome.confidence,
+                        tr("winning the title", context = "We are delighted at ..."))
     organizer.noteInCareer(club, wonCompetition, @[int(spot.competition)])
   elif fate != goesUp:
     let outcome = organizer.succeed(club, spot, divisionTitle)
     if unpaidChampions notin organizer.kept: organizer.payForPromotion(club, spot)
     organizer.choosePhoto(club)
-    organizer.tellBoard(display, club, outcome.confidence, "winning the division")
+    organizer.tellBoard(display, club, outcome.confidence,
+                        tr("winning the division", context = "We are delighted at ..."))
     organizer.noteInCareer(club, wasPromoted, @[int(above.get)])
   elif unpaidChampions notin organizer.kept:
     organizer.game.praiseDivisionTitle(club, spot.competition)
@@ -85,7 +86,8 @@ proc winPromotion*(organizer: Organizer; display: Display; spot: Spot; fate: Fat
   organizer.payForPromotion(club, spot)
   organizer.lineOf(spot).fate = goesUp
   organizer.choosePhoto(club)
-  organizer.tellBoard(display, club, outcome.confidence, "winning promotion")
+  organizer.tellBoard(display, club, outcome.confidence,
+                      tr("winning promotion", context = "We are delighted at ..."))
   organizer.noteInCareer(club, wasPromoted, @[int(above)])
 
 proc missPromotion*(organizer: Organizer; spot: Spot; fate: Fate) =
@@ -116,7 +118,7 @@ proc dismiss(organizer: Organizer; display: Display; club: ClubId) =
   let manager = organizer.game.clubs[club].manager
   if manager.isNone: return
   let name = organizer.game.managers[manager.get].fullName
-  display.tell(Message(team: club, title: name & " " & managerSacked,
+  display.tell(Message(team: club, title: tr("{manager} Sacked", manager = name),
                        text: organizer.game.describeDismissal(club, name)))
   organizer.noteInCareer(club, dismissed, @[int(club)])
   organizer.world.letManagerGo(club)
@@ -135,18 +137,32 @@ proc relegate*(organizer: Organizer; display: Display; spot: Spot; fate: Fate) =
   organizer.announce(display, relegated, club, spot.competition)
   let below = organizer.game.competitions[spot.competition].divisionBelow
   let outcome = organizer.game.relegate(club, spot.competition, organizer.random)
-  organizer.tellBoard(display, club, outcome.confidence, "our relegation")
+  organizer.tellBoard(display, club, outcome.confidence,
+                      tr("our relegation", context = "We are disappointed at ..."))
   organizer.noteInCareer(club, wasRelegated, @[int(below)])
   if not organizer.game.isDivisionPlayed(below):
     organizer.dismiss(display, club)
     organizer.replace(club, spot.competition)
   organizer.lineOf(spot).fate = goesDown
 
-func describeStage(game: Game; competition: CompetitionId): string =
-  ## What teams come to that survive a group.
+func describeComingThrough(game: Game; competition: CompetitionId): string =
+  ## What a team has reached that survives its group.
   let finalStage = game.finalStageOf(competition)
-  if finalStage.isSome: game.competitions[finalStage.get].name
-  else: "next stage of the " & game.competitions[competition].name
+  if finalStage.isSome:
+    tr("qualifying for the {competition}", context = "We are pleased at ...",
+       competition = game.competitions[finalStage.get].name)
+  else: tr("qualifying for the next stage of the {competition}",
+           context = "We are pleased at ...", competition = game.competitions[competition].name)
+
+func describeGoingOut(game: Game; competition: CompetitionId): string =
+  ## What it has missed otherwise.
+  let finalStage = game.finalStageOf(competition)
+  if finalStage.isSome:
+    tr("failing to qualify for the {competition}", context = "We are disappointed at ...",
+       competition = game.competitions[finalStage.get].name)
+  else: tr("failing to qualify for the next stage of the {competition}",
+           context = "We are disappointed at ...",
+           competition = game.competitions[competition].name)
 
 proc comeThrough*(organizer: Organizer; display: Display; spot: Spot; fate: Fate;
                   places: int) =
@@ -157,7 +173,7 @@ proc comeThrough*(organizer: Organizer; display: Display; spot: Spot; fate: Fate
   let expected = organizer.expectedPlaceOf(club, id)
   let outcome = organizer.game.comeThrough(club, id, expected, places)
   organizer.tellBoard(display, club, outcome.confidence,
-                      "qualifying for the " & organizer.game.describeStage(id))
+                      organizer.game.describeComingThrough(id))
   organizer.noteInCareer(club, reachedRound,
                          @[int(id), organizer.game.competitions[id].currentRound])
   organizer.lineOf(spot).fate = goesUp
@@ -169,7 +185,6 @@ proc goOut*(organizer: Organizer; display: Display; spot: Spot; fate: Fate; plac
   organizer.announce(display, nextStageMissed, club, id)
   let expected = organizer.expectedPlaceOf(club, id)
   let outcome = organizer.game.goOut(club, id, expected, places, organizer.random)
-  organizer.tellBoard(display, club, outcome.confidence,
-                      "failing to qualify for the " & organizer.game.describeStage(id))
+  organizer.tellBoard(display, club, outcome.confidence, organizer.game.describeGoingOut(id))
   organizer.noteInCareer(club, leftCup, @[int(id), organizer.game.competitions[id].currentRound])
   organizer.lineOf(spot).fate = cannotGoUp

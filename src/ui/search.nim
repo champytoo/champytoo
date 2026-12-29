@@ -2,9 +2,8 @@
 
 import std/[math, sequtils, strutils]
 import ../sim/[amounts, games, teams]
-import ../sim/teams/positions
 import ../sim/transfers/search
-import bars, money, names, page, rating
+import bars, languages, money, names, page, position_names, rating
 
 type
   FoundPlayer* = object
@@ -23,7 +22,7 @@ type
     shown*, pageCount*: int ## pages of the list; the first is 1
     players*: seq[FoundPlayer]
   LeftButton = enum
-    resetButton = "Reset", searchButton = "Search", skillsButton = "Skills", removeButton = "Remove"
+    resetButton, searchButton, skillsButton, removeButton
   ListColumn = enum
     markColumn, nameColumn, clubColumn, placeColumn, positionColumn, valueColumn, gamesColumn,
     goalsColumn, assistsColumn, ratingColumn
@@ -44,7 +43,8 @@ const
 
   listArea = area(10, 124, 621, 287)
   columnWeights: array[ListColumn, int] = [3, 30, 21, 21, 12, 12, 6, 6, 6, 9]
-  countHeads: array[gamesColumn .. assistsColumn, string] = ["Aps", "Gls", "Ast"]
+  countHeads: array[gamesColumn .. assistsColumn, Text] = [
+    english"Aps", english"Gls", english"Ast"]
   leftBar = area(0, 57, 1, 21) ## and as much wider as the buttons need
   leftButtonWidth = 70
   rightEdge = 639
@@ -53,47 +53,72 @@ const
   questionsPerBar = 5
   lastLeagueScout = 2
 
-  statusTexts: array[WantedStatus, string] = [
-    "Any Transfer Status", "Transfer Listed", "Listed For Loan", "Free Transfers",
-    "Out Of Contract", "Contract Ends This Season"]
-  positionTexts: array[WantedPosition, string] = [
-    "Any Position", "Goalkeepers", "Defenders", "Midfielders", "Attackers"]
-  sideTexts: array[WantedSide, string] = ["Right/Left or Centre", "Central", "Right ",
-                                          "Left Sided"]
-  ageTexts: array[WantedAge, string] = [
-    "Any Age", "Age 15-19 yrs", "Age 15-24 yrs", "Age 20-29 yrs", "Age 25-29 yrs", "Age 30+ yrs"]
-  valueTexts: array[WantedValue, string] = [
-    "Any Value", "No Fee", "Value 0-25K", "Value 0-50K", "Value 0-100K", "Value 0-250K",
-    "Value 0-500K", "Value 0-1M", "Value 0-2M", "Value 0-5M"]
-  placeTexts: array[WantedPlace, string] = [
-    "Domestic Based", "EU Nationality", "Foreign Based", "Interested Foreign Based",
-    "Foreign Based Home Players", "Based Anywhere", "Nationality",
-    "Recommended By League Scout 1", "Recommended By League Scout 2",
-    "Recommended By League Scout 3", "Recommended By Euro Scout", "Recommended By World Scout"]
-  availabilityTexts: array[bool, string] = ["Including Unavailable", "Excluding Unavailable"]
-  injuryTexts: array[bool, string] = ["Including Injured", "Excluding Injured"]
-  orderTexts: array[SearchOrder, string] = [
-    "Sorting By Value", "Sorting By Av Rating", "Sorting By Form", "Sorting By Goals",
-    "Sorting By Assists", "Sorting By Caps"]
+  statusTexts: array[WantedStatus, Text] = [
+    english"Any Transfer Status", english"Transfer Listed", english"Listed For Loan",
+    english"Free Transfers", english"Out Of Contract", english"Contract Ends This Season"]
+  positionTexts: array[WantedPosition, Text] = [
+    english"Any Position", english"Goalkeepers", english"Defenders", english"Midfielders",
+    english"Attackers"]
+  ageTexts: array[WantedAge, Text] = [
+    english"Any Age", english"Age 15-19 yrs", english"Age 15-24 yrs", english"Age 20-29 yrs",
+    english"Age 25-29 yrs", english"Age 30+ yrs"]
+  valueTexts: array[WantedValue, Text] = [
+    english"Any Value", english"No Fee", english"Value 0-25K", english"Value 0-50K",
+    english"Value 0-100K", english"Value 0-250K", english"Value 0-500K", english"Value 0-1M",
+    english"Value 0-2M", english"Value 0-5M"]
+  orderTexts: array[SearchOrder, Text] = [
+    english"Sorting By Value", english"Sorting By Av Rating", english"Sorting By Form",
+    english"Sorting By Goals", english"Sorting By Assists", english"Sorting By Caps"]
+
+func name(button: LeftButton): string =
+  case button
+  of resetButton: tr("Reset", context = "what a search is for")
+  of searchButton: tr("Search", context = "a button")
+  of skillsButton: tr"Skills"
+  of removeButton: tr("Remove", context = "players from the shortlist")
+
+func describe(side: WantedSide): string =
+  case side
+  of anySide: tr"Right/Left or Centre"
+  of centralSide: tr("Central", context = "players for a side of the pitch")
+  of rightSided: tr("Right", context = "players for a side of the pitch")
+  of leftSided: tr("Left Sided", context = "players for a side of the pitch")
+
+func describePlace(game: Game; team: ClubId; place: WantedPlace): string =
+  ## Where players are from, or who recommends them.
+  case place
+  of basedAtHome: tr"Domestic Based"
+  of fromEuropeanUnion: tr"EU Nationality"
+  of basedAbroad: tr"Foreign Based"
+  of interestedAbroad: tr"Interested Foreign Based"
+  of homePlayersAbroad: tr"Foreign Based Home Players"
+  of anywhere: tr"Based Anywhere"
+  of homePlayers:
+    tr("Nationality {nationality}", nationality = game.clubs[game.homeOf(team).get].nationality)
+  of firstLeagueScout: tr"Recommended By League Scout 1"
+  of secondLeagueScout: tr"Recommended By League Scout 2"
+  of thirdLeagueScout: tr"Recommended By League Scout 3"
+  of europeanScout: tr"Recommended By Euro Scout"
+  of worldScout: tr"Recommended By World Scout"
 
 func describeAnswer(view: SearchView; game: Game; question: Question): string =
   ## The text of the button for a question.
   template criteria: untyped = view.criteria
   case question
-  of statusQuestion: statusTexts[criteria.status]
-  of positionQuestion: positionTexts[criteria.position]
-  of sideQuestion: sideTexts[criteria.side]
-  of ageQuestion: ageTexts[criteria.age]
-  of valueQuestion: valueTexts[criteria.value]
-  of placeQuestion:
-    let home = game.homeOf(view.team)
-    placeTexts[criteria.place] &
-      (if criteria.place == homePlayers: " " & game.clubs[home.get].nationality else: "")
-  of availabilityQuestion: availabilityTexts[criteria.onlyAvailable]
-  of injuryQuestion: injuryTexts[criteria.onlyFit]
-  of orderQuestion: orderTexts[criteria.order]
+  of statusQuestion: statusTexts[criteria.status].tr
+  of positionQuestion: positionTexts[criteria.position].tr
+  of sideQuestion: criteria.side.describe
+  of ageQuestion: ageTexts[criteria.age].tr
+  of valueQuestion: valueTexts[criteria.value].tr
+  of placeQuestion: game.describePlace(view.team, criteria.place)
+  of availabilityQuestion:
+    if criteria.onlyAvailable: tr"Excluding Unavailable" else: tr"Including Unavailable"
+  of injuryQuestion:
+    if criteria.onlyFit: tr"Excluding Injured" else: tr"Including Injured"
+  of orderQuestion: orderTexts[criteria.order].tr
   of wordsQuestion:
-    if criteria.hasWords: "Searching For <" & view.words & ">" else: "Searching All Players"
+    if criteria.hasWords: tr("Searching For <{words}>", words = view.words)
+    else: tr"Searching All Players"
 
 func addQuestion(page: var Page; view: SearchView; game: Game; question: Question) =
   ## A button that changes what to look for. It is bright if that is not the usual.
@@ -101,12 +126,11 @@ func addQuestion(page: var Page; view: SearchView; game: Game; question: Questio
   let bar = questionBars[ord(question) div questionsPerBar]
   let area = bar.columns(questionsPerBar)[ord(question) mod questionsPerBar]
   let background = if isUsual: gray else: darkGray
-  let rows = view.describeAnswer(game, question).splitRows
+  let rows = view.describeAnswer(game, question).inRows
   page.addBox(area, box(background))
   if question notin {availabilityQuestion, injuryQuestion, wordsQuestion}: # these have two answers
     page.addArrows(area, background)
-  page.writeCentered(area, (if rows[1] == "": rows[0 .. 0] else: rows[0 .. 1]),
-                     style(tiny, if isUsual: silver else: softYellow).onBox(background))
+  page.writeCentered(area, rows, style(tiny, if isUsual: silver else: softYellow).onBox(background))
   page.targets.add Target(number: firstQuestionTarget + ord(question), area: area,
                           box: some(box(background)))
 
@@ -119,16 +143,18 @@ func addLeftButton(page: var Page; view: SearchView; button: LeftButton): Target
   let area = bar.columns(count)[ord(button)]
   let isWhite = button == removeButton and view.isRemoving
   let background = box(if isWhite: white else: gray)
-  page.addButton(area, [$button], none(int), style(tiny, if isWhite: black else: white), background)
+  page.addButton(area, [button.name], none(int), style(tiny, if isWhite: black else: white),
+                 background)
   Target(number: ord(button), area: area, box: some(background))
 
 func addRightBar(page: var Page; view: SearchView; game: Game) =
   ## What a club can spend, and the button to replace the scout whose advice is shown.
   var buttons: seq[BarButton]
   if view.criteria.place.scout.isSome:
-    buttons.add barButton(some(appointTarget), @["Re-Appoint"], tiny)
+    buttons.add barButton(some(appointTarget), @[tr"Re-Appoint"], tiny)
   if not game.isNational(view.team):
-    let budget = "Budget : " & describePrice(roundDown(max(0, view.funds)))
+    let budget = tr("Budget : {money}",
+                    money = describePrice(roundDown(max(0, view.funds))))
     buttons.add barButton(none(int), @[budget], tiny)
   if buttons.len == 0: return
   let widths = buttons.mapIt(rightMargin + page.lettering.width(it.texts[0], tiny))
@@ -197,20 +223,21 @@ func addList(page: var Page; view: SearchView; game: Game) =
   page.addShade(listArea)
   let rows = listRows()
   for column in gamesColumn .. assistsColumn:
-    page.addButton(rows[0][column], [countHeads[column]], none(int), style(tiny, softYellow),
+    page.addButton(rows[0][column], [countHeads[column].tr], none(int), style(tiny, softYellow),
                    box(gray))
   for place, found in view.players: page.addPlayer(view, game, found, place, rows[place + 1])
   let scout = view.criteria.place.scout
   if scout.isSome:
     page.addMark(rows[^1][markColumn], scout.get)
-    page.writeLeft(rows[^1][nameColumn], " Highly Recommended", style(small, orange))
+    page.writeLeft(rows[^1][nameColumn], " " & tr"Highly Recommended", style(small, orange))
 
 func searchPage*(lettering: Lettering; game: Game; view: SearchView): Page =
   ## The whole page.
   result = newPage(lettering)
   template club: untyped = game.clubs[view.team]
-  result.addTitle(club.englishShortName & (if view.isShortlist: " Short List"
-                                           else: " Player Search"), club.homeColors)
+  let name = club.englishShortName
+  result.addTitle(if view.isShortlist: tr("{club} Short List", club = name)
+                  else: tr("{club} Player Search", club = name), club.homeColors)
   result.addDate(game.weekday, game.today.get)
   if view.pageCount > 1: result.addPageCount(view.shown, view.pageCount)
   for button in resetButton .. (if view.isShortlist: removeButton else: skillsButton):

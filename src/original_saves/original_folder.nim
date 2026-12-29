@@ -4,7 +4,7 @@
 import std/[options, os, strutils]
 import ../io/[databases, game_files, official_databases, official_files, texts]
 import ../sim/[calendar, random]
-import ../ui/start_menu
+import ../ui/[languages, start_menu]
 import ../world/[saved_games, soundness, worlds]
 import imported_games, missing_facts, older_games, slot_names, stored_games
 
@@ -18,27 +18,28 @@ type OriginalGame* = object
 
 const
   mostBytes = 64 * 1024 * 1024 ## The largest file of the original has a quarter of that.
-  damaged = "This saved game is damaged."
   indexNames: array[OriginalProgram, string] = ["gamess16.idx", "gamess8.idx"]
 
 proc fail(text: string) {.noreturn.} = raise newException(SavedGameError, text)
+
+proc failAsDamaged() {.noreturn.} = fail tr"This saved game is damaged."
 
 proc readWhole(files: GameFiles; name: string): string =
   ## The contents of a file.
   let path = files.findPath(name)
   if path.isNone:
-    fail "This saved game is not complete. There is no file " & name.toUpperAscii & "."
+    fail tr("This saved game is not complete. There is no file {file}.", file = name.toUpperAscii)
   result = ""
   try:
-    if getFileSize(path.get) > mostBytes: fail damaged
+    if getFileSize(path.get) > mostBytes: failAsDamaged()
     result = readFile(path.get)
-  except OSError, IOError: fail "The file " & name.toUpperAscii & " cannot be read."
+  except OSError, IOError: fail tr("The file {file} cannot be read.", file = name.toUpperAscii)
 
 proc readSlotName(files: GameFiles; game: OriginalGame): string =
   ## What the player called a game, if the file with the names is there.
   try: result = files.readWhole(indexNames[game.program]).slotNameIn(game.slot).decode
   except SavedGameError: discard
-  if result == "": result = "Game #" & $game.slot
+  if result == "": result = tr("Game #{slot}", slot = game.slot)
 
 proc listOriginalGames*(folder: string): seq[OriginalGame] =
   ## Whether a game can be read only shows when somebody wants it.
@@ -63,7 +64,7 @@ proc readOriginalGame*(folder: string; game: OriginalGame; official: ReadOfficia
   let files = openGameFiles(folder)
   let version = files.readWhole(factsFile.nameIn(game.slot, game.program)).findVersion
   if version.isNone:
-    fail "This game was not saved by version 2.81 or 2.93, and others cannot be imported."
+    fail tr"This game was not saved by version 2.81 or 2.93, and others cannot be imported."
   let format = SaveFormat(program: game.program, version: version.get)
   try:
     result = importGame(proc (file: string): string =
@@ -73,5 +74,5 @@ proc readOriginalGame*(folder: string; game: OriginalGame; official: ReadOfficia
     if format.version == version281:
       result.game.addMissingFacts(official("tmdata.db1").readDatabase.readTeams)
   except SavedGameError: raise
-  except CatchableError, Defect: fail damaged # Some number in it is one that cannot be.
-  if result.findFault != "": fail damaged
+  except CatchableError, Defect: failAsDamaged() # Some number in it is one that cannot be.
+  if result.findFault != "": failAsDamaged()

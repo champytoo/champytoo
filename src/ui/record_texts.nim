@@ -3,7 +3,7 @@
 import std/[options, strutils]
 import ../sim/games
 import ../sim/clubs/[club_history, home_grounds]
-import money, months, rating, round_names, wording
+import languages, money, months, rating, round_names, wording
 
 type
   RecordSpan* = enum
@@ -21,7 +21,7 @@ func separate(number: int): string = insertSep($number, ',')
 func describeTime(day, month, year: int; span: RecordSpan): string =
   ## The day of this season, or the month with its year.
   let (ofMonth, ofYear) = case span
-                          of ofSeason: (ordinal(day), "")
+                          of ofSeason: (ordinalDay(day), "")
                           of ofAllSeasons: ("", describeYear(year))
   [ofMonth, shortMonthName(month), ofYear].join(" ")
 
@@ -34,8 +34,9 @@ func yearOf(occasion: Occasion; forgetsJuly: bool): int =
 
 func describe(game: Game; occasion: Occasion; span: RecordSpan; forgetsJuly = false): string =
   ## The round and the time of a match.
-  game.nameRound(occasion.competition, occasion.round, shortForm) & " / " &
-    describeTime(occasion.day, occasion.month, occasion.yearOf(forgetsJuly), span)
+  tr("{round} / {date}",
+     round = game.nameRound(occasion.competition, occasion.round, shortForm),
+     date = describeTime(occasion.day, occasion.month, occasion.yearOf(forgetsJuly), span))
 
 func describeSpan(season: int; span: RecordSpan): string =
   ## When something was done all season long, which does not have to be said on a page of seasons.
@@ -48,11 +49,11 @@ func nameOpponent(game: Game; club, opponent, ground: ClubId): string =
   let place = if game.isAtHome(club, ground): "H"
               elif game.isAtHome(opponent, ground): "A"
               else: "N"
-  "v " & game.clubs[opponent].englishShortName & " (" & place & ")"
+  tr("v {opponent} ({ground})", opponent = game.clubs[opponent].englishShortName, ground = place)
 
 func describe(game: Game; crowd: CrowdRecord; span: RecordSpan): RecordText =
-  RecordText(what: separate(crowd.crowd) & " v " &
-                   game.clubs[crowd.occasion.opponent].englishShortName,
+  RecordText(what: tr("{crowd} v {opponent}", crowd = separate(crowd.crowd),
+                      opponent = game.clubs[crowd.occasion.opponent].englishShortName),
              occasion: game.describe(crowd.occasion, span))
 
 func describe(game: Game; club: ClubId; score: ScoreRecord; span: RecordSpan;
@@ -61,14 +62,17 @@ func describe(game: Game; club: ClubId; score: ScoreRecord; span: RecordSpan;
                    game.nameOpponent(club, score.occasion.opponent, score.ground),
              occasion: game.describe(score.occasion, span, forgetsJuly))
 
-func describe(game: Game; history: ClubHistory; record: FeeRecord; direction: string;
+func describe(game: Game; history: ClubHistory; record: FeeRecord; isSale: bool;
               span: RecordSpan): RecordText =
-  let date = record.date.get
-  RecordText(what: describePrice(record.fee) & (if record.tribunals > 0: "T" else: "") &
-                   (if record.exchanges > 0: " p/x" else: "") & " - for " &
-                   history.nameHolder(record.namesOf),
-             occasion: direction & " " & game.clubs[record.otherClub.get].englishShortName &
-                       " / " & describeTime(date.day, date.month, date.year, span))
+  let fee = describePrice(record.fee) & (if record.tribunals > 0: "T" else: "") &
+    (if record.exchanges > 0: " p/x" else: "")
+  let day = record.date.get
+  let date = describeTime(day.day, day.month, day.year, span)
+  let club = game.clubs[record.otherClub.get].englishShortName
+  RecordText(what: tr("{fee} - for {player}", fee = fee,
+                      player = history.nameHolder(record.namesOf)),
+             occasion: if isSale: tr("To {club} / {date}", club = club, date = date)
+                       else: tr("From {club} / {date}", club = club, date = date))
 
 func isSet(book: SeasonBook; record: ClubRecord): bool =
   ## Is there such a record yet? Without one, its year is the first one that the game knows.
@@ -111,8 +115,8 @@ func describeSet(game: Game; club: ClubId; history: ClubHistory; book: SeasonBoo
     result = RecordText(what: $goals.goals & " - " & history.nameHolder(goals.names) & " " &
                               game.nameOpponent(club, goals.occasion.opponent, goals.ground),
                         occasion: game.describe(goals.occasion, span, forgetsJuly))
-  of feePaid: result = game.describe(history, book.dearestPurchase, "From", span)
-  of feeReceived: result = game.describe(history, book.dearestSale, "To", span)
+  of feePaid: result = game.describe(history, book.dearestPurchase, isSale = false, span)
+  of feeReceived: result = game.describe(history, book.dearestSale, isSale = true, span)
 
 func describeRecord*(game: Game; club: ClubId; history: ClubHistory; book: SeasonBook;
                      record: ClubRecord; span: RecordSpan; forgetsJuly = false):

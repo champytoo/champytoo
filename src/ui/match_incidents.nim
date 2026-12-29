@@ -1,19 +1,18 @@
 ## What happened in a match: the goals, and below them other things of note.
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils, strutils, unicode]
 import ../sim/games
 import ../sim/matches/matches
-import names, page, report_frame
+import languages, names, page, report_frame
 
 type
   Row = object
     ## A line about somebody.
     side: MatchSide ## where it stands
     wearer: Option[tuple[side: MatchSide, shirt: int]] ## none in a line that only goes on
-    text: string ## behind his name
+    kind: IncidentKind ## what he did
     minutes: string
     color: PaletteColor
-  Words = tuple[text: string, color: PaletteColor]
 
 const
   playerTargets: array[MatchSide, int] = [10, 30]
@@ -30,11 +29,10 @@ func scorerSide(incident: Incident): MatchSide =
   if incident.kind == goalByOpponent: incident.side.other else: incident.side
 
 func describeGoal(incident: Incident): string =
-  let mark = case incident.kind
-    of penaltyGoal: "pen "
-    of goalByOpponent: "og "
-    else: ""
-  mark & $incident.minute
+  case incident.kind
+  of penaltyGoal: tr("pen {minute}", context = "a goal from a penalty", minute = incident.minute)
+  of goalByOpponent: tr("og {minute}", context = "an own goal", minute = incident.minute)
+  else: $incident.minute
 
 func isAlike(goal, other: Incident): bool =
   ## Do both belong to the same line? Own goals have their own.
@@ -47,41 +45,49 @@ func listGoals(match: Match; side: MatchSide): seq[Row] =
   result = @[]
   for i, goal in goals:
     if goals[0 ..< i].anyIt(goal.isAlike(it)): continue
-    var row = Row(side: side, wearer: some((goal.scorerSide, goal.shirt)), color: silver,
-                  minutes: goal.describeGoal)
+    var row = Row(side: side, wearer: some((goal.scorerSide, goal.shirt)), kind: goal.kind,
+                  color: silver, minutes: goal.describeGoal)
     for other in goals[i + 1 .. ^1]:
       if not goal.isAlike(other): continue
-      let minute = (if other.kind == penaltyGoal: "pen " else: "") & $other.minute
+      let minute = if other.kind == penaltyGoal: other.describeGoal else: $other.minute
       row.minutes.add separator
-      if row.minutes.len + minute.len > mostMinuteLetters:
+      if row.minutes.runeLen + minute.runeLen > mostMinuteLetters:
         result.add row
         row = Row(side: side, color: silver)
       row.minutes.add minute
     result.add row
 
-func listOthers(match: Match; side: MatchSide; kind: IncidentKind; words: Words): seq[Row] =
+func listOthers(match: Match; side: MatchSide; kind: IncidentKind; color: PaletteColor): seq[Row] =
   ## All of another kind in the order they happened.
   result = @[]
   for incident in match.incidents:
     if incident.side == side and incident.kind == kind:
-      result.add Row(side: side, wearer: some((side, incident.shirt)), text: words.text,
-                     minutes: $incident.minute, color: words.color)
+      result.add Row(side: side, wearer: some((side, incident.shirt)), kind: kind,
+                     minutes: $incident.minute, color: color)
 
 func listIncidents(match: Match; side: MatchSide): seq[Row] =
   match.listGoals(side) &
-    match.listOthers(side, penaltyMissed, (" missed pen", lightCyan)) &
-    match.listOthers(side, dismissal, (" sent off", softRed)) &
-    match.listOthers(side, injury, (" injured", green))
+    match.listOthers(side, penaltyMissed, lightCyan) &
+    match.listOthers(side, dismissal, softRed) &
+    match.listOthers(side, injury, green)
 
 func listShootout(match: Match; side: MatchSide): seq[Row] =
   ## Who took the penalties of a shootout. Those who missed are pale.
   result = @[]
   for incident in match.incidents:
     if incident.side == side and incident.kind in shootoutKinds:
-      let hasScored = incident.kind == shootoutGoal
-      result.add Row(side: side, wearer: some((side, incident.shirt)),
-                     text: if hasScored: " scored" else: " missed",
-                     color: if hasScored: silver else: lightGray)
+      result.add Row(side: side, wearer: some((side, incident.shirt)), kind: incident.kind,
+                     color: if incident.kind == shootoutGoal: silver else: lightGray)
+
+func describe(kind: IncidentKind; name: string): string =
+  ## Who it was, and what he did if that is not a goal in the match.
+  case kind
+  of goal, penaltyGoal, goalByOpponent: name
+  of penaltyMissed: tr("{name} missed pen", name = name)
+  of shootoutGoal: tr("{name} scored", name = name)
+  of shootoutMiss: tr("{name} missed", name = name)
+  of dismissal: tr("{name} sent off", name = name)
+  of injury: tr("{name} injured", name = name)
 
 func write(page: var Page; report: MatchReport; row: Row; number: int; columns: seq[Area]) =
   ## Write a line, counted from 0, whose name leads to the player.
@@ -94,7 +100,8 @@ func write(page: var Page; report: MatchReport; row: Row; number: int; columns: 
     let person = report.names[side][shirt]
     if person.player.isSome:
       page.addTarget(playerTargets[row.side] + number, at(first), player = person.player)
-    page.writeLeft(at(first), report.nameWearer(side, shirt) & row.text, style(large, row.color))
+    page.writeLeft(at(first), row.kind.describe(report.nameWearer(side, shirt)),
+                   style(large, row.color))
   page.writeLeft(at(first + 1), row.minutes, style(large, softYellow))
 
 func addIncidents*(page: var Page; game: Game; report: MatchReport) =
@@ -111,7 +118,7 @@ func addIncidents*(page: var Page; game: Game; report: MatchReport) =
   if match.incidents.anyIt(it.kind in shootoutKinds):
     let title = max(used[homeSide], used[awaySide])
     if title < rowCount:
-      page.writeLeft(areaOf(title), "Penalty shoot-out :", style(large, orange))
+      page.writeLeft(areaOf(title), tr"Penalty shoot-out :", style(large, orange))
     for side in MatchSide:
       used[side] = title + 1
       for row in match.listShootout(side):
@@ -119,5 +126,6 @@ func addIncidents*(page: var Page; game: Game; report: MatchReport) =
         inc used[side]
   let isTooEarly = game.isRunning(match) and match.period == firstHalf
   if match.attendance != 0 and not isTooEarly and used[homeSide] < rowCount:
-    page.writeLeft(areaOf(used[homeSide]), "Attendance " & insertSep($match.attendance, ','),
+    page.writeLeft(areaOf(used[homeSide]),
+                   tr("Attendance {number}", number = insertSep($match.attendance, ',')),
                    style(large, cyan))

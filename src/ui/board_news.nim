@@ -1,134 +1,159 @@
 ## What boards of clubs and associations of countries say about managers.
 
-import std/strutils
 import ../sim/[games, teams]
 import ../sim/managers/[boards, job_market]
-import display, money, names
+import display, languages, money, names
 
-const
-  association = "The Football Association"
-  improvement = " Things must improve."
-  praise = " Keep up the good work !"
-  (worst, best) = (3000, 7000) ## when that is said
+const (worst, best) = (3000, 7000) ## when a board says that things must improve, or gives praise
 
 func describeBoard(game: Game; team: ClubId): string =
-  if game.isNational(team): association
-  else: "The $1 directors" % game.clubs[team].englishLongName
+  if game.isNational(team): tr"The Football Association"
+  else: tr("The {club} directors", club = game.clubs[team].englishLongName)
 
-func describeMood(security: int): string =
-  const moods = [(2500, "very disappointed"), (3500, "disappointed"), (5000, "less than satisfied"),
-                 (6500, "satisfied"), (7500, "pleased"), (8500, "very pleased")]
-  for (limit, mood) in moods:
-    if security < limit: return mood
-  "delighted"
+func describeMood(security: int; board: string): string =
+  if security < 2500:
+    tr("{board} are very disappointed with your overall performance as manager.", board = board)
+  elif security < 3500:
+    tr("{board} are disappointed with your overall performance as manager.", board = board)
+  elif security < 5000:
+    tr("{board} are less than satisfied with your overall performance as manager.", board = board)
+  elif security < 6500:
+    tr("{board} are satisfied with your overall performance as manager.", board = board)
+  elif security < 7500:
+    tr("{board} are pleased with your overall performance as manager.", board = board)
+  elif security < 8500:
+    tr("{board} are very pleased with your overall performance as manager.", board = board)
+  else: tr("{board} are delighted with your overall performance as manager.", board = board)
 
 func describeFunds(finances: Finances): tuple[words: string; isBad: bool] =
   let (funds, comfortable) = (finances.funds, finances.comfortable)
-  if funds >= comfortable * 2: ("is excellent.", false)
-  elif funds >= comfortable: ("is good.", false)
-  elif funds >= comfortable * 0.5: ("is ok.", false)
-  elif funds >= comfortable * 0.25: ("could be better.", true)
-  elif funds >= finances.mostDebt: ("is precarious.", true)
-  else: ("is poor. You are urged to sell players or cut the wage bill.", true)
+  if funds >= comfortable * 2: (tr"Our current financial position is excellent.", false)
+  elif funds >= comfortable: (tr"Our current financial position is good.", false)
+  elif funds >= comfortable * 0.5: (tr"Our current financial position is ok.", false)
+  elif funds >= comfortable * 0.25: (tr"Our current financial position could be better.", true)
+  elif funds >= finances.mostDebt: (tr"Our current financial position is precarious.", true)
+  else: (tr("Our current financial position is poor. You are urged to sell players or cut the " &
+            "wage bill."), true)
+
+func describeProfit(profit: float; isBad: bool): string =
+  ## What was earned in a month, which is a surprise if it does not go with the funds.
+  let amount = describeMoney(abs(profit))
+  if profit > 0:
+    if isBad: tr("However in the last month we made a profit of {amount}.", amount = amount)
+    else: tr("In the last month we made a profit of {amount}.", amount = amount)
+  elif isBad: tr("In the last month we made a loss of {amount}.", amount = amount)
+  else: tr("However in the last month we made a loss of {amount}.", amount = amount)
 
 func describe(finances: Finances): string =
   let (words, isBad) = finances.describeFunds
-  let profit = finances.lastProfit
-  result = " Our current financial position " & words
-  if profit != 0:
-    let isSurprise = if isBad: profit > 0 else: profit < 0
-    result.add " $1 the last month we made a $2 of $3." % [
-      (if isSurprise: "However in" else: "In"), (if profit > 0: "profit" else: "loss"),
-      describeMoney(abs(profit))]
+  result = words
+  if finances.lastProfit != 0: result.add " " & finances.lastProfit.describeProfit(isBad)
 
 func tellOpinion*(game: Game; team: ClubId; finances: Finances; overflows = false): Message =
   ## What a board thinks of its manager, and of the money of the club.
   let security = game.security(team, overflows)
-  let comment = if security <= worst: improvement elif security >= best: praise else: ""
-  Message(team: team, title: "Overall Performance",
-          text: "$1 are $2 with your overall performance as manager.$3$4" % [
-            game.describeBoard(team), security.describeMood, comment,
-            (if game.isNational(team): "" else: finances.describe)])
+  result = Message(team: team, title: tr"Overall Performance",
+                   text: security.describeMood(game.describeBoard(team)))
+  if security <= worst: result.text.add " " & tr"Things must improve."
+  elif security >= best: result.text.add " " & tr"Keep up the good work !"
+  if not game.isNational(team): result.text.add " " & finances.describe
 
 func tellParting*(game: Game; team: ClubId; hasResigned: bool): Message =
   ## A team parts with its manager.
   let club = game.clubs[team]
-  let name = game.managers[club.manager.get].fullName
+  let (name, manager) = (club.englishLongName, game.managers[club.manager.get].fullName)
   let news = if game.isLedByHuman(team):
-    "After $1 meeting, it has been decided to terminate your $2 manager's contract with " &
-      "immediate effect."
-  else: "$3 has $4 as manager of $2."
-  let meeting = if game.isNational(team): "a Football Association" else: "an emergency board"
-  Message(team: team, title: name & (if hasResigned: " Resigns" else: " Sacked"),
-          text: (news & " $5 are now looking for a new manager.") % [
-            meeting, club.englishLongName, name,
-            (if hasResigned: "resigned" else: "been sacked"), club.englishShortName])
+    if game.isNational(team):
+      tr("After a Football Association meeting, it has been decided to terminate your {team} " &
+         "manager's contract with immediate effect.", team = name)
+    else: tr("After an emergency board meeting, it has been decided to terminate your {team} " &
+             "manager's contract with immediate effect.", team = name)
+  elif hasResigned:
+    tr("{manager} has resigned as manager of {team}.", manager = manager, team = name)
+  else: tr("{manager} has been sacked as manager of {team}.", manager = manager, team = name)
+  let title = if hasResigned: tr("{manager} Resigns", manager = manager)
+              else: tr("{manager} Sacked", manager = manager)
+  Message(team: team, title: title,
+          text: news & " " & tr("{team} are now looking for a new manager.",
+                                team = club.englishShortName))
 
 func tellDoubts*(game: Game; team: ClubId): Message =
   ## A board thinks about parting with its manager.
   let club = game.clubs[team]
-  let name = game.managers[club.manager.get].fullName
-  let words = if not game.isNational(team): "your position as manager."
-              elif game.isLedByHuman(team): "your position as $1 manager." % club.englishLongName
-              else: "the position of $1 as $2 manager." % [name, club.englishLongName]
-  Message(team: team, title: name & " To Go ?",
-          text: game.describeBoard(team) & " are considering " & words)
+  let manager = game.managers[club.manager.get].fullName
+  let board = game.describeBoard(team)
+  let text = if not game.isNational(team):
+    tr("{board} are considering your position as manager.", board = board)
+  elif game.isLedByHuman(team):
+    tr("{board} are considering your position as {team} manager.", board = board,
+       team = club.englishLongName)
+  else: tr("{board} are considering the position of {manager} as {team} manager.", board = board,
+           manager = manager, team = club.englishLongName)
+  Message(team: team, title: tr("{manager} To Go ?", manager = manager), text: text)
 
 func tellAppointment*(game: Game; team: ClubId; id: ManagerId; former: Option[ClubId];
                       keepsDirectors = false): Message =
   ## A team has a new manager, whom another one may have lost. The original gives countries
   ## directors here.
-  let (club, manager) = (game.clubs[team], game.managers[id])
-  var words = if game.isNational(team) and not keepsDirectors:
-    association & " have appointed $1 as the new $2 manager."
-  else: "The $2 directors have appointed $1 as the new $3manager."
-  if former.isSome: words.add " As a result, $4 now require a new manager."
-  Message(team: team, title: manager.fullName & " Appointed",
-          text: words % [manager.fullName, club.englishLongName,
-                         (if manager.player.isSome: "player " else: ""),
-                         (if former.isSome: game.clubs[former.get].englishLongName else: "")])
+  let (name, manager) = (game.clubs[team].englishLongName, game.managers[id].fullName)
+  var text = if game.isNational(team) and not keepsDirectors:
+    tr("The Football Association have appointed {manager} as the new {team} manager.",
+       manager = manager, team = name)
+  elif game.managers[id].player.isSome:
+    tr("The {team} directors have appointed {manager} as the new player manager.", team = name,
+       manager = manager)
+  else: tr("The {team} directors have appointed {manager} as the new manager.", team = name,
+           manager = manager)
+  if former.isSome:
+    text.add " " & tr("As a result, {team} now require a new manager.",
+                      team = game.clubs[former.get].englishLongName)
+  Message(team: team, title: tr("{manager} Appointed", manager = manager), text: text)
 
 func offerJob*(game: Game; team: ClubId; id: ManagerId): Message =
   ## Ask a person whether they want to lead a team.
-  let words = if game.isNational(team):
-    association & " have offered the $1 manager job to $2. >Accept the job offer ?"
-  else: "The $1 directors have offered the manager job to $2. >Accept the job offer ?"
-  let manager = game.managers[id]
-  Message(team: team, title: manager.secondName & " Offered Job", squad: some(team),
-          text: words % [game.clubs[team].englishLongName, manager.fullName])
+  let (name, manager) = (game.clubs[team].englishLongName, game.managers[id])
+  let offer = if game.isNational(team):
+    tr("The Football Association have offered the {team} manager job to {manager}.", team = name,
+       manager = manager.fullName)
+  else: tr("The {team} directors have offered the manager job to {manager}.", team = name,
+           manager = manager.fullName)
+  Message(team: team, title: tr("{manager} Offered Job", manager = manager.secondName),
+          squad: some(team), text: offer & " " & tr">Accept the job offer ?")
 
 func tellRefusal*(game: Game; team: ClubId): Message =
-  Message(team: team, title: "Offer Refused",
-          text: "The $1 job offer has been refused." % game.clubs[team].englishLongName)
+  Message(team: team, title: tr"Offer Refused",
+          text: tr("The {team} job offer has been refused.",
+                   team = game.clubs[team].englishLongName))
 
 func tellApproach*(game: Game; team: ClubId; id: ManagerId; keepsSlips = false): Message =
   ## Another team wants one of the club's players as its player-manager. The original forgot a space
   ## and a full stop.
   let manager = game.managers[id]
   let player = game.players[manager.player.get]
-  let clause = "He has a clause in his contract allowing him to take up any offer of a job in " &
-    "management, so you cannot prevent him leaving"
+  let clause = tr("He has a clause in his contract allowing him to take up any offer of a job in " &
+                  "management, so you cannot prevent him leaving") # without its full stop
   let rest = if player.isContractOver:
-    " He is out of contract, so you cannot prevent him leaving."
-  elif not player.canLeaveToManage: " >Refuse the approach ?"
+    " " & tr"He is out of contract, so you cannot prevent him leaving."
+  elif not player.canLeaveToManage: " " & tr">Refuse the approach ?"
   elif keepsSlips: clause
   else: " " & clause & "."
-  Message(team: player.club.get, title: manager.secondName & " Offered Job",
-          player: manager.player,
-          text: "The $1 directors want to appoint $2 as their new player-manager." % [
-            game.clubs[team].englishLongName, manager.fullName] & rest)
+  Message(team: player.club.get, player: manager.player,
+          title: tr("{manager} Offered Job", manager = manager.secondName),
+          text: tr("The {team} directors want to appoint {manager} as their new player-manager.",
+                   team = game.clubs[team].englishLongName, manager = manager.fullName) & rest)
 
 func tellRefusedApproach*(game: Game; team: ClubId; id: ManagerId): Message =
   let manager = game.managers[id]
-  Message(team: game.players[manager.player.get].club.get, title: "Approach Refused",
-          text: "$1's approach for $2 has been refused." % [
-            game.clubs[team].englishLongName, manager.fullName])
+  Message(team: game.players[manager.player.get].club.get, title: tr"Approach Refused",
+          text: tr("{team}'s approach for {manager} has been refused.",
+                   team = game.clubs[team].englishLongName, manager = manager.fullName))
 
 func askToApply*(game: Game; team: ClubId; id: ManagerId): Message =
   Message(team: team, title: game.managers[id].fullName,
-          text: "Put your name forward as a possible manager of $1 ?" %
-            game.clubs[team].englishLongName)
+          text: tr("Put your name forward as a possible manager of {team} ?",
+                   team = game.clubs[team].englishLongName))
 
 func confirmApplication*(game: Game; team: ClubId; id: ManagerId): Message =
   Message(team: team, title: game.managers[id].fullName,
-          text: "$1 acknowledge your interest." % game.clubs[team].englishLongName)
+          text: tr("{team} acknowledge your interest.",
+                   team = game.clubs[team].englishLongName))

@@ -142,7 +142,7 @@ proc raiseBid*(trade: Trade; place: BidPlace): bool =
   ## Let a club that the computer leads offer as much as the others. False if it does not want to.
   trade.change: result = market.raiseBid(place, random)
 
-proc transfer*(trade: Trade; place: BidPlace; rejected: string) =
+proc transfer*(trade: Trade; place: BidPlace; rejected: seq[string]) =
   ## Let the player join the club of a bid under his new contract, and tell the world, also which
   ## clubs he has rejected.
   template deal: untyped = trade.deals[place.deal]

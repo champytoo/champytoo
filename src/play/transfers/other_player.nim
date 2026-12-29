@@ -2,7 +2,7 @@
 
 import std/[options, sequtils]
 import ../../sim/transfers/other_players
-import ../../ui/[bars, bids, display, names, player_options]
+import ../../ui/[bars, bids, display, languages, names, player_options]
 import approach_replies, bid_answers, bid_decision, bidding, trade
 
 type Interest = object
@@ -65,9 +65,11 @@ proc putOnShortlist(interest: Interest) =
 
 proc refuseMore(interest: Interest) =
   let club = interest.game.clubs[interest.seller].englishLongName
-  interest.tell("No More Offers",
-    if interest.player.transferStatus == released: interest.name & " is considering no more offers."
-    else: club & " are considering no more offers for " & interest.name & ".")
+  interest.tell(tr"No More Offers",
+    if interest.player.transferStatus == released:
+      tr("{player} is considering no more offers.", player = interest.name)
+    else: tr("{club} are considering no more offers for {player}.", club = club,
+             player = interest.name))
 
 proc makeBid(interest: Interest; kind: TransferKind) =
   ## Bid for the player, also when others have done so.
@@ -103,7 +105,8 @@ proc approach(interest: Interest; isLoan: bool) =
   template game: untyped = interest.game
   let wanted = interest.deals.listWanted(team)
   if wanted.len == mostTalks:
-    interest.tell("Maximum Approaches", describeTooMany(wanted.mapIt(game.players[it].fullName)))
+    interest.tell(tr"Maximum Approaches",
+                  describeTooMany(wanted.mapIt(game.players[it].fullName)))
     return
   let hindrance = trade.findHindrance(team, interest.id, isLoan)
   let reply = game.replyTo(team, interest.id, hindrance)
@@ -114,15 +117,16 @@ proc approach(interest: Interest; isLoan: bool) =
     interest.display.tell(game.replyTo(team, interest.id, refusal.get, isLoan))
     return
   if trade.askBoards(interest.id, team) == buyerHasTooMany:
-    interest.tell("Maximum Squad", "You have reached the maximum squad size of thirty-two " &
-      "players. A player must leave the squad before any transfer can be completed.")
+    interest.tell(tr"Maximum Squad",
+                  tr("You have reached the maximum squad size of thirty-two players. A player " &
+                     "must leave the squad before any transfer can be completed."))
   interest.makeBid(interest.player.bidKind(isLoan))
 
 proc withdraw(interest: Interest) =
   let bid = interest.game.describeBid(interest.id, interest.bid)
-  if not interest.confirm("Withdraw Approach", "Withdraw your " & bid & " ?"): return
-  interest.tell(interest.surname & " Approach Withdrawn",
-                "Your " & bid & " has now been withdrawn.")
+  if not interest.confirm(tr"Withdraw Approach", tr("Withdraw your {offer} ?", offer = bid)): return
+  interest.tell(tr("{player} Approach Withdrawn", player = interest.surname),
+                tr("Your {offer} has now been withdrawn.", offer = bid))
   interest.setState(interest.own.get, withdrawn)
   interest.trade.dropFinishedBids(interest.own.get.deal)
 
@@ -137,37 +141,40 @@ proc endLoan(interest: Interest) =
   let club = game.clubs[interest.seller].englishLongName
   if not game.clubs[game.clubs[interest.seller].nation.get].isTransferWindowOpen:
     interest.display.tell(game.tellDeadline(interest.team, interest.seller))
-  elif interest.confirm("Terminate Loan", "Terminate " & interest.name & "'s loan and return " &
-                        "him to " & club & " ?"):
-    interest.tell(interest.surname & " Returns",
-                  interest.name & " has now returned to " & club & ".")
+  elif interest.confirm(tr"Terminate Loan",
+                        tr("Terminate {player}'s loan and return him to {club} ?",
+                           player = interest.name, club = club)):
+    interest.tell(tr("{player} Returns", player = interest.surname),
+                  tr("{player} has now returned to {club}.", player = interest.name, club = club))
     interest.trade.endLoan(interest.id)
 
 proc addToShortlist(interest: Interest) =
   let place = interest.game.clubs[interest.team].findFreePlace
   if place.isNone:
-    interest.tell("Shortlist Full",
-                  "You already have the maximum of sixteen players on your shortlist.")
+    interest.tell(tr"Shortlist Full",
+                  tr"You already have the maximum of sixteen players on your shortlist.")
     return
-  interest.tell(interest.surname & " Shortlisted",
-                interest.name & " has now been added to your shortlist.")
+  interest.tell(tr("{player} Shortlisted", player = interest.surname),
+                tr("{player} has now been added to your shortlist.", player = interest.name))
   interest.trade.addToShortlist(interest.team, interest.id, place.get)
 
 proc removeFromShortlist(interest: Interest) =
-  if interest.confirm("Remove From Shortlist",
-                      "Remove " & interest.name & " from your shortlist ?"):
-    interest.tell(interest.surname & " Removed From Shortlist",
-                  interest.name & " has now been removed from your shortlist.")
+  if interest.confirm(tr"Remove From Shortlist",
+                      tr("Remove {player} from your shortlist ?", player = interest.name)):
+    interest.tell(tr("{player} Removed From Shortlist", player = interest.surname),
+                  tr("{player} has now been removed from your shortlist.", player = interest.name))
     interest.trade.removeFromShortlist(interest.team, interest.id)
 
 proc promote(interest: Interest): bool =
   ## Returns whether the player is in the team now.
-  result = interest.confirm("Promote To Senior Squad", "Promote " & interest.name &
-                            " from the B team to the senior squad ?")
+  result = interest.confirm(tr"Promote To Senior Squad",
+                            tr("Promote {player} from the B team to the senior squad ?",
+                               player = interest.name))
   if result:
     let club = interest.game.clubs[interest.team].englishLongName
-    interest.tell(interest.surname & " Promoted", interest.name & " has been promoted from the " &
-                  club & " B squad to the first team.")
+    interest.tell(tr("{player} Promoted", player = interest.surname),
+                  tr("{player} has been promoted from the {club} B squad to the first team.",
+                     player = interest.name, club = club))
     interest.trade.move(interest.id, interest.team)
 
 proc carryOut(interest: Interest; option: OtherPlayerOption): bool =

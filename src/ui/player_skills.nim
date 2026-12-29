@@ -4,10 +4,10 @@ import std/sequtils
 import ../sim/games
 import ../sim/players/skills
 import ../sim/teams/[positions, squads]
-import levels, page
+import languages, levels, page
 
 type
-  Label = tuple[text: string, attribute: Attribute]
+  Label = tuple[text: Text, attribute: Attribute]
 
 const
   skillsArea = area(20, 170, 601, 186)
@@ -24,20 +24,23 @@ const
 
   # What makes a player, and a goalkeeper, each in the order of the alphabet.
   playerLabels: seq[Label] = @[
-    ("Adaptability", adaptability), ("Aggression", aggression), ("Creativity", creativity),
-    ("Determination", determination), ("Dribbling", dribbling), ("Flair", flair),
-    ("Heading", heading), ("Influence", influence), ("Injury proneness", injuryProneness),
-    ("Off the ball", offTheBall), ("Pace", pace), ("Passing", passing),
-    ("Positioning", positioning), ("Set pieces", setPieces), ("Shooting", shooting),
-    ("Stamina", stamina), ("Strength", strength), ("Tackling", tackling), ("Technique", technique)]
+    (english"Adaptability", adaptability), (english"Aggression", aggression),
+    (english"Creativity", creativity), (english"Determination", determination),
+    (english"Dribbling", dribbling), (english"Flair", flair), (english"Heading", heading),
+    (english"Influence", influence), (english"Injury proneness", injuryProneness),
+    (english"Off the ball", offTheBall), (english"Pace", pace), (english"Passing", passing),
+    (english"Positioning", positioning), (english"Set pieces", setPieces),
+    (english"Shooting", shooting), (english"Stamina", stamina), (english"Strength", strength),
+    (english"Tackling", tackling), (english"Technique", technique)]
   goalkeeperLabels: seq[Label] = @[
-    ("Adaptability", adaptability), ("Aerial ability", heading), ("Aggression", aggression),
-    ("Determination", determination), ("Influence", influence),
-    ("Injury proneness", injuryProneness), ("Passing", passing), ("Positioning", positioning),
-    ("Rushing Out", pace), ("Shot stopping", tackling), ("Stamina", stamina),
-    ("Strength", strength), ("Technique", technique)]
-  unusedByGoalkeepers = ["Creativity", "Dribbling", "Flair", "Off the ball", "Set pieces",
-                         "Shooting"]
+    (english"Adaptability", adaptability), (english"Aerial ability", heading),
+    (english"Aggression", aggression), (english"Determination", determination),
+    (english"Influence", influence), (english"Injury proneness", injuryProneness),
+    (english"Passing", passing), (english"Positioning", positioning),
+    (english"Rushing Out", pace), (english"Shot stopping", tackling), (english"Stamina", stamina),
+    (english"Strength", strength), (english"Technique", technique)]
+  unusedByGoalkeepers = [english"Creativity", english"Dribbling", english"Flair",
+                         english"Off the ball", english"Set pieces", english"Shooting"]
 
 func addPair(page: var Page; label, value: Area; name, text: string; color = silver;
              valueColor = gold) =
@@ -63,12 +66,12 @@ func addSkills(page: var Page; player: Player; age: int; hasColors: bool) =
   for i, label in labels:
     let (left, right) = places(i)
     let skill = player.skill(label.attribute, age)
-    page.addPair(left, right, label.text, if skill == 0: missing else: $skill,
+    page.addPair(left, right, label.text.tr, if skill == 0: missing else: $skill,
                  valueColor = if hasColors: label.attribute.colorOf(skill) else: gold)
   if isGoalkeeper:
     for i, name in unusedByGoalkeepers:
       let (left, right) = places(labels.len + i)
-      page.addPair(left, right, name, missing, paleGray)
+      page.addPair(left, right, name.tr, missing, paleGray)
 
 func addPlayerSkills*(page: var Page; player: Player; age: int; hidesWorstMood: bool;
                       hasColors = false) =
@@ -77,12 +80,13 @@ func addPlayerSkills*(page: var Page; player: Player; age: int; hidesWorstMood: 
   page.addSkills(player, age, hasColors)
   let lines = skillsArea.rows(rows)
   for i, (name, text, isWorst) in [
-      ("Current Form", formLevels[player.formLevel], player.formLevel == 0),
-      ("Morale", moraleLevels[player.moraleLevel], player.morale == 0)]:
+      (tr"Current Form", player.formLevel.describeForm, player.formLevel == 0),
+      (tr"Morale", player.moraleLevel.describeMorale, player.morale == 0)]:
     let columns = lines[formRow + i].columns(moodWeights)
     page.addPair(columns[2], columns[3], name, if isWorst and hidesWorstMood: missing else: text)
   let last = lines[conditionRow].columns(conditionWeights)[2]
   page.addPanel(last)
-  page.writeCentered(last, [if player.daysInjured != 0: "Currently injured"
-                            else: "Physical condition " & $player.physicalCondition & "%"],
+  page.writeCentered(last, [if player.daysInjured != 0: tr"Currently injured"
+                            else: tr("Physical condition {condition}%",
+                                     condition = player.physicalCondition)],
                      style(small, gold).onShade)

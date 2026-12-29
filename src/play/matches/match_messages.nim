@@ -2,7 +2,7 @@
 
 import std/options
 import ../../sim/games
-import ../../ui/[bars, display, match_news, page]
+import ../../ui/[bars, display, languages, match_news, page]
 import match_planner
 
 const
@@ -20,7 +20,7 @@ proc tellAboutDraw(display: Display; planner: MatchPlanner; competition: Competi
                    news: MatchNews) =
   ## Show a message from which one can look at the whole draw and come back.
   var buttons = newPage(display.lettering)
-  buttons.addBar(drawButtonArea, [barButton(some(drawTarget), @["View Draw"], tiny)])
+  buttons.addBar(drawButtonArea, [barButton(some(drawTarget), @[tr"View Draw"], tiny)])
   while true:
     if display.askAbout(news.toMessage(competition), buttons) == doneTarget: return
     display.visit: planner.showDraw(competition)

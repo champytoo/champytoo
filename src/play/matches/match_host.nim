@@ -10,7 +10,7 @@ import ../../sim/teams
 import ../../sim/competitions/fixtures
 import ../../sim/matches/[contests, course, match_plans, match_ratings, shirt_colors, team_spirit]
 import ../../sim/teams/[chosen_teams, squads, team_sheets]
-import ../../ui/[display, ground_photos, team_sheet]
+import ../../ui/[display, ground_photos, languages, team_sheet]
 import ../../world/[bookkeeping, guests, match_in_progress, match_traces, worlds]
 import ../teams/team_pages
 import ../doors
@@ -32,9 +32,7 @@ type
     isUnavailable: bool
     matchShirt: int
 
-const
-  notYet = -1
-  endTitle = "Full Time"
+const notYet = -1
 
 proc newMatchHost*(world: World; display: Display; pages: TeamPages; doors: Doors;
                    lines: seq[CommentLine] = @[]; mistakes: set[OldMistake] = {};
@@ -191,7 +189,7 @@ proc holdMatch(host: MatchHost; contest: var Contest): bool =
   contest.playThrough
   host.show.sounds.endMatch
   if contest.hasPerson or contest.match.showing != notShown:
-    host.share(contest): host.pages.showMatch(endTitle)
+    host.share(contest): host.pages.showMatch(tr"Full Time")
   host.letCount(contest)
   true
 

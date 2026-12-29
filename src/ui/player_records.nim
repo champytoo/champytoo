@@ -3,7 +3,7 @@
 import std/options
 import ../sim/games
 import ../sim/players/careers
-import months, page, rating, transfers
+import languages, months, page, rating, transfers
 
 type CareerView* = object
   ## A page of a player's career.
@@ -12,7 +12,8 @@ type CareerView* = object
   hasEmptyPage*: bool ## whether a page without seasons comes when the last one is full
 
 const
-  heads = ["Apps", "Goals", "Assts", "MoM", "Yel", "Red", "Dsp", "AvR"]
+  heads = [english"Apps", english"Goals", english"Assts", english"MoM", english"Yel", english"Red",
+           english"Dsp", english"AvR"]
   listMargin = 2
   seasonArea = area(20, 360, 601, 76)
   seasonWeights = [4, 3, 1, 1, 1, 1, 1, 1, 1, 1]
@@ -26,7 +27,7 @@ const
 
 func addHeads(page: var Page; columns: openArray[Area]) =
   for i, column in columns:
-    page.addButton(column, [heads[i]], none(int), style(tiny, silver), box(gray))
+    page.addButton(column, [heads[i].tr], none(int), style(tiny, silver), box(gray))
 
 func addNumbers(page: var Page; columns: openArray[Area]; numbers: openArray[string];
                 color: PaletteColor) =
@@ -49,13 +50,13 @@ func addSeasonRecord*(page: var Page; player: Player) =
   page.addShade(seasonArea)
   let lines = seasonArea.inside(listMargin).rows(4)
   let headLine = lines[0].columns(seasonWeights)
-  page.writeLeft(headLine[0], " Stats this season", style(small, paleGray))
+  page.writeLeft(headLine[0], " " & tr"Stats this season", style(small, paleGray))
   page.addHeads(headLine[firstSeasonColumn .. ^1])
-  for i, (name, record) in {" Domestic": player.domesticSeason,
-                            " European": player.europeanSeason,
-                            " International": player.nationalSeason}:
+  for i, (name, record) in {tr"Domestic": player.domesticSeason,
+                            tr"European": player.europeanSeason,
+                            tr"International": player.nationalSeason}:
     let columns = lines[i + 1].columns(seasonWeights)
-    page.writeLeft(columns[0], name, style(small, softYellow))
+    page.writeLeft(columns[0], " " & name, style(small, softYellow))
     var numbers = record.numbersOf(record.goals)
     if i > 0: numbers[^1] = missing
     page.addNumbers(columns[firstSeasonColumn .. ^1], numbers, cyan)
@@ -70,11 +71,11 @@ func addSeason(page: var Page; game: Game; player: Player; season: CareerSeason;
   ## A line of the career. Of seasons before the game began, little is known.
   page.addButton(columns[0], [describeSeason(season.year)], none(int), style(small, cyan),
                  box(darkBlue))
-  let club = if season.club.isSome: game.clubs[season.club.get].englishShortName else: "Unknown"
+  let club = if season.club.isSome: game.clubs[season.club.get].englishShortName else: tr"Unknown"
   page.writeLeft(columns[1], "  " & club, style(small, silver))
   if season.isArrival:
-    page.writeLeft(columns[2], season.arrival.describeFee(exchangeMark = "p/x"),
-                   style(small, gold))
+    let mark = tr("p/x", context = "a player is a part of the price")
+    page.writeLeft(columns[2], season.arrival.describeFee(exchangeMark = mark), style(small, gold))
   var numbers = season.record.numbersOf(season.realGoals(player))
   if season.year < game.firstSeason:
     for number in numbers.toOpenArray(2, numbers.high).mitems: number = missing
@@ -82,8 +83,8 @@ func addSeason(page: var Page; game: Game; player: Player; season: CareerSeason;
   page.addRating(columns[^1], season.record, cyan)
 
 func addTotal(page: var Page; player: Player; career: Career; columns: seq[Area]) =
-  page.addButton(columns[0], ["Total"], none(int), style(small, black), box(lightGray))
-  page.writeLeft(columns[1], "  All clubs", style(small, silver))
+  page.addButton(columns[0], [tr"Total"], none(int), style(small, black), box(lightGray))
+  page.writeLeft(columns[1], "  " & tr"All clubs", style(small, silver))
   page.addNumbers(columns[firstCareerColumn .. ^1],
                   [$career.countGames, $career.countGoals(player)], silver)
   page.addButton(columns[^1], [noRating], none(int), style(small, black), box(darkBlue))

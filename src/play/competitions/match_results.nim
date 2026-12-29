@@ -7,7 +7,7 @@ import ../../sim/competitions/[cup_draws, cup_outcomes, prizes, results, season_
                                table_results]
 import ../../sim/countries/tournament_hosts
 import ../../sim/matches/[match_verdicts, matches]
-import ../../ui/[board_comments, display, prize_news, result_news]
+import ../../ui/[board_comments, display, languages, prize_news, result_news]
 import ../../world/record_books
 import ../matches/[arranging, match_planner]
 import organizer
@@ -147,7 +147,8 @@ proc celebrate(organizer: Organizer; display: Display; meeting: Meeting) =
   organizer.payWinners(display, meeting, organizer.campaign(cup).winnerMoney, isShared)
   let outcome = organizer.game.winCup(winner, cup, organizer.random)
   organizer.tellBoard(display, winner, outcome.confidence,
-                      "winning the " & organizer.game.competitions[cup].name)
+                      tr("winning the {competition}", context = "We are delighted at ...",
+                         competition = organizer.game.competitions[cup].name))
   organizer.noteInCareer(winner, wonCompetition, @[int(cup)])
   if cup in [organizer.game.famous[europeanChampionship], organizer.game.famous[worldCup]]:
     organizer.chooseHost(display, cup)
@@ -158,7 +159,8 @@ proc goOn(organizer: Organizer; display: Display; meeting: Meeting; teamsLeft: i
   let outcome = organizer.game.winTie(winner, cup, organizer.expectedPlaceOf(winner, cup),
                                       teamsLeft)
   organizer.tellBoard(display, winner, outcome.confidence,
-                      "the " & organizer.game.nameStage(meeting.match) & " win")
+                      tr("the {round} win", context = "We are pleased at ...",
+                         round = organizer.game.nameStage(meeting.match)))
   organizer.noteInCareer(winner, reachedRound, @[int(cup), round])
 
 proc goOut(organizer: Organizer; display: Display; meeting: Meeting; teamsLeft: int) =
@@ -166,7 +168,8 @@ proc goOut(organizer: Organizer; display: Display; meeting: Meeting; teamsLeft: 
   let outcome = organizer.game.goOut(loser, cup, organizer.expectedPlaceOf(loser, cup), teamsLeft,
                                      organizer.random)
   organizer.tellBoard(display, loser, outcome.confidence,
-                      "the " & organizer.game.nameStage(meeting.match) & " exit")
+                      tr("the {round} exit", context = "We are disappointed at ...",
+                         round = organizer.game.nameStage(meeting.match)))
   organizer.noteInCareer(loser, leftCup, @[int(cup), round])
 
 proc settleCup(organizer: Organizer; display: Display; match: Match;

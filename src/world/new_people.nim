@@ -5,6 +5,7 @@ import ../io/[databases, older_databases, official_databases, official_files, of
 import ../sim/teams
 import ../sim/start/[career_intake, database_faults, entries, manager_intake, player_intake,
                      team_intake]
+import ../ui/database_faults
 import landmarks, worlds
 
 proc findFaults*(readOfficial: ReadOfficial; leagues: set[Country]): seq[DatabaseFault] =
@@ -15,7 +16,7 @@ proc findFaults*(readOfficial: ReadOfficial; leagues: set[Country]): seq[Databas
       let database {.inject.} = readOfficial(file).readAnyDatabase
       action
     except DatabaseError as error:
-      result.add DatabaseFault(kind: unreadableFile, name: file, reason: error.msg)
+      result.add DatabaseFault(kind: unreadableFile, name: file, reason: error[].describe)
   tryToRead(teamFile): result.add database.readTeams.withoutStrangers.findFaults(leagues)
   tryToRead(playerFile): discard database.readPlayers
   tryToRead(managerFile): discard database.readManagers

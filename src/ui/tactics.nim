@@ -4,7 +4,7 @@ import std/options
 import ../sim/games
 import ../sim/matches/matches
 import ../sim/teams/lineups
-import appearances, bars, names, page, pitch
+import appearances, bars, languages, names, page, pitch
 
 type
   Tactics* = object
@@ -41,7 +41,7 @@ const
   rulesTarget* = 97
   undoTarget* = 98
 
-  styles* = ["Passing Style", "Direct Style", "Long Ball Style"]
+  styles* = [english"Passing Style", english"Direct Style", english"Long Ball Style"]
   titleArea = area(10, 5, 314, 50)
   topBar = area(10, 65, 315, 31)
   bottomWeights = [4, 1]
@@ -81,13 +81,17 @@ func addName(page: var Page; game: Game; tactics: Tactics; number: int; area: Ar
 func describeDuty(club: Club; duty: Duty; number: int; isShootout: bool): string =
   ## The mark of a player who has a duty, or nothing.
   case duty
-  of captaincy: (if club.captain == number: "cpt" else: "")
-  of corners: (if club.corners == number: "cnr" else: "")
-  of freeKicks: (if club.freeKicks == number: "dfk" else: "")
+  of captaincy: (if club.captain == number: tr("cpt", context = "the captain") else: "")
+  of corners: (if club.corners == number: tr("cnr", context = "he takes corners") else: "")
+  of freeKicks:
+    if club.freeKicks == number: tr("dfk", context = "he takes direct free kicks") else: ""
   of penalties:
     var mark = ""
     for i, taker in club.penaltyTakers(isShootout):
-      if taker == number: mark = if isShootout: "pn" & $(i + 1) else: "pen"
+      if taker == number:
+        mark = if isShootout: tr("pn{place}", context = "he takes a penalty of a shootout",
+                                 place = i + 1)
+               else: tr("pen", context = "he takes penalties")
     mark # the last one, if he is named twice
 
 func addDuties(page: var Page; tactics: Tactics; number: int; row: Row) =
@@ -124,7 +128,7 @@ func addList(page: var Page; game: Game; tactics: Tactics) =
 func addChoice(page: var Page; area: Area; text: string; number: Option[int]) =
   ## A button that goes through several choices. Without a number it only shows the one that is
   ## made.
-  page.addButton(area, text.splitRows, number, style(tiny, white), box(gray))
+  page.addButton(area, text.inRows, number, style(tiny, white), box(gray))
   if number.isSome: page.addArrows(area, gray)
 
 func addButtons(page: var Page; tactics: Tactics) =
@@ -132,13 +136,14 @@ func addButtons(page: var Page; tactics: Tactics) =
   func forUs(number: int): Option[int] = (if tactics.isOurs: some(number) else: none(int))
   let style = tactics.lineup.club.currentStyle
   let top = topBar.columns(3)
-  page.addChoice(top[0], if tactics.formation.isSome: allFormations[tactics.formation.get].name
-                         else: "Custom Formation", forUs(formationTarget))
-  page.addChoice(top[1], if style in 1 .. styles.len: styles[style - 1] else: "Custom Style",
+  let formation = if tactics.formation.isNone: tr"Custom Formation"
+                  else: allFormations[tactics.formation.get].name.trName
+  page.addChoice(top[0], formation, forUs(formationTarget))
+  page.addChoice(top[1], if style in 1 .. styles.len: styles[style - 1].tr else: tr"Custom Style",
                  forUs(styleTarget))
   page.addButton(top[2], barButton(if tactics.nextMatch.isSome: some(rulesTarget) else: none(int),
-                                   @["Match", "Rules"], tiny, silver))
-  page.addBar(bottomBar, [doneButton, barButton(forUs(undoTarget), @["Undo", "Changes"], tiny)],
+                                   tr"Match Rules".inRows, tiny, silver))
+  page.addBar(bottomBar, [doneButton, barButton(forUs(undoTarget), tr"Undo Changes".inRows, tiny)],
               bottomWeights)
 
 func titleColors(tactics: Tactics): Colors =

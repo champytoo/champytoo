@@ -7,69 +7,81 @@
 
 import ../clubs
 
-type Formation* = object
-  name*: string
-  places*, runs*: array[1 .. shirtCount, int]
+type
+  FormationName* = enum
+    ultraDefensive = "Ultra Defensive", defensiveWith532 = "5-3-2 Defensive",
+    sweeperDefensive = "Sweeper Defensive", defensiveWith442 = "4-4-2 Defensive",
+    defensiveWith451 = "4-5-1 Defensive", counterAttack = "Counter Attack",
+    formationWith532 = "5-3-2 Formation", sweeperWith352 = "3-5-2 Sweeper",
+    formationWith352 = "3-5-2 Formation", formationWith3133 = "3-1-3-3 Formation",
+    formationWith442 = "4-4-2 Formation", christmasTree = "Christmas Tree",
+    diamondFormation = "Diamond Formation", formationWith433 = "4-3-3 Formation",
+    attackingWith532 = "5-3-2 Attacking", attackingWith442 = "4-4-2 Attacking",
+    attackingWith433 = "4-3-3 Attacking", attackingWith424 = "4-2-4 Attacking",
+    allOutAttack = "All Out Attack"
+  Formation* = object
+    name*: FormationName
+    places*, runs*: array[1 .. shirtCount, int]
 
 const
   goalPlace* = 0
   lastPlace* = 30
   lineWidth* = 5
   allFormations*: array[19, Formation] = [
-    Formation(name: "Ultra Defensive",
+    Formation(name: ultraDefensive,
               places: [0, 10, 6, 9, 3, 7, 14, 12, 13, 18, 28, 18, 0, 18, 28, 28],
               runs: [0, 25, 21, 4, 3, 2, 14, 12, 13, 23, 28, 18, 0, 18, 28, 28]),
-    Formation(name: "5-3-2 Defensive",
+    Formation(name: defensiveWith532,
               places: [0, 10, 6, 9, 3, 7, 19, 13, 29, 27, 17, 28, 0, 18, 28, 8],
               runs: [0, 25, 21, 9, 13, 7, 30, 13, 29, 27, 26, 28, 0, 18, 28, 8]),
-    Formation(name: "Sweeper Defensive",
+    Formation(name: sweeperDefensive,
               places: [0, 15, 11, 9, 7, 3, 19, 18, 29, 27, 17, 28, 0, 18, 28, 8],
               runs: [0, 30, 26, 9, 7, 13, 24, 18, 29, 27, 22, 28, 0, 18, 28, 8]),
-    Formation(name: "4-4-2 Defensive",
+    Formation(name: defensiveWith442,
               places: [0, 10, 6, 9, 7, 14, 20, 12, 29, 27, 16, 28, 0, 8, 18, 18],
               runs: [0, 10, 6, 9, 7, 24, 20, 22, 29, 27, 16, 28, 0, 8, 18, 18]),
-    Formation(name: "4-5-1 Defensive",
+    Formation(name: defensiveWith451,
               places: [0, 10, 6, 9, 7, 13, 20, 19, 28, 17, 16, 28, 0, 28, 18, 8],
               runs: [0, 10, 6, 9, 7, 13, 24, 29, 28, 27, 22, 28, 0, 28, 18, 8]),
-    Formation(name: "Counter Attack",
+    Formation(name: counterAttack,
               places: [0, 15, 11, 8, 9, 7, 14, 12, 19, 17, 28, 28, 0, 28, 8, 18],
               runs: [0, 30, 26, 8, 9, 7, 25, 21, 29, 27, 23, 28, 0, 28, 8, 18]),
-    Formation(name: "5-3-2 Formation",
+    Formation(name: formationWith532,
               places: [0, 15, 11, 9, 8, 7, 19, 18, 29, 27, 17, 28, 0, 18, 28, 8],
               runs: [0, 25, 21, 9, 8, 7, 19, 23, 29, 27, 17, 28, 0, 18, 28, 8]),
-    Formation(name: "3-5-2 Sweeper",
+    Formation(name: sweeperWith352,
               places: [0, 9, 3, 7, 19, 17, 20, 18, 29, 27, 16, 28, 0, 8, 28, 8],
               runs: [0, 9, 13, 7, 19, 17, 20, 23, 29, 27, 16, 28, 0, 8, 28, 8]),
-    Formation(name: "3-5-2 Formation",
+    Formation(name: formationWith352,
               places: [0, 9, 8, 7, 19, 17, 20, 18, 29, 27, 16, 28, 0, 8, 28, 8],
               runs: [0, 9, 8, 7, 19, 17, 20, 23, 29, 27, 16, 28, 0, 8, 28, 8]),
-    Formation(name: "3-1-3-3 Formation",
+    Formation(name: formationWith3133,
               places: [0, 10, 6, 8, 13, 18, 19, 17, 25, 21, 28, 0, 8, 18, 28, 28],
               runs: [0, 15, 11, 8, 8, 23, 29, 27, 25, 21, 28, 0, 8, 18, 28, 28]),
-    Formation(name: "4-4-2 Formation",
+    Formation(name: formationWith442,
               places: [0, 10, 6, 9, 7, 19, 20, 17, 29, 27, 16, 28, 0, 8, 18, 18],
               runs: [0, 10, 6, 9, 7, 19, 30, 17, 29, 27, 26, 28, 0, 8, 18, 18]),
-    Formation(name: "Christmas Tree",
+    Formation(name: christmasTree,
               places: [0, 10, 6, 9, 7, 13, 20, 23, 28, 18, 16, 28, 0, 8, 18, 18],
               runs: [0, 15, 11, 9, 7, 13, 25, 28, 28, 23, 21, 28, 0, 8, 18, 18]),
-    Formation(name: "Diamond Formation",
+    Formation(name: diamondFormation,
               places: [0, 10, 6, 9, 7, 13, 20, 23, 29, 27, 16, 28, 0, 8, 18, 18],
               runs: [0, 10, 6, 9, 7, 18, 25, 18, 29, 27, 21, 28, 0, 8, 18, 18]),
-    Formation(name: "4-3-3 Formation",
+    Formation(name: formationWith433,
               places: [0, 10, 6, 9, 7, 18, 19, 28, 29, 27, 17, 18, 0, 8, 28, 18],
               runs: [0, 15, 11, 9, 7, 18, 19, 28, 30, 26, 17, 18, 0, 8, 28, 18]),
-    Formation(name: "5-3-2 Attacking",
+    Formation(name: attackingWith532,
               places: [0, 15, 11, 9, 8, 7, 19, 23, 29, 27, 17, 28, 0, 18, 28, 8],
               runs: [0, 25, 21, 9, 3, 7, 30, 28, 29, 27, 26, 28, 0, 18, 28, 8]),
-    Formation(name: "4-4-2 Attacking",
+    Formation(name: attackingWith442,
               places: [0, 10, 6, 9, 7, 19, 25, 17, 29, 27, 21, 28, 0, 8, 18, 18],
               runs: [0, 15, 11, 9, 7, 14, 30, 12, 29, 27, 26, 28, 0, 8, 18, 18]),
-    Formation(name: "4-3-3 Attacking",
+    Formation(name: attackingWith433,
               places: [0, 10, 6, 9, 7, 18, 19, 28, 29, 27, 17, 18, 0, 8, 28, 18],
               runs: [0, 20, 16, 9, 7, 18, 30, 28, 29, 27, 26, 18, 0, 8, 28, 18]),
-    Formation(name: "4-2-4 Attacking",
+    Formation(name: attackingWith424,
               places: [0, 10, 6, 9, 7, 19, 30, 17, 29, 27, 26, 18, 0, 8, 18, 8],
               runs: [0, 10, 6, 9, 7, 14, 24, 12, 29, 27, 22, 18, 0, 8, 18, 8]),
-    Formation(name: "All Out Attack",
+    Formation(name: allOutAttack,
               places: [0, 9, 7, 8, 20, 16, 18, 26, 30, 29, 27, 8, 0, 18, 10, 6],
               runs: [0, 10, 6, 8, 14, 12, 18, 26, 30, 29, 27, 8, 0, 18, 10, 6])]

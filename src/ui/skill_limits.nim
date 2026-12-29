@@ -3,7 +3,7 @@
 import std/options
 import ../sim/games
 import ../sim/transfers/search_criteria
-import bars, page
+import bars, languages, page
 
 type
   LimitChange* = object
@@ -26,29 +26,29 @@ const
 
 func title(skill: Attribute): string =
   case skill
-  of adaptability: "Adaptability"
-  of aggression: "Aggression"
-  of bigOccasion: "Big Occasion"
-  of character: "Character"
-  of consistency: "Consistency"
-  of creativity: "Creativity"
-  of determination: "Determination"
-  of dirtiness: "Dirtiness"
-  of dribbling: "Dribbling"
-  of flair: "Flair"
-  of heading: "Heading/Aerial Ability"
-  of influence: "Influence"
-  of injuryProneness: "Injury Proneness"
-  of offTheBall: "Off The Ball"
-  of pace: "Pace/Rushing Out"
-  of passing: "Passing"
-  of positioning: "Positioning"
-  of setPieces: "Set Pieces"
-  of shooting: "Shooting"
-  of stamina: "Stamina"
-  of strength: "Strength"
-  of tackling: "Tackling/Shot Stopping"
-  of technique: "Technique"
+  of adaptability: tr"Adaptability"
+  of aggression: tr"Aggression"
+  of bigOccasion: tr"Big Occasion"
+  of character: tr"Character"
+  of consistency: tr"Consistency"
+  of creativity: tr"Creativity"
+  of determination: tr"Determination"
+  of dirtiness: tr"Dirtiness"
+  of dribbling: tr"Dribbling"
+  of flair: tr"Flair"
+  of heading: tr"Heading/Aerial Ability"
+  of influence: tr"Influence"
+  of injuryProneness: tr"Injury Proneness"
+  of offTheBall: tr"Off The Ball"
+  of pace: tr"Pace/Rushing Out"
+  of passing: tr"Passing"
+  of positioning: tr"Positioning"
+  of setPieces: tr"Set Pieces"
+  of shooting: tr"Shooting"
+  of stamina: tr"Stamina"
+  of strength: tr"Strength"
+  of tackling: tr"Tackling/Shot Stopping"
+  of technique: tr"Technique"
 
 func rowAreas(row: int; weights: openArray[int]): seq[Area] =
   ## The areas in a row of the list; the one with the number 0 has the heads.
@@ -81,12 +81,13 @@ func skillLimitsPage*(lettering: Lettering; game: Game; team: ClubId; limits: Sk
   ## The whole page, for the search of a team.
   result = newPage(lettering)
   template club: untyped = game.clubs[team]
-  result.addTitle(club.englishShortName & " Search Attributes", club.homeColors)
+  result.addTitle(tr("{club} Search Attributes", club = club.englishShortName), club.homeColors)
   result.addDate(game.weekday, game.today.get)
-  result.addBar(resetArea, [barButton(some(resetTarget), @["Reset"], tiny)])
+  let reset = tr("Reset", context = "what a search is for")
+  result.addBar(resetArea, [barButton(some(resetTarget), @[reset], tiny)])
   let heads = rowAreas(0, headWeights)
   result.addPanel(heads[0])
-  for i, text in ["Minimum Value", "Maximum Value"]:
+  for i, text in [tr"Minimum Value", tr"Maximum Value"]:
     result.addButton(heads[i + 1], [text], none(int), style(tiny, silver), box(gray))
   for place in 0 .. searchedSkills.high: result.addSkill(place, limits)
   result.addDone

@@ -7,7 +7,7 @@ import original_saves/[addresses, original_memory]
 import sim/[games, teams]
 import sim/players/injuries
 import sim/teams/positions
-import ui/[player, wording]
+import ui/[player, position_names, wording]
 
 const
   describePlaces = 0x66F84'u32

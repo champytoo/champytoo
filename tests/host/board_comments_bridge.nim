@@ -43,7 +43,8 @@ proc commentForBoards*(computer: Computer; display: Display; boards: Boards) =
     boards.game.commentOnEvent(team, registers.readShort(edx), registers.readWords))
   takeOver(positionAt, proc (team: ClubId; registers: Registers): Option[Message] =
     let words = registers.readShort(edx).describePosition
-    if words.isSome: some(Message(team: team, title: boardMessage, text: words.get))
+    if words.isSome: some(Message(team: team, title: boards.game.titleOfVerdict(team),
+        text: words.get))
     else: none(Message))
   takeOver(giftAt, stackArguments = 2, describe = proc (team: ClubId;
       registers: Registers): Option[Message] =

@@ -11,7 +11,7 @@ type ReadOfficial* = proc (name: string): string {.gcsafe.}
 const
   (teamFile*, playerFile*, managerFile*) = ("tmdata.db1", "players.db1", "mgdata.db1")
   commentaryFile* = "eng_mtch.txt"
-  ownCommentary = staticRead("../../assets/match_comments.txt")
+  ownCommentary* = staticRead("../../assets/match_comments.txt")
   careerFile* = "plhist98.bin"
   olderCareerFile* = "plhist.bin" ## in the versions before
   noCareers = "\0\0" ## how many there are

@@ -215,9 +215,12 @@ databases, and the editor. The rest has no fixed order. All from the port's own 
 - **Sounds of matches**: done, as two options that are off by default. They come from a player's own copy of
   Championship Manager 2 (`src/io/sound_files.nim`, `src/play/matches/match_sounds.nim`, `src/app/loudspeaker.nim`).
   Nobody has listened to a whole match yet, only measured it. 14 of the 142 kinds of comments have no recording.
-- **All texts translatable.** What that asks for: whole sentences with places for names and numbers, not pieces put
-  together; plurals and genders; pages with room for longer words; comments of a match from files, as `ENG_MTCH.TXT` is
-  already; and a `World` that keeps what happened, not how it was said, so that a save can change its language.
+- **All texts translatable**: the texts of `src/ui/` and `src/play/` are done, and `docs/CONTRIBUTING.md` says
+  how to translate them. Words that are a third longer fit on the pages, as letters get smaller where they have
+  to. Still in English: why the data of a damaged save cannot be read. The parts of sentences that boards and
+  offers put together can be translated, and tell translators where they belong. Once there is a first
+  translation, the options need a choice of the language, and a `World` has to keep what happened instead of how
+  it was said, so that a save can change its language.
 - **Letters of other languages**: done. Everything between a text and the screen knows all of Unicode, and so does
   typing. The files of the original's databases only have the letters of Windows-1252, and the database editor says so.
   A controller types the letters of English. `docs/ASSETS.md` lists the languages that the fonts can write.

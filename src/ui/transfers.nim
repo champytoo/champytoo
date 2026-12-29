@@ -4,7 +4,7 @@ import std/strutils
 import ../sim/games
 import ../sim/players/careers
 import ../sim/transfers/transfers
-import bars, menu, money, months, names, page
+import bars, languages, menu, money, months, names, page
 
 type
   ShownClubs* = enum
@@ -27,13 +27,14 @@ const
   buttonsArea = area(0, 57, 0, 21)
   firstPlayerTarget = 10
 
-  pageNames: array[TransferPage, string] = [
-    "Player Search", "View Shortlist", "Latest Transfers", "British Transfers",
-    "Italian Transfers", "German Transfers", "French Transfers", "Spanish Transfers",
-    "Dutch Transfers", "Belgian Transfers", "Portuguese Transfers", "Other Transfers",
-    "Players Released"]
+  pageNames: array[TransferPage, Text] = [
+    english"Player Search", english"View Shortlist", english"Latest Transfers",
+    english"British Transfers", english"Italian Transfers", english"German Transfers",
+    english"French Transfers", english"Spanish Transfers", english"Dutch Transfers",
+    english"Belgian Transfers", english"Portuguese Transfers", english"Other Transfers",
+    english"Players Released"]
 
-func name*(page: TransferPage): string = pageNames[page]
+func name*(page: TransferPage): string = pageNames[page].tr
   ## What the menu calls a page.
 
 func transferMenuPage*(lettering: Lettering; game: Game): Page =
@@ -41,7 +42,7 @@ func transferMenuPage*(lettering: Lettering; game: Game): Page =
   var items: seq[MenuItem]
   for page in TransferPage:
     if game.isOffered(page): items.add MenuItem(text: page.name, number: ord(page))
-  menuPage(lettering, game, Menu(title: "Player Search & Transfers", items: items))
+  menuPage(lettering, game, Menu(title: tr"Player Search & Transfers", items: items))
 
 func twoDigits(number: int): string = align($number, 2, '0')
 
@@ -53,12 +54,13 @@ func describe(date: Date): string =
   ## The day of a transfer, such as `02.08.97`.
   twoDigits(date.day) & "." & twoDigits(date.month) & "." & twoDigits(date.year mod 100)
 
-func describeFee*(transfer: Transfer | Arrival; exchangeMark = "px"): string =
+func describeFee*(transfer: Transfer | Arrival;
+                  exchangeMark = tr("px", context = "a player is a part of the price")): string =
   ## What was paid. `T` is for a tribunal, and the mark for a player in exchange.
   case transfer.kind
-  of onLoan: "Loan"
-  of withoutFee: "Free"
-  of asPlayerManager: "P/Mg"
+  of onLoan: tr("Loan", context = "what a player costs")
+  of withoutFee: tr("Free", context = "what a player costs")
+  of asPlayerManager: tr("P/Mg", context = "he comes as player-manager")
   of unlisted, listed, onRequest, contractEnding:
     describePrice(transfer.fee) & (if transfer.isByTribunal: "T" else: "") &
       (if transfer.exchanges > 0: " " & exchangeMark else: "")
@@ -67,9 +69,9 @@ func describeClubs(game: Game; transfer: Transfer; clubs: ShownClubs): string =
   let oldName = game.clubs[transfer.oldClub].englishShortName
   let newName = game.clubs[transfer.newClub].englishShortName
   case clubs
-  of bothClubs: oldName & " to " & newName
-  of onlyOldClub: "From " & oldName
-  of onlyNewClub: "To " & newName
+  of bothClubs: tr("{oldClub} to {newClub}", oldClub = oldName, newClub = newName)
+  of onlyOldClub: tr("From {club}", club = oldName)
+  of onlyNewClub: tr("To {club}", club = newName)
 
 func pageCount*(view: TransferView): int = (view.transfers.len + rows - 1) div rows
   ## How many pages the list needs.

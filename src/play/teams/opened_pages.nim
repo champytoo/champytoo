@@ -3,7 +3,7 @@
 import std/options
 import ../../sim/[bugs, games]
 import ../../sim/matches/matches
-import ../../ui/display
+import ../../ui/[display, languages]
 import ../../world/[guests, worlds]
 import ../managers/manager_career
 import ../matches/match_report
@@ -16,7 +16,7 @@ proc showTeam*(pages: TeamPages; team: ClubId) =
   let club = world.game.clubs[team]
   if club.continent == some(defunct):
     pages.display.tell(Message(heading: club.englishLongName,
-                               text: "No details are available since they no longer exist!"))
+                               text: tr"No details are available since they no longer exist!"))
     return
   if club.matchPhase == noMatch: world.fillUpTeam(team)
   try: pages.showSquad(team)

@@ -3,28 +3,27 @@
 import std/[options, sequtils]
 import ../sim/games
 import ../sim/clubs/club_history
-import awards, page, round_names, wording
+import awards, languages, page, round_names, wording
 
 const
   margin = 2
-  leagueHeads = ["", "Div", "Pos", "Pld", "Won", "Drn", "Lst", "For", "Agg", "Pts"]
   cupWeights = [1, 9]
-  leagueName = @["League", "History"]
   indent = "  "
-
-func splitName(name: string): seq[string] =
-  ## A name in two rows, parted at the space next to its middle, or in one if it is one word.
-  if ' ' notin name: return @[name]
-  let middle = name.len div 2
-  for distance in 0 .. name.len:
-    for place in [middle - distance, middle + distance]:
-      if place in name.low .. name.high and name[place] == ' ':
-        return @[name[0 ..< place], name[place + 1 .. ^1]]
-  @[]
 
 func buttonName*(competition: Competition): seq[string] =
   ## What the button to a competition says. There is one for all leagues together.
-  if competition.kind == league: leagueName else: competition.name.splitName
+  (if competition.kind == league: tr"League History" else: competition.name).inRows
+
+func leagueHeads(): array[10, string] =
+  ["", tr("Div", context = "the head of a column in a league table"),
+   tr("Pos", context = "the head of a column in a league table"),
+   tr("Pld", context = "the head of a column in a league table"),
+   tr("Won", context = "the head of a column in a league table"),
+   tr("Drn", context = "the head of a column in a league table"),
+   tr("Lst", context = "the head of a column in a league table"),
+   tr("For", context = "the head of a column in a league table"),
+   tr("Agg", context = "the head of a column in a league table"),
+   tr("Pts", context = "the head of a column in a league table")]
 
 func orDash(number: int): string = (if number == 0: "-" else: $number)
 
@@ -36,15 +35,16 @@ func describe(game: Game; finish: LeagueFinish): seq[string] =
       finish.points].map(orDash)
 
 func addLeagueHistory(page: var Page; game: Game; history: ClubHistory; area: Area) =
+  let heads = leagueHeads()
   let lines = area.inside(margin).rows(history.seasons.len + 1)
-  for i, column in lines[0].columns(leagueHeads.len):
+  for i, column in lines[0].columns(heads.len):
     if i > 0:
-      page.addButton(column, [leagueHeads[i]], none(int), style(small, black), box(gray))
-  page.addSeasons(game, lines[1 .. ^1].mapIt(it.columns(leagueHeads.len)[0]))
+      page.addButton(column, [heads[i]], none(int), style(small, black), box(gray))
+  page.addSeasons(game, lines[1 .. ^1].mapIt(it.columns(heads.len)[0]))
   for i, book in history.seasons:
-    let columns = lines[i + 1].columns(leagueHeads.len)
+    let columns = lines[i + 1].columns(heads.len)
     let texts = if book.league.season.isSome: game.describe(book.league)
-                else: newSeq[string](leagueHeads.len - 1)
+                else: newSeq[string](heads.len - 1)
     for number, text in texts:
       let column = columns[number + 1]
       if number < texts.high: page.writeCentered(column, [text], style(small, silver))
@@ -53,8 +53,8 @@ func addLeagueHistory(page: var Page; game: Game; history: ClubHistory; area: Ar
 func describe(finish: CupFinish): string =
   case finish.ending
   of noEnding: ""
-  of winners: indent & "Winners"
-  of runnersUp: indent & "Runners up"
+  of winners: indent & tr"Winners"
+  of runnersUp: indent & tr"Runners up"
   of lastRound: indent & finish.round.name(fullStageForm)
 
 func addCupHistory(page: var Page; game: Game; history: ClubHistory; id: CompetitionId;

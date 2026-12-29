@@ -8,6 +8,7 @@ const
   rowCount = 5
   behindHint = 0 ## what the hint covers is remembered under this number
   rowHeight = 15
+  mostRows = 3 ## below the title
 
 func hintArea(): Area = area(room.columns(roomWeights)[1].across, room.down.split(rowCount)[2])
 
@@ -20,7 +21,7 @@ func hintPage*(lettering: Lettering; title, text: string; isFirst: bool): Page =
   let row = area(area.x + 10, area.y + 10, area.width - 20, rowHeight)
   result.writeAt(row.x, row.y, title, style(small, softYellow))
   result.addParagraphs(area(row.x, row.y + rowHeight, row.width, rowHeight), text,
-                       style(small, white))
+                       style(small, white), mostRows)
 
 func endOfHint*(lettering: Lettering): Page =
   ## As in the original, the black line at the right edge of the box stays.

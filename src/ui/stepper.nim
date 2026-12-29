@@ -2,14 +2,14 @@
 
 import std/options
 import ../sim/named_values
-import page
+import languages, page
 
 type
   StepperChange* = enum
     ## The buttons, whose numbers follow each other.
     less, more, startAgain
   Stepper* = object
-    label*: string
+    label*: Text
     first*: int ## the number of the first button
     keptPart*: int ## the number under which the background of the amount is remembered
     room*: int ## the weight of the amount's width
@@ -26,7 +26,7 @@ func write(page: var Page; area: Area; amount: string) =
 
 func addStepper*(page: var Page; row, labelArea: Area; stepper: Stepper; amount: string) =
   ## The whole row.
-  page.writeLeft(labelArea, " " & stepper.label, textStyle)
+  page.writeLeft(labelArea, " " & stepper.label.tr, textStyle)
   let columns = row.columns(stepper)
   func addStep(page: var Page; column: int; text: string; change: StepperChange) =
     page.addButton(columns[column], [text], some(stepper.first + ord(change)),

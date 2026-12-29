@@ -3,12 +3,10 @@
 import std/options
 import ../../sim/[games, teams]
 import ../../sim/matches/matches
-import ../../ui/[bars, display, ground_photos, hints, match_report, names, player_counts]
+import ../../ui/[bars, display, ground_photos, hints, languages, match_report, names, player_counts]
 import ../teams/team_pages
 import ../doors
 import tactics
-
-const noCaptainTitle = "Captain"
 
 proc changeTeam*(pages: TeamPages; side: MatchSide) =
   ## Let a person change their team during a match. It cannot go on without a captain.
@@ -16,9 +14,9 @@ proc changeTeam*(pages: TeamPages; side: MatchSide) =
   pages.showTactics(TacticsRequest(team: team, side: side))
   let captain = pages.settleChange(side)
   if captain.isSome:
-    let text = "You have not selected a team captain, so " & captain.get.fullName &
-      " has been set as captain."
-    pages.display.tell(Message(team: team, title: noCaptainTitle, text: text))
+    let text = tr("You have not selected a team captain, so {player} has been set as captain.",
+                  player = captain.get.fullName)
+    pages.display.tell(Message(team: team, title: tr"Captain", text: text))
 
 proc waitForChoice(display: Display; view: ReportView): int =
   ## Explain the headings that the pointer is on, until something else is clicked.
@@ -29,7 +27,7 @@ proc waitForChoice(display: Display; view: ReportView): int =
     let target = display.look
     if target != explained:
       if target.isSome and target.get in countTargets:
-        let (title, text) = explanations[Count.clicked(target.get, countTargets.a)]
+        let (title, text) = Count.clicked(target.get, countTargets.a).explain
         display.change(hintPage(display.lettering, title, text, isFirst = explained.isNone))
       elif explained.isSome: display.change(endOfHint(display.lettering))
     explained = if target.isSome and target.get in countTargets: target else: none(int)

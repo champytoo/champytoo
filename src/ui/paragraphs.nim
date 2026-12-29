@@ -1,7 +1,7 @@
 ## Longer texts, in rows as wide as an area.
 
 import std/strutils
-import page
+import languages, page
 
 type TextRow = object
   words: seq[string]
@@ -47,11 +47,19 @@ func addRow(page: var Page; x, y, width: int; row: TextRow; style: Style) =
     page.writeAt(left, y, word, style)
     left += lettering.width(word, style.size) + space
 
-func addParagraphs*(page: var Page; area: Area; text: string; style: Style): int {.discardable.} =
+func breakRows(lettering: Lettering; text: string; size: TextSize; width: int): seq[TextRow] =
+  ## All rows of a text.
+  result = @[]
+  for paragraph in text.splitParagraphs: result.add lettering.breakRows(paragraph, size, width)
+
+func addParagraphs*(page: var Page; area: Area; text: string; style: Style;
+                    mostRows = int.high): int {.discardable.} =
   ## Write a text whose paragraphs begin with `>`. The height of the area is that of one row.
-  ## Returns how many rows there are.
-  result = 0
-  for paragraph in text.splitParagraphs:
-    for row in page.lettering.breakRows(paragraph, style.size, area.width):
-      page.addRow(area.x, area.y + result * area.height, area.width, row, style)
-      inc result
+  ## Returns how many rows there are. A translation that needs too many gets smaller letters.
+  var style = style
+  var rows = page.lettering.breakRows(text, style.size, area.width)
+  while isTranslated() and rows.len > mostRows and style.size > low(TextSize):
+    dec style.size
+    rows = page.lettering.breakRows(text, style.size, area.width)
+  for i, row in rows: page.addRow(area.x, area.y + i * area.height, area.width, row, style)
+  rows.len

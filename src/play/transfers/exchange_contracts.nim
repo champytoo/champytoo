@@ -1,7 +1,7 @@
 ## The contracts of players who are given in exchange for another one.
 
 import std/options
-import ../../ui/[money, names]
+import ../../ui/[languages, money, names]
 import bidding, contract_offer, deal_day, trade
 
 template bid(day: DealDay; number: int): untyped = day.deal.bids[number]
@@ -10,20 +10,20 @@ proc tellNewPrice(day: DealDay; bid: int) =
   ## Say what is to be paid when somebody has dropped out.
   let buyer = day.bid(bid).club
   if not day.isHuman(buyer) and not day.isHuman(day.seller): return
-  day.tell(if day.isHuman(buyer): buyer else: day.seller, "New Deal",
-           "To complete the transfer deal, " & day.clubName(buyer) & " will now have to pay " &
-             describeAmount(day.bid(bid).cash) & ".")
+  day.tell(if day.isHuman(buyer): buyer else: day.seller, tr"New Deal",
+           tr("To complete the transfer deal, {club} will now have to pay {amount}.",
+              club = day.clubName(buyer), amount = describeAmount(day.bid(bid).cash)))
 
 proc offerByPerson(day: DealDay; player: PlayerId): Option[Contract] =
   ## Let the person who sells offer a contract to somebody who comes in exchange.
   template person: untyped = day.game.players[player]
   result = day.display.offerContract(day.trade, player, day.seller, exchangedPlayer)
   if result.isSome:
-    day.tell(day.seller, person.secondName & " Receives Offer",
-             person.fullName & " has received your offer of a contract.")
+    day.tell(day.seller, tr("{player} Receives Offer", player = person.secondName),
+             tr("{player} has received your offer of a contract.", player = person.fullName))
   else:
-    day.tell(day.seller, person.secondName & " Removed From Deal",
-             person.fullName & " has been removed from the part-exchange deal.")
+    day.tell(day.seller, tr("{player} Removed From Deal", player = person.secondName),
+             tr("{player} has been removed from the part-exchange deal.", player = person.fullName))
 
 proc offerContracts*(day: var DealDay; bid: int) =
   ## Let the club that sells offer a contract to each of them. Without one, he stays where he is.
@@ -49,12 +49,13 @@ proc announceAnswer(day: DealDay; player: PlayerId; buyer: ClubId; isAccepted: b
   template person: untyped = day.game.players[player]
   let team = if day.isHuman(day.seller): day.seller else: buyer
   if isAccepted:
-    day.tell(team, person.secondName & " Agrees", person.fullName &
-             " has accepted the contract to play for " & day.clubName(day.seller) & ".")
+    day.tell(team, tr("{player} Agrees", player = person.secondName),
+             tr("{player} has accepted the contract to play for {club}.", player = person.fullName,
+                club = day.clubName(day.seller)))
   else:
-    day.tell(team, person.secondName & " Rejects", person.fullName &
-             " has rejected the contract to play for " & day.clubName(day.seller) &
-             ". He is removed from the part-exchange deal.")
+    day.tell(team, tr("{player} Rejects", player = person.secondName),
+             tr("{player} has rejected the contract to play for {club}. He is removed from the " &
+                "part-exchange deal.", player = person.fullName, club = day.clubName(day.seller)))
 
 proc letExchangesSign*(day: var DealDay; bid: int) =
   ## Let each of them accept his contract, or drop out.

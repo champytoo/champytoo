@@ -3,12 +3,12 @@
 import std/options
 import ../sim/games
 import ../sim/managers/manager_tables
-import bars, display, main_menu, names, page, wording
+import bars, display, languages, main_menu, names, page, wording
 
 const
-  tableNames: array[ManagerTableKind, string] = [
-    "Overall Reputations", "Performance Points", "Job News"]
-  tableTitle = "Manager Table"
+  tableNames: array[ManagerTableKind, Text] = [
+    english"Overall Reputations", english"Performance Points", english"Job News"]
+  tableTitle = english"Manager Table"
   rowsPerPage* = 12
   listArea = area(20, 120, 601, 301)
   listMargin = 2
@@ -17,13 +17,13 @@ const
   firstClubTarget = firstManagerTarget + rowsPerPage
   (previousTarget*, nextTarget*) = (0, 1)
 
-  # How good a reputation is called, from which number on.
-  reputations = [(175, "Superb"), (150, "Very Good"), (125, "Good"), (75, "Ok"), (0, "None")]
-
 func describeReputation(reputation: int): string =
-  for (least, name) in reputations:
-    if reputation >= least: return name
-  ""
+  if reputation >= 175: tr("Superb", context = "the reputation of a manager")
+  elif reputation >= 150: tr("Very Good", context = "the reputation of a manager")
+  elif reputation >= 125: tr("Good", context = "the reputation of a manager")
+  elif reputation >= 75: tr("Ok", context = "the reputation of a manager")
+  elif reputation >= 0: tr("None", context = "the reputation of a manager")
+  else: ""
 
 func describe(kind: ManagerTableKind; row: TableRow): string =
   ## What the last column says.
@@ -31,13 +31,15 @@ func describe(kind: ManagerTableKind; row: TableRow): string =
   of byReputation: describeReputation(row.value)
   of byPoints: $row.value
   of byDanger:
-    if row.manager.isNone: "Available" elif row.value > 0: "V.Insecure" else: "Insecure"
+    if row.manager.isNone: tr("Available", context = "the job of a manager")
+    elif row.value > 0: tr("V.Insecure", context = "the job of a manager")
+    else: tr("Insecure", context = "the job of a manager")
 
 func describeClub(game: Game; row: TableRow): string =
   ## Where a manager is, which can be two teams.
   template name(team: Option[ClubId]): string =
     if team.isSome: game.clubs[team.get].englishShortName else: ""
-  if row.club.isNone and row.nationalTeam.isNone: return "No Club"
+  if row.club.isNone and row.nationalTeam.isNone: return tr"No Club"
   let separator = if row.club.isSome and row.nationalTeam.isSome: "/" else: ""
   row.club.name & separator & row.nationalTeam.name
 
@@ -52,7 +54,7 @@ func addRow(page: var Page; game: Game; kind: ManagerTableKind; row: TableRow; p
               elif game.managers[manager.get].human.isSome: softYellow
               else: silver
   page.writeLeft(columns[1], " " & (if manager.isSome: game.managers[manager.get].fullName
-                                    else: "No Manager"), style(large, color))
+                                    else: tr"No Manager"), style(large, color))
   let club = if row.club.isSome: row.club else: row.nationalTeam
   if club.isSome: page.addTarget(firstClubTarget + line, columns[2], club = club)
   page.writeLeft(columns[2], " " & game.describeClub(row), style(medium, lightCyan))
@@ -63,8 +65,8 @@ func managerTablePage*(lettering: Lettering; game: Game; kind: ManagerTableKind;
                        rows: seq[TableRow]; shown, count: int; writesWrongPlaces = false): Page =
   ## One of the `count` pages of a table.
   result = newPage(lettering, managersPhoto)
-  result.addTitle(tableTitle)
-  result.addSubtitle(tableNames[kind])
+  result.addTitle(tableTitle.tr)
+  result.addSubtitle(tableNames[kind].tr)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   if count > 1: result.addPageCount(shown, count)
   result.addShade(listArea)
@@ -81,4 +83,5 @@ func managerTablePage*(lettering: Lettering; game: Game; kind: ManagerTableKind;
   result.addBottom(previousTarget, nextTarget)
 
 func emptyTable*(kind: ManagerTableKind): Message =
-  Message(heading: tableTitle, title: tableNames[kind], text: "No table to view", isLine: true)
+  Message(heading: tableTitle.tr, title: tableNames[kind].tr, text: tr"No table to view",
+          isLine: true)

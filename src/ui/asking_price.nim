@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import bars, dialog, money, names, page, stepper
+import bars, dialog, languages, money, names, page, stepper
 
 type AskingPriceView* = object
   player*: PlayerId
@@ -11,7 +11,7 @@ type AskingPriceView* = object
   price*: float ## as chosen so far
 
 const
-  priceStepper* = Stepper(label: "Asking Price", first: 1, room: 4)
+  priceStepper* = Stepper(label: english"Asking Price", first: 1, room: 4)
   setPriceTarget* = 4
   automaticTarget* = 5
   priceDialog = Dialog(area: area(20, 120, 601, 301), rowCount: 12)
@@ -21,9 +21,9 @@ const
 func addWords(page: var Page; game: Game; view: AskingPriceView): Area =
   ## What to know about the price, in a dim area. Returns the row for choosing it, right below.
   let rows = page.addDialog(priceDialog,
-    game.players[view.player].fullName & "'s estimated value is " & describeAmount(view.estimate) &
-    ". The board will limit his value at " & describeAmount(view.limit) &
-    " to avoid pricing him out of the market.")
+    tr("{name}'s estimated value is {value}. The board will limit his value at {limit} to avoid " &
+       "pricing him out of the market.", name = game.players[view.player].fullName,
+       value = describeAmount(view.estimate), limit = describeAmount(view.limit)))
   priceDialog.row(rows)
 
 func askingPricePage*(lettering: Lettering; game: Game; view: AskingPriceView): Page =
@@ -31,15 +31,15 @@ func askingPricePage*(lettering: Lettering; game: Game; view: AskingPriceView): 
   template club: untyped = game.clubs[player.club.get]
   result = newPage(lettering)
   result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle(player.secondName & " Asking Price")
+  result.addSubtitle(tr("{name} Asking Price", name = player.secondName))
   result.opening.start = some(priceStepper.first)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   let row = result.addWords(game, view)
   result.addStepper(row, row.columns(labelWeights)[0], priceStepper, describePrice(view.price))
   result.addBar(bottomBar, [
-    barButton(some(setPriceTarget), @["Set Asking", "Price"], tiny),
+    barButton(some(setPriceTarget), tr"Set Asking Price".inRows, tiny),
     cancelButton,
-    barButton(some(automaticTarget), @["Automatic", "Ask Price"], tiny)], buttonWeights)
+    barButton(some(automaticTarget), tr"Automatic Ask Price".inRows, tiny)], buttonWeights)
   result.back = some(doneTarget)
 
 func newPricePart*(lettering: Lettering; game: Game; view: AskingPriceView): Page =

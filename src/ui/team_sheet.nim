@@ -1,12 +1,10 @@
 ## The messages about the teams that are named for a match.
 
-import std/strutils
+from std/sequtils import mapIt
 import ../sim/matches/[contests, obstacles]
 import ../sim/players/bans
 import ../sim/teams/team_sheets
-import display, names, round_names, wording
-
-const banWords: array[BanKind, string] = ["domestic", "European", "international"]
+import display, languages, names, round_names, wording
 
 func playersWanted(contest: Contest): string = spell(contest.lastShirt)
 
@@ -16,8 +14,57 @@ func competitionName(contest: Contest): string =
 func suspensionText(contest: Contest; name: string; player: Player): string =
   let kind = contest.game.competitions[contest.match.competition.get].banKind
   let count = player.bans[kind].matches
-  name & " is currently suspended from " & banWords[kind] & " competition for " & spell(count) &
-    " match" & (if count == 1: "" else: "es") & "."
+  let matches = trCount(count, "{number} match", "{number} matches", number = count.spell)
+  case kind
+  of domesticBan: tr("{name} is currently suspended from domestic competition for {matches}.",
+                     name = name, matches = matches)
+  of europeanBan: tr("{name} is currently suspended from European competition for {matches}.",
+                     name = name, matches = matches)
+  of internationalBan:
+    tr("{name} is currently suspended from international competition for {matches}.", name = name,
+       matches = matches)
+
+func titleObstacle(contest: Contest; player: Player; obstacle: Obstacle): string =
+  template shortNameOf(club: Option[ClubId]): string = contest.game.clubs[club.get].englishShortName
+  let name = player.secondName
+  case obstacle
+  of isLentOut: tr("{name} Out On Loan", name = name)
+  of isInjured: tr("{name} Injured", name = name)
+  of lacksPermit: tr("No Work Permit for {name}", name = name)
+  of servesCountry: tr("{name} With {team} Squad", name = name, team = player.nation.shortNameOf)
+  of staysWithClub: tr("{name} With {team} Squad", name = name, team = player.club.shortNameOf)
+  of isCupTied: tr("{name} Cup Tied", name = name)
+  of movedTooLate, isRefused: tr("{name} Ineligible", name = name)
+  of isSuspended: tr("{name} Suspended", name = name)
+
+func explainObstacle(contest: Contest; side: MatchSide; player: Player;
+                     obstacle: Obstacle): string =
+  template nameOf(club: Option[ClubId]): string = contest.game.clubs[club.get].englishLongName
+  let name = player.fullName
+  case obstacle
+  of isLentOut:
+    tr("{name} is currently on loan to {club}. You must recall him at least one day before you " &
+       "require him.", name = name, club = player.loanClub.nameOf)
+  of isInjured:
+    tr("{name} is currently suffering from {injury} and will be out for {time}.", name = name,
+       injury = player.injury.trName, time = player.daysInjured.describeAbsence)
+  of lacksPermit:
+    tr("{name} does not possess a Work Permit and so is ineligible to play for your team.",
+       name = name)
+  of servesCountry:
+    tr("{name} is currently away on international duty with the {country} squad.", name = name,
+       country = player.nation.nameOf)
+  of staysWithClub:
+    tr("{name} is currently away on duty with the {club} squad.", name = name,
+       club = player.club.nameOf)
+  of isCupTied: tr("{name} is cup tied for this match.", name = name)
+  of movedTooLate:
+    tr("{name} is ineligible for this match as he was signed after the transfer deadline was " &
+       "lifted.", name = name)
+  of isSuspended: contest.suspensionText(name, player)
+  of isRefused:
+    tr("{club} have refused you permission to play on-loan {name} in this match.", name = name,
+       club = contest.team(side.other).club.nameOf)
 
 func describeObstacle*(contest: Contest; side: MatchSide; shirt: int; obstacle: Obstacle;
                        saysTooLate = true): Message =
@@ -26,85 +73,66 @@ func describeObstacle*(contest: Contest; side: MatchSide; shirt: int; obstacle: 
   template game: untyped = contest.game
   let team = contest.team(side).club.get
   let player {.cursor.} = game.players[game.clubs[team].shirts[shirt].wearer.get]
-  let (name, short) = (player.fullName, player.secondName)
-  template nameOf(club: Option[ClubId]): string = game.clubs[club.get].englishLongName
-  template shortNameOf(club: Option[ClubId]): string = game.clubs[club.get].englishShortName
   let known = if obstacle == movedTooLate and not saysTooLate: isCupTied else: obstacle
-  let (title, text) = case known
-    of isLentOut:
-      (short & " Out On Loan", name & " is currently on loan to " & player.loanClub.nameOf &
-        ". You must recall him at least one day before you require him.")
-    of isInjured:
-      (short & " Injured", name & " is currently suffering from " & $player.injury &
-        " and will be out for " & player.daysInjured.describeAbsence & ".")
-    of lacksPermit:
-      ("No Work Permit for " & short,
-       name & " does not possess a Work Permit and so is ineligible to play for your team.")
-    of servesCountry:
-      (short & " With " & player.nation.shortNameOf & " Squad", name &
-        " is currently away on international duty with the " & player.nation.nameOf & " squad.")
-    of staysWithClub:
-      (short & " With " & player.club.shortNameOf & " Squad", name &
-        " is currently away on duty with the " & player.club.nameOf & " squad.")
-    of isCupTied: (short & " Cup Tied", name & " is cup tied for this match.")
-    of movedTooLate:
-      (short & " Ineligible", name & " is ineligible for this match as he was signed after the " &
-        "transfer deadline was lifted.")
-    of isSuspended: (short & " Suspended", contest.suspensionText(name, player))
-    of isRefused:
-      (short & " Ineligible", contest.team(side.other).club.nameOf & " have refused you " &
-        "permission to play on-loan " & name & " in this match.")
-  let ending = if known == lacksPermit: "" else: " You have selected him at No. " & $shirt & "."
-  Message(team: team, title: title, text: text & ending)
+  let text = contest.explainObstacle(side, player, known)
+  let ending = if known == lacksPermit: ""
+               else: " " & tr("You have selected him at No. {shirt}.", shirt = shirt)
+  Message(team: team, title: contest.titleObstacle(player, known), text: text & ending)
 
 func describeCount*(contest: Contest; side: MatchSide; count: int): Message =
   ## That not every shirt has a wearer.
   let team = contest.team(side).club.get
-  let allowed = "You are allowed to select " & contest.playersWanted &
-    " players in the match day squad for " & contest.competitionName & " matches."
+  let allowed = tr("You are allowed to select {number} players in the match day squad for " &
+                   "{competition} matches.", number = contest.playersWanted,
+                   competition = contest.competitionName) & " "
   if count == 0:
-    Message(team: team, title: "No Players Selected",
-            text: allowed & " You have not selected any.")
+    Message(team: team, title: tr"No Players Selected",
+            text: allowed & tr"You have not selected any.")
   else:
-    Message(team: team, title: "Too Few Players",
-            text: allowed & " You have selected only " & spell(count) & ".")
+    Message(team: team, title: tr"Too Few Players",
+            text: allowed & tr("You have selected only {number}.", number = spell(count)))
 
 func describeForeigners*(contest: Contest; side: MatchSide; count: int): Message =
   ## That there are more from outside of the EC than the competition allows.
   let allowed = contest.game.competitions[contest.match.competition.get].foreigners
-  Message(team: contest.team(side).club.get, title: "Too many Ineligible Players",
-          text: "A maximum of " & spell(allowed) & " non-EC players may be selected in the match " &
-            "day squad for " & contest.competitionName & " matches. You have selected " &
-            spell(count) & ".")
+  let limit = tr("A maximum of {number} non-EC players may be selected in the match day squad " &
+                 "for {competition} matches.", number = spell(allowed),
+                 competition = contest.competitionName)
+  Message(team: contest.team(side).club.get, title: tr"Too many Ineligible Players",
+          text: limit & " " & tr("You have selected {number}.", number = spell(count)))
 
 func captainNews*(team: ClubId; captain: Player): Message =
   ## That the computer had to choose a captain.
-  Message(team: team, title: "Captain", text: "You have not selected a team captain, so " &
-    captain.fullName & " has been set as captain.")
+  Message(team: team, title: tr("Captain", context = "a title"),
+          text: tr("You have not selected a team captain, so {name} has been set as captain.",
+                   name = captain.fullName))
 
 func lastQuestion*(team: ClubId): Message =
   ## The last question before the match.
-  Message(team: team, title: "Confirm Selection", text: "Go ahead and play match ?", isLine: true)
+  Message(team: team, title: tr"Confirm Selection", text: tr"Go ahead and play match ?",
+          isLine: true)
 
-func tell(game: Game; players: seq[PlayerId]; deed: string): string =
-  ## That these players did something.
-  var names: seq[string]
-  for id in players: names.add game.players[id].fullName
-  names.joinNames & (if deed.startsWith("was"): " " elif names.len > 1: " were " else: " was ") &
-    deed
+func tell(names: seq[string]; naming: Naming): string =
+  ## What these players were named as.
+  let all = names.joinNames
+  case naming
+  of asCaptain: tr("{name} was named as captain", name = all)
+  of inTeam: trCount(names.len, "{names} was named in the starting eleven",
+                     "{names} were named in the starting eleven", names = all)
+  of asSubstitute: trCount(names.len, "{names} was named on the subs bench",
+                           "{names} were named on the subs bench", names = all)
 
 func describeGuests*(contest: Contest; side: MatchSide; guests: Guests): Message =
   ## Who of the player's own men was named by this team, and the question whether to see more.
-  const deeds: array[Naming, string] = [
-    "was named as captain", "named in the starting eleven", "named on the subs bench"]
   template game: untyped = contest.game
   var parts: seq[string]
-  for role, players in guests:
-    if players.len > 0: parts.add game.tell(players, deeds[role])
+  for naming, players in guests:
+    let names = players.mapIt(game.players[it].fullName)
+    if names.len > 0: parts.add names.tell(naming)
   let team = contest.team(side).club.get
   let opponent = contest.team(side.other).club.get
-  let occasion = game.nameRound(contest.match.competition.get, contest.match.round, fullForm)
-  Message(team: team, title: "Team Named",
-          text: parts.joinNames & " for " & game.clubs[team].englishLongName & "'s " & occasion &
-            " match against " & game.clubs[opponent].englishLongName &
-            " today. >View the match report ?")
+  let news = tr("{news} for {club}'s {round} match against {opponent} today.",
+                news = parts.joinNames, club = game.clubs[team].englishLongName,
+                round = game.nameRound(contest.match.competition.get, contest.match.round,
+                                       fullForm), opponent = game.clubs[opponent].englishLongName)
+  Message(team: team, title: tr"Team Named", text: news & " >" & tr"View the match report ?")

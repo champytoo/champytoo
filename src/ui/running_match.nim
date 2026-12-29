@@ -4,7 +4,7 @@
 import std/[options, strutils, unicode]
 import ../sim/games
 import ../sim/matches/matches
-import bars, comments, match_incidents, page, preferences, report_frame
+import bars, comments, languages, match_incidents, page, preferences, report_frame
 
 type
   Pressure* = array[30, MatchSide]
@@ -21,7 +21,6 @@ const
   speedArea = area(260, 93, 120, 19)
   pressureTitleArea = area(10, 401, 620, 12)
   pressureArea = area(10, 414, 621, 31)
-  pressureTitle = "Attacking Possession Last 5 Mins"
   scaleMargin = 50
   scaleTop = 7
   markTop = 2
@@ -32,9 +31,9 @@ const
   commentRow = 3
   mostLettersInRow = 45
   mostLettersInFirstRow = 40
-  periodNames: array[Period, string] = [
-    "First Half", "Second Half", "Extra Time/First Half", "Extra Time/Second Half",
-    "Penalty Shoot out"]
+  periodNames: array[Period, Text] = [
+    english"First Half", english"Second Half", english"Extra Time/First Half",
+    english"Extra Time/Second Half", english"Penalty Shoot out"]
   announcement = Colors(text: white, background: gray) ## a comment about neither team
 
 func rowArea(area: Area): Area =
@@ -60,7 +59,7 @@ func addMarks(page: var Page; left, middle, right: int) =
 
 func addPressure(page: var Page; match: Match; pressure: Pressure) =
   ## How the last passages near a goal are shared, as two parts of a bar.
-  page.writeCentered(pressureTitleArea, [pressureTitle], style(tiny, silver))
+  page.writeCentered(pressureTitleArea, [tr"Attacking Possession Last 5 Mins"], style(tiny, silver))
   page.addBox(pressureArea, box(gray))
   let left = pressureArea.x + scaleMargin
   let right = pressureArea.x + pressureArea.width - scaleMargin
@@ -85,8 +84,9 @@ func addGround(page: var Page; game: Game; match: Match) =
   ## The part of the match, and where it is.
   let isSudden = match.rules.afterDraw == suddenDeath and
     match.period in {firstExtraTime, secondExtraTime}
-  let text = (if isSudden: "Sudden Death " else: "") & periodNames[match.period] & " From " &
-    game.describeGround(match)
+  let name = periodNames[match.period].tr
+  let period = if isSudden: tr("Sudden Death {period}", period = name) else: name
+  let text = tr("{period} From {ground}", period = period, ground = game.describeGround(match))
   page.addBar(bottomBar, [barButton(none(int), @[text], large)])
 
 func runningPage*(lettering: Lettering; game: Game; report: MatchReport; pressure: Pressure;
@@ -104,7 +104,7 @@ func runningPage*(lettering: Lettering; game: Game; report: MatchReport; pressur
   let widest = if leavesTraces: reportArea.inside(reportMargin) else: reportArea
   result.keep(widest.rowsArea.inside(-2), commentPart)
   result.addPressure(match, pressure)
-  if isKickOff: result.addBar(bottomBar, [barButton(some(doneTarget), @["Kick Off"], large)])
+  if isKickOff: result.addBar(bottomBar, [barButton(some(doneTarget), @[tr"Kick Off"], large)])
   else: result.addGround(game, match)
 
 func playPage*(lettering: Lettering; game: Game; match: Match): Page =
@@ -123,7 +123,8 @@ func speedPage*(lettering: Lettering; speed: MatchSpeed; isOverOther: bool): Pag
   result = newPage(lettering)
   if not isOverOther: result.keep(speedArea.coveredByBox, speedPart)
   result.addBox(speedArea, box(darkBlue))
-  result.writeCentered(speedArea, [$speed & " speed"], style(medium, softYellow).onBox(darkBlue))
+  let text = if speed == normalSpeed: tr"Normal speed" else: tr("{speed} speed", speed = speed)
+  result.writeCentered(speedArea, [text], style(medium, softYellow).onBox(darkBlue))
 
 func withoutSpeed*(lettering: Lettering): Page =
   ## What changes when that note goes.

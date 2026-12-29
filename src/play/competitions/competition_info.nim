@@ -25,7 +25,7 @@ template campaign(archive: CompetitionArchive; id: CompetitionId): Campaign =
 proc showSeeds(archive: CompetitionArchive; id: CompetitionId) =
   let (world, display) = (archive.world, archive.display)
   let seeds = world.campaigns[id].seeds
-  if seeds.len == 0: display.tell(nothingFound(id, "seeded teams"))
+  if seeds.len == 0: display.tell(nothingFound(id, noSeededTeams))
   else:
     display.browse(seeds.countGroups, proc (pages: Pages): Page =
       seedsPage(display.lettering, world.game, id, seeds, pages))
@@ -54,7 +54,7 @@ proc showMatches(archive: CompetitionArchive; id: CompetitionId; direction: Dire
   let (organizer, display) = (archive.organizer.planner, archive.display)
   let day = organizer.findDay(id, direction)
   if day.isNone:
-    display.tell(nothingFound(id, if direction == forward: "fixtures" else: "results"))
+    display.tell(nothingFound(id, if direction == forward: noFixtures else: noResults))
   else:
     var seen: HashSet[ClubId]
     organizer.showDay(display, DayWish(date: day.get, competition: some(id), canChangeDate: true),
@@ -66,7 +66,7 @@ proc showTables(archive: CompetitionArchive; id: CompetitionId) =
   let isDrawn = tables.len > 0 and tables[0].lines.len > 1 and
     tables[0].lines[0].club != tables[0].lines[1].club
   if isDrawn: archive.organizer.showTables(archive.display, id, none(ClubId))
-  else: archive.display.tell(nothingFound(id, "tables"))
+  else: archive.display.tell(nothingFound(id, noTables))
 
 proc showClubs(archive: CompetitionArchive; id: CompetitionId; kind: ClubTableKind) =
   archive.world.showClubTable(archive.display, id, kind, archive.menus.writesWrongPlaces)

@@ -5,7 +5,7 @@ import ../../io/[folder_listing, game_files, official_files]
 import ../../original_saves/original_folder
 import ../../sim/football_year
 import ../../sim/start/database_faults
-import ../../ui/[start_menu, wording]
+import ../../ui/[languages, start_menu, wording]
 import ../../world/[creation, game_store, landmarks, new_people, saved_games, worlds]
 import ../matches/kept_bugs
 import autosave
@@ -27,6 +27,10 @@ type
     kept: set[Bug]
     additions*: set[StartItem] ## what the first menu offers beyond what the original did
     useFiles: proc (folder: string) {.gcsafe.}
+
+func placeOfOwnCopy*(folder: string): Place =
+  ## Where the files are that the game uses.
+  Place(name: tr"Your Copy Of The Game", folder: folder)
 
 proc newShelf*(world: World; store: GameStore; folder: string; autosave: Autosave;
                places: seq[Place] = @[]; kept: set[Bug] = {};
@@ -76,7 +80,7 @@ proc readSlots*(shelf: GameShelf): Slots =
 proc describeAutosave*(shelf: GameShelf): Option[string] =
   ## What the player can go on with beside the saved games, if there is anything.
   let kept = shelf.autosave.find(shelf.store)
-  if kept.isSome: some("Autosave " & kept.get.today.shortDate) else: none(string)
+  if kept.isSome: some(tr("Autosave {day}", day = kept.get.today.shortDate)) else: none(string)
 
 proc findTeams(shelf: GameShelf) =
   ## Look again for the clubs that the rules know: another program may have mixed them up.
@@ -110,10 +114,10 @@ proc restore*(shelf: GameShelf; slot: SlotNumber) =
 proc usualPlaces(): seq[Place] =
   ## Where anybody can begin to look. There is only room for some drives.
   const mostDrives = 8
-  result = @[Place(name: "Your Home Folder", folder: getHomeDir())]
+  result = @[Place(name: tr"Your Home Folder", folder: getHomeDir())]
   let drives = listDrives()
   for drive in drives.toOpenArray(0, min(drives.len, mostDrives) - 1):
-    result.add Place(name: "Drive " & drive[0], folder: drive)
+    result.add Place(name: tr("Drive {letter}", letter = drive[0]), folder: drive)
 
 proc listPlaces*(shelf: GameShelf): seq[Place] =
   ## Where to look for games of the original first.
@@ -123,7 +127,7 @@ proc listPlaces*(shelf: GameShelf): seq[Place] =
 
 proc listDatabasePlaces*(shelf: GameShelf): seq[Place] =
   ## Where to look for a database first.
-  if dirExists(shelf.folder): result.add Place(name: "Current Folder", folder: shelf.folder)
+  if dirExists(shelf.folder): result.add Place(name: tr"Current Folder", folder: shelf.folder)
   result.add usualPlaces()
 
 proc importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: SlotNumber) =

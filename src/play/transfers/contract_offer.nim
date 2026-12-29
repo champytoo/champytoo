@@ -3,7 +3,7 @@
 import std/options
 import ../../sim/[amounts, games]
 import ../../sim/transfers/contracts
-import ../../ui/[bars, contract, display, names, stepper]
+import ../../ui/[bars, contract, display, languages, names, stepper]
 import trade
 
 type OfferKind* = enum
@@ -11,33 +11,37 @@ type OfferKind* = enum
   stayingPlayer, boughtPlayer, exchangedPlayer
 
 const
-  bonusExplanations: array[Bonus, tuple[title, text: string]] = [
-    ("Win Bonus", "For every match won in which the player is involved, he receives a bonus."),
-    ("Goal Bonus", "For every goal the player scores, he receives a bonus."),
-    ("Promotion Bonus", "If the club gains promotion, the player receives a wage increase."),
-    ("Domestic Trophy Bonus",
-     "If the club wins a domestic trophy, the player receives a wage increase."),
-    ("European Trophy Bonus",
-     "If the club wins a European trophy, the player receives a wage increase.")]
-  negotiatedAmount = " The amount to be paid is negotiated by the board."
-  clauseExplanations: array[bigClubRelease .. freeOnExpiry, tuple[title, text: string]] = [
-    ("Big-Club Release Clause", "If a club of significantly higher stature makes an approach for " &
-     "the player, he is entitled to be released from his contract. This clause does not apply " &
-     "during the first year of the contract."),
-    ("Relegation Release Clause",
-     "If the club is relegated, the player is released from his contract."),
-    ("Non-Promotion Release Clause",
-     "If the club fails to win promotion, the player is released from his contract."),
-    ("Free Transfer On Expiry",
-     "The player is entitled to a free transfer at the end of his contract.")]
+  bonusExplanations: array[Bonus, tuple[title, text: Text]] = [
+    (english"Win Bonus",
+     english"For every match won in which the player is involved, he receives a bonus."),
+    (english"Goal Bonus", english"For every goal the player scores, he receives a bonus."),
+    (english"Promotion Bonus",
+     english"If the club gains promotion, the player receives a wage increase."),
+    (english"Domestic Trophy Bonus",
+     english"If the club wins a domestic trophy, the player receives a wage increase."),
+    (english"European Trophy Bonus",
+     english"If the club wins a European trophy, the player receives a wage increase.")]
+  negotiatedAmount = english"The amount to be paid is negotiated by the board."
+  clauseExplanations: array[bigClubRelease .. freeOnExpiry, tuple[title, text: Text]] = [
+    (english"Big-Club Release Clause",
+     english("If a club of significantly higher stature makes an approach for the player, he is " &
+       "entitled to be released from his contract. This clause does not apply during the first " &
+       "year of the contract.")),
+    (english"Relegation Release Clause",
+     english"If the club is relegated, the player is released from his contract."),
+    (english"Non-Promotion Release Clause",
+     english"If the club fails to win promotion, the player is released from his contract."),
+    (english"Free Transfer On Expiry",
+     english"The player is entitled to a free transfer at the end of his contract.")]
 
 proc explain(display: Display; view: ContractView; number: int) =
   ## Say what a bonus or a clause means that was clicked.
   proc tell(title, text: string) = display.tell(Message(team: view.club, title: title, text: text))
   for bonus, (title, text) in bonusExplanations:
-    if number == firstBonusTarget + ord(bonus): tell(title, text & negotiatedAmount)
+    if number == firstBonusTarget + ord(bonus): 
+      tell(title.tr, text.tr & " " & negotiatedAmount.tr)
   for clause, (title, text) in clauseExplanations:
-    if number == firstClauseTarget + ord(clause): tell(title, text)
+    if number == firstClauseTarget + ord(clause): tell(title.tr, text.tr)
 
 func nextWage(wage: float; isMore: bool): float =
   ## The next one that is easy to name, up or down. A wage is rounded as if it were
@@ -98,11 +102,14 @@ proc isSureToCancel(display: Display; game: Game; view: ContractView; kind: Offe
   let name = game.players[view.player].fullName
   let consequence = case kind
     of stayingPlayer: return true
-    of boughtPlayer: name & "'s transfer will not go ahead."
-    of exchangedPlayer: name & " will be removed from the part-exchange deal."
-  display.confirm(Message(team: view.club, title: "Cancel Contract Offer",
-    text: "If you cancel the offer of a contract, " & consequence &
-      " >Cancel the contract offer ?"))
+    of boughtPlayer:
+      tr("If you cancel the offer of a contract, {player}'s transfer will not go ahead.",
+         player = name)
+    of exchangedPlayer:
+      tr("If you cancel the offer of a contract, {player} will be removed from the part-exchange " &
+         "deal.", player = name)
+  display.confirm(Message(team: view.club, title: tr"Cancel Contract Offer",
+                          text: consequence & " >" & tr"Cancel the contract offer ?"))
 
 proc offerContract*(display: Display; trade: Trade; id: PlayerId; club: ClubId;
                     kind: OfferKind): Option[Contract] =

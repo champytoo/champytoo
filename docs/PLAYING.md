@@ -189,6 +189,7 @@ Write options after the name of the program, for example `work/bin/champytoo --n
 | `--no-glow` | nothing glows around what the controller has selected |
 | `--light-mixing=0.5` | from 0 to 1; if it is lower, edges are sharper, but thin light letters get darker |
 | `--keep-bug=NAME` | brings back a mistake of the original; you can give it several times |
+| `--translation=FILE` | uses a [translation](CONTRIBUTING.md#translations) that somebody is working on |
 
 `--light-mixing` only matters if the picture is not exactly two, three or more times as large as the original's. It does
 nothing with the look of a CRT.

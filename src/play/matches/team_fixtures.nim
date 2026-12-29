@@ -3,7 +3,7 @@
 import std/options
 import ../../sim/teams
 import ../../sim/competitions/friendlies
-import ../../ui/[bars, dates, display, team_fixtures]
+import ../../ui/[bars, dates, display, languages, team_fixtures]
 import arranging, day_fixtures, match_planner
 
 type
@@ -76,16 +76,16 @@ proc switchCancelling(page: var TeamPage; display: Display): Step =
 
 proc callOff(page: var TeamPage; planner: MatchPlanner; display: Display; fixture: Fixture): Step =
   ## Cancel a match, if it is a friendly one and the player is sure.
-  const title = "Cancel Fixture"
+  let title = tr"Cancel Fixture"
   let team = page.team
   if fixture.competition notin planner.game.friendlies:
     display.tell(Message(team: team, title: title,
-                         text: "You are only allowed to cancel friendly matches."))
+                         text: tr"You are only allowed to cancel friendly matches."))
     return showAgain
   let opponent = planner.game.clubs[fixture.teams[fixture.otherSide(team)]].englishLongName
   if not display.confirm(Message(team: team, title: title,
-      text: "Cancel the friendly match against " & opponent & " on " &
-        fixture.date.weekday.describeLong(fixture.date) & " ?")):
+      text: tr("Cancel the friendly match against {opponent} on {day} ?", opponent = opponent,
+               day = fixture.date.weekday.describeLong(fixture.date)))):
     return showAgain
   planner.world.calendar.remove(fixture.date, fixture.place)
   template count: untyped = planner.game.clubs[team].cancelledFriendlies
@@ -97,15 +97,18 @@ proc arrangeFriendly(page: var TeamPage; planner: MatchPlanner; display: Display
                      date: Date): Step =
   ## Agree on a match with the chosen opponent. Somebody who manages it is asked, too.
   let (team, opponent) = (page.team, page.opponent.get)
-  let place = if page.isHome: " home" else: "n away"
-  if not display.confirm(Message(team: team, title: "Arrange Friendly",
-      text: "Arrange a" & place & " friendly match with " &
-        planner.game.clubs[opponent].englishLongName & " on " &
-        date.weekday.describeLong(date) & " ?")): return showAgain
+  let (name, day) = (planner.game.clubs[opponent].englishLongName,
+                     date.weekday.describeLong(date))
+  let question = if page.isHome: tr("Arrange a home friendly match with {opponent} on {day} ?",
+                                    opponent = name, day = day)
+                 else: tr("Arrange an away friendly match with {opponent} on {day} ?",
+                          opponent = name, day = day)
+  if not display.confirm(Message(team: team, title: tr"Arrange Friendly", text: question)):
+    return showAgain
   if planner.game.isLedByHuman(opponent) and not display.confirm(Message(
-      team: opponent, title: "Accept Friendly",
-      text: "Accept " & planner.game.clubs[team].englishShortName &
-        "'s offer of a friendly match ?")): return showAgain
+      team: opponent, title: tr"Accept Friendly",
+      text: tr("Accept {club}'s offer of a friendly match ?",
+               club = planner.game.clubs[team].englishShortName))): return showAgain
   let teams = if page.isHome: [team, opponent] else: [opponent, team]
   let competition = planner.game.findFriendlyCompetition(teams)
   planner.book(Proposal(competition: competition, teams: teams), date)

@@ -80,6 +80,7 @@ else
 fi
 wait
 look lengths &
+look unmarked &
 look format --check
 wait
 awk 'length > 100 { print FILENAME ":" FNR ": longer than 100"; bad = 1 } END { exit bad }' \

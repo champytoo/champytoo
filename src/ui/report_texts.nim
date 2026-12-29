@@ -1,85 +1,128 @@
 ## The words in which a person is told about players.
 
-import std/[options, strutils]
+import std/options
 import ../sim/[games, teams]
 import ../sim/players/[complaints, injuries, reports]
 import ../sim/teams/squads
-import display, names, wording
+import display, languages, names, wording
 
 const
-  banNames: array[BanKind, string] = ["domestic", "European", "international"]
-  mustReplace = "but it is too late to replace him with another player"
-  canReplace = "and replace him with another player"
-  freeToGo = "Unless he signs a new contract, he is free to join any club that makes an approach."
+  freeToGo = english("Unless he signs a new contract, he is free to join any club that makes an " &
+    "approach.")
+  (seldom, often) = (50, 75) ## how settled a player is who plays like that
+
+func settledFor(player: Player; isListed: bool): int =
+  ## Who is on the transfer list is less settled.
+  player.settled - (if isListed: 10 else: 0)
 
 func describeComplaint(player: Player; complaint: Complaint; isListed: bool): string =
-  ## What a player minds, as a sentence without its full stop. Who is on the transfer list is less
-  ## settled.
-  const (seldom, often) = (50, 75)
-  let settled = player.settled - (if isListed: 10 else: 0)
+  ## What a player minds, as a sentence without its full stop.
+  let settled = player.settledFor(isListed)
   case complaint
-  of wantsOtherClub: "He wants to move to another club"
-  of wantsBiggerClub: "He wants to move to a bigger club"
+  of wantsOtherClub: tr"He wants to move to another club"
+  of wantsBiggerClub: tr"He wants to move to a bigger club"
   of wantsToPlay:
-    if settled < seldom: "He wants regular first team football"
-    elif settled < often: "He is unhappy at being left out of the side"
-    else: "He is angry at being left out of the side"
-  of wantsContract: "He is unhappy at no contract being agreed"
-  of dislikesPrice: "He is unhappy that his asking price is too high"
+    if settled < seldom: tr"He wants regular first team football"
+    elif settled < often: tr"He is unhappy at being left out of the side"
+    else: tr"He is angry at being left out of the side"
+  of wantsContract: tr"He is unhappy at no contract being agreed"
+  of dislikesPrice: tr"He is unhappy that his asking price is too high"
 
 func summarizeComplaint*(player: Player; complaint: Complaint): string =
   ## The same in short, for a page that is about him anyway.
-  const (he, heIs) = ("He ", "He is ")
-  if complaint == dislikesPrice: return "Feels his asking price is too high"
-  let sentence = player.describeComplaint(complaint, player.transferStatus == wantsToGo)
-  let start = if sentence.startsWith(heIs): heIs.len else: he.len
-  sentence[start .. ^1].capitalizeAscii
-
-func count(matches: int): string =
-  matches.spell & (if matches > 1: " matches" else: " match")
+  let settled = player.settledFor(player.transferStatus == wantsToGo)
+  case complaint
+  of wantsOtherClub: tr"Wants to move to another club"
+  of wantsBiggerClub: tr"Wants to move to a bigger club"
+  of wantsToPlay:
+    if settled < seldom: tr"Wants regular first team football"
+    elif settled < often: tr"Unhappy at being left out of the side"
+    else: tr"Angry at being left out of the side"
+  of wantsContract: tr"Unhappy at no contract being agreed"
+  of dislikesPrice: tr"Feels his asking price is too high"
 
 func describeInjury(game: Game; player: Player; report: Report): string =
-  let country = game.clubs[player.nation.get].englishLongName
+  let (name, time) = (player.fullName, player.daysInjured.describeAbsence)
+  let injury = player.injury.trName
   let isSudden = player.injury.bodyPart != wholeBody and player.injury != shinSplints
-  result = player.fullName & " will be out for " & player.daysInjured.describeAbsence & " with " &
-           $player.injury
-  if isSudden:
-    result.add " sustained during " &
-      (if player.isHurtInMatch: "today's match" else: "training today")
-  result.add "."
+  result = if not isSudden: tr("{name} will be out for {time} with {injury}.", name = name,
+                               time = time, injury = injury)
+           elif player.isHurtInMatch:
+             tr("{name} will be out for {time} with {injury} sustained during today's match.",
+                name = name, time = time, injury = injury)
+           else: tr("{name} will be out for {time} with {injury} sustained during training today.",
+                    name = name, time = time, injury = injury)
   if report.duty.isNone: return
   let duty = report.duty.get
-  let matches = "the " & country & " " & duty.matches
-  result.add if report.isWithdrawn: " He has been withdrawn from " & matches & "."
-             else: " You may withdraw him from " & matches & ", " &
-                   (if duty.canReplace: canReplace else: mustReplace) & "."
+  let matches = tr("{country} {matches}", matches = duty.matches,
+                   country = game.clubs[player.nation.get].englishLongName)
+  result.add " "
+  result.add if report.isWithdrawn:
+      tr("He has been withdrawn from the {matches}.", matches = matches)
+    elif duty.canReplace:
+      tr("You may withdraw him from the {matches}, and replace him with another player.",
+         matches = matches)
+    else:
+      tr("You may withdraw him from the {matches}, but it is too late to replace him with " &
+         "another player.", matches = matches)
 
-func describeReasons(ban: Ban; kind: BanKind; points: int): string =
-  ## Why a player is banned.
-  result = ""
-  if ban.isForRedCard: result = "his sending off"
-  if ban.isForRedCard and ban.isForPoints: result.add " and "
-  if ban.isForPoints:
-    result.add if kind == domesticBan: "reaching " & $points & " disciplinary points"
-               else: "receiving two yellow cards in the competition"
+func describeOffence(player: Player; ban: Ban; kind: BanKind): string =
+  ## Why a player is banned, and for how many matches.
+  let matches = trCount(ban.latest, "{number} match", "{number} matches", number = ban.latest.spell)
+  let points = player.domesticSeason.discipline
+  if ban.isForRedCard and not ban.isForPoints:
+    tr("{matches} after his sending off", matches = matches)
+  elif kind == domesticBan:
+    if ban.isForRedCard:
+      tr("{matches} after his sending off and reaching {points} disciplinary points",
+         matches = matches, points = points)
+    else: tr("{matches} after reaching {points} disciplinary points", matches = matches,
+             points = points)
+  elif ban.isForRedCard:
+    tr("{matches} after his sending off and receiving two yellow cards in the competition",
+       matches = matches)
+  else: tr("{matches} after receiving two yellow cards in the competition", matches = matches)
 
 func describeBan(player: Player; kind: BanKind; isLonger: bool): string =
   let ban = player.bans[kind]
-  let start = if kind != domesticBan: "takes effect immediately"
-              else: (if isLonger: "now " else: "") & "takes effect on the " &
-                    ban.start.get.describeLongDay
-  let reasons = ban.describeReasons(kind, player.domesticSeason.discipline)
-  result = player.fullName & " will be suspended from " & banNames[kind] & " competition for " &
-           (if isLonger: "a further " else: "") & ban.latest.count & " after " & reasons &
-           ". The ban " &
-           (if isLonger: "(now " & ban.matches.spell & " matches) " else: "") & start & "."
+  let (name, offence) = (player.fullName, player.describeOffence(ban, kind))
+  let news = case kind
+    of domesticBan:
+      if isLonger: tr("{name} will be suspended from domestic competition for a further {offence}.",
+                      name = name, offence = offence)
+      else: tr("{name} will be suspended from domestic competition for {offence}.", name = name,
+               offence = offence)
+    of europeanBan:
+      if isLonger: tr("{name} will be suspended from European competition for a further {offence}.",
+                      name = name, offence = offence)
+      else: tr("{name} will be suspended from European competition for {offence}.", name = name,
+               offence = offence)
+    of internationalBan:
+      if isLonger:
+        tr("{name} will be suspended from international competition for a further {offence}.",
+           name = name, offence = offence)
+      else: tr("{name} will be suspended from international competition for {offence}.",
+               name = name, offence = offence)
+  let number = ban.matches.spell
+  let start = if kind != domesticBan:
+    if isLonger: tr("The ban (now {number} matches) takes effect immediately.", number = number)
+    else: tr"The ban takes effect immediately."
+  else:
+    let day = ban.start.get.describeLongDay
+    if isLonger: tr("The ban (now {number} matches) now takes effect on the {day}.",
+                    number = number, day = day)
+    else: tr("The ban takes effect on the {day}.", day = day)
+  news & " " & start
 
 func describeContractEnd(player: Player; clause: Option[ReleaseClause]): string =
-  result = player.fullName & "'s contract has now expired."
+  result = tr("{name}'s contract has now expired.", name = player.fullName)
   if clause.isSome:
-    result.add " This is due to the clause in his contract releasing him if the club " &
-      (if clause.get == relegationRelease: "are relegated." else: "fail to win promotion.")
-  result.add " " & freeToGo
+    result.add " "
+    result.add if clause.get == relegationRelease:
+        tr("This is due to the clause in his contract releasing him if the club are relegated.")
+      else: tr("This is due to the clause in his contract releasing him if the club fail to win " &
+               "promotion.")
+  result.add " " & freeToGo.tr
 
 func describeMove(game: Game; player: Player; report: Report): string =
   ## What is new about a player who wants to leave, or is lent out.
@@ -89,18 +132,41 @@ func describeMove(game: Game; player: Player; report: Report): string =
   of asksToLeave, hasToBeListed:
     # Why he has asked. If he has to be listed that is done by now, but he was not on the list then.
     let reason = player.describeComplaint(report.complaint, isListed = false)
-    name & " has requested a transfer. " & reason & "." &
-      (if report.kind == asksToLeave: " >Place him on the transfer list ?"
-       else: " He is out of contract, so you cannot prevent him being placed on the transfer list.")
-  of isToldToStay: name & " has been told to stay at " & club.englishShortName & "."
-  of isListed: name & " has now been transfer listed."
-  of wantsToStay: name & " has requested to stay at the club. He no longer wants to leave."
-  of isRecalled:
-    club.englishLongName & " have requested that " & name &
-      " returns from loan. He will return tomorrow."
+    tr("{name} has requested a transfer.", name = name) & " " & reason & ". " &
+      (if report.kind == asksToLeave: tr">Place him on the transfer list ?"
+       else: tr("He is out of contract, so you cannot prevent him being placed on the transfer " &
+                "list."))
+  of isToldToStay:
+    tr("{name} has been told to stay at {club}.", name = name, club = club.englishShortName)
+  of isListed: tr("{name} has now been transfer listed.", name = name)
+  of wantsToStay:
+    tr("{name} has requested to stay at the club. He no longer wants to leave.", name = name)
+  of isRecalled: tr("{club} have requested that {name} returns from loan. He will return tomorrow.",
+                    club = club.englishLongName, name = name)
   of loanOver:
-    name & "'s loan period at " & game.clubs[player.loanClub.get].englishLongName &
-      " has now ended. He returns to " & club.englishLongName & "."
+    tr("{name}'s loan period at {borrower} has now ended. He returns to {club}.", name = name,
+       borrower = game.clubs[player.loanClub.get].englishLongName, club = club.englishLongName)
+
+func describeSuspension(player: Player; report: Report): string =
+  ## A ban that begins or ends.
+  let name = player.fullName
+  let number = player.bans[report.ban].matches.spell
+  if report.kind == suspensionBegun:
+    case report.ban
+    of domesticBan: tr("{name}'s {number} match suspension from domestic competition has now " &
+                       "started.", name = name, number = number)
+    of europeanBan: tr("{name}'s {number} match suspension from European competition has now " &
+                       "started.", name = name, number = number)
+    of internationalBan: tr("{name}'s {number} match suspension from international competition " &
+                            "has now started.", name = name, number = number)
+  else:
+    case report.ban
+    of domesticBan: tr("{name} has returned from his suspension from domestic competition.",
+                       name = name)
+    of europeanBan: tr("{name} has returned from his suspension from European competition.",
+                       name = name)
+    of internationalBan: tr("{name} has returned from his suspension from international " &
+                            "competition.", name = name)
 
 func describe(game: Game; report: Report): string =
   let player = game.players[report.player]
@@ -108,52 +174,51 @@ func describe(game: Game; report: Report): string =
   case report.kind
   of injured: game.describeInjury(player, report)
   of recovered:
-    name & " has recovered from " & $player.injury & ". His physical condition is currently at " &
-      $player.physicalCondition & "%."
+    tr("{name} has recovered from {injury}. His physical condition is currently at {condition}%.",
+       name = name, injury = player.injury.trName, condition = player.physicalCondition)
   of suspended: player.describeBan(report.ban, isLonger = false)
   of suspendedLonger: player.describeBan(report.ban, isLonger = true)
-  of suspensionBegun:
-    name & "'s " & player.bans[report.ban].matches.spell & " match suspension from " &
-      banNames[report.ban] & " competition has now started."
-  of suspensionOver:
-    name & " has returned from his suspension from " & banNames[report.ban] & " competition."
+  of suspensionBegun, suspensionOver: player.describeSuspension(report)
   of permitExpired:
-    name & "'s work permit has now expired, and the Department of Employment are refusing to " &
-      "grant him a new one. This makes him ineligible for all future games for the club."
+    tr("{name}'s work permit has now expired, and the Department of Employment are refusing to " &
+       "grant him a new one. This makes him ineligible for all future games for the club.",
+       name = name)
   of permitRenewed:
-    name & "'s work permit has been renewed by the Department of Employment. The new one " &
-      "expires a year from today."
+    tr("{name}'s work permit has been renewed by the Department of Employment. The new one " &
+       "expires a year from today.", name = name)
   of contractOver: player.describeContractEnd(report.clause)
   of contractSigned:
-    name & " has signed the new contract. He is now contracted to the club until " &
-      player.contractEnds.get.describeMonth & "."
-  of contractRejected: name & " has rejected the new contract. " & freeToGo
+    tr("{name} has signed the new contract. He is now contracted to the club until {month}.",
+       name = name, month = player.contractEnds.get.describeMonth)
+  of contractRejected:
+    tr("{name} has rejected the new contract.", name = name) & " " & freeToGo.tr
   of leavesForNothing:
-    name & "'s contract has now expired. He wants to leave the club, and under the terms of his " &
-      "contract he is released on a free transfer."
+    tr("{name}'s contract has now expired. He wants to leave the club, and under the terms of " &
+       "his contract he is released on a free transfer.", name = name)
   of leavesByRuling:
-    name & " has rejected the new contract. Under the terms of the Bosman ruling, he is released " &
-      "on a free transfer."
+    tr("{name} has rejected the new contract. Under the terms of the Bosman ruling, he is " &
+       "released on a free transfer.", name = name)
   of asksToLeave .. loanOver: game.describeMove(player, report)
 
 func entitle(game: Game; report: Report): string =
   let player = game.players[report.player]
   let name = player.secondName
   case report.kind
-  of injured: name & " Injured"
-  of recovered, suspensionOver: name & " Returns"
-  of suspended, suspendedLonger, suspensionBegun: name & " Suspended"
-  of permitExpired: name & "'s Work Permit Expires"
-  of permitRenewed: name & "'s Work Permit Renewed"
-  of contractOver, leavesForNothing: name & "'s Contract Expires"
-  of contractSigned: name & " Accepts Contract"
-  of contractRejected, leavesByRuling: name & " Rejects Contract"
-  of asksToLeave, hasToBeListed: name & " Requests Move"
-  of isToldToStay: name & " Told To Stay"
-  of isListed: name & " Transfer Listed"
-  of wantsToStay: name & " Requests To Stay"
-  of isRecalled: game.clubs[player.club.get].englishShortName & " Recall " & name
-  of loanOver: name & " Loan Ends"
+  of injured: tr("{name} Injured", name = name)
+  of recovered, suspensionOver: tr("{name} Returns", name = name)
+  of suspended, suspendedLonger, suspensionBegun: tr("{name} Suspended", name = name)
+  of permitExpired: tr("{name}'s Work Permit Expires", name = name)
+  of permitRenewed: tr("{name}'s Work Permit Renewed", name = name)
+  of contractOver, leavesForNothing: tr("{name}'s Contract Expires", name = name)
+  of contractSigned: tr("{name} Accepts Contract", name = name)
+  of contractRejected, leavesByRuling: tr("{name} Rejects Contract", name = name)
+  of asksToLeave, hasToBeListed: tr("{name} Requests Move", name = name)
+  of isToldToStay: tr("{name} Told To Stay", name = name)
+  of isListed: tr("{name} Transfer Listed", name = name)
+  of wantsToStay: tr("{name} Requests To Stay", name = name)
+  of isRecalled:
+    tr("{club} Recall {name}", club = game.clubs[player.club.get].englishShortName, name = name)
+  of loanOver: tr("{name} Loan Ends", name = name)
 
 func tellsOfLoan(game: Game; report: Report): bool =
   ## Does it have to be said that the player is away on loan? That is for his own club.
@@ -167,4 +232,5 @@ func write*(game: Game; report: Report): Message =
   result = Message(team: report.team, title: game.entitle(report), text: game.describe(report))
   if game.tellsOfLoan(report):
     let loanClub = game.players[report.player].loanClub.get
-    result.text.add " He is currently on loan to " & game.clubs[loanClub].englishLongName & "."
+    result.text.add " " & tr("He is currently on loan to {club}.",
+                             club = game.clubs[loanClub].englishLongName)

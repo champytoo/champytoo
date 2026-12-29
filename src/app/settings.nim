@@ -8,6 +8,7 @@ type Settings* = object
   hasGlow* = true ## around what the controller has selected
   lightMixing*: Strength = 1 ## how far colors are mixed as light where the window needs it
   keptBugs*: set[Bug] ## that are to be as in the original
+  translationFile*: string ## with the texts of another language, or "" for English
 
 proc readStrength(text: string): Strength =
   let number = parseFloat(text)
@@ -24,4 +25,5 @@ proc readSettings*(arguments: seq[string]): Settings =
       result.lightMixing = readStrength(argument.split('=')[1])
     elif argument.startsWith("--keep-bug="):
       result.keptBugs.incl parseEnum[Bug](argument.split('=')[1])
+    elif argument.startsWith("--translation="): result.translationFile = argument.split('=', 1)[1]
     else: raise newException(ValueError, "unknown option: " & argument)

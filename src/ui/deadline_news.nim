@@ -1,16 +1,20 @@
 ## The news of when clubs may change players.
 
-import std/strutils
 import ../sim/games
 import ../sim/transfers/deadlines
-import display
-
-const texts: array[DeadlineNews, string] = [
-  "Transfers involving clubs in $1 are now permitted again.",
-  "The deadline for transfers involving clubs in $1 passes in two weeks.",
-  "The deadline for transfers involving clubs in $1 passes at the end of today.",
-  "The deadline for transfers involving clubs in $1 has now passed."]
+import display, languages
 
 func tellDeadline*(game: Game; country: ClubId; news: DeadlineNews): Message =
-  Message(team: country, title: "Transfer Deadline",
-          text: texts[news] % game.clubs[country].englishLongName)
+  let name = game.clubs[country].englishLongName
+  let text = case news
+    of reopened:
+      tr("Transfers involving clubs in {country} are now permitted again.", country = name)
+    of twoWeeksLeft:
+      tr("The deadline for transfers involving clubs in {country} passes in two weeks.",
+         country = name)
+    of lastDay:
+      tr("The deadline for transfers involving clubs in {country} passes at the end of today.",
+         country = name)
+    of passed: tr("The deadline for transfers involving clubs in {country} has now passed.",
+                  country = name)
+  Message(team: country, title: tr"Transfer Deadline", text: text)

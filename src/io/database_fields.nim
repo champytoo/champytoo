@@ -87,14 +87,6 @@ func isValid*(rule: FieldRule; text: string): bool =
       (try: text.parseInt in rule.numbers except ValueError: false)
   else: true
 
-func describe*(rule: FieldRule): string =
-  ## What to type.
-  case rule.kind
-  of date: "A date such as 13.8.70, or nothing"
-  of month: "A month such as 7.96, or nothing"
-  of wholeNumber: "A number from " & $rule.numbers.a & " to " & $rule.numbers.b
-  else: "Any text"
-
 func show*(database: Database; row: int; field: string): string =
   ## What a record has in a field.
   if database.isText(field): database.text(row, field)

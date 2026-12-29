@@ -1,7 +1,8 @@
 ## The sizes of letters, and how much room texts take.
 
-import std/[tables, unicode]
+import std/[sequtils, strutils, tables, unicode]
 import ../io/fonts
+import languages
 
 type
   TextSize* = enum
@@ -32,6 +33,25 @@ func width*(lettering: Lettering; text: string; size: TextSize; leastRoom = 0): 
   result = 0
   for letter, gap in text.lettersWithGaps(lettering[size].slantGap):
     result += max(lettering[size].widths.findLetter(letter), leastRoom) + gap
+
+func shorten*(lettering: Lettering; text: string; size: TextSize; width: int;
+              leastRoom = 0): string =
+  ## The text, or if it is too wide as much of it as fits before a full stop.
+  result = text
+  while lettering.width(result, size, leastRoom) > width:
+    if result.endsWith("."): result.setLen(result.len - 1)
+    let (_, last) = result.lastRune(result.high)
+    result.setLen(result.len - last)
+    result.add '.'
+
+func fittingSize*(lettering: Lettering; texts: openArray[string]; size: TextSize; width: int;
+                  leastRoom = 0): TextSize =
+  ## The size for texts that belong together. Pages have room for the English words, so those of
+  ## another language can be too long, and then the letters are smaller.
+  result = size
+  if not isTranslated(): return
+  while result > low(TextSize) and
+      texts.anyIt(lettering.width(it, result, leastRoom) > width): dec result
 
 func endOf*(lettering: Lettering; text: string; size: TextSize; width: int): string =
   ## A text, or if it is too wide as much of its end as there is room for behind three dots.

@@ -1,7 +1,8 @@
 ## Let a person decide about a bid for one of their players.
 
 import std/options
-import ../../ui/[approach, bars, bids, display, exchange as exchange_page, names, offer]
+import ../../ui/[approach, bars, bids, display, exchange as exchange_page, languages,
+                 names, offer]
 import bidding, part_exchange, trade
 
 type Approach = object
@@ -29,15 +30,18 @@ proc isFreeToJoin(approach: Approach): bool =
 proc confirmRefusal(approach: Approach): bool =
   ## Ask again if the player can go all the same.
   if approach.bid.kind == onLoan: return true
+  let name = approach.player.fullName
   proc confirm(title, reason: string): bool =
+    let consequence = tr"If he decides to leave, the tribunal will set the fee."
     approach.display.confirm(Message(team: approach.team, title: title,
-      text: approach.player.fullName & reason & " If he decides to leave, the tribunal will set " &
-        "the fee. >Refuse the offer ?"))
+      text: reason & " " & consequence & " >" & tr"Refuse the offer ?"))
   if approach.player.isContractOver:
-    confirm("Out Of Contract", " is out of contract, so you cannot prevent him leaving.")
+    confirm(tr"Out Of Contract",
+            tr("{player} is out of contract, so you cannot prevent him leaving.", player = name))
   elif approach.isFreeToJoin:
-    confirm("Contract Clause",
-            " has a clause in his contract which allows him to join a bigger club.")
+    confirm(tr"Contract Clause",
+            tr("{player} has a clause in his contract which allows him to join a bigger club.",
+               player = name))
   else: true
 
 proc askOnPage(approach: Approach; view: ApproachView): tuple[number: int; isRemoving: bool] =
@@ -78,14 +82,16 @@ proc store(approach: Approach) = approach.trade.storeDeal(approach.place.deal, a
 
 proc announce(approach: Approach; answer: BidAnswer) =
   ## Say what becomes of the bid.
+  let club = approach.game.clubs[approach.bid.club].englishLongName
+  let offer = approach.game.describeBid(approach.deal.player, approach.bid)
   let news = case answer
-    of accepted: " has been accepted."
-    of considered: " is under consideration. They will contact you soon for your decision."
-    of refused: " has been refused."
-  approach.display.tell(Message(
-    team: approach.team, title: "Approach For " & approach.player.secondName,
-    text: approach.game.clubs[approach.bid.club].englishLongName & "'s " &
-      approach.game.describeBid(approach.deal.player, approach.bid) & news))
+    of accepted: tr("{club}'s {offer} has been accepted.", club = club, offer = offer)
+    of considered:
+      tr("{club}'s {offer} is under consideration. They will contact you soon for your decision.",
+         club = club, offer = offer)
+    of refused: tr("{club}'s {offer} has been refused.", club = club, offer = offer)
+  approach.display.tell(Message(text: news, team: approach.team,
+    title: tr("Approach For {player}", player = approach.player.secondName)))
 
 proc force(approach: var Approach) =
   ## Let the bid go on although it was refused, if nothing can stop the player.

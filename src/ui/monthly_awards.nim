@@ -3,7 +3,7 @@
 import std/options
 import ../sim/games
 import ../sim/competitions/awards
-import awards as annual_awards, bars, months, page
+import awards as annual_awards, bars, languages, months, page
 
 const
   managersPhoto = Photo(file: "bobby.pcx")
@@ -26,9 +26,9 @@ func monthlyAwardsPage*(lettering: Lettering; game: Game; awards: MonthlyAwards;
                         next: Option[Country]): Page =
   ## The best managers of each month in the divisions of a country.
   result = newPage(lettering, managersPhoto)
-  result.addTitle("Managers Of The Month",
+  result.addTitle(tr"Managers Of The Month",
                   game.competitions[game.leagues[country].divisions[0]].colors)
-  result.addSubtitle("Season " & describeSeason(game.season))
+  result.addSubtitle(tr("Season {season}", season = describeSeason(game.season)))
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   result.addShade(listArea)
   let lines = listArea.inside(listMargin).rows(seasonMonths.len + 1)

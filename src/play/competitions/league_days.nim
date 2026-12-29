@@ -14,7 +14,7 @@ proc tellAboutPosition(organizer: Organizer; display: Display; club: ClubId; ver
   ## Let the board say what it thinks of the place in the league to a person who leads the club.
   let text = verdict.describePosition
   if text.isSome and organizer.game.isLedByHuman(club):
-    display.tell(Message(team: club, title: boardMessage, text: text.get))
+    display.tell(Message(team: club, title: organizer.game.titleOfVerdict(club), text: text.get))
 
 proc notePlace(organizer: Organizer; display: Display; spot: Spot; table: LeagueTable) =
   ## Remember where a club is in its league, and let its board think about it.

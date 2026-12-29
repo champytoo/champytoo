@@ -1,7 +1,7 @@
 ## Let a player decide to which clubs he talks, and let these offer him a contract.
 
 import std/options
-import ../../ui/names
+import ../../ui/[languages, names]
 import contract_offer, deal_day, exchange_contracts, trade
 
 proc isTempted(day: DealDay; bid: Bid): bool =
@@ -28,8 +28,8 @@ proc offerByPerson(day: DealDay; club: ClubId): Option[Contract] =
   ## Let the person who wants the player offer a contract.
   result = day.display.offerContract(day.trade, day.deal.player, club, boughtPlayer)
   if result.isSome:
-    day.tell(club, day.player.secondName & " Receives Offer",
-             day.player.fullName & " has received your offer of a contract.")
+    day.tell(club, tr("{player} Receives Offer", player = day.player.secondName),
+             tr("{player} has received your offer of a contract.", player = day.player.fullName))
   else: day.announceStay(club)
 
 proc offerContracts(day: var DealDay) =
@@ -47,6 +47,15 @@ proc offerContracts(day: var DealDay) =
       own.state = dropped
       day.store
 
+proc announceTalks(day: DealDay; agreed, rejected: seq[string]) =
+  ## Say to which clubs he talks, and to which he does not.
+  var news = tr("{player} has agreed to discuss terms with {clubs}.",
+                player = day.player.fullName, clubs = agreed.joinNames)
+  if rejected.len > 0:
+    news.add " " & trCount(rejected.len, "He rejected the move to {clubs}.",
+                           "He rejected the moves to {clubs}.", clubs = rejected.joinNames)
+  day.tellListener(tr("{player} Agrees To Talk", player = day.player.secondName), news)
+
 proc letPlayerDecide*(day: var DealDay): bool =
   ## A day on which the player thinks about where he could go. Returns whether the deal goes on.
   day.deal.passDay(playerDecides)
@@ -56,10 +65,7 @@ proc letPlayerDecide*(day: var DealDay): bool =
     let (agreed, rejected) = day.choose(canBeBought)
     if agreed.len == 0: day.announceRejection(rejected)
     elif canBeBought:
-      day.tellListener(day.player.secondName & " Agrees To Talk",
-                       day.player.fullName & " has agreed to discuss terms with " &
-                         agreed.joinNames & "." &
-                         (if rejected.len > 0: " He " & rejected.describeRejection & "." else: ""))
+      day.announceTalks(agreed, rejected)
       day.offerContracts
     day.deal.stage = playerSigns
   day.finish

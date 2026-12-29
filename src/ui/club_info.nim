@@ -4,7 +4,8 @@
 import std/[options, sequtils]
 import ../sim/[games, named_values, teams]
 import ../sim/clubs/club_history
-import awards, bars, club_finances, competition_history, months, names, page, record_texts, wording
+import awards, bars, club_finances, competition_history, languages, months, names, page
+import record_texts, wording
 export club_history
 
 type
@@ -18,23 +19,24 @@ const
   topicBar = area(10, 65, 621, 31)
   choiceBar = area(10, 414, 621, 31)
   (allTimeChoice, financeChoice) = (0, 1)
-  topicButtons: array[InfoTopic, array[2, string]] = [
-    ["Records", "& Finances"], ["Competition", "History"], ["Attendance", "Records"],
-    ["Record", "Results"], ["Player", "Records"], ["Transfer", "Records"]]
-  nationalCompetitions = "Tournament"
+  topicButtons: array[InfoTopic, Text] = [
+    english("Records\n& Finances"), english"Competition History", english"Attendance Records",
+    english"Record Results", english"Player Records", english"Transfer Records"]
   recordsOfTopic: array[attendanceTopic .. transferTopic, Slice[ClubRecord]] = [
     highestCrowd .. averageCrowd, highestWin .. highestDefeat, goalsInSeason .. goalsInOneMatch,
     feePaid .. feeReceived]
-  recordButtons: array[ClubRecord, array[2, string]] = [
-    ["Highest", "Attendances"], ["Lowest", "Attendances"], ["Average", "Attendances"],
-    ["Biggest", "Wins"], ["Biggest", "Defeats"], ["Top", "Goalscorers"], ["Most Goal", "Assists"],
-    ["Top Average", "Ratings"], ["Most M/O/M", "Awards"], ["Most Disciplinary", "Points"],
-    ["Most Goals", "In A Match"], ["Record Transfer", "Fees Paid"],
-    ["Record Transfer", "Fees Recouped"]]
-  recordNames: array[ClubRecord, string] = [
-    "Highest Attendance", "Lowest Attendance", "Av Attendance", "Biggest Win", "Biggest Defeat",
-    "Goals In A Season", "Assists In A Season", "Average Rating", "M/O/M Awards", "Disc. Points",
-    "Goals In A Match", "Transfer Fee Paid", "Transfer Fee Rec"]
+  recordButtons: array[ClubRecord, Text] = [
+    english"Highest Attendances", english"Lowest Attendances", english"Average Attendances",
+    english"Biggest Wins", english"Biggest Defeats", english"Top Goalscorers",
+    english"Most Goal Assists", english"Top Average Ratings", english"Most M/O/M Awards",
+    english"Most Disciplinary Points", english"Most Goals In A Match",
+    english"Record Transfer Fees Paid", english"Record Transfer Fees Recouped"]
+  recordNames: array[ClubRecord, Text] = [
+    english"Highest Attendance", english"Lowest Attendance", english"Av Attendance",
+    english"Biggest Win", english"Biggest Defeat", english"Goals In A Season",
+    english"Assists In A Season", english"Average Rating", english"M/O/M Awards",
+    english"Disc. Points", english"Goals In A Match", english"Transfer Fee Paid",
+    english"Transfer Fee Rec"]
   indent = "  "
   groundArea = area(10, 100, 621, 31)
   managerArea = area(20, 135, 601, 31)
@@ -45,9 +47,11 @@ const
   seasonWeights = [1, 4, 5]
 
 func describeGround(club: Club): string =
-  result = "Stadium " & club.ground & ". Capacity " & $club.capacity
-  result.add (if club.seats in 1 ..< club.capacity: " (" & $club.seats & " seats)."
-              else: " (all seater).")
+  if club.seats in 1 ..< club.capacity:
+    tr("Stadium {ground}. Capacity {capacity} ({seats} seats).", ground = club.ground,
+       capacity = club.capacity, seats = club.seats)
+  else: tr("Stadium {ground}. Capacity {capacity} (all seater).", ground = club.ground,
+           capacity = club.capacity)
 
 func addGroundAndManager(page: var Page; game: Game; id: ClubId) =
   template club: untyped = game.clubs[id]
@@ -55,15 +59,17 @@ func addGroundAndManager(page: var Page; game: Game; id: ClubId) =
   page.writeCentered(groundArea, [club.describeGround], style(large, silver).onBox(darkestBlue))
   page.addShade(managerArea)
   let line = managerArea.inside(listMargin)
-  let name = if club.manager.isSome: game.managers[club.manager.get].fullName else: "Unknown"
-  page.writeCentered(line, ["Manager " & name], style(large, lightCyan))
+  let manager = if club.manager.isNone: tr"Manager Unknown"
+                else: tr("Manager {name}", name = game.managers[club.manager.get].fullName)
+  page.writeCentered(line, [manager], style(large, lightCyan))
   if club.manager.isSome:
     page.targets.add Target(number: managerTarget, area: line, manager: club.manager)
 
 func describeFinish(game: Game; finish: LeagueFinish): Option[RecordText] =
   if finish.season.isNone: return
-  some(RecordText(what: indent & ordinal(finish.position) & " in " &
-                        game.competitions[finish.division].shortName,
+  let place = tr("{place} in {division}", place = ordinal(finish.position),
+                 division = game.competitions[finish.division].shortName)
+  some(RecordText(what: indent & place,
                   occasion: indent & describeSeason(finish.season.get)))
 
 func addFact(page: var Page; line: Area; name: string; fact: Option[RecordText]) =
@@ -77,9 +83,9 @@ func addFact(page: var Page; line: Area; name: string; fact: Option[RecordText])
 func addAllTimeRecords(page: var Page; game: Game; club: ClubId; history: ClubHistory;
                        forgetsJuly: bool) =
   let lines = factArea.rows(1 + recordNames.len)
-  page.addFact(lines[0], "League Placing", game.describeFinish(history.best.league))
+  page.addFact(lines[0], tr"League Placing", game.describeFinish(history.best.league))
   for record, name in recordNames:
-    page.addFact(lines[1 + ord(record)], name,
+    page.addFact(lines[1 + ord(record)], name.tr,
                  game.describeRecord(club, history, history.best, record, ofAllSeasons,
                                      forgetsJuly))
 
@@ -101,21 +107,21 @@ func listChoices(game: Game; club: ClubId; history: ClubHistory; topic: InfoTopi
   result = @[]
   case topic
   of recordsAndFinances:
-    result.add (firstChoiceTarget + allTimeChoice, @["All Time", "Records"])
+    result.add (firstChoiceTarget + allTimeChoice, tr"All Time Records".inRows)
     if not game.isNational(club):
-      result.add (firstChoiceTarget + financeChoice, @["Financial", "Information"])
+      result.add (firstChoiceTarget + financeChoice, tr"Financial Information".inRows)
   of competitionTopic:
     for id in game.listCompetitions(history):
       result.add (firstChoiceTarget + int(id), game.competitions[id].buttonName)
   of attendanceTopic .. transferTopic:
     for i, record in recordsOfTopic[topic].toSeq:
-      result.add (firstChoiceTarget + i, @(recordButtons[record]))
+      result.add (firstChoiceTarget + i, recordButtons[record].tr.inRows)
 
 func addTopics(page: var Page; shown: InfoTopic; isNational: bool) =
   var tabs: seq[Tab]
-  for topic, texts in topicButtons:
-    tabs.add (ord(topic), @texts)
-    if topic == competitionTopic and isNational: tabs[^1].texts[0] = nationalCompetitions
+  for topic, name in topicButtons:
+    let text = if topic == competitionTopic and isNational: tr"Tournament History" else: name.tr
+    tabs.add (ord(topic), text.inRows)
   page.addTabs(topicBar, tabs, ord(shown))
   page.letTurn(ord(shown) - 1, ord(shown) + 1)
 
@@ -130,7 +136,7 @@ func clubInfoPage*(lettering: Lettering; game: Game; id: ClubId; history: ClubHi
   ## is the number of one.
   result = newPage(lettering)
   template club: untyped = game.clubs[id]
-  result.addTitle(club.englishLongName & " Info", club.homeColors)
+  result.addTitle(tr("{club} Info", club = club.englishLongName), club.homeColors)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   result.addPageCount(1 + ord(topic), topicButtons.len)
   result.addTopics(topic, game.isNational(id))

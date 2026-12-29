@@ -20,7 +20,7 @@ type
     exchanged*: seq[PlayerId] ## who they are
     becomesManager*: bool
     isSecret*: bool ## nobody is told, because it is a part of another transfer
-    rejected*: string ## the clubs that he did not want, as `A, B and C`
+    rejected*: seq[string] ## the clubs that he did not want
   MoveNewsKind* = enum
     waitsForSeason, cannotPlayInCup, hasSigned
   MoveNews* = object

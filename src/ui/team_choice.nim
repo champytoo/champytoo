@@ -3,7 +3,7 @@
 import std/[options, strutils, unicode]
 import ../sim/[games, teams]
 import ../sim/teams/team_kinds
-import bars, page
+import bars, languages, page
 
 const
   rows = 15
@@ -19,10 +19,10 @@ const
   countrySize = 3 ## letters
 
   # The kinds that have a button, and what it says.
-  kindButtons: array[representedTeams .. nonLeagueTeams, array[2, string]] = [
-    ["Represented", "Teams"], ["International", "Teams"], ["Under 21", "Teams"],
-    ["Top European", "Teams"], ["Other European", "Teams"], ["Rest Of", "The World"],
-    ["Non League", "Teams"]]
+  kindButtons: array[representedTeams .. nonLeagueTeams, Text] = [
+    english"Represented Teams", english"International Teams", english"Under 21 Teams",
+    english"Top European Teams", english"Other European Teams", english"Rest Of The World",
+    english"Non League Teams"]
 
 func name(game: Game; teams: seq[ClubId]; place: int): string =
   ## What the list calls the team at a place, or nothing if there is none.
@@ -52,7 +52,7 @@ func describePart(game: Game; teams: seq[ClubId]; number: int; kind: TeamKind): 
 func describeOrigin(game: Game; id: ClubId; kind: TeamKind): string =
   ## Where a team is from, for behind its name.
   template club: untyped = game.clubs[id]
-  if club.isNational: "(Int)"
+  if club.isNational: tr("(Int)", context = "the team of a country")
   elif kind == vacantTeams: "(" & game.competitions[club.division.get].code & ")"
   elif club.nation.isNone: "()"
   else: "(" & game.clubs[club.nation.get].englishShortName.runeSubStr(0, countrySize) & ")"
@@ -69,7 +69,8 @@ func addKinds(page: var Page; request: TeamRequest) =
     let isChosen = kind == request.kind
     let isOffered = kind.isOffered(request)
     let number = firstKindTarget + ord(kind) - ord(representedTeams)
-    buttons.add barButton(if isOffered: some(number) else: none(int), @(kindButtons[kind]), tiny,
+    let texts = kindButtons[kind].tr.inRows
+    buttons.add barButton(if isOffered: some(number) else: none(int), texts, tiny,
                           if not isOffered: lightGray elif isChosen: softYellow else: white,
                           if isChosen: darkGray else: gray)
   page.addBar(kindsBar, buttons)
@@ -113,8 +114,8 @@ func teamChoicePage*(lettering: Lettering; game: Game; request: TeamRequest; tea
   ## The page of the list with the number `shown`, from 1.
   result = newPage(lettering)
   let count = (teams.len + teamsPerPage - 1) div teamsPerPage
-  let manager = if request.newManager.isSome: "Player #" & $request.newManager.get & " " else: ""
-  result.addTitle(manager & "Select Team")
+  result.addTitle(if request.newManager.isNone: tr"Select Team"
+                  else: tr("Player #{number} Select Team", number = request.newManager.get))
   if request.kind != vacantTeams and game.today.isSome:
     result.addDate(game.weekday, game.today.get)
   if count > 1: result.addPageCount(shown, count)

@@ -1,7 +1,7 @@
 ## Let the player choose one of the saved games.
 
 import std/[options, sequtils, sugar]
-import ../../ui/[bars, display]
+import ../../ui/[bars, display, languages]
 import game_shelf
 
 type SavedGame* = object
@@ -10,8 +10,8 @@ type SavedGame* = object
 
 func warnOfLoss*(heading: string; slot: Slot; isLine = false): Message =
   ## Is the player sure to lose what is in this slot?
-  Message(heading: heading, text: "<" & slot.name & "> will be lost forever. Proceed ?",
-          isLine: isLine)
+  Message(heading: heading, isLine: isLine,
+          text: tr("<{name}> will be lost forever. Proceed ?", name = slot.name))
 
 proc ask(display: Display; slots: Slots; title: string; onlyUsed: bool;
          autosave = none(string)): Option[int] =
@@ -19,7 +19,7 @@ proc ask(display: Display; slots: Slots; title: string; onlyUsed: bool;
   ## asking.
   let slotCount = slots.countIt(it.isUsed or not onlyUsed)
   if slotCount == 0 and autosave.isNone:
-    display.tell(Message(heading: title, text: "No saved games exist", isLine: true))
+    display.tell(Message(heading: title, text: tr"No saved games exist", isLine: true))
     return none(int)
   if slotCount == 1 and autosave.isNone:
     for number, slot in slots:
@@ -43,10 +43,10 @@ proc chooseGame*(display: Display; slots: Slots; title: string;
 
 proc openGame*(display: Display; shelf: GameShelf; game: SavedGame; heading: string): bool =
   ## Go on with a saved game. False if it cannot be opened, and then the player knows why.
-  let name = if game.slot.isSome: shelf.readSlots[game.slot.get].name else: "Autosave"
+  let name = if game.slot.isSome: shelf.readSlots[game.slot.get].name else: tr"Autosave"
   shelf.store.slot = game.slot
-  display.showBusy(Message(heading: heading, text: "Restoring <" & name & "> data", isLine: true),
-                   noticeableTime)
+  display.showBusy(Message(heading: heading, isLine: true,
+                           text: tr("Restoring <{name}> data", name = name)), noticeableTime)
   result = false
   try:
     if game.slot.isSome: shelf.restore(game.slot.get) else: shelf.restoreAutosave

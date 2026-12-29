@@ -3,7 +3,7 @@
 import std/options
 import ../../sim/games
 import ../../sim/transfers/search
-import ../../ui/[bars, display, names, search]
+import ../../ui/[bars, display, languages, names, search]
 import ../typing
 import player_finder, scouting, skill_limits
 
@@ -21,11 +21,7 @@ type
     shown, pageCount: int ## pages of the list; the first is 1
     isRemoving: bool ## a click takes a player off the shortlist
 
-const
-  mostLetters = 30 ## of the words to look for
-  scoutNames: array[firstLeagueScout .. worldScout, string] = [
-    "first league scout", "second league scout", "third league scout", "European scout",
-    "World scout"]
+const mostLetters = 30 ## of the words to look for
 
 template game(page: SearchPage): untyped = page.scouting.game
 
@@ -71,8 +67,8 @@ proc reset(page: var SearchPage): Step =
 
 proc letTypeWords(page: var SearchPage): Step =
   ## Look for a name among all players.
-  page.search.words = page.display.letType(TextRequest(title: "Text Search",
-    prompt: "Please enter text to search for", mostLetters: mostLetters), page.game)
+  page.search.words = page.display.letType(TextRequest(title: tr"Text Search",
+    prompt: tr"Please enter text to search for", mostLetters: mostLetters), page.game)
   page.search.criteria = usualCriteria(page.search.criteria.usualPlace)
   page.search.criteria.place = anywhere
   page.search.criteria.hasWords = true
@@ -85,13 +81,22 @@ proc choose(page: var SearchPage; question: Question): Step =
   page.showAnswers({question})
   wait
 
+func nameScout(place: range[firstLeagueScout .. worldScout]): string =
+  case place
+  of firstLeagueScout: tr("first league scout", context = "Appoint a new ... ?")
+  of secondLeagueScout: tr("second league scout", context = "Appoint a new ... ?")
+  of thirdLeagueScout: tr("third league scout", context = "Appoint a new ... ?")
+  of europeanScout: tr("European scout", context = "Appoint a new ... ?")
+  of worldScout: tr("World scout", context = "Appoint a new ... ?")
+
 proc replaceScout(page: SearchPage; place: WantedPlace): Step =
   ## Hire another scout, if the player is sure.
-  let name = scoutNames[place]
-  if not page.display.confirm(Message(team: page.search.team, title: "Re-Appoint Scout",
-                                      text: "Appoint a new " & name & " ?")): return showAgain
-  page.display.tell(Message(team: page.search.team, title: "Scout Appointed",
-                            text: "A new " & name & " has now been appointed."))
+  let name = nameScout(place)
+  if not page.display.confirm(Message(team: page.search.team, title: tr"Re-Appoint Scout",
+                                      text: tr("Appoint a new {scout} ?", scout = name))):
+    return showAgain
+  page.display.tell(Message(team: page.search.team, title: tr"Scout Appointed",
+                            text: tr("A new {scout} has now been appointed.", scout = name)))
   page.scouting.hireScout(place.scout.get)
   findAgain
 
@@ -108,12 +113,14 @@ proc remove(page: var SearchPage; place: int): Step =
   page.isRemoving = false
   let id = page.players[place]
   let (name, team) = (page.game.players[id].fullName, page.search.team)
-  if not page.display.confirm(Message(team: team, title: "Remove From Shortlist",
-                                      text: "Remove " & name & " from your shortlist ?")):
+  if not page.display.confirm(Message(team: team, title: tr"Remove From Shortlist",
+                                      text: tr("Remove {player} from your shortlist ?",
+                                               player = name))):
     return showAgain
   page.display.tell(Message(
-    team: team, title: page.game.players[id].secondName & " Removed From Shortlist",
-    text: name & " has now been removed from your shortlist."))
+    team: team,
+    title: tr("{player} Removed From Shortlist", player = page.game.players[id].secondName),
+    text: tr("{player} has now been removed from your shortlist.", player = name)))
   page.scouting.takeOffShortlist(id)
   findAgain
 

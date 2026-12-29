@@ -5,6 +5,7 @@ import ../sim/games
 import ../sim/competitions/awards
 import ../sim/managers/career_notes
 import ../sim/matches/matches
+import languages
 
 type Named* = Player | Manager | ReportedName | Winner | Deal
 
@@ -44,7 +45,8 @@ func nameWearer*(report: MatchReport; side: MatchSide; shirt: int): string =
 
 func joinNames*(names: seq[string]): string =
   ## Several names as `A, B and C`.
-  if names.len < 2: names.join else: names[0 .. ^2].join(", ") & " and " & names[^1]
+  if names.len < 2: names.join
+  else: tr("{names} and {last}", names = names[0 .. ^2].join(", "), last = names[^1])
 
 func startsLike*(text, start: string): bool =
   ## Does a text begin like this? Capitals do not matter.

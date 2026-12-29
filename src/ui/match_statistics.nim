@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/matches/[matches, pitch]
-import page, report_frame
+import languages, page, report_frame
 
 const
   columnWeights = [1, 4, 1]
@@ -31,11 +31,12 @@ func listNumbers(match: Match): seq[tuple[name: string; numbers: array[MatchSide
     numbers
   func shares(home, away: Slice[int]): array[MatchSide, string] =
     [$match.share(home) & "%", $(100 - match.share(away)) & "%"]
-  @[("Shots on goal", both(team.shotsOnTarget + team.shotsOffTarget)),
-    ("On target", both(team.shotsOnTarget)), ("Off target", both(team.shotsOffTarget)),
-    ("Corners", both(team.corners)), ("Free Kicks", both(team.freeKicks)),
-    ("Defence", shares(back, front)), ("Midfield", shares(middle, middle)),
-    ("Attack", shares(front, back)), ("Overall", shares(back.a .. front.b, back.a .. front.b))]
+  @[(tr"Shots on goal", both(team.shotsOnTarget + team.shotsOffTarget)),
+    (tr"On target", both(team.shotsOnTarget)), (tr"Off target", both(team.shotsOffTarget)),
+    (tr"Corners", both(team.corners)), (tr"Free Kicks", both(team.freeKicks)),
+    (tr"Defence", shares(back, front)), (tr"Midfield", shares(middle, middle)),
+    (tr"Attack", shares(front, back)),
+    (tr"Overall", shares(back.a .. front.b, back.a .. front.b))]
 
 func addStatistics*(page: var Page; match: Match) =
   ## Everything that the page tells.

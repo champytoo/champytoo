@@ -2,7 +2,7 @@
 
 import std/options
 import ../../sim/players/likings
-import ../../ui/[bids, money, names, wording]
+import ../../ui/[bids, languages, money, names, wording]
 import completion, deal_day, exchange_contracts, trade
 
 type Choice = object
@@ -19,36 +19,49 @@ func wage(day: DealDay): float =
 
 func explain(day: DealDay; bid: Bid; view: BoardView): string =
   ## Why a bid cannot be carried out, unless a board does not want to.
-  let subject = if day.isHuman(bid.club): "You" else: "They"
-  let limit = " have reached the maximum squad size of " & fullSquad.spell & " players."
+  let isYours = day.isHuman(bid.club)
+  let yourLimit = tr("You have reached the maximum squad size of {number} players.",
+                     number = fullSquad.spell)
   case view
   of sellerHasTooMany:
-    (if day.isHuman(day.seller) and not day.isHuman(bid.club): "You"
-     else: day.clubName(day.seller)) & limit
-  of buyerHasTooMany: subject & limit
-  of tooLittleMoney: subject & " are unable to afford the cash required for the transfer."
+    if day.isHuman(day.seller) and not isYours: yourLimit
+    else: tr("{club} have reached the maximum squad size of {number} players.",
+             club = day.clubName(day.seller), number = fullSquad.spell)
+  of buyerHasTooMany:
+    if isYours: yourLimit
+    else: tr("They have reached the maximum squad size of {number} players.",
+             number = fullSquad.spell)
+  of tooLittleMoney:
+    if isYours: tr"You are unable to afford the cash required for the transfer."
+    else: tr"They are unable to afford the cash required for the transfer."
   of isInjured:
-    day.player.fullName & " is currently suffering from " & $day.player.injury &
-      " and will be out for " & day.player.daysInjured.describeAbsence & "."
-  of noWorkPermit: "The Department Of Employment have refused to issue a work permit."
+    tr("{player} is currently suffering from {injury} and will be out for {time}.",
+       player = day.player.fullName, injury = day.player.injury.trName,
+       time = day.player.daysInjured.describeAbsence)
+  of noWorkPermit: tr"The Department Of Employment have refused to issue a work permit."
   of agreed, sellerObjects, buyerObjects: ""
 
 proc announceWithdrawal(day: DealDay; bid: Bid; view: BoardView) =
   let description = day.game.describeBid(day.deal.player, bid)
-  let news = if day.isHuman(bid.club): "You have been forced to withdraw your " & description
-             else: day.clubName(bid.club) & " have withdrawn their " & description
+  let news = if day.isHuman(bid.club):
+      tr("You have been forced to withdraw your {offer}.", offer = description)
+    else: tr("{club} have withdrawn their {offer}.", club = day.clubName(bid.club),
+             offer = description)
   let team = if day.isHuman(bid.club): bid.club else: day.listener.get
-  day.tell(team, day.player.secondName & " Approach Withdrawn",
-           news & ". " & day.explain(bid, view))
+  day.tell(team, tr("{player} Approach Withdrawn", player = day.player.secondName),
+           news & " " & day.explain(bid, view))
 
 proc announceVeto(day: DealDay; bid: Bid; view: BoardView) =
   ## Tell the manager whose board does not let them do it.
-  let (team, act) =
-    if view == sellerObjects: (day.seller, "transfer of " & day.player.fullName & " to " &
-                               day.clubName(bid.club))
-    else: (bid.club, "purchase of " & day.player.fullName & " from " & day.clubName(day.seller))
-  day.tell(team, "Board Veto", "The board have refused to sanction the " & act & " for " &
-           describePrice(bid.cash) & ".")
+  let (name, price) = (day.player.fullName, describePrice(bid.cash))
+  if view == sellerObjects:
+    day.tell(day.seller, tr"Board Veto",
+             tr("The board have refused to sanction the transfer of {player} to {club} for " &
+                "{price}.", player = name, club = day.clubName(bid.club), price = price))
+  else:
+    day.tell(bid.club, tr"Board Veto",
+             tr("The board have refused to sanction the purchase of {player} from {club} for " &
+                "{price}.", player = name, club = day.clubName(day.seller), price = price))
 
 proc announce(day: DealDay; bid: Bid; view: BoardView) =
   ## Say why nothing comes of a bid, if a person is interested in it.

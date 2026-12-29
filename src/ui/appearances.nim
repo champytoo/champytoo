@@ -1,7 +1,7 @@
 ## What the lists of those who play in a match have in common.
 
 import ../sim/matches/matches
-import page
+import languages, page
 
 const secondCardShift = 2 ## so that a red card after two yellow ones hides neither
 
@@ -16,10 +16,10 @@ func describeStatus(appearance: Appearance): string =
   ## When a player came or went, or nothing.
   case appearance.status
   of onBench, playing: ""
-  of cameOn: "on " & $appearance.minuteOn
-  of replaced: "sub " & $appearance.minuteOff
-  of carriedOff, injured: "inj " & $appearance.minuteOff
-  of sentOff: "off " & $appearance.minuteOff
+  of cameOn: tr("on {minute}", minute = appearance.minuteOn)
+  of replaced: tr("sub {minute}", minute = appearance.minuteOff)
+  of carriedOff, injured: tr("inj {minute}", minute = appearance.minuteOff)
+  of sentOff: tr("off {minute}", minute = appearance.minuteOff)
 
 func addStatus*(page: var Page; appearance: Appearance; area: Area) =
   ## When a player came or went, in small letters.

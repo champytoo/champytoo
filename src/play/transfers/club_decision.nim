@@ -1,7 +1,7 @@
 ## Let the club of a player decide about the bids for him.
 
 import std/[options, strutils]
-import ../../ui/names
+import ../../ui/[languages, names]
 import bid_answers, bid_decision, deal_day, trade
 
 proc askClub(day: var DealDay; bid: int; moment: BidMoment) =
@@ -40,7 +40,8 @@ func listAccepted(day: DealDay): seq[string] =
 
 func joinChoices(names: seq[string]): string =
   ## Several names as `A, B or C`.
-  if names.len < 2: names.join else: names[0 .. ^2].join(", ") & " or " & names[^1]
+  if names.len < 2: names.join
+  else: tr("{names} or {last}", names = names[0 .. ^2].join(", "), last = names[^1])
 
 proc passOn(day: var DealDay) =
   ## Let the player decide as soon as his club has answered all bids, on the next day at the latest.
@@ -50,9 +51,9 @@ proc passOn(day: var DealDay) =
   if names.len == 0: return
   day.deal.waits[clubDecides] = min(day.deal.waits[clubDecides], 1)
   if not day.deal.isDue(clubDecides): return
-  day.tellListener(day.player.secondName & " To Decide",
-                   day.player.fullName & " will decide whether he is interested in a move to " &
-                     names.joinChoices & ".")
+  day.tellListener(tr("{player} To Decide", player = day.player.secondName),
+                   tr("{player} will decide whether he is interested in a move to {clubs}.",
+                      player = day.player.fullName, clubs = names.joinChoices))
   day.deal.stage = playerDecides
 
 proc letClubDecide*(day: var DealDay): bool =

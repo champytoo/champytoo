@@ -3,7 +3,7 @@
 import std/options
 import ../sim/[amounts, games]
 import ../sim/transfers/deals
-import bars, dialog, money, names, page, stepper
+import bars, dialog, languages, money, names, page, stepper
 
 type OfferView* = object
   player*: PlayerId
@@ -16,7 +16,7 @@ type OfferView* = object
 const
   exchangeTarget* = 0
   removeTarget* = 1
-  cashStepper* = Stepper(label: "Cash Offering", first: 3, room: 10)
+  cashStepper* = Stepper(label: english"Cash Offering", first: 3, room: 10)
   makeOfferTarget* = 6
   firstExchangeTarget* = 10 ## the others follow
   offerDialog* = Dialog(area: area(20, 120, 601, 301), rowCount: 12)
@@ -46,27 +46,27 @@ func addExchanges*(page: var Page; game: Game; bid: Bid; firstRow: int) =
 func addTotal*(page: var Page; row: Area; total: float) =
   ## What the bid is worth with all players.
   let columns = row.columns(offerColumns)
-  page.writeLeft(columns[0], " Total Value", textStyle)
+  page.writeLeft(columns[0], " " & tr"Total Value", textStyle)
   page.writeLeft(columns[1], describePrice(total), totalStyle)
 
-func nameSeller(game: Game; club: ClubId; asFirstWord: bool): string =
-  ## A player without a club still has one in the records.
-  if club notin game.unattached: game.clubs[club].englishLongName
-  elif asFirstWord: "His club"
-  else: "his club"
-
 func explain(game: Game; view: OfferView): string =
-  ## What to know about the price.
+  ## What to know about the price. A player without a club still has one in the records.
   let name = game.players[view.player].fullName
   let seller = game.players[view.player].club.get
+  let club = game.clubs[seller].englishLongName
+  let hasNoClub = seller in game.unattached
   if view.worth == 0:
-    name & " is currently available on a free transfer. >" & game.nameSeller(seller, true) &
-      " cannot demand any fee for him."
+    tr("{name} is currently available on a free transfer.", name = name) & " >" &
+      (if hasNoClub: tr"His club cannot demand any fee for him."
+       else: tr("{club} cannot demand any fee for him.", club = club))
   else:
-    name & " is valued by " & game.nameSeller(seller, false) & " at " &
-      describeAmount(view.worth) & ". >There is " &
-      (if view.funds > 0: describePrice(roundDown(view.funds)) else: "no money") &
-      " available to spend."
+    let price = describeAmount(view.worth)
+    (if hasNoClub: tr("{name} is valued by his club at {price}.", name = name, price = price)
+     else: tr("{name} is valued by {club} at {price}.", name = name, club = club,
+              price = price)) & " >" &
+      (if view.funds > 0: tr("There is {money} available to spend.",
+                             money = describePrice(roundDown(view.funds)))
+       else: tr"There is no money available to spend.")
 
 func total(view: OfferView): float = view.cash + view.bid.exchangeWorth
 
@@ -74,12 +74,12 @@ func offerPage*(lettering: Lettering; game: Game; view: OfferView): Page =
   template club: untyped = game.clubs[view.bid.club]
   result = newPage(lettering)
   result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle("Offer For " & game.players[view.player].secondName)
+  result.addSubtitle(tr("Offer For {name}", name = game.players[view.player].secondName))
   result.opening.start = some(cashStepper.first)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   let switches = switchesArea.columns(2)
-  result.addSwitch(switches[0], "Exchange", exchangeTarget)
-  result.addSwitch(switches[1], "Remove", removeTarget)
+  result.addSwitch(switches[0], tr"Exchange", exchangeTarget)
+  result.addSwitch(switches[1], tr"Remove", removeTarget)
   let first = result.addDialog(offerDialog, game.explain(view))
   let row = offerDialog.row(first)
   result.addStepper(row, row.columns(offerColumns)[0], cashStepper, describePrice(view.cash))
@@ -88,7 +88,7 @@ func offerPage*(lettering: Lettering; game: Game; view: OfferView): Page =
     let totalRow = offerDialog.row(first + 1 + view.bid.exchanges.len)
     result.keep(totalRow.columns(offerColumns)[1], totalPart)
     result.addTotal(totalRow, view.total)
-  result.addBar(bottomBar, [barButton(some(makeOfferTarget), @["Make", "Offer"], tiny),
+  result.addBar(bottomBar, [barButton(some(makeOfferTarget), tr"Make Offer".inRows, tiny),
                             cancelButton], bottomWeights)
   result.back = some(doneTarget)
 
@@ -107,4 +107,4 @@ func newCashPart*(lettering: Lettering; game: Game; view: OfferView): Page =
 func newRemovePart*(lettering: Lettering; isRemoving: bool): Page =
   ## The button to take players out alone.
   result = newPage(lettering)
-  result.addSwitch(switchesArea.columns(2)[1], "Remove", removeTarget, isRemoving)
+  result.addSwitch(switchesArea.columns(2)[1], tr"Remove", removeTarget, isRemoving)

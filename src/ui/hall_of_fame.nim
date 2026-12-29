@@ -3,7 +3,7 @@
 import std/options
 import ../sim/games
 import ../sim/managers/manager_tables
-import bars, notices, page, wording
+import bars, languages, notices, page, wording
 
 const
   rows = 15
@@ -15,7 +15,7 @@ func hallOfFamePage*(lettering: Lettering; game: Game; best: seq[BestManager]): 
   ## Two columns of managers, each with a club and points.
   result = newPage(lettering, anyPhoto)
   result.addTitle(gameName)
-  result.addSubtitle("Hall Of Fame")
+  result.addSubtitle(tr"Hall Of Fame")
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   result.addShade(listArea)
   let inner = listArea.inside(listMargin)

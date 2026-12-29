@@ -1,21 +1,23 @@
 ## Saving, the credits and the fan club.
 
-import ../../ui/[bars, credits, display, main_menu, menu, notices]
+import ../../ui/[bars, credits, display, languages, main_menu, menu, notices]
 import ../../world/[game_store, worlds]
 import ../doors
 import game_options, menus
 
-const fanClubText = "The Sports Interactive team are delighted to support this long-awaited fan " &
-  "club which has been set up by Marc Duffy (Doubli) and J.S Foo (Plastiqe), who have followed " &
-  "the game since its very release back in 1992. Everything you need to know about the fan-club " &
-  "can be found at the Techcities UK Official Championship Manager Fan Club : > >" &
-  "http://www.techcities.co.uk"
+const fanClubSite = "http://www.techcities.co.uk"
+
+func describeFanClub(): string =
+  tr("The Sports Interactive team are delighted to support this long-awaited fan club which has " &
+     "been set up by Marc Duffy (Doubli) and J.S Foo (Plastiqe), who have followed the game " &
+     "since its very release back in 1992. Everything you need to know about the fan-club can be " &
+     "found at the Techcities UK Official Championship Manager Fan Club :") & " > >" & fanClubSite
 
 proc saveAndOffer(menus: Menus) =
   ## Save the game, and ask whether that was all for today.
   menus.save(isSilent = false)
-  if menus.display.confirm(Message(heading: gameName, title: "Quit Game", isLine: true,
-                                   text: "Quit and return to DOS/Windows ?")):
+  if menus.display.confirm(Message(heading: gameName, title: tr"Quit Game", isLine: true,
+                                   text: tr"Quit and return to DOS/Windows ?")):
     menus.doors.leave()
 
 proc showCredits(display: Display; game: Game) =
@@ -42,5 +44,5 @@ proc showOptions*(menus: Menus) =
       menus.display.showChoices(menus.store, menus.game)
       menus.store.keepPreferences(menus.display.preferences, menus.display.matchSpeed)
     of fanClubItem:
-      menus.display.tell(Message(heading: gameName, title: "Official Championship Manager Fanclub",
-                                 text: fanClubText, photo: creditsPhoto))
+      menus.display.tell(Message(heading: gameName, photo: creditsPhoto, text: describeFanClub(),
+                                 title: tr"Official Championship Manager Fanclub"))

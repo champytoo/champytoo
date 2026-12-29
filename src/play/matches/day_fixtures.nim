@@ -2,7 +2,7 @@
 
 import std/[options, sets]
 import ../../sim/competitions/[competition_ranks, fixture_order]
-import ../../ui/[bars, day_fixtures, display, round_names, wording]
+import ../../ui/[bars, day_fixtures, display, languages, round_names, wording]
 import match_planner
 
 type
@@ -80,7 +80,7 @@ proc openReport*(planner: MatchPlanner; display: Display; fixture: Fixture) =
   ## Show how a match went, if anybody wrote it down.
   if fixture.report.isSome: planner.doors.openReport(planner.world.reports[fixture.report.get - 1])
   else: display.tell(Message(competition: some(fixture.competition),
-                             text: "No stats available for this match", isLine: true))
+                             text: tr"No stats available for this match", isLine: true))
 
 proc follow(planner: MatchPlanner; display: Display; number: int; fixtures: seq[ListedMatch]) =
   ## Do what a click on one of the matches asks for.

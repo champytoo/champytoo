@@ -17,8 +17,14 @@ type
     len*: int ## how many there are
     isOlder*: bool ## Is it from before 1997/98?
 
+  DatabaseProblem* = enum
+    noDatabase ## or not a whole one
+    differentParts ## Two files that belong together do not have the same fields.
+    lacksField
   DatabaseError* = object of CatchableError
-    ## A file that is no database, or not a whole one, or that lacks a field. The text says why.
+    ## A file that cannot be used.
+    problem*: DatabaseProblem
+    field*: string ## that it lacks
 
 const
   uniqueNumber* = "Unique ID" ## a field that tells the records apart, which nobody changes
@@ -28,6 +34,9 @@ const
   digitValues = 128
   highestDigit = 255 ## The first digit of a number can be larger than the others.
   notSet = 0xFF ## the last digit, after zeros
+
+func fail(problem: DatabaseProblem; field = "") {.noreturn.} =
+  raise (ref DatabaseError)(msg: $problem & " " & field, problem: problem, field: field)
 
 func readNumber(data: string; start, size: int): Option[int] =
   ## A number in base 128, highest digit first; none if it is not set.
@@ -51,7 +60,7 @@ func readDatabase*(data: string): Database =
   ## The database in the contents of a file.
   ## Raises a `DatabaseError` if it is none, or if its end is missing.
   func ensureLength(length: int) =
-    if data.len < length: raise newException(DatabaseError, "it is damaged, or no database")
+    if data.len < length: fail noDatabase
   result = Database(data: data)
   var at = countSize
   ensureLength(at)
@@ -77,7 +86,7 @@ func joinDatabases*(one, other: string): string =
   ## The contents of a file with the records of two older files that have the same fields.
   let (first, second) = (one.readDatabase, other.readDatabase)
   if not first.isOlder or not second.isOlder or first.columns != second.columns:
-    raise newException(DatabaseError, "its two parts do not have the same fields")
+    fail differentParts
   let count = first.len + second.len
   one[0 ..< first.start - countSize] & some(count).digitsOf(countSize) &
     one[first.start .. ^1] & other[second.start .. ^1]
@@ -97,8 +106,7 @@ func has*(database: Database; field: string): bool = field in database.columns
 func find(database: Database; row: int; field: string): Column =
   ## Where a field of a record is in the file.
   if row notin 0 ..< database.len: raise newException(IndexDefect, "no record " & $row)
-  if field notin database.columns:
-    raise newException(DatabaseError, "it has no field <" & field & ">")
+  if field notin database.columns: fail(lacksField, field)
   result = database.columns[field]
   result.start += database.start + row * database.recordSize
 

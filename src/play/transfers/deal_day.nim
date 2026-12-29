@@ -2,7 +2,7 @@
 
 import std/options
 import ../../sim/transfers/deal_days
-import ../../ui/[display, names]
+import ../../ui/[display, languages, names]
 import trade
 export deal_days
 
@@ -52,21 +52,19 @@ proc tellListener*(day: DealDay; title, text: string) =
   let listener = day.listener
   if listener.isSome: day.tell(listener.get, title, text)
 
-func describeStay*(day: DealDay): string =
-  ## What it means that nothing comes of the deal.
-  if day.isReleased: "stays on a free transfer." else: "stays at " & day.clubName(day.seller) & "."
-
-func describeRejection*(names: seq[string]): string =
-  ## That a player does not want to join some clubs.
-  "rejected the move" & (if names.len > 1: "s" else: "") & " to " & names.joinNames
-
 proc announceStay*(day: DealDay; team: ClubId) =
   ## Tell a team that the player does not go.
-  day.tell(team, day.player.secondName & " Stays",
-           day.player.fullName & " " & day.describeStay)
+  let name = day.player.fullName
+  day.tell(team, tr("{player} Stays", player = day.player.secondName),
+           if day.isReleased: tr("{player} stays on a free transfer.", player = name)
+           else: tr("{player} stays at {club}.", player = name, club = day.clubName(day.seller)))
 
 proc announceRejection*(day: DealDay; names: seq[string]) =
   ## Say that he wants to join none of the clubs that would have him.
-  day.tellListener(day.player.secondName & " Rejects",
-                   day.player.fullName & " has " & names.describeRejection & ". He " &
-                     day.describeStay)
+  let news = trCount(names.len, "{player} has rejected the move to {clubs}.",
+                     "{player} has rejected the moves to {clubs}.", player = day.player.fullName,
+                     clubs = names.joinNames)
+  let consequence = if day.isReleased: tr"He stays on a free transfer."
+                    else: tr("He stays at {club}.", club = day.clubName(day.seller))
+  day.tellListener(tr("{player} Rejects", player = day.player.secondName),
+                   news & " " & consequence)

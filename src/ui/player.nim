@@ -2,8 +2,9 @@
 
 import std/options
 import ../sim/[games, teams]
-import ../sim/teams/[availability, positions, squads]
-import bars, names, page, player_facts, player_records, player_skills, wording
+import ../sim/teams/[availability, squads]
+import bars, languages, names, page, player_facts, player_records, player_skills, position_names,
+       wording
 export CareerView, pageCount
 
 type
@@ -32,9 +33,9 @@ const
   originMargin = 2
   loanPlace = (x: 5, y: 41)
   loanMargin = 20
-  topicTexts: array[PlayerTopic, array[2, string]] = [
-    ["Playing", "Skills"], ["Condition &", "Availability"], ["Contract", "Info"],
-    ["Transfer", "Info"], ["Career", "History"]]
+  topicTexts: array[PlayerTopic, Text] = [
+    english"Playing Skills", english"Condition & Availability", english"Contract Info",
+    english"Transfer Info", english"Career History"]
 
 func addHead(page: var Page; game: Game; id: PlayerId) =
   ## His name in the colors of his team, with the number on his shirt.
@@ -45,7 +46,8 @@ func addHead(page: var Page; game: Game; id: PlayerId) =
                 club.englishShortName & ")", club.homeColors)
   page.addDate(game.weekday, game.today.get)
   if player.isOnLoan:
-    let text = "On Loan From " & game.clubs[player.club.get].englishShortName
+    let text = tr("On Loan From {club}",
+                  club = game.clubs[player.club.get].englishShortName)
     page.addNote(area(loanPlace.x, loanPlace.y, page.lettering.width(text, tiny) + loanMargin, 18),
                  text, background = white)
 
@@ -56,12 +58,13 @@ func listTopics*(player: Player): Slice[PlayerTopic] =
 func describe(game: Game; id: PlayerId; action: PlayerAction): seq[string] =
   ## What is on the button for something that can be done with a player.
   case action
-  of manage: @["Manager", "Options"]
-  of buy: @["Buying", "Options"]
+  of manage: tr"Manager Options".inRows
+  of buy: tr"Buying Options".inRows
   of callUp:
     let nation = game.players[id].nation.get
     @[game.clubs[nation].englishShortName,
-      if game.clubs[nation].hasPlayer(id): "Withdraw" else: "Call up"]
+      if game.clubs[nation].hasPlayer(id): tr("Withdraw", context = "from a national squad")
+      else: tr("Call up", context = "to a national squad")]
 
 func addTopics(page: var Page; game: Game; view: PlayerView) =
   ## The buttons for the parts of the page, and for what can be done with him.
@@ -69,7 +72,7 @@ func addTopics(page: var Page; game: Game; view: PlayerView) =
   var buttons: seq[BarButton]
   for topic in player.listTopics:
     let isShown = topic == view.topic
-    buttons.add barButton(some(ord(topic)), @(topicTexts[topic]), tiny,
+    buttons.add barButton(some(ord(topic)), topicTexts[topic].tr.inRows, tiny,
                           if isShown: softYellow else: silver, if isShown: darkGray else: gray)
   for action in view.actions:
     buttons.add barButton(some(ord(action)), game.describe(view.player, action), tiny, silver)
@@ -77,13 +80,14 @@ func addTopics(page: var Page; game: Game; view: PlayerView) =
 
 func describeCaps(game: Game; player: Player): string =
   ## His country, and what he did for it.
-  func count(number: int; unit: string): string =
-    $number & " " & unit & (if number > 1: "s" else: "")
   let nation = game.clubs[player.nation.get].englishShortName
   if player.caps > 0:
-    nation & " (" & count(player.caps, "cap") & "/" & count(player.goals, "gl") & ")"
-  elif player.callUp == inUnder21Team: nation & " Under 21"
-  elif game.isPlayed(player.nation.get): nation & " (no caps)"
+    let caps = trCount(player.caps, "{count} cap", "{count} caps")
+    let goals = if player.goals == 0: tr("0 gl", context = "goals for his country")
+                else: trCount(player.goals, "{count} gl", "{count} gls")
+    tr("{country} ({caps}/{goals})", country = nation, caps = caps, goals = goals)
+  elif player.callUp == inUnder21Team: tr("{country} Under 21", country = nation)
+  elif game.isPlayed(player.nation.get): tr("{country} (no caps)", country = nation)
   else: nation
 
 func addOrigin(page: var Page; game: Game; player: Player) =
@@ -92,8 +96,9 @@ func addOrigin(page: var Page; game: Game; player: Player) =
                  box(darkestBlue))
   page.addShade(originArea)
   page.writeCentered(originArea.inside(originMargin),
-                     ["Born " & player.born.shortDate & " (Age " & $player.age(game.today.get) &
-                      "). " & game.describeCaps(player) & "."], style(large, lightCyan))
+                     [tr("Born {day} (Age {age}). {country}.", day = player.born.shortDate,
+                         age = player.age(game.today.get), country = game.describeCaps(player))],
+                     style(large, lightCyan))
 
 func playerPage*(lettering: Lettering; game: Game; view: PlayerView): Page =
   ## The whole page.

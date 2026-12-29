@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import bars, dates, menu, page
+import bars, dates, languages, menu, page
 
 type
   MainItem* = enum
@@ -23,23 +23,25 @@ const managersPhoto* = Photo(file: "bobby.pcx")
 func listItems(Item: typedesc[enum]): seq[MenuItem] =
   ## A button for each value.
   result = @[]
-  for item in Item: result.add MenuItem(text: $item, number: ord(item))
+  for item in Item: result.add MenuItem(text: item.trName, number: ord(item))
 
 func describeSeason(game: Game): string =
   ## Which season of the game it is, and whether it is over.
-  (if game.isCloseSeason: "Close " else: "") & "Season #" & $game.seasonsBegun
+  if game.isCloseSeason: tr("Close Season #{number}", number = game.seasonsBegun)
+  else: tr("Season #{number}", number = game.seasonsBegun)
 
 func mainMenuPage*(lettering: Lettering; game: Game): Page =
   ## The front menu, on any photo. At the bottom it has words but no button.
   let menu = Menu(photo: anyPhoto, title: describeLong(game.weekday, game.today.get),
                   subtitle: game.describeSeason, items: listItems(MainItem))
-  result = menuPage(lettering, game, menu, bottom = barButton(none(int), @["Please Select"], large))
+  result = menuPage(lettering, game, menu,
+                    bottom = barButton(none(int), @[tr"Please Select"], large))
   result.opening.isHome = true
 
 func managersMenu*(): Menu =
-  Menu(photo: managersPhoto, title: "Manager Information", items: listItems(ManagersItem))
+  Menu(photo: managersPhoto, title: tr"Manager Information", items: listItems(ManagersItem))
 
 func optionsMenu*(hasChoices: bool): Menu =
   ## `hasChoices` offers what the original did not have: a look at what was decided about the game.
-  result = Menu(title: "Save Game & Options", items: listItems(OptionsItem))
+  result = Menu(title: tr"Save Game & Options", items: listItems(OptionsItem))
   if not hasChoices: result.items.setLen(ord(choicesItem))

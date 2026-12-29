@@ -3,15 +3,13 @@
 import std/options
 import ../sim/games
 import ../sim/competitions/[competition_past, european_places]
-import day_fixtures, list_pages, months, page
+import day_fixtures, languages, list_pages, months, page
 
 const
   seedWeights = [2, 10, 2]
   countryWeights = [2, 10, 3]
   firstSeedTarget = 2
   bothColumns = 2 * rowsPerPage
-  ordinals = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth",
-              "Tenth"]
   thousand = 1000
 
 func cellsOf(weights: array[3, int]; i, inFirst: int): seq[Area] =
@@ -29,10 +27,24 @@ func addSeed(page: var Page; game: Game; isEuropean: bool; team: ClubId; i: int;
   page.writeLeft(name, " " & game.clubs[team].englishShortName, style(large, silver))
   if isEuropean: page.writeCentered(cells[2], [game.countryCode(team)], style(small, orange))
 
+func nameSeeds(group: range[1 .. 10]): string =
+  ## Those who are drawn from the same pot.
+  case group
+  of 1: tr"First Seeds"
+  of 2: tr"Second Seeds"
+  of 3: tr"Third Seeds"
+  of 4: tr"Fourth Seeds"
+  of 5: tr"Fifth Seeds"
+  of 6: tr"Sixth Seeds"
+  of 7: tr"Seventh Seeds"
+  of 8: tr"Eighth Seeds"
+  of 9: tr"Ninth Seeds"
+  of 10: tr"Tenth Seeds"
+
 func seedsPage*(lettering: Lettering; game: Game; competition: CompetitionId; seeds: seq[Seed];
                 pages: Pages): Page =
   ## A group of seeds.
-  let subtitle = if pages.count > 1: ordinals[pages.shown - 1] & " Seeds" else: "Seeded Teams"
+  let subtitle = if pages.count > 1: nameSeeds(pages.shown) else: tr"Seeded Teams"
   result = listPage(lettering, game, competition, subtitle, pages)
   let teams = seeds.seedsOf(pages.shown)
   for i, team in teams:
@@ -49,8 +61,9 @@ func europeanPlacesPage*(lettering: Lettering; game: Game; countries: seq[Europe
                          pages: Pages): Page =
   ## How many places in the UEFA Cup each country has, the best one first, and its points.
   let cup = game.famous[uefaCup]
-  result = listPage(lettering, game, game.competitions[cup].name & " Allocation",
-                    game.competitions[cup].colors, "Season " & game.season.describeSeason, pages)
+  let title = tr("{competition} Allocation", competition = game.competitions[cup].name)
+  result = listPage(lettering, game, title, game.competitions[cup].colors,
+                    tr("Season {season}", season = game.season.describeSeason), pages)
   let shown = pages.rowsShown(countries.len, bothColumns)
   for i in shown:
     let cells = countryWeights.cellsOf(i - shown.a, rowsPerPage)

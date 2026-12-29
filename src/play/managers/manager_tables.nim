@@ -2,7 +2,7 @@
 
 import std/options
 import ../../sim/managers/manager_tables
-import ../../ui/[bars, display, hall_of_fame, manager_tables, names]
+import ../../ui/[bars, display, hall_of_fame, languages, manager_tables, names]
 import ../../world/[game_store, worlds]
 import ../menus/menus
 
@@ -42,7 +42,7 @@ func listPeople*(game: Game): seq[BestManager] =
   for manager in game.managers.items:
     if manager.human.isSome:
       let club = if manager.club.isSome: game.clubs[manager.club.get].englishShortName
-                 else: "No Club"
+                 else: tr"No Club"
       result.add BestManager(name: manager.fullName, club: club, points: manager.points)
 
 proc showHallOfFame*(menus: Menus) =

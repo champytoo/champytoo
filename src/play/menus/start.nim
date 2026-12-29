@@ -2,7 +2,7 @@
 
 import std/[options, os]
 import ../../io/texts
-import ../../ui/[display, folder_pages, notices]
+import ../../ui/[display, folder_pages, languages, notices]
 import ../../world/game_store
 import ../managers/manager_tables
 import ../doors
@@ -18,34 +18,34 @@ proc chooseStart(display: Display; shelf: GameShelf): Option[StartItem] =
 
 proc restoreGame(display: Display; shelf: GameShelf): bool =
   ## Go on with a saved game, if the player chooses one.
-  let game = display.chooseGame(shelf.readSlots, $restoreItem, shelf.describeAutosave)
+  let game = display.chooseGame(shelf.readSlots, restoreItem.trName, shelf.describeAutosave)
   result = false
   if game.isNone: shelf.store.slot = none(SlotNumber)
-  else: result = display.openGame(shelf, game.get, $restoreItem)
+  else: result = display.openGame(shelf, game.get, restoreItem.trName)
 
 proc deleteGame(display: Display; shelf: GameShelf) =
   ## Delete a saved game, if the player is sure.
   let slots = shelf.readSlots
-  let slot = display.chooseSlot(slots, $deleteItem, onlyUsed = true)
+  let slot = display.chooseSlot(slots, deleteItem.trName, onlyUsed = true)
   shelf.store.slot = slot
-  if slot.isSome and display.confirm(warnOfLoss($deleteItem, slots[slot.get])):
+  if slot.isSome and display.confirm(warnOfLoss(deleteItem.trName, slots[slot.get])):
     shelf.store.delete(slot.get)
 
 func lookForDatabase(missing: seq[string]): Finds =
   ## What the page of a folder says that lacks these files for a new game.
   if missing.len > 0:
-    Finds(subtitle: "Choose a Folder",
-          advice: missing.describeMissing & " here. Look in other folders.")
+    Finds(subtitle: tr"Choose a Folder",
+          advice: missing.describeMissing & " " & tr"Look in other folders.")
   else:
-    Finds(subtitle: "Choose a Folder",
-          advice: "New games can use the database here, and the photos if there are any.",
-          rows: @[FolderRow(name: "Use This Folder", note: "Database", isFind: true)])
+    Finds(subtitle: tr"Choose a Folder",
+          advice: tr"New games can use the database here, and the photos if there are any.",
+          rows: @[FolderRow(name: tr"Use This Folder", note: tr"Database", isFind: true)])
 
 proc changeFolder(display: Display; shelf: GameShelf) =
   ## Let the player say where the files of the game are.
-  discard display.search(FolderSearch(title: $changeFolderItem,
-    question: "Where Are the Database and Photos ?", places: shelf.listDatabasePlaces,
-    prompt: "Please enter full path name of directory",
+  discard display.search(FolderSearch(title: changeFolderItem.trName,
+    question: tr"Where Are the Database and Photos ?", places: shelf.listDatabasePlaces,
+    prompt: tr"Please enter full path name of directory",
     typed: if dirExists(shelf.folder) and shelf.folder.readable == shelf.folder: shelf.folder
            else: "",
     look: proc (folder: string): Finds = shelf.missingFiles(folder).lookForDatabase,
@@ -57,7 +57,7 @@ proc editDatabase(display: Display; shelf: GameShelf) =
   ## Let the player change the database, if there is one.
   let missing = shelf.missingFiles(shelf.folder)
   if missing.len == 0: database_editor.editDatabase(display, shelf)
-  else: display.tell(Message(heading: gameName, title: $editItem,
+  else: display.tell(Message(heading: gameName, title: editItem.trName,
                              text: missing.describeMissing(shelf.folder)))
 
 proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =

@@ -2,12 +2,13 @@
 
 import std/options
 import ../app/[photos, window_display]
-import ../io/[comments_file, game_files, official_files]
+import ../io/[game_files, official_files]
 import ../sim/random
+import ../ui/languages
 import ../world/game_store
 from ../world/worlds import World, isEmpty
 import days/[football_year, world_year]
-import matches/[kept_bugs, match_host]
+import matches/[comment_lines, kept_bugs, match_host]
 import menus/[autosave, game_shelf, new_game, start]
 import doors, game_parts, shown_world
 export autosave.Autosave, autosave.newAutosave
@@ -38,9 +39,6 @@ proc playSteps(game: WholeGame) =
     if game.autosave.isCopyDue: game.keepPlace
     game.parts.playStep
 
-proc readLines(folder: string): seq[CommentLine] =
-  openOfficial(folder)(commentaryFile).readComments
-
 proc newWholeGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
                    autosave: Autosave; places: seq[Place] = @[]; kept: set[Bug] = {};
                    remember: proc (folder: string) {.gcsafe.} = nil): WholeGame =
@@ -50,7 +48,8 @@ proc newWholeGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck:
   let game = WholeGame(world: World(random: luck), folder: gameFolder, places: places,
                        store: newGameStore(saveFolder), autosave: autosave, kept: kept,
                        display: display, remember: remember)
-  game.parts = game.world.newGameParts(display, newDoors(), game.store, gameFolder.readLines, kept,
+  let lines = openOfficial(gameFolder).readLines
+  game.parts = game.world.newGameParts(display, newDoors(), game.store, lines, kept,
                                        beforeMenu = proc () = game.keepPlace)
   display.game = game.parts.shownWorld
   (display.preferences, display.matchSpeed) = (game.store.preferences, game.store.matchSpeed)
@@ -63,7 +62,7 @@ proc useFiles(game: WholeGame; folder: string) =
   if folder != game.folder and game.remember != nil: game.remember(folder)
   game.folder = folder
   game.display.photos.useFiles(openGameFiles(folder))
-  game.parts.matchHost.useComments(folder.readLines)
+  game.parts.matchHost.useComments(openOfficial(folder).readLines)
 
 proc start(game: WholeGame) =
   ## Begin with the first menu.
@@ -81,8 +80,9 @@ proc keepForNextTime(game: WholeGame) =
   game.store.keepPreferences(game.display.preferences, game.display.matchSpeed)
   try: game.autosave.write(game.store)
   except IOError, OSError:
-    raise newException(IOError, "The game could not be kept for the next time, so all since the " &
-      "last save is lost.\n\n" & getCurrentExceptionMsg())
+    raise newException(IOError,
+      tr("The game could not be kept for the next time, so all since the last save is lost.") &
+      "\n\n" & getCurrentExceptionMsg())
 
 proc play*(game: WholeGame) =
   ## Play until the player quits. `PlayerLeft` comes out of it when they close the window.

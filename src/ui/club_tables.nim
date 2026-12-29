@@ -3,10 +3,10 @@
 import std/[options, strutils]
 import ../sim/[clubs, games, teams]
 import ../sim/competitions/club_tables
-import display, list_pages, page, wording
+import display, languages, list_pages, page, wording
 
 const
-  titles: array[ClubTableKind, string] = ["Team Form", "Average Attendance"]
+  titles: array[ClubTableKind, Text] = [english"Team Form", english"Average Attendance"]
   # Behind the name there is an empty column.
   weights: array[ClubTableKind, seq[int]] = [@[2, 10, 4, 3, 3], @[2, 10, 7, 3]]
   firstClubTarget = 2
@@ -40,11 +40,11 @@ func clubTablePage*(lettering: Lettering; game: Game; competition: CompetitionId
                     kind: ClubTableKind; rows: seq[ClubTableRow]; pages: Pages;
                     writesWrongPlaces = false): Page =
   ## One of the pages of a table.
-  result = listPage(lettering, game, competition, titles[kind], pages)
+  result = listPage(lettering, game, competition, titles[kind].tr, pages)
   let shown = pages.rowsShown(rows.len)
   for i in shown:
     let place = (i + 1).ordinal(isWrongFrom111 = writesWrongPlaces)
     result.addRow(game, kind, rows[i], place, i - shown.a)
 
 func emptyClubTable*(competition: CompetitionId): Message =
-  Message(competition: some(competition), text: "No table to view", isLine: true)
+  Message(competition: some(competition), text: tr"No table to view", isLine: true)

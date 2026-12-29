@@ -10,7 +10,7 @@ import menus
 proc searchForTeam(menus: Menus; page: TransferPage) =
   ## Show the search for players, or the shortlist, of a team that a person leads.
   if not menus.game.hasLeader:
-    menus.display.tell(needsManager)
+    menus.display.tell(needsManager())
     return
   let team = menus.chooseOwnTeam
   if team.isSome: menus.doors.openSearch(team.get, isShortlist = page == shortlist)

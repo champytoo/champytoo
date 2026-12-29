@@ -266,6 +266,50 @@ Nim copies data where other languages share it. That prevents many mistakes, but
   that leads to others. Then there can suddenly be other text where a name was. Let such a routine take texts, lists and
   objects as `sink`, or name them with `let` before the call.
 
+### Texts
+
+The code says everything in English, and marks it so that it can be translated (`src/ui/languages.nim`):
+
+```nim
+page.addDone tr"Done"
+tr("{name} has been told to stay at {club}.", name = player.fullName, club = club.englishShortName)
+trCount(matches, "{count} match", "{count} matches")
+const title = english"Overall Performance"   # and later: title.tr
+player.injury.trName                         # what a value of an enum is called
+```
+
+- Say whole sentences. Other languages have another order of words, and other endings: `"has " & verb & " as manager"`
+  cannot be translated. Write a sentence for each case instead. Two whole sentences can follow each other.
+- Give names to what is put in. A translator sees only the sentence, so `{club}` says more than `{other}`.
+- If the same English word means two things, add a `context`: `tr("May", context = "a month")`.
+- Do not take a text apart or compare it. Decide on what has happened, not on how it is said.
+- What the original says stays word for word, as tests compare the pages with it. Its slips are in `docs/FIXES.md`.
+- `python3 tools/unmarked.py` names texts that are not marked, and the full check runs it too. It does not see where the
+  name of an enum is shown without `trName`. What is no text for players goes into its list `ALLOWED`.
+
+### Translations
+
+A translation is a `.po` file, for which there are programs such as [Poedit](https://poedit.net). You need no
+knowledge of Nim. This writes the list of all texts, from which Poedit makes a file for your language:
+
+```sh
+tools/bin/nim c -r tools/texts.nim > work/champytoo.pot
+```
+
+Start the game with `--translation=FILE` to see your work. A text that you have not translated yet is shown in English.
+`docs/ASSETS.md` says which languages the fonts can write. Many pages have little room. Where a translated text is too
+long, its letters get smaller, and only if that is not enough it loses its end. So look at the pages often. To see where
+longer words do not fit before there is a translation, make up a language:
+
+```sh
+tools/bin/nim c -r tools/texts.nim longer > work/longer.po
+work/bin/champytoo --translation=work/longer.po
+```
+
+The comments on a match are in the list too. The original's are only in English, so a translated game says those of
+`assets/match_comments.txt` instead. `{1}` and `{2}` are names, and they can change places. At `|` the comment stops for
+a moment before it goes on. Keep as many parts as the English comment has, because the part with the goal blinks.
+
 ### Tests
 
 - Tests are `tests/t*.nim`, with `tests/suites.nim`, which is `std/unittest` with a choice of suites. Write a suite's

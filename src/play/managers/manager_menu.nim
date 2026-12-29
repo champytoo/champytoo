@@ -1,9 +1,9 @@
 ## Let the people who play look at their careers, join, resign, go on holiday or retire.
 
-import std/[options, strutils]
+import std/options
 import ../../sim/teams
 import ../../sim/managers/manager_tables
-import ../../ui/[bars, display, main_menu, menu, names, notices]
+import ../../ui/[bars, display, languages, main_menu, menu, names, notices]
 import ../../world/[jobs, worlds]
 import ../menus/menus
 import manager_choice, manager_tables, new_managers, resignation
@@ -14,11 +14,12 @@ proc offerHoliday(menus: Menus; team: ClubId) =
   let manager = game.clubs[team].manager.get
   let human = game.managers[manager].human.get
   let isAway = game.humans[human].isOnHoliday
-  let question = if isAway: "Return from your holiday and resume control ?"
-                 else: "Go away on holiday and leave the computer in control until you return ?"
+  let question = if isAway: tr"Return from your holiday and resume control ?"
+                 else: tr("Go away on holiday and leave the computer in control until you " &
+                         "return ?")
   let name = game.managers[manager].fullName
   let heading = if name == "": " " else: name # without any, it would be from a team
-  if menus.display.confirm(Message(heading: heading, title: "Manager Holiday", text: question)):
+  if menus.display.confirm(Message(heading: heading, title: tr"Manager Holiday", text: question)):
     game.humans[human].isOnHoliday = not isAway
 
 proc offerRetirement(menus: Menus) =
@@ -32,11 +33,11 @@ proc offerRetirement(menus: Menus) =
   var question = Message(title: game.managers[manager].fullName)
   if team.isSome:
     question.team = team.get
-    question.text = "Resign as manager of $1 and retire from life in CM2 ?" %
-      game.clubs[team.get].englishLongName
+    question.text = tr("Resign as manager of {team} and retire from life in CM2 ?",
+                       team = game.clubs[team.get].englishLongName)
   else:
     question.heading = gameName
-    question.text = "Retire as a manager in CM9798 ?"
+    question.text = tr"Retire as a manager in CM9798 ?"
   if not menus.display.confirm(question): return
   if team.isSome: menus.resign(team.get, isRetiring = true)
   menus.world.retire(manager)
@@ -50,14 +51,14 @@ proc handle(menus: Menus; item: ManagersItem) =
   of jobNewsItem: menus.showManagerTable(byDanger)
   of addItem: menus.addManagers
   of resignItem, holidayItem:
-    if not game.hasLeader(orOnHoliday = true): menus.display.tell(needsManager)
+    if not game.hasLeader(orOnHoliday = true): menus.display.tell(needsManager())
     else:
       let team = menus.chooseOwnTeam
       if team.isNone: discard
       elif item == resignItem: menus.resign(team.get)
       else: menus.offerHoliday(team.get)
   of retireItem:
-    if game.humans.len == 0: menus.display.tell(needsManager)
+    if game.humans.len == 0: menus.display.tell(needsManager())
     else: menus.offerRetirement
   of hallOfFameItem: menus.showHallOfFame
 

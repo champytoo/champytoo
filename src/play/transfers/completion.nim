@@ -1,8 +1,8 @@
 ## Carry out the transfer that a player has decided for.
 
-import std/[options, strutils]
+import std/options
 import ../../sim/[amounts, random]
-import ../../ui/[display, money, names, wording]
+import ../../ui/[display, languages, money, names, wording]
 import deal_day, trade
 
 const
@@ -19,30 +19,35 @@ proc setFee(day: var DealDay; number: int) =
   day.store
 
 func describeFee(bid: Bid): string =
-  if bid.value == 0: " Under the rules set down by the Bosman case, he moves on a free transfer."
-  else: " The tribunal sets the fee at " & describeAmount(bid.value) & "."
+  if bid.value == 0:
+    tr"Under the rules set down by the Bosman case, he moves on a free transfer."
+  else: tr("The tribunal sets the fee at {amount}.", amount = describeAmount(bid.value))
 
 func describeExchanges(day: DealDay; bid: Bid): string =
   ## Who comes for the player.
   var names: seq[string]
   for exchange in bid.exchanges: names.add day.game.players[exchange.player].fullName
-  " " & names.joinNames & " will join " & day.clubName(day.seller) & " in part exchange."
+  trCount(names.len, "{players} will join {club} in part exchange.",
+          "{players} will join {club} in part exchange.", players = names.joinNames,
+          club = day.clubName(day.seller))
 
 func describeTransfer(day: DealDay; bid: Bid): string =
   ## Where the player goes, and what for.
-  let way = case bid.kind
-    of onLoan: " on loan"
-    of withoutFee: " on a free transfer"
-    of unlisted, listed, onRequest, contractEnding, asPlayerManager: ""
-  result = day.player.fullName & " has agreed to join " & day.clubName(bid.club) & way & "."
-  if bid.isForced: result.add bid.describeFee
-  if bid.isForced and bid.value == 0 and cutBosmanNews in day.trade.kept:
-    result = bid.describeFee.strip
-  if bid.exchanges.len > 0: result.add day.describeExchanges(bid)
+  let (name, club) = (day.player.fullName, day.clubName(bid.club))
+  result = case bid.kind
+    of onLoan: tr("{player} has agreed to join {club} on loan.", player = name, club = club)
+    of withoutFee:
+      tr("{player} has agreed to join {club} on a free transfer.", player = name, club = club)
+    of unlisted, listed, onRequest, contractEnding, asPlayerManager:
+      tr("{player} has agreed to join {club}.", player = name, club = club)
+  if bid.isForced:
+    if bid.value == 0 and cutBosmanNews in day.trade.kept: result = bid.describeFee
+    else: result.add " " & bid.describeFee
+  if bid.exchanges.len > 0: result.add " " & day.describeExchanges(bid)
   let isFeeKnown = bid.isForced and bid.cash == bid.value
   if bid.cash != 0 and not isFeeKnown:
-    result.add " " & day.clubName(bid.club) & " must pay " & describeAmount(bid.cash) &
-      " to complete the deal."
+    result.add " " & tr("{club} must pay {amount} to complete the deal.", club = club,
+                        amount = describeAmount(bid.cash))
 
 proc canStop(day: DealDay; bid: Bid): bool =
   ## Is there a person who can still say no? One who sells only while a contract binds the player.
@@ -54,11 +59,11 @@ proc confirm(day: DealDay; bid: Bid; title, news: string): bool =
   let team = if day.isHuman(bid.club): bid.club else: day.seller
   let warning =
     if day.isHuman(bid.club) and day.player.daysInjured != 0:
-      " >" & day.player.secondName & " is currently injured for " &
-        day.player.daysInjured.describeAbsence & "."
+      " >" & tr("{player} is currently injured for {time}.", player = day.player.secondName,
+                time = day.player.daysInjured.describeAbsence)
     else: ""
   result = day.display.confirm(Message(team: team, title: title, player: some(day.deal.player),
-    text: news & warning & " >Go ahead and complete the deal ?"))
+    text: news & warning & " >" & tr"Go ahead and complete the deal ?"))
   if not result: day.announceStay(team)
 
 proc isSettled(day: var DealDay; number: int): bool =
@@ -66,7 +71,8 @@ proc isSettled(day: var DealDay; number: int): bool =
   if day.listener.isNone: return true
   if day.bid(number).isForced: day.setFee(number)
   let bid = day.bid(number)
-  let title = day.player.secondName & " Agrees To " & day.game.clubs[bid.club].englishShortName
+  let title = tr("{player} Agrees To {club}", player = day.player.secondName,
+                 club = day.game.clubs[bid.club].englishShortName)
   let news = day.describeTransfer(bid)
   if day.canStop(bid): return day.confirm(bid, title, news)
   day.tellListener(title, news)
@@ -77,7 +83,7 @@ proc pay(day: DealDay; bid: Bid; seller: ClubId) =
   day.game.clubs[seller].accounts[playerSales] += bid.cash
   day.game.clubs[bid.club].accounts[playerPurchases] += bid.cash
 
-proc carryOut(day: DealDay; number: int; rejected: string) =
+proc carryOut(day: DealDay; number: int; rejected: seq[string]) =
   ## Let the player go to his new club, and those who are exchanged for him to the old one.
   let bid = day.bid(number)
   let seller = day.seller
@@ -100,7 +106,7 @@ proc complete*(day: var DealDay; number: int; rejected: seq[string]) =
   ## Let the player join the club of a bid, unless a person who has a say in it does not want to.
   if not day.isSettled(number): return
   let (seller, buyer) = (day.seller, day.bid(number).club)
-  day.carryOut(number, rejected.joinNames)
+  day.carryOut(number, rejected)
   day.readAll
   day.planAnew(seller)
   day.planAnew(buyer)

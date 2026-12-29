@@ -4,7 +4,7 @@
 import std/math
 import ../../sim/[games, teams]
 import ../../sim/competitions/[european_places, european_records]
-import ../../ui/display
+import ../../ui/[display, languages]
 import ../../world/worlds
 export european_places, european_records
 
@@ -33,10 +33,10 @@ func readRecord*(world: World; team: ClubId): EuropeanRecord =
     sum = YearAbroad(points: seasons[year].points, matches: seasons[year].matches)
 
 func fairPlayNews(game: Game; country: ClubId): Message =
-  Message(team: country, title: "Fair Play Award",
-          text: "An extra place in this season's UEFA Cup has been awarded to " &
-            game.clubs[country].englishLongName &
-            " as a result of winning last season's Fair Play award.")
+  Message(team: country, title: tr"Fair Play Award",
+          text: tr("An extra place in this season's UEFA Cup has been awarded to {country} as a " &
+                   "result of winning last season's Fair Play award.",
+                   country = game.clubs[country].englishLongName))
 
 func listCountries(world: World): seq[EuropeanCountry] =
   ## The countries of Europe with their points. Nobody has a place yet.

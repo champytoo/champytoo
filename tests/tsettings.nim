@@ -17,5 +17,6 @@ suite "the settings":
     check not settings.hasGlow
     check settings.keptBugs == {wrongFouler}
     check readSettings(@["--light-mixing=0.5"]).lightMixing == 0.5
+    check readSettings(@["--translation=a=b.po"]).translationFile == "a=b.po"
     expect ValueError: discard readSettings(@["--light-mixing=2"])
     expect ValueError: discard readSettings(@["--resume"])

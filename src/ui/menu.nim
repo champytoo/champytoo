@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import bars, page
+import bars, languages, page
 
 type
   MenuItem* = object
@@ -12,7 +12,7 @@ type
     photo*: Photo
     title*: string
     colors* = titleColors
-    subtitle* = "Please Select"
+    subtitle*: string ## or `Please Select`, if there is none
     items*: seq[MenuItem]
 
 const
@@ -45,18 +45,16 @@ func addLargeButtons*(page: var Page; items: seq[MenuItem]) =
     let left = (pageWidth - span(buttonWidth, count)) div 2
     for column in 0 ..< count:
       let item = items[shown]
-      let texts = item.text.splitRows
       page.addButton(area(left + column * (buttonWidth + space), top + row * (height + space),
                           buttonWidth, height),
-                     (if texts[1] == "": texts[0 .. 0] else: texts[0 .. 1]), some(item.number),
-                     style(large, silver), glass)
+                     item.text.inRows, some(item.number), style(large, silver), glass)
       inc shown
 
 func menuPage*(lettering: Lettering; game: Game; menu: Menu; bottom = doneButton): Page =
   ## The whole page, with one wide button at the bottom.
   result = newPage(lettering, menu.photo)
   result.addTitle(menu.title, menu.colors)
-  result.addSubtitle(menu.subtitle)
+  result.addSubtitle(if menu.subtitle == "": tr"Please Select" else: menu.subtitle)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   result.addLargeButtons(menu.items)
   if menu.items.len > 0: result.opening.start = some(menu.items[0].number)

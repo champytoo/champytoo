@@ -3,7 +3,7 @@
 import std/options
 import ../sim/[games, teams]
 import ../sim/competitions/[competition_ranks, cup_draws]
-import day_fixtures, list_pages, page, round_names
+import day_fixtures, languages, list_pages, page, round_names
 
 type SideCells = object
   ## Where one of the two teams of a match goes.
@@ -47,10 +47,12 @@ func addContender(page: var Page; game: Game; kind: CompetitionKind; contender: 
 func drawPage*(lettering: Lettering; game: Game; competition: CompetitionId; ties: seq[Tie];
                pages: Pages): Page =
   ## A dozen of the matches.
-  let round = game.competitions[competition].currentRound
-  let what = if game.isFinal(competition, round): "Fixture" else: "Draw"
-  result = listPage(lettering, game, competition,
-                    game.round(competition, round).name(fullStageForm) & " " & what, pages)
+  let number = game.competitions[competition].currentRound
+  let name = game.round(competition, number).name(fullStageForm)
+  let subtitle = if game.isFinal(competition, number): trCount(1, "{round} Fixture",
+                                                               "{round} Fixtures", round = name)
+                 else: tr("{round} Draw", round = name)
+  result = listPage(lettering, game, competition, subtitle, pages)
   let kind = game.competitions[competition].kind
   let shown = pages.rowsShown(ties.len)
   for i in shown:

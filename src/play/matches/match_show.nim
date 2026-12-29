@@ -4,7 +4,7 @@
 import std/[options, strutils, times]
 import ../../io/comments_file
 import ../../sim/matches/[contests, course, matches]
-import ../../ui/[comment_numbers, comments, display, running_match]
+import ../../ui/[comment_numbers, comments, display, languages, running_match]
 import ../../world/worlds
 import ../teams/team_pages
 import match_report, match_sounds, tactics
@@ -50,10 +50,8 @@ const
     ## The original waits for 60, but by the clock of DOS, which only moved every 55: so most blinks
     ## took two of its steps. The other times are so long that it makes no difference.
   noteTime = initDuration(milliseconds = 1500)
+  mostNames = 9 ## in one line
   movedPressures = 20 ## the others stay for the whole match
-  nameMark = "<T>"
-  partMark = '|'
-  goalMark = "Goal for"
 
 proc drawAll(show: MatchShow; isKickOff = false) =
   ## Show the page as the match stands now.
@@ -115,11 +113,9 @@ proc letPass(show: MatchShow; time: Duration) =
 
 func compose(line: CommentLine; names: seq[string]): string =
   ## Put the names into a line.
-  let parts = line.text.split(nameMark)
-  result = ""
-  for i, part in parts:
-    if i > 0 and i <= names.len: result.add names[i - 1]
-    result.add part
+  result = line.text
+  for i in 1 .. mostNames:
+    result = result.replace("{" & $i & "}", if i <= names.len: names[i - 1] else: "")
 
 proc playAnother(show: MatchShow; ofMatch: var Random) =
   ## Play a match that nobody watches. This one goes on with the luck that it leaves.
@@ -143,7 +139,7 @@ proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
     show.sounds.makeNoise(said.comment)
     show.display.change(commentPage(show.display.lettering, match, said.comment, part, voice))
   for i, part in parts:
-    if said.comment.number in goalComments and goalMark in part:
+    if said.comment.number in goalComments and i in said.line.goalParts:
       let last = blinks[show.display.matchSpeed]
       for blink in 0 .. last:
         draw(part, if blink mod 2 == 1: loudInverted else: loud)
@@ -273,15 +269,15 @@ proc wait*(show: MatchShow; match: Match; passage: int) =
   ## A passage is over. Somebody can stop the match now to look at it or to change a team.
   show.passage = passage
   if show.isStopped and show.waiting.len == 0:
-    show.showStop($match.minute & " min" & (if match.minute > 1: "s" else: ""))
+    show.showStop(trCount(match.minute, "{count} min", "{count} mins"))
     show.drawAll
   show.passage = (passage + 1) mod passagesInMinute
 
 proc takeBreak*(show: MatchShow; match: Match) =
   show.showStop(case match.period
-                of firstHalf: "Half Time"
-                of secondHalf: "Normal Time"
-                of firstExtraTime: "H/T Extra Time"
+                of firstHalf: tr"Half Time"
+                of secondHalf: tr"Normal Time"
+                of firstExtraTime: tr"H/T Extra Time"
                 of secondExtraTime, shootout: "")
 
 proc askForChange*(show: MatchShow; side: MatchSide) =

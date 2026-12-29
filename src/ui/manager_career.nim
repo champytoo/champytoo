@@ -5,7 +5,7 @@ import ../sim/games
 import ../sim/managers/career_notes
 import ../sim/players/careers
 import ../sim/transfers/transfers
-import bars, main_menu, money, months, names, page, round_names, wording
+import bars, languages, main_menu, money, months, names, page, round_names, wording
 
 type CareerPage* = object
   ## What the page shows.
@@ -16,11 +16,11 @@ type CareerPage* = object
   writesWrongPlaces*: bool ## `111st` and the like, as the original does
 
 const
-  topicTexts: array[CareerTopic, seq[string]] = [
-    @["Entire", "Career"], @["Job", "Changes"], @["Competition", "Progress"],
-    @["Competitions", "Won"], @["Final League", "Positions"], @["Promotions &", "Relegations"],
-    @["Players", "Sold"], @["Players", "Signed"], @["Manager", "Awards"],
-    @["Performance", "Points"]]
+  topicTexts: array[CareerTopic, Text] = [
+    english"Entire Career", english"Job Changes", english"Competition Progress",
+    english"Competitions Won", english"Final League Positions",
+    english"Promotions & Relegations", english"Players Sold", english"Players Signed",
+    english"Manager Awards", english"Performance Points"]
   topBar = area(10, 65, 621, 31)
   lowerBar = area(10, 414, 621, 31)
   topicsPerBar = 5
@@ -41,33 +41,38 @@ func describeFee(arrival: Arrival): string =
     (if arrival.hasExchange: "p/x" else: "")
 
 func describeSale(game: Game; deal: Deal): string =
+  let (player, club) = (deal.fullName, game.clubs[deal.club].englishShortName)
   case deal.arrival.kind
-  of onLoan: "Loaned out $1 to $2" % [deal.fullName, game.clubs[deal.club].englishShortName]
-  of withoutFee: "Released $1 on a free transfer" % deal.fullName
+  of onLoan: tr("Loaned out {player} to {club}", player = player, club = club)
+  of withoutFee: tr("Released {player} on a free transfer", player = player)
   of unlisted, listed, onRequest, contractEnding, asPlayerManager:
-    "Sold $1 to $2 for $3" % [deal.fullName, game.clubs[deal.club].englishShortName,
-                              deal.arrival.describeFee]
+    tr("Sold {player} to {club} for {fee}", player = player, club = club,
+       fee = deal.arrival.describeFee)
 
 func describeSigning(game: Game; deal: Deal): string =
+  let (player, club) = (deal.fullName, game.clubs[deal.club].englishShortName)
   case deal.arrival.kind
-  of onLoan: "Loaned in $1 from $2" % [deal.fullName, game.clubs[deal.club].englishShortName]
-  of withoutFee: "Signed $1 on a free transfer" % deal.fullName
+  of onLoan: tr("Loaned in {player} from {club}", player = player, club = club)
+  of withoutFee: tr("Signed {player} on a free transfer", player = player)
   of unlisted, listed, onRequest, contractEnding, asPlayerManager:
-    "Signed $1 from $2 for $3" % [deal.fullName, game.clubs[deal.club].englishShortName,
-                                  deal.arrival.describeFee]
+    tr("Signed {player} from {club} for {fee}", player = player, club = club,
+       fee = deal.arrival.describeFee)
 
 func describeRound(game: Game; note: CareerNote): string =
   ## How far a team came in a cup. To qualify for a championship is not a round.
   let cup = note.competition.get
   let finals = game.findFinals(cup)
   template stageOf(which: int): string = game.round(cup, which).name(shortStageForm)
+  let name = game.competitions[finals.get(cup)].name
   if note.event == reachedRound:
-    if finals.isSome: "Qualified for the " & game.competitions[finals.get].name
-    else: "Reached the $1 of the $2" % [game.round(cup, note.number).limit.stageOf,
-                                       game.competitions[cup].name]
-  elif finals.isSome: "Failed to qualify for the " & game.competitions[finals.get].name
-  elif game.isFinal(note): "Lost the " & game.nameRound(cup, note.number, shortStageForm)
-  else: "Knocked out of the $1 at $2" % [game.competitions[cup].name, note.number.stageOf]
+    if finals.isSome: tr("Qualified for the {competition}", competition = name)
+    else: tr("Reached the {round} of the {competition}", competition = name,
+             round = game.round(cup, note.number).limit.stageOf)
+  elif finals.isSome: tr("Failed to qualify for the {competition}", competition = name)
+  elif game.isFinal(note):
+    tr("Lost the {final}", final = game.nameRound(cup, note.number, shortStageForm))
+  else: tr("Knocked out of the {competition} at {round}", competition = name,
+           round = note.number.stageOf)
 
 func describe(game: Game; note: CareerNote; writesWrongPlaces: bool): string =
   ## What happened, in a sentence.
@@ -75,30 +80,32 @@ func describe(game: Game; note: CareerNote; writesWrongPlaces: bool): string =
   template competition: string = game.competitions[note.competition.get].name
   case note.event
   of tookOver:
-    "Appointed manager of " & team &
-      (if note.competition.isSome: " ($1)" % game.competitions[note.competition.get].shortName
-       else: "")
-  of resigned: "Resigned as manager of " & team
-  of dismissed: "Sacked as manager of " & team
+    if note.competition.isNone: tr("Appointed manager of {team}", team = team)
+    else: tr("Appointed manager of {team} ({division})", team = team,
+             division = game.competitions[note.competition.get].shortName)
+  of resigned: tr("Resigned as manager of {team}", team = team)
+  of dismissed: tr("Sacked as manager of {team}", team = team)
   of reachedRound, leftCup: game.describeRound(note)
-  of wonCompetition: "Won the " & competition
+  of wonCompetition: tr("Won the {competition}", competition = competition)
   of finishedLeague:
-    "Finished $1 in $2" % [note.number.ordinal(writesWrongPlaces), competition]
-  of wasPromoted: "Promoted to " & competition
-  of wasRelegated: "Relegated to " & competition
+    tr("Finished {place} in {division}", place = note.number.ordinal(writesWrongPlaces),
+       division = competition)
+  of wasPromoted: tr("Promoted to {division}", division = competition)
+  of wasRelegated: tr("Relegated to {division}", division = competition)
   of soldPlayer: game.describeSale(note.deal)
   of signedPlayer: game.describeSigning(note.deal)
-  of managerOfTheMonth: "Awarded $1 manager of the month" % competition
-  of managerOfTheYear: "Awarded $1 manager of the year" % competition
-  of earnedPoints: "Finished the season with $1 points" % $note.number
+  of managerOfTheMonth: tr("Awarded {division} manager of the month", division = competition)
+  of managerOfTheYear: tr("Awarded {division} manager of the year", division = competition)
+  of earnedPoints: trCount(note.number, "Finished the season with {count} points",
+                           "Finished the season with {count} points")
   of unusedEvent, secondUnusedEvent, thirdUnusedEvent: ""
 
 func addTopics(page: var Page; shown: CareerTopic) =
   ## The buttons above and below the list.
   for i, bar in [topBar, lowerBar]:
     var tabs: seq[Tab]
-    for topic, texts in topicTexts:
-      if ord(topic) div topicsPerBar == i: tabs.add (ord(topic), texts)
+    for topic, text in topicTexts:
+      if ord(topic) div topicsPerBar == i: tabs.add (ord(topic), text.tr.inRows)
     page.addTabs(bar, tabs, ord(shown))
 
 func describeDay(date: Date): string =
@@ -127,7 +134,7 @@ func addNotes(page: var Page; game: Game; career: CareerPage) =
                    box(darkBlue))
     page.writeLeft(columns[1], " " & game.describe(note, career.writesWrongPlaces),
                    style(small, silver))
-    let team = if note.team.isSome: game.clubs[note.team.get].englishLongName else: "No Club"
+    let team = if note.team.isSome: game.clubs[note.team.get].englishLongName else: tr"No Club"
     page.writeLeft(columns[2], " " & team, style(small, gold))
 
 func managerCareerPage*(lettering: Lettering; game: Game; career: CareerPage): Page =
@@ -135,7 +142,7 @@ func managerCareerPage*(lettering: Lettering; game: Game; career: CareerPage): P
   let manager = game.managers[career.manager]
   let team = if manager.club.isSome: manager.club else: manager.nationalTeam
   result = newPage(lettering, managersPhoto)
-  result.addTitle("Career Of " & manager.fullName,
+  result.addTitle(tr("Career Of {manager}", manager = manager.fullName),
                   if team.isSome: game.clubs[team.get].homeColors else: titleColors)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   if career.pageCount > 1: result.addPageCount(career.shown, career.pageCount)

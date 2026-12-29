@@ -8,6 +8,7 @@ import std/options
 import ../../sim/players/[development, newcomers, season_review]
 import ../../sim/start/profiles
 import ../../sim/transfers/[contract_days, shortlists]
+import ../../ui/languages
 import ../../world/[bookkeeping, first_days]
 import year_end
 
@@ -77,15 +78,15 @@ proc shareOut(game: var Game; before: Levels) =
 
 proc endForPlayers*(ending: YearEnd) =
   ## See how the season was before anybody changes, and go through all players, from the best.
-  ending.showWork("Reset Shortlists")
+  ending.showWork(tr"Reset Shortlists")
   ending.game.forgetWishes
-  ending.showWork("Assessing Players")
+  ending.showWork(tr"Assessing Players")
   let before = ending.game.noteLevels
   ending.game.unmarkAll
   ending.game.usualRating = ending.game.players.averageRating(ending.game.usualRating)
-  ending.showWork("Retiring/Updating Players")
+  ending.showWork(tr"Retiring/Updating Players")
   for rank, id in ending.game.players.rankBySeason(ending.game.usualRating):
     ending.develop(id, rank)
   ending.people.market.lookAgain
-  ending.showWork("Sorting Players")
+  ending.showWork(tr"Sorting Players")
   ending.game.shareOut(before)

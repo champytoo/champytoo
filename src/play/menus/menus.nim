@@ -2,7 +2,7 @@
 
 import std/options
 import ../../sim/teams/team_kinds
-import ../../ui/[display, notices]
+import ../../ui/[display, languages, notices]
 import ../../world/[game_store, saved_games, worlds]
 import ../teams/team_choice
 import ../doors
@@ -39,4 +39,4 @@ proc save*(menus: Menus; isSilent: bool) =
     menus.display.showBusy(tellSaving(name), noticeableTime)
   try: menus.store.save(menus.world)
   except SavedGameError as error:
-    menus.display.tell(Message(heading: gameName, title: "Save Game", text: error.msg))
+    menus.display.tell(Message(heading: gameName, title: tr"Save Game", text: error.msg))

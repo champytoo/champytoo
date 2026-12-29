@@ -4,7 +4,7 @@ import std/[options, sequtils]
 import ../../sim/[games, named_values, teams]
 import ../../sim/matches/matches
 import ../../sim/teams/[availability, lineups, squads]
-import ../../ui/[bars, display, ground_photos, notices, squad]
+import ../../ui/[bars, display, ground_photos, languages, notices, squad]
 import ../../world/[fixture_facts, player_facts, worlds]
 import ../managers/manager_choice
 import ../matches/tactics
@@ -132,13 +132,13 @@ proc showTables(pages: TeamPages; team: ClubId) =
   let competitions = pages.world.listCompetitions(team, withTable = true)
   for competition in competitions: pages.doors.openTable(competition, some(team))
   if competitions.len == 0:
-    pages.display.tell(Message(team: team, text: "No tables found", isLine: true))
+    pages.display.tell(Message(team: team, text: tr"No tables found", isLine: true))
 
 proc applyForJob(pages: TeamPages; team: ClubId) =
   ## Let one of the people who play ask the team for the job of its manager.
   let (world, display) = (pages.world, pages.display)
   if world.game.humans.len == 0:
-    display.tell(needsManager)
+    display.tell(needsManager())
     return
   let person = display.chooseManager(world.game)
   if person.isSome: pages.doors.applyForJob(person.get, team)
@@ -163,9 +163,9 @@ proc follow(pages: TeamPages; squad: Squad; button: SquadButton) =
   of competitionButton: doors.openCompetition(squad.competition.get)
   of meetingButton:
     pages.showReport(team, some(squad.nextMatch.get.opponentOf(team)),
-                     "No stats available for previous meeting")
+                     tr"No stats available for previous meeting")
   of lastMatchButton:
-    pages.showReport(team, none(ClubId), "No stats available for previous match")
+    pages.showReport(team, none(ClubId), tr"No stats available for previous match")
   of fixturesButton: doors.openFixtures(team)
   of tablesButton: pages.showTables(team)
   of applyButton: pages.applyForJob(team)

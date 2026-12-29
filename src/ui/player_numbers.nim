@@ -83,9 +83,9 @@ func addCounts*(page: var Page; report: MatchReport; side: MatchSide; lastShirt:
   ## What each player of a team did.
   let columns = reportArea.inside(reportMargin).columns(countsWeights)
   let rows = reportArea.inside(reportMargin).down.split(rowCount)
-  for count, heading in headings:
+  for count in Count:
     let area = area(columns[firstCount + ord(count)].across, rows[0])
-    page.addButton(area, [heading], some(countTargets.a + ord(count)), style(tiny, silver),
+    page.addButton(area, [count.heading], some(countTargets.a + ord(count)), style(tiny, silver),
                    box(if count in darkHeadings: darkGray else: gray))
     page.targets[^1].isHint = true
   for number in report.match.listShirts(side, lastShirt):

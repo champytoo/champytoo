@@ -3,7 +3,7 @@
 import std/[options, strutils]
 import ../sim/[games, teams]
 import ../sim/competitions/[table_parts, tables]
-import bars, page, wording
+import bars, languages, page, round_names, wording
 
 type
   RecordKind* = enum
@@ -15,8 +15,8 @@ type
     balance: Balance
 
 const
-  recordNames: array[RecordKind, string] = ["Overall Record", "Home Record", "Away Record"]
-  columnNames = ["P", "W", "D", "L", "F", "A", "Pts"]
+  recordNames: array[RecordKind, Text] = [
+    english"Overall Record", english"Home Record", english"Away Record"]
   printArea = area(0, 57, 71, 21)
   (listTop, listTopBelowGroup, listBottom) = (80, 120, 421)
   (listLeft, listWidth) = (20, 601)
@@ -47,14 +47,14 @@ func countOnly(line: Standing; kind: RecordKind): Record =
   Record(played: (if kind == overall: line.played else: balance.won + balance.drawn + balance.lost),
          balance: balance)
 
-func nameGroup*(competition: Competition; group: int): string =
-  ## Such as `Group A`, or nothing for a league.
-  if competition.kind == league: return ""
-  let letter = func (number: int): string = $chr(ord('A') + number)
-  "Group " & (case competition.groupNames
-    of byNumber: $(group + 1)
-    of byLetter: letter(group)
-    of byLetterAndNumber: letter(group div 2) & $(group mod 2 + 1))
+func columnNames(): array[7, string] =
+  [tr("P", context = "the head of a column in a league table"),
+   tr("W", context = "the head of a column in a league table"),
+   tr("D", context = "the head of a column in a league table"),
+   tr("L", context = "the head of a column in a league table"),
+   tr("F", context = "the head of a column in a league table"),
+   tr("A", context = "the head of a column in a league table"),
+   tr("Pts", context = "the head of a column in a league table")]
 
 func describe(fate: Fate; kind: CompetitionKind): string =
   ## The letter for what is certain already.
@@ -70,8 +70,8 @@ func addHead(page: var Page; columns, rows: seq[Stretch]; record: RecordKind) =
   for column in recordColumns: width += columns[column].size
   let across = Stretch(start: columns[recordColumns.a].start, size: width)
   page.addTarget(recordTarget, area(across, rows[0]))
-  page.writeCentered(area(across, rows[0]), [recordNames[record]], style(small, silver))
-  for i, name in columnNames:
+  page.writeCentered(area(across, rows[0]), [recordNames[record].tr], style(small, silver))
+  for i, name in columnNames():
     page.addButton(area(columns[playedColumn + i], rows[1]), [name], none(int),
                    style(small, black), box(gray))
 
@@ -127,30 +127,33 @@ func tablePage*(lettering: Lettering; game: Game; parts: seq[TablePart]; shown: 
   let part = parts[shown]
   let competition = game.competitions[part.competition]
   result = newPage(lettering)
-  let section = if part.first == 0: "Top" else: "Bottom"
-  result.addTitle(competition.name & (if part.isWhole: "" else: " (" & section & ")"),
+  let isTop = part.first == 0
+  result.addTitle((if part.isWhole: competition.name
+                   elif isTop: tr("{competition} (Top)", competition = competition.name)
+                   else: tr("{competition} (Bottom)", competition = competition.name)),
                   competition.colors)
-  let group = competition.nameGroup(part.group)
-  if group != "":
-    result.addSubtitle(group & (if table.hasBegun: "" else: " Draw"))
+  let isGroup = competition.kind != league
+  if isGroup:
+    let name = competition.groupNames.nameGroup(part.group)
+    result.addSubtitle(if table.hasBegun: tr("Group {group}", group = name)
+                       else: tr("Group {group} Draw", group = name))
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   if parts.len > 1: result.addPageCount(shown + 1, parts.len)
-  result.addButton(printArea, ["Print"], some(printTarget), style(tiny, white), box(gray))
-  let top = if group == "": listTop else: listTopBelowGroup
+  result.addButton(printArea, [tr"Print"], some(printTarget), style(tiny, white), box(gray))
+  let top = if isGroup: listTopBelowGroup else: listTop
   let list = area(listLeft, top, listWidth, listBottom - top)
   result.addShade(list)
   let inner = list.inside(listMargin)
   let (columns, rows) = (inner.across.split(weights), inner.down.split(rowCount))
   result.addHead(columns, rows, record)
   result.addLines(game, part, table, record, columns, rows)
-  let other = if part.first == 0: "Bottom" else: "Top"
-  result.addBar(bottomBar, [barButton(some(previousTableTarget), @["Previous", "Table"], tiny),
-                            barButton(some(nextTableTarget), @["Next", "Table"], tiny),
+  let other = if isTop: tr"Bottom Section" else: tr"Top Section"
+  result.addBar(bottomBar, [barButton(some(previousTableTarget), tr"Previous Table".inRows, tiny),
+                            barButton(some(nextTableTarget), tr"Next Table".inRows, tiny),
                             doneButton,
-                            barButton(some(otherPartTarget), @[other, "Section"], tiny)],
+                            barButton(some(otherPartTarget), other.inRows, tiny)],
                 bottomWeights)
   # The way through all pages, which the page count follows too.
-  let isTop = part.first == 0
   result.letTurn(previous = if isTop: previousTableTarget else: otherPartTarget,
                  next = if isTop and not part.isWhole: otherPartTarget else: nextTableTarget)
   result.opening = Opening(screen: "Tables", start: some(firstClubTarget))

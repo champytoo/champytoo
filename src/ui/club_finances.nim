@@ -2,7 +2,7 @@
 
 import ../sim/games
 import ../sim/clubs/club_history
-import money, page
+import languages, money, page
 
 type LineKind = enum
   ## The lines of the list, from the top.
@@ -13,11 +13,13 @@ type LineKind = enum
 const
   weights = [2, 1, 1, 1]
   indent = "  "
-  times = ["This Month", "This Season", "Last Season"]
-  names: array[LineKind, string] = [
-    "", "Income", "Season Ticket Sales", "Gate Receipts", "TV Revenue/Prize Money", "Player Sales",
-    "Other Income", "Expenditure", "Player Wages", "Player Bonuses", "Player Purchases",
-    "Other Costs", "Profit", "Current Balance", ""]
+  times = [english"This Month", english"This Season", english"Last Season"]
+  names: array[LineKind, Text] = [
+    Text"", english"Income", english"Season Ticket Sales", english"Gate Receipts",
+    english"TV Revenue/Prize Money", english"Player Sales", english"Other Income",
+    english"Expenditure", english"Player Wages", english"Player Bonuses",
+    english"Player Purchases", english"Other Costs", english"Profit", english"Current Balance",
+    Text""]
 
 func nameColor(kind: LineKind): PaletteColor =
   case kind
@@ -43,7 +45,7 @@ func amountFor(accounts: Accounts; kind: LineKind): float =
 func addHeads(page: var Page; columns: seq[Area]) =
   page.addPanel(columns[0])
   for i, time in times:
-    page.addButton(columns[i + 1], [time], none(int), style(small, lightCyan), box(darkestBlue))
+    page.addButton(columns[i + 1], [time.tr], none(int), style(small, lightCyan), box(darkestBlue))
 
 func amountColor(kind: LineKind; amount: float): PaletteColor =
   ## Red is for costs and losses.
@@ -62,7 +64,8 @@ func addFinances*(page: var Page; club: Club; area: Area; isKnown: bool) =
       page.addHeads(columns)
       continue
     page.addPanel(columns[0])
-    if name != "": page.writeLeft(columns[0], indent & name, style(small, kind.nameColor).onShade)
+    if kind != emptyLine:
+      page.writeLeft(columns[0], indent & name.tr, style(small, kind.nameColor).onShade)
     for i, account in accounts:
       let amount = if kind != balanceLine: account.amountFor(kind)
                    elif i == 0: club.balance

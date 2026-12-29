@@ -2,7 +2,7 @@
 
 import std/options
 import ../../sim/swap_sorting
-import ../../ui/[bars, display, exchange, offer]
+import ../../ui/[bars, display, exchange, languages, offer]
 import trade
 
 type Swap = object
@@ -84,13 +84,14 @@ proc chooseExchange*(display: Display; trade: Trade; place: BidPlace;
   let swap = Swap(display: display, trade: trade, place: place, deal: trade.deals[place.deal])
   let host = if side == buyerOffers: swap.sellerId else: swap.bid.club
   if swap.bid.exchanges.len >= mostExchanges:
-    display.tell(Message(team: host, title: "Maximum Players", text: "A maximum of " &
-                 $mostExchanges & " players may be offered in a part exchange deal."))
+    display.tell(Message(team: host, title: tr"Maximum Players",
+                         text: tr("A maximum of {number} players may be offered in a part " &
+                                  "exchange deal.", number = mostExchanges)))
     return
   var view = ExchangeView(side: side, buyer: swap.bid.club, seller: swap.sellerId,
                           namesWrongClub: wrongExchangeClub in trade.kept)
   view.candidates = swap.listCandidates(side)
   if view.candidates.len > 0: swap.choose(view)
   else:
-    display.tell(Message(team: view.leader, title: "Part Exchange",
+    display.tell(Message(team: view.leader, title: tr"Part Exchange",
                          text: swap.game.describeNobody(view)))

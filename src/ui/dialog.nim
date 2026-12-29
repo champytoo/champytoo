@@ -15,7 +15,8 @@ func row*(dialog: Dialog; number: int): Area =
   ## One of its rows. The first ones are below the text.
   dialog.area.inside(2).rows(dialog.rowCount)[number]
 
-func addDialog*(page: var Page; dialog: Dialog; text: string; style = wordsStyle): int =
+func addDialog*(page: var Page; dialog: Dialog; text: string; style = wordsStyle;
+                mostRows = int.high): int =
   ## Dim the area and write the text. Returns the number of the first free row.
   page.addShade(dialog.area)
-  page.addParagraphs(wordsArea, text, style)
+  page.addParagraphs(wordsArea, text, style, mostRows)

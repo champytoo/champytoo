@@ -10,7 +10,7 @@
 import std/[monotimes, options, os, times]
 import ../../io/[counts, sealed_files, stored_values]
 import ../../sim/[calendar, football_year]
-import ../../ui/start_menu
+import ../../ui/[languages, start_menu]
 import ../../world/[game_store, saved_games, worlds]
 
 type
@@ -82,7 +82,7 @@ proc restore*(autosave: Autosave; world: World; store: GameStore): DayStep =
   ## damaged.
   var (kept, rest) =
     try: autosave.open
-    except SealError, StoredError: raise newException(SavedGameError, "The autosave is damaged.")
+    except SealError, StoredError: raise newException(SavedGameError, tr"The autosave is damaged.")
   world[] = readSavedGame(rest.takeBytes(rest.left))[]
   store.slot = some(SlotNumber(kept.slot))
   store.name(store.slot.get, kept.name)

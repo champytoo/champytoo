@@ -4,7 +4,7 @@
 import std/options
 import ../../sim/managers/[boards, manager_years, successors]
 import ../../sim/start/first_day
-import ../../ui/board_comments
+import ../../ui/[board_comments, languages]
 import ../../world/bookkeeping
 import year_end
 
@@ -42,7 +42,7 @@ proc letSomebodyCome(ending: YearEnd; id: ManagerId) =
 
 proc endForManagers*(ending: YearEnd) =
   ## Go through all managers.
-  ending.showWork("Updating Managers")
+  ending.showWork(tr"Updating Managers")
   for id in ending.game.managers.ids:
     template manager: untyped = ending.game.managers[id]
     manager.updateReputation(ending.game.isUnseen(manager) and

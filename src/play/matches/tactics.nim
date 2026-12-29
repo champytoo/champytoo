@@ -4,7 +4,7 @@ import std/[math, options]
 import ../../sim/[games, teams]
 import ../../sim/matches/[matches, substitutions]
 import ../../sim/teams/lineups
-import ../../ui/[bars, display, match_rules, names, number_words, tactics]
+import ../../ui/[bars, display, languages, match_rules, names, number_words, tactics]
 import ../../world/[fixture_facts, worlds]
 import ../teams/team_pages
 
@@ -94,9 +94,11 @@ proc bringOn(display: Display; game: Game; tactics: var Tactics; session: var Se
     session.comingOn.add game.describePlayer(tactics.lineup, coming)
     session.goingOff.add game.describePlayer(tactics.lineup, leaving)
   else:
-    display.tell(Message(team: tactics.team, title: "Maximum Subs",
-      text: "A maximum of " & numberWords[competition.mostSubstitutions] &
-        " substitutions may be made in " & competition.name & " matches."))
+    display.tell(Message(team: tactics.team, title: tr"Maximum Subs",
+      text: trCount(competition.mostSubstitutions,
+        "A maximum of {number} substitutions may be made in {competition} matches.",
+        "A maximum of {number} substitutions may be made in {competition} matches.",
+        number = numberWord(competition.mostSubstitutions), competition = competition.name)))
   true
 
 proc drag(display: Display; game: Game; tactics: var Tactics; session: var Session;
@@ -126,7 +128,7 @@ proc turn(display: Display; choice, count: int): int =
 proc showRules(pages: TeamPages; fixture: Fixture) =
   ## Show how a match is decided.
   let rules = pages.world.game.describeRules(fixture.competition, fixture.round)
-  pages.display.tell(Message(competition: some(fixture.competition), title: "Match Rules",
+  pages.display.tell(Message(competition: some(fixture.competition), title: tr"Match Rules",
                              text: rules))
 
 proc useButton(pages: TeamPages; game: Game; tactics: var Tactics; session: var Session;
@@ -165,9 +167,10 @@ proc waitForChange(pages: TeamPages; game: Game; tactics: var Tactics; session: 
 proc confirmSubstitutions(pages: TeamPages; session: var Session) =
   ## Ask whether the players shall really be exchanged, and if not bring everything back.
   if session.comingOn.len == 0: return
-  let question = "You have chosen to bring on " & session.comingOn.joinNames & " to replace " &
-    session.goingOff.joinNames & ". Complete the substitution ?"
-  let message = Message(team: session.request.team, title: "Confirm Substitution", text: question)
+  let choice = tr("You have chosen to bring on {players} to replace {others}.",
+                  players = session.comingOn.joinNames, others = session.goingOff.joinNames)
+  let message = Message(team: session.request.team, title: tr"Confirm Substitution",
+                        text: choice & " " & tr"Complete the substitution ?")
   if not pages.display.confirm(message): pages.undo(session)
 
 proc showTactics*(pages: TeamPages; request: TacticsRequest) =

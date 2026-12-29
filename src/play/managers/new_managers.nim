@@ -1,30 +1,35 @@
 ## Let people join the game: each chooses a team and gives a name.
 
-import std/[options, strutils]
+import std/options
 import ../../sim/teams
 import ../../sim/managers/new_managers
-import ../../ui/[display, notices, number_words]
+import ../../ui/[display, languages, notices, number_words]
 import ../../world/[jobs, news, worlds]
 import ../menus/menus
 import ../teams/team_choice
 import ../typing
 
-const
-  noParticipants = Message(heading: gameName, title: "No Participants",
-                           text: "At least one person must select a club to manage.")
-  mostWithLittleSpace* = 399 ## managers in the original, with those who have retired
-  noSpace = Message(heading: gameName, title: "No More Space",
-                    text: "There is no space to add any more managers.")
-  tooManyPeople = Message(heading: gameName, title: "Maximum Participants",
-                          text: "A maximum of " & numberWords[mostHumans] &
-                            " people are allowed to participate in one game.")
+const mostWithLittleSpace* = 399 ## managers in the original, with those who have retired
+
+func noParticipants(): Message =
+  Message(heading: gameName, title: tr"No Participants",
+          text: tr"At least one person must select a club to manage.")
+
+func noSpace(): Message =
+  Message(heading: gameName, title: tr"No More Space",
+          text: tr"There is no space to add any more managers.")
+
+func tooManyPeople(): Message =
+  Message(heading: gameName, title: tr"Maximum Participants",
+          text: tr("A maximum of {number} people are allowed to participate in one game.",
+                   number = numberWord(mostHumans)))
 
 proc askForName(display: Display; game: Game; number: int): Option[array[2, string]] =
   ## The first and the second name of a new person.
   var names: array[2, string]
-  for i, which in ["first", "second"]:
-    let name = display.askForText(TextRequest(title: "Player #" & $number & " Name",
-                                              prompt: "Please enter your " & which & " name",
+  for i, prompt in [tr"Please enter your first name", tr"Please enter your second name"]:
+    let name = display.askForText(TextRequest(title: tr("Player #{number} Name", number = number),
+                                              prompt: prompt,
                                               mostLetters: mostNameLetters), game)
     if name.isNone: return
     names[i] = name.get
@@ -41,8 +46,9 @@ proc letJoin(menus: Menus; team: ClubId) =
   template game: untyped = menus.game
   let number = game.humans.len + 1
   let teamName = game.clubs[team].englishLongName
-  if not menus.display.confirm(Message(team: team, title: "Add Manager", isLine: true,
-                                       text: "Player #$1 to manage $2 ?" % [$number, teamName])):
+  if not menus.display.confirm(Message(team: team, title: tr"Add Manager", isLine: true,
+                                       text: tr("Player #{number} to manage {team} ?",
+                                                number = number, team = teamName))):
     return
   let names = menus.display.askForName(game, number)
   if names.isNone: return
@@ -50,9 +56,9 @@ proc letJoin(menus: Menus; team: ClubId) =
   if game.mayLead(team, manager.firstName, manager.secondName):
     menus.join(team, manager)
   else:
-    menus.display.tell(Message(team: team, title: "International Manager",
-      text: "You are not allowed to choose to be manager of " & teamName & ". If you gain a good " &
-        "reputation at club level, you may then be offered the job."))
+    menus.display.tell(Message(team: team, title: tr"International Manager",
+      text: tr("You are not allowed to choose to be manager of {team}. If you gain a good " &
+               "reputation at club level, you may then be offered the job.", team = teamName)))
 
 proc addManagers*(menus: Menus) =
   ## Let people join until nobody wants to any more. There has to be at least one.
@@ -63,13 +69,13 @@ proc addManagers*(menus: Menus) =
     let team = menus.display.chooseTeam(game, request).team
     if team.isNone:
       if game.humans.len > 0: return
-      menus.display.tell(noParticipants)
+      menus.display.tell(noParticipants())
     elif menus.lacksSpace and game.humans.len >= mostHumans:
-      menus.display.tell(tooManyPeople)
+      menus.display.tell(tooManyPeople())
       menus.display.waitForRelease
     elif menus.lacksSpace and game.managers.len >= mostWithLittleSpace:
-      menus.display.tell(noSpace)
+      menus.display.tell(noSpace())
       return
     elif game.isLedByHuman(team.get):
-      menus.display.tell(Message(team: team.get, text: "Team already chosen", isLine: true))
+      menus.display.tell(Message(team: team.get, text: tr"Team already chosen", isLine: true))
     else: menus.letJoin(team.get)

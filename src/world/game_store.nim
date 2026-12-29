@@ -3,7 +3,7 @@
 import std/[options, os, strutils]
 import ../io/[hall_of_fame_file, official_files, sealed_files, stored_values]
 import ../sim/managers/manager_tables
-import ../ui/[preferences, start_menu]
+import ../ui/[languages, preferences, start_menu]
 import saved_games, worlds
 
 type GameStore* = ref object
@@ -54,7 +54,7 @@ proc newGameStore*(folder: string): GameStore =
             matchSpeed: readKept[MatchSpeed](folder / speedFile, speedSignature),
             soundFolder: readLine(folder / soundFile))
 
-func unusedName(slot: SlotNumber): string = "Unused Game #" & $slot
+func unusedName(slot: SlotNumber): string = tr("Unused Game #{slot}", slot = slot)
 
 func pathOf(store: GameStore; slot: SlotNumber): string =
   store.folder / "game-" & $slot & ".save"
@@ -73,7 +73,7 @@ proc readName(store: GameStore; slot: SlotNumber): string =
   ## One that cannot be read still has to be shown, so that it can be deleted.
   if not store.isUsed(slot): return slot.unusedName
   try: readFile(store.pathOf(slot)).readTitle.name
-  except SavedGameError: "Damaged Game #" & $slot
+  except SavedGameError: tr("Damaged Game #{slot}", slot = slot)
 
 proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
   ## At first there are those who came with the game, and so again if the file is damaged.

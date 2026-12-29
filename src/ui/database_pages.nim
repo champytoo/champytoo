@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import bars, list_pages, menu, page, start_menu
+import bars, languages, list_pages, menu, page, start_menu
 
 type
   RecordRow* = object
@@ -20,7 +20,6 @@ type
 const
   cornerTarget* = 98 ## the button below the title: to add, to delete, or to leave empty
   firstRowTarget* = 2
-  (addText*, deleteText*, noneText*) = ("Add", "Delete", "None")
   recordWeights = [6, 4, 4]
   fieldColumns = 2
   fieldLines = 16
@@ -36,7 +35,7 @@ const
 
 func databaseMenu*(lettering: Lettering; kinds: openArray[string]): Page =
   ## Which part of the database to change.
-  var menu = Menu(photo: anyPhoto, title: $editItem)
+  var menu = Menu(photo: anyPhoto, title: editItem.trName)
   for number, kind in kinds: menu.items.add MenuItem(text: kind, number: number)
   menuPage(lettering, Game(), menu)
 
@@ -86,7 +85,7 @@ func writeValue(page: var Page; place: Area; text: string; color: Option[Palette
 func recordPage*(lettering: Lettering; title, subtitle: string; fields: seq[FieldRow];
                  pages: Pages): Page =
   ## The fields of a record that are on this page. Each can be changed.
-  result = gridPage(lettering, title, subtitle, deleteText, pages)
+  result = gridPage(lettering, title, subtitle, tr"Delete", pages)
   for i, field in fields:
     let place = gridCell(i, fieldColumns, fieldLines)
     let cells = place.columns(fieldWeights)
@@ -97,7 +96,8 @@ func recordPage*(lettering: Lettering; title, subtitle: string; fields: seq[Fiel
 func wordsPage*(lettering: Lettering; title, subtitle: string; words: seq[WordRow];
                 pages: Pages): Page =
   ## What can be chosen for a field.
-  result = gridPage(lettering, title, subtitle, noneText, pages)
+  result = gridPage(lettering, title, subtitle,
+                    tr("None", context = "nothing is chosen for a field"), pages)
   for i, word in words:
     let place = gridCell(i, wordColumns, wordLines)
     result.addTarget(firstRowTarget + i, place)

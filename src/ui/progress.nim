@@ -3,7 +3,7 @@
 import std/options
 import ../sim/games
 import ../sim/competitions/tables
-import bars, page
+import bars, languages, page
 
 type Scale = object
   ## Where the numbers from 1 to `count` are on the page.
@@ -62,7 +62,8 @@ func progressPage*(lettering: Lettering; game: Game; competition: CompetitionId;
   let club = game.clubs[line.club]
   result = newPage(lettering, anyPhoto)
   result.addTitle(club.englishLongName, club.homeColors)
-  result.addSubtitle(game.competitions[competition].name & " Progress")
+  result.addSubtitle(tr("{competition} Progress",
+                        competition = game.competitions[competition].name))
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   let matches = graphArea.across.scaleFor(table.matches)
   let places = graphArea.down.scaleFor(table.lines.len)

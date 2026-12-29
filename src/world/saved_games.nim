@@ -5,6 +5,7 @@
 
 import std/options
 import ../io/[counts, packing, sealed_files, stored_values]
+import ../ui/languages
 import worlds
 
 type
@@ -19,10 +20,9 @@ type
 const
   signature = "ChampyToo saved game\n"
   version = 1
-  complaints: array[SealProblem, string] = ["This is not a saved game.",
-    "This game was saved by a later version of the program.", "This saved game is damaged."]
-  cannotWrite = "The game could not be saved. Perhaps the disk is full, or nobody may write to " &
-    "the folder of the saved games."
+  complaints: array[SealProblem, Text] = [english"This is not a saved game.",
+    english"This game was saved by a later version of the program.",
+    english"This saved game is damaged."]
 
 func titleOf(world: World; name: string): SaveTitle =
   result = SaveTitle(name: name, date: world.game.today)
@@ -41,9 +41,10 @@ func toSavedGame*(world: World; name: string): string =
 template explain(body: untyped) =
   ## Tell the player in plain words if the data are no good.
   try: body
-  except SealError as error: raise newException(SavedGameError, complaints[error.problem])
+  except SealError as error: raise newException(SavedGameError, complaints[error.problem].tr)
   except StoredError as error:
-    raise newException(SavedGameError, "This saved game cannot be read: " & error.msg & ".")
+    raise newException(SavedGameError,
+                       tr("This saved game cannot be read: {reason}.", reason = error.msg))
 
 func readTitle*(data: string): SaveTitle =
   ## What a saved game is.
@@ -65,7 +66,10 @@ proc save*(world: World; name, path: string) =
   ## there before is still there.
   let data = world.toSavedGame(name)
   try: replaceFile(path, data)
-  except IOError, OSError: raise newException(SavedGameError, cannotWrite)
+  except IOError, OSError:
+    raise newException(SavedGameError,
+                       tr("The game could not be saved. Perhaps the disk is full, or nobody may " &
+                          "write to the folder of the saved games."))
 
 proc restore*(path: string): World = readSavedGame(readFile(path))
   ## The game in a file.

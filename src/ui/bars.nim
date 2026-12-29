@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/lists
-import page
+import languages, page
 
 type
   BarButton* = object
@@ -39,12 +39,12 @@ func addBar*(page: var Page; area: Area; buttons: openArray[BarButton];
 
 func addFactfile*(page: var Page; number: int; player: PlayerId; area = factfileArea) =
   ## The button that leads to the page of a player and back.
-  page.addButton(area, ["Factfile"], some(number), style(tiny, white), box(gray),
+  page.addButton(area, [tr"Factfile"], some(number), style(tiny, white), box(gray),
                  player = some(player))
 
 func addSquad*(page: var Page; number: int; club: ClubId) =
   ## The button that leads to the players of a team and back.
-  page.addButton(factfileArea, ["Squad"], some(number), style(tiny, white), box(gray),
+  page.addButton(factfileArea, [tr"Squad"], some(number), style(tiny, white), box(gray),
                  club = some(club))
 
 func addTabs*(page: var Page; area: Area; tabs: openArray[Tab]; shown: int) =
@@ -57,9 +57,11 @@ func addTabs*(page: var Page; area: Area; tabs: openArray[Tab]; shown: int) =
                           background = if isShown: darkGray else: gray)
   page.addBar(area, buttons)
 
-const cancelButton* = barButton(some(doneTarget), @["Cancel"], large)
+func namedDone(name: string): BarButton = barButton(some(doneTarget), @[name], large)
 
-const doneButton* = barButton(some(doneTarget), @["Done"], large)
+template cancelButton*: BarButton = namedDone(tr"Cancel")
+
+template doneButton*: BarButton = namedDone(tr"Done")
 
 func addDone*(page: var Page) =
   ## The button to leave a page.
@@ -67,6 +69,7 @@ func addDone*(page: var Page) =
 
 func addBottom*(page: var Page; previous, next: int) =
   ## The same between two buttons to turn the pages, which have these numbers.
-  page.addBar(bottomBar, [barButton(some(previous), @["Previous", "Screen"], tiny), doneButton,
-                          barButton(some(next), @["Next", "Screen"], tiny)], bottomWeights)
+  page.addBar(bottomBar, [barButton(some(previous), @(tr"Previous Screen".splitRows), tiny),
+                          doneButton, barButton(some(next), @(tr"Next Screen".splitRows), tiny)],
+              bottomWeights)
   page.letTurn(previous, next)

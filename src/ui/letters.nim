@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/[calendar, clubs]
-import bars, page, paragraphs
+import bars, languages, page, paragraphs
 
 type
   Answers* = enum
@@ -50,11 +50,11 @@ func addAnswers(page: var Page; answers: Answers) =
   ## The buttons at the bottom.
   case answers
   of pleaseWait:
-    page.addBar(bottomBar, [barButton(none(int), @["Please Wait"], medium, softYellow)])
+    page.addBar(bottomBar, [barButton(none(int), @[tr"Please Wait"], medium, softYellow)])
   of readIt: page.addDone
   of yesOrNo:
-    page.addBar(bottomBar, [barButton(some(yesTarget), @["Yes"], large),
-                            barButton(some(noTarget), @["No"], large)], answerWeights)
+    page.addBar(bottomBar, [barButton(some(yesTarget), @[tr"Yes"], large),
+                            barButton(some(noTarget), @[tr"No"], large)], answerWeights)
 
 func isYes*(target: int): bool = target == yesTarget
   ## Whether the player has answered a question with yes.

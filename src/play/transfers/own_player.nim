@@ -3,7 +3,7 @@
 import std/options
 import ../../sim/games
 import ../../sim/transfers/[contracts, own_players]
-import ../../ui/[bars, display, money, names, player_options]
+import ../../ui/[bars, display, languages, money, names, player_options]
 import asking_price, contract_offer, trade
 
 const
@@ -34,14 +34,15 @@ proc tell(talk: Talk; title, text: string) =
   talk.display.tell(Message(team: talk.team, title: title, text: text))
 
 proc refuseToKeep(talk: Talk) =
-  talk.tell("Requested Move", talk.name & " is currently on the transfer list at his own " &
-            "request. He is out of contract, so you cannot prevent him leaving.")
+  talk.tell(tr"Requested Move",
+            tr("{player} is currently on the transfer list at his own request. He is out of " &
+               "contract, so you cannot prevent him leaving.", player = talk.name))
 
 proc listForTransfer(talk: Talk) =
-  if not talk.confirm("Transfer List", "Place " & talk.name & " on the transfer list ?"):
-    return
-  talk.tell(talk.surname & " Transfer Listed",
-            talk.name & " has now been transfer listed.")
+  if not talk.confirm(tr"Transfer List",
+                      tr("Place {player} on the transfer list ?", player = talk.name)): return
+  talk.tell(tr("{player} Transfer Listed", player = talk.surname),
+            tr("{player} has now been transfer listed.", player = talk.name))
   let before = talk.player.transferStatus
   talk.player.transferStatus = forSale
   if talk.player.askingPrice == 0:
@@ -53,11 +54,13 @@ proc listForTransfer(talk: Talk) =
 proc listForLoan(talk: Talk) =
   if talk.player.hasWorkPermit and talk.player.isLeavingAnyway: talk.refuseToKeep
   elif not talk.player.canListForLoan:
-    talk.tell("Board Veto", "The board have refused to sanction the listing of " & talk.name &
-              " for loan.")
-  elif talk.confirm("List For Loan", "Place " & talk.name & " on the list for loan ?"):
-    talk.tell(talk.surname & " Listed For Loan",
-              talk.name & " has now been listed for loan.")
+    talk.tell(tr"Board Veto",
+              tr("The board have refused to sanction the listing of {player} for loan.",
+                 player = talk.name))
+  elif talk.confirm(tr"List For Loan",
+                    tr("Place {player} on the list for loan ?", player = talk.name)):
+    talk.tell(tr("{player} Listed For Loan", player = talk.surname),
+              tr("{player} has now been listed for loan.", player = talk.name))
     talk.player.transferStatus = forLoan
 
 proc loseConfidence(talk: Talk; loss: int) =
@@ -66,12 +69,14 @@ proc loseConfidence(talk: Talk; loss: int) =
 
 proc confirmRelease(talk: Talk): bool =
   let question =
-    if talk.player.isContractOver: "Release " & talk.name & " on a free transfer ?"
-    else: talk.name & " is still under contract. If you release him on a free transfer, you " &
-          "will have to pay " &
-          describeAmount(talk.player.findCompensation(talk.game.today.get)) &
-          " compensation. >Release him on a free transfer ?"
-  talk.confirm("Free Transfer", question)
+    if talk.player.isContractOver:
+      tr("Release {player} on a free transfer ?", player = talk.name)
+    else:
+      let amount = describeAmount(talk.player.findCompensation(talk.game.today.get))
+      tr("{player} is still under contract. If you release him on a free transfer, you will have " &
+         "to pay {amount} compensation.", player = talk.name, amount = amount) & " >" &
+        tr"Release him on a free transfer ?"
+  talk.confirm(tr"Free Transfer", question)
 
 proc releaseForNothing(talk: Talk): bool =
   ## Returns whether the player is gone.
@@ -81,15 +86,17 @@ proc releaseForNothing(talk: Talk): bool =
                                    talk.trade.findStanding(talk.team, withFunds = true),
                                    overflows = overflowingTrust in talk.trade.kept)
   if decision.opinion == refused:
-    talk.tell(talk.name & " in Free Transfer veto !", "The Board have refused to sanction " &
-              "the release of " & talk.name & " on a Free Transfer.")
+    talk.tell(tr("{player} in Free Transfer veto !", player = talk.name),
+              tr("The Board have refused to sanction the release of {player} on a Free Transfer.",
+                 player = talk.name))
   else:
-    talk.tell(talk.surname & " Released On A Free",
-              talk.name & " has now been released on a free transfer.")
+    talk.tell(tr("{player} Released On A Free", player = talk.surname),
+              tr("{player} has now been released on a free transfer.", player = talk.name))
     talk.trade.release(talk.id)
   if decision.opinion == surprised:
-    talk.tell(talk.name, "The Board are somewhat surprised at your decision to release " &
-              talk.name & " on a Free Transfer.")
+    talk.tell(talk.name,
+              tr("The Board are somewhat surprised at your decision to release {player} on a " &
+                 "Free Transfer.", player = talk.name))
   if decision.opinion != agreed: talk.loseConfidence(decision.lostConfidence)
   decision.opinion != refused
 
@@ -100,54 +107,64 @@ proc setAskingPrice(talk: Talk) =
   if not isAutomatic or stuckPrice notin talk.trade.kept:
     talk.player.isPriceFixed = not isAutomatic
   let news =
-    if isAutomatic: " will now change automatically according to his performance. It is " &
-      "currently at " & describeAmount(talk.trade.estimateWorth(talk.id))
-    else: " has now been set to " & describeAmount(price.get)
-  talk.tell(talk.surname & " Asking Price", talk.name & "'s asking price" & news & ".")
+    if isAutomatic:
+      tr("{player}'s asking price will now change automatically according to his performance. It " &
+         "is currently at {price}.", player = talk.name,
+         price = describeAmount(talk.trade.estimateWorth(talk.id)))
+    else: tr("{player}'s asking price has now been set to {price}.", player = talk.name,
+             price = describeAmount(price.get))
+  talk.tell(tr("{player} Asking Price", player = talk.surname), news)
   talk.player.askingPrice = price.get
 
 proc removeFromList(talk: Talk) =
   if talk.player.isLeavingAnyway: talk.refuseToKeep
-  elif talk.confirm("Remove From List", "Remove " & talk.name & " from the transfer list ?"):
-    talk.tell(talk.surname & " Removed From List",
-              talk.name & " has now been removed from the transfer list.")
+  elif talk.confirm(tr"Remove From List",
+                    tr("Remove {player} from the transfer list ?", player = talk.name)):
+    talk.tell(tr("{player} Removed From List", player = talk.surname),
+              tr("{player} has now been removed from the transfer list.", player = talk.name))
     talk.player.transferStatus = undecided
 
 proc makeAvailable(talk: Talk) =
-  if talk.confirm("Make Available", "Make " & talk.name & " available for transfer ?"):
-    talk.tell(talk.surname & " Made Available",
-              talk.name & " has now been made available for transfer.")
+  if talk.confirm(tr"Make Available",
+                  tr("Make {player} available for transfer ?", player = talk.name)):
+    talk.tell(tr("{player} Made Available", player = talk.surname),
+              tr("{player} has now been made available for transfer.", player = talk.name))
     talk.player.transferStatus = undecided
 
 proc offerContract(talk: Talk) =
   let offer = talk.display.offerContract(talk.trade, talk.id, talk.team, stayingPlayer)
   if offer.isNone: return
-  talk.tell(talk.surname & " Receives Offer",
-            talk.name & " has received your offer of a new contract.")
+  talk.tell(tr("{player} Receives Offer", player = talk.surname),
+            tr("{player} has received your offer of a new contract.", player = talk.name))
   talk.player.offer = offer
 
 proc withdrawOffer(talk: Talk) =
-  if talk.confirm("Withdraw Contract Offer",
-                  "Withdraw offer of a new contract for " & talk.name & " ?"):
-    talk.tell(talk.surname & " Contract Withdrawn",
-              "The offer of a new contract has now been withdrawn from " & talk.name & ".")
+  if talk.confirm(tr"Withdraw Contract Offer",
+                  tr("Withdraw offer of a new contract for {player} ?", player = talk.name)):
+    talk.tell(tr("{player} Contract Withdrawn", player = talk.surname),
+              tr("The offer of a new contract has now been withdrawn from {player}.",
+                 player = talk.name))
     talk.player.offer = none(Contract)
 
 proc recallFromLoan(talk: Talk) =
   let host = talk.game.clubs[talk.player.loanClub.get].englishLongName
-  if talk.confirm("Recall From Loan", "Recall " & talk.name & " from loan at " & host & " ?"):
-    talk.tell(talk.surname & " Recalled", host & " have received your request, and " &
-              talk.name & " will return from loan tomorrow.")
+  if talk.confirm(tr"Recall From Loan", tr("Recall {player} from loan at {club} ?",
+                                           player = talk.name, club = host)):
+    talk.tell(tr("{player} Recalled", player = talk.surname),
+              tr("{club} have received your request, and {player} will return from loan tomorrow.",
+                 club = host, player = talk.name))
     talk.player.loanUse = recalled
 
 proc sendToReserves(talk: Talk): bool =
   ## Returns whether the player is gone.
   let team = talk.club.englishLongName
-  result = talk.confirm("Demote To B Squad", "Demote " & talk.name & " from the " & team &
-                        " squad to the B team ?")
+  result = talk.confirm(tr"Demote To B Squad",
+                        tr("Demote {player} from the {club} squad to the B team ?",
+                           player = talk.name, club = team))
   if result:
-    talk.tell(talk.surname & " Sent To B Team", talk.name & " has been relegated from " &
-              "the " & team & " squad to their B team.")
+    talk.tell(tr("{player} Sent To B Team", player = talk.surname),
+              tr("{player} has been relegated from the {club} squad to their B team.",
+                 player = talk.name, club = team))
     talk.trade.changeMorale(talk.id, reservesMorale)
     talk.trade.move(talk.id, talk.club.reserves.get)
 

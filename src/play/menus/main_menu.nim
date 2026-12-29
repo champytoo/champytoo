@@ -28,7 +28,7 @@ proc showBoard(menus: Menus) =
   ## on holiday.
   template game: untyped = menus.game
   if not game.hasLeader:
-    menus.display.tell(needsManager)
+    menus.display.tell(needsManager())
     return
   let choice = menus.chooseOwnTeam
   if choice.isNone or not game.isLedByHuman(choice.get): return

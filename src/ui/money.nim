@@ -1,15 +1,9 @@
 ## Amounts of money as text, in pounds.
 
 import std/strutils
+import languages
 
-type Unit = object
-  size: float
-  letter: string
-  decimals: int
-
-const
-  units = [Unit(size: 1), Unit(size: 1e3, letter: "k"), Unit(size: 1e6, letter: "m", decimals: 3),
-           Unit(size: 1e9, letter: "B", decimals: 3)]
+const (thousand, million, billion) = (1e3, 1e6, 1e9)
 
 func describeMoney*(amount: float): string =
   ## With a comma after each three digits, such as `£1,250`.
@@ -19,19 +13,21 @@ func describeAmount*(amount: float): string =
   ## The same, but nothing at all for 0.
   if amount == 0: "" else: describeMoney(amount)
 
+func countIn(amount, unit: float): string =
+  ## How many millions or billions an amount is, with up to three decimals.
+  let whole = int(amount / unit)
+  let rest = int((amount - float(whole) * unit) / (unit / 1000))
+  ($whole & "." & align($rest, 3, '0')).strip(leading = false, chars = {'0'})
+    .strip(leading = false, chars = {'.'})
+
 func shortenMoney*(amount: float): string =
   ## In thousands, millions or billions, such as `£1.25m`.
-  var unit = units[0]
-  for candidate in units:
-    if amount >= candidate.size: unit = candidate
-  let whole = int(amount / unit.size)
-  result = "£" & $whole
-  if unit.decimals > 0:
-    let rest = int((amount - float(whole) * unit.size) / (unit.size / 1000))
-    result.add ("." & align($rest, unit.decimals, '0')).strip(leading = false, chars = {'0'})
-        .strip(leading = false, chars = {'.'})
-  result.add unit.letter
+  if amount >= billion: tr("£{amount}B", context = "billions", amount = amount.countIn(billion))
+  elif amount >= million: tr("£{amount}m", context = "millions", amount = amount.countIn(million))
+  elif amount >= thousand:
+    tr("£{amount}k", context = "thousands", amount = int(amount / thousand))
+  else: "£" & $int(amount)
 
 func describePrice*(amount: float): string =
   ## What someone costs, in short.
-  if amount == 0: "Free" else: shortenMoney(amount)
+  if amount == 0: tr("Free", context = "what a player costs") else: shortenMoney(amount)

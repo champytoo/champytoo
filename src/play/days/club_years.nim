@@ -4,6 +4,7 @@
 import std/options
 import ../../sim/teams
 import ../../sim/clubs/[club_records, club_years]
+import ../../ui/languages
 import year_end
 
 proc build(ending: YearEnd; id: ClubId) =
@@ -16,7 +17,7 @@ proc build(ending: YearEnd; id: ClubId) =
 
 proc endForClubs*(ending: YearEnd) =
   ## Go through all clubs.
-  ending.showWork("Updating Teams")
+  ending.showWork(tr"Updating Teams")
   for id in ending.game.clubs.ids:
     template club: untyped = ending.game.clubs[id]
     club.beginYear

@@ -3,13 +3,11 @@
 import std/options
 import ../../sim/games
 import ../../sim/transfers/transfers
-import ../../ui/[bars, display, months, page, transfers]
+import ../../ui/[bars, display, languages, months, page, transfers]
 
 const
-  monthButtons = @["<< Month", "Month >>"]
   monthButtonsWidth = 141
   directionButtonWidth = 101
-  directionNames: array[Direction, string] = ["Players In", "Players Out"]
 
 proc browse(display: Display; game: Game; view: TransferView): Option[int] =
   ## Turn the pages of a list until the player leaves it, or presses one of the buttons above it,
@@ -30,8 +28,8 @@ proc browse(display: Display; game: Game; view: TransferView): Option[int] =
 proc showLatestTransfers*(display: Display; game: Game; transfers: sink seq[Transfer]) =
   ## Show the transfers since the player last went on. The pages that this one leads to can add
   ## some, so it has a copy of the list (`sink`).
-  discard display.browse(game, TransferView(title: "Transfers", colors: titleColors,
-                                            subtitle: "Most Recent",
+  discard display.browse(game, TransferView(title: tr"Transfers", colors: titleColors,
+                                            subtitle: tr"Most Recent",
                                             transfers: game.listLatest(transfers)))
 
 proc showMonths*(display: Display; game: Game; transfers: sink seq[Transfer];
@@ -42,8 +40,9 @@ proc showMonths*(display: Display; game: Game; transfers: sink seq[Transfer];
   var month = today
   while true:
     let button = display.browse(game, TransferView(
-      title: page.name, colors: titleColors, subtitle: month.describe, buttons: monthButtons,
+      title: page.name, colors: titleColors, subtitle: month.describe,
       buttonsWidth: monthButtonsWidth,
+      buttons: @[tr"<< Month", tr"Month >>"],
       transfers: game.listMonth(transfers, list, month.month)))
     if button.isNone: return
     month = turnMonth(today, month, if button.get == 0: -1 else: 1, keepsWrongYear)
@@ -53,12 +52,15 @@ proc showTeamTransfers*(display: Display; game: Game; transfers: sink seq[Transf
   ## Show who came to a team, and at a click who left it. The pages that this one leads to can add
   ## transfers and change the club, so it has a copy (`sink`) of the list and of the name.
   var direction = playersIn
+  let season = describeSeason(game.season)
   while true:
     let other = if direction == playersIn: playersOut else: playersIn
     let view = TransferView(
       title: game.clubs[team].englishLongName, colors: game.clubs[team].homeColors,
-      subtitle: directionNames[direction] & " " & describeSeason(game.season),
-      buttons: @[directionNames[other]], buttonsWidth: directionButtonWidth,
+      subtitle: if direction == playersIn: tr("Players In {season}", season = season)
+                else: tr("Players Out {season}", season = season),
+      buttons: @[if other == playersIn: tr"Players In" else: tr"Players Out"],
+      buttonsWidth: directionButtonWidth,
       transfers: transfers.listTeam(team, direction),
       clubs: if direction == playersIn: onlyOldClub else: onlyNewClub)
     if display.browse(game, view).isNone: return

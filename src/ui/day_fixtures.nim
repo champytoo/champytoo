@@ -4,7 +4,7 @@ import std/options
 import ../sim/[games, teams]
 import ../sim/competitions/competition_ranks
 import ../sim/matches/matches
-import bars, match_news, page, round_names, wording
+import bars, languages, match_news, page, round_names, wording
 
 type
   ListedMatch* = object
@@ -38,7 +38,6 @@ const
   (tableWidth, datesWidth) = (101, 141)
   buttonTop = 57
   earlyStages = {preliminaryRound .. sixthRound}
-  seriesStages = {championsLeagueStage .. secondPhase} ## whose names are the same for many matches
   under21Ending = " U21"
   dateRight = 635
   (dateRowHeight, dateRowStep) = (13, 12)
@@ -82,12 +81,13 @@ func findRow*(matches: seq[ListedMatch]; game: Game; wanted: int): ListedMatch =
 
 func describeRound(round: CompetitionRound; isPlayed: bool; count: int): string =
   ## What the page shows, such as `Third Round Results` or `Semi Final Replays`.
-  let isEarly = round.leg == singleMatch and round.stage in earlyStages
-  result = round.name(fullForm)
-  if isEarly: result.add " "
-  if isEarly or round.stage in {noStage, friendlyMatch}:
-    result.add (if isPlayed: "Result" else: "Fixture")
-  if count > 1 and not (round.leg == singleMatch and round.stage in seriesStages): result.add "s"
+  if round.stage in {noStage, friendlyMatch}:
+    if isPlayed: trCount(count, "Result", "Results") else: trCount(count, "Fixture", "Fixtures")
+  elif round.leg == singleMatch and round.stage in earlyStages:
+    let name = round.name(fullForm)
+    if isPlayed: trCount(count, "{round} Result", "{round} Results", round = name)
+    else: trCount(count, "{round} Fixture", "{round} Fixtures", round = name)
+  else: round.name(fullForm, count)
 
 func shownName*(game: Game; team: ClubId; competition: CompetitionId): string =
   ## The name of a team in a list. Among the young, all are under 21.
@@ -122,7 +122,7 @@ func addScore(page: var Page; fixture: Fixture; row: int; columns: openArray[Are
   ## the match, whether it is to be shown.
   if not fixture.isPlayed:
     page.addTarget(ord(toBeShown) + row, columns[1])
-    if fixture.isToBeShown: page.writeCentered(columns[1], ["View"], style(small, softYellow))
+    if fixture.isToBeShown: page.writeCentered(columns[1], [tr"View"], style(small, softYellow))
     else: page.writeCentered(columns[1], ["v"], style(large, lightCyan))
     return
   page.addTarget(ord(report) + row, columns[1])
@@ -172,7 +172,7 @@ func addMatches(page: var Page; game: Game; view: DayView) =
 
 func addOtherDate(page: var Page; view: DayView) =
   ## Say which day it is, if it is not today.
-  let texts = [if view.part[0].fixture.isPlayed: "PLAYED" else: "TO BE PLAYED",
+  let texts = [if view.part[0].fixture.isPlayed: tr"PLAYED" else: tr"TO BE PLAYED",
                view.date.shortDate]
   var width = 0
   for text in texts: width = max(width, page.lettering.width(text, tiny) + 10)
@@ -185,11 +185,11 @@ func addTopButtons(page: var Page; game: Game; view: DayView) =
   of tableButton:
     if game.isInTable(view.part[0].fixture.competition, view.part[0].fixture.round):
       page.addBar(area(0, buttonTop, tableWidth, buttonHeight),
-                  [barButton(some(ord(viewTable)), @["View Table"], tiny)])
+                  [barButton(some(ord(viewTable)), @[tr"View Table"], tiny)])
   of dateButtons:
     page.addBar(area(0, buttonTop, datesWidth, buttonHeight),
-                [barButton(some(ord(earlierDate)), @["<< Date"], tiny),
-                 barButton(some(ord(laterDate)), @["Date >>"], tiny)])
+                [barButton(some(ord(earlierDate)), @[tr"<< Date"], tiny),
+                 barButton(some(ord(laterDate)), @[tr"Date >>"], tiny)])
 
 func dayPage*(lettering: Lettering; game: Game; view: DayView): Page =
   ## One page of the matches of a day.

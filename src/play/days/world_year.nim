@@ -5,7 +5,7 @@
 
 import std/[options, strutils]
 import ../../sim/[calendar, days_ahead, teams]
-import ../../ui/[day_notes, display, months, notices]
+import ../../ui/[day_notes, display, languages, months, notices]
 import ../../world/[bookkeeping, new_season]
 import ../competitions/[competitions_today, league_days, league_ends, organizer, prizes]
 import ../countries/associations
@@ -70,9 +70,8 @@ proc miss(step: DayStep) {.noreturn.} =
 
 proc letSeasonBegin(people: People) =
   let world = people.world
-  people.display.showBusy(Message(heading: gameName, isLine: true,
-                                  text: "Season " & world.game.today.get.year.describeSeason),
-                          noticeableTime)
+  let season = tr("Season {season}", season = world.game.today.get.year.describeSeason)
+  people.display.showBusy(Message(heading: gameName, text: season, isLine: true), noticeableTime)
   world.prepareSeason
   people.nameFirstSquads
 

@@ -3,11 +3,11 @@
 import std/options
 import ../sim/games
 import ../sim/competitions/competition_past
-import display, list_pages, page
+import display, languages, list_pages, page
 
 const
   lines = rowsPerPage + 2 ## with the header, and half a line above and below the others
-  headers = [" Winners", " Runners up", " Host nation"]
+  headers = [english"Winners", english"Runners up", english"Host nation"]
   firstTarget = 2 ## those of the next row are three higher
 
 func addRow(page: var Page; game: Game; final: PastFinal; cells: seq[Area]; line: int) =
@@ -26,11 +26,11 @@ func pastFinalsPage*(lettering: Lettering; game: Game; competition: CompetitionI
   ## A dozen of the years, the latest first.
   let weights = if game.competitions[competition].kind == international: @[1, 4, 4, 4]
                 else: @[1, 4, 4]
-  result = listPage(lettering, game, competition, "Competition History", pages, isCounted = false)
+  result = listPage(lettering, game, competition, tr"Competition History", pages, isCounted = false)
   let header = weights.headerCells(lines)
   for i, cell in header[1 .. ^1]:
     result.addBox(cell, box(lightGray))
-    result.writeLeft(cell, headers[i], style(small, black).onBox(lightGray))
+    result.writeLeft(cell, " " & headers[i].tr, style(small, black).onBox(lightGray))
   let shown = pages.rowsShown(finals.len)
   for i in shown:
     var cells = weights.cells(i - shown.a + 1, lines)
@@ -38,4 +38,4 @@ func pastFinalsPage*(lettering: Lettering; game: Game; competition: CompetitionI
     result.addRow(game, finals[i], cells, i - shown.a)
 
 func noPastFinals*(competition: CompetitionId): Message =
-  Message(competition: some(competition), text: "No history available", isLine: true)
+  Message(competition: some(competition), text: tr"No history available", isLine: true)

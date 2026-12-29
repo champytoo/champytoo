@@ -2,7 +2,7 @@
 
 import std/[options, sequtils]
 import ../sim/games
-import bars, list_pages, main_menu, names, page
+import bars, languages, list_pages, main_menu, names, page
 
 const
   (previousPeople*, nextPeople*) = (97, 98)
@@ -15,7 +15,7 @@ const
 func managerChoicePage*(lettering: Lettering; game: Game; pages: Pages): Page =
   ## A list of everybody who plays. The first target of a page is that of the first person there.
   result = newPage(lettering, managersPhoto)
-  result.addTitle("Select Manager")
+  result.addTitle(tr"Select Manager")
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   if pages.count > 1:
     result.addPageCount(pages.shown, pages.count)

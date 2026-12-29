@@ -1,8 +1,8 @@
 ## Put a page together from boxes, buttons and texts.
 
-import std/[options, strutils, unicode]
+import std/[options, strutils]
 import ../sim/[calendar, clubs, lists]
-import areas, colors, controls, lettering, wording
+import areas, colors, controls, languages, lettering, wording
 export areas, colors, lettering
 export controls.Turning, controls.Opening
 
@@ -168,15 +168,6 @@ func addBox*(page: var Page; area: Area; box: BoxColor) =
   page.addLine(right, bottom + 1, left, bottom + 1, black)
   page.addLine(area.x, bottom, area.x, top, black)
 
-func shorten(lettering: Lettering; text: string; style: Style; width: int): string =
-  ## The text, or if it is too wide as much of it as fits before a full stop.
-  result = text
-  while lettering.width(result, style.size, style.leastRoom) > width:
-    if result.endsWith("."): result.setLen(result.len - 1)
-    let (_, last) = result.lastRune(result.high)
-    result.setLen(result.len - last)
-    result.add '.'
-
 func addText(page: var Page; x, y: int; text: string; style: Style) =
   ## Write a text, with its shadow.
   if text == "": return
@@ -187,10 +178,16 @@ func addText(page: var Page; x, y: int; text: string; style: Style) =
   page.strokes.add Stroke(kind: textStroke, textX: x, textY: y, text: text, size: style.size,
                           leastRoom: style.leastRoom, color: style.color)
 
+func fitting(page: Page; style: Style; texts: openArray[string]; width: int): Style =
+  ## The same style, but with smaller letters if a translation needs them.
+  result = style
+  result.size = page.lettering.fittingSize(texts, style.size, width, style.leastRoom)
+
 func writeLeft*(page: var Page; area: Area; text: string; style: Style) =
   ## Write at the left edge of an area.
+  let style = page.fitting(style, [text], area.width)
   page.addText(area.x + 2, style.size.rowStart(area.y, area.height, 0, 1),
-               page.lettering.shorten(text, style, area.width), style)
+               page.lettering.shorten(text, style.size, area.width, style.leastRoom), style)
 
 func writeAt*(page: var Page; x, y: int; text: string; style: Style) =
   ## Write from a place on, which is the upper left corner of the capitals.
@@ -198,12 +195,14 @@ func writeAt*(page: var Page; x, y: int; text: string; style: Style) =
 
 func writeRow*(page: var Page; area: Area; text: string; row, count: int; style: Style) =
   ## Write one of `count` rows, counted from 0, that are together in the middle of an area.
-  let fitting = page.lettering.shorten(text, style, area.width)
-  let x = area.x + (area.width - page.lettering.width(fitting, style.size, style.leastRoom)) div 2
-  page.addText(x, style.size.rowStart(area.y, area.height, row, count), fitting, style)
+  let style = page.fitting(style, [text], area.width)
+  let shown = page.lettering.shorten(text, style.size, area.width, style.leastRoom)
+  let x = area.x + (area.width - page.lettering.width(shown, style.size, style.leastRoom)) div 2
+  page.addText(x, style.size.rowStart(area.y, area.height, row, count), shown, style)
 
 func writeCentered*(page: var Page; area: Area; texts: openArray[string]; style: Style) =
   ## Write one or more rows in the middle of an area.
+  let style = page.fitting(style, texts, area.width)
   for row, text in texts: page.writeRow(area, text, row, texts.len, style)
 
 func addTarget*(page: var Page; number: int; area: Area; player = none(PlayerId);
@@ -253,13 +252,20 @@ func addArrows*(page: var Page; area: Area; background: PaletteColor) =
     page.addLine(right, middle, right - arrowWidth, bottom, color)
 
 func splitRows*(text: string): array[2, string] =
-  ## A text in two rows, at the space that is nearest to its middle.
+  ## A text in two rows, at the space that is nearest to its middle, or where it has a line break.
+  let ending = text.find('\n')
+  if ending >= 0: return [text[0 ..< ending], text[ending + 1 .. ^1]]
   let half = text.len div 2
   for distance in 0 .. half:
     for place in [half - distance, half + distance]:
       if place < text.len and text[place] == ' ':
         return [text[0 ..< place], text[place + 1 .. ^1]]
   [text, ""]
+
+func inRows*(text: string): seq[string] =
+  ## The same for a button, on which a single word is in the middle.
+  let rows = text.splitRows
+  if rows[1] == "": @[rows[0]] else: @rows
 
 func addTitle*(page: var Page; text: string; colors = titleColors; area = titleArea) =
   ## The broad band with the name of the page.
@@ -285,8 +291,8 @@ func addNote*(page: var Page; edge, y: int; text: string; toLeft = false) =
 
 func addDate*(page: var Page; weekday: Weekday; date: Date) =
   ## Today's date.
-  page.addNote(dateArea, $weekday & " " & date.shortDate)
+  page.addNote(dateArea, weekday.trName & " " & date.shortDate)
 
 func addPageCount*(page: var Page; number, count: int) =
   ## Which one of several pages this is.
-  page.addNote(5, 0, "Page " & $number & " of " & $count)
+  page.addNote(5, 0, tr("Page {number} of {count}", number = number, count = count))

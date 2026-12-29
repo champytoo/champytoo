@@ -3,7 +3,7 @@
 
 import std/[options, os]
 import ../../io/[folder_listing, texts]
-import ../../ui/[bars, display, folder_pages, list_pages]
+import ../../ui/[bars, display, folder_pages, languages, list_pages]
 import ../typing
 import game_shelf
 
@@ -21,8 +21,6 @@ type
     take*: proc (folder: string; row: int): bool {.gcsafe.}
       ## Do something with what the player has chosen. False to go on looking.
 
-const otherPlace = "Type A Folder"
-
 proc typeFolder(display: Display; search: FolderSearch): Option[string] =
   ## Let the player type a folder; none if they give up, or if there is no such folder.
   let typed = display.askForText(TextRequest(title: search.title, prompt: search.prompt,
@@ -30,15 +28,15 @@ proc typeFolder(display: Display; search: FolderSearch): Option[string] =
   if typed == "": return none(string)
   result = findFolder(typed)
   if result.isNone:
-    display.tell(Message(heading: search.title, title: "No Such Folder",
-                         text: "There is no folder <" & typed & ">."))
+    display.tell(Message(heading: search.title, title: tr"No Such Folder",
+                         text: tr("There is no folder <{folder}>.", folder = typed)))
 
 proc choosePlace(display: Display; search: FolderSearch): Option[string] =
   ## Where to begin; none if the player does not want to any more.
   result = none(string)
   var names: seq[string]
   for place in search.places: names.add place.name
-  names.add otherPlace
+  names.add tr"Type A Folder"
   while result.isNone:
     display.show(placesPage(display.lettering, search.title, search.question, names))
     let number = display.ask
@@ -70,10 +68,10 @@ proc goThrough(display: Display; search: FolderSearch; start: string): bool =
     let above = folder.parentDir
     if above notin ["", folder]:
       folders.add above
-      view.rows.add FolderRow(name: "..", note: "Folder Above")
+      view.rows.add FolderRow(name: "..", note: tr"Folder Above")
     for inner in folder.listFolders:
       folders.add inner
-      view.rows.add FolderRow(name: inner.extractFilename.readable, note: "Folder")
+      view.rows.add FolderRow(name: inner.extractFilename.readable, note: tr"Folder")
     view.pages = Pages(shown: 1, count: view.rows.len.countPages)
     let row = display.choose(view)
     if row.isNone: return

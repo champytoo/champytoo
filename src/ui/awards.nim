@@ -3,7 +3,7 @@
 import std/[options, sequtils, strutils]
 import ../sim/games
 import ../sim/competitions/awards
-import bars, months, names, page
+import bars, languages, months, names, page
 
 type
   AwardsView* = enum
@@ -15,15 +15,13 @@ type
     award, winner, club: string
 
 const
-  countryAdjectives*: array[Country, string] = [
-    "English", "Scottish", "German", "French", "Italian", "Spanish", "Dutch", "Belgian",
-    "Portuguese"]
   nextCountryTarget* = 8
   awardsPhoto = Photo(file: "trophy2.pcx")
-  viewButtons: array[AwardsView, array[2, string]] = [
-    ["This Year's", "Awards"], ["Past European", "Awards"], ["Past Football", "Writers' Awards"],
-    ["Past PFA", "Awards"], ["Past PFA Young", "Player Awards"], ["Past Manager", "Awards"],
-    ["Past Top", "Goalscorers"], ["Past Fair", "Play Awards"]]
+  viewButtons: array[AwardsView, Text] = [
+    english"This Year's Awards", english"Past European Awards",
+    english"Past Football Writers' Awards", english"Past PFA Awards",
+    english"Past PFA Young Player Awards", english"Past Manager Awards",
+    english"Past Top Goalscorers", english"Past Fair Play Awards"]
   buttonBars = [(area: area(10, 65, 621, 31), views: thisSeason .. pastByPlayers),
                 (area: area(10, 414, 621, 31), views: pastToYoungPlayers .. pastFairPlay)]
   bottomWeights = [4, 1]
@@ -35,24 +33,35 @@ const
   yearWeight = 4 ## of the seasons, next to
   divisionWeight = 9
   indent = "  "
-  european = "European Footballer Of The Year"
-  fairPlay = "FA Fair Play Award"
-  playerAwards: array[PlayerAward, string] = [
-    "Football Writers' Footballer Of The Year", "PFA Player Of The Year",
-    "PFA Young Player Of The Year"]
+  playerAwards: array[PlayerAward, Text] = [
+    english"Football Writers' Footballer Of The Year", english"PFA Player Of The Year",
+    english"PFA Young Player Of The Year"]
+
+func adjective(country: Country): string =
+  ## What belongs to a country is called so.
+  case country
+  of england: tr("English", context = "a league or its awards")
+  of scotland: tr("Scottish", context = "a league or its awards")
+  of germany: tr("German", context = "a league or its awards")
+  of france: tr("French", context = "a league or its awards")
+  of italy: tr("Italian", context = "a league or its awards")
+  of spain: tr("Spanish", context = "a league or its awards")
+  of netherlands: tr("Dutch", context = "a league or its awards")
+  of belgium: tr("Belgian", context = "a league or its awards")
+  of portugal: tr("Portuguese", context = "a league or its awards")
 
 func countryBar*(next: Option[Country]): tuple[buttons: seq[BarButton], weights: seq[int]] =
   ## The buttons at the bottom: to leave, and to see the next country if there is one.
   result.buttons.add doneButton
   if next.isSome:
     result.buttons.add barButton(some(nextCountryTarget),
-                                 @[countryAdjectives[next.get], "League"], tiny)
+                                 tr("{country} League", country = next.get.adjective).inRows, tiny)
     result.weights = @bottomWeights
 
 func addViewButtons(page: var Page; shown: AwardsView) =
   for bar in buttonBars:
     var tabs: seq[Tab]
-    for view in bar.views: tabs.add (ord(view), @(viewButtons[view]))
+    for view in bar.views: tabs.add (ord(view), viewButtons[view].tr.inRows)
     page.addTabs(bar.area, tabs, ord(shown))
 
 func describe(game: Game; award: string; winner: Winner): AwardRow =
@@ -63,17 +72,18 @@ func listAwards(game: Game; awards: AnnualAwards; country: Country): seq[AwardRo
   ## All awards of a season.
   template divisions: untyped = game.leagues[country].divisions
   let ours = awards.countries[country]
-  result.add game.describe(european, awards.european)
-  for award, winner in ours.players: result.add game.describe(playerAwards[award], winner)
+  result.add game.describe(tr"European Footballer Of The Year", awards.european)
+  for award, winner in ours.players: result.add game.describe(playerAwards[award].tr, winner)
   for i, division in ours.divisions:
-    result.add game.describe(game.competitions[divisions[i]].name & " Manager Of The Year",
-                             division.manager)
+    let name = tr("{division} Manager Of The Year", division = game.competitions[divisions[i]].name)
+    result.add game.describe(name, division.manager)
   for i, division in ours.divisions:
-    var row = game.describe(game.competitions[divisions[i]].name & " Top Goalscorer",
-                            division.topScorer)
+    let name = tr("{division} Top Goalscorer", division = game.competitions[divisions[i]].name)
+    var row = game.describe(name, division.topScorer)
     row.winner = align($division.goals, 2) & " - " & row.winner
     result.add row
-  result.add AwardRow(award: fairPlay, winner: game.clubs[ours.fairPlay].englishLongName)
+  result.add AwardRow(award: tr"FA Fair Play Award",
+                      winner: game.clubs[ours.fairPlay].englishLongName)
 
 func addThisSeason(page: var Page; game: Game; awards: AnnualAwards; country: Country) =
   ## All awards of this season, which have no winners until it is over.
@@ -151,7 +161,7 @@ func annualAwardsPage*(lettering: Lettering; game: Game; years: seq[AnnualAwards
                        country: Country; view: AwardsView; next: Option[Country]): Page =
   ## A view of the awards of a country; `years` begin with this season and go back.
   result = newPage(lettering, awardsPhoto)
-  result.addTitle(countryAdjectives[country] & " Annual Awards",
+  result.addTitle(tr("{country} Annual Awards", country = country.adjective),
                   game.competitions[game.leagues[country].divisions[0]].colors)
   if game.today.isSome: result.addDate(game.weekday, game.today.get)
   if view != thisSeason: result.addShade(listArea)

@@ -1,4 +1,7 @@
 ## Small numbers as words, as the game's messages have them.
 
-const numberWords* = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-                      "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen"]
+import languages, wording
+
+func numberWord*(number: int): string =
+  ## How many there are of something, such as `no` or `two`.
+  if number == 0: tr("no", context = "a number of things, such as: no goals") else: number.spell

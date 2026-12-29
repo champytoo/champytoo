@@ -3,7 +3,7 @@
 import std/options
 import ../sim/[games, teams]
 import ../sim/matches/[matches, team_spirit]
-import bars, page
+import bars, languages, page
 
 type
   ReportView* = enum
@@ -47,21 +47,31 @@ func describeGround*(game: Game; match: Match): string =
 func describeTie(match: Match): string =
   ## The goals of both legs, and who is ahead if only those at the other's ground count.
   let (home, away) = (match.teams[homeSide], match.teams[awaySide])
-  result = " " & $home.goalsInTie & ":" & $away.goalsInTie & " AG"
+  result = tr("{score} AG", context = "the goals of both legs",
+              score = $home.goalsInTie & ":" & $away.goalsInTie)
   if match.isLevel and home.firstLegGoals != away.goals:
-    result.add(if away.goals < home.firstLegGoals: " (H)" else: " (A)")
+    result.add " " & (if away.goals < home.firstLegGoals: tr("(H)", context = "the home side")
+                      else: tr("(A)", context = "the away side"))
 
 func describeScore*(match: Match; hasShootout: bool): string =
   ## How the match stood after each of its parts, as far as they are over.
-  func describe(goals: array[MatchSide, int]; name: string): string =
-    if goals[homeSide] < 0: "" else: $goals[homeSide] & ":" & $goals[awaySide] & " " & name
+  func isOver(goals: array[MatchSide, int]): bool = goals[homeSide] >= 0
+  func describe(goals: array[MatchSide, int]): string = $goals[homeSide] & ":" & $goals[awaySide]
   template goalsOf(part: untyped): array[MatchSide, int] =
     [match.teams[homeSide].score.part, match.teams[awaySide].score.part]
-  result = goalsOf(halfTime).describe("HT")
-  for later in [goalsOf(fullTime).describe("FT"), goalsOf(extraTime).describe("ET")]:
-    if later != "": result.add " " & later
-  if match.rules.isSecondLeg: result.add match.describeTie
-  if hasShootout: result.add " " & goalsOf(shootout).describe("PN")
+  let (half, full, extra, penalties) = (goalsOf(halfTime), goalsOf(fullTime), goalsOf(extraTime),
+                                        goalsOf(shootout))
+  result = ""
+  if half.isOver: result.add tr("{score} HT", context = "at half time", score = half.describe)
+  if full.isOver:
+    result.add " " & tr("{score} FT", context = "at full time", score = full.describe)
+  if extra.isOver:
+    result.add " " & tr("{score} ET", context = "after extra time", score = extra.describe)
+  if match.rules.isSecondLeg: result.add " " & match.describeTie
+  if hasShootout:
+    result.add " "
+    if penalties.isOver:
+      result.add tr("{score} PN", context = "on penalties", score = penalties.describe)
 
 func addNotes*(page: var Page; left, right: string) =
   ## The two small boxes below the teams.
@@ -74,11 +84,11 @@ func addViews(page: var Page; game: Game; match: Match; current: ReportView) =
   var buttons: seq[BarButton]
   for view in ReportView:
     let texts = case view
-      of homePlayersView: @[homeSide.nameOf, "Player Stats"]
-      of incidentsView: @["Match", "Incidents"]
-      of statisticsView: @["Match", "Stats"]
-      of ratingsView: @["Player", "Ratings"]
-      of awayPlayersView: @[awaySide.nameOf, "Player Stats"]
+      of homePlayersView: @[homeSide.nameOf, tr"Player Stats"]
+      of incidentsView: tr"Match Incidents".inRows
+      of statisticsView: tr"Match Stats".inRows
+      of ratingsView: tr"Player Ratings".inRows
+      of awayPlayersView: @[awaySide.nameOf, tr"Player Stats"]
     buttons.add barButton(some(ord(view)), texts, tiny,
                           if view == current: softYellow else: silver,
                           if view == current: darkGray else: gray)
@@ -95,7 +105,7 @@ func addExit(page: var Page; game: Game; match: Match) =
     return
   template tacticsButton(side: MatchSide): BarButton =
     barButton(some(tacticsTargets[side]),
-              @[game.clubs[match.teams[side].club.get].shortName, "Tactics"], tiny)
+              @[game.clubs[match.teams[side].club.get].shortName, tr"Tactics"], tiny)
   page.addBar(bottomBar, [tacticsButton(homeSide), doneButton, tacticsButton(awaySide)],
               duringMatchWeights)
 
@@ -109,7 +119,8 @@ func reportFrame*(lettering: Lettering; game: Game; report: MatchReport; title: 
   template match: untyped = report.match
   result = newPage(lettering)
   result.addTeams(game, match)
-  let place = report.occasion & " From " & game.describeGround(match)
+  let place = tr("{occasion} From {ground}", occasion = report.occasion,
+                 ground = game.describeGround(match))
   result.addNotes(place & (if title != "": "- " & title else: ""),
                   match.describeScore(hasShootout = match.teams[homeSide].score.shootout >= 0))
   result.addShade(reportArea)
