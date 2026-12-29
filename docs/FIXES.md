@@ -1,5 +1,7 @@
 # Fixes
 
+**78 issues of the original are fixed so far.**
+
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
 says what happens now and what the original did. Many have a setting that brings the mistake back:

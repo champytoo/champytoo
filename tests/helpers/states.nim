@@ -34,6 +34,7 @@ const
   firstShirtControl* = 64 ## a shirt number, only there when a team has to be picked
   leaguesControls = [0, 0, doneControl, 1]
   seasonFolder* = stateFolder / "season" ## with a snapshot of each month, if it was recorded
+  seasonState* = seasonFolder / "1998-02" ## in the middle of the season, when contracts soon end
   firstDay* = "1997-07" ## of a season
   seasonOptions* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
   boxes = [0, 3, 5, 14, 7, 12, 15, 22, 30, 29, 26, 19, 2, 28, 21, 13] ## of the players to pick

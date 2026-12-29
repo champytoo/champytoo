@@ -201,7 +201,6 @@ const
   lostAbsence = 285 ## the original forgot this number, and says whatever it said last
   topicCount = ord(high(PlayerTopic)) + 1
   england = ClubId(755)
-  seasonState = seasonFolder / "1998-02"
   step = 307 ## how many players are left out after each
   mostTerms = 9 ## that a contract has room for on the page
   absences = [1, 2, 3, 5, 6, 9, 10, 20, 21, 25, 26, 40, 41, 55, 56, 75, 76, 284, 286, 400, 700]

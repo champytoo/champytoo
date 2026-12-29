@@ -205,7 +205,8 @@ It is off when a test compares the port with the original, because the test woul
 
 [FIXES.md](FIXES.md) gets a short entry for every fix, also if it only changes how a page looks. The entry says what the
 player sees now, what the original did, why it changed, and the setting that brings the bug back, if there is one. Dots
-in front of it show how much the bug mattered. What they mean is at the top of that page.
+in front of it show how much the bug mattered. What they mean is at the top of that page, and so is the number of fixes:
+raise it by one.
 
 When you add a key or an option, describe it in [PLAYING.md](PLAYING.md).
 
@@ -338,7 +339,7 @@ Write a new tool only when an existing one cannot answer the question.
 tools/bin/nim c -r src/champytoo.nim                 # play
 tools/bin/nim c -r tests/tbans.nim                   # one test
 tools/bin/nim c -r tests/invent.nim work/invented    # an invented game: CM9798=work/invented plays it
-sh tools/check.sh                                    # every check, one to two minutes with the original
+sh tools/check.sh                                    # every check, two to five minutes with the original
 python3 tools/format.py                              # format all files as the check wants them
 python3 tools/lengths.py                             # routines and modules that are too long
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do

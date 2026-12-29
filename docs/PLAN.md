@@ -13,16 +13,10 @@ imported. Recorded seasons of the original show that the port still does the sam
 The tag `with-original` is the last version that could still run the original's own program in the window, and
 `fennel-version` is the last one in Fennel.
 
-## Next: a review of the code (the user, 2026-12-29)
+## Next
 
-The code should be better structured, easier to read and more robust.
-
-1. **Fewer and larger modules**: done for `src/`. There were 574 modules with 70 lines in the middle, and now there are
-   281 with 157.
-2. **Read all of `src/`**: done. Rules that existed twice are there once, and about 20 mistakes are fixed. Most of them
-   ended the program when a file was damaged or a database had gaps.
-3. **The same for `tests/`**: the modules are joined, 132 instead of 265, and what tests share is in `tests/helpers/`.
-   What is left is to read them, and to say once what several of them say. This is the next step.
+Nothing has to come first. The review of the code that the user asked for is done (2026-12-29). What helps most now is
+that somebody plays: see what nobody has tried yet, below. After that comes whatever the user picks from this list.
 
 ## Wanted later (the user, 2026-12-27)
 

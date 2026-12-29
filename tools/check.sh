@@ -1,13 +1,16 @@
 #!/bin/sh
 # Every check: the app, the tests, some at the same time, copies of the whole game, texts that may be
 # gone before they are used, routines that nobody uses, and the length of routines, modules and lines,
-# and whether all is formatted.
+# whether all is formatted, and whether `docs/FIXES.md` counts its entries right.
 # One program has all tests, as compiling them one by one takes many times longer.
 #     sh tools/check.sh [HOW-MANY-AT-A-TIME]
 #
 # Tests with the line `## Needs nothing of the original.` have a program of their own, which finds
 # neither the game nor the emulator. Without a copy of the game only these are run, and the others
 # are only looked through by the compiler.
+#
+# A test skips itself when it needs a recorded season or a graphics card that is not there. The end
+# of the output names those tests, so that nobody believes that they have passed.
 #
 # The files that took longest the last time begin first, so that nobody waits for a long one in the
 # end. `work/test_times.txt` remembers how long that was.
@@ -88,6 +91,12 @@ awk 'length > 100 { print FILENAME ":" FNR ": longer than 100"; bad = 1 } END { 
 sed -n 's/^suite "\(.*\)":$/\1/p' $all | sort | uniq -d | sed 's/$/: the name of two suites/' \
     > "$results/suites.txt"
 [ ! -s "$results/suites.txt" ] || touch "$results/suites.failed"
+grep -H '\[SKIPPED\]' "$results"/t*.txt 2> /dev/null | sed "s|.*/\(t[a-z]*\)\.txt:|skipped, as something is missing: \1:|"
+fixes=$(sed '1,/^## /d' docs/FIXES.md | grep -c '^- ●')
+grep -q "^\*\*$fixes issues " docs/FIXES.md || {
+  echo "docs/FIXES.md lists $fixes issues, but its first line has another number" > "$results/fixes.txt"
+  touch "$results/fixes.failed"
+}
 for failed in "$results"/*.failed; do
   [ -e "$failed" ] || {
     echo "ok: $(ls "$results" | sed 's/\.txt//' | tr '\n' ' ')"

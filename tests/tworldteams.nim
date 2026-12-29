@@ -27,7 +27,6 @@ const
   topicCount = ord(high(SquadTopic)) + 1
   mostLoans = 4 ## to look at both teams of
   emptyPlace = (x: 320, y: 88) ## a place without a control
-  seasonState = seasonFolder / "1998-02" ## when some contracts are about to end
 
   # What to drag where; -1 is where no control is.
   nowhere = -1

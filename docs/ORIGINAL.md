@@ -45,6 +45,8 @@ The rest of the port knows nothing of the original's memory.
 
 - Write offsets, addresses and storage widths only in `src/io/`, `src/original_saves/` and `tests/host/`. If you do not
   know what a field is, give it an offset name there. `tests/invented/` writes the original's formats.
+- If more than one module of the tests needs an address, it stands in `tests/host/addresses.nim`. If only one test needs
+  it, that test has it as a constant with a name.
 - `src/original_saves/` reads saved games of the original, and must only read. Code that changes the original's memory
   goes into `tests/host/live_*.nim`.
 

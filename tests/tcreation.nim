@@ -45,7 +45,6 @@ const
   chance = -1
   patientTimes = 30 ## for what happens to one of them now and then
   injuryTimes = 6
-  seasonState = seasonFolder / "1998-02"
 
 proc newBeginningPair(path: string): Pair =
   result = newPair(path)

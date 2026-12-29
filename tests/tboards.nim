@@ -184,7 +184,6 @@ const
   careerSize = 720
   thisYear = 97'u8
   playerStep = 13
-  seasonState = seasonFolder / "1998-02"
 
 proc makeUpSeason(memory: OriginalMemory; random: var Rand; number: int; club: ClubId) =
   ## Let one of the latest seasons in memory be one of this year, for a club.
