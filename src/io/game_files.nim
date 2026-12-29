@@ -1,10 +1,10 @@
-## The files of the player's copy of the game, and the folders of the computer. Only ever read.
+## The files of the player's copy of the game, and the folders of the computer. They are only ever
+## read.
 
 import std/[algorithm, options, os, sequtils, strutils, tables]
 import databases
 
-# --- Game files ---
-# The folder with the player's copy of the game. It is only ever read.
+# --- Files of a folder ---
 
 type GameFiles* = object
   paths: Table[string, string] ## the path of each file by its name in lower case
@@ -18,16 +18,23 @@ proc addFiles(files: var GameFiles; folder: string) =
     let name = file.extractFilename.toLowerAscii
     if kind in {pcFile, pcLinkToFile} and name notin files.paths: files.paths[name] = file
 
-proc openGameFiles*(path: string): GameFiles =
-  result = GameFiles()
-  result.addFiles(path)
-  let other = result.paths.getOrDefault(otherFolderFile)
-  if other != "": result.addFiles(readFile(other).strip)
-
 func findPath*(files: GameFiles; name: string): Option[string] =
   ## Where the file with this name is, in small or large letters.
   let name = name.toLowerAscii
   if name in files.paths: some(files.paths[name]) else: none(string)
+
+proc readIfPossible*(files: GameFiles; name: string): string =
+  ## What is in a file that the program can do without: nothing if it is not there, or if it cannot
+  ## be read.
+  let path = files.findPath(name)
+  try: (if path.isSome: readFile(path.get) else: "")
+  except IOError: ""
+
+proc openGameFiles*(path: string): GameFiles =
+  result = GameFiles()
+  result.addFiles(path)
+  let other = result.readIfPossible(otherFolderFile).strip
+  if other != "": result.addFiles(other)
 
 # --- Official files ---
 # The files that the game comes with, wherever they are and in whatever letters their names are.
@@ -77,8 +84,8 @@ proc openOfficial*(folder: string): ReadOfficial =
     if ours.isNone: raise newException(IOError, "there is no " & name & " in " & folder)
     ours.get
 
-# --- Folder listing ---
-# The folders of the player's computer, to choose one of them. They are only ever looked at.
+# --- Folders of the computer ---
+# The player chooses one of them.
 
 proc listFolders*(folder: string): seq[string] =
   ## The paths of the folders in one, by name, but for hidden ones. There are none in a folder that

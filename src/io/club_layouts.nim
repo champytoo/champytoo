@@ -1,4 +1,5 @@
 ## Where the original keeps what in the records of clubs, of those who lead them, and of the past.
+## See `records.nim` for the kinds of fields.
 
 import std/options
 import ../sim/[clubs, games, lists]
@@ -6,9 +7,8 @@ import ../sim/players/careers
 import ../sim/transfers/transfers
 import player_layouts, records
 
-# --- History layouts ---
-# Where the original keeps what is written down of the past: transfers, and careers of players.
-# See `records.nim` for the kinds of fields.
+# --- The past ---
+# Transfers, and careers of players.
 
 const mostSeasons* = 30 ## in the career of a player. The original forgets what came before those.
 
@@ -24,7 +24,6 @@ func exchangeFeeOrigin*(record: Record; offset: int; arrival: var Arrival) =
 
 func exchange*(record: Record; season: var CareerSeason) =
   ## A season of a career. The year is counted from 1900.
-  const firstYear = 1900
   var year = season.year - firstYear
   record.number 0x0, uint8, year
   season.year = firstYear + year
@@ -57,9 +56,7 @@ func exchange*(record: Record; transfer: var Transfer) =
   record.flag 0x13, transfer.isByTribunal
   record.number 0x14, uint8, transfer.exchanges
 
-# --- Club layouts ---
-# Where the original keeps what in the records of clubs and of those who lead them. See
-# `records.nim` for the kinds of fields.
+# --- Clubs and those who lead them ---
 
 const firstContinent = 1100 ## in the place of the number of a country
 

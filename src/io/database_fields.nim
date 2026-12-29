@@ -24,7 +24,6 @@ const
   levels = notSet .. 200
   fits = 0 .. 2
   answers = 0 .. 1
-  styleWords = @["CONT", "PASS", "DRCT", "LONG"]
   numberFields = {
     "Developed": 0 .. 3, "EEC Member": answers, "Under 21": answers, "B team ?": answers,
     "Essential": answers, "Playing ?": answers, "Playing": answers, "Following": 0 .. 128,
@@ -49,10 +48,6 @@ const
   colorFields* = ["Home Text Col", "Home Back Col", "Away Text Col", "Away Back Col",
                   "Home Col 1", "Home Col 2", "Away Col 1", "Away Col 2"]
 
-func listColorWords(): seq[string] =
-  result = @[]
-  for (word, _) in colorWords: result.add word
-
 func listFields*(database: Database): seq[string] =
   ## The fields that the player can change.
   result = @[]
@@ -63,9 +58,9 @@ func ruleOf*(database: Database; kind: DatabaseKind; field: string): FieldRule =
   ## What can be in a field.
   func choice(words: openArray[string]): FieldRule = FieldRule(kind: oneOf, words: @words)
   if field == "Formation": choice(formations)
-  elif field == "Style": choice(styleWords)
+  elif field == "Style": choice(styleWords.mapIt(it[0]))
   elif field == "Region": choice(regions)
-  elif field in colorFields: choice(listColorWords())
+  elif field in colorFields: choice(colorWords.mapIt(it[0]))
   elif field == "Nation":
     if kind == teamRecords: FieldRule(kind: countryOrContinent) else: FieldRule(kind: anyCountry)
   elif database.isText(field): FieldRule(kind: textFields.getOrDefault(field, freeText))

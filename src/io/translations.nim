@@ -82,8 +82,8 @@ func choose(formula: var Formula): int =
   let other = formula.choose
   result = if result != 0: one else: other
 
-func form*(rule: PluralRule; number: int): int =
-  ## Which form goes with a number, from 0.
+func form(rule: PluralRule; number: int): int =
+  ## Which form goes with a number, from 0. Raises a `ValueError` if the formula makes no sense.
   var formula = Formula(text: if rule.formula == "": usualRule else: rule.formula,
                         number: abs(number))
   formula.choose
@@ -100,7 +100,9 @@ func readRule(header: string): PluralRule =
     if line.startsWith("Plural-Forms:"):
       let start = line.find("plural=")
       if start >= 0:
-        return PluralRule(formula: line[start + "plural=".len .. ^1].strip(chars = {' ', ';'}))
+        result = PluralRule(formula: line[start + "plural=".len .. ^1].strip(chars = {' ', ';'}))
+        discard result.form(1) # so that a mistake in it is found now, and not during the game
+        return
   PluralRule()
 
 func add(translations: var Translations; entry: Entry) =
@@ -117,15 +119,14 @@ func readTranslations*(contents: string): Translations =
   var (entry, part, isUnsure) = (Entry(), text, false)
   template finish() =
     if not isUnsure: result.add entry
-    (entry, isUnsure) = (Entry(), false)
+    (entry, part, isUnsure) = (Entry(), text, false)
   for line in contents.splitLines:
     if line.startsWith("#"):
       if entry.others.len > 0: finish()
       if line.startsWith("#,") and "fuzzy" in line: isUnsure = true
       continue
     if line.strip == "": continue
-    if line.startsWith("msgctxt") or (line.startsWith("msgid ") and part == other):
-      if entry.others.len > 0: finish()
+    if (line.startsWith("msgctxt") or line.startsWith("msgid ")) and entry.others.len > 0: finish()
     if line.startsWith("msgctxt"): part = context
     elif line.startsWith("msgid_plural"): part = plural
     elif line.startsWith("msgid"): part = text
@@ -147,4 +148,4 @@ func find*(translations: Translations; text, context: string; number = none(int)
   if key notin translations.texts: return if number.isSome: "" else: text
   let forms {.cursor.} = translations.texts[key]
   if number.isNone: forms[0]
-  else: forms[min(translations.rule.form(number.get), forms.high)]
+  else: forms[clamp(translations.rule.form(number.get), 0, forms.high)]

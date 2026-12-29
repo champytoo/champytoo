@@ -91,6 +91,19 @@ suite "languages":
   test "do not mind a value that looks like a name in braces":
     check tr("{name} leaves {club}.", name = "{club}", club = "Ajax") == "{club} leaves Ajax."
 
+  test "are refused at once if they have a wrong rule for the forms of words":
+    for rule in ["n %", "(n != 1", "n ? 1", "words"]:
+      expect ValueError: discard russian.replace("n%10==1 && n%100!=11", rule).readTranslations
+
+  test "have the first form of words where their rule leads to none":
+    speak(russian.replace("n%10==1 && n%100!=11 ? 0", "n==1 ? -1").readTranslations)
+    check describe(1) == "1 матч"
+
+  test "do not mind a comment within a text":
+    speak(russian.replace("\"уходит", "# Somebody's note.\n\"уходит").readTranslations)
+    check tr"Yes" == "Yes"
+    check tr"Done" == "Готово"
+
   test "are asked only for what the game says, with the forms of words":
     const texts = static(listTexts())
     var plurals, contexts = 0

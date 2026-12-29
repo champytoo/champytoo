@@ -1,16 +1,17 @@
-## The game's databases, `.DB1` files, also those of the versions before 97/98.
+## The game's databases, `.DB1` files, also those of the versions before 97/98: a header that names
+## every field, and then the records.
 
 import std/[math, options, sets, strutils, tables]
 import bytes, texts
 import ../sim/games except Table
 
-# --- Database words ---
-# The words that the databases have for what there are only so many of.
+# --- Words ---
+# Those that the databases have for what there are only so many of.
 
 const
   formations* = ["VDEF", "532VD", "SWPVD", "442D", "451D", "CNTN", "532N", "352SW", "352N", "AJAX",
     "442N", "CMSN", "DIAN", "433N", "532A", "442A", "433VA", "424VA", "VATT"]
-  styles* = {"CONT": 1, "PASS": 1, "DRCT": 2, "LONG": 3}.toTable
+  styleWords* = {"CONT": 1, "PASS": 1, "DRCT": 2, "LONG": 3}
   colorWords* = {"BLA": 128, "WHI": 129, "DWHI": 130, "VLRED": 133, "LRED": 134, "RED": 135,
     "DRED": 136, "VDRED": 137, "VLORA": 138, "LORA": 139, "ORA": 140, "DORA": 141, "VDORA": 142,
     "VLYEL": 143, "LYEL": 144, "YEL": 145, "DYEL": 146, "VDYEL": 147, "VLGRN": 148, "LGRN": 149,
@@ -32,9 +33,7 @@ func findWord*(words: openArray[string]; text: string): int =
     if cmpIgnoreCase(word, text) == 0: return place
   -1
 
-# --- Databases ---
-# The game's databases, `.DB1` files: a header that names every field, and then the records. They
-# can be changed too.
+# --- Reading and changing ---
 
 type
   Column = object
@@ -65,6 +64,7 @@ const
   columnEndSize = 4 ## after a name: whether it is a text, its size, and two bytes more
   digitValues = 128
   highestDigit = 255 ## The first digit of a number can be larger than the others.
+  mostDigits = 8 ## of a number; those of the game have no more than four
   notSet = 0xFF ## the last digit, after zeros
 
 func fail(problem: DatabaseProblem; field = "") {.noreturn.} =
@@ -101,9 +101,10 @@ func readDatabase*(data: string): Database =
     let length = int(data.read(at, uint8))
     ensureLength(at + 1 + length + columnEndSize + countSize)
     let name = data[at + 1 .. at + length]
+    let isText = data[at + length + 1] != '\0'
     let size = int(data.read(at + length + 2, uint8))
-    result.columns[name] = Column(start: result.recordSize, size: size,
-                                  isText: data[at + length + 1] != '\0')
+    if size == 0 or (size > mostDigits and not isText): fail noDatabase
+    result.columns[name] = Column(start: result.recordSize, size: size, isText: isText)
     result.fields.add name
     result.recordSize += size
     at += 1 + length + columnEndSize
@@ -211,9 +212,9 @@ func delete*(database: var Database; row: int) =
 func contents*(database: Database): string = database.data
   ## All of the file.
 
-# --- Older databases ---
-# The databases of the versions for 1995/96 and 1996/97. They say almost the same as those for
-# 1997/98, but partly under other names, and the players are in two files.
+# --- Those for 1995/96 and 1996/97 ---
+# They say almost the same as those for 1997/98, but partly under other names, and the players are
+# in two files.
 
 const
   olderPlayerFiles* = ["pldata1.db1", "pldata2.db1"] ## those in Britain, and those elsewhere

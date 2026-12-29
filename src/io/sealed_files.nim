@@ -17,8 +17,8 @@ func unpack*(data: string): string =
     {.cast(noSideEffect).}: uncompress(data, dfZlib)
   except ZippyError as error: raise newException(StoredError, error.msg)
 
-# --- Sealed files ---
-# Files of the port's own: what kind they are, of which version, and whether all of it is there.
+# --- Seals ---
+# They say what kind of file it is, of which version, and whether all of it is there.
 
 type
   SealProblem* = enum
@@ -54,7 +54,7 @@ func openSeal*(data, signature: string; version: int): string =
   result = ""
   try:
     if cursor.takeCount > version: fail(laterVersion)
-    let expected = cursor.takeBytes(sizeof(uint64)).read(0, uint64)
+    let expected = cursor.takeNumber(uint64)
     result = cursor.takeBytes(cursor.left)
     if checksum(result) != expected: fail(damaged)
   except StoredError: fail(damaged)

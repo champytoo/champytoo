@@ -27,9 +27,9 @@ const
   pitchFile = "pitch.gfx"
   ownPhoto = staticRead("../../assets/photos/background.pcx")
     ## behind the pages as long as there is none of the game's
-  blockHead = 6 ## a picture of the game's own begins with its width, height and depth
 
 func readPhoto(data: string): PhotoPicture =
+  ## Raises a `StoredError` if it is damaged.
   let photo = data.readPcx
   PhotoPicture(picture: PixelPicture(area: area(0, 0, photo.width, photo.height),
                                      pixels: photo.pixels.replace(unusedPlace, unusedPlace.pred)),
@@ -68,18 +68,22 @@ proc choose*(photos: Photos; photo: Photo; today = none(Date)) =
   if photo.isAlwaysShown or not photos.areFixed: photos.current = file
 
 proc load*(photos: Photos): PhotoPicture =
-  ## The current photo. It is only read when it is another one than last time.
-  let path = photos.files.findPath(photos.current)
-  if photos.loaded != photos.current and path.isSome:
-    photos.shown = readFile(path.get).readPhoto
+  ## The current photo, or the program's own if it cannot be read. It is only read when it is
+  ## another one than last time.
+  if photos.loaded != photos.current:
     photos.loaded = photos.current
+    photos.shown = try: photos.files.readIfPossible(photos.current).readPhoto
+                   except StoredError: ownPhoto.readPhoto
   photos.shown
+
+func readPitch(data: string): PixelPicture =
+  ## A picture of the game's own begins with its width, height and depth.
+  var cursor = Cursor(data: data)
+  let (width, height) = (int(cursor.takeNumber(uint16)), int(cursor.takeNumber(uint16)))
+  discard cursor.takeNumber(uint16)
+  PixelPicture(area: area(0, 0, width, height), pixels: cursor.takeBytes(width * height))
 
 proc loadPitch*(photos: Photos): PixelPicture =
   ## The picture of a pitch, for the upper left corner of the page.
-  let path = photos.files.findPath(pitchFile)
-  if path.isNone: return drawPitch()
-  let data = readFile(path.get)
-  let (width, height) = (int(data.read(0, uint16)), int(data.read(2, uint16)))
-  PixelPicture(area: area(0, 0, width, height),
-               pixels: data[blockHead ..< blockHead + width * height])
+  try: photos.files.readIfPossible(pitchFile).readPitch
+  except StoredError: drawPitch()

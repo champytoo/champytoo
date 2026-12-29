@@ -70,8 +70,7 @@ func match*(stored, own: Shape): Match =
       result.places.add place
       result.parts.add(if place < 0: Match() else: match(stored.parts[i], own.parts[place]))
 
-# --- Stored values ---
-# Values of any type as bytes, with what they look like in front.
+# --- Values ---
 
 func put[T](data: var string; value: T) =
   when T is NameBook: data.put value.names

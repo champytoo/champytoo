@@ -1,4 +1,5 @@
-## Where the original keeps each field of competitions and of matches.
+## Where the original keeps each field of competitions and of matches. See `records.nim` for the
+## kinds of fields.
 
 import std/[math, options]
 import ../sim/[games, lists]
@@ -6,8 +7,8 @@ import ../sim/competitions/tables
 import ../sim/matches/[matches, pitch]
 import club_layouts, records
 
-# --- Competition layouts ---
-# Where the original keeps each field of a competition, of its rounds and of its tables.
+# --- Competitions ---
+# With their rounds and tables.
 
 const noRound = 0xFF ## also the end of a competition's rounds
 
@@ -166,9 +167,7 @@ func exchange*(record: Record; line: var Standing) =
   record.number 0xF, uint8, line.mutualPoints
   for matches, place in line.positions.mpairs: record.number 0x10 + matches, uint8, place
 
-# --- Match layouts ---
-# Where the original keeps what in the record of a match. See `records.nim` for the kinds of
-# fields.
+# --- Matches ---
 
 func exchange*(record: Record; appearance: var Appearance) =
   ## What the wearer of a shirt did in a match, but for how well he plays now.

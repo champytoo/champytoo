@@ -2,11 +2,12 @@
 
 import std/[options, parseutils, strutils, tables]
 import ../sim/games
-import databases
+import bytes, databases
 import ../sim/start/entries except Table
 
 const
   colors = colorWords.toTable
+  styles = styleWords.toTable
   olderRegions = {"BRITAIN": "Great Britain", "SCANDANAVIA": "Scandinavia"}.toTable
     ## as they are written in the databases before 1997/98
   richRegions = ["Great Britain", "France", "Germany", "Italy", "Low Countries",
@@ -21,12 +22,15 @@ const
     "Consistency", "Creativity", "Determination", "Dirtyness", "Dribbling", "Flair", "Heading",
     "Influence", "Inj Prone", "Adaptability", "Off the ball", "Pace", "Passing", "Positioning",
     "Set Pieces", "Shooting", "Stamina", "Strength", "Tackling", "Technique"]
-  firstYear = 1900
+  mostInDate = 9999 ## A larger number is no part of a date.
   (thisYear, olderYear) = (1997, 1994)
     ## in which the ages in the database are right, or most of those in one from before
 
-func leadingNumber(text: string): int = discard text.parseInt(result)
-  ## The number that a text begins with, or 0.
+func leadingNumber(text: string): int =
+  ## The number that a text begins with, or 0. One that is too large is not known.
+  try: discard text.parseInt(result)
+  except ValueError: result = unknown
+  if result > mostInDate: result = unknown
 
 func partsOf(date: string; mostParts: int): seq[int] =
   ## The numbers of a date, which are divided by points or strokes.

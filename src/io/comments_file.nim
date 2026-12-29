@@ -48,9 +48,13 @@ func readComment(line: string): CommentLine =
   CommentLine(number: line[0 ..< digits].parseInt, pause: pause, text: text.numberNames,
               goalParts: text.findGoals)
 
+func isComment(line: string): bool =
+  ## Does it begin as each comment has to?
+  line.len >= shortest and line[0 ..< digits].allCharsInSet(Digits)
+
 func readComments*(contents: string): seq[CommentLine] =
   ## All comments of the file in their order.
   result = @[]
   for line in contents.decode.splitLines:
     let parts = line.split('"')
-    if parts.len > 2 and parts[1].len >= shortest: result.add parts[1].readComment
+    if parts.len > 2 and parts[1].isComment: result.add parts[1].readComment

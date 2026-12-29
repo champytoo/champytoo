@@ -4,7 +4,7 @@ import std/[options, typetraits]
 import ../sim/[calendar, clubs, lists]
 import bytes
 
-export StoredError
+export StoredError, firstYear
 
 # --- Meanings ---
 # What a number in a file stands for.
@@ -17,7 +17,7 @@ func meaning*[T: enum](number: SomeInteger; values: typedesc[T]): T =
   value.get
 
 # --- Records ---
-# The fields of the original's records. One description of a record serves for reading it and for
+# One description of a record serves for reading it and for
 # writing it.
 #
 # Each routine moves one field between a record and a value, in the direction the record was opened
@@ -33,7 +33,6 @@ type Record* = object
 const
   noLink = -1
   noShortLink = 255
-  firstYear = 1900
 
 func openRecord*(start: pointer; size: int; isWriting: bool): Record =
   ## The record of `size` bytes at `start`, for reading or for writing.

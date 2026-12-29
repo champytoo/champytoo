@@ -1,10 +1,12 @@
 ## Numbers as bytes: as DOS programs write them, and in as few bytes as they need.
 
-
-# --- Bytes ---
-# Little-endian numbers in a string of bytes, as DOS programs write them.
+# --- Numbers as wide as their type ---
+# Little-endian ones, as DOS programs write them.
 
 type Number* = SomeInteger | SomeFloat
+
+const firstYear* = 1900
+  ## The original counts the years from here, in its files and in its memory.
 
 func read*(data: string; offset: int; T: typedesc[Number]): T =
   ## The number of type `T` at `offset`.
@@ -19,9 +21,9 @@ func write*(data: var string; offset: int; value: Number) =
     raise newException(IndexDefect, "no number at offset " & $offset & " of " & $data.len)
   copyMem(addr data[offset], addr value, sizeof(value))
 
-# --- Counts ---
-# Numbers from 0 on in as few bytes as they need, and reading them and other bytes one after the
-# other.
+# --- One after the other ---
+# Reading data from their beginning to their end, also numbers from 0 on in as few bytes as they
+# need. If the data are damaged, that raises a `StoredError`.
 
 type
   StoredError* = object of CatchableError
@@ -49,12 +51,16 @@ func takeBytes*(cursor: var Cursor; count: Natural): string =
   result = cursor.data[cursor.at ..< cursor.at + count]
   cursor.at += count
 
+func takeNumber*[T: Number](cursor: var Cursor; kind: typedesc[T]): T =
+  ## The next number, which is as wide as its type.
+  if sizeof(T) > cursor.left: raise newException(StoredError, "the data end too soon")
+  result = cursor.data.read(cursor.at, T)
+  cursor.at += sizeof(T)
+
 func takeCount*(cursor: var Cursor): int =
   var unit = 1
   while true:
-    if cursor.left == 0: raise newException(StoredError, "the data end too soon")
-    let part = ord(cursor.data[cursor.at])
-    inc cursor.at
+    let part = int(cursor.takeNumber(uint8))
     if part mod base > (high(int) - result) div unit:
       raise newException(StoredError, "a number is too large")
     result += part mod base * unit

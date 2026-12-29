@@ -33,6 +33,7 @@ const
   (commentFolder, teamFolder, noiseFolder) = ("comment", "teams", "sounds")
   ending = ".raw"
   silence = "silent.raw"
+  mostDigits = 4 ## of the number of a comment
   otherMeaning = 410 ## Then the goalkeeper tipped the ball behind, and now he loses it.
   nameList = staticRead("../../assets/spoken_names.txt")
 
@@ -51,7 +52,7 @@ func readSpeeches(list: string): Table[int, seq[Speech]] =
   result = initTable[int, seq[Speech]]()
   for line in list.splitLines:
     let words = line.splitWhitespace
-    if words.len < 4 or not words[0].allCharsInSet(Digits): continue
+    if words.len < 4 or words[0].len > mostDigits or not words[0].allCharsInSet(Digits): continue
     var speeches: seq[Speech] = @[]
     for i in countup(2, words.high - 1, 2):
       let file = words[i + 1].toLowerAscii
@@ -71,12 +72,9 @@ proc openRecordings*(folder: string): Recordings =
   ## What there is in a folder.
   result = Recordings(comments: folder.openInner(commentFolder),
                       teams: folder.openInner(teamFolder))
-  let list = openGameFiles(folder).findPath(listFile)
-  if list.isSome: result.speeches = readFile(list.get).readSpeeches
+  result.speeches = openGameFiles(folder).readIfPossible(listFile).readSpeeches
   let noises = folder.openInner(noiseFolder)
-  for noise in Noise:
-    let path = noises.findPath($noise)
-    if path.isSome: result.noises[noise] = readFile(path.get)
+  for noise in Noise: result.noises[noise] = noises.readIfPossible($noise)
 
 func hasNoises*(recordings: Recordings): bool = recordings.noises.anyIt(it != "")
 
@@ -88,9 +86,11 @@ func hasSpeeches*(recordings: Recordings): bool =
 func noise*(recordings: Recordings; noise: Noise): string = recordings.noises[noise]
   ## The recording, or "" if there is none.
 
-proc read(files: GameFiles; file: string): string =
-  let path = files.findPath(file)
-  if path.isSome: readFile(path.get) else: ""
+proc readVoice(files: GameFiles; file: string): string =
+  ## A part of what is said. If a file is damaged, half a number at its end is left out: nothing
+  ## could be heard with it.
+  result = files.readIfPossible(file)
+  result.setLen(result.len - result.len mod sizeof(int16))
 
 func filesOfTeam*(recordings: Recordings; names: openArray[string]): seq[string] =
   ## Those with the name of a team, of which any will do. It is known by one of these names.
@@ -107,8 +107,8 @@ func speechesOn*(recordings: Recordings; number: int; hasName: bool): seq[Speech
 
 proc read*(recordings: Recordings; speech: Speech; team: string): string =
   ## All of what is said, with the name of the team from its file.
-  let comment = recordings.comments.read(speech.file)
+  let comment = recordings.comments.readVoice(speech.file)
   case speech.namePlace
   of noName: comment
-  of nameFirst: recordings.teams.read(team) & comment
-  of nameLast: comment & recordings.teams.read(team)
+  of nameFirst: recordings.teams.readVoice(team) & comment
+  of nameLast: comment & recordings.teams.readVoice(team)

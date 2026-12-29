@@ -7,9 +7,9 @@ import ../sim/competitions/awards
 import ../sim/transfers/deals
 import competition_layouts, layouts, records
 
-# --- Club record layouts ---
-# Where the original keeps what a club has to show for a season, and the best of all seasons. Both
-# are blocks of the same form within the record of the club; the seasons before are in a file.
+# --- Records of clubs ---
+# What a club has to show for a season, and the best of all its seasons. Both are blocks of the same
+# form within the record of the club; the seasons before are in a file.
 #
 # Of the players who set records it keeps only the names, as numbers in its list of all names.
 
@@ -18,7 +18,6 @@ const
   thisSeasonAt* = 0x313 ## in the record of a club
   allSeasonsAt* = 0x466
 
-  firstYear = 1900
   cupsAt = 0xE
   cupSize = 3
   (runnersUpNumber, winnersNumber) = (101, 100) ## in place of a round
@@ -153,9 +152,7 @@ func exchange*(record: Record; book: var SeasonBook) =
   record.exchange book.dearestPurchase, purchaseAt
   record.exchange book.dearestSale, saleAt
 
-# --- Award layouts ---
-# Where the original keeps the awards of seasons and months.
-#
+# --- Awards of seasons and months ---
 # Of the people who won them it has only the names, as numbers in its list of all names.
 
 type WinnerPlace* = object
@@ -202,8 +199,7 @@ func monthlyPlace*(month: int; country: Country; division: int): int =
   ## Where the manager of a month is, and 2 bytes further his club.
   (month - 1) * awardsOfMonth + 4 * (divisionsOfCountry * country.numberOf + division)
 
-# --- Deal layouts ---
-# Where the original keeps what in its records of deals about players.
+# --- Deals about players ---
 
 const
   bidsAt = 0x7

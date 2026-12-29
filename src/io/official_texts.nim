@@ -6,8 +6,6 @@ import ../sim/name_book
 import ../sim/start/entries
 import bytes, official_databases, texts
 
-const firstYear = 1900
-
 func readExtraNames*(data: string): seq[NameEntry] =
   ## The names of `EXNMES.TXT`. A line in capitals has a country, and those after it a name from
   ## there, such as `Ahmetaj,Edmond`.
@@ -27,46 +25,40 @@ func readCommentary*(data: string): seq[string] =
     let parts = line.decode.split('"')
     if parts.len > 2: result.add parts[1]
 
-type Cursor = object
-  ## How far a file is read.
-  data: string
-  at: int
+func takeByte(cursor: var Cursor): int = int(cursor.takeNumber(uint8))
 
-func readByte(cursor: var Cursor): int =
-  result = int(cursor.data.read(cursor.at, uint8))
-  inc cursor.at
-
-func readText(cursor: var Cursor): string =
+func takeText(cursor: var Cursor): string = cursor.takeBytes(cursor.takeByte).decode
   ## A text after its length.
-  let length = cursor.readByte
-  result = cursor.data[cursor.at ..< cursor.at + length].decode
-  cursor.at += length
 
-func readSpells(cursor: var Cursor): seq[Spell] =
+func takeSpells(cursor: var Cursor): seq[Spell] =
   ## Each has its year in front. A star before the club says that he was there on loan. Without a
   ## real name it is the same as before.
   const noMore = 0xFF
   var isOnLoan = false
   while true:
-    let year = cursor.readByte
+    let year = cursor.takeByte
     if year == noMore: return
-    var club = cursor.readText
+    var club = cursor.takeText
     if club.len > 1: isOnLoan = club.startsWith('*')
     else: club = ""
     club.removePrefix('*')
-    let games = cursor.readByte
+    let games = cursor.takeByte
     result.add Spell(year: firstYear + year, club: club, isOnLoan: isOnLoan, games: games,
-                     goals: cursor.readByte)
+                     goals: cursor.takeByte)
+
+func takeCareer(cursor: var Cursor; hasCaps: bool): CareerEntry =
+  result = CareerEntry(name: cursor.takeText, country: cursor.takeText,
+                       born: cursor.takeText.toDate)
+  if hasCaps:
+    result.caps = cursor.takeByte
+    result.goals = cursor.takeByte
+  result.spells = cursor.takeSpells
 
 func readCareers*(data: string; hasCaps = true): seq[CareerEntry] =
-  ## All of `PLHIST98.BIN`, or of `PLHIST.BIN`, which does not say how often players were capped.
-  var cursor = Cursor(data: data, at: sizeof(int16))
+  ## All of `PLHIST98.BIN`, or of `PLHIST.BIN`, which does not say how often players were capped. If
+  ## the end of the file is missing, these are the careers before that.
+  var cursor = Cursor(data: data)
   result = @[]
-  for _ in 1 .. int(data.read(0, int16)):
-    var entry = CareerEntry(name: cursor.readText, country: cursor.readText,
-                            born: cursor.readText.toDate)
-    if hasCaps:
-      entry.caps = cursor.readByte
-      entry.goals = cursor.readByte
-    entry.spells = cursor.readSpells
-    result.add entry
+  try:
+    for _ in 1 .. int(cursor.takeNumber(int16)): result.add cursor.takeCareer(hasCaps)
+  except StoredError: discard
