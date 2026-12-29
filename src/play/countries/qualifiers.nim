@@ -3,7 +3,7 @@
 
 import std/[options, sequtils]
 import ../../sim/[calendar, random, teams]
-import ../../sim/competitions/[league_plans, standings]
+import ../../sim/competitions/[former_cups, league_plans, standings]
 import ../../sim/countries/[qualifiers_1997, tournaments]
 import ../competitions/[cups, groups, league_season, organizer]
 import ../matches/arranging
@@ -11,6 +11,7 @@ import between_countries, national_matches
 
 const
   drawDay = on(1, 2)
+  groupCount = 9
   notMoved = {5, 6} ## months in which the matches stay on their days
 
 func isPlayedHere(plan: QualifierPlan; season: int): bool = season.inFourYears in plan.seasons
@@ -44,6 +45,7 @@ proc listTeams(organizer: Organizer; cup: CompetitionId): seq[ClubId] =
 proc drawQualifiers(organizer: Organizer; plan: QualifierPlan) =
   let cup = organizer.game.famous[plan.cup]
   organizer.startSeason(cup, organizer.findCountries(plan))
+  organizer.setGroupCount(cup, groupCount)
   organizer.prepareGroups(cup, plan.groups)
   let entrants = organizer.entrantsOf(cup)
   organizer.makeGroupsSmaller(cup, plan, entrants.len)
@@ -158,6 +160,7 @@ proc playQualifiers*(organizer: Organizer; plan: QualifierPlan) =
   ## What the qualifiers do every day.
   let today = organizer.game.today.get
   let season = organizer.game.season
+  let plan = organizer.game.planNow(plan)
   let isKnown = plan.cup == worldCupQualifiers and organizer.game.knowsQualifiers
   if today.isOn(seasonStart) and isKnown: organizer.beginAsKnown(plan)
   if season.inFourYears == plan.drawnIn and today.isOn(drawDay):

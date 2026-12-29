@@ -7,9 +7,12 @@ import ../matches/arranging
 import league_days, league_season, organizer, season_outcomes
 
 proc setGroupCount*(organizer: Organizer; cup: CompetitionId; groups: int) =
-  ## The Champions League had only four in 96/97, so that a game from there has too few.
+  ## The Champions League had only four in 95/96 and 96/97, and the qualifiers had eight in 95/96, so
+  ## that a game from there has too few.
   organizer.game.competitions[cup].groups = groups
   organizer.campaign(cup).tables.setLen(groups)
+  for table in organizer.campaign(cup).tables.mitems:
+    table.pointsPerWin = organizer.game.competitions[cup].pointsPerWin
 
 proc prepareGroups*(organizer: Organizer; cup: CompetitionId; plan: GroupPlan) =
   ## Set how many teams each group has, and how many of them go on.

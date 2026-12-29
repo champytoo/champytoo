@@ -293,4 +293,41 @@ suite "a season that 96/97 began":
       check game.planNow(plan).rounds == plan.rounds # no other plan has as many rounds
       check game.competitions[game.famous[plan.cup]].rounds.len != plan.rounds.len
     check game.competitions[game.famous[championsLeague]].groups == 6
+    check world.campaigns[game.famous[championsLeague]].tables.allIt(it.pointsPerWin == 3)
     check world.findFault == ""
+
+# --- Qualifiers ---
+# 95/96 drew eight groups of European countries, where there are nine now.
+
+proc playQualifiers(season: int; cup: FamousCompetition): World =
+  ## A season with only eight groups in the qualifiers, until the finals are drawn.
+  const drawn = on(1, 4)
+  result = newWorldOf(season)
+  let display = newQuietDisplay(readGameFonts().measure)
+  let doors = newDoors()
+  doors.enterHallOfFame = proc (people: seq[BestManager]) = discard
+  let year = result.newPeople(display).newWorldYear(doors)
+  year.goOnAfterStart(isSavedGame = false)
+  while result.game.today.get < drawn.dateIn(season):
+    try: year.playStep
+    except UnfinishedStep: year.goOn(year.nextStep.get)
+    let id = result.game.famous[cup]
+    if result.game.competitions[id].groups != 9 or result.game.today.get.month != 7: continue
+    let without = result.campaigns[id].tables[^1].lines.mapIt(it.club)
+    if ClubId(0) in without: continue # so nothing is drawn yet
+    for fixture in result.takeFixtures(id).reversed:
+      if fixture.teams[homeSide] notin without: result.calendar.add fixture
+    result.newOrganizer(display, doors).setGroupCount(id, 8)
+
+suite "qualifiers with the groups of 95/96":
+  test "send enough countries to the finals":
+    for (season, qualifiers, finals, places) in [
+        (1999, europeanQualifiers, europeanChampionship, 16),
+        (2001, worldCupQualifiers, worldCup, 32)]:
+      let world = playQualifiers(season, qualifiers)
+      template game: untyped = world.game
+      check game.competitions[game.famous[qualifiers]].groups == 8
+      let teams = world.campaigns[game.famous[finals]].tables.mapIt(it.lines.mapIt(it.club)).concat
+      check teams.deduplicate.len == places
+      check teams.allIt(game.isNational(it))
+      check world.findFault == ""

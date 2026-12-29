@@ -1,5 +1,5 @@
-## Cups as 96/97 held them. A season that it began goes on by these plans in an imported game, and
-## the next one by those of 97/98.
+## Cups as 95/96 and 96/97 held them. A season that one of them began goes on by these plans in an
+## imported game, and the next one by those of 97/98.
 
 import std/options
 import ../countries/tournaments
@@ -66,8 +66,8 @@ func planNow*(game: Game; plan: CupPlan): CupPlan =
     if former.cup == plan.cup and former.isFormer(game): return former
 
 # --- World Cup ---
-# Its groups took 14 days, and 17 now. If 96/97 has drawn them, the matches after them are on the
-# days that it had for them.
+# Its groups took 14 days, and 17 now. If an older program has drawn them, the matches after them
+# are on the days that it had for them.
 
 const
   formerKnockouts = @[
@@ -83,3 +83,16 @@ func planNow*(game: Game; plan: FinalsPlan): FinalsPlan =
   result = plan
   if plan.cup == worldCup and game.competitions[game.famous[worldCup]].rounds.len == formerRounds:
     result.knockouts = formerKnockouts
+
+# --- Qualifiers ---
+# 95/96 drew eight groups of European countries, and there are nine now. So more of those who are
+# second in them have to go on, or there would be too few for the finals.
+
+func planNow*(game: Game; plan: QualifierPlan): QualifierPlan =
+  ## The same for qualifiers.
+  const formerGroups = 8
+  result = plan
+  if game.competitions[game.famous[plan.cup]].groups != formerGroups: return
+  result.groups.secondsCounted =
+    if plan.cup == worldCupQualifiers: 4 # and four play for the last two places
+    else: 1 # is out
