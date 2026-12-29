@@ -15,7 +15,8 @@ const
   crtTarget* = 49
   photosTarget* = 50
   (top, left, columnWidth, columnGap) = (56, 32, 285, 6)
-  (rowHeight, rowsInColumn, choiceRows) = (72, 5, 2)
+  choiceRows = 2 ## An option about a game is as high as two others.
+  rowHeights = [70, 70, 70, 82, 70] ## The fourth one has room for another line of text.
   (headHeight, lineHeight, margin) = (26, 15, 5)
   (nameWeight, valueWeight) = (7, 2)
 
@@ -48,8 +49,8 @@ func describe(preference: Preference; isMissing: bool): OptionText =
        tr"In faster matches, only the murmur of the crowd can be heard.")
     of spokenComments:
       (tr"Spoken commentary",
-       tr("Only heard at normal match speed. Extra adds comments that were recorded, but " &
-         "never used."))
+       tr("Only heard at normal match speed. Extra adds commentary that was " &
+         "recorded but never used in the original."))
     of extraComments: ("", "") # with the others
   let advice = tr("Needs Championship Manager 2, 95/96 or 96/97. Add it with <{button}>.",
                   button = importDataItem.trName)
@@ -71,9 +72,11 @@ func describeCrt(isSupported: bool): OptionText =
 
 func placeOf(row, rows: int): Area =
   ## The box of an option. The rows go down the left column first, and then down the right one.
-  area(left + row div rowsInColumn * (columnWidth + columnGap),
-       top + row mod rowsInColumn * (rowHeight + margin), columnWidth,
-       rows * (rowHeight + margin) - margin)
+  let first = row mod rowHeights.len
+  var (y, height) = (top, -margin)
+  for i in 0 ..< first: y += rowHeights[i] + margin
+  for i in first ..< first + rows: height += rowHeights[i] + margin
+  area(left + row div rowHeights.len * (columnWidth + columnGap), y, columnWidth, height)
 
 func addOption(page: var Page; place: Area; text: OptionText; value: string; target: Option[int]) =
   ## A box with an option, whose button works if it has a target.
@@ -83,9 +86,9 @@ func addOption(page: var Page; place: Area; text: OptionText; value: string; tar
   page.writeLeft(head[0], text.name, style(medium, softYellow))
   page.addButton(head[1], [value], target, style(medium, silver),
                  box(if target.isSome: darkBlue else: gray))
-  let words = area(inner.x, inner.y + headHeight + margin, inner.width, lineHeight)
+  let words = area(inner.x, inner.y + headHeight + 3, inner.width, lineHeight)
   page.addParagraphs(words, text.explanation, style(small, silver),
-                     mostRows = (inner.y + inner.height - words.y) div lineHeight)
+                     mostRows = (place.y + place.height - words.y) div lineHeight)
 
 func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice];
                       preferences, sounds: set[Preference]; speed: MatchSpeed;

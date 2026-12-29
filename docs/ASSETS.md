@@ -32,27 +32,29 @@ were uneven. The three small fonts keep the gaps of their source. In `subtitle.b
 moved by a pixel, because the gaps of the original's digits are uneven. The "1" is narrower there than the other digits,
 as these fonts never write columns of numbers.
 
-**The "6" and the "9" of `tiny.bdf` and `small.bdf` were drawn anew**, and so were the "C", "G", "P", "R" and "S" of
-`small.bdf`, with the original's in view. The digits of Wine have a straight slanted stroke, and now it is a hook as in
-`medium.bdf`. Its "C" is narrow, its "S" is square, and the "P" and the "R" have a large bowl. The "y" of `tiny.bdf` was
-drawn anew too, one pixel wider and with slanted strokes, as that of Wine looks like a narrow "u" with a tail.
+**The "6" and the "9" of `tiny.bdf` and `small.bdf` were drawn anew**, and so were the "2", "C", "G", "P", "R", "S" and
+"k" of `small.bdf`, with the original's in view. These two digits of Wine have a straight slanted stroke, and now it is
+a hook as in `medium.bdf`. Its "2" has a square curve, its "C" is narrow, its "S" is square, the "P" and the "R" have a
+large bowl, and the upper arm of its "k" is bent. The "y" of `tiny.bdf` was drawn anew too, one pixel wider and with
+slanted strokes, as that of Wine looks like a narrow "u" with a tail.
 
 **Some letters of `large.bdf` were changed**, also with accents, to look like the original's. The "a", "e", "s" and "S"
 of the source look like blocks. Its "v", "w", "x", "y", "N", "V", "W", "X", "Y" and "Z" are so narrow that their slanted
 strokes are steep and uneven. The arms of its "k" are uneven too, and its apostrophe, hyphen, question mark and
 exclamation mark are thin or narrow. Its "4" is wider than the other digits, which would leave large gaps between those.
-The diagonal of its "2" is uneven, and its "5" is square. All of these were drawn anew with the original's in view. The
-"b", "c", "d", "g", "o", "p", "q", "C", "G", "O" and "Q" lost a few pixels in their curves. The "b", "d", "e", "o", "p",
-"q", "x", "C", "O", "S", "X" and "Z" have the same pixels as the original's since then. `tools/make_fonts.py` has the
-drawings and the rules.
+The diagonal of its "2" is uneven, its "3" leans to the right, its "5" is square, and its "6" has a thin hook. All of
+these were drawn anew with the original's in view. The "b", "c", "d", "g", "o", "p", "q", "C", "G", "O" and "Q" lost a
+few pixels in their curves. The "b", "d", "e", "o", "p", "q", "x", "C", "O", "S", "X" and "Z" have the same pixels as
+the original's since then. `tools/make_fonts.py` has the drawings and the rules.
 
 **The letters of `larger.bdf` are two pixels lower than those of the source**, as X.org has no Helvetica with capitals
 of 17 pixels. `tools/make_fonts.py` takes two rows out of each letter where that shows least. In `large.bdf` and
 `larger.bdf`, "Š", "Ž" and "Ÿ" are put together from plain letters and accents, because those of the source are smaller
-than its other capitals. The "2", "5" and "!" of `larger.bdf` and `subtitle.bdf`, the "0", "3", "8", "a", "æ" and "s" of
-`larger.bdf` and the "2" of `title.bdf` are drawn anew too: the diagonals were uneven, the curves square and the "!"
-thin. The "1" of `subtitle.bdf` and `title.bdf` has a slant at its top instead of a block, and the hyphen is as long as
-in the original, which has almost a dash there.
+than its other capitals. The "2", "5" and "!" of `larger.bdf` and `subtitle.bdf`, the "0", "3", "8", "R", "V", "a", "æ",
+"r" and "s" of `larger.bdf`, the "4" of `subtitle.bdf` and the "2" and "8" of `title.bdf` are drawn anew too: the
+diagonals and the sides of the "V" were uneven, the curves square, the "R" narrow and the "!" thin. The "1" of
+`subtitle.bdf` and `title.bdf` has a slant at its top instead of a block, and the hyphen is as long as in the original,
+which has almost a dash there.
 
 **In four of the fonts the program puts one more pixel between some letters**, such as the "y" and "w" of "Haywood",
 because their slanted strokes would touch. The original does not do that. `lettersWithGaps` in `src/io/fonts.nim` has
