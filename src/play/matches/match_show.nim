@@ -67,7 +67,8 @@ const
   pauses: array[Pause, Duration] = [
     shortPause: initDuration(milliseconds = 600), pause: initDuration(milliseconds = 1200),
     longPause: initDuration(milliseconds = 2400)]
-  blinks: array[MatchSpeed, int] = [30, 30, 14] ## The original blinks as long when it is fast.
+  blinks: array[MatchSpeed, int] = [30, 18, 10]
+  oldBlinks = 30 ## The original blinks as long when it is fast.
   blinkTime = initDuration(milliseconds = 107)
     ## The original waits for 60, but by the clock of DOS, which only moved every 55: so most blinks
     ## took two of its steps. The other times are so long that it makes no difference.
@@ -152,6 +153,27 @@ proc wait(show: MatchShow; time: Duration; ofMatch: var Random; isShort = false)
   if show.changesMatch and isUnhurried and not isShort: show.playAnother(ofMatch)
   show.letPass(time)
 
+proc letBlink(show: MatchShow) =
+  ## Leave a goal as it is for one blink. The speed can change meanwhile.
+  if show.hasOldSpeeds:
+    show.display.letPass(blinkTime)
+    return
+  var rest = blinkTime
+  while rest > DurationZero:
+    let (key, passed) = show.display.findKeyWithin(rest)
+    rest = if key.isNone: DurationZero else: rest - passed
+    show.take(key)
+    show.endNote
+
+proc blink(show: MatchShow; draw: proc (voice: Voice) {.gcsafe.}) =
+  ## Let a goal blink. If the speed changes, it is over so much sooner or later.
+  var count = 0
+  while count < (if show.hasOldSpeeds: oldBlinks else: blinks[show.display.matchSpeed]):
+    draw(if count mod 2 == 1: loudInverted else: loud)
+    show.letBlink
+    inc count
+  draw(loud)
+
 proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
   ## Show a comment, one part after the other. Goals blink.
   let text = said.line.compose(said.comment.names)
@@ -162,10 +184,7 @@ proc tell(show: MatchShow; match: Match; said: Said; ofMatch: var Random) =
     show.display.change(commentPage(show.display.lettering, match, said.comment, part, voice))
   for i, part in parts:
     if said.comment.number in goalComments and i in said.line.goalParts:
-      let last = blinks[show.display.matchSpeed]
-      for blink in 0 .. last:
-        draw(part, if blink mod 2 == 1: loudInverted else: loud)
-        if blink < last: show.display.letPass(blinkTime)
+      show.blink(proc (voice: Voice) = draw(part, voice))
     else: draw(part, normal)
     if i < parts.high: show.wait(partTime, ofMatch)
   show.wait(pauses[said.line.pause], ofMatch, isShort = said.line.pause == shortPause)

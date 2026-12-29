@@ -93,6 +93,19 @@ suite "the speed of a match":
       watcher.show.say(Match(), some(Comment(number: 5)), random))
     check abs(time - (600 + (longComment - 600) div 3)) <= tolerance
 
+  test "changes while a goal blinks, which is over sooner then":
+    func isAbout(time, blinks, pause: int): bool = abs(time - (blinks * 107 + pause)) <= 60
+    for (isPressed, blinks, pause) in [(false, 30, 600), (true, 18, 200)]:
+      let watcher = newWatcher()
+      watcher.show.lines = @[CommentLine(number: 600, text: "Goal", goalParts: {0})]
+      watcher.show.beginPlay(Match())
+      watcher.show.beginReport(Event(kind: kickOffEvent))
+      if isPressed: watcher.script.press(space, initDuration(milliseconds = 500))
+      let time = watcher.measure(proc () =
+        var random = Random(state: 1)
+        watcher.show.say(Match(), some(Comment(number: 600)), random))
+      check time.isAbout(blinks, pause)
+
   test "does not hold the match up when it goes from the fastest back to the usual":
     let watcher = newWatcher(high(MatchSpeed))
     watcher.show.beginPlay(Match())
