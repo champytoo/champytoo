@@ -236,7 +236,8 @@ func isEntry*(target: Target): bool = target.box.isNone and not target.isHint
   ## Is it an entry of a list? Those have no boxes.
 
 func findOpening*(page: Page): Opening =
-  ## Where to begin on the page. If it does not say so itself, that is the first entry of a list.
+  ## Where to begin on the page. If it does not say so itself, as one with a `Done` does, that is
+  ## the first entry of a list.
   result = page.opening
   if result.start.isSome: return
   for target in page.targets:

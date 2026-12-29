@@ -300,4 +300,3 @@ func clubInfoPage*(lettering: Lettering; game: Game; id: ClubId; history: ClubHi
       result.addSeasonRecords(game, id, history,
                               recordsOfTopic[topic].a.after(choice.get))
   result.addDone
-  result.opening.start = some(doneTarget) # the name of the manager is no list

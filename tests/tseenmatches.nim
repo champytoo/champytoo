@@ -9,8 +9,8 @@ import io/[bytes, comments_file, game_files, sound_files]
 import play/matches/[match_show, match_sounds]
 import sim/random
 import sim/matches/[contests, course]
-import ui/[comments, controls, display, draw_commands, game_options, lettering, menus, page, page_parts,
-           running_match, sounds]
+import ui/[comments, controls, display, draw_commands, game_options, lettering, menus, page,
+           page_parts, running_match, sounds]
 import world/game_store
 from helpers/folders import newFolder
 

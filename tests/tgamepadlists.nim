@@ -155,15 +155,15 @@ const
   someMember = nameTarget + 3
   tour = [ ## what is selected on a page, and what is clicked there then
     (ord(goOnItem), ord(squadsItem)),
-    (0, 0), # the first team
+    (doneTarget, 0), # in the list of teams
     (shirtBoxTarget, someMember),
     (doneTarget, doneTarget), # the page of the player
     (someMember, doneTarget),
-    (0, doneTarget),
+    (0, doneTarget), # the team that was clicked
     (ord(goOnItem), ord(optionsItem)),
-    (ord(saveItem), doneTarget),
+    (doneTarget, doneTarget),
     (ord(goOnItem), ord(squadsItem)),
-    (0, 0),
+    (doneTarget, 0),
     (shirtBoxTarget, doneTarget)]
 
 proc followTour(): tuple[selected: seq[int]; pages: seq[ShownPage]] =
@@ -202,7 +202,7 @@ proc press(page: ShownPage; start: Control; button: Command): Control =
 suite "what a controller selects":
   let (selected, pages) = followTour()
 
-  test "is at first Done in the main menu, the first of a list, and on the way back what it was":
+  test "is at first Done, or a number in a squad, and on the way back what it was":
     var expected: seq[int]
     for (number, _) in tour: expected.add number
     check selected == expected
@@ -320,7 +320,7 @@ suite "the way through the pages of a screen":
                               controls: clickables.listControls(OpenPages.default))
       for event in controller.rest(screen): screen.mouse = event.mouse
       controller.findSelected(screen).get.number
-    check show(1) == 0
+    check show(1) == doneTarget
     let row = screen.page.controls.filterIt(it.number == chosen)[0].middle
     (screen.mouse.x, screen.mouse.y) = (row.x, row.y)
     for (command, shown, selected) in [(nextPageCommand, 2, teamsOnLast - 1),

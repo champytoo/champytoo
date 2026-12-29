@@ -4,19 +4,21 @@
 
 import std/[algorithm, deques, options, os, sequtils, sets, strutils, times]
 import helpers/[displays, invented_worlds, own_games, port_display, suites]
-import app/[exchange, navigation, photos, player_input, window_display]
+import app/[clickables, controller, exchange, navigation, photos, player_input, window_display]
 import io/[game_files, texts]
 import play/days/everybody
 import play/transfers/[search, transfers]
-import sim/[games, random]
+import sim/[clubs, games, players, random]
 import sim/players/careers
-import sim/teams/squads
+import sim/matches/matches
+import sim/teams/[lineups, squads]
 import sim/transfers/[deals, transfers]
 import ui/[controls, display, lettering, letters, list_pages, menus, page, page_parts, player,
            squad]
 import world/creation
 import ui/search as search_page
 from helpers/folders import newFolder
+from ui/tactics as tactics_page import Tactics, tacticsPage
 
 # --- The page of a player ---
 # The page of a player: bugs of the original that the port does not have, and colors for skills.
@@ -105,6 +107,25 @@ proc clickNumbers(before: Numbers; places: openArray[int]; button = leftButton):
   discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
                           gameFolder = inventedFolder)
   numbers[]
+
+suite "where the page of the tactics begins":
+  test "is the first number during a match, and before it Done":
+    var game = Game()
+    game.players.add Player(secondName: "Lovelace")
+    game.clubs.add Club(englishShortName: "Town")
+    var tactics = Tactics(isOurs: true, lineup: Lineup(club: game.clubs[ClubId(0)], shirtsInUse: 1))
+    tactics.lineup.club.shirts[1].wearer = some(PlayerId(0))
+    for isPlaying in [false, true]:
+      if isPlaying: tactics.lineup.appearances = some(default(array[1 .. shirtCount, Appearance]))
+      var clickables = Clickables()
+      let page = tacticsPage(readGameFonts().measure, game, tactics)
+      for target in page.targets: clickables.add target
+      let shown = ShownPage(number: 1, opening: page.findOpening,
+                            controls: clickables.listControls(OpenPages.default))
+      var (controller, screen) = (Controller(), Screen(page: shown))
+      for event in controller.rest(screen): screen.mouse = event.mouse
+      let expected = if isPlaying: tactics_page.shirtTarget else: doneTarget
+      check controller.findSelected(screen).get.number == expected
 
 suite "a click on the number of a player":
   test "gives him the lowest free one if he has none":

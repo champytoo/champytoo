@@ -432,9 +432,7 @@ func describe(option: OtherPlayerOption; player: Player): string =
 func playerOptionsPage(lettering: Lettering; game: Game; team: ClubId; id: PlayerId;
                        items: seq[MenuItem]): Page =
   result = clubPage(lettering, game, team, game.players[id].fullName)
-  if items.len > 0:
-    result.addLargeButtons(items)
-    result.opening.start = some(items[0].number)
+  if items.len > 0: result.addLargeButtons(items)
   result.addDone
 
 func ownPlayerPage*(lettering: Lettering; game: Game; id: PlayerId;

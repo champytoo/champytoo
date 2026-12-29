@@ -75,11 +75,11 @@ another window.
 
 If you use the directions, something fitting is selected when a new screen comes:
 
-- in a list the first entry, such as the first team, and in the squad of your own team the box for the number of the
-  first player;
-- in the main menu `Done`, and in other menus the first button;
+- in the squad of your own team the box for the number of the first player, and in the tactics during a match his
+  number;
+- on all other screens with a `Done` that button;
 - where you decide about something, what changes nothing, such as `No`;
-- on other screens `Done`.
+- in other menus the first button, and in other lists the first entry.
 
 At the end of a list the directions lead to the buttons beyond it. If there are none on that side, they lead to the
 other end of the list, such as from the last column to the first.

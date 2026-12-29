@@ -31,6 +31,7 @@ type
     color*: PaletteColor
     background*: PaletteColor
     club*: Option[ClubId] ## whose page it opens
+    isStart*: bool ## Whoever plays without a mouse begins there.
 
   Tab* = tuple[number: int; texts: seq[string]]
 
@@ -49,6 +50,7 @@ func barButton*(number: Option[int]; texts: seq[string]; size: TextSize; color =
 func addButton*(page: var Page; area: Area; button: BarButton) =
   page.addButton(area, button.texts, button.number, style(button.size, button.color),
                  box(button.background), button.club)
+  if button.isStart: page.opening.start = button.number
 
 func addBar*(page: var Page; area: Area; buttons: openArray[BarButton];
              weights: openArray[int] = []) =
@@ -77,11 +79,13 @@ func addTabs*(page: var Page; area: Area; tabs: openArray[Tab]; shown: int) =
   for tab in tabs: buttons.add tabButton(tab.number, tab.texts, isShown = tab.number == shown)
   page.addBar(area, buttons)
 
-func namedDone(name: string): BarButton = barButton(some(doneTarget), @[name], large)
+func namedDone(name: string; isStart: bool): BarButton =
+  result = barButton(some(doneTarget), @[name], large)
+  result.isStart = isStart
 
-template cancelButton*: BarButton = namedDone(tr"Cancel")
+template cancelButton*: BarButton = namedDone(tr"Cancel", isStart = false)
 
-template doneButton*: BarButton = namedDone(tr"Done")
+template doneButton*: BarButton = namedDone(tr"Done", isStart = true)
 
 func addDone*(page: var Page) =
   ## The button to leave a page.

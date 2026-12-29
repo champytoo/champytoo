@@ -126,7 +126,6 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
   result.addOption(placeOf(row + 1, 1), describeCrt(look.isSome), look.get(noLook).trName,
                    if look.isSome: some(crtTarget) else: none(int))
   result.addDone
-  result.opening.start = some(if isFixed: speedTarget else: ord(low(GameChoice)))
 
 func photosView*(photos: seq[string]; current: string; fades: bool): PickView =
   ## The names of the collections, and below them whether the screen goes dark between two photos.
@@ -203,4 +202,3 @@ func crtPage*(lettering: Lettering; game: Game; settings: CrtSettings): Page =
       buttons.add button
     result.addRow(rows[ord(effect)], effect.trName, effect.describe, buttons)
   result.addDone
-  result.opening.start = some(settings.look.targetOf)

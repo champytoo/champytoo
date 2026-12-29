@@ -347,7 +347,6 @@ func skillLimitsPage*(lettering: Lettering; game: Game; team: ClubId; limits: Sk
     result.addTextBox(heads[i + 1], text, style(tiny, silver), box(gray))
   for place in 0 .. searchedSkills.high: result.addSkill(place, limits)
   result.addDone
-  result.opening.start = some(firstLimitTarget)
 
 func findChange*(number: int): LimitChange =
   ## What the button with this number changes.
