@@ -34,6 +34,7 @@ proc main(arguments: seq[string]): int =
   result = QuitSuccess
   let window = new GameWindow
   window[].open(programName, readGameFonts(), settings.lightMixing)
+  if window[].isOnSmallScreen: window[].fillScreen
   let ending = window.play(gameFolder, settings)
   window[].close
   if ending.reason == failed:

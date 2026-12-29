@@ -103,6 +103,9 @@ suite "the window":
   test "says that no effects of a CRT can be drawn without a graphics card":
     check not window[].canShowCrt
 
+  test "a screen without room for a large window is filled":
+    check window[].isOnSmallScreen # 1024x768, without a real one
+
   test "the mouse is where it is on the picture":
     pushMotion(100, 100) # where it was when the window opened
     pushMotion(480, 360)

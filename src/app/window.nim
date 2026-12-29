@@ -117,6 +117,7 @@ const
   startHeight = 720
   smallestWidth = 320
   smallestHeight = 240
+  smallScreen = 960 ## pixels: a window on a screen that is no higher would waste room
   patience = 5'i32 ## milliseconds to wait for the player before looking at the game again
 
 proc `=copy`(target: var GameWindow; source: GameWindow) {.error.}
@@ -276,10 +277,21 @@ proc refresh*(window: var GameWindow) =
   window.draw
   ensure renderPresent(window.renderer)
 
+proc fillScreen*(window: GameWindow) =
+  ## Not every system lets it: then the game stays in its window.
+  discard setWindowFullscreen(window.window, true)
+
 proc toggleFullscreen*(window: GameWindow) =
   ## Fill the screen, or go back to a window.
   let isFull = (getWindowFlags(window.window) and WINDOW_FULLSCREEN) != 0
   ensure setWindowFullscreen(window.window, not isFull)
+
+proc isOnSmallScreen*(window: GameWindow): bool =
+  ## Is the screen that of a handheld or the like? The picture should fill it. In a window each of
+  ## the original's pixels would also take one and a bit of such a screen, and small letters would
+  ## get gray edges.
+  let mode = getDesktopDisplayMode(getDisplayForWindow(window.window))
+  mode != nil and min(mode.w, mode.h).float * mode.pixel_density <= smallScreen
 
 proc savePicture*(window: GameWindow; path: string) =
   ## Save what the window shows as a PNG file.
