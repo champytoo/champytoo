@@ -1,6 +1,6 @@
 ## What is written down when a player moves, and the news that waits until the rules are done.
 
-import ../sim/[random, teams]
+import ../sim/[bugs, random, teams]
 import ../sim/transfers/[market, moves, wages]
 import ../ui/[display, player_news]
 import worlds
@@ -115,15 +115,18 @@ func namesOf*(world: World; player: Player): PlayerNames =
   (world.names.findAny(player.firstName, firstNames).get,
    world.names.findAny(player.secondName, familyNames).get)
 
-func forgetMonth*(world: World; month: int) =
-  ## Take the transfers of a month off the list. The last ones come in their places.
-  let transfers = world.transfers
-  var kept = transfers.len
-  for number, transfer in transfers:
-    if transfer.date.month != month: continue
-    dec kept
-    world.transfers[number] = world.transfers[kept]
-  world.transfers.setLen(kept)
+func forgetMonth*(world: World; month: int; kept: set[Bug]) =
+  ## Take the transfers of a month off the list. The last ones come in their places. With
+  ## `lostTransfers` nobody looks whether these are of that month too.
+  var number = 0
+  var left = world.transfers.len
+  while number < (if lostTransfers in kept: world.transfers.len else: left):
+    if world.transfers[number].date.month == month:
+      dec left
+      world.transfers[number] = world.transfers[left]
+      if lostTransfers in kept: inc number
+    else: inc number
+  world.transfers.setLen(left)
 
 func letGo*(world: World; players: set[int16]) =
   ## Some are not in the game any more, and their places are for others. The reports of matches keep

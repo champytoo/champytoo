@@ -62,9 +62,6 @@ Some things look odd, but the makers may have meant them:
 - The list of teams for a new manager has those that people lead already.
 - Two tables have the photos of Juventus and Dortmund the other way round.
 
-Nobody has looked up yet whether the original does the following too: `forgetMonth` in `bookkeeping.nim` can forget the
-wrong transfer.
-
 Most limits of its memory are gone. These are left:
 
 - **How hard a ball was to win** (`closeness` in `deliveries.nim`) is the last number that wraps around in a match. It

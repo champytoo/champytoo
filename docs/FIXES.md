@@ -64,6 +64,11 @@ the controller and the options. [PLAYING.md](PLAYING.md) describes that.
   `Month >>` in March 1998, you come to April 1997, the oldest month in the list. The original showed the same
   transfers, but called the month April 1998. `--keep-bug=wrong-transfer-year` restores it.
 
+- ●○○ **The lists of transfers lose no recent ones.** When a month begins, the transfers of the same month a year
+  ago go off the lists, and the last ones on the list take their places. The original did not look whether those
+  were a year old too. So from the third season on, some old transfers stayed in June, and as many of the last
+  months were lost instead: 44 in one season that we played. `--keep-bug=lost-transfers` restores it.
+
 - ●●○ **The search for players finds the ages that you choose.** The original used wrong limits for four of its
   five age groups. `--keep-bug=wrong-search-ages` restores them:
 
