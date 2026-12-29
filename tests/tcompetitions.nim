@@ -1,19 +1,24 @@
-## Competitions in a game that was created without the original: what no season beside the original
-## shows, or what the port does better there.
+## Competitions, their hosts and the days of a season, in games that were created without the
+## original.
 ##
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
+import helpers/[displays, invented_worlds, suites]
+import io/game_files
 import play/doors
 import play/competitions/[competitions_today, european_cups, organizer, playoffs]
-import invented_worlds, quiet_display, suites
-import sim/[calendar, name_book]
+import sim/[calendar, football_year, games, name_book, random, teams]
 import sim/competitions/[european_cups, friendlies, group_stages, rounds]
+import sim/countries/tournaments
 import sim/matches/grounds
-import sim/teams
 import sim/teams/team_kinds
 import ui/[display, fixtures, lettering, page]
-import world/worlds
+import world/[creation, worlds]
+
+# --- In a game ---
+# Competitions in a game that was created without the original: what no season beside the original
+# shows, or what the port does better there.
 
 proc newDisplay(): Display = newQuietDisplay(readGameFonts().measure)
 
@@ -98,7 +103,7 @@ suite "competitions without the original":
 
 suite "friendly matches without the original":
   test "are said to be matches on the page of a day":
-    # The original writes the last word of another list first, see `tests/original_alone.nim`.
+    # The original writes the last word of another list first, see `helpers/original_alone.nim`.
     let (world, display) = (newInventedWorld(), newDisplay())
     template game: untyped = world.game
     let clubs = world.clubsOf(englishPremier)
@@ -121,3 +126,86 @@ suite "friendly matches without the original":
     matches.moveToCountry(1)
     check matches.rounds == @[CompetitionRound(stage: friendlyMatch),
                               CompetitionRound(stage: friendlyMatch, groundRule: inHostCountry)]
+
+# --- Hosts ---
+# Who holds the World Cups and the European Championships: first the countries of the original's
+# list, and then others that are drawn.
+
+const
+  draws = 300
+  country = "Denmark"
+  otherContinent = "Australia"
+  seats = 40000
+
+suite "hosts of tournaments":
+  test "are planned until 2026":
+    check findPlannedHost(2002, isWorldCup = true) == some("Japan")
+    check findPlannedHost(2026, isWorldCup = true) == some("Mexico")
+    check findPlannedHost(2030, isWorldCup = true).isNone
+    check findPlannedHost(2024, isWorldCup = false) == some("Portugal")
+    check findPlannedHost(2028, isWorldCup = false).isNone
+
+  test "are then drawn from those with large grounds, but not from the last three":
+    let world = create(NewWorld(leagues: {england}, random: Random(state: 1997),
+                                readOfficial: openOfficial(inventedFolder)))
+    template game: untyped = world.game
+    for name in [country, otherContinent]:
+      let nation = game.findTeam(name).get
+      for id, club in game.clubs.items.mpairs:
+        if club.nation == some(nation): club.seats = seats
+    var random = Random(state: 1)
+    for isWorldCup in [true, false]:
+      let planned = listPlannedHosts(isWorldCup).mapIt(game.findTeam(it).get)
+      let past = @[planned[^1], planned[^2], planned[^3], planned[0]]
+      var hosts: seq[ClubId]
+      for _ in 1 .. draws: hosts.add game.drawHost(isWorldCup, planned, past, random)
+      check past[0 .. 2].allIt(it notin hosts)
+      check planned[0] in hosts
+      check game.findTeam(country).get in hosts
+      check (game.findTeam(otherContinent).get in hosts) == isWorldCup
+
+# --- Plans for a day ---
+# What each kind of day brings, and when a season ends.
+
+const
+  ordinaryDay = @[competitionsGoOn, clubsLiveOn, playersLiveOn, boardsDecide, nextMatchesAreTold,
+                  countriesNameSquads, clubsLookForPlayers, dayIsPlanned, matchesAreMoved,
+                  matchesArePlayed, tablesAreOrdered, moreMatchesAreMoved, talksGoOn, dayEnds]
+  englishYear = YearDay(leagues: {england}, hasPerson: true)
+  lastPlan = DayPlan(endsSeason: true, endsYear: true, waitsForPlayer: true)
+
+func listSteps(day: YearDay): seq[DayStep] =
+  ## What such a day brings, if nothing changes meanwhile.
+  result.add day.following(high(DayStep))
+  while result[^1] != high(DayStep): result.add day.following(result[^1])
+
+func on(day: YearDay; date, lastTurn: Date; plan = DayPlan()): YearDay =
+  result = day
+  (result.today, result.lastTurn, result.lastSaved, result.plan) = (date, lastTurn, date, plan)
+
+func date(day, month, year: int): Date = Date(day: day, month: month, year: year)
+
+suite "the plan of a day":
+  test "has the steps of each kind of day":
+    let (monday, before) = (date(3, 11, 1997), date(2, 11, 1997))
+    check englishYear.on(monday, before).listSteps == ordinaryDay
+    check englishYear.on(monday, before, DayPlan(waitsForPlayer: true)).listSteps.filterIt(
+      it notin ordinaryDay) == @[menuOpens, squadsAreChecked, menuCloses]
+    let lastOfMonth = englishYear.on(date(30, 11, 1997), before).listSteps
+    check lastOfMonth.filterIt(it notin ordinaryDay) ==
+      @[awardsOfMonthAreGiven, awardsOfMonthAreShown]
+    check englishYear.on(date(30, 6, 1998), before).listSteps == ordinaryDay
+    let seasonEnd = englishYear.on(date(15, 7, 1998), before, lastPlan).listSteps
+    check seasonEnd.filterIt(it notin ordinaryDay) ==
+      @[newYearIsSaved, menuOpens, squadsAreChecked, menuCloses, seasonIsSaved,
+        awardsOfYearAreGiven, awardsOfYearAreShown, seasonEnds, booksAreClosed]
+    check clubsLookForPlayers notin seasonEnd
+    let seasonStart = englishYear.on(date(16, 7, 1998), before).listSteps
+    check seasonStart[0] == newSeasonBegins and clubsLookForPlayers notin seasonStart
+
+  test "waits for a summer tournament before the season ends":
+    func ends(day, month, year: int): bool =
+      let date = date(day, month, year)
+      englishYear.on(date, date).planDay(Outlook(hasMatches: false)).endsSeason
+    check ends(1, 6, 1997)
+    check not ends(1, 6, 1998) and not ends(14, 7, 1998) and ends(15, 7, 1998)

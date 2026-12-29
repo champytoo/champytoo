@@ -5,8 +5,8 @@
 ## original's memory: never commit one.
 
 import std/[json, jsonutils, options, tables]
+import computer, devices, executable, processor
 import original_saves/original_memory
-import clock, computer, controls, disk, executable, graphics_card, input, layout, processor
 
 type
   OpenFile = object

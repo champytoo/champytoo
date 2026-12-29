@@ -7,9 +7,9 @@
 ## snapshots of a few days in `work/states/nim/seasons`, where tests look for them.
 
 import std/[monotimes, os, strutils, times]
+import helpers/[player, states]
 import host/original
 import ui/menus
-import days, player, states
 import sim/games except Player
 
 type Stop = object

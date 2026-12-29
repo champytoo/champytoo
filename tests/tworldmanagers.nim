@@ -1,22 +1,26 @@
-## What people who play do about their jobs, in a world and in the original: they join, go on
-## holiday, resign and retire.
+## What people who play do about their jobs, and the tables of managers, in a world and in the
+## original.
 
-import std/[options, os]
-import app/player_input
-import host/[computer, input, live_game, live_jobs, live_records]
-import busy_clubs, fixture_walks, known_runs, menu_days, pairs, player, states, suites, world_days
-import play/managers/[manager_pages, new_managers]
+import std/[options, os, sequtils]
+import helpers/[busy_clubs, known_runs, menu_days, pairs, player, prepared_teams, states, suites,
+                visits, walks, world_days]
+import host/[addresses, live_game, processor, slots]
 import original_saves/[game_reader, original_memory]
+import play/managers/[manager_pages, new_managers]
+import play/teams/opened_pages
 import sim/[clubs, teams]
-import sim/teams/team_kinds
-import ui/[menus, team_choice]
+import sim/teams/[squads, team_kinds]
+import ui/[menus, player, squad, team_choice]
+import sim/games except Player
 import sim/managers/manager_years as joining
 import world/worlds except Player
 
+# --- Decisions ---
+# What people who play do about their jobs, in a world and in the original: they join, go on
+# holiday, resign and retire.
+
 const
   (yes, no) = (1, 0)
-  humanCountAt = 0xA4495A'u32.listed
-  managerCountAt = 0xA3AF30'u32.listed
   lastNameAt = 4'u32 ## in the record of a manager
   hugeCrowd = 99_999
 
@@ -64,14 +68,6 @@ proc choose(pages: Pair; menus: MenuDays; team: ClubId; where: string) =
   if place >= teamsPerPage:
     pages.press(firstPageTarget + place div teamsPerPage, where & ", the page")
   pages.press(place mod teamsPerPage, where)
-
-proc enter(pages: Pair; text, where: string) =
-  discard pages.act(where, proc (player: Player) = player.typeText(text))
-
-proc escape(pages: Pair; where: string) =
-  discard pages.act(where, proc (player: Player) =
-    player.computer.input.pressKey(escapeKey.toBios)
-    player.wait)
 
 proc sign(pages: Pair; menus: MenuDays; team: ClubId; firstName, secondName: string) =
   ## Choose a team, and give a name.
@@ -229,7 +225,7 @@ suite "the menu of managers of a world":
   comparedTest "asks about the holiday of who leads a country":
     let menus = newMenuDays(State.mainMenu.makePath, proc (memory: OriginalMemory) =
       let game = memory.readGame
-      let team = fixture_walks.findTeam(game, "England")
+      let team = prepared_teams.findTeam(game, "England")
       let id = game.humans[HumanId(0)].manager
       var (manager, country) = (game.managers[id], game.clubs[team])
       (manager.nationalTeam, country.manager) = (some(team), some(id))
@@ -240,3 +236,189 @@ suite "the menu of managers of a world":
       pages.press("resigning", ord(resignItem), 0, yes, doneControl)
       pages.press("retiring", ord(retireItem), no, ord(retireItem), yes, doneControl))
     menus.close
+
+# --- Tables of managers ---
+# The tables of managers and the hall of fame in a world, against the original's.
+
+const
+  tables = [reputationsItem, pointsItem, jobNewsItem]
+  (previousPage, nextPage) = (0, 1)
+  (firstManager, firstClub) = (10, 22)
+  pagesToSee = 8 ## as many as the table of jobs has here
+  allPages = 34
+  contentAt = [0x2C'u32, 0x2E, 0x30] ## in a club: how content the board was, and is
+  edges = [74, 75, 124, 125, 149, 150, 174, 175] ## of the words for reputations
+
+proc givePoints(memory: OriginalMemory) =
+  ## Let some have points, two of them as many, and some lead a country and a club.
+  memory.waitForPlayer
+  let game = memory.readGame
+  for id, manager in game.managers:
+    var changed = manager
+    if int(id) mod 7 == 3: changed.points = int(id) mod 90 - 20
+    if manager.human.isSome: changed.points = 30000 * (int(manager.human.get) + 9)
+    if int(id) mod 5 == 1 and manager.club.isSome:
+      changed.nationalTeam = game.clubs[manager.club.get].nation
+    if changed != manager: memory.writeManager(id, changed)
+
+proc unsettle(memory: OriginalMemory) =
+  ## Let the boards be content or not, some clubs be second teams, and reputations be all kinds.
+  memory.waitForPlayer
+  let game = memory.readGame
+  for id, club in game.clubs:
+    var changed = club
+    if int(id) mod 11 == 2: changed.isReserveTeam = true
+    if int(id) mod 13 == 5: changed.isUnder21 = true
+    memory.writeClub(id, changed)
+    let isHuman = club.manager.isSome and game.managers[club.manager.get].human.isSome
+    let content = if isHuman: 2990'i16 # so that they are not on the first page
+                  else: [1000'i16, 1500, 2999, 3000][int(id) mod 4]
+    for place in contentAt: memory.write(id.placeOf.address + place, content)
+  for id, manager in game.managers:
+    var changed = manager
+    changed.reputation = edges[int(id) mod edges.len]
+    if manager.human.isNone: memory.writeManager(id, changed)
+
+proc turnPages(pages: Pair; item: ManagersItem; back = pagesToSee) =
+  ## Turn the pages of a table a few times forward and then back, past both ends of a short one.
+  pages.press(ord(item), $item)
+  if not pages.port.has(nextPage): # there is only a message
+    pages.press(doneControl, $item & ", done")
+    return
+  for (direction, count) in [(nextPage, pagesToSee), (previousPage, back)]:
+    for step in 1 .. count: pages.press(direction, $item & ", " & $direction & " for time " & $step)
+  pages.press(doneControl, $item & ", done")
+
+proc visit(path: string; prepare: proc (memory: OriginalMemory); look: proc (pages: Pair)) =
+  ## Go to the menu of managers, and do something there.
+  let menus = newMenuDays(path, prepare)
+  menus.walk(path, managersAt, showManagers, proc (pages: Pair) =
+    look(pages)
+    pages.pressLast(doneControl, "leaving"))
+  menus.close
+
+suite "the tables of managers of a world":
+  comparedTest "are the original's":
+    for path in [State.mainMenu.makePath, severalManagers.makePath, seasonFolder / "1998-01",
+                 seasonFolder / "1998-06"]:
+      visit(path, waitForPlayer, proc (pages: Pair) =
+        for item in tables: pages.turnPages(item))
+
+  comparedTest "lead to managers and clubs":
+    visit(State.mainMenu.makePath, waitForPlayer, proc (pages: Pair) =
+      for item in [reputationsItem, jobNewsItem]:
+        pages.press(ord(item), $item)
+        for first in [firstManager, firstClub]:
+          var number = first
+          while not pages.port.has(number): inc number # not each row has both
+          pages.press(number, "to number " & $number)
+          pages.press(doneControl, "back from number " & $number)
+        pages.press(doneControl, $item & ", done"))
+
+  comparedTest "are the original's when many have points":
+    visit(severalManagers.makePath, givePoints, proc (pages: Pair) =
+      for item in tables: pages.turnPages(item)
+      pages.press(ord(pointsItem), "points")
+      check pages.port.controlNumbers.len > 3
+      pages.press(doneControl, "points, done"))
+
+  comparedTest "are the original's for all kinds of reputations and boards":
+    visit(severalManagers.makePath, unsettle, proc (pages: Pair) =
+      for item in [reputationsItem, jobNewsItem]: pages.turnPages(item, back = allPages))
+
+suite "the hall of fame of a world":
+  comparedTest "has the people who play in their places":
+    visit(severalManagers.makePath, givePoints, proc (pages: Pair) =
+      pages.press(ord(hallOfFameItem), "hall of fame")
+      pages.press(doneControl, "hall of fame, done"))
+
+# --- Pages about managers and players ---
+# What people decide on pages about managers and players of a world, against that in the original:
+# the same pages, and the same game afterwards.
+
+const
+  someManagers = 97
+  mostJobs = 2 ## that are asked for
+  mostTries = 10 ## to ask for each
+
+proc newMeeting(prepare: proc (memory: OriginalMemory) = nil): TeamVisit =
+  ## A day of several people who play.
+  newTeamVisit(severalManagers, prepare)
+
+proc showCareers(meeting: TeamVisit) =
+  ## Look at some managers, and at all persons.
+  let (game, teamPages) = (meeting.world.game, meeting.parts.teamPages)
+  var managers = game.humans.items.mapIt(it.manager)
+  for number in countup(0, game.managers.len - 1, someManagers): managers.add ManagerId(number)
+  for manager in managers:
+    let id = manager
+    meeting.days.compareStep("manager " & $int(id), showCareerAt,
+                             proc () = teamPages.showManager(id), @[(eax, int(id))],
+                             some(int(id)))
+
+proc apply(meeting: TeamVisit; team: ClubId; seed: int) =
+  ## Let somebody ask a team for a job, or change their mind.
+  let where = "an application, " & $seed
+  meeting.openSquad(team, where, proc (pages: Pair) =
+    pages.walkAndLeave(ord(applyButton), seed, where))
+  meeting.compareGames(where)
+
+proc decide(meeting: TeamVisit; player: PlayerId; action: PlayerAction; seed: int) =
+  ## Let somebody do something with a player.
+  let where = $action & ", " & $seed
+  meeting.openPlayer(player, where, proc (pages: Pair) =
+    pages.walkAndLeave(ord(action), seed, where))
+  meeting.compareGames(where)
+
+func listVacant(game: Game): seq[ClubId] =
+  ## The first teams without a manager.
+  result = @[]
+  for id, club in game.clubs:
+    if game.isPlayed(id) and club.manager.isNone and not club.isReserveTeam:
+      result.add id
+      if result.len == mostJobs: return
+
+func listOwnPlayers(world: World): seq[PlayerId] =
+  ## Everybody whom a person leads.
+  result = @[]
+  for person in world.game.humans.items:
+    result.add toSeq(world.game.clubs[world.game.managers[person.manager].club.get].squadPlayers)
+
+suite "the pages of a world about managers and deals":
+  comparedTest "show what managers have done":
+    let meeting = newMeeting()
+    meeting.showCareers
+    meeting.close
+
+  comparedTest "take applications for jobs":
+    let meeting = newMeeting()
+    let teams = meeting.game.listVacant
+    for i, team in teams:
+      for seed in 1 .. mostTries: meeting.apply(team, i * mostTries + seed) # some ask twice
+    # They ask in the order of the teams.
+    check meeting.world.desks.items.anyIt(it.applications.len == teams.len)
+    meeting.close
+
+  comparedTest "let somebody call up players for a country":
+    let meeting = newMeeting(leadCountry)
+    let members = meeting.world.game.listGoodOnes
+    for seed in 1 .. 8: meeting.decide(members[seed], callUp, seed)
+    check meeting.game.clubs[meeting.game.findCountry].squadSize > 2
+    meeting.close
+
+  comparedTest "let somebody make an offer for a player":
+    let meeting = newMeeting()
+    let ownPlayers = meeting.world.listOwnPlayers
+    for seed in 1 .. 6:
+      meeting.decide(PlayerId(137 * seed), buy, seed)
+      meeting.decide(ownPlayers[3 * seed], buy, seed)
+    check meeting.world.deals.len > 2
+    meeting.close
+
+  comparedTest "let somebody decide about an own player":
+    let meeting = newMeeting()
+    let ownPlayers = meeting.world.listOwnPlayers
+    let before = ownPlayers.mapIt(meeting.game.players[it].transferStatus)
+    for seed in 1 .. 16: meeting.decide(ownPlayers[3 * seed], manage, seed)
+    check ownPlayers.mapIt(meeting.game.players[it].transferStatus) != before
+    meeting.close

@@ -1,11 +1,19 @@
-## A controller in the lists of a page: from row to row, to the ends, and from page to page.
+## How a controller finds its way on the pages: in lists, on a new page, and from page to page.
 ##
 ## Needs nothing of the original.
 
-import std/[options, sequtils]
-import app/[controller, player_input]
-import ui/controls
-import suites
+import std/[deques, options, os, sequtils]
+import helpers/[invented_worlds, own_games, suites]
+import app/[clickables, controller, exchange, player_input]
+import sim/[games, random]
+import sim/competitions/[standings, tables]
+import sim/teams/team_kinds
+import ui/[club_info, competition_tables, controls, credits, lettering, menus, page, page_parts,
+           squad, team_choice]
+from helpers/folders import newFolder
+
+# --- Lists ---
+# A controller in the lists of a page: from row to row, to the ends, and from page to page.
 
 suite "a page that a shoulder button leads to":
   const
@@ -139,3 +147,190 @@ suite "the directions in a list":
   test "do not go around among buttons":
     check screen.walk(2, rightCommand) == [2]
     check screen.walk(3, downCommand) == [3]
+
+# --- New pages ---
+# What a controller selects on the pages of a played game: first, and in the list of a squad.
+
+const
+  someMember = nameTarget + 3
+  tour = [ ## what is selected on a page, and what is clicked there then
+    (ord(goOnItem), ord(squadsItem)),
+    (0, 0), # the first team
+    (shirtBoxTarget, someMember),
+    (doneTarget, doneTarget), # the page of the player
+    (someMember, doneTarget),
+    (0, doneTarget),
+    (ord(goOnItem), ord(optionsItem)),
+    (ord(saveItem), doneTarget),
+    (ord(goOnItem), ord(squadsItem)),
+    (0, 0),
+    (shirtBoxTarget, doneTarget)]
+
+proc followTour(): tuple[selected: seq[int]; pages: seq[ShownPage]] =
+  ## What was selected on the pages of the tour.
+  let folder = newFolder()
+  let selected = new seq[int]
+  let pages = new seq[ShownPage]
+  let controller = new Controller
+  proc prepare(clicker: Clicker; world: World) =
+    (clicker.numbers, clicker.words) = (newGameClicks.toDeque, newGameNames.toDeque)
+    clicker.skipsNews = true
+    clicker.decide = proc (clicker: Clicker) =
+      if selected[].len == 0 and not clicker.isAtMenu: clicker.click(doneTarget)
+      elif selected[].len == tour.len: clicker.leave
+      else:
+        var screen = Screen(page: clicker.exchange.readPage)
+        for event in controller[].rest(screen): screen.mouse = event.mouse
+        pages[].add screen.page
+        selected[].add controller[].findSelected(screen).get.number
+        let target = tour[selected[].high][1]
+        # The pointer goes there before the click.
+        (screen.mouse.x, screen.mouse.y) = screen.page.controls.find(target).get.middle
+        discard controller[].rest(screen)
+        clicker.click(target)
+  discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
+                          gameFolder = inventedFolder)
+  (selected[], pages[])
+
+proc press(page: ShownPage; start: Control; button: Command): Control =
+  ## Where a direction leads to from something on a page.
+  var (controller, screen) = (Controller(), Screen(page: page))
+  (screen.mouse.x, screen.mouse.y) = start.middle
+  for event in controller.press(screen, button): screen.mouse = event.mouse
+  controller.findSelected(screen).get
+
+suite "what a controller selects":
+  let (selected, pages) = followTour()
+
+  test "is at first Done in the main menu, the first of a list, and on the way back what it was":
+    var expected: seq[int]
+    for (number, _) in tour: expected.add number
+    check selected == expected
+
+  test "goes along the buttons above a squad, and not down to the players":
+    let squad = pages[2]
+    let buttons = squad.controls.filterIt(it.y == squad.controls.find(ord(topicButton)).get.y)
+    check buttons.len >= 4
+    for i, button in buttons:
+      check squad.press(button, rightCommand) == buttons[min(i + 1, buttons.high)]
+      check squad.press(button, leftCommand) == buttons[max(i - 1, 0)]
+
+  test "stays in the row of a squad for who goes to the left or right":
+    let squad = pages[2]
+    let boxes = squad.controls.filterIt(it.number in shirtBoxTarget ..< nameTarget)
+    let names = squad.controls.filterIt(it.number in nameTarget ..< shirtTarget)
+    let rows = (names.len + 1) div 2 # in the left half of the list
+    for i in rows ..< names.len: # the right half
+      check squad.press(names[i], rightCommand) != names[i] # the numbers beside the list
+      check squad.press(names[i], leftCommand) == boxes[i]
+      check squad.press(boxes[i], leftCommand) == names[i - rows]
+      check squad.press(names[i - rows], rightCommand) == boxes[i]
+      check squad.press(names[i - rows], leftCommand) == boxes[i - rows]
+
+# --- Turning pages ---
+# Which buttons lead to the page before and after, for the shoulder buttons of a controller.
+
+type Way = tuple[back, on: Option[int]] ## the numbers of the buttons, if there are any
+
+const
+  (first, second) = (CompetitionId(0), CompetitionId(1))
+  linesOfDivision = 20
+  linesOfGroup = 4
+  toClubInfo = [ord(squadsItem), 0, ord(generalButton)]
+
+func findWay(page: Page): Way =
+  func find(turning: Turning): Option[int] =
+    let targets = page.targets.filterIt(it.turning == some(turning))
+    if targets.len == 0: none(int) else: some(targets[0].number)
+  (find(toPreviousPage), find(toNextPage))
+
+func way(back, on: int): Way = (some(back), some(on))
+
+proc turnThroughClubInfo(): seq[int] =
+  ## What somebody clicks who turns the pages about a club until there are no more.
+  let folder = newFolder()
+  let turned = new seq[int]
+  var hasBegun = false
+  proc prepare(clicker: Clicker; world: World) =
+    (clicker.numbers, clicker.words) = (newGameClicks.toDeque, newGameNames.toDeque)
+    clicker.skipsNews = true
+    clicker.decide = proc (clicker: Clicker) =
+      let next = clicker.exchange.readControls.filterIt(it.turning == some(toNextPage))
+      if not hasBegun and not clicker.isAtMenu: clicker.click(doneTarget)
+      elif not hasBegun:
+        hasBegun = true
+        clicker.numbers = toClubInfo[1 .. ^1].toDeque
+        clicker.click(toClubInfo[0])
+      elif next.len == 0: clicker.leave
+      else:
+        turned[].add next[0].number
+        clicker.click(next[0].number)
+  discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
+                          gameFolder = inventedFolder)
+  turned[]
+
+suite "the way through the pages of a screen":
+  let lettering = readGameFonts().measure
+
+  test "goes from the top of a table to its bottom, and then to the next table":
+    var game = Game()
+    for name in ["One", "Two"]: game.competitions.add Competition(name: name)
+    game.clubs.add Club(longName: "Town")
+    func list(count: int): seq[TablePart] =
+      result = @[TablePart(competition: first, count: min(count, mostLines),
+                           isWhole: count <= mostLines)]
+      if count > mostLines:
+        result.add TablePart(competition: first, first: count - mostLines, count: mostLines)
+      result.add TablePart(competition: second, count: linesOfGroup, isWhole: true)
+    proc ways(count: int): seq[Way] =
+      result = @[]
+      let parts = list(count)
+      let table = LeagueTable(lines: newSeq[Standing](count))
+      for shown in 0 .. parts.high:
+        result.add tablePage(lettering, game, parts, shown, table, overall).findWay
+    check ways(linesOfDivision) == [way(previousTableTarget, otherPartTarget),
+                                    way(otherPartTarget, nextTableTarget),
+                                    way(previousTableTarget, nextTableTarget)]
+    check ways(linesOfGroup)[0] == way(previousTableTarget, nextTableTarget)
+
+  test "goes through the list of teams, which has a button for each page":
+    var game = Game()
+    for number in 1 .. 2 * teamsPerPage + 1:
+      game.clubs.add Club(englishShortName: "Town " & $number)
+    let teams = toSeq(game.clubs.ids)
+    proc way(shown: int): Way =
+      teamChoicePage(lettering, game, TeamRequest(kind: humanTeams), teams, shown).findWay
+    check way(1) == (none(int), some(firstPageTarget + 1))
+    check way(2) == (some(firstPageTarget), some(firstPageTarget + 2))
+    check way(3) == (some(firstPageTarget + 1), none(int))
+
+  test "leaves the same team of the list selected, or the last one of a shorter page":
+    const (teamsOnLast, chosen) = (18, teamsPerPage - 5) # in the third column, and the last has two
+    var game = Game()
+    for number in 1 .. teamsPerPage + teamsOnLast:
+      game.clubs.add Club(englishShortName: "Town " & $number)
+    let teams = toSeq(game.clubs.ids)
+    var (controller, screen) = (Controller(), Screen())
+    proc show(shown: int): int =
+      ## The number of what is selected.
+      let page = teamChoicePage(lettering, game, TeamRequest(kind: humanTeams), teams, shown)
+      var clickables = Clickables()
+      for target in page.targets: clickables.add target
+      screen.page = ShownPage(number: screen.page.number + 1, opening: page.findOpening,
+                              controls: clickables.listControls(OpenPages.default))
+      for event in controller.rest(screen): screen.mouse = event.mouse
+      controller.findSelected(screen).get.number
+    check show(1) == 0
+    let row = screen.page.controls.filterIt(it.number == chosen)[0].middle
+    (screen.mouse.x, screen.mouse.y) = (row.x, row.y)
+    for (command, shown, selected) in [(nextPageCommand, 2, teamsOnLast - 1),
+                                       (previousPageCommand, 1, chosen)]:
+      for event in controller.press(screen, command): screen.mouse = event.mouse
+      check show(shown) == selected
+
+  test "goes through the credits":
+    check creditsPage(lettering, Game(), "", 1).findWay == (none(int), some(nextTarget))
+    check creditsPage(lettering, Game(), "", 2).findWay == way(backTarget, nextTarget)
+
+  test "goes through what there is to know about a club, in a game that is played":
+    check turnThroughClubInfo() == toSeq(1 .. ord(high(InfoTopic)))

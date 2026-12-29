@@ -1,10 +1,14 @@
-## The search for a match by its date, in the place of the original's.
+## The search for matches in the place of the original's, and what a team has ahead.
 
 import std/options
-import original_saves/[fixture_reader, original_memory]
-import sim/[football_year, games]
-import sim/competitions/fixtures
-import computer, partial_game, processor, stand_ins
+import computer, live_competitions, partial_game, processor
+import original_saves/[competition_reader, fixture_reader, original_memory]
+import sim/[calendar, football_year, games]
+import sim/competitions/[fixtures, standings]
+from io/bytes import firstYear
+
+# --- Fixtures bridge ---
+# The search for a match by its date, in the place of the original's.
 
 const
   findNextFixtureAt* = 0x40FDC'u32
@@ -13,7 +17,6 @@ const
   readFirstLegAt* = 0x410C8'u32
   anything = -1
   forwardStep = 1
-  firstYear = 1900
   argumentCount = 7
   nothing = -1
 
@@ -130,3 +133,43 @@ proc findFixtures*(computer: Computer) =
     if found.fixture.isNone: -1
     elif request.wantsDays: int32(found.days)
     else: int32(found.fixture.get.place))
+
+# --- Fixture list ---
+# The matches of the season, and the competitions that a team is in, as the original finds them.
+
+template lookAhead(computer: Computer; needsTeams: bool; question: untyped): untyped =
+  ## Ask a rule about the calendar of the `game`, which it finds with `fixturesOn`.
+  let partial = computer.memory.newPartialGame
+  partial.refreshFacts
+  let fixturesOn {.inject.} = partial.newFixtureReader(computer.memory, needsTeams)
+  template game: untyped {.inject.} = partial.game
+  question
+
+proc hasSeasonMatchLeft*(computer: Computer; today: Date): bool =
+  computer.lookAhead(needsTeams = false): game.hasSeasonMatchLeft(today, fixturesOn)
+
+proc countDaysToPersonsCountry*(computer: Computer; today: Date): Option[int] =
+  computer.lookAhead(needsTeams = true): game.countDaysToPersonsCountry(today, fixturesOn)
+
+proc hasPersonsMatch*(computer: Computer; date: Date): bool =
+  computer.lookAhead(needsTeams = true): game.hasPersonsMatch(date, fixturesOn)
+
+proc findLinks(memory: OriginalMemory; game: Game; team: ClubId): List[CompetitionId, Links] =
+  ## What a team has to do with each competition.
+  result.items.setLen(game.competitions.len)
+  for (direction, link) in {forward: hasMatchAhead, backward: hadMatch}:
+    for match in FixtureSearch(club: some(team)).listAll(game.today.get, direction, game,
+        proc (date: Date; club: Option[ClubId]): seq[Fixture] = memory.readFixtures(date, club)):
+      for id in game.partsWith(match.competition): result[id].incl link
+  for id, links in result.items.mpairs:
+    let competition = CompetitionId(id)
+    if memory.findTablePlace(team, competition).isSome: links.incl hasTable
+    if memory.isInRound(team, competition): links.incl isInRound
+    if team in memory.readEntrants(competition): links.incl isEntered
+
+proc listCompetitions*(computer: Computer; team: ClubId; withTable: bool): seq[CompetitionId] =
+  ## Those that a team is in, the most important one first; all, or only those with a table.
+  let partial = computer.memory.newPartialGame
+  partial.refreshFacts
+  partial.refreshCompetitions
+  partial.game.listEntered(computer.memory.findLinks(partial.game, team), withTable)

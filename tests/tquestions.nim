@@ -1,17 +1,20 @@
-## Small questions that pages and rules ask all the time, and small things that they do, against the
-## original's routines for them.
+## Small questions that pages and rules ask all the time, against the original's answers.
 
-import std/[options, os, sequtils, strutils]
-import host/[careers_bridge, computer, fixture_list, fraction_calls, layout, live_deals, live_draws,
-             live_fixtures, live_game, live_tables, photos, processor, table_places]
+import std/[options, os, random, sequtils, strutils]
+import helpers/[original_alone, pairs, player, prepared_teams, states, suites]
+import host/[addresses, computer, fixtures_bridge, live_competitions, live_game, live_market,
+             page_display, processor]
 import io/texts
 import original_saves/original_memory
 import sim/games
 import sim/clubs/finances
 import sim/competitions/fixtures
 import sim/teams/squads
-import sim/transfers/[deals, shortlists]
-import eventful_days, pairs, player, states, suites
+import sim/transfers/[deals, shortlists, worth]
+
+# --- Questions ---
+# Small questions that pages and rules ask all the time, and small things that they do, against the
+# original's routines for them.
 
 const
   (findCompetitions, isInRoundAt) = (0x33B48'u32, 0x321F0'u32)
@@ -19,8 +22,6 @@ const
   (fundsAt, chooseGroundAt) = (0x7B678'u32, 0x79834'u32)
   countSeasonAt = 0x65C80'u32
   (findShirtAt, takeShirtAt, leaveSquadAt) = (0x72834'u32, 0x72814'u32, 0x7AE80'u32)
-  currentPhotoAt = 0x97F400'u32.listed
-  photoStaysAt = 0xA44981'u32.listed
   listPlace = textPlace + 0x40
   (groupsAt, currentRoundAt) = (0x4F'u32, 0x5CF'u32) ## in a competition
   everyCompetition = -1
@@ -219,3 +220,75 @@ suite "small changes":
             var club = computer.memory.readClub(team)
             club.withdraw(player, takesShirt)
             computer.memory.writeClub(team, club))
+
+# --- Questions about clubs ---
+# Small questions about clubs that the original asks of the port, against its own answers.
+
+const
+  isOnHoliday = 0x18CDC2'u32.listed
+
+suite "small questions about clubs":
+  test "have the original's answers":
+    var pair = newPair(severalManagers)
+    pair.doBoth(proc (computer: Computer): seq[Note] =
+      let memory = computer.memory
+      memory.write(isOnHoliday, 1'u8) # the first of those who play
+      let led = memory.listLedTeams(orOnHoliday = true).mapIt(int(it))
+      for number, club in led[0 .. 1] & 7:
+        for place in 0 .. 1:
+          computer.call(noteFormAt, {eax: club, edx: place, ebx: 10 * place - 3 * number})
+      result = @[]
+      for kind in -1 .. 1:
+        for orOnHoliday in 0 .. 1:
+          for exception in [-1, led[0], led[1]]:
+            let count = computer.call(countLedTeamsAt,
+                                      {eax: kind, edx: exception, ebx: orOnHoliday})
+            result.add Note(what: $(kind, orOnHoliday, exception), result: $count))
+    pair.compareEverything
+
+# --- How good players seem ---
+# How good players seem to the port, against the original's answers.
+# `tcontractbugs.nim` has what the port does better.
+
+const
+  days = [(20, 7), (15, 7), (16, 7), (3, 2), (30, 6), (1, 12)] ## with their months
+
+proc varyPlayers(memory: OriginalMemory) =
+  ## Every place and age, and anything that a player can be good at.
+  var random = initRand(5)
+  let game = memory.readGame
+  for id, original in game.players:
+    var player = original
+    if random.rand(1) == 0:
+      for fit in player.positions.mitems: fit = Fit(random.rand(2))
+      for fit in player.sides.mitems: fit = Fit(random.rand(2))
+    if random.rand(1) == 0:
+      player.born = Date(day: random.rand(1 .. 28), month: random.rand(1 .. 12),
+                         year: game.today.get.year - random.rand(16 .. 40))
+    for attribute in Attribute:
+      if random.rand(3) == 0: player.attributes[attribute] = random.rand(1 .. 20)
+    for season in [addr player.domesticSeason, addr player.europeanSeason]:
+      season.games = random.rand(20)
+      season.ratingSum = random.rand(4 * season.games .. 9 * season.games)
+    memory.writePlayer(id, player)
+
+proc compareLevels(computer: Computer) =
+  for (day, month) in days:
+    for i, number in [day, month]: computer.memory.write(todayAt[i], uint8(number))
+    let game = computer.memory.readGame
+    for id, player in game.players:
+      let expected = int(computer.call(findLevelAt, {eax: int(id)}) and 0xFFFF)
+      let found = game.seemingLevel(player, {noPrime, skippedSkills})
+      if found != expected:
+        raise newException(Mismatch, "player $1 on day $2 of month $3: $4, not $5".format(
+          id, day, month, found, expected))
+
+proc compareLevels(pair: Pair) =
+  pair.setForgotten
+  let computer = pair.original.computer
+  pair.original.perform(proc () = computer.compareLevels)
+  pair.close
+
+suite "how good players seem":
+  test "is the same as in the original":
+    compareLevels(newPair(matchDay, varyPlayers))

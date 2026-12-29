@@ -10,9 +10,9 @@
 ## The original does everything itself here, but for the shortcuts, which change no result.
 
 import std/[monotimes, os, sequtils, strformat, strutils, times]
+import helpers/[pairs, player, states]
+import host/[addresses, computer, devices, original, processor]
 import original_saves/original_memory
-import host/[clock, computer, layout, original, processor]
-import comparison, player, states
 
 type
   Tally = object
@@ -31,17 +31,13 @@ const
   folder = stateFolder / "season"
   firstMonth = "1997-07"
   lastMonth = "1998-08" ## the record ends where this month starts
-  dayAt = 0xA4496C'u32.listed
-  monthAt = 0xA4496E'u32.listed
-  yearAt = 0xA4496F'u32.listed ## since 1900
-  randomNumber = 0x1E3C8'u32 ## the routine that draws a number below `eax`
   seasonStep = initDuration(milliseconds = 100) ## pages stay for 2.5 s, so let the time fly
   originalOnly = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
 
 proc readDate(player: Player): string =
   ## The date in the game, like 1997-08-31.
   template read(address: Address): int = int(player.computer.memory.read(address, uint8))
-  &"{1900 + read(yearAt)}-{read(monthAt):02}-{read(dayAt):02}"
+  &"{1900 + read(todaysYearAt)}-{read(todaysMonthAt):02}-{read(todaysDayAt):02}"
 
 func monthOf(date: string): string = date[0 .. 6]
 
@@ -76,7 +72,7 @@ proc observe(player: Player): Observer =
   ## Follow somebody who has not begun to play yet.
   let observer = Observer(player: player, date: player.readDate)
   player.computer.clock.setStep(seasonStep)
-  player.computer.onReaching(randomNumber, proc (computer: Computer) = observer.noteDraw(computer))
+  player.computer.onReaching(drawNumberAt, proc (computer: Computer) = observer.noteDraw(computer))
   observer
 
 proc playMonth(month: string): Observer =

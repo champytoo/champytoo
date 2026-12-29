@@ -2,8 +2,8 @@
 ## are played at the same time.
 
 import std/os
-import recordings, replays, suites
-from folders import gameFolder
+import helpers/[recordings, suites]
+from helpers/folders import gameFolder
 
 suite "a recorded season":
   let replays = playAll(recordingFolder, gameFolder)

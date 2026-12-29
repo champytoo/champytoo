@@ -4,11 +4,9 @@
 ## runs at a time: the caller waits until the original calls `pause` or ends.
 
 import std/[locks, options, strutils]
+import computer, devices, dos, executable, own_pages, processor, shortcuts
 import original_saves/[original_memory, stored_games]
-import bios, clock, computer, disk, dos, executable, extender, fixes, layout, mouse, own_pages,
-    processor, shortcuts, stack_checks
 import sim/bugs
-from unicorn import Engine
 
 type
   Phase = enum

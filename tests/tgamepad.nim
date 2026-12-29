@@ -3,9 +3,9 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
+import helpers/suites
 import app/[controller, navigation, player_input, steering]
 import ui/[controls, typing]
-import suites
 
 suite "the buttons and the stick":
   test "moves the pointer with the stick, however little it is pushed":

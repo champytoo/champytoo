@@ -59,9 +59,9 @@ The rest of the port knows nothing of the original's memory.
 - `tests/recordings/` has whole seasons of the original, day by day. `tests/trecordings.nim` holds the port against
   them without the emulator.
 - `tests/recordings/rules/` has what the original does when a single rule is asked about every player of the invented
-  game. To add a rule, say in `tests/invented_rules.nim` what is changed before and what the port does, and in
+  game. To add a rule, say in `tests/helpers/invented_rules.nim` what is changed before and what the port does, and in
   `tests/rules_beside.nim` which routine the original calls. That program only records what is the same in both.
-  `tests/tinventedrules.nim` then holds the port against it, on GitHub too.
+  `tests/tinventedgame.nim` then holds the port against it, on GitHub too.
 
 ## Commands
 

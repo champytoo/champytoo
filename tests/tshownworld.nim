@@ -1,9 +1,10 @@
 ## The port's display with a world behind it: the pages that open each other, and the photos behind
-## them. `tshownmessages.nim` compares with the original who sends a message.
+## them. `tworldmenus.nim` compares with the original who sends a message.
 ##
 ## Needs nothing of the original.
 
 import std/[deques, options, sequtils, strutils]
+import helpers/[invented_worlds, own_games, suites]
 import app/[exchange, photos, shown_game, window_display]
 import io/game_files
 import play/[doors, shown_world, whole_game]
@@ -11,7 +12,6 @@ import play/teams/team_pages
 import sim/[clubs, lists, random, teams]
 import ui/[lettering, letters, page_parts, squad]
 import world/player_facts
-import clickers, invented_worlds, suites
 from play/days/everybody import newPeople
 
 type Window = object

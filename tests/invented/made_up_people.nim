@@ -1,7 +1,7 @@
 ## The players and managers of the invented game.
 
+import database_files, made_up_names, made_up_teams
 import sim/random
-import database_file, database_layouts, made_up_names, made_up_teams
 
 type
   Role = enum goalkeeper, defender, midfielder, attacker

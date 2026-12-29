@@ -1,12 +1,24 @@
-## The pages on which the player finds a game of the original and keeps it.
+## How a player finds a saved game of the original, and how it goes on in the port.
 
 import std/[deques, options, os, sequtils, strutils]
-import other_programs, own_games, states, suites
+import helpers/[creations, other_programs, own_games, states, suites, world_days]
+import host/[addresses, computer, devices, live_game, original, original_year, page_display,
+             processor, slots]
+import io/game_files
+import original_saves/[original_folder, original_memory, stored_games, world_reader]
+import play/days/[everybody, football_year]
+import play/matches/match_host
+import play/teams/team_pages
 import sim/random
-import original_saves/[original_folder, stored_games]
 import ui/[competition_menus, letters, list_pages, menus, page_parts]
+import world/game_store
+import world/worlds except Player
+import sim/matches/contests except Place
 from play/menus/game_shelf import Place
-from player import newFolder
+from helpers/player import close, computer, gameFolder, newFolder
+
+# --- Finding a game ---
+# The pages on which the player finds a game of the original and keeps it.
 
 const
   small = SaveFormat(program: eightMegabytes, version: version293)
@@ -134,3 +146,115 @@ suite "the import of a game":
       check first.says(inOldGame)
       let later = own.play(@[], [], startTargets[restoreItem], chosenSlot, ord(squadsItem))
       check not later.says(inOldGame)
+
+# --- Going on with it ---
+# A saved game of the original that goes on in the port, day by day, against the original that has
+# restored the same slot.
+
+const
+  beforeMatches = Date(year: 1997, month: 7, day: 22) ## of the person's team
+  month = "1998-02" ## of a season that was recorded, in which nobody plays
+  afterMatches = Date(year: 1998, month: 2, day: 5)
+
+proc savePlayed(): string =
+  ## A folder with a game of the original that somebody plays.
+  let program = AnyProgram(format: latest, player: restore(mainMenu, OriginalOptions(
+    showsOwnPages: false)))
+  result = program.saveGame
+  program.player.close
+
+proc saveRecorded(): string =
+  ## The same with the game of the season that was recorded.
+  let player = restoreFrom(seasonFolder / month)
+  let computer = player.computer
+  let last = computer.memory.readSlot
+  computer.saveSlot(last)
+  result = newFolder()
+  for file in listStoredFiles() & toSeq(HistoryFile).mapIt($it):
+    writeFile(result / file.nameIn(slot), computer.disk.readWritten(file.nameIn(last)))
+  player.close
+
+proc restoreByOriginal(folder: string): string =
+  ## A snapshot of the original that has just restored this game.
+  let program = openGame(latest, folder)
+  doAssert program.isInMenu
+  result = newFolder() / "restored"
+  program.player.save(result)
+  program.player.close
+
+proc restoreByPort(folder: string): World =
+  ## The game as it comes out of a slot of the port, with the clubs that the original mixes up.
+  let store = newGameStore(newFolder())
+  store.keepOther(5, "Small", importGame(
+    proc (file: string): string = readFile(folder / file.nameIn(slot)),
+    readFile(gameFolder / commentaryFile), Random(), mixesUpClubs = true, keepsWrongYears = true))
+  store.restore(5)
+
+proc sharePlan(days: WorldDays) =
+  ## Only the main routine of the original makes one for the day, and here it does not run.
+  days.hosted.memory.write(waitsForPlayerAt, uint8(days.world.plan.waitsForPlayer))
+
+proc perform(days: WorldDays; year: WorldYear; step: DayStep) =
+  ## Let both do a step.
+  let today = days.world.game.today.get
+  if step in {menuOpens, longGameIsSaved}: return
+  let (start, registers) = step.findRoutine(today)
+  days.compareStep($step & " on " & $today, start, proc () = year.perform(step), registers)
+
+proc newPlayedYear(days: WorldDays): WorldYear =
+  ## With all that the hosted game does by mistake.
+  let doors = days.newPhotoDoors
+  let host = days.world.newTeamPages(days.display, doors, pageBugs).newMatchHost
+  newPeople(days.world, days.display, pageBugs).newWorldYear(doors, host)
+
+proc playOn(days: WorldDays; lastDay: Date): int =
+  ## Let the days go by in both, step by step, and compare the games after each. Returns how many
+  ## matches there were.
+  let hosted = days.hosted.newOriginalYear(days.hosted.newHostDisplay)
+  let own = days.newPlayedYear
+  own.goOnAfterStart(isSavedGame = true)
+  days.sharePlan
+  result = 0
+  while days.world.game.today.get < lastDay:
+    let (step, today) = (own.nextStep.get, days.world.game.today.get)
+    if step == matchesArePlayed:
+      days.prepareNotes
+      result += days.world.calendar.fixturesOn(today).len
+    days.perform(own, step)
+    if own.readDay.following(step) == dayEnds:
+      days.compareStep("the end of " & $today, proc () = hosted.turnPage(today),
+                       proc () = own.goOn(step))
+      days.goTo(today.dayAfter) # also the letters that the world shows need it
+    else: own.goOn(step)
+    days.sharePlan
+
+proc forgetGuests(memory: OriginalMemory) =
+  ## The saved game still has the numbers of players who were made up for a match. The import takes
+  ## them out.
+  template forget(player: var Option[PlayerId]) =
+    if player.isSome and int(player.get) >= memory.countPlayers: player = none(PlayerId)
+  for id in memory.readGame.clubs.ids:
+    var club = memory.readClub(id)
+    for member in club.squad.mitems: member.forget
+    for shirt in club.shirts.mitems: shirt.wearer.forget
+    memory.writeClub(id, club)
+
+proc compareDays(folder: string; lastDay: Date): int =
+  ## Returns how many matches there were.
+  let world = restoreByPort(folder)
+  let days = newWorldDays(restoreByOriginal(folder), proc (memory: OriginalMemory) =
+    memory.exchangeClubNames
+    memory.forgetGuests, created = world)
+  world.random = days.hosted.memory.readRandom
+  world.game.dearestTransfer = days.hosted.memory.readGame.dearestTransfer # which it forgets
+  result = days.playOn(lastDay)
+  check world.game.today == some(lastDay)
+  days.close
+
+suite "a game of the original that goes on":
+  test "is the same day by day as if the original had restored it":
+    discard compareDays(savePlayed(), beforeMatches)
+
+  test "is the same on days of matches":
+    if not fileExists(seasonFolder / month): skip()
+    else: check compareDays(saveRecorded(), afterMatches) > 5

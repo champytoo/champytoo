@@ -1,21 +1,21 @@
 ## The naming of the teams on a match day in a world, against the original's.
 
 import std/[options, os, sets, strutils, tables]
-import host/[computer, live_game, live_match, processor]
+import helpers/[displays, known_runs, match_days, pairs, states, suites, walks, watched_days,
+                world_days]
+import host/[addresses, computer, live_competitions, live_game, processor]
+import io/[comments_file, game_files]
 import original_saves/[fixture_reader, original_memory]
 import play/[doors, whole_game]
 import play/days/football_year
-import io/[comments_file, game_files]
 import sim/[bugs, lists]
 import sim/matches/permits
 import sim/teams/[lineups, squads, team_sheets]
 import ui/wording
-import known_runs, lucky_display, match_days, match_years, pairs, quick_watcher, states, suites,
-       walks, watched_days, world_days
 import sim/matches/contests except Player
 import world/worlds except Player
-from host/hosted_world import readWorld
-from player import close, computer, controlNumbers, doneControl, gameFolder, has, newFolder
+from host/slots import readWorld
+from helpers/player import close, computer, controlNumbers, doneControl, gameFolder, has, newFolder
 from world/game_store import newGameStore
 
 const
@@ -178,7 +178,7 @@ proc tellResults(month: string; day: int) =
   ## Play the matches of a day in a world alone, and look at the notes about them. One is watched
   ## before the others.
   let player = restoreFrom(seasonFolder / month)
-  player.computer.memory.write(dayAt, uint8(day))
+  player.computer.memory.write(todaysDayAt, uint8(day))
   let (world, watcher) = (player.computer.readWorld, newQuickWatcher())
   player.close
   let today = world.game.today.get

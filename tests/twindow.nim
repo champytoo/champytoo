@@ -3,12 +3,12 @@
 ## Needs nothing of the original.
 
 import std/[atomics, options, os, sequtils, strutils, unicode]
+import helpers/suites
 import app/[game_session, player_input, playing, sdl, window, window_display]
 import io/game_files
 import sim/random
 import ui/[areas, controls, draw_commands, lettering, page, pictures]
-import suites
-from folders import newFolder
+from helpers/folders import newFolder
 
 putEnv("SDL_VIDEO_DRIVER", "dummy")
 putEnv("SDL_RENDER_DRIVER", "software")

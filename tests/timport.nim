@@ -1,16 +1,37 @@
-## Games that the original has saved, imported without it, against those in its memory. Whatever is
-## wrong with their files, the player is told so.
+## Saved games of the original, imported without it, against what the original makes of them.
 
 import std/[options, os, strutils, times]
-import host/[computer, disk, hosted_world, live_facts, slot_index, slot_storage]
+import helpers/[creations, differences, lone_days, pairs, player, states, suites]
+import host/[computer, devices, live_game, processor, slots]
 import io/game_files
+import original_saves/[original_folder, original_memory, stored_games]
 import play/menus/game_shelf
-import differences, imports, suites
-import original_saves/[original_folder, stored_games]
-import world/[game_store, soundness]
+import world/[game_store, new_people, soundness]
+import sim/games except Player
 import world/worlds except Player
-from player import close, computer, gameFolder, newFolder
-from states import restoreFrom, seasonFolder, seasonsFolder
+
+# --- Imports ---
+# Games of the original that were imported, for tests that compare them.
+
+func forgetGuests*(world: World): int =
+  ## Take the players who were made up for a match out of the squads, or from behind them, and count
+  ## them. No report leads to them either: the files do not have them.
+  world.formerGuests = @[]
+  for report in world.reports.mitems:
+    for names in report.names.mitems:
+      for name in names.mitems:
+        if name.player.isSome and int(name.player.get) >= world.game.players.len:
+          name.player = none(PlayerId)
+  result = 0
+  for club in world.game.clubs.items.mitems:
+    for member in club.squad.mitems:
+      if member.isSome and int(member.get) >= world.game.players.len:
+        member = none(PlayerId)
+        inc result
+
+# --- Reading them ---
+# Games that the original has saved, imported without it, against those in its memory. Whatever is
+# wrong with their files, the player is told so.
 
 const
   months = ["1997-08", "1998-02", "1998-06"] ## of a season that was recorded
@@ -222,3 +243,53 @@ suite "the folder of the original":
         for _ in 1 .. 3:
           let said = folder.refusalOf(file, proc (contents: var string) = contents.spoil(random))
           check said in ["", damaged]
+
+# --- Restoring them ---
+# Saved games of the original, as it restores them itself and as the port imports them.
+
+const
+  savedSlot = 1
+  slotAt = 0xA44977'u32.listed
+  restoration = [0x36804'u32, 0x36A20, 0x36DF8, 0x36F90, 0x370F8, 0x37238, 0x38294, 0x39B80,
+                 0x3B0E4] ## what each takes from the files
+  loadCommentaryAt = 0x3C9AC'u32
+
+proc restoreByOriginal(saved: Computer): World =
+  ## The game after a fresh start of the program.
+  let player = restore(starting, originalOnly)
+  let computer = player.computer
+  computer.putGame(saved, savedSlot)
+  computer.memory.write(slotAt, uint8(savedSlot))
+  player.perform(proc () =
+    for routine in restoration: computer.call(routine, {eax: savedSlot, edx: 0})
+    computer.call(loadCommentaryAt, noRegisters))
+  computer.memory.exchangeClubNames
+  result = computer.readWorld
+  player.close
+
+proc findDifferenceInRestoring(snapshot: string): string =
+  ## Restore the same files in both ways.
+  let player = restoreFrom(snapshot, originalOnly)
+  let saved = player.computer
+  let hosted = saved.restoreByOriginal
+  let own = importGame(proc (file: string): string = saved.disk.readWritten(file.nameIn(savedSlot)),
+                       readFile(gameFolder / commentaryFile), random = hosted.random,
+                       mixesUpClubs = true, keepsWrongYears = true)
+  player.close
+  own.noteDearestTransfer # The original forgets the dearest transfer that the world has seen.
+  # The original does not keep these, and is still in its first menu. The import does not have
+  # players who were made up for a match.
+  hosted.game.isBeingSetUp = false
+  (hosted.lastSave, hosted.plan, hosted.game.offeredClub) = (own.lastSave, own.plan, none(ClubId))
+  discard hosted.forgetGuests
+  for world in [hosted, own]: world.putInOrder
+  findDifference(hosted, own)
+
+suite "slots":
+  for month in months:
+    let path = seasonFolder / month
+    test "are restored as by the original in " & month:
+      if fileExists(path): check findDifferenceInRestoring(path) == "" else: skip()
+  test "are restored as by the original":
+    for state in [mainMenu, severalManagers]:
+      check findDifferenceInRestoring(state.makePath) == ""

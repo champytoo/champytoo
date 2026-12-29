@@ -1,12 +1,14 @@
-## The PC that the original believes it runs on: its parts, and what they have in common.
+## The PC that the original believes it runs on, and how the port does something in its place.
 
 import std/[options, strutils, tables]
+import addresses, devices, processor
 import original_saves/original_memory
 import ui/display
-import clock, disk, graphics_card, input, layout, processor
-from unicorn import Engine
 
 export display
+
+# --- Computer ---
+# The PC that the original believes it runs on: its parts, and what they have in common.
 
 type
   Recalled* = object of CatchableError
@@ -180,3 +182,114 @@ proc untilRecalled*(computer: Computer; action: proc () {.gcsafe.}) =
   try: action()
   except Recalled: computer.processor.writeRegisters(before)
   finally: (computer.canRecall, computer.isRecalled) = (false, false)
+
+# --- Fraction calls ---
+# Call a routine of the original that returns a number with a fraction.
+#
+# It leaves the number in the processor's unit for these, from where a bit of machine code stores
+# it. The code and the number are put where texts for drawing go otherwise.
+
+const
+  codePlace = textPlace
+  numberPlace = textPlace + 0x10
+  callRoutine = "\xFF\xD1" ## call ecx
+  storeNumber = "\xDD\x1D" ## fstp qword, to the address that follows
+  goBack = "\xC3" ## ret
+
+func halves*(number: float): array[2, int] =
+  ## A number with a fraction, as it is put on the stack.
+  let parts = cast[array[2, int32]](number)
+  [int(parts[0]), int(parts[1])]
+
+proc callForFraction*(computer: Computer; listing: Address;
+                      registers: openArray[(Register, int)]): float =
+  ## Call a routine by its listing address, with any registers but `ecx`.
+  computer.memory.writeBytes(codePlace, callRoutine & storeNumber)
+  let afterCode = codePlace + uint32(callRoutine.len + storeNumber.len)
+  computer.memory.write(afterCode, numberPlace)
+  computer.memory.writeBytes(afterCode + 4, goBack)
+  computer.call(codePlace.toListed, @registers & (ecx, int(listing.listed)))
+  computer.memory.read(numberPlace, float64)
+
+# --- Stand ins ---
+# Routines of the original that the port does itself.
+
+type StandIn* = proc (computer: Computer; registers: Registers): int32 {.gcsafe.}
+  ## Does the work of a routine that got these registers, and returns its result.
+
+type StandInWithoutResult* = proc (computer: Computer; registers: Registers) {.gcsafe.}
+  ## The same for a routine whose result nobody needs.
+
+func `[]`*(registers: Registers; register: Register): uint32 =
+  ## The value that a register had.
+  for i, other in generalRegisters:
+    if other == register: return registers[i]
+  raise newException(KeyError, $register & " is not kept")
+
+func readShort*(registers: Registers; register: Register): int =
+  ## The number that a routine takes from the lower half of a register. It can be negative.
+  int(cast[int16](registers[register] and 0xFFFF))
+
+func readByte*(registers: Registers; register: Register): int =
+  ## The same for the lowest quarter.
+  int(cast[int8](registers[register] and 0xFF))
+
+proc standInForPart*(computer: Computer; start, finish: Address;
+                     action: proc (computer: Computer) {.gcsafe.}) =
+  ## Do the work of a part of a routine from now on: when the program gets to the listing address
+  ## `start`, it goes on at `finish` with the same registers.
+  computer.onReaching(start, proc (computer: Computer) =
+    let registers = computer.processor.readRegisters
+    computer.action
+    computer.processor.writeRegisters(registers)
+    computer.processor[eip] = finish.listed)
+
+proc standInFor*(computer: Computer; listing: Address; standIn: StandIn; stackArguments = 0) =
+  ## Do the work of the routine at a listing address from now on.
+  computer.onReaching(listing, proc (computer: Computer) =
+    let registers = computer.processor.readRegisters
+    let answer = computer.standIn(registers)
+    computer.processor.writeRegisters(registers)
+    computer.processor[eax] = cast[uint32](answer)
+    computer.returnFromRoutine(stackArguments))
+
+proc standInFor*(computer: Computer; listing: Address; standIn: StandInWithoutResult;
+                 stackArguments = 0) =
+  ## The same for a routine whose result nobody needs. It is 0.
+  computer.standInFor(listing, stackArguments = stackArguments,
+                      standIn = proc (computer: Computer; registers: Registers): int32 =
+    computer.standIn(registers)
+    0)
+
+proc takeOverAt*(computer: Computer; listing: Address; action: proc () {.gcsafe.}) =
+  ## Do `action` whenever the program gets to a listing address. It has to say where the program
+  ## goes on, with `beginRoutine`.
+  computer.onReaching(listing, proc (computer: Computer) = action())
+
+proc beginRoutine*(computer: Computer; listing: Address; registers: openArray[(Register, int)];
+                   returnsTo: Address) =
+  ## Let the program go on with a routine, and after it at a listing address. Nobody waits for it.
+  let stack = computer.processor[esp] - 4
+  computer.memory.write(stack, returnsTo.listed)
+  computer.processor[esp] = stack
+  for (register, value) in registers: computer.processor[register] = uint32(value and 0xFFFFFFFF)
+  computer.processor[eip] = listing.listed
+
+# --- Fixes ---
+# A bug of the original that is fixed while it runs.
+
+const
+  widenNameNumber = 0x1BA6B'u32
+  widenSize = 3 ## bytes of the instruction there
+
+proc widenName(computer: Computer) =
+  ## Look up a name by its whole number. The original takes the number as signed, so that names from
+  ## 32768 on turned into other texts or none when a save was restored. The number for "not found"
+  ## stays negative.
+  let number = computer.processor[ax]
+  let isKnown = number < computer.memory.read(nameCountAt, uint32)
+  computer.processor[edx] = if isKnown or number < 0x8000: number else: number or 0xFFFF0000'u32
+  computer.processor[eip] = computer.processor[eip] + widenSize
+
+proc keepNames*(computer: Computer) = computer.onReaching(widenNameNumber, widenName)
+  ## Fix it.

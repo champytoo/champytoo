@@ -1,13 +1,22 @@
-## The port's own saved games: nothing gets lost, later versions can open them, and a file that
-## is no whole saved game is refused in plain words.
+## Saved games of the port's own, and going on from one or from the last quiet moment.
 ##
 ## Needs nothing of the original.
 
-import std/[options, os, strutils]
+import std/[deques, options, os, sequtils, strutils, times]
+import helpers/[differences, invented_worlds, own_games, suites]
+import app/exchange
 import io/[bytes, sealed_files, stored_values]
-import sim/lists
-import differences, invented_worlds, suites
-import world/[game_store, worlds]
+import play/menus/game_shelf
+import sim/[calendar, football_year, lists, random]
+import sim/managers/manager_tables
+import sim/transfers/deals
+import ui/[bids, letters, menus, page_parts]
+import world/[creation, game_store, worlds]
+from helpers/folders import newFolder
+
+# --- Saved games ---
+# The port's own saved games: nothing gets lost, later versions can open them, and a file that
+# is no whole saved game is refused in plain words.
 
 type
   Foot = enum left, right
@@ -108,3 +117,296 @@ suite "a saved game of the port":
     var later = saved
     later[versionAt] = '\3'
     check later.refusal == "This game was saved by a later version of the program."
+
+# --- The autosave ---
+# A game that ends without being saved can go on from its last quiet moment, if the player chooses
+# so. There is no original behind these games.
+
+const
+  slot = 1
+  restoreGame = startTargets[restoreItem]
+  name = "Autosave"
+  bidders = 3 ## for each player whom somebody wants
+  wanted = 7 ## players of each club
+
+proc newDealing(seed: int): World =
+  ## Several persons in the main menu, and clubs that want many players, also theirs.
+  result = newSharedWorld()
+  let (clubs, today) = (result.clubsOf(englishPremier)[0 .. bidders], result.game.today.get)
+  var random = Random(state: uint32(seed))
+  for seller in clubs:
+    for place in 0 ..< wanted:
+      let player = result.game.clubs[seller].squad[place * bidders].get
+      var deal = openDeal(player, worth = 0, isByPerson = true, random)
+      for club in clubs:
+        if club == seller: continue
+        var bid = openBid(club, unlisted, today)
+        bid.answer = some(considered)
+        bid.value = float(random.below(60) * 50_000)
+        deal.bids.add bid
+      result.deals.add deal
+
+proc newFolderWith(world: World): string =
+  result = newFolder()
+  result.putGame(world, slot, inventedFolder)
+
+proc start(folder: string; clicks: varargs[int]): Played =
+  ## Start the program, click all this and close the window.
+  folder.playUntilClosed(newAutosave(folder / "autosave", pause = DurationZero), [], clicks,
+                         gameFolder = inventedFolder)
+
+proc offers(folder: string): bool =
+  ## Is the autosave one of the games to choose from?
+  name in folder.start(restoreGame).clicker.texts[^1].join(" ")
+
+func hasMenu(clicker: Clicker): bool =
+  clicker.exchange.readControls.anyIt(it.number == ord(goOnItem)) and
+    clicker.exchange.readControls.anyIt(it.number == ord(optionsItem))
+
+func endsWith(all, last: seq[string]): bool =
+  all.len >= last.len and all[^last.len .. ^1] == last
+
+proc checkSamePage(again, first: Played; earlier = 0) =
+  ## Before the page there is another now, which says that a game is restored. The first time so
+  ## many texts were from earlier.
+  check again.clicker.texts[^1].endsWith(first.clicker.texts[^1][earlier .. ^1])
+
+suite "the autosave of the port alone":
+  test "goes on in the main menu as it was left there":
+    let folder = newFolderWith(newDealing(3))
+    var days = 0
+    let first = folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
+      proc (clicker: Clicker; world: World) =
+        clicker.numbers = [restoreGame, ord(goOnItem)].toDeque
+        clicker.decide = proc (clicker: Clicker) =
+          if clicker.hasMenu:
+            inc days
+            clicker.leave
+          else:
+            let numbers = clicker.exchange.readControls.mapIt(it.number)
+            clicker.click(if doneTarget in numbers: doneTarget
+                          elif refuseTarget in numbers: refuseTarget
+                          else: yesTarget),
+      gameFolder = inventedFolder)
+    check days == 1
+    let again = folder.start(restoreGame, autosaveTarget)
+    again.checkSamePage(first, earlier = 1) # The new date is written before the menu opens.
+    check again.world.game.today == first.world.game.today
+    first.world.lastSave = again.world.lastSave # the four weeks begin anew with each start
+    check findDifference(first.world[], again.world[]) == ""
+
+  test "goes on in the middle of a day":
+    let folder = newFolderWith(newDealing(3))
+    let first = folder.start(restoreGame, ord(goOnItem))
+    check not first.clicker.hasMenu
+    let again = folder.start(restoreGame, autosaveTarget)
+    again.checkSamePage(first)
+
+  test "is one more choice beside the player's own save":
+    let folder = newFolderWith(newDealing(3))
+    let before = readFile(folder.saveOf(slot))
+    discard folder.start(restoreGame, ord(goOnItem))
+    check "Restore" in folder.start().clicker.texts[^1] # the first menu, without being asked
+    check folder.offers
+    check readFile(folder.saveOf(slot)) == before
+    check folder.start(restoreGame, slot).clicker.hasMenu
+
+  test "is there after quitting too":
+    let folder = newFolderWith(newDealing(3))
+    let quitting = folder.start(restoreGame, ord(optionsItem), ord(saveItem), yesTarget)
+    check not quitting.wasClosed
+    check folder.offers
+
+  test "is not offered when it is damaged, or when the slot has another game by now":
+    let folder = newFolderWith(newDealing(3))
+    let path = folder / "autosave"
+    discard folder.start(restoreGame)
+    let kept = readFile(path)
+    check folder.offers
+    writeFile(path, kept[0 ..< kept.len div 2])
+    check not folder.offers
+    writeFile(path, kept)
+    folder.putGame(newDealing(5), slot, inventedFolder)
+    check not folder.offers
+
+  test "is not offered when its file cannot be read":
+    let folder = newFolderWith(newDealing(3))
+    let path = folder / "autosave"
+    discard folder.start(restoreGame)
+    check folder.offers
+    setFilePermissions(path, {})
+    check not folder.offers
+
+# --- Questions about saving ---
+# What the port alone asks about saving the game, and how it goes on in the next season.
+
+type
+  Evening = object
+    ## What was seen after going on from the main menu.
+    pages: seq[string]
+    isSaved: bool ## Is another game in the slot than before?
+
+const
+  fourWeeks = 28
+  goOnOrNo = noTarget ## as in the main menu, which has the same number for going on
+  lastDay = Date(year: 1998, month: 7, day: 15)
+  lastMonth = Date(year: 1998, month: 7, day: 1)
+
+func daysBefore(date: Date; count: int): Date =
+  result = date
+  for _ in 1 .. count: result = result.dayBefore
+
+proc newMorning(today: Date): World =
+  ## A game with several persons, on another day.
+  result = newSharedWorld()
+  result.game.today = some(today)
+  result.game.weekday = today.weekday
+  result.lastSave = none(Date) # saving it writes one
+
+func joined(clicker: Clicker): seq[string] =
+  ## What each page said. The words of a letter are drawn one by one, and twice.
+  clicker.texts.mapIt(it.deduplicate(isSorted = true).join(" "))
+
+func count(pages: seq[string]; text: string): int = pages.countIt(text in it)
+
+proc goOn(world: World; lastSave: Date; clicks: varargs[int]): Evening =
+  ## Restore the game, and click all this. The four weeks begin anew whenever the program starts, so
+  ## the last time is only set then.
+  let (folder, clicks) = (newFolder(), clicks.toDeque)
+  folder.putGame(world, slot, inventedFolder)
+  let played = folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
+    proc (clicker: Clicker; world: World) =
+      clicker.numbers = [startTargets[restoreItem]].toDeque
+      clicker.decide = proc (clicker: Clicker) =
+        world.lastSave = some(lastSave)
+        clicker.decide = nil
+        (clicker.numbers, clicker.leaves) = (clicks, true)
+        clicker.click(clicker.numbers.popFirst),
+    gameFolder = inventedFolder)
+  doAssert played.wasClosed and played.clicker.numbers.len == 0, "the program ended too soon"
+  Evening(pages: played.clicker.joined,
+          isSaved: newGameStore(folder).restore(slot).lastSave.isSome)
+
+suite "saving a game of the port alone":
+  test "is offered after four weeks without it":
+    let today = newSharedWorld().game.today.get
+    const question = "It is now four weeks since you last saved"
+    for (answer, isSaved) in {yesTarget: true, noTarget: false}:
+      let evening = newMorning(today).goOn(today.daysBefore(fourWeeks), ord(goOnItem), answer)
+      check evening.pages.count(question) == 1
+      check evening.isSaved == isSaved
+    let later = newMorning(today).goOn(today.daysBefore(fourWeeks + 1), ord(goOnItem))
+    check later.pages.count(question) == 0 # it is asked once
+
+  test "is offered before the statistics of the season":
+    for (answer, isSaved) in {yesTarget: true, noTarget: false}:
+      let evening = newMorning(lastDay).goOn(lastDay.dayBefore, ord(goOnItem), answer)
+      check evening.pages.count("going to update some in-game stats") == 1
+      check evening.isSaved == isSaved
+
+  test "is told after them":
+    let world = newMorning(lastDay.dayAfter)
+    world.plan.endsYear = true
+    let evening = world.goOn(lastDay, doneTarget)
+    check evening.pages.count("The in-game stats have now been updated") == 1
+    check evening.isSaved
+
+proc goOnFrom(world: World; folder: string): Played =
+  ## Leave every page until another season begins.
+  folder.putGame(world, slot, inventedFolder)
+  folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
+    proc (clicker: Clicker; world: World) =
+      clicker.numbers = [startTargets[restoreItem]].toDeque
+      clicker.decide = proc (clicker: Clicker) =
+        let canLeave = clicker.exchange.readControls.anyIt(it.number == doneTarget)
+        if world.game.today.get.isYearStart: clicker.leave
+        else: clicker.click(if canLeave: doneTarget else: goOnOrNo),
+    gameFolder = inventedFolder)
+
+suite "the end of a season of the port alone":
+  test "leads to the next season in 2026 too":
+    let played = newMorning(Date(year: 2026, month: 7, day: 15)).goOnFrom(newFolder())
+    check played.wasClosed
+    check played.world.game.season == 2026
+
+  test "leads to the next season before that":
+    let played = newWorldOn(lastMonth).goOnFrom(newFolder())
+    check played.wasClosed
+    check played.world.game.season == 1998
+
+# --- The shelf ---
+# Saved and new games without the original.
+
+const leagues = {england}
+
+type Setting = object
+  world: World
+  store: GameStore
+  shelf: GameShelf
+
+proc newSetting(folder = newFolder()): Setting =
+  result = Setting(world: World(random: Random(state: 11)), store: newGameStore(folder))
+  result.shelf = result.world.newShelf(result.store, inventedFolder, newAutosave(""))
+  result.shelf.beginStart
+  result.shelf.readShared
+
+proc beginGame(setting: Setting; slot: SlotNumber; name: string) =
+  ## As the pages do it.
+  let shelf = setting.shelf
+  shelf.keepLeagues(leagues)
+  shelf.store.slot = some(slot)
+  shelf.store.name(slot, name)
+  shelf.beginNew
+  for step in LoadingStep: shelf.load(step)
+  shelf.endStart
+
+func listUsed(slots: Slots): seq[int] =
+  result = @[]
+  for number, slot in slots:
+    if slot.isUsed: result.add number
+
+suite "the shelf of the port":
+  test "keeps a game and what it is called":
+    let folder = newFolder()
+    let one = newSetting(folder)
+    one.beginGame(3, "Up the Gunners")
+    check one.shelf.readSlots.listUsed.len == 0
+    one.store.save(one.world)
+    let other = newSetting(folder)
+    check other.shelf.readSlots.listUsed == @[3]
+    check other.shelf.readSlots[3].name == "Up the Gunners"
+    other.shelf.restore(3)
+    check findDifference(one.world, other.world) == ""
+    other.store.delete(3)
+    check other.shelf.readSlots[3] == Slot(name: "Unused Game #3")
+    check newSetting(folder).shelf.readSlots.listUsed.len == 0
+  test "makes the game that the leagues and the luck give":
+    let setting = newSetting()
+    setting.beginGame(1, "A game")
+    let world = newInventedWorld(leagues, luck = Random(state: 11))
+    check findDifference(setting.world, world) == ""
+    check not setting.world.game.isBeingSetUp
+  test "shows a damaged game, and says why it cannot be opened":
+    let folder = newFolder()
+    writeFile(folder / "game-2.save", "nonsense")
+    let shelf = newSetting(folder).shelf
+    check shelf.readSlots[2] == Slot(name: "Damaged Game #2", isUsed: true)
+    expect SavedGameError: shelf.restore(2)
+  test "shows a game that nobody may read, and says why it cannot be opened":
+    let folder = newFolder()
+    let path = folder / "game-2.save"
+    writeFile(path, "a game")
+    setFilePermissions(path, {})
+    defer: setFilePermissions(path, {fpUserRead, fpUserWrite})
+    let shelf = newSetting(folder).shelf
+    check shelf.readSlots[2] == Slot(name: "Damaged Game #2", isUsed: true)
+    expect SavedGameError: shelf.restore(2)
+  test "keeps the best managers of all games":
+    let folder = newFolder()
+    let store = newSetting(folder).store
+    check store.bestManagers[0].name != ""
+    store.bestManagers[0] = BestManager(name: "Somebody New", club: "Leyton Orient", points: 9999)
+    store.saveHall
+    check newSetting(folder).store.bestManagers == store.bestManagers
+    writeFile(folder / "hall-of-fame", "nonsense")
+    check newSetting(folder).store.bestManagers == newSetting().store.bestManagers

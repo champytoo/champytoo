@@ -1,32 +1,21 @@
 ## Lets the original do in the invented game what `invented_rules.nim` asks for, and records it for
-## `tinventedrules.nim` once the port does the same.
+## `tinventedgame.nim` once the port does the same.
 ##
 ##     CM9798=work/invented tools/bin/nim c -r tests/rules_beside.nim [RULE ...]
 ##
 ## The folder needs the invented game and the original's program: see `tinventedseason.nim`.
 
 import std/[options, os, strutils]
-import host/[computer, fraction_calls, layout, live_game, processor]
-import invented_market, invented_rules, new_worlds, recordings, world_days
+import helpers/[invented_rules, new_worlds, recordings, world_days]
+import host/[addresses, computer, live_game, processor]
 import io/[player_layouts, records]
 import original_saves/original_memory
 import sim/players/health
 import world/worlds except Player
-from folders import gameFolder
+from helpers/folders import gameFolder
 from invented/invented_game import isInvented
 
 const
-  (findLevelAt, injureAt, completeAt) = (0x8A9A0'u32, 0x65420'u32, 0x49138'u32)
-  (worthAt, wageAt, wageLimitAt) = (0x8B8D8'u32, 0x8C1A8'u32, 0x8C6B4'u32)
-  (refusalAt, reluctanceAt, demandContractAt) = (0x80344'u32, 0x80EB0'u32, 0x8CD74'u32)
-  (transferAt, releaseAt, lendAt, endLoanAt) = (0x86FE0'u32, 0x88528'u32, 0x8827C'u32, 0x88454'u32)
-  (securityAt, demandsAt) = (0x52A64'u32, 0x52B54'u32)
-  (engageAt, dismissAt) = (0x52CB8'u32, 0x52F30'u32)
-  settingUpAt = 0xA44965'u32.listed
-  withoutPagesAt = 0xA4495F'u32.listed ## whether nobody reads messages
-  demandAt = 0xA41EA0'u32.listed ## the contract that was worked out last
-  signedAt = 0xA3BCB8'u32.listed ## and the one that is signed next
-  contractSize = 0x1B
   chance = -1 ## instead of the number of an injury
   nobody = 0
 
@@ -64,7 +53,7 @@ proc carryOut(computer: Computer; plan: PlannedMove; freeTransfer: ClubId) =
   of released: computer.call(releaseAt, {eax: id, edx: int(freeTransfer)})
   of sold:
     var contract = move.contract
-    openRecord(memory.place(signedAt, contractSize), contractSize, isWriting = true)
+    openRecord(memory.place(contractAt, contractSize), contractSize, isWriting = true)
       .exchange(contract)
     memory.writeBytes(messagePlace, "\0") # no club that he did not want
     let fee = move.fee.halves
@@ -82,7 +71,7 @@ proc hearBoard(computer: Computer; team: ClubId) =
 proc performWithTeams(computer: Computer; rule: InventedRule; part: int) =
   ## Let the original do what is about clubs too.
   let memory = computer.memory
-  memory.write(withoutPagesAt, 1'u8)
+  memory.write(isSilentAt, 1'u8)
   var before = memory.readGame
   if rule == opinions:
     for team in before.teamsIn(part): computer.hearBoard(team)

@@ -1,11 +1,10 @@
 ## Play the original with nothing but a game controller.
 
 import std/options
-import app/controller
-import app/player_input
-import host/[computer, input, text_field]
+import helpers/[pairs, player, states, suites]
+import host/[computer, devices, page_display]
+import app/[controller, player_input]
 import ui/controls
-import pairs, player, states, suites
 
 type Gamepad = ref object
   ## Somebody with a controller in their hands.

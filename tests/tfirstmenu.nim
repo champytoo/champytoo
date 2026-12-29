@@ -1,13 +1,19 @@
-## The first menu of the port, before there is any game and with no copy of the original.
+## The first menu, and what is decided about a game before it begins.
 ##
 ## Needs nothing of the original.
 
-import std/[deques, os, strutils]
-import app/[photos, window_display]
-import io/game_files
-import ui/[menus, page, page_parts]
-import invented_files, own_games, suites
-from folders import newFolder
+import std/[deques, options, os, strutils]
+import helpers/[invented_worlds, own_games, suites]
+import app/[exchange, photos, window_display]
+import io/[game_files, sealed_files, stored_values]
+import sim/[games, random]
+import sim/competitions/outcomes
+import ui/[display, game_options, letters, menus, page, page_parts]
+import world/game_store
+from helpers/folders import newFolder
+
+# --- The first menu ---
+# The first menu of the port, before there is any game and with no copy of the original.
 
 from sim/random as luck import nil
 
@@ -16,9 +22,7 @@ const
   homeOnly = 0 ## if there is no folder yet
   wantedName = when defined(windows): "My [old] games" else: "My [old] games?"
   firstRow = firstFolderTarget
-  (englishLeague, slot, someClub, yes) = (0, 1, 1, 1)
-  newGame = [startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yes, doneTarget]
-  names = ["", "Ada", "Lovelace"]
+  slot = 1
 
 let
   typedOnly = homeOnly + 1 + listDrives().len ## if there is no folder yet
@@ -44,12 +48,12 @@ proc playAdding(folder, source: string): Played =
   ## Hear that there are no files in a folder, put those of another one there, and begin a game.
   proc prepare(clicker: Clicker; world: World) =
     clicker.numbers = [startTargets[newGameItem], doneTarget].toDeque
-    clicker.words = names.toDeque
+    clicker.words = newGameNames.toDeque
     clicker.decide = proc (clicker: Clicker) =
       if fileExists(folder / "PLAYERS.DB1"): clicker.leave
       else:
         copyDir(source, folder)
-        clicker.numbers = newGame.toDeque
+        clicker.numbers = newGameClicks.toDeque
         clicker.click(clicker.numbers.popFirst)
   let saves = newFolder()
   saves.playWith(newAutosave(saves / "autosave"), luck.Random(state: 1997), prepare,
@@ -100,11 +104,11 @@ suite "without a copy of the game":
     copyDir(inventedFolder, wanted)
     let remembered = new string
     let game = playWithout(@[startTargets[changeFolderItem], currentFolder, firstRow, firstRow + 2,
-                             firstRow] & @newGame, @names, before, remembered)
+                             firstRow] & @newGameClicks, @newGameNames, before, remembered)
     check remembered[] == wanted
     check game.world.game.managers.len > 0
     check game.display.photos.has(Photo(file: "gen_3.pcx"))
-    check game.clicker.typed == names # and no path
+    check game.clicker.typed == newGameNames # and no path
 
   test "a folder without the game changes nothing":
     let remembered = new string
@@ -140,3 +144,118 @@ suite "without a copy of the game":
     let game = folder.playAdding(inventedFolder)
     check game.clicker.findPages("There are no files TMDATA.DB1").len == 1
     check game.world.game.players.len > 0
+
+# --- Options ---
+# What is decided about a game before it begins.
+
+const
+  wages = ord(fullBonuses)
+  optionsPage = startTargets[StartItem.choicesItem]
+  look = [ord(optionsItem), ord(OptionsItem.choicesItem), doneTarget, ord(saveItem), yesTarget]
+  (premierStandard, full, least) = (16, 4000.0, 100.0) ## rounded, as all wages are
+
+proc play(folder: string; words: openArray[string]; clicks: seq[int]): Played =
+  folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, leaves = false,
+                         gameFolder = inventedFolder, skipsNews = true)
+
+func raised(choices: set[GameChoice]; wage: float): float =
+  ## By how much a title raises the wage of a player whose contract promises that.
+  let (club, division, player) = (ClubId(0), CompetitionId(0), PlayerId(0))
+  var game = Game(choices: choices)
+  var random = Random(state: 1)
+  game.today = some(Date(year: 1998, month: 5, day: 10))
+  game.competitions.add Competition(standard: premierStandard, importance: 1)
+  game.clubs.add Club(squadSize: 1)
+  game.clubs[club].squad[0] = some(player)
+  game.players.add Player(wage: wage, bonuses: {domesticTrophyBonus},
+                          born: Date(year: 1970, month: 1, day: 1))
+  discard game.succeed(club, division, title, random)
+  game.players[player].wage - wage
+
+suite "the rises of wages after a success":
+  test "are the least there is, as in the original, if nobody wants them otherwise":
+    check raised({}, 10_000) == least
+    check raised({}, 10) == least
+
+  test "follow the standard of the competition, but not beyond three times the wage":
+    check raised({fullBonuses}, 10_000) == full
+    check raised({fullBonuses}, 1_000) == 3_000
+    check raised({fullBonuses}, 10) == least
+
+suite "the options of a game":
+  test "are decided before it begins, shown in it, and saved with it":
+    let folder = newFolder()
+    let game = folder.play(newGameNames, @[optionsPage, wages, doneTarget] & @newGameClicks & @look)
+    check game.clicker.findPages("This is for new games").len == 2 # before and after the click
+    check game.clicker.findPages("decided before the game began").len == 1
+    check game.world.game.choices == {fullBonuses}
+    check restore(folder.saveOf(slot)).game.choices == {fullBonuses}
+
+  test "are as in the original at first":
+    let game = newFolder().play(newGameNames, @newGameClicks & @look)
+    check game.world.game.choices == {}
+
+  test "stay for the next new game, but do not change one that was begun":
+    let folder = newFolder()
+    discard folder.play(newGameNames, @newGameClicks & @look)
+    let later = folder.play([], @[optionsPage, wages, doneTarget, startTargets[restoreItem], slot] &
+                            @look)
+    check later.world.game.choices == {}
+    let store = newGameStore(folder)
+    store.open(openOfficial(inventedFolder))
+    check store.choices == {fullBonuses}
+
+suite "the preferences of a player":
+  const (fades, colored) = (firstPreferenceTarget + ord(screenFades),
+                            firstPreferenceTarget + ord(skillColors))
+
+  test "change on the same page before a game and in it, and stay for all games":
+    let folder = newFolder()
+    let first = folder.play(newGameNames, @[optionsPage, fades, colored, speedTarget, doneTarget] &
+                                   @newGameClicks & @look)
+    check first.display.preferences == {screenFades, skillColors} + usualPreferences
+    check first.display.matchSpeed == threefoldSpeed
+    check first.world.game.choices == {}
+    let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
+                                   ord(OptionsItem.choicesItem), fades, doneTarget,
+                                   ord(saveItem), yesTarget])
+    check second.display.preferences == {skillColors} + usualPreferences
+    check second.display.matchSpeed == threefoldSpeed
+    check newGameStore(folder).preferences == {skillColors} + usualPreferences
+
+  test "tell the window at once whether it is to look like a CRT, and also after the next start":
+    let folder = newFolder()
+    proc hasCrtLook(clicks: varargs[int]): bool =
+      ## When this was clicked, and then the window closed.
+      let played = folder.playUntilClosed(newAutosave(folder / "autosave"), [], clicks,
+                                          gameFolder = inventedFolder)
+      played.clicker.exchange.readPage.hasCrtLook
+    const crt = firstPreferenceTarget + ord(crtLook)
+    check hasCrtLook(optionsPage)
+    check not hasCrtLook(optionsPage, crt)
+    check not hasCrtLook(optionsPage)
+    check hasCrtLook(optionsPage, crt)
+
+  test "are as usual if their file is damaged":
+    let folder = newFolder()
+    newGameStore(folder).keepPreferences({screenFades}, sixfoldSpeed)
+    check newGameStore(folder).preferences == {screenFades}
+    check newGameStore(folder).matchSpeed == sixfoldSpeed
+    for name in ["preferences", "match-speed"]: writeFile(folder / name, "nothing")
+    check newGameStore(folder).preferences == usualPreferences
+    check newGameStore(folder).matchSpeed == normalSpeed
+
+  test "are still there after the version that first kept them":
+    # Each kind of file began with its own words then.
+    let folder = newFolder()
+    writeFile(folder / "preferences",
+              seal(toStored({screenFades}), "ChampyToo preferences\n", version = 1))
+    writeFile(folder / "match-speed",
+              seal(toStored(sixfoldSpeed), "ChampyToo match speed\n", version = 1))
+    writeFile(folder / "game-options",
+              seal(toStored({fullBonuses}), "ChampyToo game options\n", version = 1))
+    let store = newGameStore(folder)
+    store.open(openOfficial(inventedFolder))
+    check store.preferences == {screenFades}
+    check store.matchSpeed == sixfoldSpeed
+    check store.choices == {fullBonuses}

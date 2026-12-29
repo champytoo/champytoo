@@ -1,17 +1,15 @@
 ## The daily search of the computer's clubs for players, against the original's.
 
 import std/[os, sequtils]
-import host/[computer, layout, live_game, market_bridge, original, processor]
+import helpers/[differences, known_runs, match_days, pairs, player, states, suites]
+import host/[addresses, computer, live_game, live_market, original, processor]
 import original_saves/[game_reader, original_memory, world_reader]
 import sim/[lists, random, teams]
 import sim/transfers/[bids, market]
-import known_runs, leftovers, match_days, pairs, player, states, suites
 
 const
-  goOnWithTalksAt = 0x7C590'u32
-  (answerBidAt, hindranceAt, boardsAt) = (0x88884'u32, 0x7FFD0'u32, 0x80930'u32)
+  (hindranceAt, boardsAt) = (0x7FFD0'u32, 0x80930'u32)
   (playerStep, clubStep, nobody) = (2, 89, -1)
-  (weekdayAt, daysPlayedAt) = (0xA44970'u32.listed, 0xA3AF7A'u32.listed)
   (monday, workingDays, days) = (2, 5, 8)
   marketParts = [(0xF6ED8'u32, 4), (0xA3AF24'u32, 2), (0xA08168'u32, 200 * 0x341),
                  (0x585260'u32, 1500 * 0x5BA), (0x1F3DE0'u32, 8000 * 0x168)]

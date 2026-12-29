@@ -1,6 +1,77 @@
-## An x86 processor in 32-bit protected mode, emulated.
+## An x86 processor in 32-bit protected mode, emulated, and where things are in its memory.
 
-import layout, unicorn
+import std/os
+import original_saves/original_memory
+
+export original_memory
+
+# --- Layout ---
+# Where things are that only the running original has in its memory, and no saved game.
+
+type
+  PageCounts* = array[4, uint8]
+    ## How many pages of each kind are open, one on top of the other.
+  Segment* = object
+    ## One of the segments the program runs with, as DOS/4GW sets them up.
+    selector*: uint16
+    base*: Address
+
+const
+  # The first megabyte: BIOS data, DOS memory and the window to the graphics card.
+  lowSize* = 0x110000'u32
+  tickCounter* = 0x46C'u32      ## the BIOS clock
+  routineReturned* = 0x500'u32  ## a called routine returns here
+  mouseReturned* = 0x510'u32    ## the program's mouse handler returns here
+  textPlace* = 0x700'u32        ## a text for the program to draw
+  messagePlace* = 0x900'u32     ## the title and the words of a message
+  descriptorTable* = 0x800'u32
+  dosMemoryStart* = 0x20000'u32
+  videoWindow* = 0xA0000'u32    ## one bank of the picture
+
+  codeSegment* = Segment(selector: 0x08, base: 0)
+  dataSegment* = Segment(selector: 0x10, base: 0)
+  prefixSegment* = Segment(selector: 0x18, base: 0x1000)       ## DOS's program segment prefix
+  environmentSegment* = Segment(selector: 0x20, base: 0x1200)
+
+func toListed*(address: Address): Address =
+  ## The listing address of a place in memory, for messages.
+  address - 0.listed
+
+# --- Unicorn ---
+# The few functions of the Unicorn emulator library that `processor` needs.
+#
+# `tools/setup.sh` puts the library in place.
+
+const library = currentSourcePath.parentDir.parentDir.parentDir / "work" / "lib" /
+    "libunicorn.2.dylib"
+
+type
+  Engine* = distinct pointer
+  HookHandle* = csize_t
+  DescriptorTable* = object
+    selector*: uint16
+    base*: uint64
+    limit*, flags*: uint32
+  PageEntry* = object
+    address*: uint64
+    rights*: cint
+
+{.push importc, cdecl, dynlib: library.}
+proc uc_open*(architecture, mode: cint; engine: ptr Engine): cint
+proc uc_close*(engine: Engine): cint
+proc uc_strerror*(code: cint): cstring
+proc uc_mem_map_ptr*(engine: Engine; address, size: uint64; rights: uint32; at: pointer): cint
+proc uc_reg_read*(engine: Engine; number: cint; value: pointer): cint
+proc uc_reg_write*(engine: Engine; number: cint; value: pointer): cint
+proc uc_emu_start*(engine: Engine; first, last, timeout: uint64; count: csize_t): cint
+proc uc_emu_stop*(engine: Engine): cint
+proc uc_ctl*(engine: Engine; control: uint32): cint {.varargs.}
+proc uc_hook_add*(engine: Engine; hook: ptr HookHandle; kind: cint; callback, data: pointer;
+                  first, last: uint64): cint {.varargs.}
+{.pop.}
+
+# --- Processor ---
+# An x86 processor in 32-bit protected mode, emulated.
 
 type
   Register* = enum

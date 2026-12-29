@@ -1,0 +1,348 @@
+## Pages that the port shows by itself: players, shirts, searches and lists.
+##
+## Needs nothing of the original.
+
+import std/[algorithm, deques, options, os, sequtils, sets, strutils, times]
+import helpers/[displays, invented_worlds, own_games, port_display, suites]
+import app/[exchange, navigation, photos, player_input, window_display]
+import io/[game_files, texts]
+import play/days/everybody
+import play/transfers/[search, transfers]
+import sim/[games, random]
+import sim/players/careers
+import sim/teams/squads
+import sim/transfers/[deals, transfers]
+import ui/[controls, display, lettering, letters, list_pages, menus, page, page_parts, player,
+           squad]
+import world/creation
+import ui/search as search_page
+from helpers/folders import newFolder
+
+# --- The page of a player ---
+# The page of a player: bugs of the original that the port does not have, and colors for skills.
+
+const oneSeason = CareerSeason(year: 1997, club: some(ClubId(592)))
+
+suite "bugs of the page of a player":
+  test "a career that fills its page has no empty one after it":
+    func count(seasons: int; hasEmptyPage: bool): int =
+      CareerView(career: repeat(oneSeason, seasons), hasEmptyPage: hasEmptyPage).pageCount
+    check [count(0, false), count(12, false), count(13, false), count(24, false)] == [1, 1, 2, 2]
+    check [count(0, true), count(11, true), count(12, true), count(24, true)] == [1, 1, 2, 3]
+
+  test "the worst form and morale have names":
+    let page = newPage(new(Lettering))
+    for hidesWorstMood in [false, true]:
+      var shown = page
+      shown.addPlayerSkills(games.Player(), age = 20, hidesWorstMood)
+      for mood in ["Very Poor", "Very Low"]:
+        check shown.strokes.anyIt(it.kind == textStroke and it.text == mood) != hidesWorstMood
+
+suite "the colors of skills":
+  func colorsOf(attribute: Attribute; label: string; hasColors: bool): seq[PaletteColor] =
+    ## What color the number at a label has when it is 1, 5, 6, 10, 11, 15, 16 and 20.
+    result = @[]
+    for skill in [1, 5, 6, 10, 11, 15, 16, 20]:
+      var player = games.Player()
+      player.attributes[attribute] = skill
+      var page = newPage(new(Lettering))
+      page.addPlayerSkills(player, age = 25, hidesWorstMood = false, hasColors)
+      let texts = page.strokes.filterIt(it.kind == textStroke and it.color != photoBlack)
+      for i, text in texts:
+        if text.text.strip == label: result.add texts[i + 1].color
+
+  const poorToGood = @[paleRed, paleRed, orange, orange, softYellow, softYellow, green, green]
+
+  test "go from red to green":
+    check colorsOf(passing, "Passing", hasColors = true) == poorToGood
+
+  test "are the other way round where less is better":
+    check colorsOf(injuryProneness, "Injury proneness", hasColors = true) == poorToGood.reversed
+
+  test "are only there if the player wants them":
+    check colorsOf(passing, "Passing", hasColors = false) == repeat(gold, 8)
+
+# --- Shirts ---
+# Giving out the numbers of the shirts with clicks, on the page of a team.
+
+type Numbers = seq[Option[int]] ## of the players in the list, from the top
+
+const
+  (englishLeague, slot, someClub, first) = (0, 1, 1, 0) ## places in lists
+  (one, two, three, four) = (0, 1, 2, 3) ## players in the list
+
+func readNumbers(club: Club): Numbers = club.squadPlayers.toSeq.mapIt(club.findShirt(it))
+
+proc giveNumbers(club: var Club; numbers: Numbers) =
+  ## Let only the first players in the list wear a number.
+  for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
+  for place, number in numbers:
+    if number.isSome: club.shirts[number.get].wearer = club.squad[place]
+
+proc clickNumbers(before: Numbers; places: openArray[int]; button = leftButton): Numbers =
+  ## The numbers of the first players in the list after somebody has clicked these places.
+  let folder = newFolder()
+  let numbers = new Numbers
+  var places = places.toDeque
+  var hasBegun = false
+  proc prepare(clicker: Clicker; world: World) =
+    (clicker.numbers, clicker.words) = (newGameClicks.toDeque, newGameNames.toDeque)
+    clicker.skipsNews = true
+    clicker.decide = proc (clicker: Clicker) =
+      template club: untyped = world.game.clubs[world.findLed.get]
+      if clicker.isAtMenu:
+        clicker.numbers = [first].toDeque
+        clicker.click(ord(squadsItem))
+      elif not clicker.has(shirtTarget): clicker.click(doneTarget)
+      elif not hasBegun:
+        club.giveNumbers(before) # as the page has put the list in its order by now
+        hasBegun = true
+        clicker.click(doneTarget)
+      elif places.len > 0: clicker.click(places.popFirst, button)
+      else:
+        numbers[] = club.readNumbers[0 ..< before.len]
+        clicker.leave
+  discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
+                          gameFolder = inventedFolder)
+  numbers[]
+
+suite "a click on the number of a player":
+  test "gives him the lowest free one if he has none":
+    let before = @[some(1), none(int), some(3), none(int)]
+    check before.clickNumbers([two]) == @[some(1), some(2), some(3), none(int)]
+    check before.clickNumbers([four, two]) == @[some(1), some(4), some(3), some(2)]
+
+  test "leaves him the one that he has":
+    let before = @[some(5), none(int), some(3), none(int)]
+    check before.clickNumbers([one, three]) == before
+
+  test "does nothing if all are taken":
+    let before = toSeq(1 .. shirtCount).mapIt(some(it)) & none(int)
+    check before.clickNumbers([shirtCount]) == before
+
+suite "a right click on a number":
+  let before = @[some(1), none(int), some(3), none(int)]
+
+  test "takes it away from the player who has it":
+    let after = @[some(1), none(int), none(int), none(int)]
+    check before.clickNumbers([three], rightButton) == after
+
+  test "gives a player without one the lowest free one of a substitute":
+    let after = @[some(1), some(12), some(3), some(13)]
+    check before.clickNumbers([two, four], rightButton) == after
+    check before.clickNumbers([two, two], rightButton) == before
+
+  test "does nothing if all of the substitutes are taken":
+    let full = toSeq(2 .. shirtCount).mapIt(some(it)) & none(int)
+    check full.clickNumbers([shirtCount - 1], rightButton) == full
+
+  test "does nothing among all numbers":
+    check before.clickNumbers([shirtTarget + 2], rightButton) == before
+
+# --- The search for players ---
+# What the search for players does that is not the same in the original, or cannot be compared.
+
+type Visitor = ref object of ReaderDisplay
+  ## Somebody who takes a player off the shortlist while they look at the page of a club.
+  world: World
+
+const listedStep = 100 ## how far apart those on the shortlist are
+
+func ownTeam(world: World): ClubId = world.clubsOf(englishPremier)[0]
+
+proc newListWorld(): World =
+  ## The first team has players from everywhere on its shortlist, one of them with an offer.
+  result = newInventedWorld()
+  let team = result.ownTeam
+  result.letJoin(team)
+  for i, place in result.game.clubs[team].shortlist.mpairs:
+    place.player = some(PlayerId((i + 1) * listedStep))
+  let bid = openBid(team, unlisted, result.game.today.get)
+  result.deals.add Deal(player: PlayerId(listedStep), bids: @[bid])
+
+proc scoutFor(display: ReaderDisplay; world: World): Scouting =
+  Scouting(people: newPeople(world, display), last: LastSearch(), team: world.ownTeam)
+
+proc countListed(page: Page): int =
+  page.targets.countIt(it.number in firstClubTarget ..< firstClubTarget + playersPerPage)
+
+method ask(visitor: Visitor; ignored: Option[int]): int =
+  result = visitor.answers.popFirst
+  if result != firstClubTarget: return
+  let scouting = visitor.scoutFor(visitor.world)
+  scouting.takeOffShortlist(visitor.world.game.clubs[visitor.world.ownTeam].shortlist[0].player.get)
+
+proc visitClub(): seq[int] =
+  ## How many players are listed before and after the page of a club.
+  let world = newListWorld()
+  let visitor = Visitor(lettering: newReader([]).lettering, world: world,
+                        answers: [firstClubTarget, doneTarget].toDeque)
+  visitor.searchPlayers(visitor.scoutFor(world), isShortlist = true)
+  visitor.seen.map(countListed)
+
+suite "the search for players":
+  test "asks about removing after another page too":
+    # The original forgets it then, and opens the player's page.
+    let world = newListWorld()
+    let display = newReader([removeTarget, skillsTarget, doneTarget, firstPlayerTarget, noTarget,
+                             doneTarget])
+    display.searchPlayers(display.scoutFor(world), isShortlist = true)
+    check display.seen.anyIt(it.targets.mapIt(it.number) == @[yesTarget, noTarget])
+
+  test "looks at the shortlist again after the page of a club":
+    let counts = visitClub()
+    check counts.len == 2 and counts[1] == counts[0] - 1
+
+  test "finds the ages on the button":
+    # The original's are wrong for most of them.
+    let world = newListWorld()
+    let scouting = newReader([]).scoutFor(world)
+    scouting.look
+    for (age, youngest, oldest) in [(from15To19, 15, 19), (from15To24, 15, 24),
+                                    (from20To29, 20, 29), (from25To29, 25, 29)]:
+      var criteria = usualCriteria(anywhere)
+      criteria.age = age
+      var found = Search(team: world.ownTeam, criteria: criteria).find(scouting)
+      let ages = found.list(0, found.len).mapIt(world.game.players[it].age(world.game.today.get))
+      check ages.allIt(it in youngest .. oldest)
+      check oldest in ages and youngest + 1 in ages
+
+# --- Lists of transfers ---
+# What a list of transfers shows, by the port alone. `tworldtransfers.nim` compares the lists
+# with the original's.
+
+const
+  firstPlayerControl = 10
+  manyTexts = 1000
+
+type Reader = ref object of Display
+  ## Somebody who goes from a list to the page of a player and comes back. Meanwhile the club has
+  ## changed, as it does when they put the player on the transfer list.
+  game: ref Game
+  team: ClubId
+  titles: HashSet[string]
+  others: seq[string]
+  asked: int
+
+method show(reader: Reader; page: Page) =
+  for stroke in page.strokes:
+    if stroke.kind == textStroke and stroke.size == title: reader.titles.incl stroke.text
+
+method ask(reader: Reader; ignored: Option[int]): int =
+  inc reader.asked
+  if reader.asked > 1: return doneTarget
+  var club = reader.game.clubs[reader.team]
+  club.englishLongName = club.englishLongName & "" # a text of its own, as after a visit there
+  reader.game.clubs[reader.team] = club
+  for _ in 1 .. manyTexts: reader.others.add repeat('x', club.englishLongName.len) # in the old room
+  firstPlayerControl
+
+suite "the lists of transfers":
+  test "give each month its right year":
+    const today = CalendarMonth(year: 1998, month: 3)
+    for (steps, step, month, year) in [(1, 1, 4, 1997), (9, 1, 12, 1997), (10, 1, 1, 1998),
+                                       (12, 1, 3, 1998), (2, -1, 1, 1998), (3, -1, 12, 1997),
+                                       (11, -1, 4, 1997)]:
+      var shown = today
+      for _ in 1 .. steps: shown = turnMonth(today, shown, step)
+      check shown == CalendarMonth(year: year, month: month)
+
+suite "a list of transfers that stays open":
+  test "keeps the name of the club while the club changes":
+    let (world, game) = (newInventedWorld(), new Game)
+    let team = world.clubsOf(englishPremier)[0]
+    game[] = world.game
+    let name = game.clubs[team].englishLongName & ""
+    game.clubs[team].englishLongName = name & "" # which has no more room than it needs
+    let reader = Reader(lettering: readGameFonts().measure, game: game,
+                        team: team)
+    reader.showTeamTransfers(game[], @[], reader.team)
+    check reader.titles == [name].toHashSet
+
+# --- Folders ---
+# The page of a folder, on which the player looks for something.
+
+const
+  firstRow = firstFolderTarget
+  longFolder = "/a/" & "Fußball/".repeat(40) & "the end"
+
+func viewOf(path: string; count: int): FolderView =
+  ## A folder with so many others in it.
+  result = FolderView(title: "Look", path: path, pages: Pages(shown: 1, count: count.countPages))
+  for number in 1 .. count: result.rows.add FolderRow(name: "Folder " & $number, note: "Folder")
+
+proc show(count: int; path = "/home"): Studio =
+  ## A display with the page of a folder on it.
+  result = newStudio()
+  result.display.show(folderPage(result.display.lettering, viewOf(path, count)))
+  result.display.finish
+
+suite "the page of a folder":
+  test "can be used with a controller":
+    let studio = show(40)
+    let controls = studio.controls
+    var place = controls.filterIt(it.number == firstRow)[0]
+    for number in firstRow ..< firstRow + rowsPerPage:
+      check place.number == number
+      let next = controls.findNext(place, down)
+      require next.isSome
+      place = next.get
+    check place.number == doneTarget
+    check controls.findNext(place, toRight).get.number == list_pages.nextTarget
+    check controls.findNext(place, toLeft).get.number == list_pages.previousTarget
+
+  test "shows the end of a long path, whatever is in it":
+    let page = folderPage(newStudio().display.lettering, viewOf(longFolder.readable, 1))
+    let shown = page.strokes.filterIt(it.kind == textStroke and it.text.endsWith("the end"))
+    require shown.len > 0
+    check shown[0].text.startsWith("...") and shown[0].textX > 0
+    check readable("Cafe\u0301 日本\n") == "Cafe 日本?"
+
+# --- Pages while something is done ---
+# Pages about something that is being done, and how long they can be seen.
+
+const
+  work = initDuration(milliseconds = 200)
+  longWork = initDuration(seconds = 2)
+  clicks = [startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yesTarget,
+            doneTarget, ord(optionsItem), ord(saveItem), yesTarget]
+
+proc newBusyDisplay(exchange: exchange.Exchange; script: Script): WindowDisplay =
+  newWindowDisplay(exchange, script, newPhotos(openGameFiles(inventedFolder), Random(state: 1)),
+                   readGameFonts().measure)
+
+proc measure(work, leastTime: Duration): Duration =
+  ## How long a page about some work is seen before the next one comes.
+  let script = newScript()
+  let display = newBusyDisplay(newExchange(), script)
+  display.showBusy(Message(text: "Saving", isLine: true), leastTime)
+  let began = script.time
+  script.letPass(work)
+  display.show(newPage(display.lettering))
+  script.time - began
+
+suite "a page about something that is being done":
+  test "stays for its least time, of which the work is a part":
+    check measure(work, noticeableTime) == noticeableTime
+    check measure(DurationZero, noticeableTime) == noticeableTime
+
+  test "goes at once when the work has taken longer, or when it has no least time":
+    check measure(longWork, noticeableTime) == longWork
+    check measure(work, DurationZero) == work
+
+  test "does not make the page after the next one wait":
+    let script = newScript()
+    let display = newBusyDisplay(newExchange(), script)
+    display.showBusy(Message(text: "Saving", isLine: true), noticeableTime)
+    for page in 1 .. 3:
+      display.show(newPage(display.lettering))
+      display.finish
+    check script.time == noticeableTime
+
+  test "comes for all that is done for a new game, but not where nothing has to be done":
+    let folder = newFolder()
+    let played = folder.playUntilClosed(newAutosave(folder / "autosave"), newGameNames,
+                                        clicks, leaves = false, skipsNews = true,
+                                        gameFolder = inventedFolder)
+    for step in LoadingStep:
+      check (played.clicker.findPages($step).len > 0) == (step notin emptySteps)

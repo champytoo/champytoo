@@ -1,16 +1,23 @@
-## What boards think of managers, and how managers come and go, by the port's rules against the
+## What boards think and say, and what a career leaves behind, by the port's rules against the
 ## original's.
 
-import std/[options, os]
-import host/[boards_bridge, computer, layout, live_game, live_jobs, processor]
-import original_saves/original_memory
-import sim/[games, teams]
+import std/[options, os, random]
+import helpers/[pairs, player, prepared_teams, states, suites, walks]
+import host/[addresses, club_bridges, computer, live_game, processor]
+import original_saves/[game_reader, original_memory]
 import sim/managers/boards
-import countries, pairs, player, states, suites
+import sim/transfers/transfers
+import sim/teams except Player
+import sim/games except Player
+import world/worlds except Player
+
+# --- Boards ---
+# What boards think of managers, and how managers come and go, by the port's rules against the
+# original's.
 
 const
   lastTicketsAt = 0x223'u32 ## the first amount of the last month, in the record of a club
-  rules = [0x52A64'u32, 0x52B54'u32]
+  rules = [securityAt, demandsAt]
   arsenal = ClubId(592)
   person = HumanId(0)
   months = ["1997-08", "1998-01", "1998-05"]
@@ -114,3 +121,114 @@ suite "the boards of clubs and countries":
               (country.pastConfidence, country.trust) = (0, 0)
               memory.writeClub(id, country),
             findCountry, moods.len)
+
+# --- What boards say ---
+# What a board tells its manager, by the port's rules against the original's.
+
+type Comment = tuple[listing: Address, number: int, words: string, rest: seq[int]]
+  ## A routine that comments something, and what it is told.
+
+const wordsAt = 0x3000'u32 ## for a text that is handed over
+
+proc isTold(player: Player; team: ClubId; comment: Comment) =
+  let answer = new Answer
+  player.answer = answer
+  player.perform(proc () =
+    player.computer.memory.writeBytes(wordsAt, comment.words & "\0")
+    answer[] = some(player.computer.call(comment.listing, {
+      eax: int(team), edx: comment.number, ebx: int(wordsAt)}, comment.rest)))
+
+proc compare(comments: seq[Comment]; teams: seq[ClubId]): int =
+  ## Let boards comment all of that. Returns how many comments there were to read.
+  var pair = newPair(mainMenu, leadCountry)
+  pair.ignoresAnswers = true
+  result = 0
+  for i in 0 ..< comments.len * teams.len:
+    let (comment, team) = (comments[i div teams.len], teams[i mod teams.len])
+    let where = $comment
+    if pair.act(where, proc (player: Player) = player.isTold(team, comment)).isNone:
+      inc result
+      pair.press(doneControl, where)
+  pair.compareEverything(pointerScratch & @[(wordsAt.toListed, 100)])
+
+suite "what boards say":
+  let england = restore(mainMenu).computer.memory.readGame.findCountry
+  let teams = @[arsenal, england, chelsea] # a person leads the first two
+
+  test "is as in the original about results and events":
+    var comments: seq[Comment]
+    for change in [-601, -600, -401, -400, -201, -200, 0, 199, 200, 399, 400, 599, 600]:
+      comments.add (resultAt, change, "3-1 win over Leeds", @[])
+    for change in [-2501, -2500, -1001, -1000, -501, -500, 499, 500, 999, 1000, 2499, 2500]:
+      comments.add (eventAt, change, "winning the League", @[])
+    check comments.compare(teams) == 2 * (10 + 10)
+
+  test "is as in the original about the table":
+    var comments: seq[Comment]
+    for confidence in [2499, 2500, 3499, 3500, 4499, 4500, 5499, 5500, 6499, 6500, 7499, 7500, 8499,
+                       8500]:
+      comments.add (positionAt, confidence, "", @[])
+    check comments.compare(@[arsenal, chelsea]) == 12
+
+  test "is as in the original about money, seats and retiring":
+    var comments: seq[Comment] = @[(retirementAt, 0, "", @[])]
+    for amount in [2000.0, 250_000, 1_200_000]: # as the original has rounded them before
+      comments.add (giftAt, 0, "", @(amount.halves))
+      comments.add (newSeatsAt, 0, "", @(amount.halves) & @[1200, 40_500])
+    check comments.compare(@[arsenal, chelsea]) == 2 + 6
+
+# --- Careers of players ---
+# How the port writes down the season of a player, against the original's way.
+
+const
+  careerSize = 720
+  thisYear = 97'u8
+  playerStep = 13
+  seasonState = seasonFolder / "1998-02"
+
+proc makeUpSeason(memory: OriginalMemory; random: var Rand; number: int; club: ClubId) =
+  ## Let one of the latest seasons in memory be one of this year, for a club.
+  let start = careerAt + uint32(number * seasonSize)
+  memory.write(start, thisYear)
+  memory.write(start + 1, int16(club))
+  let isArrival = random.rand(1)
+  memory.write(start + 3, uint8(isArrival))
+  memory.write(start + 4, uint8(isArrival * random.rand(ord(high(TransferKind)))))
+  for offset in [15'u32, 16, 17, 18, 20, 21, 22, 23]:
+    memory.write(start + offset, uint8(random.rand(3)))
+
+proc putOnLoan(memory: OriginalMemory; id: PlayerId; club: ClubId) =
+  var player = memory.readPlayer(id)
+  player.isOnLoan = true
+  player.loanClub = some(club)
+  memory.writePlayer(id, player)
+
+proc noteSeasons(computer: Computer): seq[Note] =
+  ## Every so many players, some of them on loan, some with other clubs this year, and some who have
+  ## just come.
+  let memory = computer.memory
+  let game = memory.readGame
+  var random = initRand(3)
+  result = @[]
+  for id, player in game.players:
+    if int(id) mod playerStep != 0: continue
+    computer.call(loadCareerAt, {eax: memory.readSlot, edx: int(id)})
+    let clubs = [player.club.get, ClubId(600), ClubId(601)]
+    let isLent = player.isOnLoan or random.rand(2) == 0
+    if isLent: memory.putOnLoan(id, random.sample(clubs[1 .. 2]))
+    for number in 0 ..< random.rand(3): memory.makeUpSeason(random, number, random.sample(clubs))
+    let isArrival = if isLent: 0 else: random.rand(1) # who comes on loan comes for nothing
+    let fee = cast[array[2, int32]](float(isArrival * random.rand(1_000_000)))
+    computer.call(noteSeasonAt, {eax: int(id), edx: isArrival,
+                               ebx: isArrival * random.rand(ord(high(TransferKind)))},
+                  int(fee[0]), int(fee[1]), isArrival * random.rand(1), isArrival * random.rand(1))
+    result.add Note(what: "the season of player " & $id,
+                    result: memory.readBytes(careerAt, careerSize))
+
+suite "careers":
+  test "get this season as in the original":
+    for state in [mainMenu.makePath, seasonState]:
+      if not fileExists(state): continue
+      let pair = newPair(state)
+      pair.doBoth(noteSeasons)
+      pair.compareEverything

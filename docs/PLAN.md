@@ -21,7 +21,8 @@ The code should be better structured, easier to read and more robust.
    281 with 157.
 2. **Read all of `src/`**: done. Rules that existed twice are there once, and about 20 mistakes are fixed. Most of them
    ended the program when a file was damaged or a database had gaps.
-3. **The same for `tests/`**, which has more than 250 modules. This is the next step.
+3. **The same for `tests/`**: the modules are joined, 132 instead of 265, and what tests share is in `tests/helpers/`.
+   What is left is to read them, and to say once what several of them say. This is the next step.
 
 ## Wanted later (the user, 2026-12-27)
 

@@ -4,6 +4,7 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
+import helpers/[displays, invented_worlds, suites]
 import play/doors
 import play/competitions/organizer
 import play/days/[everybody, football_year, season_end]
@@ -11,7 +12,6 @@ import sim/teams
 import sim/managers/manager_years
 import ui/lettering
 import world/[jobs, soundness]
-import invented_worlds, quiet_display, suites
 
 const
   days = 20

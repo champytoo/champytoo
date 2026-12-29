@@ -3,9 +3,9 @@
 ##
 ## Needs nothing of the original.
 
+import helpers/suites
 import sim/[calendar, players]
 import sim/players/bans
-import suites
 
 const
   matchDay = Date(year: 1997, month: 11, day: 1)

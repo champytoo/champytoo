@@ -7,10 +7,10 @@
 ## processor, which other programs change less.
 
 import std/[math, options, os, sequtils, strformat, strutils, times]
-import host/[hosted_world, page_display]
+import helpers/[displays, states]
+import host/[page_display, slots]
 import play/days/[everybody, football_year]
-import quiet_display, states
-from player import close, computer
+from helpers/player import close, computer
 
 type
   Times = object

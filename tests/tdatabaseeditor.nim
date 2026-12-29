@@ -3,12 +3,12 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils]
+import helpers/[folders, invented_worlds, own_games, suites]
 import io/[database_fields, databases, game_files]
 import sim/games
 import sim/teams/team_kinds
 import ui/[database_pages, menus, page_parts]
 import world/[creation, database_drafts]
-import folders, invented_files, own_games, suites
 
 const
   edit = startTargets[editItem]

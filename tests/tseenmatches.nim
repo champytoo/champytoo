@@ -1,0 +1,293 @@
+## A match as somebody sees and hears it: its speed, its comments and its sounds.
+##
+## Needs nothing of the original.
+
+import std/[options, os, sequtils, strutils, times]
+import helpers/[invented_worlds, port_display, suites]
+import app/[exchange, loudspeaker, photos, player_input, window_display]
+import io/[comments_file, game_files, sound_files]
+import play/matches/[match_show, match_sounds]
+import play/menus/folder_search
+import sim/random
+import sim/matches/[contests, course]
+import ui/[comments, display, draw_commands, lettering, menus, page, page_parts, running_match,
+           sounds]
+import world/game_store
+from helpers/folders import newFolder
+
+# --- Speed ---
+# How fast a match goes that somebody watches, and how they change that.
+
+const
+  space = ' '.code
+  usualMinute = passagesInMinute * 150 ## milliseconds
+  tolerance = 25 ## The game looks at the clock every few milliseconds.
+  longComment = 2400
+
+type Watcher = object
+  exchange: exchange.Exchange
+  script: Script
+  show: MatchShow
+
+proc newWatcher(speed = normalSpeed): Watcher =
+  let (exchange, script) = (newExchange(), newScript())
+  let photos = newPhotos(openGameFiles(inventedFolder), Random(state: 1997))
+  let display = newWindowDisplay(exchange, script, photos, readGameFonts().measure)
+  display.matchSpeed = speed
+  Watcher(exchange: exchange, script: script, show: MatchShow(
+    display: display, lines: @[CommentLine(number: 5, text: "Kick Off", pause: longPause)]))
+
+proc measure(watcher: Watcher; work: proc ()): int =
+  ## How many milliseconds something takes.
+  let began = watcher.script.time
+  work()
+  int((watcher.script.time - began).inMilliseconds)
+
+proc playPassages(watcher: Watcher; passages: Slice[int]): int =
+  watcher.measure(proc () =
+    for passage in passages:
+      watcher.show.beginPassage(isSetPiece = false)
+      watcher.show.wait(Match(), passage))
+
+proc playMinute(watcher: Watcher): int = watcher.playPassages(0 ..< passagesInMinute)
+
+proc texts(watcher: Watcher): seq[string] =
+  watcher.exchange.takeDrawings.filterIt(it.kind == textCommand).mapIt(it.text)
+
+suite "the speed of a match":
+  test "changes with each press of the space bar, and the page says so":
+    let watcher = newWatcher()
+    watcher.show.beginPlay(Match())
+    check "Normal speed" notin watcher.texts
+    for (speed, name) in [(threefoldSpeed, "3x speed"), (sixfoldSpeed, "6x speed"),
+                          (twelvefoldSpeed, "12x speed"), (normalSpeed, "Normal speed")]:
+      watcher.script.press(space)
+      discard watcher.playMinute
+      check watcher.show.display.matchSpeed == speed
+      check name in watcher.texts
+      check abs(watcher.playMinute - usualMinute div speedUps[speed]) <= tolerance
+      check name notin watcher.texts
+
+  test "leaves nothing of its note behind":
+    let lettering = readGameFonts().measure
+    let (note, after) = (lettering.speedPage(threefoldSpeed, isOverOther = false),
+                         lettering.withoutSpeed)
+    let restored = after.strokes[0].part
+    check note.strokes[0].part == restored
+    for stroke in note.strokes:
+      if stroke.kind != lineStroke: continue
+      check restored.covers(stroke.x, stroke.y) and restored.covers(stroke.toX, stroke.toY)
+
+  test "is at first what it was in the match before, and the page says so if it is not the usual":
+    let watcher = newWatcher(sixfoldSpeed)
+    watcher.show.beginPlay(Match())
+    check abs(watcher.playMinute - usualMinute div 6) <= tolerance
+    check "6x speed" in watcher.texts
+
+  test "changes in the middle of a comment, whose rest goes at the new one":
+    let watcher = newWatcher()
+    watcher.show.beginPlay(Match())
+    watcher.show.beginReport(Event(kind: kickOffEvent))
+    watcher.script.press(space, initDuration(milliseconds = 600))
+    let time = watcher.measure(proc () =
+      var random = Random(state: 1)
+      watcher.show.say(Match(), some(Comment(number: 5)), random))
+    check abs(time - (600 + (longComment - 600) div 3)) <= tolerance
+
+  test "does not hold the match up when it goes from the fastest back to the usual":
+    let watcher = newWatcher(twelvefoldSpeed)
+    watcher.show.beginPlay(Match())
+    const half = passagesInMinute div 2
+    discard watcher.playPassages(0 ..< half)
+    watcher.script.press(space)
+    check watcher.playPassages(half .. half) <= 150 * 2 + tolerance
+
+# --- Comments ---
+# How the comments on a match are chosen, by the port alone.
+
+func countDraws(first, last: Random): int =
+  ## How many numbers were drawn between these.
+  const most = 10_000
+  var random = first
+  result = 0
+  while random != last and result < most:
+    discard random.below(1)
+    inc result
+
+proc drawFor(lines: seq[CommentLine]; number: int): int =
+  ## How many numbers it takes to choose a line of the match with its own numbers.
+  let show = MatchShow(lines: lines, changesMatch: true)
+  let first = Random(state: 1)
+  var random = first
+  show.say(Match(), some(Comment(number: number)), random)
+  countDraws(first, random)
+
+suite "the choice of a comment":
+  let lines = @[CommentLine(number: 5, text: "Kick Off")]
+
+  test "takes a line that fits":
+    check lines.drawFor(5) == 1
+
+  test "is given up after very many lines that do not fit":
+    # With one of 682 lines this happened to Colchester against Peterborough: the original went on
+    # with the match after 8002 numbers.
+    check lines.drawFor(6) == 8002
+
+  test "needs lines":
+    check drawFor(@[], 5) == 0
+
+# --- Sounds ---
+# What can be heard of a match, from recordings that are made up here.
+
+const
+  (kickOff, corner, goal, lostBall) = (0, 102, 600, 410)
+  longPauses = 2400 ## milliseconds
+  bytesPerSecond = 2 * speechRate
+  list = """
+0000  1 0 START.RAW
+0102  2 2 CORNER.RAW 1 HAVE.RAW
+0410  1 0 BEHIND.RAW
+0600  2 0 SILENT.RAW 0 GOAL.RAW
+0601  1 0 LOST.RAW
+"""
+
+proc writeSounds(): string =
+  ## A folder like that of the older version. Each recording has a letter of its own.
+  result = newFolder()
+  for folder in ["COMMENT", "TEAMS", "SOUNDS"]: createDir(result / folder)
+  writeFile(result / "SND.LIS", list)
+  for (name, letter, seconds) in [("START", 'S', 1), ("CORNER", 'c', 2), ("HAVE", 'h', 2),
+                                  ("BEHIND", 'b', 1), ("GOAL", 'G', 4)]:
+    writeFile(result / "COMMENT" / name & ".RAW", repeat(letter, seconds * bytesPerSecond))
+  for file in ["ARSENAL1", "ARSENAL2", "arsenal"]:
+    writeFile(result / "TEAMS" / file & ".RAW", repeat('A', bytesPerSecond))
+  for noise in Noise: writeFile(result / "SOUNDS" / ($noise).toUpperAscii, repeat($noise, 100))
+
+let olderGame = writeSounds()
+
+type Listener = object
+  exchange: exchange.Exchange
+  script: Script
+  show: MatchShow
+
+proc newListener(preferences: set[Preference]; speed = normalSpeed; home = "Arsenal"): Listener =
+  ## Somebody at a match that is about to begin.
+  let (exchange, script) = (newExchange(), newScript())
+  let photos = newPhotos(openGameFiles(inventedFolder), Random(state: 1997))
+  let display = newWindowDisplay(exchange, script, photos, readGameFonts().measure)
+  (display.preferences, display.matchSpeed) = (preferences, speed)
+  let store = newGameStore(newFolder())
+  store.keepSoundFolder(olderGame)
+  let lines = [kickOff, corner, goal, lostBall].mapIt(
+    CommentLine(number: it, text: "Something", pause: longPause))
+  result = Listener(exchange: exchange, script: script, show: MatchShow(
+    display: display, lines: lines, sounds: newMatchSounds(display, store)))
+  var contest = newContest({})
+  contest.clubOf(homeSide).shortName = home
+  contest.clubOf(homeSide).longName = home
+  result.show.sounds.beginMatch(contest)
+  result.show.beginPlay(Match())
+
+proc say(listener: Listener; number: int): int =
+  ## Show a comment, and return for how many milliseconds.
+  let began = listener.script.time
+  var random = Random(state: 1)
+  listener.show.beginReport(Event(kind: kickOffEvent))
+  listener.show.say(Match(), some(Comment(number: number, side: some(homeSide))), random)
+  int((listener.script.time - began).inMilliseconds)
+
+proc heard(listener: Listener; kind: SoundKind): seq[string] =
+  ## Each recording with the letters that it is made of.
+  listener.exchange.takeSounds.filterIt(it.kind == kind)
+    .mapIt(it.recording.toSeq.deduplicate(isSorted = true).join)
+
+suite "spoken comments":
+  test "have the name of the team before or after them, where one belongs":
+    let listener = newListener({spokenComments})
+    var spoken: seq[string]
+    for _ in 1 .. 30:
+      discard listener.say(corner)
+      discard listener.say(kickOff)
+      spoken.add listener.heard(speechBegins)
+    check spoken.deduplicate.len == 3
+    for speech in ["cA", "Ah", "S"]: check speech in spoken
+
+  test "leave out what needs a name if there is no recording of it":
+    let listener = newListener({spokenComments}, home = "Nobody Rovers")
+    discard listener.say(corner)
+    check listener.heard(speechBegins).len == 0
+    discard listener.say(kickOff)
+    check listener.heard(speechBegins) == ["S"]
+
+  test "stay on the page until they are over, and never shorter than without a voice":
+    let listener = newListener({spokenComments})
+    check listener.say(goal) in 4000 .. 4010
+    check listener.say(kickOff) in longPauses .. longPauses + 10
+
+  test "are not said twice in a row, nor when the number had another meaning":
+    let listener = newListener({spokenComments})
+    for _ in 1 .. 2: discard listener.say(kickOff)
+    discard listener.say(lostBall)
+    check listener.heard(speechBegins) == ["S"]
+
+  test "are for the normal speed only, and end when the match goes faster":
+    let fast = newListener({spokenComments, crowdSounds}, threefoldSpeed)
+    check fast.say(goal) in longPauses div 3 .. longPauses div 3 + 10
+    check fast.exchange.takeSounds.mapIt(it.kind) == [crowdBegins]
+    let listener = newListener({spokenComments})
+    listener.script.press(' '.code, initDuration(seconds = 1))
+    check listener.say(goal) < 2000
+    check listener.exchange.takeSounds.mapIt(it.kind) == [speechBegins, speechEnds]
+
+  test "are only there if the player wants them":
+    let listener = newListener({})
+    check listener.say(goal) in longPauses .. longPauses + 10
+    listener.show.sounds.endMatch
+    check listener.exchange.takeSounds.len == 0
+
+suite "the crowd and the referee":
+  test "go with the comments, and with the match until it ends":
+    let listener = newListener({crowdSounds})
+    discard listener.say(goal)
+    discard listener.say(kickOff)
+    listener.show.sounds.endMatch
+    let sounds = listener.exchange.takeSounds
+    check sounds.mapIt(it.kind) == [crowdBegins, noiseBegins, noiseBegins, noiseBegins, allEnds]
+    let recordings = openRecordings(olderGame)
+    check sounds[0 .. 3].mapIt(it.recording) ==
+      [crowdNoise, cheerNoise, cheerNoise, shortWhistle].mapIt(recordings.noise(it))
+
+  test "can be played without a device that anybody hears":
+    putEnv("SDL_AUDIO_DRIVER", "dummy")
+    var speaker = Loudspeaker()
+    for kind in SoundKind: speaker.play(@[Sound(kind: kind, recording: "some noise")])
+    speaker.close
+
+type Chooser = ref object of Display
+  clicks: seq[int]
+
+method show(display: Chooser; page: Page) = discard
+method ask(display: Chooser; ignored = none(int)): int =
+  result = display.clicks[0]
+  display.clicks.delete(0)
+
+proc newChooser(clicks: varargs[int]): Chooser =
+  ## Somebody who clicks all this.
+  Chooser(lettering: readGameFonts().measure, clicks: @clicks)
+
+suite "the folder with the recordings":
+  const homePlace = 0
+
+  test "is looked for when the player first wants to hear something, and remembered":
+    let folder = newFolder()
+    let store = newGameStore(folder)
+    putEnv("HOME", olderGame)
+    check newChooser(homePlace, firstFolderTarget).findSounds(store, spokenComments)
+    check newGameStore(folder).soundFolder == olderGame
+    check newChooser().findSounds(store, crowdSounds)
+
+  test "stays unknown if the player gives up":
+    let store = newGameStore(newFolder())
+    putEnv("HOME", newFolder())
+    check not newChooser(homePlace, doneTarget, doneTarget).findSounds(store, crowdSounds)
+    check store.soundFolder == ""

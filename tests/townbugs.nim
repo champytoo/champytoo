@@ -3,12 +3,12 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils, strutils]
+import helpers/[invented_worlds, own_games, suites]
 import play/menus/game_shelf
 import sim/[calendar, name_book]
 import sim/transfers/transfers
 import ui/[letters, menus, page_parts]
-import invented_worlds, own_games, suites
-from folders import newFolder
+from helpers/folders import newFolder
 
 const
   slot = 1

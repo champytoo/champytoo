@@ -8,14 +8,14 @@
 ## took, and for each season who won what.
 
 import std/[algorithm, options, os, sequtils, strformat, strutils, times]
+import helpers/[displays, lone_days]
 import io/game_files
 import play/doors
 import play/days/[everybody, football_year]
 import sim/managers/manager_tables
 import ui/lettering
 import world/[creation, game_store, soundness]
-import quiet_display
-from folders import gameFolder
+from helpers/folders import gameFolder
 
 type Timing = seq[float] ## of days, in thousandths of a second
 
@@ -33,15 +33,6 @@ func share(timing: Timing; part: float): float =
 func nameOfMonth(world: World): string =
   let today = world.game.today.get
   &"{today.year}-{today.month:02}"
-
-proc playDay(year: WorldYear; world: World) =
-  ## Do all steps until the page of the calendar is turned.
-  let day = world.game.today
-  while world.game.today == day:
-    let step = year.nextStep.get
-    try: year.perform(step)
-    except UnfinishedStep: discard # menus and saves
-    year.goOn(step)
 
 proc playMonth(year: WorldYear; world: World): Timing =
   ## Play until the first day of the next one.

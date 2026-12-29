@@ -1,15 +1,54 @@
-## What the original draws, told as commands instead of pixels.
-##
-## The original draws everything on a hidden page with a few routines, and copies finished parts of
-## it to the screen. Each of these steps becomes a command, so that somebody else can draw the same.
+## What the original draws, told as commands instead of pixels, and the fonts that it draws with.
 
-import std/[strutils, tables]
-import io/[records, texts]
+import std/[options, strutils, tables, unicode]
+import addresses, computer, devices, processor
+import io/[bytes, fonts, game_files, records, texts]
 import original_saves/original_memory
 import ui/[areas, draw_commands, lettering]
-import computer, graphics_card, processor
 
 export draw_commands
+
+# --- Original fonts ---
+# The original's own fonts: Windows bitmap fonts, in its `.FNT` files. The port has others, so only
+# tests that compare pages with those of the original need these.
+
+const
+  heightAt = 0x58
+  firstCodeAt = 0x5F
+  lastCodeAt = 0x60
+  widthsAt = 0x76 ## for each character, its width and where its pixels are
+  entrySize = 4
+  columnWidth = 8 ## pixels are stored in columns, one byte for each row
+
+func readPixels(data: string; start, width, height: int): seq[Pixel] =
+  result = @[]
+  for y in 0 ..< height:
+    for x in 0 ..< width:
+      let row = data.read(start + x div columnWidth * height + y, uint8)
+      if (row and (0x80'u8 shr (x mod columnWidth))) != 0: result.add (x, y)
+
+func readFont(data: string): Font =
+  ## The font in the contents of a file.
+  result.height = int(data.read(heightAt, uint16))
+  let first = data.read(firstCodeAt, uint8)
+  for code in first .. data.read(lastCodeAt, uint8):
+    let entry = widthsAt + entrySize * int(code - first)
+    let width = int(data.read(entry, uint16))
+    let pixelsAt = int(data.read(entry + 2, uint16))
+    result.characters[($char(code)).decode.runeAt(0)] =
+      Character(width: width, pixels: data.readPixels(pixelsAt, width, result.height))
+
+proc readOriginalFonts*(files: GameFiles): GameFonts =
+  ## All of them, by size, from a copy of the original.
+  result = default(GameFonts)
+  for size, font in result.mpairs:
+    font = readFile(files.findPath("my" & $ord(size) & ".fnt").get).readFont
+
+# --- Drawing ---
+# What the original draws, told as commands instead of pixels.
+#
+# The original draws everything on a hidden page with a few routines, and copies finished parts of
+# it to the screen. Each of these steps becomes a command, so that somebody else can draw the same.
 
 type
   DrawingReporter* = ref object
@@ -21,12 +60,7 @@ type
     screen: ref Picture
 
 const
-  fillBox = 0x18C7C'u32
-  drawLine = 0xBD728'u32
-  drawText = 0x1A68C'u32
-  keepPage = 0x1B0F4'u32
   keepScreen = 0x1B1FC'u32
-  putOnPage = 0x1B180'u32
   putOnScreen = 0x1B28C'u32
 
   blockHead = 6 ## a block of pixels starts with its width, height and depth
@@ -34,14 +68,6 @@ const
   pointerBlock = 0xADFEE5'u32.listed
   pointerShapesAt = [0xF41EC'u32.listed, 0xF42DE'u32.listed] ## two bytes for each pixel
   pointerChoiceAt = 0xF43D0'u32.listed
-  levelsAt = 0xA44C90'u32.listed ## the colors that the page is meant for
-  colorAt = 0xADFE5C'u32.listed
-  penX = 0xADFE62'u32.listed
-  penY = 0xADFE64'u32.listed
-  leastRoomAt = 0xADFE52'u32.listed
-  fillModeAt = 0xF41E2'u32.listed
-  fontAt = 0xF41E4'u32.listed
-  patternAt = 0xF6C48'u32.listed ## the first pixel is the lowest bit
   filledBox = 3 ## 2 is an outline, which is made of lines
   shading = 4'u16
   poundInDos = '\x9C'
@@ -71,13 +97,13 @@ proc reportLine(reporter: DrawingReporter; computer: Computer) =
   reporter.report DrawCommand(kind: lineCommand, x: computer.argument(2), y: computer.argument(3),
                               toX: computer.argument(4), toY: computer.argument(5),
                               color: uint8(computer.argument(6) and 0xFF),
-                              pattern: computer.memory.read(patternAt, uint16))
+                              pattern: computer.memory.read(linePatternAt, uint16))
 
 proc reportText(reporter: DrawingReporter; computer: Computer) =
   template memory: untyped = computer.memory
   let text = memory.readText(computer.processor[eax]).replace(poundInDos, poundInWindows).decode
   reporter.report DrawCommand(kind: textCommand, text: text,
-                              textX: memory.read(penX, int16), textY: memory.read(penY, int16),
+                              textX: memory.read(penXAt, int16), textY: memory.read(penYAt, int16),
                               size: meaning(memory.read(fontAt, uint16) + 1, TextSize),
                               color: memory.read(colorAt, uint8),
                               leastRoom: memory.read(leastRoomAt, int16))
@@ -166,12 +192,12 @@ proc reportEverything*(reporter: DrawingReporter; computer: Computer) =
 proc followDrawing*(computer: Computer; report: Report): DrawingReporter {.discardable.} =
   ## Call `report` with each command from now on, before the original carries it out itself.
   let reporter = DrawingReporter(report: report, screen: new Picture)
-  computer.onReaching(fillBox, proc (computer: Computer) = reporter.reportBox(computer))
-  computer.onReaching(drawLine, proc (computer: Computer) = reporter.reportLine(computer))
-  computer.onReaching(drawText, proc (computer: Computer) = reporter.reportText(computer))
+  computer.onReaching(fillBoxAt, proc (computer: Computer) = reporter.reportBox(computer))
+  computer.onReaching(drawLineAt, proc (computer: Computer) = reporter.reportLine(computer))
+  computer.onReaching(drawTextAt, proc (computer: Computer) = reporter.reportText(computer))
   proc follow(keep, put: Address; canvas: Canvas) =
     computer.onReaching(keep, proc (computer: Computer) = reporter.reportKeeping(computer, canvas))
     computer.onReaching(put, proc (computer: Computer) = reporter.reportPutting(computer, canvas))
-  follow(keepPage, putOnPage, hiddenPage)
+  follow(keepPageAt, putOnPageAt, hiddenPage)
   follow(keepScreen, putOnScreen, shownScreen)
   reporter

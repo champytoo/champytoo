@@ -1,18 +1,23 @@
-## What the original gets wrong about contracts and the prices of players, and the port does not.
-## There is no original behind these games.
+## What the original gets wrong about contracts, wages and the prices of players, and the port does
+## not.
 ##
 ## Needs nothing of the original.
 
 import std/options
+import helpers/[displays, invented_worlds, suites]
 import play/doors
 import play/competitions/[competitions_today, league_days, organizer, playoffs]
 import play/days/[everybody, football_year]
 import play/transfers/[own_player, trade]
+import sim/[games, players]
 import sim/competitions/group_stages
-import sim/transfers/[contracts, player_choices, wages]
+import sim/transfers/[contracts, market, player_choices, wages, worth]
 import ui/[bids, lettering, page_parts]
 import world/[creation, worlds]
-import invented_worlds, quiet_display, reader_display, suites
+
+# --- Contracts ---
+# What the original gets wrong about contracts and the prices of players, and the port does not.
+# There is no original behind these games.
 
 const
   someone = PlayerId(0)
@@ -139,3 +144,76 @@ suite "contracts and prices":
       people.onNewMarket: people.market.transfer(move, people.books, people.random)
       check world.player.club == some(buyer)
       check world.player.isPriceFixed == (kept != {})
+
+# --- Demands ---
+# What the original gets wrong about what players ask for, and the port does not. There is no
+# original behind this game.
+
+const nobody = Player(reputation: -1, level: 20, potential: 60, settled: 0)
+
+proc openMarketOf(world: World; kept: set[Bug] = {}): Market =
+  openMarket(world.game, nil, kept)
+
+suite "bugs of what players ask for":
+  let world = newInventedWorld()
+  let buyer = world.clubsOf(englishPremier)[0]
+  template player: untyped = world.game.players[PlayerId(0)]
+  proc join(member: Player; age: int) =
+    ## Put a player without a club into the game.
+    player = member
+    player.club = world.game.freeTransfer
+    player.born = Date(year: world.game.today.get.year - age, month: 1, day: 1)
+
+  test "are fixed: a nobody does not ask for the wage of a star":
+    join(nobody, age = 28)
+    let wage = world.openMarketOf().demandWage(PlayerId(0), buyer)
+    let starWage = world.openMarketOf({overflowingDemands}).demandWage(PlayerId(0), buyer)
+    player.reputation = 0
+    check wage == world.openMarketOf({overflowingDemands}).demandWage(PlayerId(0), buyer)
+    check starWage > 10 * wage
+
+  test "are fixed: whoever can only get worse does not ask for a long contract":
+    join(Player(level: 150, potential: 10), age = 17)
+    let fixed = world.openMarketOf()
+    let kept = world.openMarketOf({overflowingDemands})
+    check fixed.countYears(player, forLong, extraYears = 3) == 1
+    check kept.countYears(player, forLong, extraYears = 3) > 1
+
+# --- How good players seem ---
+# How good players seem to the port where the original gets it wrong. `tquestions.nim` compares
+# the rest with the original's answers.
+
+func rateAt(age: int; keeps = false; isGoalkeeper = false): int =
+  ## How good somebody seems who is only different by his age.
+  let game = Game(today: some(Date(day: 1, month: 6, year: 1998)), season: 1997, usualRating: 690)
+  var player = Player(reputation: 100, potential: 100,
+                      born: Date(day: 1, month: 1, year: 1998 - age))
+  for skill in player.attributes.mitems: skill = 13 # so that he is well within both limits
+  player.positions[if isGoalkeeper: goalkeeper else: midfielder] = 2
+  game.seemingLevel(player, if keeps: {noPrime} else: {})
+
+suite "how good players seem in the port alone":
+  test "gets less in the best years, and not all at once":
+    for (isGoalkeeper, first, last) in [(false, 26, 31), (true, 28, 32)]:
+      for age in first ..< last:
+        check rateAt(age, isGoalkeeper = isGoalkeeper) >
+          rateAt(age + 1, isGoalkeeper = isGoalkeeper)
+    check rateAt(27) > rateAt(27, keeps = true)
+
+  test "forgets the best years if it is to":
+    check rateAt(27, keeps = true) == rateAt(29, keeps = true)
+
+  test "counts stamina and pace, and what a midfielder needs":
+    let game = Game(today: some(Date(day: 1, month: 6, year: 1998)), season: 1997, usualRating: 690)
+    proc rate(position: Position; strong: set[Attribute]; misjudged: set[Misjudgement]): int =
+      var player = Player(reputation: 100, potential: 100, born: Date(day: 1, month: 1, year: 1970))
+      for attribute, skill in player.attributes.mpairs:
+        skill = if attribute in strong: 20 else: 10
+      player.positions[position] = 2
+      game.seemingLevel(player, misjudged)
+    for (position, attributes) in [
+        (midfielder, {stamina, pace, passing, tackling, creativity, positioning}),
+        (defender, {stamina, pace}), (attacker, {stamina, pace})]:
+      for attribute in attributes:
+        check rate(position, {attribute}, {}) > rate(position, {}, {})
+        check rate(position, {attribute}, {skippedSkills}) == rate(position, {}, {skippedSkills})

@@ -12,7 +12,7 @@
 ## both pages in `work/beside/SEED`. At the end it tells what came of it.
 ##
 ## With `away=30` all go on holiday for two weeks after 30 days. With `only=lendOwn,exchangePlayers`
-## nobody has other errands than these of `tests/errands.nim`, and with `without=takeHoliday` never
+## nobody has other errands than these of `person_walks.nim`, and with `without=takeHoliday` never
 ## that one: whoever goes on holiday for that seldom comes back. With
 ## `lead=spain.2.5,England,Barcelona+Portugal` these are the teams of the persons: the fifth of the
 ## second division of Spain, a country, and a club and a country together. START can also be a day
@@ -21,14 +21,14 @@
 ## `tests/recordings/persons`: `tests/tpersonrecordings.nim` plays it again without the original.
 
 import std/[options, os, posix, sequtils, strutils, tables]
-import deeds, display_logs, errands, led_years, lucky_display, new_worlds, pairs, person_recordings,
-       person_story, recordings, states, world_days
-import host/computer
-import play/days/football_year
+import helpers/[display_logs, led_years, new_worlds, person_recordings, person_walks, recordings,
+                states, world_days]
+import host/[addresses, computer]
 import original_saves/original_memory
+import play/days/football_year
 import ui/pictures
 import world/worlds except Player
-from player import gameFolder
+from helpers/player import gameFolder
 
 const
   besideFolder = currentSourcePath.parentDir.parentDir / "work" / "beside"
@@ -105,7 +105,7 @@ func findTeams(options: seq[string]): seq[string] =
 
 proc keepPages(days: WorldDays; folder: string) =
   for (name, computer) in [("hosted", days.hosted), ("own", days.screen)]:
-    writeFile(folder / name & ".page", computer.memory.readBytes(pageAt, sizeof(Picture)))
+    writeFile(folder / name & ".page", computer.memory.readBytes(pagePixelsAt, sizeof(Picture)))
 
 proc tell(year: LedYear) =
   ## Say which messages there were, what came of it all, and which steps of a day never came.

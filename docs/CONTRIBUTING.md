@@ -54,7 +54,7 @@ CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 | `src/app/` | the window, mouse, keyboard and controller; only this folder calls SDL |
 | `src/io/`, `src/original_saves/` | the files of the original, and its saved games |
 | `assets/` | the fonts, the icon, and a photo and comments for when others are missing; see [ASSETS.md](ASSETS.md) |
-| `tests/` | tests; `tests/host/` runs the original beside the port, `tests/invented/` writes an invented game |
+| `tests/` | tests, and in `helpers/` what they share; `host/` runs the original, `invented/` writes an invented game |
 | `tools/` | the setup, the checks, and what looks into the original |
 | `tools/packages/` | what makes the packages for players; see [RELEASING.md](RELEASING.md) |
 | `work/` | all that is built or downloaded; it can be made again and is never committed |
@@ -190,7 +190,7 @@ still missing or untested.
   has the reasons for how things are.
 
 The program has to start without a copy of the original. If a file may be missing, add a stand-in for it in
-`src/io/game_files.nim`. `tests/tmissingfiles.nim` plays without such files.
+`src/io/game_files.nim`. `tests/tgamefiles.nim` plays without such files.
 
 Nothing in this repository may come from the game's own files: no databases, pictures, fonts or saved games. The same
 goes for the work of other people, such as community patches, unless they contribute it themselves.
@@ -316,12 +316,13 @@ a moment before it goes on. Keep as many parts as the English comment has, becau
 
 ### Tests
 
-- Tests are `tests/t*.nim`, with `tests/suites.nim`, which is `std/unittest` with a choice of suites. Write a suite's
-  name as plain text at the start of a line, because `tools/check.sh` looks for it.
+- Tests are `tests/t*.nim`, one file for each subject. What several of them need is in `tests/helpers/`. They use
+  `suites.nim` from there, which is `std/unittest` with a choice of suites. Write a suite's name as plain text at the
+  start of a line, because `tools/check.sh` looks for it.
 - If you test what the port alone does, prefer a test that needs nothing of the original. It has the line
-  `## Needs nothing of the original.` in its first comment and takes its files from `tests/invented_files.nim`. The
-  checks run these tests without the game and the emulator, on GitHub too. `tests/invented_worlds.nim` makes a world to
-  begin with: a new game, one that persons play, or one on a later day.
+  `## Needs nothing of the original.` in its first comment, which counts for the whole file. The checks run these tests
+  without the game and the emulator, on GitHub too. `tests/helpers/invented_worlds.nim` has files for them, and makes a
+  world to begin with: a new game, one that persons play, or one on a later day.
 - When you change `tests/invented/`, you have to record again what the original does in that game, and you need the
   original for that. `tests/tinventedseason.nim` and `tests/rules_beside.nim` tell how. Never commit the folder where
   the original's program plays it.

@@ -15,13 +15,13 @@
 ## `tests/tinventedseason.nim` tells how, and replays the recording.
 
 import std/[algorithm, options, os, posix, sequtils, strutils]
-import beside, lone_days, new_worlds, pairs, recordings, world_days
-import host/computer
+import helpers/[lone_days, new_worlds, pairs, recordings, world_days]
+import host/[addresses, computer]
 import original_saves/original_memory
 import ui/pictures
 import world/game_store
 import world/worlds except Player
-from folders import gameFolder
+from helpers/folders import gameFolder
 from invented/invented_game import isInvented
 
 const
@@ -32,7 +32,7 @@ const
 proc keepPages(days: WorldDays; folder: string) =
   ## Store what each of them shows, a byte for each point, to see what differs.
   for (name, computer) in [("hosted", days.hosted), ("own", days.screen)]:
-    writeFile(folder / name & ".page", computer.memory.readBytes(pageAt, sizeof(Picture)))
+    writeFile(folder / name & ".page", computer.memory.readBytes(pagePixelsAt, sizeof(Picture)))
 
 proc keep(days: WorldDays; folder: string) =
   let path = folder / days.world.game.today.get.nameOf

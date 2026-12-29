@@ -1,31 +1,9 @@
 ## All that the port does itself while the original does the rest.
 
+import club_bridges, computer, fixtures_bridge, live_market, original_year, page_display,
+       player_bridges, slots
 import sim/bugs
 from sim/transfers/worth import misjudgements
-
-import
-  beginnings_bridge,
-  board_comments_bridge,
-  boards_bridge,
-  careers_bridge,
-  club_questions_bridge,
-  completion_bridge,
-  computer,
-  fixtures_bridge,
-  history_files,
-  injuries_bridge,
-  manager_career_bridge,
-  manager_careers,
-  market_bridge,
-  message_bridge,
-  new_names_bridge,
-  new_players_bridge,
-  page_display,
-  permits_bridge,
-  selection_bridge,
-  team_choice_bridge,
-  typing_bridge,
-  year_bridge
 
 proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
   ## Show the port's pages instead of the original's from now on, but with the bugs to be kept, and

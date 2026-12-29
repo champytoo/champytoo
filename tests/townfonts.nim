@@ -3,9 +3,9 @@
 ## Needs nothing of the original.
 
 import std/[sequtils, tables, unicode]
+import helpers/suites
 import io/fonts
 import ui/lettering
-import suites
 
 const
   westernLetters = toSeq(ord(' ') .. ord('~')).concat(toSeq(0xA0 .. 0xFF)).mapIt(Rune(it))
@@ -117,4 +117,3 @@ suite "the fonts of the program":
   test "stand on the line that the pages expect":
     for size, font in fonts:
       check font.characters["H".runeAt(0)].pixels.mapIt(int(it.y)).max == size.baseline - 1
-

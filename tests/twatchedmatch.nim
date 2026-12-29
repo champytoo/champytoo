@@ -1,29 +1,31 @@
-## Whole matches that somebody watches in a world, against the original's: the same page all the
-## time, and in the end the same game. Watching does not change how a match goes.
+## The course of matches in a world, and what somebody sees of one, against the original's.
 
 import std/[hashes, options, os, sequtils, strutils, times]
-import host/[clock, computer, graphics_card, input, live_game, processor]
+import helpers/[differences, displays, known_runs, match_days, pairs, player, states, suites, walks,
+                watched_days, world_days]
+import host/[addresses, computer, devices, live_game, processor, slots]
 import io/[comments_file, game_files]
-import play/[doors, whole_game]
 import original_saves/[fixture_reader, original_memory]
+import play/[doors, whole_game]
 import sim/[bugs, lists, random]
 import sim/competitions/rounds
 import sim/matches/matches
 import ui/[match_report, tactics]
-import differences, known_runs, match_days, match_years, pairs, player, quick_watcher, states,
-       suites, walks, watched_days, world_days
-import play/days/football_year except Player
 import sim/clubs except Player
-from host/hosted_world import readWorld
+import play/days/football_year except Player
+import sim/matches/contests except Player
+import world/worlds except Player
 from world/game_store import newGameStore
-from world/worlds import World
+
+# --- Watched matches ---
+# Whole matches that somebody watches in a world, against the original's: the same page all the
+# time, and in the end the same game. Watching does not change how a match goes.
 
 const
   speedStep = 5 ## when somebody presses the space bar, which lets the match go faster
   fastSteps = 10 ## for which it does so at least
   firstSubstitute = 13
   teamPages = 2
-  readTimeAt = 0x1E404'u32
   otherCode = 0x10000'u32.listed .. 0x5422B'u32.listed
   beforeComment = 0x5DC6A'u32.listed
 
@@ -47,9 +49,9 @@ proc film(computer: Computer; match: int): Film =
     if caller in otherCode or caller == beforeComment: return
     let memory = computer.memory
     if memory.readFixtures(memory.readToday.get)[match].isPlayed: return
-    if not equalMem(computer.memory.place(pageAt, sizeof(Picture)), film.last.cstring,
+    if not equalMem(computer.memory.place(pagePixelsAt, sizeof(Picture)), film.last.cstring,
                     film.last.len) or film.last == "":
-      film.last = computer.memory.readBytes(pageAt, sizeof(Picture))
+      film.last = computer.memory.readBytes(pagePixelsAt, sizeof(Picture))
       film.pages.add film.last.hash)
   film
 
@@ -144,7 +146,7 @@ proc playAlone(watched: Watched; isWatched: bool; kept: set[Bug] = {};
   let (month, day, match, rule) = watched
   let player = restoreFrom(seasonFolder / month)
   if rule.isSome: player.computer.memory.setRule(day, match, rule.get)
-  player.computer.memory.write(dayAt, uint8(day))
+  player.computer.memory.write(todaysDayAt, uint8(day))
   result = (player.computer.readWorld, newQuickWatcher())
   player.close
   let world = result.world
@@ -192,3 +194,54 @@ suite "a match that somebody watches":
     check usual.watcher.pages.len == before.watcher.pages.len
     check usual.watcher.pages != before.watcher.pages
     check findDifference(usual.world[], before.world[]) == ""
+
+# --- The course of a match ---
+# The course of matches in a world, against the original's: results, reports, tables, money, and
+# the luck that is left.
+
+const
+  withShootout = [penaltyShootout, extraTimeAndPenalties, awayGoalsAndPenalties,
+                  awayGoalsAndExtraTime, suddenDeath, extraTimeAndAwayGoals]
+  shootoutLuck = 4'u32 ## with which there is one with each of them
+
+proc compareDays(month: string; daysOfMonth: Slice[int]; rule = none(AfterDraw)): int {.
+    discardable.} =
+  ## Play all matches of some days of a recorded month, each with this rule for draws if there is
+  ## one. Returns how many had a shootout.
+  let days = newWorldDays(seasonFolder / month)
+  let own = days.newMatchYear
+  let before = days.world.reports.len
+  for day in daysOfMonth:
+    days.goTo(day)
+    if rule.isSome:
+      days.vary(proc (memory: OriginalMemory) =
+        memory.writeRandom(Random(state: shootoutLuck))
+        for match in memory.matchesOf(day): memory.setRule(day, match, rule.get))
+    days.prepareNotes
+    days.compareStep("the matches of $1-$2".format(month, day), playMatchesAt,
+                     proc () = own.perform(matchesArePlayed))
+  result = days.world.reports[before .. ^1].countIt(it.match.teams[homeSide].score.shootout >= 0)
+  days.close
+
+proc playFinal(kept: set[Bug]): World =
+  ## Play a final in a ground too small for its fans.
+  let player = restoreFrom(seasonFolder / "1998-05")
+  player.computer.memory.write(todaysDayAt, 13'u8)
+  result = player.computer.readWorld
+  player.close
+  result.newMatchYear(newQuickWatcher(), newDoors(), kept).perform(matchesArePlayed)
+
+suite "the course of a match":
+  comparedTest "is the original's":
+    compareDays("1997-08", 1 .. 9)
+    compareDays("1997-11", 19 .. 19) # with a derby
+    compareDays("1997-11", 14 .. 14) # of national teams
+    compareDays("1998-05", 13 .. 13)
+
+  comparedTest "is the original's whatever has to happen after a draw":
+    for rule in withShootout: check compareDays("1997-11", 4 .. 4, some(rule)) > 0
+
+  test "changes with each mistake that is left out":
+    let asBefore = playFinal(pageBugs)
+    for bug in [wrongFouler, Bug.hushedCrowd]:
+      check findDifference(playFinal(pageBugs - {bug})[], asBefore[]) != ""

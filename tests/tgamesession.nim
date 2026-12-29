@@ -1,15 +1,19 @@
-## A game of the port's own beside the window, but without one: what goes from one thread to the
-## other.
+## A game of the port's own beside the window, and what the app does around it.
 ##
 ## Needs nothing of the original.
 
-import std/[monotimes, options, os, sequtils, times]
-import app/[controller, game_session, player_input, window_display]
+import std/[monotimes, options, os, sequtils, strutils, times]
+import helpers/[invented_worlds, port_display, suites]
+import app/[controller, exchange, game_session, photos, player_input, problems, sdl, settings,
+            window, window_display]
 import io/game_files
-import sim/random
-import ui/[areas, controls, display, draw_commands, page, page_parts, typing]
-import invented_files, suites
+import sim/[bugs, random]
+import ui/[areas, colors, controls, display, draw_commands, lettering, page, page_parts, typing]
 import play/menus/menus as text_typing
+
+# --- Games beside the window ---
+# A game of the port's own beside the window, but without one: what goes from one thread to the
+# other.
 
 const
   timeLimit = initDuration(seconds = 20)
@@ -149,3 +153,114 @@ suite "a game of the port's own":
     check session.typeByController.isSome
     session.leave
     check session.endsAs(left)
+
+# --- The drawing queue ---
+# The window must get whole pictures, and nothing twice.
+
+func fill(color: uint8): DrawCommand = DrawCommand(kind: fillCommand, color: color)
+
+func show(): DrawCommand = DrawCommand(kind: showCommand, canvas: shownScreen)
+
+func colors(commands: seq[DrawCommand]): seq[uint8] = commands.mapIt(it.color)
+
+suite "what waits to be painted":
+  var queue: DrawingQueue
+  queue.init
+
+  test "is given only when the picture is finished":
+    queue.add fill(1)
+    queue.add show()
+    check queue.take.len == 0
+    queue.finish
+    queue.add fill(2)
+    check queue.take.colors == [1'u8, 0]
+    check queue.take.len == 0
+    queue.finish
+    check queue.take.colors == [2'u8]
+
+  test "is given up to what is on the screen while the original computes":
+    queue.add fill(3)
+    check queue.take(unfinished = true).len == 0
+    queue.add show()
+    queue.add fill(4)
+    check queue.take(unfinished = true).colors == [3'u8, 0]
+    check queue.take(unfinished = true).len == 0
+    queue.finish
+    check queue.take.colors == [4'u8]
+
+# --- Fading ---
+# Going from one photo to the next through a dark screen.
+
+const
+  halfTime = fadeTime / 2
+  fade = DrawCommand(kind: fadeCommand)
+  dot = DrawCommand(kind: fillCommand, box: area(0, 0, 1, 1), color: uint8(white))
+
+func kinds(commands: seq[DrawCommand]): seq[DrawCommandKind] = commands.mapIt(it.kind)
+
+proc countFades(preferences: set[Preference]; files: varargs[string]): int =
+  ## How often the screen is to go dark while pages with these photos are shown.
+  let exchange = newExchange()
+  let display = newWindowDisplay(exchange, newScript(),
+                                 newPhotos(openGameFiles(inventedFolder), Random(state: 1)),
+                                 readGameFonts().measure)
+  display.preferences = preferences
+  for file in files:
+    var page = newPage(display.lettering)
+    page.photo = Photo(file: file)
+    display.show(page)
+    display.finish
+  exchange.takeDrawings.countIt(it.kind == fadeCommand)
+
+suite "a fade":
+  test "lets what follows wait until the screen is dark, and then come back":
+    var fading = Fading()
+    check fading.takeReady(@[dot]).kinds == [fillCommand]
+    check not fading.isOn
+    check fading.takeReady(@[fade, dot]).len == 0
+    fading.goOn(halfTime)
+    check fading.darkness in 0.49 .. 0.51
+    check fading.takeReady(@[dot]).len == 0
+    fading.goOn(fadeTime)
+    check fading.darkness == 1
+    check fading.takeReady(@[]).kinds == [fadeCommand, fillCommand, fillCommand]
+    fading.goOn(halfTime)
+    check fading.takeReady(@[dot]).kinds == [fillCommand]
+    fading.goOn(fadeTime)
+    check not fading.isOn
+
+  test "comes when another photo is behind the next page, if the player wants it":
+    let photos = ["GEN_1.PCX", "GEN_1.PCX", "GEN_2.PCX", "GEN_1.PCX"]
+    check countFades({screenFades}, photos) == 3
+    check countFades({}, photos) == 0
+
+# --- Problems ---
+# What a player can send along when the program fails.
+
+suite "the report of a problem":
+  test "says what was raised, and where in the program":
+    var origin = ""
+    try: raise newException(ValueError, "broken")
+    except ValueError as problem: origin = problem.findOrigin
+    check origin.startsWith("ValueError at 0x")
+    check origin.count(" 0x") > 2 # whoever called is there too
+  test "says which version it was":
+    check version.count('.') == 2
+
+# --- The command line ---
+# The command line, and what the app does without one.
+
+suite "the settings":
+  test "let selected controls glow, and keep no bug":
+    let settings = readSettings(@[])
+    check settings.hasGlow
+    check settings.keptBugs == {}
+
+  test "come from the command line":
+    let settings = readSettings(@["--no-glow", "--keep-bug=" & $wrongFouler])
+    check not settings.hasGlow
+    check settings.keptBugs == {wrongFouler}
+    check readSettings(@["--light-mixing=0.5"]).lightMixing == 0.5
+    check readSettings(@["--translation=a=b.po"]).translationFile == "a=b.po"
+    expect ValueError: discard readSettings(@["--light-mixing=2"])
+    expect ValueError: discard readSettings(@["--resume"])

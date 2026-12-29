@@ -4,6 +4,7 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
+import helpers/[displays, invented_worlds, suites]
 import play/days/everybody
 import sim/countries/national_squads
 import sim/players/reports
@@ -12,7 +13,6 @@ import sim/teams/squads
 import sim/transfers/[bids, contract_days, squad_planning]
 import ui/lettering
 import world/[creation, worlds]
-import invented_worlds, quiet_display, suites
 
 const
   someone = PlayerId(0)

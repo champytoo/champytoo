@@ -10,7 +10,7 @@
 ## Needs nothing of the original.
 
 import std/os
-import invented_files, recordings, replays, suites
+import helpers/[invented_worlds, recordings, suites]
 
 suite "a recorded season of an invented game":
   let replays = playAll(inventedRecordings, inventedFolder)
