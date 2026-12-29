@@ -86,7 +86,15 @@ TINY_DRAWINGS = {'6': '''
 ....#
 ....#
 #...#
-.###.'''}
+.###.''', 'y': '''
+#...#
+#...#
+.#.#.
+.#.#.
+..#..
+..#..
+.#...
+#....'''}
 SMALL_DRAWINGS = {'6': '''
 .###.
 #...#
@@ -835,12 +843,19 @@ def redraw(font, drawings, lighter=(), thinner=()):
     return result
 
 
-def mend(font):
+def give_room(font, letter):
+    """Make a letter one pixel wider, also below accents, as its new drawing begins one pixel further left."""
+    return {number: (width + 1, {(x + 1, y) for x, y in pixels})
+            if unicodedata.normalize('NFD', chr(number))[0] == letter else (width, pixels)
+            for number, (width, pixels) in font.items()}
+
+
+def mend(font, misshapen=MISSHAPEN, unusable=UNUSABLE):
     """Put the misshapen letters together again, from the plain letter and the accent of another one."""
     def plain(letter):
         return font[ord(unicodedata.normalize('NFD', letter)[0])][1]
-    result = {number: letter for number, letter in font.items() if chr(number) not in UNUSABLE}
-    for letter, model in MISSHAPEN.items():
+    result = {number: letter for number, letter in font.items() if chr(number) not in unusable}
+    for letter, model in misshapen.items():
         top = min(y for _, y in plain(model))
         shift = (sum(across(plain(letter))) - sum(across(plain(model)))) // 2
         accent = {(x + shift, y) for x, y in font[ord(model)][1] if y < top}
@@ -951,7 +966,10 @@ def main():
     sources, original = Path(sys.argv[1]), Path(sys.argv[2])
     for name, height, size, drawings in (('tiny', 13, 12, TINY_DRAWINGS), ('small', 16, 14, SMALL_DRAWINGS),
                                          ('medium', 20, 16, {})):
-        write_both(name, redraw(read_wine(height), drawings), WINE, widen_edges(draw(sources / LIBERATION, size)))
+        font = redraw(read_wine(height), drawings)
+        if name == 'tiny':
+            font = mend(give_room(font, 'y'), {'\u00ff': '\u00fc'}, '')
+        write_both(name, font, WINE, widen_edges(draw(sources / LIBERATION, size)))
     letters = read_original(original, 4)
     large = mend(redraw(read_bdf(TARGET / HELVETICA), DRAWINGS, LIGHTER, THINNER))
     write_both('large', space(large, letters), HELVETICA,

@@ -34,7 +34,8 @@ as these fonts never write columns of numbers.
 
 **The "6" and the "9" of `tiny.bdf` and `small.bdf` were drawn anew**, and so were the "C", "G", "P", "R" and "S" of
 `small.bdf`, with the original's in view. The digits of Wine have a straight slanted stroke, and now it is a hook as in
-`medium.bdf`. Its "C" is narrow, its "S" is square, and the "P" and the "R" have a large bowl.
+`medium.bdf`. Its "C" is narrow, its "S" is square, and the "P" and the "R" have a large bowl. The "y" of `tiny.bdf` was
+drawn anew too, one pixel wider and with slanted strokes, as that of Wine looks like a narrow "u" with a tail.
 
 **Some letters of `large.bdf` were changed**, also with accents, to look like the original's. The "a", "e", "s" and "S"
 of the source look like blocks. Its "v", "w", "x", "y", "N", "V", "W", "X", "Y" and "Z" are so narrow that their slanted
