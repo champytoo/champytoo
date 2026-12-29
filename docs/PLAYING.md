@@ -50,6 +50,8 @@ While you type a text:
 You can type the letters of all languages that the fonts have, such as `ð`, `ł`, `ő`, `ω` or `ж`. Names in a database
 can only have those of Western Europe, as the files have no room for others.
 
+A device with a touch screen may show its own keyboard when you type a text. It does not while you use a controller.
+
 **Match Speed** leads to the next speed: normal, 3 and 6 times as fast, and then normal again. The page says for a
 moment which one it is. The next match begins with the speed that you used last.
 

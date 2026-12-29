@@ -162,7 +162,6 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing:
   window.waitCursor = createSystemCursor(SYSTEM_CURSOR_WAIT)
   discard setCursor(window.waitCursor)
   discard hideCursor() # there is another while the game does not compute
-  ensure startTextInput(window.window)
 
 proc close*(window: var GameWindow) =
   window.shrinker.close
@@ -313,9 +312,17 @@ proc findPlace(window: GameWindow; event: var Event) =
   of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP: toMonitor(event.button)
   else: discard
 
+proc letType*(window: GameWindow; isTyping: bool) =
+  ## Ask the system for texts only while the player types one. It may show a keyboard on the screen
+  ## then, which nobody needs who chooses the letters with a controller.
+  let needsTexts = isTyping and not window.devices.usesGamepad
+  if needsTexts == textInputActive(window.window): return
+  ensure if needsTexts: startTextInput(window.window) else: stopTextInput(window.window)
+
 proc nextEvents*(window: var GameWindow): seq[PlayerEvent] =
   ## What the player has done since the last time. Waits a moment if that is nothing.
   var event: Event
+  let keysWrite = not textInputActive(window.window)
   var isThere = waitEventTimeout(event, patience)
   result = @[]
   while isThere:
@@ -323,7 +330,7 @@ proc nextEvents*(window: var GameWindow): seq[PlayerEvent] =
       # When somebody comes back to the game on Android, nothing can be drawn at once.
       window.settlesAt = getMonoTime() + initDuration(seconds = 1)
     window.findPlace(event)
-    let events = window.devices.toPlayerEvents(event)
+    let events = window.devices.toPlayerEvents(event, keysWrite)
     if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels
     result.add events
     isThere = pollEvent(event)

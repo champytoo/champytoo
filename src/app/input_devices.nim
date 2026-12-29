@@ -16,6 +16,7 @@ type
     trust: MouseTrust
     restsAt: tuple[x, y: float] ## the place in case it may be knocked
     isAway: bool ## Does the player use another window?
+    usesGamepad*: bool ## and not the mouse, a touch screen or the keyboard
     stick: StickPosition
     holdsSelect, holdsStart: bool
     isSelectAlone: bool ## Has Start not been held since Select went down?
@@ -71,8 +72,17 @@ func toSteeringKey(code: uint32): Option[SteeringKey] =
   of SDLK_LSHIFT, SDLK_RSHIFT: some(shiftSteers)
   else: none(SteeringKey)
 
-proc toPlayerEvent(event: KeyboardEvent): Option[PlayerEvent] =
-  ## What a key that is not a character asks for.
+proc toCharacter(event: KeyboardEvent): Option[PlayerEvent] =
+  ## What a key writes, for when the system does not send texts.
+  if event.key == SDLK_KP_MULTIPLY: return some(toKey('*'))
+  if (event.`mod` and (KMOD_CTRL or KMOD_ALT or KMOD_GUI)) != 0: return none(PlayerEvent)
+  let letter = getKeyFromScancode(event.scancode, event.`mod`, false)
+  if letter < SDLK_SCANCODE_MASK and Rune(letter).isTypeable: some(toKey(Rune(letter).code))
+  else: none(PlayerEvent)
+
+proc toPlayerEvent(event: KeyboardEvent; writes: bool): Option[PlayerEvent] =
+  ## What a key asks for. Those that write something only count if the key `writes`, as else the
+  ## system sends the text.
   let key = event.key.toSteeringKey
   let withAlt = (event.`mod` and KMOD_ALT) != 0
   if not event.down:
@@ -88,6 +98,7 @@ proc toPlayerEvent(event: KeyboardEvent): Option[PlayerEvent] =
   of SDLK_F12: some(screenshotCommand.begin)
   of SDLK_ESCAPE: some(toKey(escapeKey))
   of SDLK_RETURN, SDLK_KP_ENTER: some(toKey(enterKey))
+  elif writes: event.toCharacter
   else: none(PlayerEvent)
 
 func toPlayerEvents(text: string): seq[PlayerEvent] =
@@ -159,9 +170,19 @@ func moveAxis(devices: var InputDevices; event: GamepadAxisEvent): Option[Player
 func toSeq(event: Option[PlayerEvent]): seq[PlayerEvent] =
   if event.isSome: @[event.get] else: @[]
 
-proc toPlayerEvents*(devices: var InputDevices; event: Event): seq[PlayerEvent] =
-  ## What the player asks for with an event, whose places are those on the picture.
+proc noteDevice(devices: var InputDevices; event: Event) =
+  ## Remember what the player uses. A stick does not count, as it often trembles.
+  case event.`type`
+  of EVENT_GAMEPAD_BUTTON_DOWN: devices.usesGamepad = true
+  of EVENT_GAMEPAD_REMOVED, EVENT_KEY_DOWN, EVENT_TEXT_INPUT, EVENT_MOUSE_BUTTON_DOWN:
+    devices.usesGamepad = false
+  else: discard
+
+proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false): seq[PlayerEvent] =
+  ## What the player asks for with an event, whose places are those on the picture. `keysWrite`
+  ## tells that the system sends no texts, so that the keys alone have to do.
   result = @[]
+  devices.noteDevice(event)
   case event.`type`
   of EVENT_QUIT: result.add PlayerEvent(kind: windowClosed)
   of EVENT_WINDOW_FOCUS_LOST:
@@ -170,7 +191,7 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event): seq[PlayerEvent] 
   of windowChanges:
     if event.`type` == EVENT_WINDOW_FOCUS_GAINED: devices.isAway = false
     devices.trust = hasNewPlace
-  of EVENT_KEY_DOWN, EVENT_KEY_UP: result = event.key.toPlayerEvent.toSeq
+  of EVENT_KEY_DOWN, EVENT_KEY_UP: result = event.key.toPlayerEvent(keysWrite).toSeq
   of EVENT_TEXT_INPUT: result = toPlayerEvents($event.text.text)
   of EVENT_MOUSE_MOTION:
     if devices.followMouse(event.motion.x, event.motion.y): result.add toMouse(devices.mouse)

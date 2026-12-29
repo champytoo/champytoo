@@ -53,6 +53,14 @@ proc pushKey(key: uint32; isDown = true; isRepeated = false) =
   (event.key.down, event.key.repeat) = (isDown, isRepeated)
   discard pushEvent(event)
 
+proc pushLetter(key: Scancode; modifiers = 0'u32) =
+  ## A key as the system sends it when nobody types a text.
+  var event: Event
+  event.`type` = EVENT_KEY_DOWN
+  (event.key.scancode, event.key.`mod`, event.key.down) = (key, Keymod(modifiers), true)
+  event.key.key = getKeyFromScancode(key, Keymod(modifiers), true)
+  discard pushEvent(event)
+
 proc pushText(text: cstring) =
   var event: Event
   event.`type` = EVENT_TEXT_INPUT
@@ -140,6 +148,34 @@ suite "the window":
       [escapeKey.code, enterKey.code, enterKey.code, 'a'.code, '*'.code, 'Z'.code,
        "ð".runeAt(0).code]
     check events.countIt(it.kind == commandBegun and it.command == fullScreenCommand) == 1
+
+  test "letters count without a text from the system, but not with one or with Ctrl":
+    proc pushLetters() =
+      pushLetter(SCANCODE_SPACE)
+      pushLetter(SCANCODE_8, KMOD_LSHIFT)
+      pushLetter(SCANCODE_KP_MULTIPLY)
+      pushLetter(SCANCODE_A, KMOD_LCTRL)
+      pushLetter(SCANCODE_F5)
+    window[].letType(false)
+    pushLetters()
+    check window[].nextEvents.mapIt(it.code) == [' '.code, '*'.code, '*'.code]
+    window[].letType(true)
+    pushLetters()
+    check window[].nextEvents.len == 0
+
+  test "the system is asked for texts while one is typed, but not with a controller":
+    proc takesTexts(): bool =
+      var count: cint
+      let windows = getWindows(count)
+      defer: sdlFree(windows)
+      textInputActive(windows[0])
+    for (isTyping, usesGamepad) in [(false, false), (true, false), (true, true), (true, false),
+                                    (false, false)]:
+      if usesGamepad: pushGamepadButton(GAMEPAD_BUTTON_DPAD_UP, isDown = true)
+      else: pushKey(SDLK_UP)
+      discard window[].nextEvents
+      window[].letType(isTyping)
+      check takesTexts() == (isTyping and not usesGamepad)
 
   test "the keys that stand for a controller are known when they go down and come up":
     pushKey(SDLK_UP)

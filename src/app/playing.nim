@@ -28,6 +28,7 @@ proc nextEvents(playing: var Playing): seq[PlayerEvent] =
   ## What the player does. Some keys stand for commands.
   let isTyping = playing.session.typing.isTyping
   result = @[]
+  playing.window[].letType(isTyping)
   for event in playing.window[].nextEvents:
     if event.kind == keyEvent and event.code.isQuitting(isTyping):
       result.add quitCommand.begin
