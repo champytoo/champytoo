@@ -90,15 +90,13 @@ proc saveAndOffer(menus: Menus) =
   ## Save the game, and ask whether that was all for today.
   menus.save(isSilent = false)
   if menus.display.confirm(Message(heading: gameName, title: quitItem.trName, isLine: true,
-                                   text: tr"Quit and return to the first menu ?")):
+                                   text: tr"Quit and return to the first menu?")):
     menus.doors.quitGame()
 
 proc quitUnsaved(menus: Menus) =
   ## Leave the game without saving it, if the player is sure.
-  let place = tr("ChampyToo keeps your place. <{button}> offers it as an autosave until you play " &
-                 "another game.", button = restoreItem.trName)
-  if menus.display.confirm(Message(heading: gameName, title: quitItem.trName,
-      text: place & " >" & tr"Quit and return to the first menu ?")):
+  if menus.display.confirm(Message(heading: gameName, title: quitItem.trName, isLine: true,
+      text: tr"Quit without saving and return to the first menu?")):
     menus.doors.quitGame()
 
 proc showCredits(display: Display; game: Game) =
