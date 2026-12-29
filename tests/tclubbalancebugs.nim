@@ -4,13 +4,13 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import play/days/[everybody, manager_years, year_end]
+import play/days/[everybody, season_end]
 import sim/[bugs, teams]
 import sim/managers/job_market
-import sim/players/complaints
+import sim/players/reports
 import sim/teams/squads
-import sim/transfers/[market, reinforcements]
-import ui/game_fonts
+import sim/transfers/[market, squad_planning]
+import ui/lettering
 import world/worlds
 import made_up_contests, quiet_display, suites
 

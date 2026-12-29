@@ -2,8 +2,8 @@
 ## remembers what every page said.
 
 import std/[deques, options, random, sequtils, times]
-import app/[exchange, keyboard, player_input]
-import ui/[approach, bars, controls, draw_commands, letters, main_menu, mouse]
+import app/[exchange, player_input]
+import ui/[bids, controls, draw_commands, letters, menus, page_parts]
 
 type Clicker* = ref object of InputSource
   exchange*: Exchange

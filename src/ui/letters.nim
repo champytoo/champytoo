@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/[calendar, clubs]
-import bars, languages, page, paragraphs
+import languages, page, page_parts
 
 type
   Answers* = enum

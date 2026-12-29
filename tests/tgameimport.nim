@@ -1,10 +1,10 @@
 ## The pages on which the player finds a game of the original and keeps it.
 
 import std/[options, os, sequtils, strutils]
-from play/menus/game_shelf import Place
 import other_programs, own_games, states, suites
 import original_saves/[original_folder, stored_games]
-import ui/[bars, competition_menus, folder_pages, letters, list_pages, main_menu, start_menu]
+import ui/[competition_menus, letters, list_pages, menus, page_parts]
+from play/menus/game_shelf import Place
 from player import newFolder
 
 const
@@ -14,7 +14,7 @@ const
   firstPlace = 0 ## of those with a game
   no = 0
   typeOnly = 1 ## when there is none but the home folder
-  firstRow = firstRowTarget
+  firstRow = firstFolderTarget
   chosenSlot = 3
   inOldGame = "the most that each club pays"
 

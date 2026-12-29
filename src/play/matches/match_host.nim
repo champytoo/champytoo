@@ -1,20 +1,177 @@
-## Hold a match of today: let the fans in, name both teams, let them play, show how it ended, and
-## let it count.
-##
-## The match has the game of the world for itself, and gives it back for as long as somebody else
-## does something, such as a page.
+## Hold a match of today: name both teams, let them play, show it, and let the world know.
 
 import std/[hashes, options, sequtils, tables]
 import ../../io/comments_file
-import ../../sim/teams
+import ../../sim/[bugs, teams]
 import ../../sim/competitions/fixtures
-import ../../sim/matches/[contests, course, match_plans, match_ratings, shirt_colors, team_spirit]
-import ../../sim/teams/[chosen_teams, squads, team_sheets]
-import ../../ui/[display, ground_photos, languages, team_sheet]
-import ../../world/[bookkeeping, guests, match_in_progress, match_traces, worlds]
-import ../teams/team_pages
+import ../../sim/matches/[contests, course, match_plans, match_ratings, team_spirit]
+import ../../sim/players/[habits, health]
+import ../../sim/start/profiles
+import ../../sim/teams/[availability, selection, squads, team_sheets]
+import ../../ui/[comments, display, languages, pictures, team_sheet]
+import ../../world/[bookkeeping, guests, match_traces, player_facts, worlds]
 import ../doors
-import match_report, match_show, match_sounds, named_team, tactics, world_stage
+import ../teams/team_pages
+import match_report, match_show, match_sounds, tactics
+
+export bugs
+
+# --- Kept bugs ---
+# What the rules of a match do wrongly when a player wants bugs of the original to stay.
+
+const bugsInMatches: array[OldMistake, Bug] = [
+  foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer,
+  leaningLeft: Bug.leaningLeft,
+  staminaByExperience: Bug.staminaByExperience, blamelessKeepers: Bug.blamelessKeepers,
+  oneSidedFreeKicks: Bug.oneSidedFreeKicks, strangersAtHome: Bug.strangersAtHome]
+
+func inMatches*(kept: set[Bug]): set[OldMistake] =
+  result = {}
+  for mistake, bug in bugsInMatches:
+    if bug in kept: result.incl mistake
+
+# --- Named team ---
+# Can a match begin with the team that a person has named, and what is wrong with it?
+
+func describeObstacles(contest: Contest; side: MatchSide; saysTooLate: bool): seq[Message] =
+  ## Everybody who was named but cannot play.
+  result = @[]
+  for shirt in 1 .. contest.lastShirt:
+    let wearer = contest.clubOf(side).shirts[shirt].wearer
+    if wearer.isNone: continue
+    let obstacle = contest.findObstacle(side, wearer.get)
+    if obstacle.isSome:
+      result.add contest.describeObstacle(side, shirt, obstacle.get, saysTooLate)
+
+func countForeigners(contest: Contest; side: MatchSide): int =
+  let team = contest.team(side).club.get
+  result = 0
+  for shirt in 1 .. contest.lastShirt:
+    let wearer = contest.clubOf(side).shirts[shirt].wearer
+    if wearer.isSome and contest.game.isForeigner(contest.game.players[wearer.get], team):
+      inc result
+
+func judgeTeam*(contest: Contest; side: MatchSide;
+                saysTooLate = true): tuple[canPlay: bool; faults: seq[Message]] =
+  ## The original says of whoever was signed too late that he is cup tied.
+  let competition {.cursor.} = contest.game.competitions[contest.match.competition.get]
+  result.faults = contest.describeObstacles(side, saysTooLate)
+  result.canPlay = result.faults.len == 0
+  let named = contest.countNamed(side)
+  if named < contest.lastShirt:
+    result.faults.add contest.describeCount(side, named)
+    if named < fewestPlayers: result.canPlay = false
+  let foreigners = contest.countForeigners(side)
+  if foreigners > competition.foreigners:
+    result.faults.add contest.describeForeigners(side, foreigners)
+    result.canPlay = false
+
+# --- World stage ---
+# A match of the port while it is played: the page about it, and what the world knows about those
+# who play.
+#
+# The match has the game of the world for itself. Whatever looks at the world or changes it, such
+# as the pages, gets the game back for as long as that takes.
+
+type WorldStage = ref object of Stage
+  world: World
+  show: MatchShow
+
+func newWorldStage*(world: World; show: MatchShow): WorldStage =
+  WorldStage(world: world, show: show)
+
+template share(stage: WorldStage; contest: var Contest; work: untyped) =
+  ## Do something with the match as it stands now, and go on as that has left it. If the player
+  ## leaves meanwhile, the world keeps its game.
+  stage.world.takeBack(contest)
+  work
+  stage.world.lend(contest)
+
+# What is shown:
+
+proc reportBetweenMatches(stage: WorldStage; contest: var Contest; event: Event) =
+  ## The same with the luck of the match, and others can be played while something is said.
+  if event.isByNobody: return
+  var luck = contest.random
+  stage.show.beginReport(event)
+  let taker = contest.nameTaker(event)
+  stage.share(contest): stage.show.say(contest.match, taker, luck)
+  let comment = contest.commentOn(event, luck)
+  stage.share(contest): stage.show.say(contest.match, comment, luck)
+  stage.show.endReport(event)
+  contest.random = luck
+
+method report*(stage: WorldStage; contest: var Contest; event: Event) =
+  var luck = contest.random # the comments have their own, so that the match stays as it is
+  if stage.show.changesMatch: stage.reportBetweenMatches(contest, event)
+  else: stage.show.report(contest, event, luck)
+
+method beginPart*(stage: WorldStage; contest: var Contest) =
+  stage.share(contest): stage.show.beginPart(contest)
+
+method beginPlay*(stage: WorldStage; contest: var Contest) = stage.show.beginPlay(contest.match)
+
+method beginPassage*(stage: WorldStage; contest: var Contest; isSetPiece: bool) =
+  stage.show.beginPassage(isSetPiece)
+
+method notePressure*(stage: WorldStage; contest: var Contest; side: MatchSide) =
+  stage.show.notePressure(contest.match, side)
+
+method beginMinute*(stage: WorldStage; contest: var Contest) = stage.show.beginMinute(contest.match)
+
+method noteIncident*(stage: WorldStage; contest: var Contest) =
+  stage.share(contest): stage.show.noteIncident
+
+method wait*(stage: WorldStage; contest: var Contest; passage: int) =
+  stage.share(contest): stage.show.wait(contest.match, passage)
+
+method takeBreak*(stage: WorldStage; contest: var Contest) =
+  stage.share(contest): stage.show.takeBreak(contest.match)
+
+method askForChange*(stage: WorldStage; contest: var Contest; side: MatchSide) =
+  stage.share(contest): stage.show.askForChange(side)
+
+method askForPenaltyTakers*(stage: WorldStage; contest: var Contest; side: MatchSide) =
+  stage.share(contest): stage.show.askForPenaltyTakers(contest.match, side)
+
+method beginShootout*(stage: WorldStage; contest: var Contest) =
+  stage.share(contest): stage.show.beginShootout
+
+# What the world knows:
+
+method isWithCountry*(stage: WorldStage; contest: Contest; player: PlayerId): bool =
+  stage.world.isAwayWithCountry(contest.game, player)
+
+method findCupBar*(stage: WorldStage; contest: Contest; side: MatchSide;
+                   player: PlayerId): Option[Notice] =
+  stage.world.findCupBar(contest.game, player, contest.team(side).club.get,
+                         contest.match.competition.get)
+
+method notePlace*(stage: WorldStage; contest: var Contest; player: PlayerId; place: int) =
+  var habits = Habits(places: contest.game.players[player].lastPlaces)
+  habits.notePlace(place)
+  contest.game.players[player].lastPlaces = habits.places
+  if not stage.world.isGuest(player): stage.world.playerAnnals[player].habits.places = habits.places
+
+method injure*(stage: WorldStage; contest: var Contest; player: PlayerId; isHead: bool) =
+  ## Chance can make him change places with anybody in the world, who is looked for there.
+  let world = stage.world
+  swap(world.game, contest.game)
+  let others = Others(count: world.playerAnnals.len,
+                      look: proc (id: PlayerId): Profile = world.game.profile(id))
+  var injured = world.game.players[player]
+  let accident = Accident(area: if isHead: upperHalf else: lowerHalf, isInMatch: true)
+  let exchange = world.game.injure(player, injured, accident, others, contest.random)
+  world.game.players[player] = injured
+  if exchange.isSome: world.game.players[exchange.get.player].ability = exchange.get.ability
+  swap(world.game, contest.game)
+
+# --- Match host ---
+# Hold a match of today: let the fans in, name both teams, let them play, show how it ended, and
+# let it count.
+#
+# The match has the game of the world for itself, and gives it back for as long as somebody else
+# does something, such as a page.
 
 type
   MatchHost* = ref object

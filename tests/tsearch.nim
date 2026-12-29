@@ -4,10 +4,10 @@
 
 import std/[deques, options, sequtils]
 import play/days/everybody
-import play/transfers/[player_finder, scouting, search]
+import play/transfers/search
 import sim/transfers/deals
 import invented_worlds, reader_display, suites
-import ui/[bars, letters, page]
+import ui/[letters, page, page_parts]
 import ui/search as search_page
 
 type Visitor = ref object of ReaderDisplay

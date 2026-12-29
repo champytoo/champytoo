@@ -3,12 +3,12 @@
 
 import std/[options, os]
 import host/[live_players, processor]
-import play/[doors, person_doors]
+import play/[doors, whole_game]
 import play/days/everybody
 import play/teams/[opened_pages, team_pages]
-import play/transfers/scouting
+import play/transfers/search
 import original_saves/original_memory
-import sim/transfers/search_criteria
+import sim/transfers/search
 import known_runs, pairs, search_walks, states, suites, world_days
 
 const

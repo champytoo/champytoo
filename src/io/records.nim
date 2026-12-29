@@ -1,13 +1,28 @@
-## The fields of the original's records. One description of a record serves for reading it and for
-## writing it.
-##
-## Each routine moves one field between a record and a value, in the direction the record was opened
-## for. When writing, a field that already means the value is left alone: so bytes with an unusual
-## way to say the same stay as they were, as do those that no field names.
+## The fields of the original's records, and what the numbers in them stand for.
 
-import std/options
+import std/[options, typetraits]
 import ../sim/[calendar, clubs, lists]
-import bytes, meanings
+import bytes
+
+export StoredError
+
+# --- Meanings ---
+# What a number in a file stands for.
+
+func meaning*[T: enum](number: SomeInteger; values: typedesc[T]): T =
+  ## The value with this number. Raises a `StoredError` if there is none.
+  let value = T.numbered(int(number))
+  if value.isNone:
+    raise newException(StoredError, "there is no " & name(T) & " with the number " & $number)
+  value.get
+
+# --- Records ---
+# The fields of the original's records. One description of a record serves for reading it and for
+# writing it.
+#
+# Each routine moves one field between a record and a value, in the direction the record was opened
+# for. When writing, a field that already means the value is left alone: so bytes with an unusual
+# way to say the same stay as they were, as do those that no field names.
 
 type Record* = object
   ## One record in memory.

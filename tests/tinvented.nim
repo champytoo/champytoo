@@ -5,10 +5,10 @@
 
 import std/[options, sequtils]
 import play/doors
-import play/days/[everybody, football_year, world_year]
+import play/days/[everybody, football_year]
 import sim/competitions/european_cups
 import sim/managers/manager_tables
-import ui/[bars, game_fonts, letters, main_menu, squad, start_menu]
+import ui/[lettering, letters, menus, page_parts, squad]
 import world/soundness
 import invented_worlds, own_games, own_leaders, quiet_display, roaming, suites
 from folders import newFolder

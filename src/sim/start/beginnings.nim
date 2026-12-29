@@ -3,12 +3,12 @@
 
 import std/options
 import ../[games, random, teams]
-import ../matches/injuring
-import ../players/[habits, injuries, skills]
+import ../players/[habits, health, injuries, skills]
 import ../teams/[formations, suitability]
-import ../transfers/impression
+import ../transfers/worth
 import profiles
-export impression.Misjudgement, impression.misjudge
+
+export worth.Misjudgement, worth.misjudge
 
 type KnownPatient = tuple
   name: string
@@ -52,7 +52,7 @@ const
     ("Tim Flowers", slippedDisc, (40, 10), 0, 0),
     ("Bernard Lambourde", tornKneeLigaments, (60, 60), 0, 0)]
 
-func beginLevels*(game: Game; player: var Player; isNewcomer: bool; random: var Random) =
+func beginLevels(game: Game; player: var Player; isNewcomer: bool; random: var Random) =
   ## Draw the numbers that are his own, and find out what he mostly shows of his ability. If his
   ## reputation is not known, it is worked out from that and from the leagues that he plays in. One
   ## who comes later is taken for what he can become, but half of it.
@@ -77,7 +77,7 @@ func drawAdaptation(game: Game; nation: ClubId; isNewcomer: bool; random: var Ra
   let distance = random.upTo((5080 - 235 * game.clubs[nation].blend) div 19)
   result = (game.clubs[nation].personality + distance) mod personalities
 
-func beginCondition*(game: Game; player: var Player; isNewcomer: bool; random: var Random) =
+func beginCondition(game: Game; player: var Player; isNewcomer: bool; random: var Random) =
   ## Draw how well he plays with others. His body is what it is in every summer.
   player.clubAdaptation = game.drawAdaptation(player.nation.get, isNewcomer, random)
   player.nationalAdaptation = game.drawAdaptation(player.nation.get, isNewcomer, random)
@@ -93,7 +93,7 @@ func hurt(game: Game; id: PlayerId; player: var Player; patient: KnownPatient; o
   if patient.weakSpotRisk > 0 and random.isOneIn(patient.weakSpotRisk):
     player.weakSpot = patient.injury
 
-func beginHealth*(game: Game; id: PlayerId; player: var Player; others: Others;
+func beginHealth(game: Game; id: PlayerId; player: var Player; others: Others;
                   random: var Random): Option[Exchange] =
   ## Let a few be hurt already: those who really were, and some more by chance.
   result = none(Exchange)
@@ -118,7 +118,7 @@ func rateForCountry(game: Game; player: Player): int =
   let experience = min(20, max(player.caps, max(0, promise)))
   max(1, forAge + experience * 3 div 20 + player.reputation div 20 - 1)
 
-func beginForm*(game: Game; player: var Player; random: var Random): Habits =
+func beginForm(game: Game; player: var Player; random: var Random): Habits =
   ## Make up how he played in his last matches, and let the last place that suits him be the one
   ## where he always did.
   player.morale = usualMorale + random.swing(5)
@@ -130,7 +130,7 @@ func beginForm*(game: Game; player: var Player; random: var Random): Habits =
   for place in goalPlace .. lastPlace:
     if player.fitsPlace(place): result.settleIn(place)
 
-func findWayOut*(game: Game; player: Player): Option[ClubId] =
+func findWayOut(game: Game; player: Player): Option[ClubId] =
   ## Where he belongs, if he is without a club: some of these are too young to look for one.
   let club = player.club
   if club == game.freeTransfer or club == game.schoolboy: club

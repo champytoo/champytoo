@@ -3,10 +3,10 @@
 import std/[options, strutils]
 import ../io/[bytes, game_files, pcx]
 import ../sim/[calendar, random]
-import ../ui/[areas, page, palettes, pictures, plain_pitch]
+import ../ui/[areas, page, pictures]
 
 type
-  PhotoPicture* = object
+  PhotoPicture = object
     ## A photo that fills the page, with the colors that go with it.
     picture*: PixelPicture
     palette*: Palette

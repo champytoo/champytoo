@@ -2,7 +2,7 @@
 
 import std/options
 import host/live_game
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/games
 
 const

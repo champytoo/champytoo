@@ -2,17 +2,17 @@
 
 import std/[algorithm, options, strformat, tables]
 import play/doors
-import play/days/[everybody, football_year, world_year]
+import play/days/[everybody, football_year]
 import play/matches/match_host
 import play/teams/team_pages
 import original_saves/sentences
-import sim/matches/contests except Player
 import sim/managers/manager_tables
 import sim/name_book
 import ui/display
 import world/creation
-import world/worlds except Player
 import little_room
+import sim/matches/contests except Player
+import world/worlds except Player
 
 const
   comparedAfter* = talksGoOn ## the step of a day after which all of it can be compared

@@ -1,9 +1,9 @@
 ## The tables of leagues and of the groups in cups.
 
 import std/options
-import ../[lists, swap_sorting]
+import ../lists
 
-const mostTableMatches* = 49 ## that a table has room for
+const mostTableMatches = 49 ## that a table has room for
 
 type
   Fate* = enum

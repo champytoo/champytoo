@@ -1,11 +1,11 @@
 ## Seasons that were recorded beside the original, played again by the port alone.
 
 import std/[os, strutils]
-import io/official_files
+import io/game_files
 import lone_days, quiet_display, recordings
 import play/doors
 import play/days/football_year
-import ui/game_fonts
+import ui/lettering
 import world/[creation, worlds]
 
 const mostShown = 12 ## of what is not the same

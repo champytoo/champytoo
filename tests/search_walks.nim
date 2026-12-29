@@ -1,8 +1,8 @@
 ## Clicking through the search for players and the shortlist, on two pages that are compared.
 
 import host/[computer, controls]
-import original_saves/[addresses, original_memory]
-import sim/transfers/search_criteria
+import original_saves/original_memory
+import sim/transfers/search
 import ui/search
 import pairs, player
 

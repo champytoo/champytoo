@@ -2,10 +2,10 @@
 
 import std/options
 import io/texts
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/[games, teams]
 import sim/clubs/club_years
-import ui/[board_comments, display, season_news, table_news]
+import ui/[board_news, competition_news, display]
 import boards_bridge, computer, partial_game, processor, stand_ins
 
 const

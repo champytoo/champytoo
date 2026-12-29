@@ -3,7 +3,7 @@
 
 import std/[options, tables, unicode]
 import io/[bytes, fonts, game_files, texts]
-import ui/game_fonts
+import ui/lettering
 
 const
   heightAt = 0x58

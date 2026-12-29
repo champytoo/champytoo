@@ -2,7 +2,7 @@
 
 import std/options
 import sim/games
-import original_saves/[addresses, game_reader, original_memory]
+import original_saves/[game_reader, original_memory]
 
 const
   tablesAt = 0x152698'u32.listed

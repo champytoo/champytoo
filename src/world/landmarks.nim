@@ -2,7 +2,7 @@
 
 import std/tables
 import ../sim/[games, name_book]
-import ../sim/competitions/past_finals
+import ../sim/competitions/official_competitions
 from ../sim/start/team_intake import unknownClub
 
 type

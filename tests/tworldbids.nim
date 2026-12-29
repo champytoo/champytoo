@@ -5,7 +5,7 @@ import dealings, known_runs, pairs, reader_display, suites, walks, world_days
 import host/[live_deals, live_game]
 import play/days/everybody
 import play/transfers/[other_player, trade]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/transfers/deals
 from player import doneControl
 

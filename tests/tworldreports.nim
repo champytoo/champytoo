@@ -9,8 +9,8 @@ import play/teams/team_pages
 import original_saves/original_memory
 import sim/clubs
 import sim/matches/matches
-import ui/[match_report, player_counts, tactics]
-from ui/bars import doneTarget
+import ui/[match_report, tactics]
+from ui/page_parts import doneTarget
 from world/worlds import World
 
 const

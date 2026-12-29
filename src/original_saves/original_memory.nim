@@ -1,8 +1,28 @@
-## The block of memory that the original has for all of its game. An address is an offset into it.
+## The block of memory that the original has for all of its game, and where things are in it.
 
 import std/options
 import ../io/bytes
-import addresses
+
+# --- Addresses ---
+# Where things are in the memory the original runs in.
+#
+# The original is linked across video memory and cannot run where it is linked: it runs `slide`
+# above its listing addresses, the ones Ghidra shows.
+
+type Address* = uint32
+
+const
+  slide = 0x1000000'u32
+  heapStart* = 0x2000000'u32
+  memorySize* = 0x5000000'u32
+  pageSize* = 0x1000'u32
+
+func listed*(address: Address): Address =
+  ## Where the program really has what the listing shows at `address`.
+  address + slide
+
+# --- Original memory ---
+# The block of memory that the original has for all of its game. An address is an offset into it.
 
 type
   OriginalMemoryBlock = object
@@ -67,3 +87,29 @@ func allocate*(memory: OriginalMemory; size: uint32): Option[Address] =
   if size > memorySize - address: return none(Address)
   memory.heapTop = (address + size + pageSize - 1) div pageSize * pageSize
   some address
+
+# --- Name table ---
+# The original's table of names, sorted by their texts, and where it keeps it.
+
+type NameRecord* {.packed.} = object
+  text*: Address
+  kind*: uint8
+  link*: int16 ## the club or person it belongs to
+  number*: uint32
+  count*: uint16
+
+const
+  nameRecords* = 0x8F06D8'u32.listed ## the table
+  namePositions* = 0x8C18D8'u32.listed ## and for each name's number, its position there
+  nameCount* = 0xA06068'u32.listed
+  mostNames* = 45000 ## that there is room for
+
+func placeOfName*(memory: OriginalMemory; number: int): Address =
+  ## Where the record of a name is.
+  let position = memory.read(namePositions + Address(4 * number), uint32)
+  nameRecords + position * uint32(sizeof(NameRecord))
+
+func readNameText*(memory: OriginalMemory; number: int): Address =
+  ## Where the text of a name begins, for the record of somebody who gets it. The letter before it
+  ## is only for the order of the names.
+  memory.read(memory.placeOfName(number), Address) + 1

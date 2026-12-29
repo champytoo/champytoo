@@ -8,7 +8,7 @@
 
 import std/[math, options, os, sequtils, strformat, strutils, times]
 import host/[hosted_world, page_display]
-import play/days/[everybody, football_year, world_year]
+import play/days/[everybody, football_year]
 import quiet_display, states
 from player import close, computer
 

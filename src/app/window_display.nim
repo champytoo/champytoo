@@ -4,9 +4,9 @@
 ## page is drawn as a whole first, and handed over when the game begins to wait for the player.
 
 import std/[options, times]
-import ../ui/[areas, bars, controls, display, letters, mouse, page, sounds, typing]
-import clickables, drawing_board, exchange, grip, hands, keyboard, photos, player_input, shown_game,
-       ways_back
+import ../ui/[areas, controls, display, letters, page, page_parts, sounds, typing]
+import clickables, drawing_board, exchange, hands, photos, player_input, shown_game
+
 export PageKind, PlayerLeft
 
 type

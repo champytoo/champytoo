@@ -2,8 +2,9 @@
 ## reads.
 
 import io/layouts
-import original_saves/[addresses, fact_reader, original_memory]
+import original_saves/[fact_reader, original_memory]
 import sim/games
+
 export fact_reader
 
 const

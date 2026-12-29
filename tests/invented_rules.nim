@@ -3,12 +3,11 @@
 ## `rules_beside.nim` writes the recordings.
 
 import std/[options, os]
-import sim/[named_values, random, teams]
+import sim/[lists, random, teams]
 import sim/managers/boards
-import sim/matches/injuring
-import sim/players/injuries
-import sim/start/[completion, profiles]
-import sim/transfers/[impression, market, moves]
+import sim/players/[health, injuries]
+import sim/start/[missing_facts, profiles]
+import sim/transfers/[market, moves, worth]
 import world/[bookkeeping, jobs]
 import invented_market, invented_worlds, recordings
 from invented/made_up_names import between

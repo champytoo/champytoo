@@ -1,12 +1,160 @@
-## The pages about what a club or a country has done: its records, its money, its seasons in each
-## competition, and the records of each season.
+## The pages about what a club or a country has done: its records, its money and its competitions.
 
 import std/[options, sequtils]
-import ../sim/[games, named_values, teams]
+import ../sim/[games, lists, teams]
 import ../sim/clubs/club_history
-import awards, bars, club_finances, competition_history, languages, months, names, page
-import record_texts, wording
+import awards, languages, names, page, page_parts, records, wording
+
 export club_history
+
+# --- Club finances ---
+# What a club has earned and spent.
+
+type LineKind = enum
+  ## The lines of the list, from the top.
+  headLine, incomeLine, ticketLine, gateLine, prizeLine, saleLine, otherIncomeLine,
+  expenditureLine, wageLine, bonusLine, purchaseLine, otherCostLine, profitLine, balanceLine,
+  emptyLine
+
+const
+  weights = [2, 1, 1, 1]
+  indent = "  "
+  times = [english"This Month", english"This Season", english"Last Season"]
+  lineNames: array[LineKind, Text] = [
+    Text"", english"Income", english"Season Ticket Sales", english"Gate Receipts",
+    english"TV Revenue/Prize Money", english"Player Sales", english"Other Income",
+    english"Expenditure", english"Player Wages", english"Player Bonuses",
+    english"Player Purchases", english"Other Costs", english"Profit", english"Current Balance",
+    Text""]
+
+func nameColor(kind: LineKind): PaletteColor =
+  case kind
+  of headLine, incomeLine, expenditureLine, emptyLine: silver
+  of ticketLine .. otherIncomeLine, wageLine .. otherCostLine: gold
+  of profitLine, balanceLine: lightCyan
+
+func amountFor(accounts: Accounts; kind: LineKind): float =
+  ## What a line says about a time. Costs count as less than nothing.
+  case kind
+  of headLine, incomeLine, expenditureLine, balanceLine, emptyLine: 0
+  of ticketLine: accounts[seasonTickets]
+  of gateLine: accounts[gateReceipts]
+  of prizeLine: accounts[prizeMoney]
+  of saleLine: accounts[playerSales]
+  of otherIncomeLine: accounts[otherIncome]
+  of wageLine: -accounts[playerWages]
+  of bonusLine: -accounts[playerBonuses]
+  of purchaseLine: -accounts[playerPurchases]
+  of otherCostLine: -accounts[otherCosts]
+  of profitLine: accounts.profit
+
+func addHeads(page: var Page; columns: seq[Area]) =
+  page.addPanel(columns[0])
+  for i, time in times:
+    page.addButton(columns[i + 1], [time.tr], none(int), style(small, lightCyan), box(darkestBlue))
+
+func amountColor(kind: LineKind; amount: float): PaletteColor =
+  ## Red is for costs and losses.
+  let isRed = kind in {wageLine .. otherCostLine} or
+    kind in {profitLine, balanceLine} and amount < 0
+  if isRed: paleRed else: silver
+
+func addFinances(page: var Page; club: Club; area: Area; isKnown: bool) =
+  ## The accounts of this month and of two seasons. Nobody knows those of a club whose league is not
+  ## played.
+  let lines = area.rows(lineNames.len)
+  let accounts = [club.accounts, club.thisSeason, club.lastSeason]
+  for kind, name in lineNames:
+    let columns = lines[ord(kind)].columns(weights)
+    if kind == headLine:
+      page.addHeads(columns)
+      continue
+    page.addPanel(columns[0])
+    if kind != emptyLine:
+      page.writeLeft(columns[0], indent & name.tr, style(small, kind.nameColor).onShade)
+    for i, account in accounts:
+      let amount = if kind != balanceLine: account.amountFor(kind)
+                   elif i == 0: club.balance
+                   else: 0
+      page.addPanel(columns[i + 1])
+      if isKnown and amount != 0:
+        page.writeCentered(columns[i + 1], [describeMoney(amount)],
+                           style(tiny, kind.amountColor(amount)).onShade)
+
+# --- Competition history ---
+# How a club did in a competition in each of the last seasons.
+
+const
+  margin = 2
+  cupWeights = [1, 9]
+
+func buttonName(competition: Competition): seq[string] =
+  ## What the button to a competition says. There is one for all leagues together.
+  (if competition.kind == league: tr"League History" else: competition.name).inRows
+
+func leagueHeads(): array[10, string] =
+  ["", tr("Div", context = "the head of a column in a league table"),
+   tr("Pos", context = "the head of a column in a league table"),
+   tr("Pld", context = "the head of a column in a league table"),
+   tr("Won", context = "the head of a column in a league table"),
+   tr("Drn", context = "the head of a column in a league table"),
+   tr("Lst", context = "the head of a column in a league table"),
+   tr("For", context = "the head of a column in a league table"),
+   tr("Agg", context = "the head of a column in a league table"),
+   tr("Pts", context = "the head of a column in a league table")]
+
+func orDash(number: int): string = (if number == 0: "-" else: $number)
+
+func describe(game: Game; finish: LeagueFinish): seq[string] =
+  ## What stands below the heads, but for the season.
+  @[if int(finish.division) == 0: "-" else: game.competitions[finish.division].code,
+    if finish.position == 0: "-" else: ordinal(finish.position)] &
+    @[finish.played, finish.won, finish.drawn, finish.lost, finish.goalsFor, finish.goalsAgainst,
+      finish.points].map(orDash)
+
+func addLeagueHistory(page: var Page; game: Game; history: ClubHistory; area: Area) =
+  let heads = leagueHeads()
+  let lines = area.inside(margin).rows(history.seasons.len + 1)
+  for i, column in lines[0].columns(heads.len):
+    if i > 0:
+      page.addButton(column, [heads[i]], none(int), style(small, black), box(gray))
+  page.addSeasons(game, lines[1 .. ^1].mapIt(it.columns(heads.len)[0]))
+  for i, book in history.seasons:
+    let columns = lines[i + 1].columns(heads.len)
+    let texts = if book.league.season.isSome: game.describe(book.league)
+                else: newSeq[string](heads.len - 1)
+    for number, text in texts:
+      let column = columns[number + 1]
+      if number < texts.high: page.writeCentered(column, [text], style(small, silver))
+      else: page.addButton(column, [text], none(int), style(small, silver), box(darkBlue))
+
+func describe(finish: CupFinish): string =
+  case finish.ending
+  of noEnding: ""
+  of winners: indent & tr"Winners"
+  of runnersUp: indent & tr"Runners up"
+  of lastRound: indent & finish.round.name(fullStageForm)
+
+func addCupHistory(page: var Page; game: Game; history: ClubHistory; id: CompetitionId;
+                   area: Area) =
+  let isTournament = game.competitions[id].kind == international
+  let lines = area.inside(margin).rows(history.seasons.len)
+  page.addSeasons(game, lines.mapIt(it.columns(cupWeights)[0]), byLastYear = isTournament)
+  for i, book in history.seasons:
+    let finish = book.cups[int(id)]
+    if finish.season.isSome:
+      page.writeLeft(lines[i].columns(cupWeights)[1], finish.describe, style(small, silver))
+
+func addCompetitionHistory(page: var Page; game: Game; history: ClubHistory; id: CompetitionId;
+                            area: Area) =
+  ## A line for each season, back from this one.
+  page.addShade(area)
+  if game.competitions[id].kind == league: page.addLeagueHistory(game, history, area)
+  else: page.addCupHistory(game, history, id, area)
+
+# --- Club info ---
+# The pages about what a club or a country has done: its records, its money, its seasons in each
+# competition, and the records of each season.
 
 type
   InfoTopic* = enum
@@ -37,7 +185,6 @@ const
     english"Assists In A Season", english"Average Rating", english"M/O/M Awards",
     english"Disc. Points", english"Goals In A Match", english"Transfer Fee Paid",
     english"Transfer Fee Rec"]
-  indent = "  "
   groundArea = area(10, 100, 621, 31)
   managerArea = area(20, 135, 601, 31)
   factArea = area(20, 170, 601, 241)

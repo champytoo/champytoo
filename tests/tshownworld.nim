@@ -6,11 +6,11 @@
 import std/[deques, options, sequtils, strutils]
 import app/[exchange, photos, shown_game, window_display]
 import io/game_files
-import play/[doors, person_doors, shown_world]
+import play/[doors, shown_world, whole_game]
 import play/teams/team_pages
 import sim/[clubs, lists, random, teams]
-import ui/[bars, game_fonts, letters, squad]
-import world/fixture_facts
+import ui/[lettering, letters, page_parts, squad]
+import world/player_facts
 import clickers, invented_worlds, suites
 from play/days/everybody import newPeople
 

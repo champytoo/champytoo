@@ -2,15 +2,17 @@
 ## of the day before have decided.
 
 import std/options
-import ../../sim/season_days
-import ../../sim/competitions/[british_cups, competition_days, continental_cups, european_cups,
-                               group_stages, league_plans, playoffs, super_cups]
+import ../../sim/calendar
+import ../../sim/competitions/[competition_ranks, domestic_cups, european_cups, group_stages,
+                               league_plans]
 import ../../sim/countries/tournaments
 import ../../ui/display
-import ../countries/[national_matches, national_playoffs, qualifiers,
-                     tournaments as tournament_days]
-import cups, european_cups as european_cup_days, league_days, league_season, organizer,
-       playoffs as playoff_days, super_cups as super_cup_days
+import ../countries/[national_matches, qualifiers]
+import cups, league_days, league_season, organizer
+import ../countries/tournaments as tournament_days
+import cups as super_cup_days
+import european_cups as european_cup_days
+import playoffs as playoff_days
 
 proc playLeague(organizer: Organizer; display: Display; division: FamousCompetition) =
   let plan = division.planFor(organizer.game.season, organizer.kept)

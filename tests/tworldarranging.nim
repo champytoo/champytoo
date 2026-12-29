@@ -4,7 +4,7 @@
 import std/[options, os, sequtils]
 import known_runs, other_seasons, states, suites, world_days
 import host/[computer, processor]
-import play/competitions/[organizer, prizes]
+import play/competitions/[match_results, organizer]
 import play/matches/arranging
 import original_saves/original_memory
 import sim/[random, teams]

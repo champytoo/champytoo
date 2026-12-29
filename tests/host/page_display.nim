@@ -6,9 +6,8 @@
 import std/[options, strutils, times]
 import io/texts
 import original_saves/original_memory
-import ui/[display, game_fonts, letters, page]
-import original_fonts
-import computer, controls, disk, layout, messages, photos, processor, text_field
+import ui/[display, lettering, letters, page]
+import computer, controls, disk, layout, messages, original_fonts, photos, processor, text_field
 
 type HostDisplay = ref object of Display
   computer: Computer

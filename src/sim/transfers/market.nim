@@ -4,14 +4,15 @@
 ## change to a club it has to be looked at again.
 
 import ../[bugs, games, random, teams]
-import ../clubs/[distances, finances]
+import ../clubs/[finances, neighbors]
 import ../competitions/[competition_ranks, fixtures]
-import ../players/[likings, morale]
+import ../players/morale
 import deals
-export bugs, deals, distances, games, likings
+
+export bugs, deals, neighbors, games, morale
 
 type
-  Business* = object
+  Business = object
     ## A club as others on the market see it.
     isReal*, isPlayed*, isLedByHuman*: bool
     tier*: int ## how many divisions are above it; 3 for those below all that are played

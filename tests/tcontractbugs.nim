@@ -5,12 +5,12 @@
 
 import std/options
 import play/doors
-import play/competitions/[competitions_today, league_ends, organizer, playoffs]
+import play/competitions/[competitions_today, league_days, organizer, playoffs]
 import play/days/[everybody, football_year]
 import play/transfers/[own_player, trade]
-import sim/competitions/playoffs
-import sim/transfers/[contracts, own_players, wages]
-import ui/[asking_price, bars, game_fonts]
+import sim/competitions/group_stages
+import sim/transfers/[contracts, player_choices, wages]
+import ui/[bids, lettering, page_parts]
 import world/[creation, worlds]
 import invented_worlds, quiet_display, reader_display, suites
 

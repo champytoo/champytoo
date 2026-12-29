@@ -3,14 +3,14 @@
 import std/[algorithm, options, os, sequtils]
 import forgotten, pairs, player, states, world_days
 import host/[computer, live_clubs, live_facts, live_game, live_players, live_random, snapshot]
-import io/official_files
-import original_saves/[addresses, original_memory, sentences]
-import sim/games except Player
+import io/game_files
+import original_saves/[original_memory, sentences]
 import sim/[name_book, teams]
-import ui/start_menu
+import ui/menus
 import world/creation
-from invented/invented_game import isInvented
+import sim/games except Player
 import world/worlds except Player
+from invented/invented_game import isInvented
 
 type NewGame* = object
   ## Which one it is.

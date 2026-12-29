@@ -1,7 +1,7 @@
 ## The pages with a message or a question, in the place of the original's.
 
-import io/meanings
-import original_saves/addresses
+import io/records
+import original_saves/original_memory
 import ui/[display, letters, page]
 import computer, messages, processor, stand_ins
 

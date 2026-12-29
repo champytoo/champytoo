@@ -3,11 +3,12 @@
 import std/[algorithm, options]
 import dealings, known_runs, pairs, person_story, suites, walks
 import host/[live_deals, live_game]
-import original_saves/[original_memory, random_reader]
-import sim/[games, named_values]
+import original_saves/[original_memory, world_reader]
+import sim/[games, lists]
 import sim/transfers/[deals, worth]
-import ui/[bars, call_up, letters]
+import ui/[letters, national_squads, page_parts]
 from player import controlNumbers
+
 from ui/player as player_page import PlayerAction
 
 const

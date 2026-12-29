@@ -3,7 +3,7 @@
 import std/[options, strutils, unicode]
 import ../sim/[games, teams]
 import ../sim/teams/team_kinds
-import bars, languages, page
+import languages, page, page_parts
 
 const
   rows = 15

@@ -2,7 +2,7 @@
 ## with the shortcuts, one without, and then all of their memory is compared.
 
 import std/[options, random, strutils]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import host/[computer, disk, original, processor]
 import comparison, player, states, suites
 

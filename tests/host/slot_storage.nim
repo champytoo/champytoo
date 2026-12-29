@@ -1,7 +1,7 @@
 ## The files of the original's saved games, in the folder that it writes to.
 
 import io/bytes
-import original_saves/[addresses, original_memory, stored_games]
+import original_saves/[original_memory, stored_games]
 import computer, disk
 
 func nameIn*(file: HistoryFile; slot: int; program = sixteenMegabytes): string =

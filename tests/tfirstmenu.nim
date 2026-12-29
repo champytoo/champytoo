@@ -4,17 +4,18 @@
 
 import std/[deques, os, strutils]
 import app/[photos, window_display]
-import io/folder_listing
-import ui/[bars, folder_pages, page, start_menu]
+import io/game_files
+import ui/[menus, page, page_parts]
 import invented_files, own_games, suites
 from folders import newFolder
+
 from sim/random as luck import nil
 
 const
   currentFolder = 0 ## where to begin to look for the database
   homeOnly = 0 ## if there is no folder yet
   wantedName = when defined(windows): "My [old] games" else: "My [old] games?"
-  firstRow = firstRowTarget
+  firstRow = firstFolderTarget
   (englishLeague, slot, someClub, yes) = (0, 1, 1, 1)
   newGame = [startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yes, doneTarget]
   names = ["", "Ada", "Lovelace"]

@@ -2,11 +2,11 @@
 
 import std/options
 import host/live_fixtures
-import original_saves/[addresses, game_reader, original_memory]
-import sim/season_days
+import original_saves/[game_reader, original_memory]
+import sim/calendar
 import sim/games except Player
 
-export season_days
+export calendar
 
 const
   todayAt = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]

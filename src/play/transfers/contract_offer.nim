@@ -1,9 +1,10 @@
 ## Let a manager offer a player a contract.
 
 import std/options
-import ../../sim/[amounts, games]
+import ../../sim/clubs/finances
+import ../../sim/games
 import ../../sim/transfers/contracts
-import ../../ui/[bars, contract, display, languages, names, stepper]
+import ../../ui/[contract, display, languages, names, page_parts]
 import trade
 
 type OfferKind* = enum

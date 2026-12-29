@@ -2,18 +2,18 @@
 ## a folder on pages of its own, which `tfolderpages.nim` tests.
 
 import std/[options, os]
-import app/keyboard
+import app/player_input
 import host/[computer, disk, hosted_world, input, live_random, processor, slot_storage]
 import creations, differences, forgotten, known_runs, lone_days, mended_slips, new_worlds, pairs,
-    player, states, suites, world_days
+       player, states, suites, world_days
 import io/stored_values
 import play/[doors, shown_world]
-import play/matches/kept_bugs
-import play/menus/[autosave, game_shelf, menus, new_game, start]
-import original_saves/[addresses, original_memory]
-import sim/games except Player
-import ui/[letters, start_menu]
+import play/matches/match_host
+import play/menus/[game_shelf, menus, start]
+import original_saves/original_memory
+import ui/[letters, menus]
 import world/game_store
+import sim/games except Player
 import world/worlds except Player
 
 const

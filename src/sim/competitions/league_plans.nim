@@ -1,8 +1,13 @@
-## How each league is played: when, how often its clubs meet, and how many go up and down.
+## How each league is played: who meets whom, in which round, and on which day.
 
 import std/[options, sequtils]
-import ../[bugs, games, season_days]
+import ../[bugs, calendar, games, lists]
+import ../clubs/neighbors
+import ../matches/matches
 import famous_competitions
+
+# --- League plans ---
+# How each league is played: when, how often its clubs meet, and how many go up and down.
 
 type
   Pause* = object
@@ -114,3 +119,106 @@ func planFor*(division: FamousCompetition; season: int; kept: set[Bug]): LeagueP
   of frenchSecond:
     if noFrenchBreak in kept: result.pausing = @[frenchFirst]
   else: discard
+
+# --- League rounds ---
+# When the rounds of a league are.
+
+type IsFree = proc (date: Date): bool {.noSideEffect.}
+  ## Can a league play on a day?
+
+const restingDays = [24, 25] ## of December
+
+func isFor(date: Date; isMidweek, onSundays: bool): bool =
+  ## Leagues play on Saturdays and on holidays, or on Sundays, and on Wednesdays if these are too
+  ## few.
+  if isMidweek: date.weekday == wednesday
+  elif onSundays: date.weekday == sunday
+  else: date.weekday == saturday or date.isHoliday
+
+func findRounds*(first, last: Date; wanted: int; onSundays: bool; isFree: IsFree): seq[Date] =
+  ## So many days for a league, in order. The day after each one is not free any more.
+  for isMidweek in [false, true]:
+    var date = first
+    while result.len < wanted and date <= last:
+      let isResting = date.month == 12 and date.day in restingDays
+      if not isResting and date.isFor(isMidweek, onSundays) and isFree(date) and
+          date.dayBefore notin result: result.add date
+      date = date.dayAfter
+  if result.len < wanted: raise newException(ValueError, "there are too few days for a league")
+  result.sortBySwapping(proc (one, other: Date): bool = one < other)
+
+# --- Round robin ---
+# Who plays whom in which round, if every team is to meet all others.
+#
+# Teams are only numbers here, from 1 on. All but the last one go around in a circle; the last one
+# meets each in turn. If the number of teams is odd, there is no last one, and its opponent rests.
+
+type
+  Meeting = object
+    opponent: int
+    isAtHome: bool
+  Turn* = object
+    ## How far somebody is in going through all matches: first all rounds, then all of them again
+    ## with the other teams at home.
+    isReturn*: bool
+    round*, team*: int
+
+func countPlaces*(teams: int): int = teams + teams mod 2
+  ## The teams with the one that is not there if their number is odd.
+
+func findMeeting(team, round, places: int): Meeting =
+  ## Whom a team meets in a round.
+  let others = places - 1
+  if team == places:
+    for other in 1 .. others:
+      if findMeeting(other, round, places).opponent == places:
+        return Meeting(opponent: other, isAtHome: other > places div 2)
+  var other = (round - team + 2 * others + 1) mod others + 1
+  if other == team: Meeting(opponent: places, isAtHome: team <= places div 2)
+  else: Meeting(opponent: other, isAtHome: (team + other) mod 2 == (if team < other: 1 else: 0))
+
+func findNextMatch*(turn: var Turn; teams: int): array[MatchSide, int] =
+  ## Go on to the next match. The teams in it are counted from 0.
+  let places = teams.countPlaces
+  result = [0, 0]
+  while true:
+    inc turn.team
+    if turn.team > places:
+      turn.team = 1
+      inc turn.round
+      if turn.round > places - 1:
+        turn.round = 1
+        turn.isReturn = not turn.isReturn
+    if turn.round == 0 or turn.team > teams: continue
+    let meeting = findMeeting(turn.team, turn.round, places)
+    if meeting.isAtHome and meeting.opponent <= teams:
+      result = [turn.team - 1, meeting.opponent - 1]
+      if turn.isReturn: swap(result[homeSide], result[awaySide])
+      return
+
+func listMatches*(teams, meetings: int): seq[array[MatchSide, int]] =
+  ## All matches in the order of the rounds, if the teams meet so often.
+  var turn: Turn
+  result = @[]
+  for _ in 1 .. meetings * teams * (teams - 1) div 2: result.add turn.findNextMatch(teams)
+
+# --- Neighbors apart ---
+# Which number each team of a division gets in the schedule.
+
+func keepNeighborsApart*(game: Game; teams: seq[ClubId]): seq[ClubId] =
+  ## The teams in an order in which those from the same place are half of the table away from each
+  ## other. In the schedule, one of two such teams is always away when the other is at home.
+  let half = (teams.len + 1) div 2
+  var places = newSeq[Option[ClubId]](teams.len)
+  var pairs = 0
+  func hasPlace(team: ClubId): bool = some(team) in places
+  for i, team in teams:
+    for other in teams[i + 1 .. ^1]:
+      if pairs < half and not team.hasPlace and not other.hasPlace and
+          game.isNeighbour(team, other):
+        places[pairs] = some(team)
+        places[half + pairs] = some(other)
+        inc pairs
+  for team in teams:
+    if not team.hasPlace: places[places.find(none(ClubId))] = some(team)
+  places.mapIt(it.get)

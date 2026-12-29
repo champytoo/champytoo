@@ -3,10 +3,11 @@
 
 import std/options
 import io/layouts
-import original_saves/[league_table_reader, original_memory]
+import original_saves/[competition_reader, original_memory]
 import sim/games
 import sim/competitions/tables
-export league_table_reader
+
+export competition_reader
 
 const
   groupsAt = 0x4F'u32 ## in a competition

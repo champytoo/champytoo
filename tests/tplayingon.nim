@@ -4,13 +4,12 @@
 import std/[options, os, sequtils]
 import host/[computer, disk, live_calendar, live_clubs, live_facts, live_game, live_players,
              original, original_year, page_display, processor, slot_storage]
-import io/official_files
-import play/days/[everybody, football_year, world_year]
+import io/game_files
+import play/days/[everybody, football_year]
 import play/matches/match_host
 import play/teams/team_pages
 import creations, other_programs, states, suites, world_days
-import original_saves/[addresses, imported_games, original_memory, random_reader,
-                       stored_games]
+import original_saves/[original_folder, original_memory, stored_games, world_reader]
 import sim/matches/contests
 import world/game_store
 import world/worlds except Player

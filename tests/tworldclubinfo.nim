@@ -5,14 +5,14 @@
 
 import std/[options, os, strutils]
 import busy_clubs, competition_visits, fixture_walks, known_runs, pairs, player, quiet_display,
-    states, suites, world_days
+       states, suites, world_days
 import host/[computer, hosted_world, processor]
 import play/doors
-import play/teams/club_info
+import play/teams/opened_pages
 import original_saves/[game_reader, original_memory]
-import sim/clubs/[club_history, season_books]
+import sim/clubs/[club_history, club_records]
+import ui/[club_info, lettering, records]
 import sim/games except Player
-import ui/[club_info, game_fonts, record_texts]
 from walks import brentford
 
 const

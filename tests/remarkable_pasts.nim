@@ -3,12 +3,12 @@
 
 import std/[options, sequtils]
 import host/[live_draws, live_game, live_players, live_tables]
-import original_saves/[game_reader, league_table_reader, original_memory]
+import original_saves/[competition_reader, game_reader, original_memory]
 import other_seasons, walks
 import sim/teams
-import sim/competitions/[competition_ranks, european_cups, round_robin]
+import sim/competitions/[competition_ranks, european_cups, league_plans]
 import sim/countries/tournaments
-import sim/teams/team_names
+import sim/teams/team_kinds
 import sim/games except Player
 
 const

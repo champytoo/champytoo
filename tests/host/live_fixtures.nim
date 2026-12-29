@@ -1,10 +1,11 @@
 ## Changes to the matches of each day while the original runs. `fixture_reader.nim` reads them.
 
 import std/options
-import original_saves/[addresses, fixture_reader, original_memory]
+import original_saves/[fixture_reader, original_memory]
 import sim/calendar
 import sim/competitions/fixtures
 import sim/matches/matches
+
 export fixture_reader
 
 const

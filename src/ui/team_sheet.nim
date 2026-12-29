@@ -1,10 +1,10 @@
 ## The messages about the teams that are named for a match.
 
-from std/sequtils import mapIt
-import ../sim/matches/[contests, obstacles]
-import ../sim/players/bans
+import ../sim/matches/contests
 import ../sim/teams/team_sheets
-import display, languages, names, round_names, wording
+import ../sim/players/bans
+import display, languages, names, wording
+from std/sequtils import mapIt
 
 func playersWanted(contest: Contest): string = spell(contest.lastShirt)
 

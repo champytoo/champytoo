@@ -4,11 +4,11 @@
 import std/[options, os]
 import known_runs, match_years, new_worlds, states, suites, world_days
 import host/[computer, hosted_world, live_game]
-import play/days/[football_year, world_year]
-import original_saves/[addresses, original_memory]
-import sim/matches/contests except Player
+import play/days/football_year
+import original_saves/original_memory
 import sim/teams/squads
 import world/[guests, soundness]
+import sim/matches/contests except Player
 import world/worlds except Player
 from player import computer
 

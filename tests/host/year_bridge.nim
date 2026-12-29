@@ -1,7 +1,7 @@
 ## The program's own course from day to day, in the place of the original's main routine.
 
 import play/days/football_year
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import ui/display
 import computer, original_year, processor, stand_ins
 

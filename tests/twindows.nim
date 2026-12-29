@@ -2,7 +2,7 @@
 
 import std/[options, os, sequtils]
 import host/[computer, processor]
-import original_saves/[addresses, game_reader, original_memory]
+import original_saves/[game_reader, original_memory]
 import sim/games
 import sim/transfers/transfer_windows
 import pairs, player, states, suites

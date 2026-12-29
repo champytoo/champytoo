@@ -2,7 +2,7 @@
 
 import std/options
 import ../[games, teams]
-import ../players/[new_names, new_players]
+import ../players/new_players
 import formations, suitability
 
 type

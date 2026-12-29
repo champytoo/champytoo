@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import languages, menu, page
+import languages, page, page_parts
 
 type
   CompetitionTopic* = enum

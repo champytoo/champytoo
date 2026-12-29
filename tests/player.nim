@@ -1,10 +1,11 @@
 ## Play the original by script: press a control, type, and wait until it waits.
 
 import std/[deques, options, os, sequtils, times]
-import app/keyboard
+import app/player_input
 import original_saves/stored_games
 import host/[clock, computer, controls, disk, graphics_card, input, original]
 import display_twins, folders
+
 export folders
 
 type

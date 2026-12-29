@@ -1,10 +1,12 @@
-## The draws of cups while the original runs. `draw_reader.nim` has what a saved game shows of them.
+## The draws of cups while the original runs. `competition_reader.nim` has what a saved game shows
+## of them.
 
 import std/options
-import original_saves/[draw_reader, game_reader, original_memory]
+import original_saves/[competition_reader, game_reader, original_memory]
 import sim/games
-import sim/competitions/[cup_draws, entered_competitions]
-export draw_reader
+import sim/competitions/[cup_draws, standings]
+
+export competition_reader
 
 const
   (lastWinnerAt, lastSecondAt) = (0x5D7'u32, 0x5D9'u32)

@@ -3,9 +3,9 @@
 ## Needs nothing of the original.
 
 import std/[deques, os]
-import sim/random as luck
-import ui/[bars, main_menu, start_menu]
+import ui/[menus, page_parts]
 import invented_worlds, own_games, own_leaders, suites
+import sim/random as luck
 from folders import newFolder
 
 const

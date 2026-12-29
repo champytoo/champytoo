@@ -2,8 +2,8 @@
 
 import std/options
 import host/[computer, live_game, manager_careers]
-import original_saves/[addresses, original_memory]
-import sim/[games, named_values, teams]
+import original_saves/original_memory
+import sim/[games, lists, teams]
 
 const seasonsBegunAt = 0xA44978'u32.listed
 

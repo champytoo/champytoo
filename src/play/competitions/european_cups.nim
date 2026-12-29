@@ -1,12 +1,11 @@
 ## The cups for clubs of all countries of Europe, and the two matches between their winners.
 
 import std/[options, sequtils]
-import ../../sim/[random, season_days]
+import ../../sim/[calendar, random]
 import ../../sim/competitions/european_cups
-import ../../ui/[display, draw_news]
-import ../countries/[free_days, seeding]
-import chosen_entrants, cups, endings, european_entrants, european_places, groups, league_season,
-       organizer, super_cups
+import ../../ui/[competition_news, display]
+import ../countries/between_countries
+import cups, entrants, european_places, groups, league_season, organizer
 
 const seedCount = 8
 

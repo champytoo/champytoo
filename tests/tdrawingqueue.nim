@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/sequtils
-import app/drawing_queue
+import app/exchange
 import ui/draw_commands
 import suites
 

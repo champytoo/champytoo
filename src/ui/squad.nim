@@ -4,7 +4,7 @@ import std/options
 import ../sim/[games, teams]
 import ../sim/matches/matches
 import ../sim/teams/[availability, lineups, squads]
-import bars, languages, levels, money, names, page, position_names, rating, wording
+import languages, names, page, page_parts, wording
 
 type
   Squad* = object

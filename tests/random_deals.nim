@@ -3,7 +3,7 @@
 import std/[options, random, sequtils]
 import host/[live_deals, live_game]
 import original_saves/original_memory
-import sim/[games, named_values]
+import sim/[games, lists]
 import sim/clubs/finances
 import sim/players/injuries
 import sim/transfers/deals

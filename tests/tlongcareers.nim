@@ -5,7 +5,7 @@
 import std/options
 import sim/games
 import sim/players/careers
-import world/[saved_games, worlds]
+import world/[game_store, worlds]
 import suites
 
 suite "long careers":

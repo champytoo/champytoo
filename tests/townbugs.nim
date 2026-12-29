@@ -6,7 +6,7 @@ import std/[deques, options, os, sequtils, strutils]
 import play/menus/game_shelf
 import sim/[calendar, name_book]
 import sim/transfers/transfers
-import ui/[bars, letters, main_menu, start_menu]
+import ui/[letters, menus, page_parts]
 import invented_worlds, own_games, suites
 from folders import newFolder
 

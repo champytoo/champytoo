@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/options
-import ui/[bars, letters, start_menu]
+import ui/[letters, menus, page_parts]
 import invented_files, own_games, own_leaders, repeated_matches, suites
 from folders import newFolder
 

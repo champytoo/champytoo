@@ -2,14 +2,14 @@
 ## happens from the first match to the final.
 
 import std/[options, sequtils]
-import ../../sim/[random, season_days]
+import ../../sim/[calendar, random]
 import ../../sim/competitions/cup_draws
 import ../../sim/countries/tournaments
 import ../../sim/matches/grounds
 import ../../ui/display
-import ../competitions/[chosen_entrants, cups, endings, groups, league_season, organizer]
-import ../matches/[arranging, match_planner]
-import free_days, national_matches, seeding
+import ../competitions/[cups, european_places, groups, league_season, organizer]
+import ../matches/arranging
+import between_countries, national_matches
 
 proc prepare(organizer: Organizer; plan: FinalsPlan) =
   ## Keep the days free in summer. So far it is certain who holds them, and maybe the holder.

@@ -1,10 +1,13 @@
-## The competitions of a new game, as they are in 1997.
+## The competitions of a new game, as they are in 1997, and how they ended before.
 
-import std/[options, strutils]
-import ../games
+import std/[options, parseutils, strutils, tables]
+import ../[games, random]
+
+# --- Official competitions ---
+# The competitions of a new game, as they are in 1997.
 
 type
-  OfficialCompetition* = object
+  OfficialCompetition = object
     ## A competition with what it takes from others, which are named by their marks.
     mark*: string ## a code that no other competition has, and that says which country it is from
     photo*: string ## the name of its picture; empty if any will do
@@ -246,3 +249,98 @@ func officialCompetitions*(leagues: set[Country]): seq[OfficialCompetition] =
   for number in 0 .. result.high:
     for i, mark in result[number].parts:
       result[number].competition.otherParts[i] = some(result.find(mark))
+
+# --- Past finals ---
+# How competitions ended in the years before the game begins. `past_finals.txt` has the list.
+
+type NamedFinal = object
+  ## The end of a competition in one year, by the names of the teams.
+  year*: int
+  host*: string ## the country where it was held; empty if that says nothing
+  winner*: Option[string]
+  runnerUp*: string
+  isShared*: bool ## both have won
+
+const
+  finals = staticRead("past_finals.txt")
+  firstYear = 1900
+  misnamed = {"Sporting Lisbon": "Sporting L", "Stuttgart Kickers": "Kickers",
+    "Wolfsburg": "VfB Wolfsburg", "Marítimo": "Maritímo",
+    "Vitória Guimarães": "Guimarães"}.toTable
+    ## What the original looks for instead: another club has a name that begins so, or none has.
+
+func cut(text, divider: string): (string, string) =
+  ## What is before and behind a divider. Without one there is nothing behind it.
+  let parts = text.split(divider, maxsplit = 1)
+  (parts[0], if parts.len > 1: parts[1] else: "")
+
+func toFinal(line: string): NamedFinal =
+  ## Read a line such as `94 Brazil, Italy in USA` or `91 Arsenal = Tottenham`.
+  var year: int
+  let yearSize = line.parseInt(year)
+  let (teams, host) = line[yearSize + 1 .. ^1].cut(" in ")
+  result = NamedFinal(year: firstYear + year, host: host, isShared: " = " in teams)
+  let (winner, runnerUp) = teams.cut(if result.isShared: " = " else: ", ")
+  if winner != "-": result.winner = some(winner)
+  result.runnerUp = runnerUp
+
+func readPastFinals*(): Table[string, seq[NamedFinal]] =
+  ## The ends of each competition by its mark, the last one first.
+  var mark = ""
+  result = initTable[string, seq[NamedFinal]]()
+  for line in finals.splitLines:
+    if line == "" or line[0] == '#': continue
+    if line[0] in Digits: result[mark].add line.toFinal
+    else:
+      mark = line
+      result[mark] = @[]
+
+func misname*(name: string): string = misnamed.getOrDefault(name, name)
+  ## How the original calls a club when it looks for it.
+
+# --- Likely entrants ---
+# Which club of a country comes into a competition if nobody plays out who has earned it.
+
+type EntrantSearch* = object
+  nation*: ClubId ## whose clubs are meant
+  continent*: Option[Continent] ## instead of this, whose countries are
+  below*: Option[CompetitionId] ## only among the clubs that belong there
+  taken*: seq[ClubId] ## these are in a competition already that they cannot be in too
+  banned*: Option[ClubId]
+  luck*: int ## how much chance has to say, against how good the clubs are
+  place*: Option[int] ## that the club had in its league, if the season before the game counts
+
+func isCandidate(club: Club; id: ClubId; search: EntrantSearch): bool =
+  let isFromThere = if search.continent.isSome: club.continent == search.continent
+                    else: club.nation == some(search.nation)
+  isFromThere and not club.isUnder21 and some(id) != search.banned and
+    (search.below.isNone or club.division == search.below)
+
+func score(club: Club; luck: int; random: var Random): int =
+  let most = luck + (if random.isOneIn(3): 3 else: 2)
+  random.below(most) + club.standing div 10
+
+func findByPlace(game: Game; search: EntrantSearch): Option[ClubId] =
+  ## The best club that had the place. The original has no room for how good the very best clubs
+  ## are, and takes them for the worst.
+  const (tooGood, room) = (128, 256)
+  var best: int
+  result = none(ClubId)
+  for id, club in game.clubs:
+    if not club.isCandidate(id, search) or id in search.taken or
+        club.lastPosition != search.place.get: continue
+    let score = if club.standing < tooGood: club.standing else: club.standing - room
+    if result.isNone or score > best: (result, best) = (some(id), score)
+
+func findEntrant*(game: Game; search: EntrantSearch; random: var Random): Option[ClubId] =
+  ## One of the best clubs. None if all are taken.
+  result = none(ClubId)
+  if search.place.isSome:
+    result = game.findByPlace(search)
+    if result.isSome: return
+  var best: int
+  for id, club in game.clubs:
+    if not club.isCandidate(id, search): continue
+    let score = club.score(search.luck, random) # those who are taken try their luck too
+    if id notin search.taken and (result.isNone or score > best):
+      (result, best) = (some(id), score)

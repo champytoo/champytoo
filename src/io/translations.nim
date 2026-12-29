@@ -7,7 +7,7 @@ type
   Entry = object
     context, text, plural: string
     others: seq[string] ## what the file has for it, one for each form of a word
-  PluralRule* = object
+  PluralRule = object
     ## Which form of a word goes with a number, as a formula in the way of C, such as `n != 1`.
     formula: string
   Translations* = object

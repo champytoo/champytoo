@@ -1,6 +1,6 @@
 ## The record behind the last player of the original.
 
-import original_saves/[original_memory, player_reader]
+import original_saves/[game_reader, original_memory]
 import host/live_players
 import sim/games
 

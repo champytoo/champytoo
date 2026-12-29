@@ -2,9 +2,9 @@
 ## what they are worth and want for some club, and what happens when they go there.
 
 import std/[options, sequtils]
-import sim/teams except Player
-import sim/transfers/[joining, market, moves, selling, wages, worth]
+import sim/transfers/[joining, market, moves, wages, worth]
 import invented_worlds
+import sim/teams except Player
 from invented/made_up_names import between
 
 type

@@ -8,9 +8,9 @@
 
 import std/[monotimes, os, strutils, times]
 import host/original
-import sim/games except Player
-import ui/start_menu
+import ui/menus
 import days, player, states
+import sim/games except Player
 
 type Stop = object
   ## A day to keep, up to its first moment.

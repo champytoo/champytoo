@@ -3,18 +3,16 @@
 import std/[options, os, sets, strutils, tables]
 import host/[computer, live_game, live_match, processor]
 import original_saves/[fixture_reader, original_memory]
-import play/[doors, game_parts]
-import play/days/[football_year, world_year]
-import io/[comments_file, official_files]
+import play/[doors, whole_game]
+import play/days/football_year
+import io/[comments_file, game_files]
 import sim/[bugs, lists]
-import sim/competitions/eligibility
-import sim/matches/shirt_colors
+import sim/matches/permits
 import sim/teams/[lineups, squads, team_sheets]
-import sim/matches/contests except Player
 import ui/wording
 import known_runs, lucky_display, match_days, match_years, pairs, quick_watcher, states, suites,
-    walks, watched_days, world_days
-import world/calendars
+       walks, watched_days, world_days
+import sim/matches/contests except Player
 import world/worlds except Player
 from host/hosted_world import readWorld
 from player import close, computer, controlNumbers, doneControl, gameFolder, has, newFolder

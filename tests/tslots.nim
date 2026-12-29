@@ -3,10 +3,10 @@
 import std/[options, os]
 import host/[computer, disk, hosted_world, processor]
 import creations, differences, imports, lone_days, pairs, player, states, suites
-import io/official_files
-import original_saves/[addresses, imported_games, original_memory, stored_games]
-import sim/games except Player
+import io/game_files
+import original_saves/[original_folder, original_memory, stored_games]
 import world/new_people
+import sim/games except Player
 import world/worlds except Player
 
 const

@@ -1,11 +1,10 @@
 ## Everybody that a new game begins with, out of the official files.
 
 import std/[options, sequtils]
-import ../io/[databases, older_databases, official_databases, official_files, official_texts]
+import ../io/[databases, game_files, official_databases, official_texts]
 import ../sim/teams
-import ../sim/start/[career_intake, database_faults, entries, manager_intake, player_intake,
-                     team_intake]
-import ../ui/database_faults
+import ../sim/start/[entries, manager_intake, player_intake, team_intake]
+import ../ui/database_pages
 import landmarks, worlds
 
 proc findFaults*(readOfficial: ReadOfficial; leagues: set[Country]): seq[DatabaseFault] =

@@ -1,11 +1,29 @@
-## What a result does for each of the two teams, whatever it means in its competition: for its form,
-## its board, its manager and its books.
+## What a result does for each of the two teams, whatever it means in its competition.
 
 import std/options
-import ../[games, teams]
-import ../clubs/[club_records, home_grounds, recent_form, season_books]
-import ../competitions/[competition_ranks, results, season_outcomes]
+import ../[clubs, games, teams]
+import ../clubs/[club_records, neighbors]
+import ../competitions/[competition_ranks, outcomes]
 import matches
+
+# --- Recent form ---
+# How a club has done lately.
+
+func followedBy(form: Form; latest: int): Form =
+  result[0] = latest
+  for i in 1 .. high(form): result[i] = form[i - 1]
+
+func noteForm*(club: var Club; isAtHome: bool; value: int) =
+  ## Put what the latest match was worth before the others, of which the oldest is forgotten.
+  if isAtHome: club.homeForm = club.homeForm.followedBy(value)
+  else: club.awayForm = club.awayForm.followedBy(value)
+  club.recentForm = 0
+  for form in [club.homeForm, club.awayForm]:
+    for worth in form: club.recentForm += abs(worth)
+
+# --- Match verdicts ---
+# What a result does for each of the two teams, whatever it means in its competition: for its form,
+# its board, its manager and its books.
 
 type
   Verdict* = object

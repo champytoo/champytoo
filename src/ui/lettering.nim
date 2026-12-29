@@ -1,14 +1,17 @@
-## The sizes of letters, and how much room texts take.
+## The fonts of the game, the sizes of letters, and how much room texts take.
 
 import std/[sequtils, strutils, tables, unicode]
 import ../io/fonts
 import languages
 
+# --- Lettering ---
+# The sizes of letters, and how much room texts take.
+
 type
   TextSize* = enum
     ## The game's fonts, from the smallest; the value is the number in the name of the file.
     tiny = 1, small = 2, medium = 3, large = 4, larger = 5, subtitle = 6, title = 7
-  LetterRoom* = object
+  LetterRoom = object
     ## How much room the letters of a font take.
     widths*: Table[Rune, int]
     slantGap*: int ## between two that would touch
@@ -75,3 +78,39 @@ func rowStart*(size: TextSize; y, height, row, count: int): int =
   let rules = sizes[size]
   let needed = count * rules.height + (count - 1) * rules.gap
   y - rules.rise + (height - needed) div 2 + row * (rules.height + rules.gap)
+
+# --- Game fonts ---
+# The fonts that the game is written in. `docs/ASSETS.md` says where they come from.
+
+type GameFonts* = array[TextSize, Font]
+
+func readSource(name: string): string {.compileTime.} =
+  staticRead("../../assets/fonts/" & name & ".bdf")
+
+const
+  sources: array[TextSize, string] = [
+    tiny: readSource("tiny"), small: readSource("small"), medium: readSource("medium"),
+    large: readSource("large"), larger: readSource("larger"), subtitle: readSource("subtitle"),
+    title: readSource("title")]
+  moreSources: array[TextSize, string] = [
+    tiny: readSource("tiny-more"), small: readSource("small-more"),
+    medium: readSource("medium-more"), large: readSource("large-more"),
+    larger: readSource("larger-more"), subtitle: readSource("subtitle-more"),
+    title: readSource("title-more")]
+    ## The letters of more languages, which the others do not have.
+
+func readGameFonts*(): GameFonts =
+  ## All of them, by size.
+  result = default(GameFonts)
+  for size, font in result.mpairs:
+    font = sources[size].readBdf(size.baseline)
+    font.addMissing moreSources[size].readBdf(size.baseline)
+    # In the other sizes no strokes touch.
+    if size in small .. larger: font.slantGap = 1
+
+func measure*(fonts: GameFonts): Lettering =
+  ## How wide the letters are.
+  result = new Lettering
+  for size, font in fonts:
+    result[size].slantGap = font.slantGap
+    for letter, character in font.characters: result[size].widths[letter] = character.width

@@ -1,10 +1,85 @@
 ## The app's folder with the saved games, and what belongs to no single one of them.
 
 import std/[options, os, strutils]
-import ../io/[hall_of_fame_file, official_files, sealed_files, stored_values]
+import ../io/[bytes, game_files, hall_of_fame_file, sealed_files, stored_values]
 import ../sim/managers/manager_tables
-import ../ui/[languages, preferences, start_menu]
-import saved_games, worlds
+import ../ui/[languages, menus, preferences]
+import worlds
+
+# --- Saved games ---
+# Saved games. Each is one file: what it is, and then the whole world.
+#
+# The values in it have names, so a game from before a field was added or removed can still be
+# opened. Only if something gets another meaning, the format needs a new version.
+
+type
+  SavedGameError* = object of CatchableError
+    ## A saved game cannot be opened. The text is for the player.
+  SaveTitle = object
+    ## What a list of saved games shows. It is read without the rest.
+    name*: string ## as the player calls it
+    date*: Option[Date] ## the day in the game
+    leagues*: set[Country] ## that are played
+
+const
+  gameSignature = "ChampyToo saved game\n"
+  gameVersion = 1
+  complaints: array[SealProblem, Text] = [english"This is not a saved game.",
+    english"This game was saved by a later version of the program.",
+    english"This saved game is damaged."]
+
+func titleOf(world: World; name: string): SaveTitle =
+  result = SaveTitle(name: name, date: world.game.today)
+  for country, league in world.game.leagues:
+    if league.isPlayed: result.leagues.incl country
+
+func toSavedGame*(world: World; name: string): string =
+  ## A world as the contents of a file.
+  let title = toStored(world.titleOf(name))
+  var contents: string
+  contents.putCount title.len
+  contents.add title
+  contents.add pack(toStored(world[]))
+  seal(contents, gameSignature, gameVersion)
+
+template explain(body: untyped) =
+  ## Tell the player in plain words if the data are no good.
+  try: body
+  except SealError as error: raise newException(SavedGameError, complaints[error.problem].tr)
+  except StoredError as error:
+    raise newException(SavedGameError,
+                       tr("This saved game cannot be read: {reason}.", reason = error.msg))
+
+func readTitle*(data: string): SaveTitle =
+  ## What a saved game is.
+  result = SaveTitle()
+  explain:
+    var contents = Cursor(data: data.openSeal(gameSignature, gameVersion))
+    readStored(contents.takeBytes(contents.takeCount), result)
+
+func readSavedGame*(data: string): World =
+  ## The world in a saved game.
+  result = World()
+  explain:
+    var contents = Cursor(data: data.openSeal(gameSignature, gameVersion))
+    discard contents.takeBytes(contents.takeCount)
+    readStored(unpack(contents.takeBytes(contents.left)), result[])
+
+proc save*(world: World; name, path: string) =
+  ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was
+  ## there before is still there.
+  let data = world.toSavedGame(name)
+  try: replaceFile(path, data)
+  except IOError, OSError:
+    raise newException(SavedGameError,
+                       tr("The game could not be saved. Perhaps the disk is full, or nobody may " &
+                          "write to the folder of the saved games."))
+
+proc restore*(path: string): World = readSavedGame(readFile(path))
+  ## The game in a file.
+
+# --- Game store ---
+# The app's folder with the saved games, and what belongs to no single one of them.
 
 type GameStore* = ref object
   folder: string
@@ -26,19 +101,19 @@ const
   speedFile = "match-speed"
   speedSignature = "ChampyToo match speed\n"
   soundFile = "sound-folder"
-  signature = "ChampyToo hall of fame\n"
-  version = 1
+  fameSignature = "ChampyToo hall of fame\n"
+  storeVersion = 1
 
 proc readKept[T: enum | set](path, signature: string; usual = default(T)): T =
   ## What was kept in a file. Without it, or if it is damaged, everything is as usual.
   if not fileExists(path): return usual
   result = default(T)
-  try: readStored(readFile(path).openSeal(signature, version), result)
+  try: readStored(readFile(path).openSeal(fameSignature, storeVersion), result)
   except SealError, StoredError: result = usual
 
 proc keepFile[T: enum | set](path, signature: string; value: T) =
   ## If the file cannot be written, they last until the program ends.
-  try: replaceFile(path, seal(toStored(value), signature, version))
+  try: replaceFile(path, seal(toStored(value), fameSignature, storeVersion))
   except IOError, OSError: discard
 
 proc readLine(path: string): string =
@@ -80,7 +155,7 @@ proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
   let path = store.folder / hallFile
   try:
     if fileExists(path):
-      readStored(readFile(path).openSeal(signature, version), result)
+      readStored(readFile(path).openSeal(fameSignature, storeVersion), result)
       return
   except SealError, StoredError: discard
   readOfficial("hiscores.bin").readBestManagers
@@ -112,7 +187,8 @@ proc open*(store: GameStore; readOfficial: ReadOfficial) =
 
 proc saveHall*(store: GameStore) =
   ## Keep the best managers for the next games.
-  replaceFile(store.folder / hallFile, seal(toStored(store.bestManagers), signature, version))
+  replaceFile(store.folder / hallFile,
+              seal(toStored(store.bestManagers), fameSignature, storeVersion))
 
 proc enter*(store: GameStore; people: seq[BestManager]) =
   ## Give people the places among the best managers that they have earned.

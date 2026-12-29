@@ -5,7 +5,7 @@ import std/[options, os, sequtils, strutils]
 import differences, known_runs, match_days, match_years, quick_watcher, states, suites, world_days
 import host/[hosted_world, live_random]
 import play/doors
-import play/days/[football_year, world_year]
+import play/days/football_year
 import original_saves/original_memory
 import sim/random
 import sim/competitions/rounds

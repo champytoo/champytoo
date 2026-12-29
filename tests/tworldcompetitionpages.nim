@@ -3,13 +3,12 @@
 
 import std/[options, os]
 import competition_visits, filled_tables, fixture_walks, known_runs, other_seasons, pairs, states,
-    suites
+       suites, world_days
 import play/doors
-import play/matches/day_fixtures
+import play/matches/fixtures
 import original_saves/original_memory
-import sim/games except Player
 import ui/competition_info
-import world_days
+import sim/games except Player
 
 const (playedDay, firstReport) = (Date(year: 1998, month: 1, day: 31), 50)
 

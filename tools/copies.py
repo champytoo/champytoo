@@ -18,7 +18,7 @@ ALLOWED = {
     # It reads a game to keep it.
     'src/play/teams/team_pages.nim: readGame',
     # Only for a player who is in no list yet: he gets a place in the copy.
-    'src/play/teams/player.nim: draw',
+    'src/play/teams/opened_pages.nim: draw',
 }
 ADVICE = """
 Such a copy takes long. If a routine within the one named here uses the game, make it a template, or a
@@ -29,8 +29,8 @@ If the copy is needed, and is not made again and again, add the routine to ALLOW
 RULES = ('src/sim/', 'src/world/')
 KEPT = {
     # The copy is changed, and then takes the place of the player.
-    'src/sim/players/health_days.nim: injure', 'src/sim/matches/unseen_matches.nim: takePart',
-    'src/world/first_days.nim: beginPlayer',
+    'src/sim/players/health.nim: injure', 'src/sim/matches/unseen_matches.nim: takePart',
+    'src/world/creation.nim: beginPlayer',
     # Somebody who is made up begins as a copy of a real player.
     'src/sim/teams/squad_filling.nim: addNewPlayer', 'src/world/guests.nim: fillUpTeam',
     # The team as it was, while it changes.

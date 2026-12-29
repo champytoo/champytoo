@@ -1,13 +1,42 @@
-## A cup from the first draw to the final, by its plan.
-##
-## The cup itself only draws: who wins a match goes on by the rules for all matches. On the day
-## after a round, those who are left are drawn again, with a place kept for who wins a replay.
+## Cups from the first draw to the final, by their plans, and super cups before the season.
 
 import std/[options, sequtils]
-import ../../sim/competitions/[british_cups, cup_draws, cup_plans]
+import ../../sim/[calendar, games, random]
+import ../../sim/competitions/[cup_draws, cup_plans, domestic_cups, tables]
 import ../../ui/[display, match_news]
-import ../matches/[arranging, match_messages, match_planner]
-import cup_entrants, endings, groups, league_season, organizer
+import ../matches/arranging
+import entrants, groups, league_season, organizer
+
+# --- Endings ---
+# Whether a competition has just played its last matches so far, so that somebody has to go on.
+
+type Ending* = enum
+  stillGoing, endedBefore, justEnded
+
+proc arePlayed(organizer: Organizer; id: CompetitionId): bool =
+  ## Are all matches in the tables of a competition played?
+  for group in 0 ..< organizer.game.competitions[id].groups:
+    if not organizer.tableOf(id, group).isOver: return false
+  true
+
+proc findEnding*(organizer: Organizer; id: CompetitionId; delay = 0): Ending =
+  ## A competition has just ended on the first working day after the last match that is arranged. In
+  ## those between countries, work goes on at weekends. It can wait some days longer.
+  let competition = organizer.game.competitions[id]
+  let today = organizer.game.today.get.daysLater(-delay)
+  if competition.lastMatch.isNone or today <= competition.lastMatch.get: return stillGoing
+  let isInGroups = competition.groups != 0 and competition.currentRound < competition.rounds.len and
+    competition.rounds[competition.currentRound].isInGroups
+  if isInGroups and not organizer.arePlayed(id): return stillGoing
+  let workDay = if competition.kind == international: competition.lastMatch.get.dayAfter
+                else: competition.lastMatch.get.nextWorkingDay
+  if today == workDay: justEnded else: endedBefore
+
+# --- Cups ---
+# A cup from the first draw to the final, by its plan.
+#
+# The cup itself only draws: who wins a match goes on by the rules for all matches. On the day
+# after a round, those who are left are drawn again, with a place kept for who wins a replay.
 
 proc planRounds*(organizer: Organizer; cup: CompetitionId; plans: seq[PlannedRound]) =
   ## Give each round its day.
@@ -169,3 +198,37 @@ proc playLeagueCup*(organizer: Organizer; display: Display) =
   if organizer.game.today.get.isOn(seasonStart):
     organizer.world.lateEntrants = organizer.findClubsInEurope(england).len
   organizer.playCup(display, planLeagueCup(organizer.world.lateEntrants))
+
+# --- Super cups ---
+# The super cups: two teams and one match, or one at home and one away, before the season begins.
+
+proc findTeams(organizer: Organizer; plan: SuperCupPlan): array[2, ClubId] =
+  ## The champions and the winners of the cup, or somebody else if they are the same.
+  let league = organizer.game.famous[plan.league]
+  let champions = organizer.lastFinalOf(league)
+  result = [champions.winner, organizer.lastFinalOf(organizer.game.famous[plan.nationalCup]).winner]
+  if result[0] != result[1]: return
+  case plan.substitute
+  of runnerUp: result[1] = champions.second
+  of secondInTable: result[1] = organizer.tableOf(league).lines[1].club
+  of nextBest:
+    for club in organizer.orderClubs(plan.country, plan.league)[1 .. ^1]:
+      if club != result[0]:
+        result[1] = club
+        return
+
+proc holdTie*(organizer: Organizer; display: Display; cup: CompetitionId;
+              teams: array[2, ClubId]; rounds: seq[PlannedRound]; drawsAgain = false) =
+  ## Let two teams play for a cup.
+  organizer.startSeason(cup, @teams)
+  organizer.planRounds(cup, rounds)
+  organizer.enterDraw(cup, @teams)
+  var tie = organizer.contendersOf(cup).pairInOrder(organizer.random)[0]
+  organizer.keepTies(cup, @[tie])
+  if drawsAgain and organizer.random.below(2) == 1: swap(tie.home, tie.away)
+  organizer.arrangeTie(display, cup, 0, tie)
+
+proc holdSuperCup*(organizer: Organizer; display: Display; plan: SuperCupPlan) =
+  ## Arrange a super cup on the first day of the season.
+  organizer.holdTie(display, organizer.game.famous[plan.cup], organizer.findTeams(plan),
+                    plan.rounds, plan.drawsAgain)

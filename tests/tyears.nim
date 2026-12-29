@@ -2,11 +2,11 @@
 ## each kind of day brings.
 
 import std/[hashes, options, os]
-import play/days/football_year except Player
-import original_saves/[addresses, original_memory]
-import sim/teams/team_names
+import original_saves/original_memory
+import sim/teams/team_kinds
 import host/[computer, graphics_card, live_game]
 import match_days, pairs, player, states, suites, walks, years
+import play/days/football_year except Player
 
 const
   todayAt = [0xA4496C'u32.listed, 0xA4496E'u32.listed, 0xA4496F'u32.listed]

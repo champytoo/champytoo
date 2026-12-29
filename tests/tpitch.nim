@@ -1,7 +1,7 @@
 ## The tables of the pitch, against those that the original works out when it starts.
 
 import host/computer
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/matches/pitch
 import sim/teams/formations
 import player, states, suites

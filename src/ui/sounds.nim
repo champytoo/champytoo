@@ -18,7 +18,7 @@ type
 const
   noiseRate* = 11025 ## of the numbers of a noise in a second
   speechRate* = 22050
-  bytesOfSpeech* = 2 ## for each number
+  bytesOfSpeech = 2 ## for each number
 
 func lengthOfSpeech*(recording: string): Duration =
   initDuration(milliseconds = recording.len * 1000 div (speechRate * bytesOfSpeech))

@@ -1,8 +1,8 @@
 ## Whether players are there for a match, by the port's rules and the memory of the original.
 
 import std/options
-import original_saves/[fixture_reader, game_reader, league_table_reader, original_memory,
-                       season_reader]
+import original_saves/[competition_reader, fixture_reader, game_reader, history_reader,
+                       original_memory]
 import sim/games
 import sim/competitions/fixtures
 import sim/matches/permits

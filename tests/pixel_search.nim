@@ -1,7 +1,7 @@
 ## Find where pictures differ.
 
 import std/[options, sequtils]
-import ui/[draw_commands, mouse, pictures]
+import ui/[controls, draw_commands, pictures]
 
 const
   pictureSize* = pictureWidth * pictureHeight

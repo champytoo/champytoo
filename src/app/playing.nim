@@ -1,9 +1,8 @@
 ## The window and the game beside it, until one of them ends.
 
 import std/[monotimes, options, os, sequtils, times]
-import ../ui/[areas, controls, mouse]
-import controller, device_use, folders, game_session, keyboard, loudspeaker, player_event,
-       steering, window
+import ../ui/[areas, controls]
+import controller, folders, game_session, loudspeaker, player_input, steering, window
 
 type Playing = object
   window: ref GameWindow

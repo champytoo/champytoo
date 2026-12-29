@@ -1,7 +1,7 @@
 ## The DOS services the program asks for with interrupt 21h.
 
 import std/[options, os, strutils, tables, times]
-import io/meanings
+import io/records
 import original_saves/original_memory
 import clock, computer, disk, input, mouse, processor
 
@@ -149,7 +149,7 @@ proc serveDos*(computer: Computer) =
   of 0x35: computer.cpu[ebx] = 0 # no interrupt has a handler worth keeping
   of 0x36: computer.readFreeSpace
   of 0x3C: computer.openFile(creating)
-  of 0x3D: computer.openFile(if (computer.cpu[al] and 3) == 0: reading else: changing)
+  of 0x3D: computer.openFile(if (computer.cpu[al] and 3) == 0: OpenMode.reading else: changing)
   of 0x3E: computer.closeFile
   of 0x3F: computer.readFile
   of 0x40: computer.writeFile

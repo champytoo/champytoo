@@ -2,9 +2,10 @@
 ## time in memory.
 
 import std/options
-import original_saves/[addresses, original_memory, stored_games]
+import original_saves/[original_memory, stored_games]
 import sim/games
 import computer, disk, processor, slot_storage, stand_ins
+
 export HistoryFile, historySizes
 
 const

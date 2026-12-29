@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find routines of more than 40 lines, tests among them, and modules of more than 300.
+"""Find routines of more than 40 lines, tests among them, and modules of more than 500.
 
     python3 tools/lengths.py
 
@@ -10,7 +10,7 @@ import re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MOST_IN_ROUTINE, MOST_IN_MODULE = 40, 300
+MOST_IN_ROUTINE, MOST_IN_MODULE = 40, 500
 
 ALLOWED = {
     ('src/io/club_layouts.nim', 'exchange'): 'a list of the fields of a club, one on each line',

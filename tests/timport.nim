@@ -3,11 +3,11 @@
 
 import std/[options, os, strutils, times]
 import host/[computer, disk, hosted_world, live_facts, slot_index, slot_storage]
-import io/official_files
-import play/menus/[autosave, game_shelf]
+import io/game_files
+import play/menus/game_shelf
 import differences, imports, suites
-import original_saves/[imported_games, original_folder, stored_games]
-import world/[game_store, saved_games, soundness]
+import original_saves/[original_folder, stored_games]
+import world/[game_store, soundness]
 import world/worlds except Player
 from player import close, computer, gameFolder, newFolder
 from states import restoreFrom, seasonFolder, seasonsFolder

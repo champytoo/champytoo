@@ -3,9 +3,9 @@
 import std/options
 import host/[computer, controls, layout, processor]
 import known_runs, led_years, mended_slips, pairs, player, watched_days, world_days
-import play/[doors, game_parts]
+import play/[doors, whole_game]
 import play/menus/[main_menu, menus]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/lists
 
 type MenuDays* = object

@@ -8,12 +8,12 @@
 ## speaks the language of a file that somebody is working on, see `tools/texts.nim`.
 
 import std/[os, times]
-import app/[about, folders, game_session, playing, problems, settings, window, window_display]
+import app/[folders, game_session, playing, problems, sdl, settings, window, window_display]
 import io/[game_files, translations]
 import play/whole_game
 import play/menus/game_shelf
 import sim/random
-import ui/[ending, game_fonts, languages]
+import ui/[display, languages, lettering]
 
 proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
   ## Play the game that the files in a folder belong to.

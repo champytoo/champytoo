@@ -1,13 +1,13 @@
 ## The end of a season in a world, against the original.
 
 import std/[options, os]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import host/[computer, processor, stand_ins]
 import play/days/[everybody, season_end]
-import sim/games except Player
 import sim/players
-import ui/game_fonts
+import ui/lettering
 import known_runs, quiet_display, season_ends, spare_record, states, suites, world_days
+import sim/games except Player
 from player import computer, gameFolder
 from walks import appoint, brentford, chelsea
 

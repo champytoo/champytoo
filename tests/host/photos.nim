@@ -4,7 +4,7 @@ import std/options
 import io/texts
 import original_saves/[game_reader, original_memory]
 import sim/lists
-import ui/[ground_photos, page]
+import ui/[page, pictures]
 import computer, disk, layout, processor
 
 const

@@ -1,9 +1,9 @@
 ## Groups in cups and playoffs: the draw, the matches, and who goes on.
 
 import std/[options, sequtils]
-import ../../sim/competitions/[cup_plans, draws, group_stages, league_verdicts, tables]
-import ../../ui/[display, draw_news]
-import ../matches/[arranging, match_planner]
+import ../../sim/competitions/[cup_draws, cup_plans, group_stages, standings, tables]
+import ../../ui/[competition_news, display]
+import ../matches/arranging
 import league_days, league_season, organizer, season_outcomes
 
 proc prepareGroups*(organizer: Organizer; cup: CompetitionId; plan: GroupPlan) =

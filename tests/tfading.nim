@@ -3,10 +3,10 @@
 ## Needs nothing of the original.
 
 import std/sequtils
-import app/[exchange, fading, photos, window_display]
+import app/[exchange, photos, window, window_display]
 import io/game_files
 import sim/random
-import ui/[areas, colors, display, draw_commands, game_fonts, page]
+import ui/[areas, colors, display, draw_commands, lettering, page]
 import invented_files, scripts, suites
 
 const

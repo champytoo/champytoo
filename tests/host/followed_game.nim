@@ -2,7 +2,7 @@
 ## day: only the records that the original has changed are read again.
 
 import io/[layouts, records]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/games
 import live_game
 

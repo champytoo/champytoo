@@ -4,7 +4,7 @@
 
 import std/[deques, options, os, sequtils, strutils]
 import sim/[calendar, football_year, random]
-import ui/[bars, letters, main_menu, start_menu]
+import ui/[letters, menus, page_parts]
 import app/exchange
 import invented_worlds, own_games, suites
 from folders import newFolder

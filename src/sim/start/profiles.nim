@@ -2,7 +2,7 @@
 
 import std/options
 import ../games
-import ../teams/positions
+import ../teams/formations
 
 type
   Profile* = object

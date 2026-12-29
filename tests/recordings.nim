@@ -4,7 +4,7 @@
 
 import std/[options, os, strutils]
 import invented/invented_game
-import io/[packing, stored_values]
+import io/[sealed_files, stored_values]
 import marks
 import world/[guests, worlds]
 

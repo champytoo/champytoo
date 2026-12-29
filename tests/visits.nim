@@ -2,14 +2,14 @@
 ## at the original's.
 
 import std/options
-import differences, known_runs, match_days, mended_slips, open_pages, pairs, player, states
-import world_days
+import differences, known_runs, match_days, mended_slips, open_pages, pairs, player, states,
+       world_days
 import host/[computer, hosted_world, live_game, live_match, new_players_bridge, processor]
-import play/[doors, game_parts]
-import original_saves/[addresses, original_memory]
+import play/[doors, whole_game]
+import original_saves/original_memory
 import sim/bugs
 import sim/matches/matches
-import ui/bars
+import ui/page_parts
 import world/[game_store, guests]
 import world/worlds except Player
 from walks import arsenal

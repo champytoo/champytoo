@@ -5,15 +5,15 @@ import std/[options, os, sequtils]
 import known_runs, quick_watcher, states, suites, visits, world_days
 import host/[computer, hosted_world, processor]
 import play/doors
-import play/matches/[match_show, world_stage]
+import play/matches/[match_host, match_show]
 import play/teams/team_pages
-import sim/named_values
+import sim/lists
 import sim/matches/[contests, course]
 import sim/teams/[availability, team_sheets]
-import world/match_in_progress
+import world/match_traces
 import world/worlds except Player
 from io/comments_file import readComments
-from io/official_files import commentaryFile
+from io/game_files import commentaryFile
 from player import close, computer, gameFolder
 
 type Known = object

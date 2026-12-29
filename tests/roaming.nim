@@ -4,11 +4,12 @@
 
 import std/[algorithm, deques, os, random, sequtils, strutils, times]
 import app/exchange
-import play/menus/autosave
+import play/menus/game_shelf
 import sim/football_year
-import ui/[bars, controls, letters, main_menu, squad, start_menu]
+import ui/[controls, letters, menus, page_parts, squad]
 import differences, directions, own_games, suites
 from folders import gameFolder, newFolder
+
 from sim/random as luck import nil
 
 type

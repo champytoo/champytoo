@@ -1,9 +1,10 @@
 ## The jobs of managers while the original runs: who applies, and what boards expect.
 
-import original_saves/[addresses, game_reader, job_reader, original_memory, season_reader]
+import original_saves/[game_reader, history_reader, original_memory, world_reader]
 import sim/games
 import sim/managers/job_market
-export job_reader, season_reader
+
+export world_reader, history_reader
 
 proc noteAnswer*(memory: OriginalMemory; person: HumanId; team: ClubId; answer: JobAnswer) =
   memory.write(person.placeOf(team, answer), 1'u8)

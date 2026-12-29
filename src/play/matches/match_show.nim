@@ -1,13 +1,35 @@
-## Show a match while it is played: what happens, and the comments on it, as fast as the player
-## likes. The match goes the same way when nobody watches.
+## Show a match while it is played: what happens, and the comments on it, as fast as wanted.
 
-import std/[options, strutils, times]
-import ../../io/comments_file
+import std/[options, sequtils, strutils, times]
+import ../../io/[comments_file, game_files]
 import ../../sim/matches/[contests, course, matches]
-import ../../ui/[comment_numbers, comments, display, languages, running_match]
+import ../../ui/[comments, display, languages, running_match]
 import ../../world/worlds
 import ../teams/team_pages
 import match_report, match_sounds, tactics
+
+# --- Comment lines ---
+# All that can be said about a match.
+
+const
+  ownLines = ownCommentary.readComments
+  ownTexts = ownLines.mapIt(it.text)
+
+proc translateOwnLines(): seq[CommentLine] =
+  result = ownLines
+  for line in result.mitems: line.text = line.text.trOneOf(ownTexts)
+
+proc readLines*(official: ReadOfficial): seq[CommentLine] =
+  ## The comments in the files of the game. Those are English, so another language has the program's
+  ## own ones, if somebody has translated them.
+  if isTranslated():
+    let translated = translateOwnLines()
+    if translated != ownLines: return translated
+  official(commentaryFile).readComments
+
+# --- Match show ---
+# Show a match while it is played: what happens, and the comments on it, as fast as the player
+# likes. The match goes the same way when nobody watches.
 
 type
   Telling = enum

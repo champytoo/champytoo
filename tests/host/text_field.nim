@@ -2,9 +2,10 @@
 
 import std/options
 import io/texts
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import ui/[display, typing]
 import computer, processor
+
 export typing
 
 const

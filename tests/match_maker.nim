@@ -2,7 +2,7 @@
 
 import std/random
 import host/[live_game, live_match]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/games
 import sim/matches/matches
 

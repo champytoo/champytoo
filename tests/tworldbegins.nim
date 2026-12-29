@@ -6,10 +6,10 @@
 import std/[options, sequtils]
 import play/doors
 import play/competitions/organizer
-import play/days/[everybody, football_year, season_end, world_year]
+import play/days/[everybody, football_year, season_end]
 import sim/teams
-import sim/managers/new_managers
-import ui/game_fonts
+import sim/managers/manager_years
+import ui/lettering
 import world/[jobs, soundness]
 import invented_worlds, quiet_display, suites
 

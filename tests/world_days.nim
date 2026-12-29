@@ -11,7 +11,7 @@ import io/[stored_values, texts]
 import differences, display_logs, expected_differences, known_runs, lone_days, lucky_display,
        original_alone, pairs, states
 import play/doors
-import original_saves/[addresses, draw_reader, original_memory]
+import original_saves/[competition_reader, original_memory]
 import ui/display
 import world/worlds except Player
 from other_seasons import setToday

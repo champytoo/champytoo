@@ -1,9 +1,10 @@
-## Changes to the deals about players of the running original, which `deal_reader.nim` reads.
+## Changes to the deals about players of the running original, which `game_reader.nim` reads.
 
-import io/deal_layouts
-import original_saves/[deal_reader, original_memory]
+import io/season_layouts
+import original_saves/[game_reader, original_memory]
 import sim/transfers/deals
-export deal_reader
+
+export game_reader
 
 proc writeDeal*(memory: OriginalMemory; number: int; deal: Deal) =
   ## Store a deal that was changed, or one more.

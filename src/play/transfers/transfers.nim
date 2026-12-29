@@ -3,7 +3,7 @@
 import std/options
 import ../../sim/games
 import ../../sim/transfers/transfers
-import ../../ui/[bars, display, languages, months, page, transfers]
+import ../../ui/[display, languages, page, page_parts, transfers, wording]
 
 const
   monthButtonsWidth = 141

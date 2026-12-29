@@ -1,17 +1,20 @@
-## What the player is told about matches when they are drawn, arranged, moved or called off.
+## What the player is told about matches, before and after them.
 
 import std/[options, strutils]
 import ../sim/[games, teams]
 import ../sim/competitions/[competition_ranks, fixtures]
-import ../sim/matches/matches
-import dates, languages, round_names, wording
+import ../sim/matches/[match_verdicts, matches]
+import competition_news, display, languages, names, wording
+
+# --- Match news ---
+# What the player is told about matches when they are drawn, arranged, moved or called off.
 
 type
   MatchNews* = object
     ## A message below the name of a competition.
     title*, text*: string
     canSeeDraw*: bool ## the message leads to all matches that were drawn
-  DrawnTeams* = array[MatchSide, array[2, Option[ClubId]]]
+  DrawnTeams = array[MatchSide, array[2, Option[ClubId]]]
     ## Who was drawn. Where a replay is still to come it is one of two teams.
 
 func describeGround*(game: Game; ground, home: ClubId): string =
@@ -143,3 +146,75 @@ func tellNextMatch*(game: Game; team: ClubId; fixture: Fixture): MatchNews =
                      team = game.clubs[team].englishShortName, day = fixture.date.describeLongDay,
                      opponent = game.clubs[opponent].englishLongName,
                      round = game.nameRound(fixture.competition, fixture.round, fullForm)))
+
+# --- Friendly news ---
+# What the player is told about the friendly matches of countries.
+
+func tellAboutFriendlies*(game: Game; team: ClubId; opponents: seq[ClubId]): Message =
+  ## Whom a country plays in a season.
+  var list: seq[string]
+  for opponent in opponents: list.add game.clubs[opponent].englishLongName
+  let title = trCount(opponents.len, "{competition} Match", "{competition} Matches",
+                      competition = game.competitions[game.famous[internationalFriendlies]].name)
+  let text = trCount(opponents.len,
+    "The Football Association has arranged for {team} to play a friendly match against " &
+      "{opponents} during the coming season.",
+    "The Football Association has arranged for {team} to play friendly matches against " &
+      "{opponents} during the coming season.",
+    team = game.clubs[team].englishLongName, opponents = list.joinNames)
+  Message(team: team, title: title, text: text)
+
+# --- Result news ---
+# What is said after a match: about a trophy, a surprise, and to the manager.
+
+func nameStage*(game: Game; match: Match): string =
+  game.nameRound(match.competition.get, match.round, fullStageForm)
+
+func score(match: Match; first, second: MatchSide): string =
+  $match.teams[first].goals & "-" & $match.teams[second].goals
+
+func tellTrophy*(game: Game; cup: CompetitionId; winner: ClubId): Message =
+  ## To everybody.
+  let text = tr("{team} win the {competition}", team = game.clubs[winner].englishLongName,
+                competition = game.competitions[cup].name)
+  Message(competition: some(cup), title: game.titleOfSeason, text: text, isLine: true)
+
+func tellHost*(game: Game; cup: CompetitionId; year: int): Message =
+  ## Where the tournament is held in that year.
+  let host = game.clubs[game.competitions[cup].host.get].englishLongName
+  Message(competition: some(cup), title: tr("{year} Host Nation", year = year),
+          text: tr("{host} win the vote to host the {year} {competition} tournament.", host = host,
+                   year = year, competition = game.competitions[cup].name))
+
+func describeResult*(game: Game; match: Match; side: MatchSide): string =
+  ## Such as `3-1 FA Challenge Cup Third Round win against Everton`, with the most goals first.
+  let (goals, others) = (match.teams[side].goals, match.teams[side.other].goals)
+  let first = if goals > others: side else: side.other
+  let (score, round) = (match.score(first, first.other), game.nameStage(match))
+  let opponent = game.clubs[match.teams[side.other].club.get].englishLongName
+  if goals > others: tr("{score} {round} win against {opponent}", score = score, round = round,
+                        opponent = opponent)
+  elif goals == others: tr("{score} {round} draw against {opponent}", score = score, round = round,
+                           opponent = opponent)
+  else: tr("{score} {round} defeat against {opponent}", score = score, round = round,
+           opponent = opponent)
+
+func describeShock(game: Game; match: Match; side: MatchSide): string =
+  let loser = game.clubs[match.teams[side].club.get].englishLongName
+  let winner = game.clubs[match.teams[side.other].club.get].englishLongName
+  let (round, score) = (game.nameStage(match), match.score(side.other, side))
+  if match.teams[side].goals == match.teams[side.other].goals:
+    tr("{loser} have suffered a shock penalty shootout defeat at the hands of {winner} in the " &
+       "{round}.", loser = loser, winner = winner, round = round)
+  elif game.isHomeDefeat(match, side):
+    tr("{loser} have suffered a shock {score} home defeat at the hands of {winner} in the {round}.",
+       loser = loser, score = score, winner = winner, round = round)
+  else: tr("{loser} have suffered a shock {score} defeat at the hands of {winner} in the {round}.",
+           loser = loser, score = score, winner = winner, round = round)
+
+func tellShock*(game: Game; match: Match; side: MatchSide; shock: Shock): Message =
+  ## A surprise that everybody hears of. It is the story of the winner if that is a small club.
+  let (loser, winner) = (match.teams[side].club.get, match.teams[side.other].club.get)
+  let text = game.describeShock(match, side)
+  if shock == giantKilling: Message(team: winner, title: tr"Giant Killing Feat", text: text)
+  else: Message(team: loser, title: tr"Shock Defeat", text: text)

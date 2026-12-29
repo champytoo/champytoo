@@ -4,13 +4,13 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils, tables]
-import io/[databases, game_files, official_files, official_texts]
-import sim/games except Table
+import io/[databases, game_files, official_texts]
 import sim/random
-import sim/teams/team_names
+import sim/teams/team_kinds
 import world/[creation, database_drafts, new_people, soundness, worlds]
 import invented/[database_file, database_layouts]
 import folders, invented_files, suites
+import sim/games except Table
 
 const
   teamFields = {"Long Name": "UK Long Name", "Short Name": "UK Short Name", "City": "City or Area",

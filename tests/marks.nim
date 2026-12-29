@@ -4,7 +4,7 @@
 ## later.
 
 import std/options
-import io/shapes
+import io/stored_values
 import sim/[lists, name_book]
 import world/worlds
 

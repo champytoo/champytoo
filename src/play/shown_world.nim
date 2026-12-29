@@ -5,10 +5,10 @@ import std/options
 import ../app/[photos, shown_game, window_display]
 import ../sim/[bugs, games, teams]
 import ../sim/matches/matches
-import ../ui/[display, letters, page, senders]
-from ../world/worlds import World
+import ../ui/[display, letters, notices, page]
 import teams/[opened_pages, team_pages]
 import doors
+from ../world/worlds import World
 
 type ShownWorld* = ref object of ShownGame
   world: World

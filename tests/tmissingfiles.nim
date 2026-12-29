@@ -4,9 +4,9 @@
 
 import std/[os, sequtils, strutils]
 import app/[photos, window_display]
-import io/[comments_file, game_files, official_files]
+import io/[comments_file, game_files]
 import sim/random
-import ui/[bars, letters, main_menu, pictures, plain_pitch, squad, start_menu]
+import ui/[letters, menus, page_parts, pictures, squad]
 import world/soundness
 import invented_files, own_games, own_leaders, suites
 from folders import newFolder

@@ -3,7 +3,7 @@
 import std/options
 import ../teams
 import ../competitions/competition_ranks
-import contests, team_spirit
+import contests
 
 const
   # How the ground is divided between the fans of both sides, if there are too many.

@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[options, unicode]
-import app/keyboard
+import app/player_input
 import ui/display
 import suites
 

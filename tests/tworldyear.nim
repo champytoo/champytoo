@@ -4,8 +4,8 @@ import std/[options, os]
 import states, suites, world_days
 import original_saves/original_memory
 import host/[live_calendar, live_fixtures, original_year, page_display, processor]
+import play/days/[everybody, football_year]
 from walks import appoint, brentford, chelsea
-import play/days/[everybody, football_year, world_year]
 
 const
   tellNextMatches = 0x43874'u32

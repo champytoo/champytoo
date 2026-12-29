@@ -1,8 +1,8 @@
 ## A database that the player changes, before it is saved.
 
 import std/[algorithm, os, sequtils, sets, strutils, unicode]
-import ../io/[database_fields, database_words, databases, game_files, official_files,
-              older_databases, sealed_files]
+import ../io/[database_fields, databases, game_files, sealed_files]
+
 export database_fields, databases
 
 type

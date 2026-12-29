@@ -8,12 +8,12 @@
 ## took, and for each season who won what.
 
 import std/[algorithm, options, os, sequtils, strformat, strutils, times]
-import io/official_files
+import io/game_files
 import play/doors
-import play/days/[everybody, football_year, world_year]
+import play/days/[everybody, football_year]
 import sim/managers/manager_tables
-import ui/game_fonts
-import world/[creation, saved_games, soundness]
+import ui/lettering
+import world/[creation, game_store, soundness]
 import quiet_display
 from folders import gameFolder
 

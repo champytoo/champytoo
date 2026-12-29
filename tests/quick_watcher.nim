@@ -2,7 +2,7 @@
 ## They leave each page at once, say yes to all questions, and remember what was written.
 
 import std/[options, strutils, times]
-import ui/[bars, display, game_fonts, letters, page]
+import ui/[display, lettering, letters, page, page_parts]
 
 type QuickWatcher* = ref object of Display
   pages*: seq[string]

@@ -2,9 +2,9 @@
 
 import std/[options, sequtils]
 import host/[computer, fraction_calls, manager_career_bridge, manager_careers, processor]
-import original_saves/[addresses, game_reader, name_table, original_memory]
-import sim/games except Player
+import original_saves/[game_reader, original_memory]
 import comparison, countries, pairs, player, states, suites, walks
+import sim/games except Player
 
 type Fact = tuple[event: int, numbers: seq[float]]
 

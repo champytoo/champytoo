@@ -7,7 +7,7 @@ import std/options
 import play/doors
 import play/competitions/[competitions_today, league_days, organizer, season_outcomes]
 import sim/clubs/finances
-import ui/[display, game_fonts]
+import ui/[display, lettering]
 import world/[creation, worlds]
 import invented_worlds, quiet_display, suites
 

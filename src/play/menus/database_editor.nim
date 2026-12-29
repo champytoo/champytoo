@@ -1,12 +1,10 @@
 ## Let the player change the database that new games are made from.
 
 import std/[options, os, sequtils, strutils, tables]
-import ../../io/[database_words, official_files, texts]
-import ../../ui/[bars, database_faults, database_pages, display, languages, list_pages, page,
-                 start_menu]
+import ../../io/[databases, game_files, texts]
+import ../../ui/[database_pages, display, languages, list_pages, menus, page, page_parts]
 import ../../world/[database_drafts, game_store]
-import ../typing
-import game_shelf
+import game_shelf, menus
 
 type Editor = object
   display: Display

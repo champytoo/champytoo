@@ -1,6 +1,6 @@
 ## What a player has to do when the ball comes to him, and how good he is at it in a match.
 
-import ../[games, named_values]
+import ../[games, lists]
 import ../players/skills
 import ../teams/suitability
 

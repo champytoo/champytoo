@@ -1,9 +1,9 @@
 ## The matches of the season, and the competitions that a team is in, as the original finds them.
 
 import std/options
-import original_saves/[fixture_reader, league_table_reader, original_memory]
-import sim/[calendar, days_ahead, games]
-import sim/competitions/[entered_competitions, fixtures]
+import original_saves/[competition_reader, fixture_reader, original_memory]
+import sim/[calendar, football_year, games]
+import sim/competitions/[fixtures, standings]
 import computer, fixtures_bridge, live_draws, partial_game, table_places
 
 template lookAhead(computer: Computer; needsTeams: bool; question: untyped): untyped =

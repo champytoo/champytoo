@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/[math, sequtils]
-import app/[monitor, sdl, textures]
+import app/[graphics_programs, monitor, sdl]
 import ui/pictures
 import suites
 

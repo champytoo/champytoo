@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/math
-import app/[sdl, shrinking, textures]
+import app/[graphics_programs, monitor, sdl]
 import suites
 
 type Bright = tuple[red, green, blue: uint8]

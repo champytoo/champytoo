@@ -2,8 +2,8 @@
 ## and everything has to be found.
 
 import std/[options, strutils]
-import app/[controller, player_event]
-import ui/[controls, mouse]
+import app/[controller, player_input]
+import ui/controls
 
 const ways = [(leftCommand, "left"), (rightCommand, "right"), (upCommand, "up"),
               (downCommand, "down")]

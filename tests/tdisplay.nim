@@ -5,11 +5,11 @@
 ## With COMPARE_DISPLAYS set, `player.nim` does that in all other tests too.
 
 import std/options
-import app/keyboard
+import app/player_input
 import host/[computer, input, original, page_display]
-import play/typing
+import play/menus/menus
 import ui/[display, match_report, tactics]
-import following, player, states, suites, display_twins
+import display_twins, following, player, states, suites
 
 const
   wanderSteps = 30

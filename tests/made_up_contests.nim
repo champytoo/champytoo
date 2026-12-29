@@ -1,7 +1,7 @@
 ## A match between two clubs of an invented game, for rules that need one.
 
 import std/[options, sequtils]
-import io/official_files
+import io/game_files
 import sim/matches/[contests, course, crowds, match_ratings]
 import sim/teams/[selection, team_sheets]
 import world/[creation, worlds]

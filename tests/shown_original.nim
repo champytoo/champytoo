@@ -4,7 +4,7 @@
 import std/options
 import app/shown_game
 import host/[computer, processor]
-import original_saves/[addresses, fact_reader, original_memory]
+import original_saves/[fact_reader, original_memory]
 import sim/games
 
 type ShownOriginal* = ref object of ShownGame

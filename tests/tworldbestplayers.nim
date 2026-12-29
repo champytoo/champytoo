@@ -3,9 +3,9 @@
 import std/os
 import fixture_walks, known_runs, menu_days, pairs, player, states, suites, world_days
 import host/processor
-import play/competitions/best_players
+import play/competitions/competition_pages
 import original_saves/original_memory
-import sim/competitions/best_players as tables
+import sim/competitions/standings as tables
 import world/worlds except Player
 
 const

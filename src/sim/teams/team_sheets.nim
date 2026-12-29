@@ -1,11 +1,158 @@
-## The teams of a match before it begins: whom a computer manager names, and what it means for
-## everybody to be named or not.
+## The teams of a match before it begins: who can play today and how well, and what they wear.
 
-import std/options
+import std/[math, options]
 import ../[lists, teams]
-import ../matches/[contests, day_levels, obstacles, team_spirit]
-import ../players/morale
-import selection, squads
+import ../matches/[contests, season_counts, team_spirit]
+import ../players/[bans, morale, skills]
+import availability, selection, squads
+
+# --- Day levels ---
+# How well everybody can play today. It is mostly luck, but the steady, the happy and those who
+# feel at home have more of it.
+
+const
+  mostStress = 20
+  tense = 15 ## from here on nerves count besides the morale
+  middlingMorale = 10
+  bestLuck = (club: 20, country: 30)
+  luckyHere = (club: 10, country: 12) ## how much less luck it takes where no league is played
+  leadingInfluence = 10 ## what a player has to have more than to steady the others
+
+func findNerve(contest: Contest; side: MatchSide; player: Player): int =
+  ## How ready a player is, from 1 to 20: his morale, and in great matches how he bears them. They
+  ## are harder for those who are new in the team.
+  let stress = min((100 - player.settled) div 10 + contest.team(side).importance, mostStress)
+  if stress < tense: player.morale
+  else: (player.attributes[bigOccasion] * (3 * stress + 20) + player.morale * (80 - 3 * stress)) div
+        100
+
+func findStrangeness(player: Player; club: Club): int =
+  ## How far a player is from being used to a team.
+  let familiar = if club.isNational: player.nationalAdaptation else: player.clubAdaptation
+  100 * floorMod(familiar - club.personality, personalities) div (personalities - 1)
+
+func drawLevel(contest: var Contest; side: MatchSide; player: Player; leader: int): int =
+  ## What a player can do today. `leader` is how much the most influential teammate helps.
+  template club: untyped = contest.clubOf(side)
+  let isPlayed = contest.game.isPlayed(contest.team(side).club.get)
+  let nerve = contest.findNerve(side, player)
+  let (most, less) = if club.isNational: (bestLuck.country, luckyHere.country)
+                     else: (bestLuck.club, luckyHere.club)
+  let trouble = contest.random.below(if isPlayed: most else: most - less)
+  let steadiness = (nerve - middlingMorale) div 3 + player.attributes[consistency] +
+                   contest.random.upTo(leader)
+  result = player.ability
+  if clamp(steadiness, 1, mostSkill) < trouble:
+    result -= contest.random.upTo(100 - (if isPlayed: 1 else: 4) * nerve)
+  else:
+    let share = contest.random.below(5) + 1
+    result += contest.random.upTo(share * (nerve - middlingMorale))
+  result -= (if player.isMadeUp: contest.random.below(50) else: player.findStrangeness(club))
+  result = min(result, player.potential)
+
+func findDayLevels(contest: var Contest; side: MatchSide) =
+  ## Work it out for everybody in the team, and see whether somebody is in goal. A leader steadies
+  ## himself and those whose shirts have higher numbers.
+  contest.team(side).hasGoalkeeper = false
+  var leader = 0
+  for shirt in 1 .. contest.lastShirt:
+    if contest.isInGoal(side, shirt): contest.team(side).hasGoalkeeper = true
+    if contest.clubOf(side).shirts[shirt].wearer.isNone: continue
+    template player: untyped = contest.wearerOf(side, shirt)
+    leader = max(leader, player.attributes[influence] - leadingInfluence)
+    contest.team(side).appearances[shirt].ownLevel = contest.drawLevel(side, player, leader)
+
+# --- Obstacles ---
+# What keeps a player of a team from today's match.
+
+type Obstacle* = enum
+  isLentOut, isInjured, lacksPermit
+  servesCountry ## he is with his national team
+  staysWithClub ## his national team plays today without him
+  isCupTied
+  movedTooLate ## to play in this competition
+  isSuspended
+  isRefused ## by the club that he is borrowed from, as it is the opponent
+
+proc findObstacleHere(contest: Contest; side: MatchSide; id: PlayerId): Option[Obstacle] =
+  ## The first thing that keeps a player from the match, if he is with the team at all.
+  template player: untyped = contest.game.players[id]
+  template competition: untyped = contest.game.competitions[contest.match.competition.get]
+  let team = contest.team(side).club.get
+  if player.daysInjured != 0: return some(isInjured)
+  if not player.hasWorkPermit: return some(lacksPermit)
+  let isAway = contest.stage.isWithCountry(contest, id)
+  if isAway and some(team) != player.nation and not contest.clubOf(side).isUnder21:
+    return some(servesCountry)
+  if contest.game.isNational(team) and not isAway and not player.isMadeUp:
+    return some(staysWithClub)
+  let bar = contest.stage.findCupBar(contest, side, id)
+  if bar.isSome: some(if bar.get == justMoved: movedTooLate else: isCupTied)
+  elif not contest.isFriendly and
+      player.bans[competition.banKind].state(contest.game.today.get) == bannedNow:
+    some(isSuspended)
+  elif contest.game.isBorrowed(team, player) and player.club == contest.team(side.other).club:
+    some(isRefused)
+  else: none(Obstacle)
+
+proc findObstacle*(contest: Contest; side: MatchSide; id: PlayerId): Option[Obstacle] =
+  ## The first thing that keeps a player of the squad from the match.
+  let team = contest.team(side).club.get
+  if contest.game.isLentOut(team, contest.game.players[id]): some(isLentOut)
+  else: contest.findObstacleHere(side, id)
+
+# --- Shirt colors ---
+# The colors that the teams of a match wear. If the shirts are too much alike one of them changes.
+
+type Hue = enum
+  ## The colors that shirts can have, each in five shades but for the first two.
+  black, white, red, orange, yellow, green, blue, purple, gray, cyan, teal, maroon
+
+const
+  # Places in the palette.
+  blackShade = 128
+  whiteShades = [129, 130]
+  firstShade = 133 ## of red, before those of all others
+  shadesPerHue = 5
+  darkestBlue = 157
+
+  lookAlikes: array[Hue, set[Hue]] = [
+    {black, purple, maroon}, {white, cyan}, {red, orange, purple, maroon}, {red, orange, yellow},
+    {orange, yellow}, {green, teal}, {blue, purple, teal, maroon},
+    {black, red, blue, purple, maroon}, {gray, cyan, teal}, {white, gray, cyan, teal},
+    {green, blue, gray, cyan, teal}, {black, red, blue, purple, maroon}]
+
+func hueOf(shade: int): Option[Hue] =
+  if shade == blackShade: some(black)
+  elif shade in whiteShades: some(white)
+  elif shade >= firstShade: Hue.numbered(ord(red) + (shade - firstShade) div shadesPerHue)
+  else: none(Hue)
+
+func areAlike(one, other: Colors): bool =
+  ## Would the shirts of two teams be mistaken for each other? The darkest blue looks black.
+  let hues = [one.background.hueOf, other.background.hueOf]
+  if hues[0].isNone or hues[1].isNone: return false
+  hues[1].get in lookAlikes[hues[0].get] or
+    hues[0].get == black and other.background == darkestBlue or
+    hues[1].get == black and one.background == darkestBlue
+
+func swapped(colors: Colors): Colors = Colors(text: colors.background, background: colors.text)
+
+func chooseColors*(contest: var Contest) =
+  ## Dress both teams. In the Champions League it is the home side that changes, elsewhere the away
+  ## side; if its other colors are no better it wears its colors the other way round.
+  for side in MatchSide: contest.team(side).colors = contest.clubOf(side).homeColors
+  let isHomeChanging =
+    contest.match.competition.get == contest.game.famous[championsLeague]
+  let changing = if isHomeChanging: homeSide else: awaySide
+  let (usual, second) = (contest.clubOf(changing).homeColors, contest.clubOf(changing).awayColors)
+  for colors in [second, usual.swapped, second.swapped]:
+    if not areAlike(contest.team(homeSide).colors, contest.team(awaySide).colors): return
+    contest.team(changing).colors = colors
+
+# --- Team sheets ---
+# The teams of a match before it begins: whom a computer manager names, and what it means for
+# everybody to be named or not.
 
 type
   Naming* = enum

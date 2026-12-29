@@ -3,12 +3,12 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, sequtils]
-import io/official_files
-import play/managers/manager_choice
+import io/game_files
+import play/managers/manager_pages
 import sim/[games, random, teams]
-import sim/managers/new_managers
-import ui/[display, game_fonts, manager_choice, page]
-import world/[creation, jobs, news, saved_games, soundness, worlds]
+import sim/managers/manager_years
+import ui/[display, lettering, managers, page]
+import world/[bookkeeping, creation, game_store, jobs, soundness, worlds]
 import differences, invented_files, suites
 
 const people = peoplePerPage + 5

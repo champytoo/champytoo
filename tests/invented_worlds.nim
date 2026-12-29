@@ -2,13 +2,14 @@
 ## nothing of the original.
 
 import std/[options, sequtils, strutils]
-import io/official_files
+import io/game_files
 import play/doors
-import play/days/[everybody, football_year, world_year]
-import sim/managers/[manager_tables, new_managers]
-import ui/game_fonts
+import play/days/[everybody, football_year]
+import sim/managers/[manager_tables, manager_years]
+import ui/lettering
 import world/[creation, jobs, worlds]
 import invented_files, quiet_display
+
 export creation, inventedFolder, worlds
 
 const

@@ -5,10 +5,9 @@
 
 import std/[options, sequtils]
 import play/doors
-import play/days/[everybody, football_year, world_year]
+import play/days/[everybody, football_year]
 import sim/competitions/[famous_competitions, friendlies, rounds]
-import sim/countries/national_friendlies
-import ui/[competition_info, display, draw_page, game_fonts, list_pages, page]
+import ui/[competition_info, display, lettering, list_pages, page]
 import world/bookkeeping
 import invented_worlds, quiet_display, suites
 

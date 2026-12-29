@@ -1,24 +1,68 @@
 ## All that the thread of the game and that of the window share.
-##
-## The game has a thread of its own, so that the window never waits for it, however long it
-## computes. Nothing else of it is ever looked at from outside:
-##
-## - what the player does goes through a channel, from the window to the game;
-## - what is to be painted goes the other way, in a queue that hands out whole pictures only;
-## - what can be clicked, which the controller needs, goes with the picture that shows it, so that
-##   the window never has the one without the other;
-## - what is to be heard goes through another channel;
-## - whether a text is typed is copied here under a lock;
-## - when the game last began to compute is one number.
-##
-## The game waits in the channel. So whatever the player does wakes it, also closing the window.
 
 import std/[atomics, locks, monotimes, options, os, times]
 import ../ui/[controls, draw_commands, sounds, typing]
-import drawing_queue, player_input
+import player_input
+
+# --- Drawing queue ---
+# What the game has drawn, on its way from the game's thread to the window's.
+#
+# The window only gets what makes a whole picture: the game asks for input when it has finished
+# one. While it computes for long and asks for nothing, the window can also have what is on the
+# screen by then.
+
+type DrawingQueue* = object
+  turn: Lock ## held to look at the queue or change it
+  commands: seq[DrawCommand]
+  finished: int ## how many of them make a whole picture
+  shown: int ## how many there were when something last got to the screen
+
+proc init*(queue: var DrawingQueue) =
+  ## Prepare the queue to be used by two threads.
+  initLock(queue.turn)
+
+proc add*(queue: var DrawingQueue; command: sink DrawCommand) =
+  ## The game draws something.
+  withLock queue.turn:
+    let isOnScreen = command.canvas == shownScreen
+    queue.commands.add command
+    if isOnScreen: queue.shown = queue.commands.len
+
+proc finish*(queue: var DrawingQueue) =
+  ## The game has finished a picture.
+  withLock queue.turn: queue.finished = queue.commands.len
+
+proc take*(queue: var DrawingQueue; unfinished = false): seq[DrawCommand] =
+  ## The commands for the next picture, which leave the queue. With `unfinished`, also those for as
+  ## much of one as is on the screen.
+  result = @[]
+  withLock queue.turn:
+    let count = if unfinished: max(queue.finished, queue.shown) else: queue.finished
+    if count == queue.commands.len: result = move queue.commands
+    elif count > 0:
+      result = queue.commands[0 ..< count]
+      queue.commands = queue.commands[count .. ^1]
+    queue.finished = 0
+    queue.shown = max(0, queue.shown - count)
+
+# --- Exchange ---
+# All that the thread of the game and that of the window share.
+#
+# The game has a thread of its own, so that the window never waits for it, however long it
+# computes. Nothing else of it is ever looked at from outside:
+#
+# - what the player does goes through a channel, from the window to the game;
+# - what is to be painted goes the other way, in a queue that hands out whole pictures only;
+# - what can be clicked, which the controller needs, goes with the picture that shows it, so that
+#   the window never has the one without the other;
+# - what is to be heard goes through another channel;
+# - whether a text is typed is copied here under a lock;
+# - when the game last began to compute is one number.
+#
+# The game waits in the channel. So whatever the player does wakes it, also closing the window.
 
 type
-  News* = tuple[drawings: seq[DrawCommand], page: ShownPage]
+  News* = tuple[drawings: seq[DrawCommand]; page: ShownPage]
     ## What was drawn since the last time, up to a whole picture, and what can be clicked on it.
   Exchange* = ref object of InputSource
     inputs: Channel[PlayerInput]

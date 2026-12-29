@@ -1,7 +1,7 @@
 ## Typing a text on the port's page against the original's.
 
 import std/options
-import app/keyboard
+import app/player_input
 import host/[computer, input, layout, processor, typing_bridge]
 import original_saves/original_memory
 import ui/display

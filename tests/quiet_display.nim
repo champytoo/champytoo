@@ -1,7 +1,7 @@
 ## A display that nobody looks at. Whoever asks something there gets an answer at once.
 
 import std/[options, sequtils]
-import ui/[bars, display, letters, lettering, page, senders]
+import ui/[display, lettering, letters, notices, page, page_parts]
 
 type QuietDisplay* = ref object of Display
   isRead*: bool ## Is there somebody who has to read what comes?

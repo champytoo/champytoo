@@ -21,11 +21,11 @@
 ## `tests/recordings/persons`: `tests/tpersonrecordings.nim` plays it again without the original.
 
 import std/[options, os, posix, sequtils, strutils, tables]
-import deeds, display_logs, errands, led_years, lucky_display, new_worlds, pairs
-import person_recordings, person_story, recordings, states, world_days
+import deeds, display_logs, errands, led_years, lucky_display, new_worlds, pairs, person_recordings,
+       person_story, recordings, states, world_days
 import host/computer
 import play/days/football_year
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import ui/pictures
 import world/worlds except Player
 from player import gameFolder

@@ -1,11 +1,23 @@
-## What can be clicked on the page that is shown, for whoever plays without a mouse.
+## What can be clicked on the page that is shown, and where the mouse is.
 
 import std/options
+import ../sim/lists
+
+# --- Clicks ---
+# What a clicked button stands for.
+
+func clicked*[T: enum](buttons: typedesc[T]; number: int; first = 0): T =
+  ## The value whose button was clicked, or only pointed at, on a page with one for each. They have
+  ## their numbers in order, beginning with `first`.
+  T.numbered(number - first).get
+
+# --- Controls ---
+# What can be clicked on the page that is shown, for whoever plays without a mouse.
 
 type
   Turning* = enum
     ## Where a button leads that turns the pages of a screen.
-    backward, onward
+    toPreviousPage, toNextPage
   Control* = object
     number*: int ## tells it apart
     x*, y*, width*, height*: int
@@ -27,3 +39,16 @@ type
 func middle*(control: Control): tuple[x, y: int] =
   ## The middle of a control.
   (control.x + control.width div 2, control.y + control.height div 2)
+
+# --- Mouse ---
+# The mouse, on the picture of 640x480.
+
+type
+  MouseButton* = enum
+    leftButton, rightButton
+  MouseState* = object
+    x*, y*: int
+    buttons*: set[MouseButton]
+
+func restingMouse*(): MouseState = MouseState(x: 320, y: 240)
+  ## Where the mouse is before anybody moves it.

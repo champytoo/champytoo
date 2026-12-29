@@ -4,8 +4,8 @@ import std/strutils
 import host/[computer, processor]
 import io/texts
 import original_saves/original_memory
-import sim/amounts
-import ui/money
+import sim/clubs/finances
+import ui/wording
 import player, states, suites
 
 const

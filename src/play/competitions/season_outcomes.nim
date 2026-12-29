@@ -4,11 +4,11 @@
 import std/options
 import ../../sim/teams
 import ../../sim/clubs/finances
-import ../../sim/competitions/[competition_ranks, season_outcomes]
-import ../../sim/transfers/wage_limits
-import ../../ui/[display, languages, names, table_news]
+import ../../sim/competitions/[competition_ranks, outcomes]
+import ../../sim/transfers/wages
+import ../../ui/[competition_news, display, languages, names]
 import ../../world/[bookkeeping, jobs]
-import chosen_entrants, organizer
+import european_places, organizer
 
 const
   settledAbove = {champion, goesUp}

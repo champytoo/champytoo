@@ -25,19 +25,19 @@ from copies import readable, read_sources
 
 LENDERS = ('src/play/', 'src/world/')   # rules get all they need, and the app only draws
 ALLOWED = {
-    'src/play/menus/autosave.nim: write -> src/io/sealed_files.nim: replaceFile (string)',
+    'src/play/menus/game_shelf.nim: write -> src/io/sealed_files.nim: replaceFile (string)',
     'src/play/whole_game.nim: start -> src/play/menus/game_shelf.nim: newShelf (seq)',
     'src/play/whole_game.nim: start -> src/play/menus/game_shelf.nim: newShelf (string)',
-    'src/play/menus/game_shelf.nim: beginNew -> src/io/official_files.nim: openOfficial (string)',
-    'src/play/menus/game_shelf.nim: findFaults -> src/io/official_files.nim: openOfficial (string)',
-    'src/play/menus/game_shelf.nim: importGame -> src/io/official_files.nim: openOfficial (string)',
-    'src/play/menus/game_shelf.nim: readShared -> src/io/official_files.nim: openOfficial (string)',
+    'src/play/menus/game_shelf.nim: beginNew -> src/io/game_files.nim: openOfficial (string)',
+    'src/play/menus/game_shelf.nim: findFaults -> src/io/game_files.nim: openOfficial (string)',
+    'src/play/menus/game_shelf.nim: importGame -> src/io/game_files.nim: openOfficial (string)',
+    'src/play/menus/game_shelf.nim: readShared -> src/io/game_files.nim: openOfficial (string)',
     # The editor reads and writes files, and only then changes the folder.
-    'src/play/menus/database_editor.nim: editDatabase -> src/io/official_files.nim: openOfficial (string)',
+    'src/play/menus/database_editor.nim: editDatabase -> src/io/game_files.nim: openOfficial (string)',
     'src/play/menus/database_editor.nim: save -> src/world/database_drafts.nim: save (string)',
     'src/play/menus/start.nim: editDatabase -> src/play/menus/game_shelf.nim: missingFiles (string)',
     # The page of a report takes a copy of the match before it shows anything.
-    'src/play/matches/day_fixtures.nim: openReport -> openReport (seq_)',
+    'src/play/matches/fixtures.nim: openReport -> openReport (seq_)',
     # It only asks whether a player is injured.
     'src/world/guests.nim: colonanonymous_ -> canPlay_1 (seq_)',
 }

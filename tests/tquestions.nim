@@ -9,7 +9,7 @@ import original_saves/original_memory
 import sim/games
 import sim/clubs/finances
 import sim/competitions/fixtures
-import sim/teams/squad_changes
+import sim/teams/squads
 import sim/transfers/[deals, shortlists]
 import eventful_days, pairs, player, states, suites
 
@@ -74,7 +74,7 @@ proc playForAnother(memory: OriginalMemory; team: ClubId; number: int) =
   for competition in game.competitions.items:
     for part in competition.otherParts:
       if part.isSome: parts.add part.get
-  for direction in fixtures.Direction:
+  for direction in SearchDirection:
     for i, match in season.listAll(game.today.get, direction, game, read):
       if (i + number) mod 4 != 0: continue
       var changed = match

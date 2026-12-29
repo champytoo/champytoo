@@ -1,0 +1,220 @@
+## The menus that everything else is reached from, and the pages to go through folders.
+
+import std/[options, strutils]
+import ../io/texts
+import ../sim/games
+import ../sim/competitions/competition_ranks
+import languages, list_pages, names, notices, page, page_parts, wording
+
+# --- Main menu ---
+# The menus that everything else is reached from: the front one, and those of managers and options.
+
+type
+  MainItem* = enum
+    goOnItem = "Done", competitionsItem = "Competition Info", squadsItem = "Squad Details"
+    managersItem = "Manager Info", transfersItem = "Player Search & Transfers"
+    boardItem = "Board & FA Confidence", optionsItem = "Save Game & Options"
+  ManagersItem* = enum
+    reputationsItem = "Overall Reputations", pointsItem = "Performance Points"
+    jobNewsItem = "Job News", addItem = "Add More Managers", resignItem = "Resign As Manager"
+    holidayItem = "Manager Holiday", retireItem = "Retire as Manager"
+    hallOfFameItem = "Hall Of Fame"
+  OptionsItem* = enum
+    saveItem = "Save Game", creditsItem = "Credits", fanClubItem = "CM Fan Club"
+    choicesItem = "Game Options"
+
+const managersPhoto* = Photo(file: "bobby.pcx")
+
+func listItems(Item: typedesc[enum]): seq[MenuItem] =
+  ## A button for each value.
+  result = @[]
+  for item in Item: result.add MenuItem(text: item.trName, number: ord(item))
+
+func describeSeason(game: Game): string =
+  ## Which season of the game it is, and whether it is over.
+  if game.isCloseSeason: tr("Close Season #{number}", number = game.seasonsBegun)
+  else: tr("Season #{number}", number = game.seasonsBegun)
+
+func mainMenuPage*(lettering: Lettering; game: Game): Page =
+  ## The front menu, on any photo. At the bottom it has words but no button.
+  let menu = Menu(photo: anyPhoto, title: describeLong(game.weekday, game.today.get),
+                  subtitle: game.describeSeason, items: listItems(MainItem))
+  result = menuPage(lettering, game, menu,
+                    bottom = barButton(none(int), @[tr"Please Select"], large))
+  result.opening.isHome = true
+
+func managersMenu*(): Menu =
+  Menu(photo: managersPhoto, title: tr"Manager Information", items: listItems(ManagersItem))
+
+func optionsMenu*(hasChoices: bool): Menu =
+  ## `hasChoices` offers what the original did not have: a look at what was decided about the game.
+  result = Menu(title: tr"Save Game & Options", items: listItems(OptionsItem))
+  if not hasChoices: result.items.setLen(ord(choicesItem))
+
+# --- Start menu ---
+# The first pages of the program: what to begin with, which leagues, and which saved game.
+
+type
+  StartItem* = enum
+    newGameItem = "New Game", restoreItem = "Restore Game", deleteItem = "Delete Game"
+    changeFolderItem = "Change Directory", bestManagersItem = "Hall Of Fame"
+    importItem = "Import Saved Game" ## which the original did not have, nor what follows
+    choicesItem = "Game Options", editItem = "Edit Database"
+  SlotNumber* = range[1..7]
+  Slot* = object
+    ## A place for a saved game.
+    name*: string
+    isUsed*: bool
+  Slots* = array[SlotNumber, Slot]
+
+const
+  autosaveTarget* = 0 ## beside the slots
+  startTargets*: array[StartItem, int] = [0, 4, 5, 6, 7, 8, 9, 10]
+  newItems* = {importItem .. editItem}
+  version = "9798 v2.93 GBR"
+  (versionLeft, versionTop) = (5, 0)
+  (folderRight, folderTop) = (635, 57)
+  mostOfFolder = 600 ## of its path; the original's was never that long
+  leaguesArea = area(156, 160, 327, 221)
+  leaguesMargin = 2
+  leaguesInOrder*: array[9, Country] = [england, italy, spain, germany, france, scotland,
+                                        netherlands, portugal, belgium] ## of their buttons
+  titleOrder = [england, scotland, italy, germany, france, spain, netherlands, belgium, portugal]
+
+func nameLeague(country: Country): string =
+  case country
+  of england: tr"English League"
+  of scotland: tr"Scottish League"
+  of germany: tr"German League"
+  of france: tr"French League"
+  of italy: tr"Italian League"
+  of spain: tr"Spanish League"
+  of netherlands: tr"Dutch League"
+  of belgium: tr"Belgian League"
+  of portugal: tr"Portuguese League"
+
+func adjective(country: Country): string =
+  case country
+  of england: tr("English", context = "a game: English and Dutch Game")
+  of scotland: tr("Scottish", context = "a game: English and Dutch Game")
+  of germany: tr("German", context = "a game: English and Dutch Game")
+  of france: tr("French", context = "a game: English and Dutch Game")
+  of italy: tr("Italian", context = "a game: English and Dutch Game")
+  of spain: tr("Spanish", context = "a game: English and Dutch Game")
+  of netherlands: tr("Dutch", context = "a game: English and Dutch Game")
+  of belgium: tr("Belgian", context = "a game: English and Dutch Game")
+  of portugal: tr("Portuguese", context = "a game: English and Dutch Game")
+
+func addNotes(page: var Page; folder: string) =
+  ## Which version of the game this is, and where it keeps its files.
+  page.addNote(folderRight, folderTop, page.lettering.endOf(folder.readable, tiny, mostOfFolder),
+               toLeft = true)
+  page.addNote(versionLeft, versionTop, version)
+
+func startPage*(lettering: Lettering; folder: string; additions: set[StartItem]): Page =
+  ## What to begin with. The `additions` are items that the original did not have.
+  var menu = Menu(photo: managersPhoto, title: gameName, subtitle: tr"Options")
+  for item, number in startTargets:
+    if item notin newItems or item in additions:
+      menu.items.add MenuItem(text: item.trName, number: number)
+  result = menuPage(lettering, Game(), menu,
+                    bottom = barButton(some(doneTarget), @[tr"Quit Program"], large))
+  result.opening.isHome = true
+  result.endsProgram = true
+  result.addNotes(folder)
+
+func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): Page =
+  ## The leagues that a new game can have. The target of each is its place in the list.
+  result = newPage(lettering)
+  result.addTitle(gameName)
+  result.addSubtitle(tr"Choose Leagues to Run")
+  result.addNotes(folder)
+  result.addShade(leaguesArea)
+  for number, row in leaguesArea.inside(leaguesMargin).rows(leaguesInOrder.len):
+    let country = leaguesInOrder[number]
+    let isChosen = country in chosen
+    result.addButton(row, barButton(some(number), @[country.nameLeague], medium,
+                                    color = if isChosen: softYellow else: silver,
+                                    background = if isChosen: darkGray else: gray))
+  result.addDone
+  result.opening.start = some(0)
+  result.back = some(escapeTarget)
+
+func describeGame*(leagues: set[Country]; hasSpace: bool): string =
+  ## Such as `English, Scottish and Italian Game`. The original forgot the last space. The names of
+  ## more leagues than it can have would not fit.
+  if leagues.len > leaguesInOriginal:
+    return trCount(leagues.len, "Game With {number} League", "Game With {number} Leagues",
+                   number = numberWord(leagues.len).capitalizeAscii)
+  var names: seq[string]
+  for country in titleOrder:
+    if country in leagues: names.add country.adjective
+  if hasSpace: tr("{leagues} Game", leagues = joinNames(names)) else: joinNames(names) & "Game"
+
+func slotsPage*(lettering: Lettering; title: string; slots: Slots; onlyUsed: bool;
+                autosave = none(string)): Page =
+  ## The places for saved games, after the autosave if it has something to say. The target of each
+  ## is its number.
+  var menu = Menu(photo: anyPhoto, title: gameName, subtitle: title)
+  if autosave.isSome: menu.items.add MenuItem(text: autosave.get, number: autosaveTarget)
+  for number, slot in slots:
+    if slot.isUsed or not onlyUsed: menu.items.add MenuItem(text: slot.name, number: number)
+  result = menuPage(lettering, Game(), menu, bottom = cancelButton)
+  result.back = some(doneTarget)
+
+# --- Folder pages ---
+# The pages to go through the folders of the player's computer: where to begin, and what is in a
+# folder.
+
+type
+  FolderRow* = object
+    ## Something that can be chosen in a folder.
+    name*, note*: string
+    isFind*: bool ## It is what the player looks for, and not another folder.
+  FolderView* = object
+    title*, subtitle*: string
+    advice*: string ## above the list
+    path*: string
+    rows*: seq[FolderRow]
+    pages*: Pages
+
+const
+  firstFolderTarget* = 2
+  weights = [3, 1]
+  (pathRight, pathTop, pathRoom) = (635, 57, 480)
+
+func placesPage*(lettering: Lettering; title, question: string; places: seq[string]): Page =
+  ## Where to look first. The target of each place is where it is in the list.
+  var menu = Menu(photo: anyPhoto, title: title, subtitle: question)
+  for number, place in places: menu.items.add MenuItem(text: place, number: number)
+  result = menuPage(lettering, Game(), menu, bottom = cancelButton)
+  result.back = some(doneTarget)
+
+func addPath(page: var Page; path: string) =
+  ## Which folder this is. Of a long path the end says more.
+  var shown = path
+  var start = 0
+  while page.lettering.width(shown, tiny) > pathRoom:
+    inc start
+    while start < path.high and path[start] in '\x80' .. '\xBF': inc start # within a letter
+    shown = "..." & path[start .. ^1]
+  page.addNote(pathRight, pathTop, shown, toLeft = true)
+
+func folderPage*(lettering: Lettering; view: FolderView): Page =
+  ## What is in a folder. The targets of the rows that are shown are counted from
+  ## `firstFolderTarget`.
+  result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages)
+  result.addPath(view.path)
+  result.opening.screen = view.path
+  result.writeCentered(headerCells([1], 2 * rowsPerPage + 2)[0], [view.advice],
+                       style(small, white))
+  let shown = view.pages.rowsShown(view.rows.len)
+  for i in shown:
+    let row = view.rows[i]
+    let cells = weights.cells(i - shown.a)
+    let whole = area(cells[0].x, cells[0].y, listArea.x + listArea.width - cells[0].x,
+                     cells[0].height)
+    result.addTarget(firstFolderTarget + i - shown.a, whole)
+    let color = if row.isFind: softYellow else: silver
+    result.writeLeft(cells[0], " " & row.name, style(large, color))
+    result.writeCentered(cells[1], [row.note], style(small, color))

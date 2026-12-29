@@ -3,9 +3,9 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import play/days/[football_year, world_year]
+import play/days/football_year
 import sim/countries/tournaments
-import world/[saved_games, soundness]
+import world/[game_store, soundness]
 import differences, invented_worlds, moved_years, suites
 
 const

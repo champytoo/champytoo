@@ -2,8 +2,8 @@
 ## played, up to a number that depends on the leagues.
 
 import std/[options, sequtils]
-import ../[games, name_book, random, swap_sorting, teams]
-import ../competitions/leagues
+import ../[games, lists, name_book, random, teams]
+import ../competitions/competition_ranks
 import entries
 
 const
@@ -15,7 +15,7 @@ const
   greatBritain = 3 ## as a region of the world
 
 type
-  Newcomer* = object
+  Newcomer = object
     ## Somebody who comes into the game.
     place*: int ## in the database
     nation*, club*: ClubId

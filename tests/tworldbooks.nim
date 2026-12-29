@@ -2,16 +2,16 @@
 
 import std/[algorithm, options, os, sequtils]
 import host/[best_managers, computer, processor, stand_ins]
-import io/award_layouts
+import io/season_layouts
 import play/doors
-import play/days/closing_books
-import original_saves/[addresses, award_reader, game_reader, original_memory]
+import play/days/season_end
+import original_saves/[game_reader, history_reader, original_memory]
 import sim/teams
-import sim/competitions/european_points
+import sim/competitions/european_cups
 import sim/managers/manager_tables
-import sim/games except Player
 import world/game_store
 import states, suites, world_days
+import sim/games except Player
 from player import newFolder
 from walks import appoint, arsenal, brentford, chelsea
 

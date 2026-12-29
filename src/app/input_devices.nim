@@ -1,8 +1,8 @@
 ## The mouse, the keyboard and the controller: what their events mean for the game.
 
 import std/[math, options, unicode]
-import ../ui/[mouse, pictures]
-import keyboard, player_event, sdl
+import ../ui/[controls, pictures]
+import player_input, sdl
 
 type
   MouseTrust = enum

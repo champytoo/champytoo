@@ -1,17 +1,41 @@
-## What the days bring to the clubs of a world: their money, matches that nobody sees, plans for the
-## next season, and the news of when players may change clubs.
+## What the days bring to the clubs of a world, and when they think about their squads.
 
 import std/[options, sequtils, sets]
-import ../../sim/[calendar, teams]
-import ../../sim/clubs/club_weeks
-import ../../sim/competitions/eligibility
-import ../../sim/matches/unseen_matches
+import ../../sim/[calendar, random, teams]
+import ../../sim/clubs/club_years
+import ../../sim/matches/[permits, unseen_matches]
 import ../../sim/start/profiles
-import ../../sim/teams/[squad_changes, squads]
-import ../../sim/transfers/[deadlines, transfer_windows, wage_limits]
-import ../../ui/[deadline_news, display]
+import ../../sim/teams/squads
+import ../../sim/transfers/[market, squad_planning, transfer_windows, wages]
+import ../../ui/[competition_news, display, languages]
 import ../../world/[bookkeeping, record_books]
-import everybody, squad_plans
+import everybody
+
+export market, squad_planning
+
+# --- Squad plans ---
+# All clubs think about their squads, for example near the end of a season.
+
+const clubsPerPage* = 20 ## A page about who is busy takes longer than a club does.
+
+func tellPlanning*(club: ClubId): Message = Message(team: club, title: tr"Shortlisting")
+
+proc planAllSquads*(market: var Market; release: ReleasePlayer; random: var Random;
+                    look: proc (club: ClubId) {.gcsafe.} = nil): seq[bool] {.discardable.} =
+  ## Let the clubs think about whom to sell, and then about whom to buy. The most attractive ones
+  ## come first, and what they plan can change the others. `look` hears of each that will buy.
+  ## Returns which clubs have planned.
+  result = @[]
+  for plan in whomToSell .. whomToBuy:
+    result = newSeq[bool](market.game.clubs.len)
+    while (let club = market.nextToPlan(result); club.isSome):
+      if plan == whomToBuy and look != nil: look(club.get)
+      market.planSquad(club.get, plan, release, random)
+      result[int(club.get)] = true
+
+# --- Club days ---
+# What the days bring to the clubs of a world: their money, matches that nobody sees, plans for the
+# next season, and the news of when players may change clubs.
 
 const
   firstWithTable = CompetitionId(0)

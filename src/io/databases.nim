@@ -1,8 +1,40 @@
-## The game's databases, `.DB1` files: a header that names every field, and then the records. They
-## can be changed too.
+## The game's databases, `.DB1` files, also those of the versions before 97/98.
 
 import std/[math, options, sets, strutils, tables]
 import bytes, texts
+import ../sim/games except Table
+
+# --- Database words ---
+# The words that the databases have for what there are only so many of.
+
+const
+  formations* = ["VDEF", "532VD", "SWPVD", "442D", "451D", "CNTN", "532N", "352SW", "352N", "AJAX",
+    "442N", "CMSN", "DIAN", "433N", "532A", "442A", "433VA", "424VA", "VATT"]
+  styles* = {"CONT": 1, "PASS": 1, "DRCT": 2, "LONG": 3}.toTable
+  colorWords* = {"BLA": 128, "WHI": 129, "DWHI": 130, "VLRED": 133, "LRED": 134, "RED": 135,
+    "DRED": 136, "VDRED": 137, "VLORA": 138, "LORA": 139, "ORA": 140, "DORA": 141, "VDORA": 142,
+    "VLYEL": 143, "LYEL": 144, "YEL": 145, "DYEL": 146, "VDYEL": 147, "VLGRN": 148, "LGRN": 149,
+    "GRN": 150, "DGRN": 151, "DGRE": 151, "VDGRN": 152, "VLBLU": 153, "LBLU": 154, "BLU": 155,
+    "DBLU": 156, "VDBLU": 157, "VLPUR": 158, "LPUR": 159, "PUR": 160, "DPUR": 180, "VDPUR": 162,
+    "VLGRY": 163, "LGRY": 164, "GRY": 165, "DGRY": 166, "VDGRY": 167, "VLCYA": 168, "LCYA": 169,
+    "CYA": 170, "DCYA": 171, "VDCYA": 172, "VLTRQ": 173, "LTRQ": 174, "TRQ": 175, "DTRQ": 176,
+    "VDTRQ": 177, "VLWIN": 178, "LWIN": 179, "WIN": 180, "DWIN": 181, "VDWIN": 182, "LTUR": 174}
+  continents*: array[Continent, string] = ["Africa", "Asia", "CONCACAF", "Europe", "Oceania",
+    "South America", "Extinct"]
+  regions* = ["Asia", "Balkan", "Brazil", "Great Britain", "Caribbean", "Central Africa",
+    "Central America", "Eastern Europe", "France", "Germany", "Italy", "Low Countries",
+    "Middle East", "North Africa", "North America", "Northern Europe", "Oceania", "Russia",
+    "Scandinavia", "South Africa", "South America", "Southern Europe", "Spain"]
+
+func findWord*(words: openArray[string]; text: string): int =
+  ## Where a word is in a list, in small or large letters; -1 if it is not there.
+  for place, word in words:
+    if cmpIgnoreCase(word, text) == 0: return place
+  -1
+
+# --- Databases ---
+# The game's databases, `.DB1` files: a header that names every field, and then the records. They
+# can be changed too.
 
 type
   Column = object
@@ -96,7 +128,7 @@ func rename*(database: var Database; field, name: string) =
   if field in database.columns and name notin database.columns:
     database.columns[name] = database.columns[field]
 
-func supply*(database: var Database; field: string; isText: bool) =
+func supply(database: var Database; field: string; isText: bool) =
   ## Say that no record has anything in a field that the database lacks.
   if field in database.columns: return
   if isText: database.emptyTexts.incl field else: database.zeros.incl field
@@ -178,3 +210,32 @@ func delete*(database: var Database; row: int) =
 
 func contents*(database: Database): string = database.data
   ## All of the file.
+
+# --- Older databases ---
+# The databases of the versions for 1995/96 and 1996/97. They say almost the same as those for
+# 1997/98, but partly under other names, and the players are in two files.
+
+const
+  olderPlayerFiles* = ["pldata1.db1", "pldata2.db1"] ## those in Britain, and those elsewhere
+  otherNames = [("UK Long Name", "Long Name"), ("UK Short Name", "Short Name"),
+    ("City or Area", "City"), ("Stadium Name", "Stadium"), ("Reputation", "Standard"),
+    ("Home Text Col", "Home Col 1"), ("Home Back Col", "Home Col 2"),
+    ("Away Text Col", "Away Col 1"), ("Away Back Col", "Away Col 2"),
+    ("Last Division", "Last Div"), ("Last Position", "Last Pos"), # of teams
+    ("Current Club", "Club"), ("Date of Birth", "Birth Date"), # of players
+    ("Current Club", "M/Club"), ("National Job", "M/Int"), ("Date Joined", "Ap/Club"),
+    ("Date Started", "Ap/Int"), ("Favoured Club", "Favoured"), ("Playing ?", "Playing"),
+    ("Motivating Abil", "Ability"), ("Judgement", "Ability")] # of managers
+    ## Each field that the files for 1997/98 have, and what it was called before.
+  lackingTexts = ["UK description", "Date Joined", "Contract Ends"]
+  lackingNumbers = ["Under 21", "B team ?", "Transfer Record", "Adaptability", "Board Conf.",
+    "Reputation"] # of players, and only in 1995/96
+    ## A number of 0 stands for one that nobody knows.
+
+func readAnyDatabase*(data: string): Database =
+  ## The database in the contents of a file of either version, with the names for 1997/98.
+  result = data.readDatabase
+  if not result.isOlder: return
+  for (name, before) in otherNames: result.rename(before, name)
+  for name in lackingTexts: result.supply(name, isText = true)
+  for name in lackingNumbers: result.supply(name, isText = false)

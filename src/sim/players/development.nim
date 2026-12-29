@@ -1,14 +1,18 @@
-## What a year does to a player, at the end of each season.
-##
-## All players are ranked by how they played. The best fifth gets much better, the last one much
-## worse; the young gain by it whatever they did, and the old lose. After that, what the players
-## could do before is shared out again among them in their new order, see `shareOut`: so the game
-## has as many good players as before, only others.
+## What a season was like for all players, and what a year does to each of them.
 
 import std/[algorithm, options]
 import ../[games, players, random, teams]
 import ../start/profiles
+import ../transfers/shortlists
 import health, skills
+
+# --- Development ---
+# What a year does to a player, at the end of each season.
+#
+# All players are ranked by how they played. The best fifth gets much better, the last one much
+# worse; the young gain by it whatever they did, and the old lose. After that, what the players
+# could do before is shared out again among them in their new order, see `shareOut`: so the game
+# has as many good players as before, only others.
 
 type
   Development* = object
@@ -45,7 +49,7 @@ func bestFirst(list: openArray[Rated]): seq[Rated] =
   ## In order, where equals stay as they were.
   list.sorted(func (one, other: Rated): int = cmp(other.level, one.level))
 
-func seasonRating*(player: Player; usual: int): int =
+func seasonRating(player: Player; usual: int): int =
   ## How well he played this season, in hundredths. The fewer games he had, the nearer it is to a
   ## bit less than what is usual.
   let season = player.domesticSeason + player.europeanSeason + player.nationalSeason
@@ -133,7 +137,7 @@ func teamToTell*(game: Game; id: PlayerId): Option[ClubId] =
   elif game.isLedByHuman(club): some(club)
   else: none(ClubId)
 
-func talentGroup*(game: Game; player: Player): TalentGroup =
+func talentGroup(game: Game; player: Player): TalentGroup =
   if player.positions[goalkeeper] > 0: goalkeepers
   elif game.isBritish(player.nation.get): britishPlayers
   else: otherPlayers
@@ -190,3 +194,23 @@ func drawSwap*(game: Game; others: Others; random: var Random): Option[array[2, 
     if one != other and game.canSwap(others.look(one), others.look(other)):
       return if search < searches: some([one, other]) else: none(array[2, PlayerId])
   none(array[2, PlayerId])
+
+# --- Season review ---
+# What a season was like for all players together, before each of them gets better or worse.
+
+func averageRating*(players: List[PlayerId, Player]; before: int): int =
+  ## What a player got for a match on average, in hundredths. It counts as usual in the next season.
+  ## If nobody has played, what was usual `before` still is.
+  var games, points: int
+  for player in players.items:
+    for season in [player.domesticSeason, player.europeanSeason, player.nationalSeason]:
+      games += season.games
+      points += season.ratingSum
+  if games > 0: 100 * points div games else: before
+
+func forgetWishes*(game: var Game) =
+  ## Clubs that the computer leads look for players anew, and no player minds any more what his club
+  ## has refused.
+  for team in game.clubs.ids:
+    if not game.isLedByHuman(team): game.clearShortlist(team)
+  for player in game.players.items.mitems: player.refusedOffer = 0

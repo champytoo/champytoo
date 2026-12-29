@@ -1,11 +1,12 @@
 ## The keyboard and the mouse as the program sees them, which is only when it asks for them.
 
 import std/[deques, options]
-import app/keyboard
-import original_saves/addresses
-import ui/mouse
+import app/player_input
+import original_saves/original_memory
+import ui/controls
 import processor
-export mouse
+
+export controls
 
 type
   MouseChange* = enum

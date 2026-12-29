@@ -1,7 +1,24 @@
-## Files of the port's own: what kind they are, of which version, and whether all of it is there.
+## Files of the port's own: what kind they are, whether they are whole, and packing them.
 
 import std/os
-import bytes, counts
+import zippy
+import bytes
+
+# --- Packing ---
+# Data made shorter, with the zippy library.
+
+func pack*(data: string): string =
+  {.cast(noSideEffect).}: # it draws a random number, but only for another format than this
+    compress(data, BestSpeed, dfZlib)
+
+func unpack*(data: string): string =
+  ## The data as they were. Raises a `StoredError` if they were not packed so.
+  try:
+    {.cast(noSideEffect).}: uncompress(data, dfZlib)
+  except ZippyError as error: raise newException(StoredError, error.msg)
+
+# --- Sealed files ---
+# Files of the port's own: what kind they are, of which version, and whether all of it is there.
 
 type
   SealProblem* = enum

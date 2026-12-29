@@ -6,8 +6,8 @@
 import std/[options, sequtils]
 import play/doors
 import play/competitions/[competitions_today, organizer]
-import ui/game_fonts
-import world/[calendars, creation, worlds]
+import ui/lettering
+import world/[creation, worlds]
 import invented_worlds, quiet_display, suites
 
 const

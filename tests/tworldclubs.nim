@@ -1,15 +1,14 @@
 ## What the days bring to the clubs of a world, against the same in the original.
 
 import std/[options, os]
-import eventful_days, known_runs, states, suites, world_days
+import eventful_days, known_runs, pairs, states, suites, world_days
 import host/live_game
-import pairs
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/[calendar, games]
-import sim/transfers/deadlines
-from walks import appoint, arsenal, barcelona, chelsea
+import sim/transfers/transfer_windows
 import play/days/[club_days, everybody]
 import play/transfers/market_days
+from walks import appoint, arsenal, barcelona, chelsea
 from player import close, computer
 
 const

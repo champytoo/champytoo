@@ -1,16 +1,164 @@
-## Show the front menu before each day, until the player goes on.
+## The front menu before each day, and the menus that it leads to.
 
-import std/[options, times]
-import ../../sim/teams
+import std/[options, setutils, times]
+import ../../sim/[games, lists, teams]
 import ../../sim/clubs/finances
 import ../../sim/managers/boards
 import ../../sim/teams/team_kinds
-import ../../ui/[bars, board_news, display, main_menu, notices]
-import ../../world/[guests, worlds]
-import ../managers/manager_menu
-import ../teams/team_choice
+import ../../ui/[board_news, competition_menus, credits, display, game_options, languages, menus,
+                 notices, page_parts]
+import ../../world/[game_store, guests, record_books, worlds]
 import ../doors
-import competition_menus, menus, options_menu, transfer_menu
+import ../competitions/competition_pages
+import ../days/awards
+import ../managers/manager_pages
+import ../teams/team_pages
+import ../transfers/transfers
+import folder_search, menus
+import ../../ui/transfers as pages
+
+# --- Game options ---
+# Let the player decide how a new game is to be, or see what was decided about this one. How the
+# program is to be can change in both places.
+
+proc change(display: Display; store: GameStore; preference: Preference) =
+  ## Let a preference be the other way. Sounds need their recordings.
+  let isWanted = preference notin display.preferences
+  if not isWanted or preference notin {crowdSounds, spokenComments} or
+      display.findSounds(store, preference):
+    display.preferences[preference] = isWanted
+
+proc ask(display: Display; store: GameStore; game: Game; choices: set[GameChoice];
+         isFixed: bool): int =
+  ## Show the page until the player wants something else than to change a preference.
+  while true:
+    display.show(gameOptionsPage(display.lettering, game, choices, display.preferences,
+                                 display.matchSpeed, isFixed))
+    result = display.ask
+    if result < firstPreferenceTarget or result == doneTarget: return
+    if result == speedTarget:
+      display.matchSpeed = display.matchSpeed.next
+      continue
+    display.change(store, Preference.clicked(result - firstPreferenceTarget))
+
+proc decide*(display: Display; store: GameStore): set[GameChoice] =
+  ## What the player wants for new games.
+  result = store.choices
+  while true:
+    let number = display.ask(store, Game(), result, isFixed = false)
+    if number == doneTarget: return
+    let choice = GameChoice.clicked(number)
+    result[choice] = choice notin result
+
+proc showChoices(display: Display; store: GameStore; game: Game) =
+  ## What was decided about a game cannot be changed any more.
+  while display.ask(store, game, game.choices, isFixed = true) != doneTarget: discard
+
+# --- Options menu ---
+# Saving, the credits and the fan club.
+
+const fanClubSite = "http://www.techcities.co.uk"
+
+func describeFanClub(): string =
+  tr("The Sports Interactive team are delighted to support this long-awaited fan club which has " &
+     "been set up by Marc Duffy (Doubli) and J.S Foo (Plastiqe), who have followed the game " &
+     "since its very release back in 1992. Everything you need to know about the fan-club can be " &
+     "found at the Techcities UK Official Championship Manager Fan Club :") & " > >" & fanClubSite
+
+proc saveAndOffer(menus: Menus) =
+  ## Save the game, and ask whether that was all for today.
+  menus.save(isSilent = false)
+  if menus.display.confirm(Message(heading: gameName, title: tr"Quit Game", isLine: true,
+                                   text: tr"Quit and return to DOS/Windows ?")):
+    menus.doors.leave()
+
+proc showCredits(display: Display; game: Game) =
+  ## Let the player read who made the game.
+  var shown = 1
+  while true:
+    display.show(creditsPage(display.lettering, game, gameName, shown))
+    let number = display.ask
+    if number == doneTarget: return
+    elif number == backTarget: dec shown
+    elif number == nextTarget: inc shown
+
+proc showOptions*(menus: Menus) =
+  ## Show the menu until the player leaves it.
+  while true:
+    let menu = optionsMenu(menus.hasChoices)
+    menus.display.show(menuPage(menus.display.lettering, menus.game, menu))
+    let number = menus.display.ask
+    if number == doneTarget: return
+    case OptionsItem.clicked(number)
+    of saveItem: menus.saveAndOffer
+    of creditsItem: menus.display.showCredits(menus.game)
+    of choicesItem:
+      menus.display.showChoices(menus.store, menus.game)
+      menus.store.keepPreferences(menus.display.preferences, menus.display.matchSpeed)
+    of fanClubItem:
+      menus.display.tell(Message(heading: gameName, photo: creditsPhoto, text: describeFanClub(),
+                                 title: tr"Official Championship Manager Fanclub"))
+
+# --- Competition menus ---
+# Let the player choose a competition, or the awards.
+
+proc open(menus: Menus; menu: CompetitionMenu) {.gcsafe.}
+
+proc open(menus: Menus; item: CompetitionItem) =
+  ## Show what a button leads to.
+  case item.kind
+  of competitionItem: menus.doors.openCompetition(menus.game.famous[item.competition])
+  of playersItem: menus.showPlayerTables(menus.game.famous[item.competition])
+  of minorItem: menus.open(minorMenu())
+
+proc open(menus: Menus; menu: CompetitionMenu) =
+  ## Show the menu of one part of the world until the player leaves it.
+  while true:
+    menus.display.show(competitionMenuPage(menus.display.lettering, menus.game, menu))
+    let number = menus.display.ask
+    if number == doneTarget: return
+    menus.open(menu.items[number])
+
+proc showCompetitions*(menus: Menus) =
+  ## Show the menu of the parts of the world until the player leaves it.
+  let (world, display) = (menus.world, menus.display)
+  while true:
+    display.show(topicMenuPage(display.lettering, world.game))
+    let number = display.ask
+    if number == doneTarget: return
+    let topic = CompetitionTopic.clicked(number)
+    case topic
+    of monthlyAwards: display.showMonthlyAwards(world.game, world.trophies.months)
+    of annualAwards: display.showAnnualAwards(world.game, world.listSeasonAwards)
+    of internationalTopic .. portugueseTopic: menus.open(findMenu(topic))
+
+# --- Transfer menu ---
+# The menu that leads to the lists of transfers and to the search for players.
+
+proc searchForTeam(menus: Menus; page: TransferPage) =
+  ## Show the search for players, or the shortlist, of a team that a person leads.
+  if not menus.game.hasLeader:
+    menus.display.tell(needsManager())
+    return
+  let team = menus.chooseOwnTeam
+  if team.isSome: menus.doors.openSearch(team.get, isShortlist = page == shortlist)
+
+proc showTransferMenu*(menus: Menus) =
+  ## Show the menu, and what the player chooses from it, until they leave.
+  let (world, display) = (menus.world, menus.display)
+  while true:
+    display.show(transferMenuPage(display.lettering, world.game))
+    let number = display.ask
+    if number == doneTarget: return
+    let page = TransferPage.clicked(number)
+    case page
+    of playerSearch, shortlist: menus.searchForTeam(page)
+    of latestTransfers: display.showLatestTransfers(world.game, world.transfers)
+    of britishTransfers .. releasedPlayers:
+      display.showMonths(world.game, world.transfers, page, menus.keepsWrongYear)
+
+# --- Main menu ---
+# Show the front menu before each day, until the player goes on.
 
 const patience = initDuration(seconds = 5) ## that the menu has if nobody leads a team
 

@@ -1,9 +1,8 @@
 ## The careers of players: where the original has one in memory, and how it is kept up to date.
 
 import std/[options, sequtils]
-import io/[history_layouts, meanings, records]
-import io/layouts
-import original_saves/[addresses, original_memory]
+import io/[club_layouts, layouts, records]
+import original_saves/original_memory
 import sim/games
 import sim/players/careers
 import sim/transfers/transfers

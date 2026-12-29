@@ -11,40 +11,40 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDERS = ('src/ui', 'src/play')
-FILES = ('src/world/saved_games.nim', 'src/world/game_store.nim', 'src/original_saves/original_folder.nim')
+FILES = ('src/world/game_store.nim', 'src/original_saves/original_folder.nim')
 ALLOWED = {
     # This is what marks texts.
     ('src/ui/languages.nim', None),
     # The beginnings of the names of photos.
     *(('src/ui/competition_menus.nim', name) for name in (
         'INT_', 'EUR_', 'ENG_', 'SCO_', 'ITA_', 'GER_', 'FRE_', 'SPA_', 'HOL_', 'BEL_', 'POR_')),
-    ('src/ui/ground_photos.nim', None),
+    ('src/ui/pictures.nim', None),
     # These tell screens apart, and nobody reads them.
-    ('src/ui/competition_table.nim', 'Tables'),
-    ('src/ui/day_fixtures.nim', 'Days'),
+    ('src/ui/competition_tables.nim', 'Tables'),
+    ('src/ui/fixtures.nim', 'Days'),
     # The name of the game.
     ('src/ui/notices.nim', 'Championship Manager 97-98'),
     # A number that stands for no round.
-    ('src/ui/round_names.nim', 'Unused'),
+    ('src/ui/names.nim', 'Unused'),
     # What is in files.
     *(('src/world/game_store.nim', f'ChampyToo {name}\\n') for name in (
         'game options', 'preferences', 'match speed', 'hall of fame')),
-    ('src/world/saved_games.nim', 'ChampyToo saved game\\n'),
+    ('src/world/game_store.nim', 'ChampyToo saved game\\n'),
     ('src/play/matches/match_show.nim', 'Goal for'),
-    ('src/play/menus/autosave.nim', 'ChampyToo game in progress\\n'),
+    ('src/play/menus/game_shelf.nim', 'ChampyToo game in progress\\n'),
     ('src/play/menus/database_editor.nim', 'UK Long Name'),
     ('src/play/menus/database_editor.nim', 'Second Name'),
-    ('src/ui/game_fonts.nim', None),
+    ('src/ui/lettering.nim', None),
     # The names of people and clubs.
     ('src/ui/researchers.nim', None),
     *((f'src/play/competitions/{name}.nim', club) for name in ('match_results', 'season_outcomes')
       for club in ('Juventus', 'Dortmund', 'Borussia MGB')),
     # The version of the original, a page on the web, and a mark that tells a screen from others.
-    ('src/ui/start_menu.nim', '9798 v2.93 GBR'),
-    ('src/play/menus/options_menu.nim', 'http://www.techcities.co.uk'),
+    ('src/ui/menus.nim', '9798 v2.93 GBR'),
+    ('src/play/menus/main_menu.nim', 'http://www.techcities.co.uk'),
     ('src/ui/credits.nim', 'Credits'),
     # The original's title that lacks a space, which only tests show.
-    ('src/ui/start_menu.nim', 'Game'),
+    ('src/ui/menus.nim', 'Game'),
     # What only programmers read, if a part of the program is missing or wrong.
     ('src/play/doors.nim', None),
     ('src/play/competitions/match_results.nim', 'a team is not in the table it plays for'),

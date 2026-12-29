@@ -2,13 +2,13 @@
 ## countries, drawn in one winter and played in the two seasons that follow.
 
 import std/[options, sequtils]
-import ../../sim/[random, season_days, teams]
-import ../../sim/competitions/round_robin
+import ../../sim/[calendar, random, teams]
+import ../../sim/competitions/league_plans
 import ../../sim/countries/[qualifiers_1997, tournaments]
 import ../../ui/display
 import ../competitions/[cups, groups, league_season, organizer]
-import ../matches/[arranging, match_planner]
-import free_days, national_matches, seeding
+import ../matches/arranging
+import between_countries, national_matches
 
 const
   drawDay = on(1, 2)

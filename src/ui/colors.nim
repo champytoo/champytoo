@@ -20,7 +20,7 @@ const
   gold*: PaletteColor = 145
   green*: PaletteColor = 148
   darkGreen*: PaletteColor = 152
-  darkestGreen*: PaletteColor = 154
+  darkestGreen: PaletteColor = 154
   blue*: PaletteColor = 155
   darkBlue*: PaletteColor = 156
   darkestBlue*: PaletteColor = 157

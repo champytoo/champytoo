@@ -3,9 +3,9 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils, strutils]
-import io/[comments_file, official_files, translations]
-import play/matches/comment_lines
-import ui/[game_fonts, languages, page, paragraphs]
+import io/[comments_file, game_files, translations]
+import play/matches/match_show
+import ui/[languages, lettering, page, page_parts]
 import suites
 
 type Fruit = enum

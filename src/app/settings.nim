@@ -2,7 +2,7 @@
 
 import std/strutils
 import ../sim/bugs
-from shrinking import Strength
+from monitor import Strength
 
 type Settings* = object
   hasGlow* = true ## around what the controller has selected

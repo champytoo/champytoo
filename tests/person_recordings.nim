@@ -5,16 +5,16 @@
 import std/[options, os, strutils, tables]
 import host/original_fonts
 import display_logs, lone_days, recordings, replay_display
-import io/[comments_file, game_files, official_files, packing, stored_values]
-import play/[doors, game_parts]
+import io/[comments_file, game_files, sealed_files, stored_values]
+import play/[doors, whole_game]
 import play/days/football_year
 import play/matches/match_host
 import play/teams/opened_pages
-from ui/start_menu import SlotNumber
 import sim/[bugs, name_book]
-import ui/game_fonts
+import ui/lettering
 import world/[creation, game_store]
 import world/worlds except Player
+from ui/menus import SlotNumber
 from player import newFolder
 
 type PersonRecording* = object

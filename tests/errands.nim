@@ -2,9 +2,8 @@
 ## on the way is left to chance.
 
 import std/sequtils
-import sim/transfers/[other_players, own_players]
-import ui/[approach, bars, contract, letters, main_menu, offer, player, squad, team_choice,
-    team_fixtures]
+import sim/transfers/player_choices
+import ui/[bids, contract, fixtures, letters, menus, page_parts, player, squad, team_choice]
 
 type
   Errand* = enum

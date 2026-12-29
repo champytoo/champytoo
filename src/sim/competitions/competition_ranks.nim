@@ -1,7 +1,20 @@
-## What sets some competitions and rounds apart from the others.
+## Which leagues a game can have, and what sets some competitions apart from the others.
 
 import std/options
 import ../[games, teams]
+
+# --- Leagues ---
+# Which leagues a game can have.
+
+const leaguesInOriginal* = 3 ## The original has no room for more in one game.
+
+func countLeagues*(game: Game): int =
+  ## Of how many countries the leagues are played.
+  result = 0
+  for league in game.leagues: result += ord(league.isPlayed)
+
+# --- Competition ranks ---
+# What sets some competitions and rounds apart from the others.
 
 type CompetitionsOfCountries = array[Country, set[FamousCompetition]]
 
@@ -97,3 +110,40 @@ func findTier*(game: Game; id: ClubId): int =
   while division.isSome:
     division = game.competitions[division.get].divisionAbove
     if division.isSome: inc result
+
+# --- Competition days ---
+# In which order competitions do every day what is due: arrange matches, draw, and judge what the
+# matches of the day before have decided.
+
+type CompetitionDay = object
+  competition*: FamousCompetition
+  country*: Option[Country] ## that it belongs to; without a league there it rests
+
+func international(competitions: varargs[FamousCompetition]): seq[CompetitionDay] =
+  result = @[]
+  for competition in competitions: result.add CompetitionDay(competition: competition)
+
+func with(country: Country; competitions: varargs[FamousCompetition]): seq[CompetitionDay] =
+  result = @[]
+  for competition in competitions:
+    result.add CompetitionDay(competition: competition, country: some(country))
+
+const dailyOrder* =
+  international(worldCupQualifiers, worldCupPlayoffs, worldCup, europeanQualifiers,
+                europeanChampionship, internationalFriendlies) &
+  international(championsLeague, cupWinnersCup, uefaCup, worldClubCup, europeanSuperCup) &
+  england.with(faCup, englishLeagueCup, windscreenShield, charityShield, englishPremier,
+               englishFirst, englishSecond, englishThird, englishPlayoffs) &
+  scotland.with(scottishCup, scottishLeagueCup, scottishChallengeCup, scottishPremier,
+                scottishFirst, scottishSecond, scottishThird, scottishPlayoffs) &
+  germany.with(germanCup, germanLeagueCup, germanFirst, germanSecond) &
+  france.with(frenchCup, frenchLeagueCup, frenchFirst, frenchSecond) &
+  italy.with(italianCup, italianFirst, italianSecond, italianSuperCup, italianChampionshipPlayoff,
+             italianRelegationPlayoff) &
+  spain.with(spanishCup, spanishSuperCup, spanishFirst, spanishSecond) &
+  netherlands.with(dutchCup, dutchSuperCup, dutchFirst, dutchSecond, dutchPlayoffs) &
+  belgium.with(belgianCup, belgianSuperCup, belgianFirst, belgianSecond, belgianPlayoffs) &
+  portugal.with(portugueseCup, portugueseOther, portugueseFirst, portugueseSecond,
+                portugueseChampionshipPlayoff)
+    ## The leagues and cups between countries come first, then those of each country. Its leagues
+    ## come behind its cups, which say on what days there is room for them.

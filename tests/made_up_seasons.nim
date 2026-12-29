@@ -4,14 +4,13 @@
 import std/[options, sequtils]
 import known_runs, other_seasons, world_days
 import host/[computer, live_fixtures, live_match, processor]
-import play/competitions/[competitions_today, league_days, league_ends, match_results, organizer,
-                          prizes]
-import play/matches/day_results
-import original_saves/[addresses, original_memory]
-import sim/[days_ahead, football_year]
-import sim/competitions/[playoffs, results]
-import sim/games except Player
+import play/competitions/[competitions_today, league_days, match_results, organizer]
+import play/matches/match_day
+import original_saves/original_memory
+import sim/football_year
+import sim/competitions/[group_stages, outcomes]
 import world/bookkeeping
+import sim/games except Player
 import world/worlds except Player
 
 type MadeUpSeason* = ref object

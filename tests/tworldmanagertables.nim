@@ -3,10 +3,10 @@
 import std/[options, os]
 import host/live_game
 import known_runs, menu_days, pairs, player, states, suites
-import play/managers/manager_menu
+import play/managers/manager_pages
 import original_saves/original_memory
+import ui/menus
 import sim/games except Player
-import ui/main_menu
 
 const
   tables = [reputationsItem, pointsItem, jobNewsItem]

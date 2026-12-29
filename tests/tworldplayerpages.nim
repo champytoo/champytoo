@@ -3,11 +3,11 @@
 import std/[options, os, random]
 import known_runs, pairs, player, states, suites, visits, walks, world_days
 import host/[computer, live_game, processor]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/[games, teams]
 import sim/players/injuries
-import sim/teams/positions
-import ui/[player, position_names, wording]
+import sim/teams/formations
+import ui/[names, player, wording]
 
 const
   describePlaces = 0x66F84'u32

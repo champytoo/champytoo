@@ -1,11 +1,98 @@
-## Whom the manager of a country calls up, if the computer is the manager, and who comes instead of
-## those who have withdrawn.
+## The squads of countries: when they gather, and whom their managers call up.
 
 import std/options
-import ../[bugs, games, random, teams]
-import ../competitions/competition_ranks
+import ../[bugs, football_year, games, random, teams]
+import ../competitions/[competition_ranks, fixtures]
 import ../players/[bans, morale]
-import ../teams/[formations, squad_changes, suitability]
+import ../teams/[formations, squads, suitability]
+
+# --- Gatherings ---
+# When a country has to name its squad, and for which matches. Those that follow each other closely
+# are for the same squad.
+
+type
+  SquadTask* = enum
+    ## What there is to do about a national squad today.
+    leaveSquad ## the players are together, or it is too late to call up others
+    replaceMissing ## others can still come for those who have withdrawn
+    nameSquad
+    waitForMatches ## they are too far away
+    noMatches
+  Gathering* = object
+    task*: SquadTask
+    fixtures*: seq[Fixture] ## the next match, and those that the same squad plays after it
+    leastSquad*: int ## how many players have to be named
+    days*: int ## about how many until the last of these matches
+
+  Under21Match = object
+    ## The next one of the players under 21 of a country.
+    isDue*: bool ## it is time to call them up
+    date*: Date ## or the last day on which somebody looked for it
+
+const
+  mostBetween = 10 ## days between two matches for the same squad, and before the first one
+  (firstToReplace, lastToReplace) = (3, 9) ## days before the match
+  usualSquad = 18
+  daysBeforeUnder21 = 1 .. 28
+  firstDayOfSeason = (month: 7, day: 16) ## on which all of them are called up
+  busyDays = 2
+  seasonStart = (month: 8, day: 1) ## later matches are for another squad
+
+func add(gathering: var Gathering; fixture: Fixture; days: int; game: Game) =
+  gathering.fixtures.add fixture
+  gathering.leastSquad = max(gathering.leastSquad,
+                             game.competitions[fixture.competition].leastSquad)
+  gathering.days += days
+
+func chooseTask(daysToMatch: int; previous: FixtureFound): SquadTask =
+  ## `previous` is the last match that was played, if any.
+  let isTogether = previous.fixture.isSome and previous.days <= mostBetween
+  if isTogether: leaveSquad
+  elif daysToMatch == mostBetween: nameSquad
+  elif daysToMatch in firstToReplace .. lastToReplace: replaceMissing
+  else: leaveSquad
+
+func findGathering*(game: Game; team: ClubId; fixturesOn: FixturesOn): Gathering =
+  ## The next matches of a national team.
+  let search = FixtureSearch(club: some(team))
+  # A routine would copy the game.
+  template find(start: Date; direction: SearchDirection): FixtureFound =
+    search.findNext(start, direction, some(mostDaysAhead), game, fixturesOn)
+  let today = game.today.get
+  result = Gathering(task: noMatches, leastSquad: usualSquad)
+  let next = find(today, forward)
+  if next.fixture.isNone: return
+  result.add next.fixture.get, next.days, game
+  if next.days > mostBetween:
+    result.task = waitForMatches
+    return
+  result.task = chooseTask(next.days, find(today, backward))
+  var last = next
+  while true:
+    let start = last.date.dayAfter
+    if (start.month, start.day) == seasonStart: return
+    last = find(start, forward)
+    if last.fixture.isNone or last.days >= mostBetween: return
+    result.add last.fixture.get, last.days + 2, game
+
+func findUnder21Match*(game: Game; team: ClubId; fixturesOn: FixturesOn): Under21Match =
+  let search = FixtureSearch(club: some(team), competition: some(game.famous[under21Matches]))
+  let today = game.today.get
+  let found = search.findNext(today, forward, some(mostDaysAhead), game, fixturesOn)
+  Under21Match(date: found.date,
+               isDue: (today.month, today.day) == firstDayOfSeason or
+                      found.fixture.isSome and found.days in daysBeforeUnder21)
+
+func findClubMatch*(game: Game; club: ClubId; date: Date; fixturesOn: FixturesOn): FixtureFound =
+  ## The next match of a club from a day on for which it needs its players.
+  FixtureSearch(club: some(club), withNationalTeam: some(false), isFriendly: some(false)).findNext(
+    date, forward, some(mostDaysAhead), game, fixturesOn)
+
+func isSoon*(match: FixtureFound): bool = match.fixture.isSome and match.days <= busyDays
+
+# --- National squads ---
+# Whom the manager of a country calls up, if the computer is the manager, and who comes instead of
+# those who have withdrawn.
 
 type
   Matches* = object
@@ -14,9 +101,9 @@ type
     country*: ClubId
     count*: int
     days*: int ## how long they take, about
-  IsBusy* = proc (club: ClubId): bool
+  IsBusy = proc (club: ClubId): bool
     ## Does a club need its players for a match of its own?
-  Replacements* = object
+  Replacements = object
     players*: seq[PlayerId]
     tookYoungster*: bool ## at least one comes from the team below
   Wanted = object
@@ -156,3 +243,50 @@ func replaceMissing*(game: var Game; matches: Matches; members: openArray[Player
       game.invite(matches, best.get, place, usualPleasure, random)
       result.players.add best.get
     dec game.clubs[matches.team].missing
+
+# --- Call ups ---
+# How a person who leads a country calls up a player, or lets him go again.
+
+type CallUpAnswer* = enum
+  ## What the association says about one more player.
+  canCallUp, squadIsFull, isTooLate
+
+func mostPlayers*(task: SquadTask): int =
+  ## While there is no match to name the squad for, it is as large as that of a club.
+  if task == noMatches: fullSquad else: mostNamed
+
+func answerCallUp*(club: Club; task: SquadTask): CallUpAnswer =
+  ## May a person call up somebody for this national team? Once a squad is named, only for those who
+  ## have withdrawn.
+  let isOpen = case task
+    of SquadTask.leaveSquad: false
+    of SquadTask.replaceMissing: club.missing > 0
+    of nameSquad, waitForMatches, noMatches: true
+  if not isOpen: isTooLate
+  elif club.squadSize >= task.mostPlayers: squadIsFull
+  else: canCallUp
+
+func callUpByHand*(game: var Game; id: PlayerId; task: SquadTask; youngTeam: Option[ClubId];
+                   random: var Random) =
+  ## The squad of the players under 21 loses him, if he was there.
+  template player: untyped = game.players[id]
+  let team = player.nation.get
+  game.enterSquad(team, id)
+  if player.callUp == inUnder21Team and youngTeam.isSome:
+    game.clubs[youngTeam.get].takeOffShirt(id)
+    game.clubs[youngTeam.get].leaveSquad(id)
+    inc game.clubs[youngTeam.get].missing
+  player.callUp = inNationalTeam
+  if task == SquadTask.replaceMissing:
+    game.please(id, usualPleasure, random)
+    dec game.clubs[team].missing
+
+func withdraw*(game: var Game; id: PlayerId; task: SquadTask) =
+  ## Let him go. Somebody else may come for him if he is injured.
+  template player: untyped = game.players[id]
+  template team: untyped = game.clubs[player.nation.get]
+  team.takeOffShirt(id)
+  team.leaveSquad(id)
+  if task == SquadTask.replaceMissing and player.daysInjured != 0:
+    player.callUp = sentHomeInjured
+    inc team.missing

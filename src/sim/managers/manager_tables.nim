@@ -1,7 +1,7 @@
 ## Which managers are the best, and whose job is in danger.
 
 import std/options
-import ../[games, swap_sorting, teams]
+import ../[games, lists, teams]
 import boards
 
 type

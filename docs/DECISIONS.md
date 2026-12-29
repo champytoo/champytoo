@@ -72,7 +72,7 @@ The port uses `nim-lang/sdl3`, which Nim's own makers look after, with the names
 Only `src/app/` knows SDL, so it can be replaced.
 
 It draws with SDL's "gpu" renderer where there is one, since that takes programs for the graphics card (shaders). The
-first makes a picture smaller without losing light (`src/app/shrinking.nim`), and the second gives it the look of a CRT
+first makes a picture smaller without losing light (`src/app/monitor.nim`), and the second gives it the look of a CRT
 (`src/app/monitor.nim`).
 
 **These programs are written once, in HLSL, and compiled for all systems** with `tools/compile_shaders.sh`: Metal for
@@ -124,6 +124,10 @@ button, and a stick moves the pointer. So there is one set of pages to make and 
 needs, random numbers too, and returns what happened. So it can be tested alone, a match ends the same whether it is
 watched or not, and nobody has to understand drawing to change a rule.
 
+**Modules are as large as their subject** (the user, 2026-12-29). At first each small job had a module of its own, and
+half of them had 70 lines or fewer. To follow one thing, a reader had to open many files. Now small jobs on the same
+subject share a module, with a heading for each.
+
 **One place owns the game** (`src/world/`). Everything reads and changes that directly, and no copies have to be kept in
 step. The port is moving to this now.
 
@@ -140,7 +144,7 @@ of 17, and it turns a silent wrong number into an error that says where it happe
 a field of one kind of object be read only within a `case` of the same routine, so each routine for one kind of drawing
 or event would need a `case` whose other branch raises an error. Reading a wrong field raises one anyway, in every
 build.
-`AnyEnumConv` is on: no number becomes a named value without a word for what happens. `src/sim/named_values.nim`
+`AnyEnumConv` is on: no number becomes a named value without a word for what happens. `src/sim/lists.nim`
 says which there are.
 
 ## Speed

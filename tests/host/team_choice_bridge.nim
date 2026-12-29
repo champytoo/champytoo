@@ -1,11 +1,11 @@
 ## The choice of a team, in the place of the original's.
 
 import std/options
-import io/meanings
-import play/teams/team_choice
+import io/records
+import play/teams/team_pages
 import original_saves/[game_reader, original_memory]
 import sim/games
-import sim/managers/new_managers
+import sim/managers/manager_years
 import sim/teams/team_kinds
 import ui/display
 import computer, processor, stand_ins

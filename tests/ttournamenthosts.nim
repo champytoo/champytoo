@@ -4,10 +4,10 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import io/official_files
+import io/game_files
 import sim/[games, random]
-import sim/countries/tournament_hosts
-import sim/teams/team_names
+import sim/countries/tournaments
+import sim/teams/team_kinds
 import world/[creation, worlds]
 import invented_files, suites
 

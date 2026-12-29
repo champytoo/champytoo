@@ -81,7 +81,7 @@ and random numbers are given to them too. So a match ends the same whether someb
 
 You see something in the game and want to know where it comes from.
 
-1. **Search for its text.** `git grep -n 'Suspended for' src` leads to `src/ui/player_facts.nim`. Many texts are put
+1. **Search for its text.** `git grep -n 'Suspended for' src` leads to `src/ui/player.nim`. Many texts are put
    together from pieces, so search for a part without names and numbers.
 2. **Or look for the page by its name.** `src/ui/squad.nim` says what is on the page of a squad, and
    `src/play/teams/squad.nim` what a click there does. Many pages have such a pair.
@@ -103,11 +103,11 @@ weeks later. Where is that?
 2. **From when?** `ban` in `src/sim/players/bans.nim` adds the matches, and lets a ban at home begin after
    `daysOfGrace`, which is 14 days. The same module says whether somebody is banned today: `notBanned`, `bannedLater` or
    `bannedNow`.
-3. **Who asks?** `obstacles.nim` asks when a team is picked, and `fouls.nim` asks when a player thinks of his next
+3. **Who asks?** `team_sheets.nim` asks when a team is picked, and `fouls.nim` asks when a player thinks of his next
    tackle. Search for `.state(` to find the others.
-4. **What does his manager hear?** `src/sim/players/ban_reports.nim` decides that there is news, and on which day.
-   `src/ui/report_texts.nim` has the words.
-5. **What is on his page?** `describeBan` in `src/ui/player_facts.nim`: "Suspended for three matches starting ...".
+4. **What does his manager hear?** `src/sim/players/player_days.nim` decides that there is news, and on which day.
+   `src/ui/player_news.nim` has the words.
+5. **What is on his page?** `describeBan` in `src/ui/player.nim`: "Suspended for three matches starting ...".
 6. **What tests it?** `tests/tbans.nim` tests this rule alone.
 
 Try it. Let a ban begin after seven days: change `daysOfGrace` in `bans.nim`, and run two tests.
@@ -132,7 +132,7 @@ The rules and the pages do nothing by themselves. `src/play/` calls them, when i
 
 | In `src/play/` | |
 |---|---|
-| `whole_game.nim`, `game_parts.nim` | the game from its start to its end, and what puts all parts together |
+| `whole_game.nim` | the game from its start to its end, and what puts all parts together |
 | `days/` | the days of a year, and what they bring for clubs, players and managers |
 | `matches/` | the calendar, and the matches of a day with what the player sees of them |
 | `competitions/`, `countries/` | leagues and cups; the teams of countries, their tournaments and squads |
@@ -142,7 +142,7 @@ The rules and the pages do nothing by themselves. `src/play/` calls them, when i
 
 **A day has steps.** `DayStep` in `src/sim/football_year.nim` lists them: draws are made, clubs look for players, the
 main menu opens, matches are played. `playSteps` in `whole_game.nim` does one step after the other until the player
-quits. `perform` in `days/world_year.nim` says who does each of them. For `matchesArePlayed` it calls `playDay` in
+quits. `perform` in `days/football_year.nim` says who does each of them. For `matchesArePlayed` it calls `playDay` in
 `matches/match_day.nim`.
 
 **A page is a loop.** A routine shows the page, waits for a click, does what was clicked, and shows the page again. When
@@ -158,8 +158,8 @@ Here is one click from its beginning to its end. You are on the page of Arsenal'
    that there is a button with the number `generalButton`.
 2. `showSquad` waits in `waitForClick`, which returns that number. It gives the button to `follow`.
 3. `follow` has a line for each button. The one for yours is `doors.openClubInfo(team)`.
-4. `connectClubs` in `game_parts.nim` has put a routine behind this door when the game began. It calls `showClubInfo` in
-   `teams/club_info.nim`.
+4. `connectClubs` in `whole_game.nim` has put a routine behind this door when the game began. It calls `showClubInfo` in
+   `teams/opened_pages.nim`.
 5. `showClubInfo` reads the history of the club from the world. It shows its own page, and waits for clicks on that.
 6. You click "Done". `showClubInfo` returns, then `follow` returns, and `showSquad` shows the squad again.
 
@@ -190,7 +190,7 @@ still missing or untested.
   has the reasons for how things are.
 
 The program has to start without a copy of the original. If a file may be missing, add a stand-in for it in
-`src/io/official_files.nim`. `tests/tmissingfiles.nim` plays without such files.
+`src/io/game_files.nim`. `tests/tmissingfiles.nim` plays without such files.
 
 Nothing in this repository may come from the game's own files: no databases, pictures, fonts or saved games. The same
 goes for the work of other people, such as community patches, unless they contribute it themselves.
@@ -223,8 +223,12 @@ need to learn them by heart.
   what you have written.
 - Each module has one job. Every module starts with a `##` comment on its job, and every exported routine has one on
   what it does, unless its name says it all. Other comments say why, not what.
+- Keep together what is read together. A helper that only one module uses belongs into that module, and small rules on
+  the same subject belong into one. A module with several parts has a heading for each of them, `# --- Name ---`, with
+  what the part is about. Most modules have 100 to 350 lines. Make a new one for a new subject, and not only because an
+  old one gets long.
 - Record a fact once, in the module or tool that uses it.
-- Routines have at most 40 lines, modules at most 300. `tools/lengths.py` names longer ones. A plain list may be an
+- Routines have at most 40 lines, modules at most 500. `tools/lengths.py` names longer ones. A plain list may be an
   exception there, with its reason.
 - `tools/unused.py` names exported routines that nobody uses, and with `--tests` those that only tests use.
 

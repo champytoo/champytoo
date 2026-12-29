@@ -2,19 +2,18 @@
 ## time, and in the end the same game. Watching does not change how a match goes.
 
 import std/[hashes, options, os, sequtils, strutils, times]
-import host/[clock, computer, live_game, graphics_card, input, processor]
-import io/[comments_file, official_files]
-import play/days/football_year except Player
-import play/[doors, game_parts]
-import play/days/world_year
-import original_saves/[addresses, fixture_reader, original_memory]
-import sim/clubs except Player
+import host/[clock, computer, graphics_card, input, live_game, processor]
+import io/[comments_file, game_files]
+import play/[doors, whole_game]
+import original_saves/[fixture_reader, original_memory]
 import sim/[bugs, lists, random]
 import sim/competitions/rounds
 import sim/matches/matches
 import ui/[match_report, tactics]
 import differences, known_runs, match_days, match_years, pairs, player, quick_watcher, states,
-    suites, walks, watched_days, world_days
+       suites, walks, watched_days, world_days
+import play/days/football_year except Player
+import sim/clubs except Player
 from host/hosted_world import readWorld
 from world/game_store import newGameStore
 from world/worlds import World

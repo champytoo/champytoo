@@ -1,13 +1,41 @@
 ## All of a game, read out of the original's memory and the files with the past.
 
 import std/[algorithm, options]
+import ../sim/[games, random]
+import ../sim/managers/job_market
 import ../sim/teams/squads
 import ../world/worlds
-import addresses, award_reader, career_note_reader, deal_reader, draw_reader,
-    european_points_reader, fixture_reader, game_reader, history_reader, host_grounds,
-    league_table_reader, original_memory, random_reader, season_reader, sentences, stored_games,
-    winner_reader
-from job_reader import JobAnswer, listPeople
+import competition_reader, fixture_reader, game_reader, history_reader, original_memory, sentences,
+       stored_games
+
+export JobAnswer
+
+# --- Job reader ---
+# What the original keeps about the jobs of managers besides the records of teams and people.
+
+const
+  answersAt = 2'u32 ## in the record of a person: two bytes for each team
+
+func placeOf*(person: HumanId; team: ClubId; answer: JobAnswer): Address =
+  person.placeOf.address + answersAt + Address(2 * int(team) + ord(answer))
+
+func listPeople*(memory: OriginalMemory; team: ClubId; answer: JobAnswer): seq[HumanId] =
+  ## Who has given this answer.
+  result = @[]
+  for id in memory.listHumans:
+    if memory.read(id.placeOf(team, answer), uint8) != 0: result.add id
+
+# --- Random reader ---
+# The original's generator of random numbers, from which the comparisons with it draw too.
+
+const stateAt* = 0xF6ED8'u32.listed
+
+func readRandom*(memory: OriginalMemory): Random =
+  ## The generator as it is now.
+  Random(state: memory.read(stateAt, uint32))
+
+# --- World reader ---
+# All of a game, read out of the original's memory and the files with the past.
 
 const
   pointsAt = 0x81'u32 ## in a club: what it won in Europe this year, and then in those before

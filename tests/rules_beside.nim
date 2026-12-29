@@ -9,8 +9,8 @@ import std/[options, os, strutils]
 import host/[computer, fraction_calls, layout, live_game, processor]
 import invented_market, invented_rules, new_worlds, recordings, world_days
 import io/[player_layouts, records]
-import original_saves/[addresses, original_memory]
-import sim/matches/injuring
+import original_saves/original_memory
+import sim/players/health
 import world/worlds except Player
 from folders import gameFolder
 from invented/invented_game import isInvented

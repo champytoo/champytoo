@@ -2,8 +2,8 @@
 ## the game waits, so that nothing takes as long as it says.
 
 import std/[deques, options, times]
-import app/[keyboard, player_input]
-import ui/mouse
+import app/player_input
+import ui/controls
 
 type
   Script* = ref object of InputSource

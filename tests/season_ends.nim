@@ -2,8 +2,8 @@
 
 import std/[options, random]
 import host/live_game
-import original_saves/[addresses, original_memory]
-import sim/[games, named_values]
+import original_saves/original_memory
+import sim/[games, lists]
 import eventful_days
 
 const

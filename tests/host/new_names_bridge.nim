@@ -1,9 +1,9 @@
 ## The list of names for a new player, in the place of the original's.
 
-import io/meanings
-import original_saves/[addresses, original_memory]
+import io/records
+import original_saves/original_memory
 import sim/games
-import sim/players/new_names
+import sim/players/new_players
 import computer, live_game, live_names, processor, stand_ins
 
 const

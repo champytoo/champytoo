@@ -2,7 +2,7 @@
 
 import std/sequtils
 import host/[computer, led_teams, processor]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import pairs, states, suites
 
 const

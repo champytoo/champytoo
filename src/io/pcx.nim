@@ -2,7 +2,7 @@
 
 import bytes
 
-type PcxPicture* = object
+type PcxPicture = object
   width*, height*: int
   pixels*: string ## places in the palette
   colors*: string ## red, green and blue of each place

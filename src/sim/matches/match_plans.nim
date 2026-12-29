@@ -1,9 +1,12 @@
-## What a computer manager wants from a match while it goes on, and how he changes his team for it.
+## What a computer manager wants from a match while it goes on, and how players are changed.
 
 import std/options
-import ../[named_values, teams]
-import ../teams/[duties, selection]
-import contests, team_spirit
+import ../[games, lists, teams]
+import ../teams/[lineups, selection]
+import contests, matches, team_spirit
+
+# --- Match plans ---
+# What a computer manager wants from a match while it goes on, and how he changes his team for it.
 
 type
   Moment* = enum
@@ -193,3 +196,36 @@ proc thinkAhead*(contest: var Contest) =
     let isPatient = not contest.random.isOneIn(impatience)
     let moment = findMoment(contest.match.minute, isPatient)
     if moment.isSome: contest.react(side, moment.get)
+
+# --- Substitutions ---
+# Bring a player on for another during a match.
+
+func isReplaceable(appearance: Appearance): bool =
+  ## Is he on the pitch, or does he lie there injured?
+  appearance.isOnPitch or appearance.status == injured
+
+func sortOut*(team: MatchTeam; number, other: int): Option[tuple[coming, leaving: int]] =
+  ## Which one of two shirts comes on for the other, in whatever order they are given.
+  template appearances: untyped = team.appearances
+  if appearances[number].status == onBench and appearances[other].isReplaceable:
+    some((number, other))
+  elif appearances[other].status == onBench and appearances[number].isReplaceable:
+    some((other, number))
+  else: none(tuple[coming, leaving: int])
+
+func canSubstitute*(team: MatchTeam; competition: Competition): bool =
+  ## May the team still bring somebody on?
+  team.substitutions < competition.mostSubstitutions
+
+func substitute*(match: var Match; side: MatchSide; club: var Club; coming, leaving: int) =
+  ## Bring one shirt on for another, who leaves him his place.
+  let minute = match.minuteToNote
+  template team: untyped = match.teams[side]
+  team.appearances[coming].status = cameOn
+  team.appearances[coming].minuteOn = minute
+  let wasInjured = team.appearances[leaving].status == injured
+  team.appearances[leaving].status = if wasInjured: carriedOff else: replaced
+  team.appearances[leaving].minuteOff = minute
+  inc team.substitutions
+  inc team.replacedCount
+  club.swapPlaces(coming, leaving)

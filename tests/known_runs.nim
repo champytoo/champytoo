@@ -10,7 +10,7 @@
 ## The numbers are in `work/compared/`. With `COMPARE_ALL=1` the original always plays.
 
 import std/[exitprocs, os, strutils]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import suites
 
 type

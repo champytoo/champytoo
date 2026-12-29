@@ -5,9 +5,9 @@ import std/[options, sequtils, strformat, strutils]
 import host/[live_clubs, live_game]
 import original_saves/original_memory
 import sim/[games, teams]
-import ui/round_names
-import world/worlds except Player
+import ui/names
 import walks
+import world/worlds except Player
 
 type
   Post* = object

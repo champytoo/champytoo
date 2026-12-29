@@ -2,9 +2,9 @@
 
 import std/sequtils
 import play/doors
-import play/days/[awarding, everybody]
+import play/days/[awards, everybody]
 import play/teams/[opened_pages, team_pages]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import made_up_awards, pairs, states, suites, world_days
 from player import controls, doneControl
 

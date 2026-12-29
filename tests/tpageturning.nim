@@ -3,12 +3,12 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils]
-import app/[clickables, controller, exchange, player_event]
+import app/[clickables, controller, exchange, player_input]
 import sim/[games, random]
-import sim/competitions/[table_parts, tables]
+import sim/competitions/[standings, tables]
 import sim/teams/team_kinds
-import ui/[bars, club_info, competition_table, controls, credits, game_fonts, letters, main_menu,
-           page, squad, start_menu, team_choice]
+import ui/[club_info, competition_tables, controls, credits, lettering, letters, menus, page,
+           page_parts, squad, team_choice]
 import invented_files, own_games, own_leaders, suites
 from folders import newFolder
 
@@ -25,7 +25,7 @@ func findWay(page: Page): Way =
   func find(turning: Turning): Option[int] =
     let targets = page.targets.filterIt(it.turning == some(turning))
     if targets.len == 0: none(int) else: some(targets[0].number)
-  (find(backward), find(onward))
+  (find(toPreviousPage), find(toNextPage))
 
 func way(back, on: int): Way = (some(back), some(on))
 
@@ -38,7 +38,7 @@ proc turnThroughClubInfo(): seq[int] =
     (clicker.numbers, clicker.words) = (creation.toDeque, ["", "Ada", "Lovelace"].toDeque)
     clicker.skipsNews = true
     clicker.decide = proc (clicker: Clicker) =
-      let next = clicker.exchange.readControls.filterIt(it.turning == some(onward))
+      let next = clicker.exchange.readControls.filterIt(it.turning == some(toNextPage))
       if not hasBegun and not clicker.isAtMenu: clicker.click(doneTarget)
       elif not hasBegun:
         hasBegun = true

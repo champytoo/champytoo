@@ -2,7 +2,7 @@
 ## some fields something else.
 
 import std/[options, sequtils, strutils, tables]
-import databases, database_words, official_databases
+import databases, official_databases
 
 type
   DatabaseKind* = enum

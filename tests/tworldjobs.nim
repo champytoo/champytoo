@@ -2,17 +2,17 @@
 
 import std/[options, os, strutils]
 import candidates, countries, other_seasons, pairs, quiet_display, states, suites, vacancies,
-    world_days
+       world_days
 import host/[computer, live_game, live_jobs, manager_careers, processor]
 import play/doors
 import play/days/everybody
-import play/managers/[jobs, vacancies]
+import play/managers/jobs
 import play/teams/[opened_pages, team_pages]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/[games, teams]
 import sim/managers/career_notes
-import ui/[board_news, game_fonts]
-from ui/bars import doneTarget
+import ui/[board_news, lettering]
+from ui/page_parts import doneTarget
 from player import close, computer, doneControl, gameFolder, has, perform
 from walks import arsenal, chelsea
 

@@ -224,8 +224,8 @@ func addButton*(page: var Page; area: Area; texts: openArray[string]; number: Op
 func letTurn*(page: var Page; previous, next: int) =
   ## The targets with these numbers turn the pages of the screen. A number may belong to none.
   for target in page.targets.mitems:
-    if target.number == previous: target.turning = some(backward)
-    elif target.number == next: target.turning = some(onward)
+    if target.number == previous: target.turning = some(toPreviousPage)
+    elif target.number == next: target.turning = some(toNextPage)
 
 func isEntry*(target: Target): bool = target.box.isNone and not target.isHint
   ## Is it an entry of a list? Those have no boxes.

@@ -1,7 +1,7 @@
 ## Where the player's copy of the game is, and where the app keeps its own files.
 
 import std/os
-import ../io/[game_files, official_files]
+import ../io/game_files
 import sdl
 
 const
@@ -19,7 +19,7 @@ proc saveFolder*(): string =
   defer: sdlFree(path)
   $path
 
-proc namedFolder*(): string = getEnv("CM9798")
+proc namedFolder(): string = getEnv("CM9798")
   ## The folder with a copy of the game that the player asks for, or "".
 
 proc savedGamesFolder*(): string =

@@ -4,7 +4,7 @@
 
 import std/[sequtils, tables, unicode]
 import io/fonts
-import ui/[game_fonts, lettering]
+import ui/lettering
 import suites
 
 const

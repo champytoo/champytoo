@@ -2,10 +2,10 @@
 
 import std/[math, options]
 import ../../sim/[games, teams]
-import ../../sim/matches/[matches, substitutions]
+import ../../sim/matches/[match_plans, matches]
 import ../../sim/teams/lineups
-import ../../ui/[bars, display, languages, match_rules, names, number_words, tactics]
-import ../../world/[fixture_facts, worlds]
+import ../../ui/[display, languages, names, page_parts, tactics, wording]
+import ../../world/[player_facts, worlds]
 import ../teams/team_pages
 
 type

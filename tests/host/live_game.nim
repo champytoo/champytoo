@@ -2,10 +2,11 @@
 ## the modules for clubs, facts and players, are changes to it.
 
 import io/[layouts, records]
-import original_saves/[addresses, game_reader, original_memory, record_tables]
+import original_saves/[game_reader, original_memory]
 import sim/games
 import sim/transfers/transfers
 import live_clubs, live_facts, live_players
+
 export game_reader, live_clubs, live_facts, live_players
 
 func countCompetitions*(memory: OriginalMemory): int = memory.count(competitionTable)

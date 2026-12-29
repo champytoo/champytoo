@@ -6,9 +6,8 @@
 import std/[options, sugar, tables]
 import ../io/bytes
 import ../sim/calendar
-import ../sim/managers/new_managers
-import addresses, famous_competition_reader, fixture_reader, game_reader, name_table,
-    original_memory
+import ../sim/managers/manager_years
+import fact_reader, fixture_reader, game_reader, original_memory
 
 type
   DamagedGameError* = object of CatchableError
@@ -39,7 +38,7 @@ type
     most: int ## for how many records there is room
     texts*: seq[int] ## where a record has the addresses of its texts, in the order of the file
     innerTexts*: seq[int] ## where it has a text itself, which is saved once more in front of it
-  StoredFile* = tuple[name: string, parts: seq[StoredPart]]
+  StoredFile = tuple[name: string, parts: seq[StoredPart]]
   Names = Table[string, Address] ## where the text of each is in memory
   Reader = object
     data: string

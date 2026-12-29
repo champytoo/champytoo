@@ -1,13 +1,59 @@
-## What a match leaves in a world: with the clubs and players, in the calendar and as a report. The
-## match has the game itself, so only what is written down elsewhere is done here.
+## The match that is played now, and what it leaves in a world.
 
 import std/options
 import ../sim/teams
-import ../sim/clubs/home_grounds
-import ../sim/matches/[after_match, contests, crowds, importance, left_out, permits, reactions,
-                       season_counts]
-import ../ui/round_names
+import ../sim/clubs/neighbors
+import ../sim/matches/[after_match, contests, crowds, permits, season_counts]
+import ../ui/names
 import bookkeeping, guests, player_facts, worlds
+
+# --- Match in progress ---
+# The match that is played now. Its rules get all of the game for as long as they work on it, so
+# that nothing is copied; everybody else sees it as they have left it.
+
+proc noteNames(world: World; contest: Contest) =
+  ## Write down who wears each shirt, for reports that somebody reads when he is long gone. Guests
+  ## who are gone already have had theirs written down.
+  for side, team in contest.match.teams:
+    for shirt, appearance in team.appearances:
+      if appearance.wearer.isNone or int(appearance.wearer.get) >= contest.game.players.len:
+        continue
+      template player: untyped = contest.game.players[appearance.wearer.get]
+      world.current.names[side][shirt] = ReportedName(
+        firstName: player.firstName, secondName: player.secondName, player: appearance.wearer)
+
+proc lend*(world: World; contest: var Contest) =
+  ## Give the rules of a match the game, with the guests of both teams, until it is taken back.
+  contest.game = move world.game
+  world.seatGuests(contest.game)
+  contest.match = world.current.match
+  contest.skills = world.current.skills
+  contest.skilledPlaces = world.current.skilledPlaces
+  contest.random = world.random
+
+proc takeBack*(world: World; contest: var Contest) =
+  ## Get the game back as the match has changed it, unless that was done already.
+  if contest.game.players.len == 0: return
+  world.noteNames(contest)
+  world.current.match = contest.match
+  world.current.skills = contest.skills
+  world.current.skilledPlaces = contest.skilledPlaces
+  world.random = contest.random
+  world.game = move contest.game
+  world.keepGuests(world.game)
+
+template withContest*(world: World; place: Stage; misses: set[OldMistake];
+                      contest, action: untyped) =
+  ## Let rules work on the match as a `contest`.
+  block:
+    var contest {.inject.} = Contest(stage: place, mistakes: misses)
+    world.lend(contest)
+    try: action
+    finally: world.takeBack(contest)
+
+# --- Match traces ---
+# What a match leaves in a world: with the clubs and players, in the calendar and as a report. The
+# match has the game itself, so only what is written down elsewhere is done here.
 
 func weigh*(world: World; contest: var Contest) =
   ## Work out how important the match is for both sides.

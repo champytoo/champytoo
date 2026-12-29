@@ -2,12 +2,11 @@
 
 import std/options
 import ../../sim/teams
-import ../../sim/managers/new_managers
-import ../../ui/[display, languages, notices, number_words]
-import ../../world/[jobs, news, worlds]
+import ../../sim/managers/manager_years
+import ../../ui/[display, languages, notices, wording]
+import ../../world/[bookkeeping, jobs, worlds]
 import ../menus/menus
-import ../teams/team_choice
-import ../typing
+import ../teams/team_pages
 
 const mostWithLittleSpace* = 399 ## managers in the original, with those who have retired
 

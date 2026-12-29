@@ -1,9 +1,12 @@
-## The page about a competition, from which all others about it can be reached.
+## The pages about a competition: what it is, who was drawn, and who won it before.
 
 import std/options
-import ../sim/games
-import ../sim/competitions/competition_ranks
-import display, languages, menu, page, round_names
+import ../sim/[games, teams]
+import ../sim/competitions/[competition_ranks, cup_draws, rounds]
+import display, fixtures, languages, list_pages, names, page, page_parts
+
+# --- Competition info ---
+# The page about a competition, from which all others about it can be reached.
 
 type
   CompetitionTopic* = enum
@@ -85,3 +88,103 @@ func nothingFound*(id: CompetitionId; missing: Missing): Message =
     of noResults: tr"No results found"
     of noTables: tr"No tables found"
   Message(competition: some(id), text: text, isLine: true)
+
+# --- Past finals ---
+# The page with the winners of a competition in earlier years.
+
+const
+  lines = rowsPerPage + 2 ## with the header, and half a line above and below the others
+  headers = [english"Winners", english"Runners up", english"Host nation"]
+  firstFinalistTarget = 2 ## those of the next row are three higher
+
+func addRow(page: var Page; game: Game; final: PastFinal; cells: seq[Area]; line: int) =
+  ## How it ended in one year.
+  page.addNumber(cells[0], $final.year)
+  let teams = [(final.winner, if final.isShared: silver else: lightCyan), (final.runnerUp, silver),
+               (final.host, orange)]
+  for i, cell in cells[1 .. ^1]:
+    let (team, color) = teams[i]
+    page.addTarget(firstFinalistTarget + headers.len * line + i, cell, club = team)
+    if team.isSome:
+      page.writeLeft(cell, " " & game.clubs[team.get].englishShortName, style(large, color))
+
+func pastFinalsPage*(lettering: Lettering; game: Game; competition: CompetitionId;
+                     finals: seq[PastFinal]; pages: Pages): Page =
+  ## A dozen of the years, the latest first.
+  let weights = if game.competitions[competition].kind == international: @[1, 4, 4, 4]
+                else: @[1, 4, 4]
+  result = listPage(lettering, game, competition, tr"Competition History", pages, isCounted = false)
+  let header = weights.headerCells(lines)
+  for i, cell in header[1 .. ^1]:
+    result.addBox(cell, box(lightGray))
+    result.writeLeft(cell, " " & headers[i].tr, style(small, black).onBox(lightGray))
+  let shown = pages.rowsShown(finals.len)
+  for i in shown:
+    var cells = weights.cells(i - shown.a + 1, lines)
+    for cell in cells.mitems: cell.height = header[0].height # all rows are as high as the first
+    result.addRow(game, finals[i], cells, i - shown.a)
+
+func noPastFinals*(competition: CompetitionId): Message =
+  Message(competition: some(competition), text: tr"No history available", isLine: true)
+
+# --- Draw page ---
+# The page with everybody that was drawn for a round of a cup.
+
+type SideCells = object
+  ## Where one of the two teams of a match goes.
+  code, name, country: Area
+
+const
+  weights = [3, 1, 10, 3, 3, 10, 3, 1, 3]
+  versus = 4 ## the cell between the teams
+  firstDrawnTarget = 2 ## those of the next row are two higher
+
+func nameContender(game: Game; contender: Contender): string =
+  ## Its name, or two while a replay has to decide.
+  result = game.clubs[contender.team.get].englishShortName
+  if contender.other.isSome:
+    result.add "/" & game.clubs[contender.other.get].englishShortName
+
+func isOwn(game: Game; contender: Contender): bool =
+  ## Does a person lead the team, or one of both?
+  for team in [contender.team, contender.other]:
+    if team.isSome and game.isLedByHuman(team.get): return true
+  false
+
+func addContender(page: var Page; game: Game; kind: CompetitionKind; contender: Contender;
+                  number: int; cells: SideCells) =
+  ## A team, with its division in a domestic cup and its country in a European one.
+  let isDecided = contender.team.isSome and contender.other.isNone
+  var code = ""
+  if isDecided and kind in {league, domesticCup}:
+    let division = game.clubs[contender.team.get].division
+    if division.isSome: code = game.competitions[division.get].code
+  page.addButton(cells.code, [code], none(int), style(tiny, cyan), box(darkBlue))
+  if contender.team.isNone: return
+  var name = cells.name
+  if kind != european: name.width += cells.country.width
+  if isDecided: page.addTarget(number, name, club = contender.team)
+  page.writeLeft(name, game.nameContender(contender),
+                 style(large, if game.isOwn(contender): softYellow else: silver))
+  if isDecided and kind == european:
+    page.writeCentered(cells.country, [game.countryCode(contender.team.get)], style(small, orange))
+
+func drawPage*(lettering: Lettering; game: Game; competition: CompetitionId; ties: seq[Tie];
+               pages: Pages): Page =
+  ## A dozen of the matches.
+  let number = game.competitions[competition].currentRound
+  let name = game.round(competition, number).name(fullStageForm)
+  let subtitle = if game.isFinal(competition, number): trCount(1, "{round} Fixture",
+                                                               "{round} Fixtures", round = name)
+                 else: tr("{round} Draw", round = name)
+  result = listPage(lettering, game, competition, subtitle, pages)
+  let kind = game.competitions[competition].kind
+  let shown = pages.rowsShown(ties.len)
+  for i in shown:
+    let line = i - shown.a
+    let cells = weights.cells(line)
+    result.addContender(game, kind, ties[i].home, firstDrawnTarget + 2 * line,
+                        SideCells(code: cells[0], name: cells[2], country: cells[3]))
+    result.writeCentered(cells[versus], ["v"], style(large, lightCyan))
+    result.addContender(game, kind, ties[i].away, firstDrawnTarget + 2 * line + 1,
+                        SideCells(code: cells[8], name: cells[5], country: cells[6]))

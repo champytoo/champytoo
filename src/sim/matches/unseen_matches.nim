@@ -2,10 +2,9 @@
 
 import std/[math, options]
 import ../[games, random, teams]
-import ../players/[habits, likings, morale, settling]
+import ../players/[habits, health, morale]
 import ../start/profiles
 import ../teams/squads
-import injuring
 
 type
   UnseenWeek* = object

@@ -6,7 +6,7 @@
 
 import std/[os, sequtils, strutils, times]
 import host/[clock, computer, disk, original, processor, snapshot]
-import original_saves/[addresses, original_memory, stored_games]
+import original_saves/[original_memory, stored_games]
 import sim/bugs
 import ui/controls
 import player, states

@@ -1,8 +1,13 @@
-## What happens on each day of a football year, and in which order.
-##
-## A year ends on July 15th at the latest, and the next one begins the day after.
+## What happens on each day of a football year, what lies ahead, and how everybody begins a season.
 
-import games
+import std/options
+import competitions/fixtures
+import calendar, games, players, random, teams
+
+# --- Football year ---
+# What happens on each day of a football year, and in which order.
+#
+# A year ends on July 15th at the latest, and the next one begins the day after.
 
 type
   DayStep* = enum
@@ -103,3 +108,60 @@ func following*(day: YearDay; step: DayStep): DayStep =
   while true:
     result = if result == high(DayStep): low(DayStep) else: succ(result)
     if result.happens(day): return
+
+# --- Days ahead ---
+# What the calendar has for the people who play, today and later.
+
+const mostDaysAhead* = 50 ## that a search looks for how far away a match is
+
+func findAhead(search: FixtureSearch; today: Date; mostDays: Option[int]; game: Game;
+               fixturesOn: FixturesOn): Option[int] =
+  ## The days until such a match, or none if there is none within so many.
+  let found = search.findNext(today, forward, mostDays, game, fixturesOn)
+  if found.fixture.isSome: some(found.days) else: none(int)
+
+func hasSeasonMatchLeft*(game: Game; today: Date; fixturesOn: FixturesOn): bool =
+  ## Is there any match from today on that is no friendly?
+  FixtureSearch(isFriendly: some(false)).findAhead(today, none(int), game, fixturesOn).isSome
+
+func countDaysToPersonsCountry*(game: Game; today: Date; fixturesOn: FixturesOn): Option[int] =
+  ## The days until a national team plays that a person leads, or none if that is too far away.
+  FixtureSearch(withNationalTeam: some(true), withHuman: some(true)).findAhead(
+    today, some(mostDaysAhead), game, fixturesOn)
+
+func hasPersonsMatch*(game: Game; date: Date; fixturesOn: FixturesOn): bool =
+  ## Does a team play on a day that a person leads?
+  FixtureSearch(withHuman: some(true)).findAhead(date, some(0), game, fixturesOn).isSome
+
+# --- Season start ---
+# What everybody begins a new season with.
+
+const
+  usualFailure = 5 ## what each of the last ten matches counts for the form of a team, at least
+  formMatches = 10
+  goodPosition = 20 ## in a division: better ones have more to lose
+  positionsPerPoint = 4
+
+func beginSeason*(player: var Player; random: var Random) =
+  ## Nothing of the last season counts any more, but what a player did for his country.
+  player.schedule = random.below(256)
+  player.season = PlayingRecord()
+  player.domesticSeason = PlayingRecord()
+  player.europeanSeason = PlayingRecord()
+
+func formPerMatch*(game: Game; id: ClubId): int =
+  ## How much each of its last ten matches is said to have moved a team, before there was one. All
+  ## count as defeats, which are worse for a club that was high in its table.
+  result = usualFailure
+  if game.isPlayed(id) and not game.isNational(id):
+    result += (goodPosition - game.clubs[id].lastPosition) div positionsPerPoint
+
+func beginSeason*(club: var Club; formPerMatch: int) =
+  club.recentForm = formMatches * formPerMatch
+  club.matchesPlayed = 0
+
+func callsUpAtOnce*(game: Game; id: ClubId): bool =
+  ## Does a country name its squad before the season? A person has done that by then, but for the
+  ## first season.
+  game.isNational(id) and game.isReal(id) and not game.clubs[id].isUnder21 and
+    (not game.isLedByHuman(id) or game.seasonsBegun == 1)

@@ -2,15 +2,15 @@
 ## holiday, resign and retire.
 
 import std/[options, os]
-import app/keyboard
+import app/player_input
 import host/[computer, input, live_game, live_jobs, live_records]
 import busy_clubs, fixture_walks, known_runs, menu_days, pairs, player, states, suites, world_days
-import play/managers/[manager_menu, new_managers]
-import original_saves/[addresses, game_reader, original_memory]
-import sim/managers/new_managers as joining
+import play/managers/[manager_pages, new_managers]
+import original_saves/[game_reader, original_memory]
 import sim/[clubs, teams]
 import sim/teams/team_kinds
-import ui/[main_menu, team_choice]
+import ui/[menus, team_choice]
+import sim/managers/manager_years as joining
 import world/worlds except Player
 
 const
@@ -229,7 +229,7 @@ suite "the menu of managers of a world":
   comparedTest "asks about the holiday of who leads a country":
     let menus = newMenuDays(State.mainMenu.makePath, proc (memory: OriginalMemory) =
       let game = memory.readGame
-      let team = game.findTeam("England")
+      let team = fixture_walks.findTeam(game, "England")
       let id = game.humans[HumanId(0)].manager
       var (manager, country) = (game.managers[id], game.clubs[team])
       (manager.nationalTeam, country.manager) = (some(team), some(id))

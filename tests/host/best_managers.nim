@@ -1,7 +1,7 @@
 ## The original's hall of fame.
 
 import io/hall_of_fame_file
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/managers/manager_tables
 
 const

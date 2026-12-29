@@ -1,11 +1,10 @@
 ## Injuries, in the place of the original's routine.
 
 import std/options
-import io/meanings
+import io/records
 import original_saves/original_memory
 import sim/games
-import sim/matches/injuring
-import sim/players/injuries
+import sim/players/[health, injuries]
 import completion_bridge, computer, live_game, live_random, partial_game, processor, stand_ins
 
 const

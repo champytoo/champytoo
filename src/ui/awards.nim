@@ -1,9 +1,12 @@
-## The awards of the seasons: those of this one, and who won each of them before.
+## The awards of the seasons, and the managers of the month.
 
 import std/[options, sequtils, strutils]
 import ../sim/games
 import ../sim/competitions/awards
-import bars, languages, months, names, page
+import languages, names, page, page_parts, wording
+
+# --- Awards ---
+# The awards of the seasons: those of this one, and who won each of them before.
 
 type
   AwardsView* = enum
@@ -50,7 +53,7 @@ func adjective(country: Country): string =
   of belgium: tr("Belgian", context = "a league or its awards")
   of portugal: tr("Portuguese", context = "a league or its awards")
 
-func countryBar*(next: Option[Country]): tuple[buttons: seq[BarButton], weights: seq[int]] =
+func countryBar(next: Option[Country]): tuple[buttons: seq[BarButton], weights: seq[int]] =
   ## The buttons at the bottom: to leave, and to see the next country if there is one.
   result.buttons.add doneButton
   if next.isSome:
@@ -130,13 +133,13 @@ func addPastPlayers(page: var Page; game: Game; years: seq[AnnualAwards]; countr
     page.writeLeft(columns[1], indent & row.winner, style(small, gold))
     page.writeLeft(columns[2], indent & row.club, style(small, silver))
 
-func divisionColumns*(area: Area; game: Game; country: Country): seq[Area] =
+func divisionColumns(area: Area; game: Game; country: Country): seq[Area] =
   ## One for the time, and one for each division of a country.
   var weights = @[yearWeight]
   for _ in game.leagues[country].divisions: weights.add divisionWeight
   area.columns(weights)
 
-func addDivisionNames*(page: var Page; game: Game; country: Country; line: Area) =
+func addDivisionNames(page: var Page; game: Game; country: Country; line: Area) =
   ## The heads of these columns.
   for i, division in game.leagues[country].divisions:
     page.addButton(line.divisionColumns(game, country)[i + 1],
@@ -171,5 +174,47 @@ func annualAwardsPage*(lettering: Lettering; game: Game; years: seq[AnnualAwards
   of pastEuropean .. pastToYoungPlayers, pastFairPlay:
     result.addPastPlayers(game, years, country, view)
   result.addViewButtons(view)
+  let (buttons, weights) = countryBar(next)
+  result.addBar(bottomBar, buttons, weights)
+
+# --- Monthly awards ---
+# The managers of the month of a season.
+
+const
+  managersPhoto = Photo(file: "bobby.pcx")
+  firstWinnerTarget = 10
+  mostDivisions = 4 ## of a country
+  seasonMonths = [8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6] ## of a season
+  monthsArea = area(20, 120, 601, 301)
+
+func yearOf(game: Game; month: int): int = game.season + (if month < seasonMonths[0]: 1 else: 0)
+
+func addWinner(page: var Page; game: Game; award: MonthlyAward; column: Area; number: int;
+               isLatest: bool) =
+  page.targets.add Target(number: number, area: column, manager: some(award.manager))
+  page.writeCentered(column, [game.managers[award.manager].secondName & "/" &
+                              game.clubs[award.club].englishShortName],
+                     style(tiny, if isLatest: lightCyan else: silver))
+
+func monthlyAwardsPage*(lettering: Lettering; game: Game; awards: MonthlyAwards; country: Country;
+                        next: Option[Country]): Page =
+  ## The best managers of each month in the divisions of a country.
+  result = newPage(lettering, managersPhoto)
+  result.addTitle(tr"Managers Of The Month",
+                  game.competitions[game.leagues[country].divisions[0]].colors)
+  result.addSubtitle(tr("Season {season}", season = describeSeason(game.season)))
+  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addShade(monthsArea)
+  let lines = monthsArea.inside(listMargin).rows(seasonMonths.len + 1)
+  result.addDivisionNames(game, country, lines[0])
+  for i, month in seasonMonths:
+    let columns = lines[i + 1].divisionColumns(game, country)
+    result.addButton(columns[0], [shortenMonth(month, game.yearOf(month))], none(int),
+                     style(small, cyan), box(darkBlue))
+    for division, award in awards[month][country]:
+      if award.isSome:
+        result.addWinner(game, award.get, columns[division + 1],
+                         firstWinnerTarget + mostDivisions * (i + 1) + division,
+                         isLatest = month == game.today.get.month)
   let (buttons, weights) = countryBar(next)
   result.addBar(bottomBar, buttons, weights)

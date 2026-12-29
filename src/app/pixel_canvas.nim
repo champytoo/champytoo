@@ -3,7 +3,7 @@
 
 import std/tables
 import ../io/fonts
-import ../ui/[areas, draw_commands, game_fonts, pictures]
+import ../ui/[areas, draw_commands, lettering, pictures]
 
 type PixelCanvas* = ref object
   pictures*: array[Canvas, ref Picture]

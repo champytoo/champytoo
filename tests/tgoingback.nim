@@ -3,11 +3,11 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils]
-import app/[exchange, keyboard, photos, window_display]
+import app/[exchange, photos, player_input, window_display]
 import io/game_files
-import play/menus/new_game
+import play/menus/start
 import sim/random
-import ui/[bars, display, game_fonts, letters, main_menu, page, start_menu]
+import ui/[display, lettering, letters, menus, page, page_parts]
 import invented_files, own_games, scripts, suites
 from folders import newFolder
 

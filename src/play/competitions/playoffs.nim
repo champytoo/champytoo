@@ -2,10 +2,10 @@
 ## or is champion.
 
 import std/[options, sequtils]
-import ../../sim/[calendar, season_days]
-import ../../sim/competitions/[cup_draws, group_stages, playoffs]
+import ../../sim/calendar
+import ../../sim/competitions/[cup_draws, group_stages]
 import ../../ui/display
-import cup_entrants, cups, endings, groups, organizer, season_outcomes
+import cups, entrants, groups, organizer, season_outcomes
 
 proc findSpot(organizer: Organizer; seat: Seat): Spot =
   ## The place in a table that a seat stands for.

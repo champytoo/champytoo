@@ -1,13 +1,11 @@
 ## The computer's choice of a team, and what it stands on, against the original's.
 
 import std/[options, os, random, strutils]
-import host/[computer, processor]
-import host/selection_bridge
-import original_saves/[addresses, game_reader, match_reader, original_memory]
-import sim/[games, named_values, teams]
+import host/[computer, processor, selection_bridge]
+import original_saves/[fixture_reader, game_reader, original_memory]
+import sim/[games, lists, teams]
 import sim/matches/matches
-import sim/teams/[selection, suitability]
-import sim/transfers/foreigners
+import sim/teams/[availability, selection, suitability]
 import match_maker, pairs, states, suites
 
 const

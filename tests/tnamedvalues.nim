@@ -3,9 +3,9 @@
 ## Needs nothing of the original.
 
 import std/options
-import io/meanings
-import sim/[calendar, named_values, random]
-import sim/matches/match_events
+import io/records
+import sim/[calendar, lists, random]
+import sim/matches/contests
 import suites
 
 suite "named values":

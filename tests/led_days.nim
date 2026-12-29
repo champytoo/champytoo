@@ -5,7 +5,7 @@ import std/[options, os, sequtils]
 import match_leaders, match_years, pairs, states, walks, watched_days, world_days
 import host/live_random
 import original_saves/original_memory
-import play/days/[football_year, world_year]
+import play/days/football_year
 import sim/random
 import sim/matches/[contests, matches]
 import world/worlds except Player

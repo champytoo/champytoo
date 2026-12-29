@@ -2,7 +2,7 @@
 
 import std/options
 import host/computer
-import original_saves/[addresses, fact_reader, original_memory]
+import original_saves/[fact_reader, original_memory]
 import sim/calendar
 import days, match_days, pairs, player, states, walks
 

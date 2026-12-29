@@ -5,7 +5,7 @@
 ## makes it jump to the next name that fits. The original still takes that one, and draws whether it
 ## may come again.
 
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import computer, processor
 
 const

@@ -1,8 +1,8 @@
 ## The careers of managers, in the file of a saved game that the original keeps them in.
 
 import std/options
-import io/[bytes, meanings]
-import original_saves/[career_note_reader, original_memory, stored_games]
+import io/[bytes, records]
+import original_saves/[history_reader, original_memory, stored_games]
 import sim/games
 import sim/managers/career_notes
 import computer, disk, live_game, processor, slot_storage, stand_ins

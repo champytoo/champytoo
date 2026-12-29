@@ -5,7 +5,7 @@
 import std/[deques, options, os, sequtils]
 import sim/random
 import sim/teams/squads
-import ui/[bars, letters, main_menu, mouse, squad, start_menu]
+import ui/[controls, letters, menus, page_parts, squad]
 import invented_files, own_games, own_leaders, suites
 from folders import newFolder
 

@@ -3,7 +3,7 @@
 
 import std/[options, sequtils]
 import sim/[calendar, teams]
-import ui/start_menu
+import ui/menus
 import differences, own_games, own_leaders, suites
 from folders import gameFolder, newFolder
 

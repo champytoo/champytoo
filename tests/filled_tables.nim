@@ -2,8 +2,8 @@
 
 import std/[options, random, sequtils]
 import host/live_tables
-import original_saves/[addresses, game_reader, original_memory]
-import sim/named_values
+import original_saves/[game_reader, original_memory]
+import sim/lists
 import sim/competitions/tables
 import sim/games except Player
 

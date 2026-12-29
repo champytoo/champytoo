@@ -5,7 +5,7 @@ import std/times
 import app/[exchange, photos, pixel_canvas, shown_game, window_display]
 import io/game_files
 import sim/random
-import ui/[areas, controls, draw_commands, game_fonts, mouse, pictures]
+import ui/[areas, controls, draw_commands, lettering, pictures]
 import scripts
 from folders import gameFolder
 

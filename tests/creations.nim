@@ -3,10 +3,10 @@
 
 import std/[algorithm, sequtils, strutils, tables]
 import host/[computer, disk, layout, live_names]
-import original_saves/[game_reader, original_memory, stored_name_book]
-import sim/games except Player
+import original_saves/[game_reader, original_memory, sentences]
 import sim/name_book
 import comparison, known_runs, pairs
+import sim/games except Player
 from player import Player, computer
 
 type

@@ -4,7 +4,7 @@
 import std/[options, strutils, unicode]
 import ../sim/games
 import ../sim/matches/matches
-import bars, comments, languages, match_incidents, page, preferences, report_frame
+import comments, languages, match_incidents, page, page_parts, preferences
 
 type
   Pressure* = array[30, MatchSide]

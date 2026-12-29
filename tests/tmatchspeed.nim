@@ -3,12 +3,12 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils, times]
-import app/[exchange, keyboard, photos, window_display]
+import app/[exchange, photos, player_input, window_display]
 import io/[comments_file, game_files]
 import play/matches/match_show
 import sim/random
 import sim/matches/[contests, course]
-import ui/[comments, display, draw_commands, game_fonts, page, running_match]
+import ui/[comments, display, draw_commands, lettering, page, running_match]
 import invented_files, scripts, suites
 
 const

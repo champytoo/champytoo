@@ -5,10 +5,11 @@
 ## stays there, as that takes longer.
 
 import ../../sim/[bugs, random]
-import ../../sim/transfers/[impression, market, moves]
+import ../../sim/transfers/[market, moves, worth]
 import ../../ui/display
-import ../../world/[bookkeeping, guest_seats, news, worlds]
-export bugs, market, moves, news, random, worlds
+import ../../world/[bookkeeping, worlds]
+
+export bugs, market, moves, bookkeeping, random, worlds
 
 type
   People* = ref object
@@ -30,7 +31,7 @@ func misjudged*(people: People): set[Misjudgement] =
   ## What stays wrong when it is judged how good a player seems.
   misjudge(forgottenPrime in people.kept, ignoredSkills in people.kept)
 
-proc enterMarket*(people: People) =
+proc enterMarket(people: People) =
   ## Let the rules have the game. The templates below are safer.
   let world = people.world
   world.seatGuests(world.game)
@@ -38,7 +39,7 @@ proc enterMarket*(people: People) =
   people.market.deals = move world.deals
   people.random = world.random
 
-proc leaveMarket*(people: People) =
+proc leaveMarket(people: People) =
   let world = people.world
   world.game = move people.market.game
   world.keepGuests(world.game)

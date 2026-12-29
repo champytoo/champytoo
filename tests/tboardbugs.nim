@@ -6,10 +6,10 @@
 import std/options
 import play/days/everybody
 import play/managers/jobs
-import sim/competitions/cup_outcomes
+import sim/competitions/outcomes
 import sim/managers/boards
-import ui/game_fonts
-import world/[creation, saved_games]
+import ui/lettering
+import world/[creation, game_store]
 import invented_worlds, quiet_display, suites
 
 const

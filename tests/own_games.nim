@@ -2,14 +2,15 @@
 
 import std/[deques, os, sequtils, strutils]
 import app/[exchange, photos, window_display]
-import io/[game_files, official_files]
-from play/menus/game_shelf import Place
+import io/game_files
 import play/whole_game
 import sim/[bugs, random]
-import ui/[game_fonts, start_menu]
+import ui/[lettering, menus]
 import world/[game_store, worlds]
 import clickers
+from play/menus/game_shelf import Place
 from folders import gameFolder
+
 export bugs, clickers, game_store, newAutosave, worlds
 
 type Played* = object

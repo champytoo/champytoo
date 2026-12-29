@@ -2,9 +2,9 @@
 
 import std/sequtils
 import ../sim/teams
-import ../sim/managers/[boards, retirement]
+import ../sim/managers/[boards, manager_years]
 import ../sim/transfers/[market, moves]
-import bookkeeping, news, record_books, worlds
+import bookkeeping, record_books, worlds
 
 func dismiss*(world: World; team: ClubId) = world.game.dismiss(team)
   ## Take the job from the manager of a team.
@@ -83,7 +83,7 @@ func resign*(world: World; team: ClubId) =
   world.dismiss(team)
 
 func retire*(world: World; manager: ManagerId) =
-  ## Forget a person who stops playing. The last person gets the number, as in `retirement.nim`.
+  ## Forget a person who stops playing. The last person gets the number, as in `manager_years.nim`.
   let free = world.game.managers[manager].human.get
   world.game.retire(manager)
   world.desks[free] = world.desks[HumanId(world.desks.len - 1)]

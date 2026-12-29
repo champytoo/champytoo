@@ -1,7 +1,7 @@
 ## The names of people as numbers in the original's list of all names. So it keeps them wherever it
 ## remembers somebody, such as in the reports of matches.
 
-import original_saves/[addresses, game_reader]
+import original_saves/[game_reader, original_memory]
 import sim/matches/contests
 import computer, processor
 

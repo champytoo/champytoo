@@ -5,7 +5,7 @@
 ## still decides itself which of them is meant.
 
 import std/tables
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import capitals, computer, processor
 
 const

@@ -3,7 +3,7 @@
 ## The game keeps those of the last twelve months: when a month begins, the ones of a year ago go.
 
 import std/[math, sequtils]
-import ../[clubs, games, swap_sorting, teams]
+import ../[clubs, games, lists, teams]
 
 type
   TransferKind* = enum

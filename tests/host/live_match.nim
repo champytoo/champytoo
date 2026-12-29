@@ -1,11 +1,12 @@
 ## The match that the original plays: changes to it, and how good everybody is at his tasks.
-## `match_reader.nim` reads the rest.
+## `fixture_reader.nim` reads the rest.
 
 import std/options
 import io/[layouts, records]
-import original_saves/[match_reader, original_memory]
+import original_saves/[fixture_reader, original_memory]
 import sim/matches/[contests, match_tasks, matches]
-export match_reader
+
+export fixture_reader
 
 func numberOf(task: Task): int =
   ## The original's number of a task. It has room for eight roles in each delivery, but uses only

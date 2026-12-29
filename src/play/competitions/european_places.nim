@@ -1,12 +1,30 @@
-## The places in the UEFA Cup: how many each country gets when a season begins, and what they come
-## from.
+## Who of a country comes into the cups of Europe, and how many places each country gets.
 
 import std/math
 import ../../sim/[games, teams]
-import ../../sim/competitions/[european_places, european_records]
+import ../../sim/competitions/[european_cups, official_competitions]
 import ../../ui/[display, languages]
 import ../../world/worlds
-export european_places, european_records
+import organizer
+
+export european_cups, official_competitions
+
+# --- Chosen entrants ---
+# Letting chance and strength decide who of a country comes into a competition.
+
+proc chooseEntrant*(organizer: Organizer; search: EntrantSearch): Option[ClubId] =
+  ## One of the best clubs that is free. All clubs have to be known as they are now.
+  result = organizer.game.findEntrant(search, organizer.random)
+
+proc chooseFromBelow*(organizer: Organizer; nation: ClubId;
+                      below, competition: CompetitionId; luck = 0): ClubId =
+  ## The same for a competition of a country that needs a club from below its divisions.
+  organizer.chooseEntrant(EntrantSearch(nation: nation, below: some(below), luck: luck,
+                                        taken: organizer.entrantsOf(competition))).get
+
+# --- European places ---
+# The places in the UEFA Cup: how many each country gets when a season begins, and what they come
+# from.
 
 const noRank = 100 ## of a country that may send nobody
 

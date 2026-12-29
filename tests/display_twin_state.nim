@@ -2,13 +2,13 @@
 ## compared.
 
 import std/[deques, importutils, options, strutils, times]
-import app/[clickables, exchange, hands, keyboard, photos, pixel_canvas, window_display]
+import app/[clickables, exchange, hands, photos, pixel_canvas, player_input, window_display]
 import host/[computer, controls, graphics_card, input]
-import host/photos as host_photos
-import original_saves/[addresses, original_memory, random_reader]
+import original_saves/[original_memory, world_reader]
 import sim/games
 import ui/[display, draw_commands]
 import pixel_search, scripts
+import host/photos as host_photos
 
 type
   Question* = object

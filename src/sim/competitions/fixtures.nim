@@ -13,7 +13,7 @@ type
     isFriendly*: Option[bool]
     competition*: Option[CompetitionId]
     round*: Option[int]
-  Direction* = enum
+  SearchDirection* = enum
     forward, backward ## in time
   FixtureFound* = object
     ## Where a search ended, also if nothing was found.
@@ -29,7 +29,7 @@ type
 
 const
   seasonChange = 7 ## a season goes from 16 July to 15 July
-  lastDay: array[Direction, int] = [15, 16]
+  lastDay: array[SearchDirection, int] = [15, 16]
 
 func isPartOf(competition: CompetitionId; wanted: Competition): bool =
   ## Is it another part of the same competition, such as its last stage?
@@ -50,8 +50,8 @@ func fits(fixture: Fixture; search: FixtureSearch; game: Game): bool =
 func isEndOfSeason*(date: Date; direction = forward): bool =
   date.month == seasonChange and date.day == lastDay[direction]
 
-func findNext*(search: FixtureSearch; start: Date; direction: Direction; mostDays: Option[int];
-               game: Game; fixturesOn: FixturesOn): FixtureFound =
+func findNext*(search: FixtureSearch; start: Date; direction: SearchDirection;
+               mostDays: Option[int]; game: Game; fixturesOn: FixturesOn): FixtureFound =
   ## The first such match from a day on, in this season and within so many days.
   result.date = start
   while true:
@@ -63,7 +63,7 @@ func findNext*(search: FixtureSearch; start: Date; direction: Direction; mostDay
     result.date = if direction == forward: result.date.dayAfter else: result.date.dayBefore
     inc result.days
 
-func listAll*(search: FixtureSearch; start: Date; direction: Direction; game: Game;
+func listAll*(search: FixtureSearch; start: Date; direction: SearchDirection; game: Game;
               fixturesOn: FixturesOn): seq[Fixture] =
   ## All such matches from a day on until the end of the season, or back to its beginning.
   var date = start

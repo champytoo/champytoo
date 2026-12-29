@@ -2,8 +2,8 @@
 
 import std/[options, sequtils, unicode]
 import ../sim/games
-import bars, dialog, languages, money, months, names, page, stepper
-from player_facts import bonusTexts
+import languages, names, page, page_parts, wording
+from player import bonusTexts
 
 type
   ContractPart* = enum

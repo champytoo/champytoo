@@ -1,14 +1,15 @@
 ## The organizer of all competitions, who keeps their tables, knows who takes part, and draws.
 
 import ../../sim/[bugs, games]
-import ../../sim/clubs/season_books
-import ../../sim/competitions/[competition_past, competition_ranks, cup_draws, tables]
+import ../../sim/clubs/club_records
+import ../../sim/competitions/[competition_ranks, cup_draws, rounds, tables]
 import ../../sim/managers/career_notes
 import ../../ui/display
 import ../../world/[bookkeeping, worlds]
-import ../matches/match_planner
+import ../matches/arranging
 import ../doors
-export bugs, career_notes.CareerEvent, competition_past, doors, games, season_books, tables
+
+export bugs, career_notes.CareerEvent, rounds, doors, games, club_records, tables
 
 type
   Organizer* = ref object
@@ -20,7 +21,7 @@ type
       ## made when somebody is looked for, as that takes long
     letsBannedHolderPlay*: bool ## as the original did, see `dropBanned`
     kept*: set[Bug] ## of the original that stay
-  LastFinal* = object
+  LastFinal = object
     winner*, second*: ClubId
   Spot* = object
     ## A line in one of the tables of a competition, all counted from 0.

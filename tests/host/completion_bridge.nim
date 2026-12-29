@@ -2,7 +2,7 @@
 
 import original_saves/original_memory
 import sim/[bugs, games]
-import sim/start/[completion, profiles]
+import sim/start/[missing_facts, profiles]
 import computer, live_game, live_random, partial_game, processor, stand_ins
 
 const completeAt* = 0x49138'u32

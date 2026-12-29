@@ -3,14 +3,14 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils]
-import io/official_files
+import io/game_files
 import play/doors
-import play/days/[everybody, football_year, world_year]
+import play/days/[everybody, football_year]
 import sim/[games, teams]
-import sim/competitions/leagues
+import sim/competitions/competition_ranks
 import sim/managers/manager_tables
-import ui/[bars, competition_menus, game_fonts, letters, main_menu, start_menu]
-import world/[creation, saved_games, soundness, worlds]
+import ui/[competition_menus, lettering, letters, menus, page_parts]
+import world/[creation, game_store, soundness, worlds]
 import invented_files, own_games, quiet_display, suites
 from folders import newFolder
 

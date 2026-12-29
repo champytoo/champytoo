@@ -3,11 +3,11 @@
 import std/[options, os, sequtils]
 import known_runs, pairs, player, states, suites, visits, walks, world_days
 import host/computer
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/teams
 import sim/teams/squads
-import sim/games except Player
 import ui/squad
+import sim/games except Player
 
 const
   openSquadsAt = 0xA44964'u32.listed

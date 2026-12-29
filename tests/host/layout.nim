@@ -1,7 +1,8 @@
 ## Where things are that only the running original has in its memory, and no saved game.
 
-import original_saves/addresses
-export addresses
+import original_saves/original_memory
+
+export original_memory
 
 type
   PageCounts* = array[4, uint8]

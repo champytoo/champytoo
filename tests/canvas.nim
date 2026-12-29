@@ -2,7 +2,7 @@
 
 import std/tables
 import app/pixel_canvas
-import ui/[areas, draw_commands, game_fonts, pictures]
+import ui/[areas, draw_commands, lettering, pictures]
 
 type PlainCanvas* = ref object
   canvas: PixelCanvas

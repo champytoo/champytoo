@@ -2,7 +2,7 @@
 
 import std/[options, os, random]
 import host/[computer, live_game, processor]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/games
 import sim/transfers/transfers
 import world/worlds

@@ -5,7 +5,7 @@
 import std/[algorithm, options, sequtils, strutils]
 import sim/games
 import sim/players/careers
-import ui/[page, player, player_skills]
+import ui/[page, player]
 import suites
 
 const oneSeason = CareerSeason(year: 1997, club: some(ClubId(592)))

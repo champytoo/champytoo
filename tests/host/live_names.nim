@@ -1,10 +1,11 @@
 ## All names of the running original, as the rules for new people see them.
 
 import std/options
-import original_saves/[name_table, original_memory]
+import original_saves/original_memory
 import sim/games
-import sim/players/new_names
-export name_table
+import sim/players/new_players
+
+export original_memory
 
 const
   (firstNameKind, familyNameKind) = (3'u8, 4'u8)

@@ -2,14 +2,14 @@
 ## list of transfers.
 
 import std/options
-import io/[layouts, meanings, records]
-import original_saves/[addresses, original_memory]
+import io/[layouts, records]
+import original_saves/original_memory
 import sim/random
 import sim/managers/career_notes
 import sim/transfers/[market, moves]
-import ui/move_news
+import ui/player_news
 import careers_bridge, computer, live_draws, live_game, live_random, manager_careers, match_names,
-    page_display, processor
+       page_display, processor
 
 const
   saveCareerAt = 0x3C6E8'u32

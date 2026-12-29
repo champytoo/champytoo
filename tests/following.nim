@@ -3,9 +3,8 @@
 import std/[options, random, sequtils]
 import host/[computer, disk, drawing, original_fonts]
 import canvas, display_twins, match_days, match_years, menu_days, pairs, player, states,
-    watched_days, world_days
+       watched_days, world_days
 import play/days/football_year except Player
-import play/days/world_year
 
 type Follower* = ref object
   player*: Player

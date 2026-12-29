@@ -1,21 +1,101 @@
-## Playing without a mouse: what the commands of the player do to the pointer, to buttons and keys.
-##
-## A controller has a button for each command, and `steering.nim` tells which keys stand for them.
-## The left stick moves the pointer freely, and the directions jump from control to control. The
-## action command is the left mouse button and the alternate command the right one. So something is
-## dragged when the pointer moves before the action command ends. When the page is turned, the same
-## row stays selected. At an end with nothing beyond it, the directions go to the other end.
-##
-## With the directions something is always selected: what the pointer is on, or else what is nearest
-## to it. On a new screen the pointer goes to the place to begin at, which `visits.nim` finds. It
-## never jumps for a player who has moved it with the stick last.
-##
-## While a text is typed, up and down change its last letter, right adds one, left takes one away,
-## the action command and Done accept the text and to go back gives up.
+## Playing without a mouse: what the commands of the player do to the pointer, page after page.
 
 import std/[math, options, strutils]
-import ../ui/[controls, mouse, pictures, typing]
-import keyboard, letters, navigation, player_event, visits
+import ../ui/[controls, pictures, typing]
+import navigation, player_input
+
+# --- Letters ---
+# Choosing letters one after another, for typing without a keyboard.
+
+const alphabet = "abcdefghijklmnopqrstuvwxyz '-.0123456789"
+
+func nextLetter(letter: char; step: int; capital: bool): char =
+  ## The letter `step` places after this one, and around at the end.
+  let next = alphabet[euclMod(alphabet.find(letter.toLowerAscii) + step, alphabet.len)]
+  if capital: next.toUpperAscii else: next
+
+func firstLetter(step: int; capital: bool): char =
+  ## The letter to begin with when going forwards, or backwards with a negative `step`.
+  let letter = if step > 0: alphabet[0] else: alphabet[^1]
+  if capital: letter.toUpperAscii else: letter
+
+# --- Visits ---
+# The screens that the player has been on since the main menu, for who goes from button to button.
+#
+# A new screen has a place to begin at. When the player comes back to a screen, such as the squad
+# after the page of a player, they are where they left it.
+
+type
+  Place* = tuple[x, y: int] ## of the pointer
+  Visit = object
+    screen: string
+    place: Place ## where the pointer was last
+  Visits = object
+    page: int ## the number of the last one that was looked at
+    screen: string ## of that page
+    visits: seq[Visit] ## each screen once, and those that led to it before it
+
+const doneControl* = 99
+
+func find*(controls: seq[Control]; number: int): Option[Control] =
+  for control in controls:
+    if control.number == number: return some(control)
+  none(Control)
+
+func findStart(page: ShownPage): Option[Place] =
+  ## What the page says, or else its `Done`.
+  var start = none(Control)
+  if page.opening.start.isSome: start = page.controls.find(page.opening.start.get)
+  if start.isNone: start = page.controls.find(doneControl)
+  if start.isSome: some(start.get.middle) else: none(Place)
+
+func goBack(visits: var Visits; screen: string): Option[Place] =
+  ## Where the player was on a screen, if they have been there. What came after it is over.
+  for i, visit in visits.visits:
+    if visit.screen == screen:
+      result = some(visit.place)
+      visits.visits.setLen(i + 1)
+      return
+  none(Place)
+
+func note(visits: var Visits; place: Place) =
+  ## Remember where the pointer is.
+  if visits.screen == "": return
+  if visits.visits.len == 0 or visits.visits[^1].screen != visits.screen:
+    visits.visits.add Visit(screen: visits.screen)
+  visits.visits[^1].place = place
+
+func isNew*(visits: Visits; page: ShownPage): bool = page.number != visits.page
+  ## Has nobody looked at this page yet?
+
+func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place] =
+  ## Where the pointer has to go on this page, if it is a new one.
+  result = none(Place)
+  if visits.isNew(page):
+    let screen = page.opening.screen
+    let isSame = screen != "" and screen == visits.screen
+    (visits.page, visits.screen) = (page.number, screen)
+    if page.opening.isHome: visits.visits = @[]
+    if not isSame or page.opening.isHome:
+      result = visits.goBack(screen)
+      if result.isNone: result = page.findStart
+  visits.note(result.get(pointer))
+
+# --- Controller ---
+# Playing without a mouse: what the commands of the player do to the pointer, to buttons and keys.
+#
+# A controller has a button for each command, and `steering.nim` tells which keys stand for them.
+# The left stick moves the pointer freely, and the directions jump from control to control. The
+# action command is the left mouse button and the alternate command the right one. So something is
+# dragged when the pointer moves before the action command ends. When the page is turned, the same
+# row stays selected. At an end with nothing beyond it, the directions go to the other end.
+#
+# With the directions something is always selected: what the pointer is on, or else what is nearest
+# to it. On a new screen the pointer goes to the place to begin at, which `Visits` finds. It
+# never jumps for a player who has moved it with the stick last.
+#
+# While a text is typed, up and down change its last letter, right adds one, left takes one away,
+# the action command and Done accept the text and to go back gives up.
 
 type
   Screen* = object
@@ -155,8 +235,8 @@ func press*(controller: var Controller; screen: Screen; command: Command): seq[P
   of alternateCommand: controller.pressDown(screen, rightButton)
   of doneCommand: @[toKey(enterKey)]
   of speedCommand: @[toKey(' ')]
-  of previousPageCommand: controller.turnPage(screen, backward)
-  of nextPageCommand: controller.turnPage(screen, onward)
+  of previousPageCommand: controller.turnPage(screen, toPreviousPage)
+  of nextPageCommand: controller.turnPage(screen, toNextPage)
   of topCommand: controller.goToEnd(screen, up)
   of bottomCommand: controller.goToEnd(screen, down)
   of backCommand: @[toKey(backKey)]

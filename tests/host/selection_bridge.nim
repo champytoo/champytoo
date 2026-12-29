@@ -1,8 +1,8 @@
 ## The computer's choice of a team, in the place of the original's.
 
 import std/options
-import io/meanings
-import original_saves/match_reader
+import io/records
+import original_saves/fixture_reader
 import sim/games
 import sim/matches/matches
 import sim/teams/selection

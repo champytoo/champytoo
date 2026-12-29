@@ -1,6 +1,6 @@
 ## Routines of the original that the port does itself.
 
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import computer, processor
 
 type StandIn* = proc (computer: Computer; registers: Registers): int32 {.gcsafe.}

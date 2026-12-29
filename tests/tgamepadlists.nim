@@ -3,8 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import app/[controller, player_event]
-import ui/[controls, mouse]
+import app/[controller, player_input]
+import ui/controls
 import suites
 
 suite "a page that a shoulder button leads to":
@@ -19,7 +19,7 @@ suite "a page that a shoulder button leads to":
       for row in 0 ..< count:
         result.controls.add Control(number: first + row, x: x, y: listTop + row * rowHeight,
                                     width: 300, height: rowHeight)
-    for i, turning in [backward, onward]:
+    for i, turning in [toPreviousPage, toNextPage]:
       result.controls.add Control(number: pageButtons + i, x: 200 + 100 * i, y: 210, width: 100,
                                   height: 30, turning: some(turning))
 

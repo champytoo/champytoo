@@ -1,17 +1,18 @@
 ## The main menu of a world, and the menus of competitions and options, against the original's.
 
 import std/[options, os, times]
-import app/keyboard
+import app/player_input
 import differences, known_runs, menu_days, pairs, player, states, suites, world_days
 import host/[clock, computer, input, live_clubs, live_game, processor]
-from host/new_players_bridge import fillUpAt
 import play/doors
-import play/menus/[competition_menus, main_menu, menus, options_menu]
-import original_saves/[addresses, original_memory]
-import sim/teams/team_names
-import ui/[competition_menus as topics, main_menu as front_menu]
+import play/menus/[main_menu, menus]
+import original_saves/original_memory
+import sim/teams/team_kinds
 import world/[game_store, guests]
+import ui/competition_menus as topics
+import ui/menus as front_menu
 import world/worlds except Player
+from host/new_players_bridge import fillUpAt
 from walks import appoint, arsenal, brentford, chelsea
 
 const

@@ -4,12 +4,13 @@
 
 import std/[deques, importutils, options, strutils, times]
 import app/[clickables, exchange, hands, photos, pixel_canvas, window_display]
-import host/[computer, controls, disk, graphics_card, input, processor, original_fonts]
-import host/photos as host_photos
+import host/[computer, controls, disk, graphics_card, input, original_fonts, processor]
 import sim/[games, random]
-import ui/[bars, display, draw_commands, letters]
-import ui/page except Picture
+import ui/[display, draw_commands, letters, page_parts]
 import display_twin_state, pixel_search, scripts, shown_original
+import host/photos as host_photos
+import ui/page except Picture
+
 export display_twin_state
 
 const photoSeed = 5'u32

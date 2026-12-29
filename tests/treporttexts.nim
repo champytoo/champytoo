@@ -4,9 +4,9 @@
 
 import std/[options, strutils]
 import sim/[games, lists, players]
-import sim/players/[complaints, reports]
+import sim/players/reports
 import suites
-import ui/report_texts
+import ui/player_news
 
 const
   (hurst, rotherham) = (PlayerId(0), ClubId(0))

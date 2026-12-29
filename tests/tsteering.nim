@@ -3,8 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import app/[controller, device_use, keyboard, player_event, steering]
-import ui/[controls, mouse]
+import app/[controller, player_input, steering]
+import ui/controls
 import suites
 
 const

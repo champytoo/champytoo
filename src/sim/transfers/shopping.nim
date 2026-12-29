@@ -5,7 +5,8 @@
 ## them look at the players for whom others have made a bid.
 
 import ../[calendar, random, teams]
-import bids, hindrances, joining, market, selling, squad_planning, worth
+import bids, joining, market, squad_planning, worth
+
 export DecideBid, ReleasePlayer
 
 type

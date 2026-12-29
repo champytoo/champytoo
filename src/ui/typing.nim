@@ -2,7 +2,7 @@
 
 import std/[options, unicode]
 import ../sim/games
-import bars, display, page
+import display, page, page_parts
 
 type Typing* = object
   ## Whether the player types a text now, and how far it is.

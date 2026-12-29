@@ -1,9 +1,9 @@
-## The pages about those who made the game.
+## The pages about those who made the game, and who found out about its players.
 
 import std/[options, strutils]
 import ../sim/[games, teams]
-import ../sim/teams/team_names
-import bars, languages, names, page, paragraphs, researchers
+import ../sim/teams/team_kinds
+import languages, names, page, page_parts, researchers
 
 const
   creditsPhoto* = Photo(file: "por_cp.pcx")
@@ -11,7 +11,7 @@ const
   nextTarget* = 2
   developerPages = 2
   rows = 16 ## of researchers on a page
-  creditsPageCount* = developerPages + everyResearcher.len div rows
+  creditsPageCount = developerPages + everyResearcher.len div rows
 
   boxArea = area(20, 120, 601, 301)
   textRow = area(30, 130, 580, 23)

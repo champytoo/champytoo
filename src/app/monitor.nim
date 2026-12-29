@@ -1,18 +1,55 @@
-## The look of a CRT monitor of 1997.
-##
-## The picture has the original's own pixels, with the glow of what is selected and the pointer
-## among them. A program for the graphics card, `shaders/monitor.hlsl`, shows it as such a monitor
-## did: its beam draws lines, and dots of phosphor shine in their own colors. Then the picture is
-## added to itself, weak and blurred, as bright things shone on what was around them.
-##
-## Lines are only even if two of them have a whole number of the window's pixels. So the picture may
-## be a little smaller than the window. With less than two pixels for each of its own, as on a Steam
-## Deck, that would cost too much room. Then it fills the window, and nobody sees that the lines
-## differ a little.
+## How the picture gets onto the screen: smaller without losing lines, or as on a CRT of 1997.
 
 import std/math
 import ../ui/pictures
-import graphics_programs, sdl, textures
+import graphics_programs, sdl
+
+# --- Shrinking ---
+# Show a picture smaller than it was painted, without its thin lines getting darker.
+#
+# Between two whole steps, such as 1067 pixels for the 640 of the original, the painter paints at
+# the next larger one, and each pixel of the window is a mixture of up to four or nine. Mixed by
+# the numbers that colors are stored as, light letters on a dark page lose a tenth of their light,
+# and unevenly. A small program for the graphics card mixes them as light instead. Without it, the
+# renderer mixes the colors by their numbers.
+
+type
+  Shrinker* = object
+    program: GraphicsProgram
+  Strength* = range[0.0 .. 1.0]
+    ## How far colors are mixed as light: 1 loses none, and with less edges are a little sharper.
+  ShrinkSettings = object
+    ## As in `shaders/shrink.hlsl`.
+    strength: cfloat
+
+proc newShrinker*(renderer: Renderer; strength: Strength = 1): Shrinker =
+  result = Shrinker(program: renderer.newGraphicsProgram(shrinkProgram))
+  if result.program.works: result.program.set ShrinkSettings(strength: strength)
+
+func mixesLight*(shrinker: Shrinker): bool = shrinker.program.works
+  ## Can it mix colors as light at all?
+
+proc draw*(shrinker: Shrinker; picture: Texture) =
+  ## Draw a picture that fills the window, or whatever is drawn in now.
+  ensure setTextureScaleMode(picture, SCALEMODE_LINEAR)
+  shrinker.program.draw(picture)
+  ensure setTextureScaleMode(picture, SCALEMODE_PIXELART)
+
+proc close*(shrinker: var Shrinker) = shrinker.program.close
+  ## Before its renderer is.
+
+# --- Monitor ---
+# The look of a CRT monitor of 1997.
+#
+# The picture has the original's own pixels, with the glow of what is selected and the pointer
+# among them. A program for the graphics card, `shaders/monitor.hlsl`, shows it as such a monitor
+# did: its beam draws lines, and dots of phosphor shine in their own colors. Then the picture is
+# added to itself, weak and blurred, as bright things shone on what was around them.
+#
+# Lines are only even if two of them have a whole number of the window's pixels. So the picture may
+# be a little smaller than the window. With less than two pixels for each of its own, as on a Steam
+# Deck, that would cost too much room. Then it fills the window, and nobody sees that the lines
+# differ a little.
 
 type
   Monitor* = object
@@ -21,7 +58,7 @@ type
     picture: Texture ## to draw what is on it
     halves: array[4, Texture] ## the same, each half as large as the one before
   WindowSize* = tuple[width, height: int] ## in the window's own pixels
-  Settings = object
+  MonitorSettings = object
     ## As in `shaders/monitor.hlsl`.
     scale: cfloat
 
@@ -97,7 +134,7 @@ proc addGlow(monitor: Monitor; area: ptr FRect) =
 
 proc show*(monitor: Monitor; window: WindowSize) =
   ## Show the picture in a window of this size, or in a texture that is drawn in now.
-  monitor.program.set Settings(scale: window.monitorScale)
+  monitor.program.set MonitorSettings(scale: window.monitorScale)
   let place = window.areaOnMonitor
   var area = FRect(x: cfloat(place.left), y: cfloat(place.top), w: cfloat(place.width),
                    h: cfloat(place.height))

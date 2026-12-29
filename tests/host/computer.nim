@@ -2,10 +2,11 @@
 
 import std/[options, strutils, tables]
 import original_saves/original_memory
-import ui/[display, ending]
+import ui/display
 import clock, disk, graphics_card, input, layout, processor
 from unicorn import Engine
-export ending
+
+export display
 
 type
   Recalled* = object of CatchableError

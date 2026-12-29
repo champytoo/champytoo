@@ -1,9 +1,9 @@
 ## The three databases that the game comes with: its teams, players and managers.
 
 import std/[options, parseutils, strutils, tables]
-import ../sim/start/entries except Table
 import ../sim/games
-import databases, database_words
+import databases
+import ../sim/start/entries except Table
 
 const
   colors = colorWords.toTable

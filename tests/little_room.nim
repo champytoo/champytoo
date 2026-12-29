@@ -1,8 +1,8 @@
 ## What the original has too little room for, so that the port knows better.
 
-import io/history_layouts
-import original_saves/[career_note_reader, winner_reader]
-import sim/clubs/distances
+import io/club_layouts
+import original_saves/[competition_reader, history_reader]
+import sim/clubs/neighbors
 import world/worlds
 
 proc squeeze*(world: World) =

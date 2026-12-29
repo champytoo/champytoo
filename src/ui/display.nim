@@ -2,8 +2,26 @@
 
 import std/[options, times]
 import ../sim/[clubs, lists]
-import bars, clicks, letters, page, preferences, sounds
-export clicks, preferences
+import controls, letters, page, page_parts, preferences, sounds
+
+export controls.clicked, preferences
+
+# --- Ending ---
+# Why a game ended.
+
+type
+  EndReason* = enum
+    returned ## the program came to its end
+    exited ## the player has quit
+    failed
+    left ## the player closed the window
+  Ending* = object
+    reason*: EndReason
+    message*: string
+    origin*: string ## where in the program it failed, for whoever looks for the mistake
+
+# --- Display ---
+# Where pages are shown, and what the player does there.
 
 type
   Message* = object

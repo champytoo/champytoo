@@ -4,7 +4,7 @@
 ## original's that asks for a name.
 
 import io/texts
-import play/typing
+import play/menus/menus
 import original_saves/[game_reader, original_memory]
 import ui/display
 import computer, layout, processor, stand_ins

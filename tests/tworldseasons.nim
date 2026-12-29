@@ -3,9 +3,9 @@
 
 import std/os
 import host/live_game
-import play/days/[everybody, football_year, world_year]
+import play/days/[everybody, football_year]
 import countries, known_runs, new_worlds, other_seasons, states, suites, world_days
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 
 const
   startSeasonAt = 0x46B38'u32

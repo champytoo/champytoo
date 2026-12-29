@@ -1,7 +1,7 @@
 ## A display for somebody who clicks what was planned, and remembers every page.
 
 import std/[deques, options]
-import ui/[display, game_fonts, letters, page]
+import ui/[display, lettering, letters, page]
 
 type ReaderDisplay* = ref object of Display
   answers*: Deque[int]

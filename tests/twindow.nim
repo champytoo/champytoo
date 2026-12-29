@@ -3,8 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils, unicode]
-import app/[fading, keyboard, player_event, sdl, window]
-import ui/[areas, draw_commands, game_fonts, mouse, pictures]
+import app/[player_input, sdl, window]
+import ui/[areas, controls, draw_commands, lettering, pictures]
 import suites
 from folders import newFolder
 

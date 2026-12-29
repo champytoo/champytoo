@@ -1,12 +1,15 @@
-## What the board of a club, or the association of a country, thinks of its manager, and what
-## changes when a manager comes or goes.
+## What boards of clubs and associations of countries expect, and what they think of their managers.
 
 import std/options
-import ../[games, teams]
-import ../clubs/[distances, finances]
+import ../[clubs, games, lists, teams]
+import ../clubs/[finances, neighbors]
 import ../competitions/[competition_ranks, tables]
 import ../teams/lineups
 import ../transfers/shortlists
+
+# --- Boards ---
+# What the board of a club, or the association of a country, thinks of its manager, and what
+# changes when a manager comes or goes.
 
 type
   Finances* = object
@@ -161,3 +164,62 @@ func engage*(game: var Game; team: ClubId; id: ManagerId) =
   club.pastConfidence = if isNational: 0 else: club.confidence
   club.trust = club.confidence
   game.forgetPlans(team)
+
+# --- Expectations ---
+# What place each team should reach in a competition, by how good and rich it is.
+
+type Expectation = object
+  team*: ClubId
+  place*: int ## from 1
+
+func expectInLeague(game: Game; team: ClubId; rank, teams: int): int =
+  ## The rank, but nobody is thought to be far down. The last season counts as much as that.
+  let place = rank * 5 div 6
+  template club: untyped = game.clubs[team]
+  let before = if club.division == club.lastDivision: club.lastPosition else: teams div 2
+  (place + before) div 2
+
+func expectPlaces*(game: Game; competition: CompetitionId; teams: seq[ClubId];
+                   standings: seq[int]): seq[Expectation] =
+  ## `standings` has a number for each of the teams.
+  type Candidate = tuple[team: ClubId; standing: int]
+  var candidates: seq[Candidate]
+  for i, team in teams: candidates.add (team, standings[i])
+  candidates.sortBySwapping(proc (one, other: Candidate): bool = one.standing > other.standing)
+  result = @[]
+  for i, candidate in candidates:
+    let rank = i + 1
+    let place = if game.competitions[competition].kind == league:
+                  game.expectInLeague(candidate.team, rank, teams.len)
+                else: rank
+    result.add Expectation(team: candidate.team, place: place)
+
+# --- League positions ---
+# What the place of a club in its league means to its board.
+
+const
+  (worthOfLast, worthOfBest) = (5000, 8000) ## of a place in the table
+  lossPerPercent = 55 ## of the way down the table
+  expectationWeight = 4000
+  matchesInFive = 5 ## the board is silent before one in so many was played
+  matchesBetween = 10
+
+func judgePosition*(table: LeagueTable; place, expected: int): int =
+  ## How content a board is with a place in the table, counted from 1, up to 10000. More is allowed
+  ## to a club from which not much was expected.
+  let teams = table.lines.len
+  let percent = clamp(place * 100 div max(1, teams), 1, 100)
+  let worth = max(worthOfLast, worthOfBest - lossPerPercent * percent)
+  let tolerance = min(teams, teams * 100 div max(1, 300 - 25 * expected))
+  clamp(worth + (expected - place) * expectationWeight div tolerance, 1, mostConfidence)
+
+func rememberVerdict*(club: var Club; verdict: int; table: LeagueTable; played: int) =
+  ## Move the board's opinion of the season towards a verdict, the more of it was played.
+  let half = table.matches div 2
+  let counted = min(played, half)
+  club.pastConfidence = (verdict * counted + club.pastConfidence * (half - counted)) div half
+
+func isTimeToComment*(club: Club; table: LeagueTable; played: int): bool =
+  ## Does the board say what it thinks? It does so after every tenth match.
+  played >= table.matches div matchesInFive and
+    played mod matchesBetween == club.personality mod matchesBetween

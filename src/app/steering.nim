@@ -1,17 +1,59 @@
-## Playing with the keyboard alone: which commands the keys stand for.
-##
-## A tap on Ctrl is the action command, and one on Alt the alternate one. They only count when they
-## come up without another key in between, as the system has uses for both, such as Alt+Tab. On a
-## button that counts again and again, Ctrl begins earlier and can be held. With Ctrl or Shift held,
-## the arrow keys drag what is selected: a Mac keeps Ctrl and the arrows for itself, so that Shift
-## is needed there.
-##
-## While a text is typed, Backspace belongs to it, and the others do nothing. For a player who uses
-## the mouse, Ctrl and Alt do nothing. Enter is none of these keys: it always presses the page's
-## Done, as in the original.
+## Playing with the keyboard alone, and which device the player uses now.
 
 import std/options
-import keyboard, player_event
+import ../ui/controls
+import controller, player_input
+
+# --- Device use ---
+# Whether the player uses the mouse now, or the controller or the keys that stand for it.
+#
+# Something is only selected, and glows, for who uses the controller. When they only move the mouse
+# to go to another window, that must not be lost.
+
+type DeviceUse* = object
+  isController*: bool
+  left: Option[MouseState]
+    ## where the controller had the pointer, if the mouse was moved since, but has clicked nothing
+
+func beginController(use: var DeviceUse) = use = DeviceUse(isController: true)
+
+func noteMouse(use: var DeviceUse; mouse, pointer: MouseState) =
+  if mouse.buttons != {}: use.left = none(MouseState)
+  elif use.isController: use.left = some(MouseState(x: pointer.x, y: pointer.y))
+  use.isController = false
+
+func follow*(use: var DeviceUse; events: seq[PlayerEvent]; pointer: MouseState): seq[PlayerEvent] =
+  ## Learn from the events what is used after them. The `pointer` is where it was before them. What
+  ## has to be done are the events, and when the player goes to another window it can be more. A
+  ## stick that only trembles is not used.
+  result = @[]
+  for event in events:
+    result.add event
+    case event.kind
+    of commandBegun:
+      if event.command notin windowCommands: use.beginController
+    of stickMoved:
+      if event.stick.isPushed: use.beginController
+    of mouseEvent: use.noteMouse(event.mouse, pointer)
+    of gamepadRemoved: use = DeviceUse()
+    of windowLeft:
+      if use.left.isSome:
+        result.add toMouse(use.left.get)
+        use.beginController
+    of keyEvent, commandEnded, steeringPressed, steeringReleased: discard
+
+# --- Steering ---
+# Playing with the keyboard alone: which commands the keys stand for.
+#
+# A tap on Ctrl is the action command, and one on Alt the alternate one. They only count when they
+# come up without another key in between, as the system has uses for both, such as Alt+Tab. On a
+# button that counts again and again, Ctrl begins earlier and can be held. With Ctrl or Shift held,
+# the arrow keys drag what is selected: a Mac keeps Ctrl and the arrows for itself, so that Shift
+# is needed there.
+#
+# While a text is typed, Backspace belongs to it, and the others do nothing. For a player who uses
+# the mouse, Ctrl and Alt do nothing. Enter is none of these keys: it always presses the page's
+# Done, as in the original.
 
 type Steering* = object
   held: set[SteeringKey] ## whose commands have begun

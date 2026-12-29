@@ -3,7 +3,7 @@
 ## 2.81 makes of it on the next day.
 
 import std/[algorithm, options, os, sequtils]
-import io/official_files
+import io/game_files
 import known_runs, other_programs, suites
 import original_saves/[original_folder, stored_games]
 import sim/teams

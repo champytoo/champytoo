@@ -1,0 +1,298 @@
+## What pages are put together from: rows of buttons, menus, amounts to choose, and longer texts.
+
+import std/[options, strutils]
+import ../sim/[games, lists]
+import languages, page
+
+# --- Bars ---
+# Rows of buttons, such as those at the bottom of most pages.
+
+type
+  BarButton* = object
+    number*: Option[int] ## of its target, if it can be pressed
+    texts*: seq[string]
+    size*: TextSize
+    color*: PaletteColor
+    background*: PaletteColor
+    club*: Option[ClubId] ## whose page it opens
+
+  Tab* = tuple[number: int, texts: seq[string]]
+
+const
+  bottomBar* = area(10, 445, 621, 31)
+  factfileArea* = area(0, 57, 101, 21) ## below the title
+  bottomWeights = [1, 3, 1]
+  doneTarget* = 99
+  escapeTarget* = 100 ## of no button: the player goes back from a page whose `Done` leads on
+
+func barButton*(number: Option[int]; texts: seq[string]; size: TextSize; color = white;
+                background = gray; club = none(ClubId)): BarButton =
+  BarButton(number: number, texts: texts, size: size, color: color, background: background,
+            club: club)
+
+func addButton*(page: var Page; area: Area; button: BarButton) =
+  page.addButton(area, button.texts, button.number, style(button.size, button.color),
+                 box(button.background), button.club)
+
+func addBar*(page: var Page; area: Area; buttons: openArray[BarButton];
+             weights: openArray[int] = []) =
+  ## Buttons next to each other, as wide as their weights, or all the same.
+  let columns = if weights.len > 0: area.columns(weights) else: area.columns(buttons.len)
+  for i, column in columns: page.addButton(column, buttons[i])
+
+func addFactfile*(page: var Page; number: int; player: PlayerId; area = factfileArea) =
+  ## The button that leads to the page of a player and back.
+  page.addButton(area, [tr"Factfile"], some(number), style(tiny, white), box(gray),
+                 player = some(player))
+
+func addSquad*(page: var Page; number: int; club: ClubId) =
+  ## The button that leads to the players of a team and back.
+  page.addButton(factfileArea, [tr"Squad"], some(number), style(tiny, white), box(gray),
+                 club = some(club))
+
+func addTabs*(page: var Page; area: Area; tabs: openArray[Tab]; shown: int) =
+  ## Buttons to choose what the page shows, with the present choice pressed.
+  var buttons: seq[BarButton]
+  for tab in tabs:
+    let isShown = tab.number == shown
+    buttons.add barButton(some(tab.number), tab.texts, tiny,
+                          color = if isShown: softYellow else: silver,
+                          background = if isShown: darkGray else: gray)
+  page.addBar(area, buttons)
+
+func namedDone(name: string): BarButton = barButton(some(doneTarget), @[name], large)
+
+template cancelButton*: BarButton = namedDone(tr"Cancel")
+
+template doneButton*: BarButton = namedDone(tr"Done")
+
+func addDone*(page: var Page) =
+  ## The button to leave a page.
+  page.addBar(bottomBar, [doneButton])
+
+func addBottom*(page: var Page; previous, next: int) =
+  ## The same between two buttons to turn the pages, which have these numbers.
+  page.addBar(bottomBar, [barButton(some(previous), @(tr"Previous Screen".splitRows), tiny),
+                          doneButton, barButton(some(next), @(tr"Next Screen".splitRows), tiny)],
+              bottomWeights)
+  page.letTurn(previous, next)
+
+# --- Menu ---
+# A page with a few large buttons to go on from.
+
+type
+  MenuItem* = object
+    text*: string
+    number*: int ## of its target
+  Menu* = object
+    photo*: Photo
+    title*: string
+    colors* = titleColors
+    subtitle*: string ## or `Please Select`, if there is none
+    items*: seq[MenuItem]
+
+const
+  space = 4 ## between buttons
+  pageWidth = 640
+  middle = 270 ## of the rows, from the top
+  buttonWidth = 130
+  tallButton = 110
+  lowButton = 80 ## when there are three rows
+  lowestButton = 70 ## when there are four
+
+  # How many buttons each row has, by how many there are.
+  rows = [@[1], @[2], @[2, 1], @[2, 2], @[3, 2], @[3, 3], @[4, 3], @[4, 4], @[3, 3, 3],
+          @[3, 4, 3], @[4, 4, 3], @[4, 4, 4], @[3, 4, 3, 3]]
+
+func span(size, count: int): int =
+  ## How much room buttons in a row take, with the space between them.
+  count * (size + space) - space
+
+func addLargeButtons*(page: var Page; items: seq[MenuItem]) =
+  ## The buttons in the middle of the page.
+  let counts = rows[items.len - 1]
+  let height = case counts.len
+    of 1, 2: tallButton
+    of 3: lowButton
+    else: lowestButton
+  let top = middle - span(height, counts.len) div 2
+  var shown = 0
+  for row, count in counts:
+    let left = (pageWidth - span(buttonWidth, count)) div 2
+    for column in 0 ..< count:
+      let item = items[shown]
+      page.addButton(area(left + column * (buttonWidth + space), top + row * (height + space),
+                          buttonWidth, height),
+                     item.text.inRows, some(item.number), style(large, silver), glass)
+      inc shown
+
+func menuPage*(lettering: Lettering; game: Game; menu: Menu; bottom = doneButton): Page =
+  ## The whole page, with one wide button at the bottom.
+  result = newPage(lettering, menu.photo)
+  result.addTitle(menu.title, menu.colors)
+  result.addSubtitle(if menu.subtitle == "": tr"Please Select" else: menu.subtitle)
+  if game.today.isSome: result.addDate(game.weekday, game.today.get)
+  result.addLargeButtons(menu.items)
+  if menu.items.len > 0: result.opening.start = some(menu.items[0].number)
+  result.addBar(bottomBar, [bottom])
+
+# --- Stepper ---
+# A row for choosing an amount: what it is, and buttons for less, for more, and to begin again.
+
+type
+  StepperChange* = enum
+    ## The buttons, whose numbers follow each other.
+    less, more, startAgain
+  Stepper* = object
+    label*: Text
+    first*: int ## the number of the first button
+    keptPart*: int ## the number under which the background of the amount is remembered
+    room*: int ## the weight of the amount's width
+
+const
+  textStyle = style(large, silver)
+
+func columns(row: Area; stepper: Stepper): seq[Area] =
+  ## The label, `-`, the amount, `+`, `=`, and room that is left over.
+  row.columns([9, 1, stepper.room, 1, 1, 11])
+
+func write(page: var Page; area: Area; amount: string) =
+  page.writeLeft(area, "  " & amount, textStyle)
+
+func addStepper*(page: var Page; row, labelArea: Area; stepper: Stepper; amount: string) =
+  ## The whole row.
+  page.writeLeft(labelArea, " " & stepper.label.tr, textStyle)
+  let columns = row.columns(stepper)
+  func addStep(page: var Page; column: int; text: string; change: StepperChange) =
+    page.addButton(columns[column], [text], some(stepper.first + ord(change)),
+                   style(medium, softYellow), box(darkBlue), repeats = change != startAgain)
+  page.addStep(1, "-", less)
+  page.keep(columns[2], stepper.keptPart)
+  page.write(columns[2], amount)
+  page.addStep(3, "+", more)
+  page.addStep(4, "=", startAgain)
+
+func showAmount*(page: var Page; row: Area; stepper: Stepper; amount: string) =
+  ## Write another amount where the old one is.
+  let area = row.columns(stepper)[2]
+  page.putBack(area, stepper.keptPart)
+  page.write(area, amount)
+
+func findChange*(stepper: Stepper; number: int): Option[StepperChange] =
+  ## What a button with this number does, if it belongs to the row.
+  StepperChange.numbered(number - stepper.first)
+
+# --- Paragraphs ---
+# Longer texts, in rows as wide as an area.
+
+type TextRow = object
+  words: seq[string]
+  isStretched: bool ## to the whole width, as all rows but the last one of a paragraph
+
+const paragraphMark = '>' ## before a word that begins a new one
+
+func splitWords(text: string): seq[string] =
+  ## The words. A question mark stays in the row of the word before it.
+  result = @[]
+  for word in text.split(' '):
+    if result.len > 0 and word.startsWith('?'): result[^1].add " " & word
+    else: result.add word
+
+func splitParagraphs(text: string): seq[seq[string]] =
+  result.add @[]
+  for word in text.splitWords:
+    if word.startsWith(paragraphMark): result.add @[word[1 .. ^1]]
+    else: result[^1].add word
+
+func breakRows(lettering: Lettering; words: seq[string]; size: TextSize; width: int): seq[TextRow] =
+  ## Share words among rows, as many as fit in each.
+  let space = lettering.width(" ", size)
+  var used = 0
+  result = @[]
+  for word in words:
+    let needed = lettering.width(word, size)
+    if result.len > 0 and used + space + needed <= width:
+      result[^1].words.add word
+      used += space + needed
+    else:
+      if result.len > 0: result[^1].isStretched = true
+      result.add TextRow(words: @[word])
+      used = needed
+
+func addRow(page: var Page; x, y, width: int; row: TextRow; style: Style) =
+  let lettering = page.lettering
+  let used = lettering.width(row.words.join(" "), style.size)
+  var space = lettering.width(" ", style.size)
+  if row.isStretched and row.words.len > 1: space += (width - used) div (row.words.len - 1)
+  var left = x
+  for word in row.words:
+    page.writeAt(left, y, word, style)
+    left += lettering.width(word, style.size) + space
+
+func breakRows(lettering: Lettering; text: string; size: TextSize; width: int): seq[TextRow] =
+  ## All rows of a text.
+  result = @[]
+  for paragraph in text.splitParagraphs: result.add lettering.breakRows(paragraph, size, width)
+
+func addParagraphs*(page: var Page; area: Area; text: string; style: Style;
+                    mostRows = int.high): int {.discardable.} =
+  ## Write a text whose paragraphs begin with `>`. The height of the area is that of one row.
+  ## Returns how many rows there are. A translation that needs too many gets smaller letters.
+  var style = style
+  var rows = page.lettering.breakRows(text, style.size, area.width)
+  while isTranslated() and rows.len > mostRows and style.size > low(TextSize):
+    dec style.size
+    rows = page.lettering.breakRows(text, style.size, area.width)
+  for i, row in rows: page.addRow(area.x, area.y + i * area.height, area.width, row, style)
+  rows.len
+
+# --- Hints ---
+# A box that explains what the pointer is on.
+
+const
+  room = area(20, 80, 601, 341)
+  roomWeights = [1, 5, 1]
+  rowCount = 5
+  behindHint = 0 ## what the hint covers is remembered under this number
+  rowHeight = 15
+  mostRows = 3 ## below the title
+
+func hintArea(): Area = area(room.columns(roomWeights)[1].across, room.down.split(rowCount)[2])
+
+func hintPage*(lettering: Lettering; title, text: string; isFirst: bool): Page =
+  ## Show a hint. What the first one covers comes back at the end.
+  let area = hintArea()
+  result = newPage(lettering)
+  if isFirst: result.keep(area, behindHint)
+  result.addBox(area, box(gray))
+  let row = area(area.x + 10, area.y + 10, area.width - 20, rowHeight)
+  result.writeAt(row.x, row.y, title, style(small, softYellow))
+  result.addParagraphs(area(row.x, row.y + rowHeight, row.width, rowHeight), text,
+                       style(small, white), mostRows)
+
+func endOfHint*(lettering: Lettering): Page =
+  ## As in the original, the black line at the right edge of the box stays.
+  result = newPage(lettering)
+  result.putBack(hintArea(), behindHint)
+
+# --- Dialog ---
+# The large dim area in the middle of a page on which people agree about something: a text, and
+# below it rows, for example of amounts to choose.
+
+type Dialog* = object
+  area*: Area
+  rowCount*: int
+
+const
+  wordsArea = area(30, 130, 580, 23) ## of the first row
+  wordsStyle = style(large, silver)
+
+func row*(dialog: Dialog; number: int): Area =
+  ## One of its rows. The first ones are below the text.
+  dialog.area.inside(2).rows(dialog.rowCount)[number]
+
+func addDialog*(page: var Page; dialog: Dialog; text: string; style = wordsStyle;
+                mostRows = int.high): int =
+  ## Dim the area and write the text. Returns the number of the first free row.
+  page.addShade(dialog.area)
+  page.addParagraphs(wordsArea, text, style, mostRows)

@@ -19,7 +19,7 @@ import beside, lone_days, new_worlds, pairs, recordings, world_days
 import host/computer
 import original_saves/original_memory
 import ui/pictures
-import world/saved_games
+import world/game_store
 import world/worlds except Player
 from folders import gameFolder
 from invented/invented_game import isInvented

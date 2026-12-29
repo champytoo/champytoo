@@ -1,7 +1,7 @@
 ## Paint what the original draws, without a graphics card, and compare it with its own pixels.
 
 import std/sequtils
-import app/[painter, sdl, textures]
+import app/[graphics_programs, painter, sdl]
 import host/[computer, disk, drawing, graphics_card, original_fonts]
 import ui/areas
 import canvas, following, player, states, suites

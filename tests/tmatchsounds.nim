@@ -3,13 +3,13 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils, times]
-import app/[exchange, keyboard, loudspeaker, photos, window_display]
+import app/[exchange, loudspeaker, photos, player_input, window_display]
 import io/[comments_file, game_files, sound_files]
 import play/matches/[match_show, match_sounds]
-import play/menus/sound_folder
+import play/menus/folder_search
 import sim/random
 import sim/matches/contests
-import ui/[bars, comments, display, folder_pages, game_fonts, page, sounds]
+import ui/[comments, display, lettering, menus, page, page_parts, sounds]
 import world/game_store
 import invented_files, made_up_contests, scripts, suites
 from folders import newFolder
@@ -157,7 +157,7 @@ suite "the folder with the recordings":
     let folder = newFolder()
     let store = newGameStore(folder)
     putEnv("HOME", olderGame)
-    check newChooser(homePlace, firstRowTarget).findSounds(store, spokenComments)
+    check newChooser(homePlace, firstFolderTarget).findSounds(store, spokenComments)
     check newGameStore(folder).soundFolder == olderGame
     check newChooser().findSounds(store, crowdSounds)
 

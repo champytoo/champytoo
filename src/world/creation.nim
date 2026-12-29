@@ -1,10 +1,162 @@
-## A new game, made from the official files alone.
+## A new game, made from the official files alone: its competitions, its past and its first day.
 
-import ../io/official_files
-import ../sim/bugs
-from ../sim/transfers/impression import misjudge
-import first_days, last_winners, new_competitions, new_people, worlds
-export bugs, official_files
+import std/[algorithm, options, sequtils, sugar, tables]
+import ../io/game_files
+import ../play/days/club_days
+import ../sim/[bugs, teams]
+import ../sim/competitions/[competition_ranks, european_cups, official_competitions]
+import ../sim/players/health
+import ../sim/start/[beginnings, first_day, missing_facts, profiles]
+import ../sim/transfers/[market, moves, wages]
+import bookkeeping, landmarks, new_people, worlds
+from ../sim/transfers/worth import misjudge
+
+export bugs, game_files
+
+# --- Last winners ---
+# Who won the last leagues and cups if the database has other clubs than the real ones. The first
+# season cannot begin without: the winners play for the super cups, and in Europe.
+
+func rankClubs(game: Game; country: Country): seq[ClubId] =
+  ## The clubs of the best division, by their places in the last season.
+  let division = game.famous[topDivisions[country]]
+  var places: seq[tuple[place: int; id: ClubId]]
+  for id, club in game.clubs:
+    if club.division == some(division): places.add (int(club.lastPosition), id)
+  places.sortedByIt(it.place).mapIt(it.id)
+
+func isClub(game: Game; id: Option[ClubId]): bool =
+  id.isSome and game.isReal(id.get) and not game.isNational(id.get)
+
+func rankInEurope(game: Game): seq[ClubId] =
+  var fames: seq[tuple[reputation: int; id: ClubId]]
+  for id, club in game.clubs:
+    if game.isClub(some(id)) and club.nation.isSome and not club.isReserveTeam and
+        game.clubs[club.nation.get].continent == some(europe):
+      fames.add (int(club.reputation), id)
+  fames.sortedByIt(-it.reputation).mapIt(it.id)
+
+proc award(world: World; names: openArray[FamousCompetition]; ranking: seq[ClubId]) =
+  ## Let two others of the best have played each last final whose winner or loser is not there. Such
+  ## a name can also be taken for a country's: Roma, without a club of that name, for Romania.
+  for i, name in names:
+    template finals: untyped = world.campaigns[world.game.famous[name]].finals
+    if finals.len == 0 or world.game.isClub(finals[0].winner) and
+        world.game.isClub(finals[0].runnerUp): continue
+    if ranking.len < 2 * i + 2: return
+    finals[0].winner = some(ranking[2 * i])
+    finals[0].runnerUp = some(ranking[2 * i + 1])
+
+proc awardLastTitles(world: World) =
+  template game: untyped = world.game
+  for country, league in game.leagues:
+    if not league.isPlayed: continue
+    var names = @[topDivisions[country], nationalCups[country]]
+    let leagueCup = leagueCupFor(country, firstGameSeason)
+    if leagueCup.isSome: names.add leagueCup.get
+    world.award(names, game.rankClubs(country))
+  world.award([championsLeague, cupWinnersCup, uefaCup], game.rankInEurope)
+
+# --- New competitions ---
+# The competitions of a new game.
+
+proc addCompetitions(world: World) =
+  ## All of them, but without who has won them before: there are no teams yet.
+  let officials = officialCompetitions(world.game.playedLeagues)
+  for _ in 1 .. 2: # the original names them once more when it has the teams
+    for number, official in officials:
+      for text in official.texts: discard world.names.share(text, competitions, number)
+  var numbers: Table[string, CompetitionId]
+  for number, official in officials:
+    numbers[official.mark] = CompetitionId(number)
+    world.game.competitions.add official.competition
+    let table = LeagueTable(pointsPerWin: official.competition.pointsPerWin)
+    world.campaigns.add Campaign(
+      tables: newSeqWith(official.competition.groups, table), photo: official.photo,
+      pointMoney: official.pointMoney, winnerMoney: official.winnerMoney)
+  world.game.findCompetitions(numbers)
+
+proc addPastFinals(world: World; mixesUpClubs: bool) =
+  ## Who has won each competition in the years before, now that there are teams.
+  let (clubsByName, nationsByName) = (world.names.index(clubs), world.names.index(nations))
+  let unknown = clubsByName.findUnknownClub
+  let finals = readPastFinals()
+  for number, official in officialCompetitions(world.game.playedLeagues):
+    let isOfNations = official.competition.kind == international
+    func find(name: string): Option[ClubId] =
+      let wanted = if mixesUpClubs: name.misname else: name
+      let club = if isOfNations: none(ClubId) else: clubsByName.findTeam(wanted)
+      some(if club.isSome: club.get else: nationsByName.findTeam(wanted).get(unknown))
+    for final in finals.getOrDefault(official.mark):
+      world.campaigns[CompetitionId(number)].finals.add PastFinal(
+        year: final.year, host: (if final.host == "": none(ClubId) else: find(final.host)),
+        winner: (if final.winner.isSome: find(final.winner.get) else: none(ClubId)),
+        runnerUp: find(final.runnerUp), isShared: final.isShared)
+
+# --- First days ---
+# The first day of a new game: everybody gets what the official files do not say, and the clubs
+# plan who is to come.
+
+proc beginTeams(world: World) =
+  ## Set the date, and let all teams be complete.
+  template game: untyped = world.game
+  game.beginCalendar
+  for id in game.clubs.ids:
+    game.completeTeam(id, world.random)
+    game.beginTeam(id, world.random)
+    for points in world.clubAnnals[id].europeanPoints.mitems: points = game.clubs[id].europeanPoints
+  game.sortByName
+
+proc beginPlayer*(world: World; market: var Market; id: PlayerId; others: Others; books: Books;
+                  isNewcomer: bool; misjudged: set[Misjudgement];
+                  random: var Random): Option[PlayerId] =
+  ## Make up what is not known of somebody who comes into the game. Returns who else has changed.
+  template game: untyped = market.game
+  var player = game.complete(id, others, market.kept, random)
+  let beginning = game.begin(id, player, others, isNewcomer, misjudged, random)
+  result = none(PlayerId)
+  if beginning.exchange.isSome:
+    let (other, ability) = (beginning.exchange.get.player, beginning.exchange.get.ability)
+    game.players[other].ability = ability
+    result = some(other)
+  world.playerAnnals[id].habits = beginning.habits
+  player.lastPlaces = beginning.habits.places
+  game.players[id] = player
+  if beginning.wayOut.isSome: market.release(id, beginning.wayOut.get, books)
+
+proc beginClubs(world: World; market: var Market) =
+  ## Let the managers come, the clubs train, and their players sign contracts.
+  template game: untyped = market.game
+  for id in game.managers.ids: game.completeManager(id, world.random)
+  let keepHabits: KeepHabits = proc (id: PlayerId; place: int) =
+    world.playerAnnals[id].habits.settleIn(place)
+  for id in game.clubs.ids: # nobody is in the table of a division yet
+    game.beginClub(id, none(TablePlace), keepHabits, market.kept, world.random)
+  market.lookAgain
+  for id in game.players.ids:
+    market.signFirstContract(id, world.random)
+    game.players[id].lastPlaces = world.playerAnnals[id].habits.places
+
+proc beginGame*(world: World; misjudged: set[Misjudgement]; kept: set[Bug]) =
+  ## Do all of it. What is `misjudged` stays wrong, and so do the bugs that are `kept`.
+  world.beginTeams
+  let books = world.openBooks(marksExchanges = false, tell = nil)
+  world.withMarket(market):
+    market.kept = kept
+    # Everybody is made after those before them, and like some of them.
+    var profiles = collect(for id in market.game.players.ids: market.game.profile(id))
+    let others = Others(count: profiles.len, look: proc (id: PlayerId): Profile =
+      profiles[int(id)])
+    for id in market.game.players.ids:
+      let other = world.beginPlayer(market, id, others, books, isNewcomer = false,
+                                    misjudged, world.random)
+      profiles[int(id)] = market.game.profile(id)
+      if other.isSome: profiles[int(other.get)] = market.game.profile(other.get)
+    world.beginClubs(market)
+    market.planAllSquads(books.releaser, world.random)
+
+# --- Creation ---
+# A new game, made from the official files alone.
 
 type
   LoadingStep* = enum

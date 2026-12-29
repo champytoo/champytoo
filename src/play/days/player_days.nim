@@ -3,13 +3,13 @@
 
 import std/[options, tables]
 import ../../sim/teams
-import ../../sim/competitions/[eligibility, fixtures]
-import ../../sim/countries/gatherings
 import ../../sim/matches/permits
-import ../../sim/players/[development, health_days, player_days, reports]
+import ../../sim/competitions/fixtures
+import ../../sim/countries/national_squads
+import ../../sim/players/[development, health, player_days, reports]
 import ../../sim/start/profiles
-import ../../sim/transfers/wishes
-import ../../ui/[display, national_squads, report_texts]
+import ../../sim/transfers/joining
+import ../../ui/[display, national_squads, player_news]
 import ../../world/bookkeeping
 import ../doors
 import everybody

@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import bars, languages, page, paragraphs, preferences
+import languages, page, page_parts, preferences
 
 type OptionText = object
   name: string

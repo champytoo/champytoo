@@ -3,7 +3,7 @@
 ## Needs nothing of the original.
 
 import std/strutils
-import app/[about, problems]
+import app/[problems, sdl]
 import suites
 
 suite "the report of a problem":

@@ -4,9 +4,10 @@
 import std/[options, times]
 import ../io/game_files
 import ../sim/random
-import ../ui/[controls, display, ending, game_fonts, mouse, sounds, typing]
-import exchange, keyboard, photos, player_input, problems, window_display
-export ending, News
+import ../ui/[controls, display, lettering, sounds, typing]
+import exchange, photos, player_input, problems, window_display
+
+export display, News
 
 type
   Game* = proc (display: WindowDisplay) {.gcsafe.}

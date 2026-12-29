@@ -24,7 +24,7 @@ switch("warningAsError", "UnusedImport")
 switch("warningAsError", "UnreachableCode")
 switch("warningAsError", "ProveInit")
 switch("warningAsError", "HoleEnumConv") # a number that may be none of an enum's values
-switch("warningAsError", "AnyEnumConv") # see `src/sim/named_values.nim`
+switch("warningAsError", "AnyEnumConv") # see `src/sim/lists.nim`
 switch("warningAsError", "CycleCreated") # nobody would free what refers to itself
 
 # Every way through a routine has to set its result.

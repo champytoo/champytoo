@@ -7,9 +7,9 @@
 import std/strutils
 import play/days/football_year
 import original_saves/original_memory
-import ui/[day_notes, display]
+import ui/[display, notices]
 import computer, fixture_list, layout, led_teams, live_calendar, live_game, new_names_bridge,
-    photos, processor, stand_ins
+       photos, processor, stand_ins
 
 type
   OriginalYear* = ref object of FootballYear

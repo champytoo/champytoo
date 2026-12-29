@@ -7,12 +7,12 @@ import std/[options, sequtils]
 import play/doors
 import play/competitions/[competitions_today, organizer, playoffs]
 import invented_worlds, quiet_display, suites
-import sim/[name_book, season_days]
-import sim/competitions/[competition_past, european_cups, friendlies, playoffs]
+import sim/[calendar, name_book]
+import sim/competitions/[european_cups, friendlies, group_stages, rounds]
 import sim/matches/grounds
-import sim/teams/team_names
-import ui/[day_fixtures, display, game_fonts, page]
-import world/calendars
+import sim/teams/team_kinds
+import ui/[display, fixtures, lettering, page]
+import world/worlds
 
 proc newDisplay(): Display = newQuietDisplay(readGameFonts().measure)
 

@@ -5,7 +5,7 @@
 
 import std/options
 import sim/games
-import sim/transfers/impression
+import sim/transfers/worth
 import suites
 
 func rateAt(age: int; keeps = false; isGoalkeeper = false): int =

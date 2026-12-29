@@ -19,7 +19,7 @@ type
   NamePlace* = enum
     ## Where the name of the team belongs that a comment is about. The digits of `SND.LIS`.
     noName, nameFirst, nameLast
-  Speech* = object
+  Speech = object
     ## Something that is said about a match. It has 16 bits with a sign, 22,050 times a second.
     namePlace*: NamePlace
     file: string ## without its folder, in small letters

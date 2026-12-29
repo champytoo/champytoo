@@ -7,7 +7,7 @@ import std/[options, sets, strutils]
 import play/transfers/transfers
 import sim/games
 import sim/transfers/transfers
-import ui/[bars, display, game_fonts, page]
+import ui/[display, lettering, page, page_parts]
 import invented_worlds, suites
 
 const

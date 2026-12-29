@@ -3,8 +3,8 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils]
-import app/[controller, device_use, keyboard, navigation, player_event]
-import ui/[controls, mouse, typing]
+import app/[controller, navigation, player_input, steering]
+import ui/[controls, typing]
 import suites
 
 suite "the buttons and the stick":
@@ -77,7 +77,7 @@ suite "the shoulder buttons":
   const pointer = MouseState(x: 5, y: 5)
   let screen = Screen(mouse: pointer, page: ShownPage(controls: @[
     Control(number: 1, x: 0, y: 0, width: 20, height: 20),
-    Control(number: 2, x: 100, y: 200, width: 50, height: 20, turning: some(onward))]))
+    Control(number: 2, x: 100, y: 200, width: 50, height: 20, turning: some(toNextPage))]))
 
   test "click what turns the pages, and leave the pointer where it is":
     var controller = Controller()

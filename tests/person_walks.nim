@@ -3,12 +3,12 @@
 
 import std/[options, random, sequtils, strutils, tables]
 import host/text_field
-from sim/football_year import DayStep, matchesArePlayed
 import sim/[lists, teams]
-import ui/[bars, main_menu]
-from ui/squad import nameTarget, shirtTarget
+import ui/[menus, page_parts]
+import errands, lucky_display, match_leaders, pairs, player, world_days
 import world/worlds except Player
-import errands, lucky_display, pairs, player, match_leaders, world_days
+from sim/football_year import DayStep, matchesArePlayed
+from ui/squad import nameTarget, shirtTarget
 from ui/letters import noTarget, yesTarget
 
 type

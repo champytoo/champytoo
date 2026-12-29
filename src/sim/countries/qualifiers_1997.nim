@@ -2,8 +2,8 @@
 ## the tables, and the matches that were left.
 
 type
-  KnownStanding* = tuple[country: string, played, won, drawn, lost, scored, conceded: int]
-  KnownMatch* = tuple[home, away: string, day, month: int]
+  KnownStanding = tuple[country: string, played, won, drawn, lost, scored, conceded: int]
+  KnownMatch = tuple[home, away: string, day, month: int]
 
 const
   tablesOf1997*: seq[seq[KnownStanding]] = @[

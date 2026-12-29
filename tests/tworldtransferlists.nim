@@ -3,9 +3,9 @@
 import std/os
 import host/processor
 import known_runs, menu_days, pairs, player, states, suites, world_days
-import play/menus/transfer_menu
+import play/menus/main_menu
 import play/transfers/transfers
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/transfers/transfers as lists
 import world/worlds except Player
 

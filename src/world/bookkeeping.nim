@@ -1,10 +1,34 @@
-## What is written down when a player moves: his career, those of managers and the transfers.
+## What is written down when a player moves, and the news that waits until the rules are done.
 
-import ../sim/teams
-import ../sim/transfers/[fee_records, market, moves, wage_limits]
-import guest_seats, worlds
+import ../sim/[random, teams]
+import ../sim/transfers/[market, moves, wages]
+import ../ui/[display, player_news]
+import worlds
 
-type TellMove* = proc (market: var Market; news: MoveNews; random: var Random) {.
+# --- Guest seats ---
+# Rules that work on a game look for everybody in the list of its players, also for the guests of
+# `guests.nim`, who are not there. They get a seat behind the others for as long as that takes.
+
+func seat*(game: var Game; guest: Guest) =
+  ## Put a guest behind all others in the list of a game.
+  if game.players.len <= int(guest.id): game.players.items.setLen(int(guest.id) + 1)
+  game.players[guest.id] = guest.player
+
+func seatGuests*(world: World; game: var Game) =
+  ## Put all there who are guests now.
+  for guest in world.guests: game.seat(guest)
+
+func keepGuests*(world: World; game: var Game) =
+  ## Note what has changed of the guests in the list of a game, and take them off it.
+  if world.guests.len == 0: return
+  for guest in world.guests.mitems:
+    if int(guest.id) < game.players.len: guest.player = game.players[guest.id]
+  game.players.items.setLen(world.playerAnnals.len)
+
+# --- Bookkeeping ---
+# What is written down when a player moves: his career, those of managers and the transfers.
+
+type TellMove = proc (market: var Market; news: MoveNews; random: var Random) {.
   noSideEffect, gcsafe.} ## Let people read about it.
 
 func fixturesOn*(world: World): FixturesOn =
@@ -73,7 +97,7 @@ func findCups(world: World; game: Game; club: ClubId): EuropeanCups =
       result.incl int(id)
 
 func tellManagers(world: World; market: Market; transfer: Transfer;
-                  directions: set[transfers.Direction]) =
+                  directions: set[Direction]) =
   let player {.cursor.} = market.player(transfer.player)
   func note(event: CareerEvent; club: ClubId): CareerNote =
     CareerNote(event: event, deal: career_notes.Deal(
@@ -137,6 +161,25 @@ func openBooks*(world: World; marksExchanges: bool; tell: TellMove): Books =
       world.playerAnnals[id].eligibilities = own,
     listTransfer: proc (market: Market; transfer: Transfer) = (world.transfers.add transfer),
     tellManagers: proc (market: Market; transfer: Transfer; names: PlayerNames;
-                        directions: set[transfers.Direction]) =
+                        directions: set[Direction]) =
       world.tellManagers(market, transfer, directions),
     tell: tell)
+
+# --- News ---
+# Pages that the rules have for people, kept until the rules are done. Then whoever reads them can
+# look at everything as it is.
+
+type News* = ref object
+  messages: seq[Message]
+
+func add*(news: News; message: Message) = news.messages.add message
+
+func tellMoves*(news: News): TellMove =
+  ## Keep what the rules of the market tell.
+  result = proc (market: var Market; move: MoveNews; random: var Random) =
+    news.add market.game.describeMove(move)
+
+proc show*(news: News; display: Display) =
+  ## Let everything be read, and forget it.
+  let messages = move news.messages
+  for message in messages: display.tell(message)

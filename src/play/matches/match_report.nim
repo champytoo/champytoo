@@ -3,7 +3,7 @@
 import std/options
 import ../../sim/[games, teams]
 import ../../sim/matches/matches
-import ../../ui/[bars, display, ground_photos, hints, languages, match_report, names, player_counts]
+import ../../ui/[display, languages, match_report, names, page_parts, pictures]
 import ../teams/team_pages
 import ../doors
 import tactics

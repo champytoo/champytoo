@@ -4,10 +4,10 @@
 ## Needs nothing of the original.
 
 import std/[options, os, strutils]
-import io/[counts, packing, stored_values]
+import io/[bytes, sealed_files, stored_values]
 import sim/lists
 import differences, invented_worlds, suites
-import world/[saved_games, worlds]
+import world/[game_store, worlds]
 
 type
   Foot = enum left, right

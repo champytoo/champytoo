@@ -6,7 +6,7 @@
 ## scratch space for those copies.
 
 import std/options
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import capitals, computer, live_names, processor
 
 const

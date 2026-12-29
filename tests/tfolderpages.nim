@@ -3,13 +3,13 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils, strutils]
-import app/[navigation, player_event]
+import app/[navigation, player_input]
 import io/texts
 import port_display, suites
-import ui/[bars, controls, display, folder_pages, list_pages, page]
+import ui/[controls, display, list_pages, menus, page, page_parts]
 
 const
-  firstRow = firstRowTarget
+  firstRow = firstFolderTarget
   longFolder = "/a/" & "Fußball/".repeat(40) & "the end"
 
 func viewOf(path: string; count: int): FolderView =

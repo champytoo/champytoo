@@ -7,10 +7,10 @@ import std/[options, sequtils]
 import play/days/everybody
 import sim/countries/national_squads
 import sim/players/reports
-import sim/start/[missing_attributes, profiles]
+import sim/start/[missing_facts, profiles]
 import sim/teams/squads
-import sim/transfers/[hindrances, loan_days, squad_planning]
-import ui/game_fonts
+import sim/transfers/[bids, contract_days, squad_planning]
+import ui/lettering
 import world/[creation, worlds]
 import invented_worlds, quiet_display, suites
 

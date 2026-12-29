@@ -4,7 +4,7 @@ import std/strutils
 import ../sim/games
 import ../sim/players/careers
 import ../sim/transfers/transfers
-import bars, languages, menu, money, months, names, page
+import languages, names, page, page_parts, wording
 
 type
   ShownClubs* = enum

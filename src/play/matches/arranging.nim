@@ -1,13 +1,98 @@
-## Arranging matches: finding a day and a ground, telling the player, and moving what is in the way.
+## Arranging matches: the calendar, a day and a ground for each, and telling the player.
 
 import std/options
-import ../../sim/teams
-import ../../sim/clubs/home_grounds
-import ../../sim/competitions/[clashes, match_days]
-import ../../sim/matches/grounds
-import ../../ui/[display, match_news]
-import match_messages, match_planner
-export clashes, match_days
+import ../../sim/[games, teams]
+import ../../sim/clubs/neighbors
+import ../../sim/competitions/[fixtures, match_days]
+import ../../sim/matches/[grounds, matches]
+import ../../sim/teams/team_kinds
+import ../../ui/[competition_info, display, languages, list_pages, match_news, page, page_parts]
+import ../../world/[bookkeeping, worlds]
+import ../doors
+import ../menus/menus
+import ../teams/team_pages
+
+export worlds, doors, fixtures, games, matches
+export match_days
+
+# --- Match planner ---
+# The calendar of the season: what is needed to arrange a match, and the pages that this leads to.
+
+type MatchPlanner* = ref object
+  world*: World
+  display: Display
+  doors*: Doors
+  fixturesOn*: FixturesOn ## the matches of a day, with their teams as they are now
+  leagueDays*: LeagueDays
+
+proc newMatchPlanner*(world: World; display: Display; doors: Doors): MatchPlanner =
+  MatchPlanner(world: world, display: display, doors: doors, fixturesOn: world.fixturesOn,
+               leagueDays: world.leagueDays)
+
+template game*(planner: MatchPlanner): untyped = planner.world.game
+
+template random*(planner: MatchPlanner): untyped = planner.world.random
+
+proc showDraw*(planner: MatchPlanner; competition: CompetitionId) =
+  ## Show all matches that were drawn for a round.
+  let (world, display) = (planner.world, planner.display)
+  let ties = world.campaigns[competition].ties
+  display.browse(ties.len.countPages, proc (pages: Pages): Page =
+    drawPage(display.lettering, world.game, competition, ties, pages))
+
+func listOwnTeams*(planner: MatchPlanner): seq[ClubId] =
+  ## The teams of all who play.
+  result = @[]
+  for team in planner.game.clubs.ids:
+    if planner.game.isLedByHuman(team): result.add team
+
+func findPlace*(planner: MatchPlanner; team: ClubId; competition: CompetitionId):
+    Option[tuple[group, place: int]] =
+  ## Where a team is in the table of a league or of a group, both from 0.
+  planner.world.campaigns[competition].findPlace(team)
+
+func isInRound*(planner: MatchPlanner; team: ClubId; competition: CompetitionId): bool =
+  ## Is the team still in a cup, or in a division?
+  planner.world.campaigns[competition].hasInRound(team, planner.game.competitions[competition])
+
+proc chooseOpponent*(planner: MatchPlanner; team: ClubId): Option[ClubId] =
+  ## Let the player choose whom a team shall play in a friendly match; none if they choose none.
+  planner.display.chooseTeam(planner.game, TeamRequest(
+    kind: representedTeams, limit: if planner.game.isNational(team): onlyNational else: onlyClubs,
+    excluded: some(team))).team
+
+# --- Match messages ---
+# Telling the player about matches.
+
+const
+  drawButtonArea = area(0, 57, 101, 21)
+  drawTarget = 2
+
+func toMessage(news: MatchNews; competition: CompetitionId): Message =
+  Message(competition: some(competition), title: news.title, text: news.text)
+
+proc tell*(display: Display; competition: CompetitionId; news: Option[MatchNews]) =
+  ## Show a message about a match, if there is one.
+  if news.isSome: display.tell(news.get.toMessage(competition))
+
+proc tellAboutDraw(display: Display; planner: MatchPlanner; competition: CompetitionId;
+                   news: MatchNews) =
+  ## Show a message from which one can look at the whole draw and come back.
+  var buttons = newPage(display.lettering)
+  buttons.addBar(drawButtonArea, [barButton(some(drawTarget), @[tr"View Draw"], tiny)])
+  while true:
+    if display.askAbout(news.toMessage(competition), buttons) == doneTarget: return
+    display.visit: planner.showDraw(competition)
+
+proc tell*(display: Display; planner: MatchPlanner; competition: CompetitionId;
+           news: Option[MatchNews]) =
+  ## Show a message about a match that may have been drawn, if there is one.
+  if news.isNone: return
+  if news.get.canSeeDraw: display.tellAboutDraw(planner, competition, news.get)
+  else: display.tell(competition, news)
+
+# --- Arranging ---
+# Arranging matches: finding a day and a ground, telling the player, and moving what is in the way.
 
 type Arrangement* = object
   ## A match that somebody wants to have.
@@ -15,7 +100,7 @@ type Arrangement* = object
   ground*: Option[ClubId] ## whose it is played on, if somebody has decided that already
   start*: Date ## the best day for it
   limit*: Option[Date] ## it has to be before this day; if none is given, the round may have one
-  direction*: Direction ## where to look if that day is taken
+  direction*: SearchDirection ## where to look if that day is taken
   reason*: string ## why it cannot be on the day that it had before, or empty for a new match
 
 const

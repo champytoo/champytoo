@@ -4,10 +4,10 @@
 ## Needs nothing of the original.
 
 import std/[options, sequtils, strutils, times]
-import app/[keyboard, photos, shown_game, window_display]
-import play/typing
+import app/[photos, player_input, shown_game, window_display]
+import play/menus/menus
 import sim/[calendar, lists]
-import ui/[areas, bars, controls, display, mouse, page, pictures]
+import ui/[areas, controls, display, page, page_parts, pictures]
 import invented_files, port_display, scripts, suites
 
 type CountingGame = ref object of ShownGame

@@ -2,9 +2,9 @@
 
 import std/[options, strutils]
 import io/texts
-import original_saves/[addresses, game_reader, original_memory]
+import original_saves/[game_reader, original_memory]
 import sim/games
-import ui/[display, letters, page, senders]
+import ui/[display, letters, notices, page]
 
 const
   oldPound = "œ"

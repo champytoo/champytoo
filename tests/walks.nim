@@ -2,11 +2,11 @@
 
 import std/[options, sequtils]
 import host/[live_game, processor]
-import original_saves/[addresses, original_memory]
+import original_saves/original_memory
 import sim/games
 import sim/competitions/fixtures
-import sim/transfers/market as trade
 import pairs, player
+import sim/transfers/market as trade
 
 const
   arsenal* = ClubId(592)

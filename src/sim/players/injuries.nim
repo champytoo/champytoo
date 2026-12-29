@@ -51,7 +51,7 @@ type
 
   Severity* = enum
     light, medium, serious, grave
-  InjuryKind* = tuple
+  InjuryKind = tuple
     severity: Severity
     least, spread: int ## the days that it lasts, and so many more at most, less one
     comesBack: bool ## a player can get it again and again

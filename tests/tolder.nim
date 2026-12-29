@@ -3,11 +3,11 @@
 
 import std/[os, random, sequtils, strutils, tables]
 import host/slot_storage
-import io/official_files
+import io/game_files
 import known_runs, other_programs, suites
 import original_saves/[older_games, original_folder, stored_games]
 import sim/teams
-import world/[saved_games, soundness]
+import world/[game_store, soundness]
 import world/worlds except Player
 from player import close, doneControl, gameFolder, newFolder, pictureChecksum, typeText
 

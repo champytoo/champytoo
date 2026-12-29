@@ -2,8 +2,8 @@
 
 import std/[options, os, random]
 import host/live_game
-import original_saves/[addresses, original_memory]
-import sim/[games, named_values, teams]
+import original_saves/original_memory
+import sim/[games, lists, teams]
 import sim/players/injuries
 import states
 

@@ -2,10 +2,10 @@
 
 import std/[options, os, random, sequtils, strutils]
 import host/[computer, live_game]
-import io/[club_record_layouts, records]
-import original_saves/[addresses, original_memory]
+import io/[records, season_layouts]
+import original_saves/original_memory
 import sim/games
-import sim/clubs/[club_records, season_books]
+import sim/clubs/club_records
 import busy_clubs, pairs, player, states, suites, walks, world_days
 
 const

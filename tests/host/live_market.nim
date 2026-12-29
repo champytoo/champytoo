@@ -1,7 +1,7 @@
 ## The transfer market, kept up to date for the port's rules, which ask and change it all day long.
 
 import std/options
-import original_saves/[addresses, fixture_reader]
+import original_saves/[fixture_reader, original_memory]
 import sim/[games, random]
 import sim/competitions/fixtures
 import sim/transfers/[bids, market, moves, shopping]

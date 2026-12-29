@@ -2,12 +2,12 @@
 
 import std/[options, sequtils, strutils]
 import host/[club_records, computer, disk, live_game, processor, slot_storage]
-import io/[club_record_layouts, records]
-import original_saves/[addresses, original_memory, season_reader, stored_games]
-import sim/clubs/[club_records, season_books]
-import sim/games except Player
+import io/[records, season_layouts]
+import original_saves/[history_reader, original_memory, stored_games]
+import sim/clubs/club_records
 import known_runs, world_days
-import world/[news, record_books]
+import world/[bookkeeping, record_books]
+import sim/games except Player
 import world/worlds except Player
 
 const

@@ -1,8 +1,8 @@
 ## The names of the slots, which are in a file that belongs to no game.
 
 import io/texts
-import original_saves/[addresses, original_memory, slot_names]
-import ui/start_menu
+import original_saves/[original_folder, original_memory]
+import ui/menus
 import computer, disk
 
 const

@@ -1,12 +1,13 @@
 ## Changes to the players of the running original, and quicker looks at them than those of
-## `player_reader.nim`.
+## `game_reader.nim`.
 
 import io/layouts
-import original_saves/[addresses, original_memory, player_reader, record_tables]
+import original_saves/[game_reader, original_memory]
 import sim/games
 import sim/players/habits
 import sim/start/profiles
-export player_reader
+
+export game_reader
 
 const
   nationAt = 0x8'u32 ## in a player

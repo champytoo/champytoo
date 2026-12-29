@@ -3,12 +3,12 @@
 
 import std/[options, sequtils, strutils, tables]
 import host/[computer, live_game, live_names, processor, team_choice_bridge]
-from io/history_layouts import mostSeasons
 import io/texts
-import original_saves/[addresses, club_reader, match_reader, original_memory, winner_reader]
+import original_saves/[competition_reader, fixture_reader, game_reader, original_memory]
 import sim/games
-import sim/managers/new_managers
+import sim/managers/manager_years
 import sim/matches/matches
+from io/club_layouts import mostSeasons
 from sim/name_book import familyNames, toCapitals
 
 const

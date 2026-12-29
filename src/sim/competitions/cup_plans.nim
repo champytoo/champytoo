@@ -2,9 +2,10 @@
 ## drawn. All of them follow the same rules, which are in `play/competitions/cups.nim`.
 
 import std/options
-import ../[games, season_days]
+import ../[calendar, games]
 import famous_competitions, rounds
-export famous_competitions, games, rounds, season_days
+
+export famous_competitions, games, rounds, calendar
 
 type
   PlannedRound* = object
@@ -53,7 +54,7 @@ type
     seededLate ## the same from some round on, for as long as it has eight matches
     asPlanned ## by the places at which teams entered, so that there is nothing to draw
     regional ## each half of the country plays for a place in the final
-  Pairing* = array[2, int] ## who is at home against whom, by their places among those left
+  Pairing = array[2, int] ## who is at home against whom, by their places among those left
   CupPlan* = object
     cup*: FamousCompetition
     country*: Country ## of a domestic cup

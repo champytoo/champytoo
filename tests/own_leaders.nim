@@ -4,11 +4,13 @@
 import std/[deques, options, os, sequtils]
 import app/exchange
 import sim/[clubs, teams]
-import sim/matches/substitutions
+import sim/matches/match_plans
 import sim/teams/squads
-import ui/[bars, letters, main_menu as front_menu, report_frame, squad, tactics]
+import ui/[letters, match_incidents, page_parts, squad, tactics]
 import able_players, own_games
+import ui/menus as front_menu
 from folders import gameFolder
+
 from sim/random as luck import nil
 
 type Leader* = ref object

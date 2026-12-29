@@ -97,17 +97,17 @@ through types with methods: `Display`, `Stage`, and `FootballYear` in `src/play/
    created from the official databases, read from the original's memory, and compared field by field. What
    reads and writes it directly is in `src/play/`: done are saved games, the past of clubs, the front menus, the
    fixtures, transfers, the search for players, the pages of teams, players and managers, competitions with their
-   draws, tables and history, and every step of a day and a season (`world_year.nim`; a step that is not there
+   draws, tables and history, and every step of a day and a season (`football_year.nim`; a step that is not there
    yet raises `UnfinishedStep`). Matches of a person's team are compared too (`tests/led_days.nim`), other days that
    a person plays not yet. `Doors` lead from one to another; whoever starts the program fills them in.
-3. **Saves** (`src/world/saved_games.nim`): done, one file per game, with fields by name, so that old files stay
-   readable, in slots that `game_store.nim` keeps. The autosave (`autosave.nim`) is a copy of the World from
+3. **Saves** (`src/world/game_store.nim`): done, one file per game, with fields by name, so that old files stay
+   readable, in slots that `game_store.nim` keeps. The autosave (`game_shelf.nim`) is a copy of the World from
    between two steps of a day or from the main menu, and one more choice in "Restore Game".
 4. **Import** of saved games of the original, as a `World`, without the emulator: `GameShelf` lists and imports the
    games of a folder, which it only reads, and refuses damaged ones; `soundness.nim` checks every link. It reads all
    four kinds, v2.81 and v2.93, `.s16` and `.s8`: `older_games.nim` first turns the files into those of a
    `.s16` of v2.93, and says what the older ones lack. "Import Saved Game" on the first menu leads there
-   (`src/play/menus/game_import.nim`).
+   (`src/play/menus/folder_search.nim`).
    - The readers are in `src/original_saves/`. They put the files into a plain block of memory, as the original has it,
      and read a `World` out of that (`world_reader.nim`). They need nothing of `tests/host/`, which uses them for
      the memory of the running original.
@@ -140,6 +140,17 @@ through types with methods: `Display`, `Stage`, and `FootballYear` in `src/play/
   recordings.
 - **For contributors**: `docs/CONTRIBUTING.md` is their guide, and `tools/format.py` formats their code.
   `.github/workflows/check.yml` checks what needs no original, for pull requests and when somebody starts it.
+
+## Review of the code (the user, 2026-12-29)
+
+The code should be better structured, easier to read and more robust.
+
+1. **Fewer and larger modules**: done. There were 574 modules with 70 lines in the middle, and now there are 281 with
+   157. What is read together is in one module, with a heading for each part.
+2. **Read all of `src/`, folder by folder**, for what the many files had hidden: rules that exist twice, routines with
+   too many parameters, names that say too little, and errors that nobody handles. This is the next step.
+3. **The same for `tests/`**, which has 257 modules, and for these documents, where some parts describe work that is
+   long done.
 
 ## Limits of the original to drop
 
@@ -202,12 +213,12 @@ Perhaps meant so, and left as they are:
 After the review and the tidying above. The first ones that the user agreed on are done: colors for skills, other
 databases, and the editor. The rest has no fixed order. All from the port's own rules.
 
-- **Colors for skills**: done, as an option that is off by default (`src/ui/player_skills.nim`).
+- **Colors for skills**: done, as an option that is off by default (`src/ui/player.nim`).
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More than three leagues** at once: done, up to all nine. With more than three, more players and managers of the
   database come into the game, so that small clubs have full squads (`player_intake.nim`, `manager_intake.nim`).
 - **Other databases**: people's own work, with any number of teams, and those of the versions for 95/96 and 96/97
-  (`src/io/older_databases.nim`). `src/sim/start/database_faults.nim` checks one before a new game.
+  (`src/io/databases.nim`). `src/sim/start/team_intake.nim` checks one before a new game.
   `tests/tdatabases.nim` and `tests/tolderdatabase.nim` play some. `Change Directory` on the first menu chooses the
   folder. Still asked for by name, and left out if missing: rivals, photos, who was hurt or won something in 1997
   (`past_finals.txt`, `beginnings.nim`, `european_cups.nim`).
@@ -225,7 +236,7 @@ databases, and the editor. The rest has no fixed order. All from the port's own 
 - **Letters of other languages**: done. Everything between a text and the screen knows all of Unicode, and so does
   typing. The files of the original's databases only have the letters of Windows-1252, and the database editor says so.
   A controller types the letters of English. `docs/ASSETS.md` lists the languages that the fonts can write.
-- **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck: `src/app/shrinking.nim` mixes colors as
+- **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck: `src/app/monitor.nim` mixes colors as
   light. The user wants to compare on the device how far (`--light-mixing=0` to `1`): with less, edges are a little
   sharper.
 - **The look of a CRT monitor**: done, as an option that is on by default (`src/app/monitor.nim`,

@@ -4,7 +4,7 @@
 ## A rule that needs luck gets the generator as an argument and draws from it; how many numbers it
 ## draws, and in what order, is a part of the rule.
 
-import named_values
+import lists
 
 type Random* = object
   state*: uint32

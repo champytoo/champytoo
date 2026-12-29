@@ -4,8 +4,8 @@ import std/options
 import lone_days, spare_record, world_days
 import host/[computer, history_files, live_calendar, original_year, page_display, processor,
              stand_ins]
-import play/days/[football_year, world_year]
-import original_saves/[addresses, original_memory]
+import play/days/football_year
+import original_saves/original_memory
 import world/worlds except Player
 
 type Beside* = object

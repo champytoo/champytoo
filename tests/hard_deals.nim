@@ -2,7 +2,7 @@
 
 import std/[algorithm, math, options, random]
 import host/[live_deals, live_game]
-import original_saves/[original_memory, random_reader]
+import original_saves/[original_memory, world_reader]
 import sim/[games, teams]
 import sim/transfers/[deals, worth]
 import random_deals, walks

@@ -3,11 +3,12 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils, strutils]
-import sim/managers/new_managers
+import sim/managers/manager_years
 import sim/teams/team_kinds
-import ui/[bars, call_up, dates, letters, main_menu as front_menu, squad, start_menu]
+import ui/[letters, menus, national_squads, page_parts, squad, wording]
 import invented_worlds, own_games, suites
-import world/fixture_facts
+import world/player_facts
+import ui/menus as front_menu
 from ui/player import PlayerAction
 from folders import newFolder
 

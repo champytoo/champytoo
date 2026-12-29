@@ -1,12 +1,12 @@
 ## The first day of a season in a league: who plays in it, when its rounds are, and all matches.
 
 import std/options
-import ../../sim/season_days
-import ../../sim/clubs/expectations
-import ../../sim/competitions/[draws, league_plans, league_rounds, neighbors_apart, round_robin]
+import ../../sim/calendar
+import ../../sim/managers/boards
+import ../../sim/competitions/[cup_draws, league_plans]
 import ../../sim/transfers/market
 import ../../ui/display
-import ../matches/[arranging, match_planner]
+import ../matches/arranging
 import organizer
 
 proc findClubs*(organizer: Organizer; country: Country; division: CompetitionId): seq[ClubId] =

@@ -6,7 +6,7 @@
 
 import std/[os, strutils, times]
 import system/stacktraces
-import about, folders
+import folders, sdl
 from window import showProblem
 
 const fileName = "problem.txt"

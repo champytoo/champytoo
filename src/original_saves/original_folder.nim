@@ -1,12 +1,80 @@
-## The games that the original has saved in a folder of the player's. Nothing is ever written there,
-## and any file can be damaged or something else altogether.
+## The games that the original has saved in a folder of the player's, made into the port's own.
 
-import std/[options, os, strutils]
-import ../io/[databases, game_files, official_databases, official_files, texts]
-import ../sim/[calendar, random]
-import ../ui/[languages, start_menu]
-import ../world/[saved_games, soundness, worlds]
-import imported_games, missing_facts, older_games, slot_names, stored_games
+import std/[options, os, strutils, tables]
+import ../io/[databases, game_files, official_databases, texts]
+import ../sim/[calendar, random, teams]
+import ../sim/start/entries
+import ../sim/transfers/wages
+import ../ui/[languages, menus]
+import ../world/[game_store, guests, landmarks, soundness, worlds]
+import older_games, original_memory, sentences, stored_games, world_reader
+import ../sim/games except Table
+from ../sim/managers/boards import mendTrials
+
+# --- Slot names ---
+# The names of the slots, in the file where the original keeps them all.
+
+const slotNameSize* = 0x50
+
+func slotNameIn(index: string; slot: int): string =
+  ## The name of a slot, or none if the file is too short for it.
+  let start = (slot - 1) * slotNameSize
+  if index.len < start + slotNameSize: return
+  let name = index[start ..< start + slotNameSize]
+  name[0 ..< max(0, name.find('\0'))]
+
+# --- Missing facts ---
+# What version 2.81 of the original does not know yet, for a game that it has saved.
+#
+# Nobody who plays is likely to notice.
+
+func namePeoples(game: var Game; entries: seq[TeamEntry]) =
+  ## What the people of a country are called, such as "Italian", as in the database of the port.
+  ## Clubs have their own name there.
+  var peoples: tables.Table[string, string]
+  for entry in entries: peoples[entry.team.longName] = entry.team.nationality
+  for club in game.clubs.items.mitems:
+    club.nationality = peoples.getOrDefault(club.longName, club.longName)
+
+func limitWages(game: var Game) =
+  ## The most that each club pays a player: what it can afford, to which version 2.93 comes closer
+  ## every day.
+  for id in game.clubs.ids:
+    if game.isReal(id) and not game.isNational(id):
+      game.clubs[id].wageLimit = game.affordableWage(id, table = none(TablePlace), kept = {})
+
+func addMissingFacts(game: var Game; entries: seq[TeamEntry]) =
+  ## `entries` are the teams of the database.
+  game.namePeoples(entries)
+  game.limitWages
+
+# --- Imported games ---
+# A game that the original has saved, made into one of the port's. Nothing of the original runs for
+# it.
+
+proc importGame*(read: FileReader; commentary: string; random: Random;
+                 mixesUpClubs = false; keepsWrongYears = false): World =
+  ## `commentary` is the file with the sentences for the matches, which the original keeps among the
+  ## names. A saved game does not have the state of the random numbers: it goes on with these.
+  ## The last two are for a comparison with the original.
+  let memory = newOriginalMemory()
+  memory.restore(read)
+  memory.loadCommentary(commentary)
+  var histories: Histories
+  for file, contents in histories.mpairs: contents = read($file)
+  result = memory.readWorld(histories)
+  result.random = random
+  result.game.mendTrials
+  result.game.findTeams(result.names, mixesUpClubs)
+  if not keepsWrongYears:
+    for annals in result.playerAnnals.items.mitems: annals.career.correctYears(result.game.season)
+  result.game.offeredClub = none(ClubId)
+  result.lastSave = result.game.today
+  result.forgetGuests # they are gone when the game is saved, but not their numbers
+
+# --- Original folder ---
+# The games that the original has saved in a folder of the player's. Nothing is ever written there,
+# and any file can be damaged or something else altogether.
 
 type OriginalGame* = object
   ## A game that one of the original's programs has saved.

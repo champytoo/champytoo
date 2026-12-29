@@ -3,19 +3,18 @@
 ## have to be the same.
 
 import std/[options, strformat, tables]
-import host/[clock, computer, live_calendar, live_game, live_random, original_year,
-             page_display, processor, slot_index, stand_ins]
-import io/[comments_file, official_files]
+import host/[clock, computer, live_calendar, live_game, live_random, original_year, page_display,
+             processor, slot_index, stand_ins]
+import io/[comments_file, game_files]
 import deeds, display_logs, errands, lucky_display, match_days, mended_slips, open_pages, pairs,
        person_recordings, person_walks, spare_record, states, world_days
-import play/game_parts
-import play/days/[football_year, world_year]
-import original_saves/[addresses, original_memory]
+import play/whole_game
+import play/days/football_year
+import original_saves/original_memory
 import sim/[bugs, random]
 import world/game_store
 import world/worlds except Player
-from io/official_files import commentaryFile
-from ui/start_menu import SlotNumber
+from ui/menus import SlotNumber
 from player import gameFolder
 
 type LedYear* = ref object

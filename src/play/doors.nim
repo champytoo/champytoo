@@ -3,8 +3,8 @@
 ## From the page of a team the player gets to its competition, and from there to other teams. If
 ## each page imported the other, neither could be understood or tested alone. So both only know
 ## these doors, and call `doors.openCompetition(id)` or `doors.openSquad(team)`. When the game is
-## put together, each door is connected with the routine behind it: see game_parts.nim,
-## person_doors.nim and shown_world.nim. A test can put something else behind a door, or leave it
+## put together, each door is connected with the routine behind it: see whole_game.nim,
+## whole_game.nim and shown_world.nim. A test can put something else behind a door, or leave it
 ## closed.
 
 import std/options

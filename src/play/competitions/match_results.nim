@@ -1,16 +1,19 @@
-## What happens when a match is over: the result goes into the table, or somebody goes on in the cup
-## and somebody is out; then both teams hear what it was worth.
+## What happens when a match is over: in its table or cup, and with the money.
 
 import std/[options, sequtils]
-import ../../sim/teams
-import ../../sim/competitions/[cup_draws, cup_outcomes, prizes, results, season_outcomes,
-                               table_results]
-import ../../sim/countries/tournament_hosts
+import ../../sim/[games, teams]
+import ../../sim/competitions/[cup_draws, outcomes, standings]
+import ../../sim/countries/tournaments
 import ../../sim/matches/[match_verdicts, matches]
-import ../../ui/[board_comments, display, languages, prize_news, result_news]
+import ../../ui/[board_news, competition_news, display, languages, match_news]
 import ../../world/record_books
-import ../matches/[arranging, match_planner]
+import ../doors
+import ../matches/arranging
 import organizer
+
+# --- Match results ---
+# What happens when a match is over: the result goes into the table, or somebody goes on in the cup
+# and somebody is out; then both teams hear what it was worth.
 
 type Meeting = object
   ## A match by who has won it.
@@ -222,3 +225,16 @@ proc settle*(organizer: Organizer; display: Display; match: Match) =
   of needsReplay, winsPlayoff, winsTie, winsCup: organizer.settleCup(display, match, consequence)
   if match.competition.get in organizer.game.friendlies: return
   for side in MatchSide: organizer.judge(display, match, side)
+
+# --- Prizes ---
+# The money that teams of a world get for how they do.
+
+proc connectPrizes*(doors: Doors; display: Display; organizer: Organizer) =
+  ## Let whoever finds out that a team has earned some have it paid.
+  doors.payPrize = proc (team: ClubId; competition: CompetitionId; round: int) =
+    let amount = organizer.game.competitions[competition].prize
+    organizer.pay(display, team, Prize(reason: reachedRound, amount: amount,
+                                       competition: competition, round: round))
+  doors.payForPlace = proc (team: ClubId; amount: float; competition: CompetitionId; place: int) =
+    organizer.pay(display, team, Prize(reason: finishedAt, amount: amount,
+                                       competition: competition, place: place))

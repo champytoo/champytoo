@@ -4,10 +4,10 @@
 ## There are four kinds of saved games. The program for 8 megabytes has less room: for 30
 ## competitions instead of 50, half as many clubs, and fewer matches on a day. Version 2.81 has sums
 ## of money as whole numbers in four bytes. It also lacks what version 2.93 knows since then: see
-## `missing_facts.nim`. Three fields more are not there, which nothing reads: they become 0.
+## `original_folder.nim`. Three fields more are not there, which nothing reads: they become 0.
 
 import std/algorithm
-import ../io/[bytes, club_record_layouts, counts]
+import ../io/[bytes, season_layouts]
 import stored_games
 
 type

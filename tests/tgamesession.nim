@@ -4,12 +4,12 @@
 ## Needs nothing of the original.
 
 import std/[monotimes, options, os, sequtils, times]
-import app/[controller, game_session, player_event, window_display]
+import app/[controller, game_session, player_input, window_display]
 import io/game_files
-import play/typing as text_typing
 import sim/random
-import ui/[areas, bars, controls, display, draw_commands, mouse, page, typing]
+import ui/[areas, controls, display, draw_commands, page, page_parts, typing]
 import invented_files, suites
+import play/menus/menus as text_typing
 
 const
   timeLimit = initDuration(seconds = 20)

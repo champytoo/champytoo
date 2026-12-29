@@ -2,8 +2,8 @@
 
 import std/[options, sequtils]
 import ../[games, random, teams]
-import ../clubs/distances
-import ../competitions/clashes
+import ../clubs/neighbors
+import ../competitions/match_days
 import matches
 
 const

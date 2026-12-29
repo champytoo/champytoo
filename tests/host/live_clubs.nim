@@ -1,11 +1,12 @@
 ## Changes to the clubs of the running original and to those who lead them, as `live_players.nim`
-## has the players. `club_reader.nim` reads them.
+## has the players. `game_reader.nim` reads them.
 
 import io/layouts
-import original_saves/[addresses, club_reader, original_memory, record_tables]
+import original_saves/[game_reader, original_memory]
 import sim/games
-import sim/players/new_names
-export club_reader
+import sim/players/new_players
+
+export game_reader
 
 func countManagers*(memory: OriginalMemory): int = memory.count(managerTable)
 

@@ -1,10 +1,13 @@
-## The cups for clubs of Europe: when they are played, how they are drawn, and who may take part.
+## The cups for clubs of Europe, and how many places in them each country gets.
 
 import std/options
-import ../[random, teams]
+import ../[games, lists, random, teams]
 import competition_ranks, cup_plans
 
 export competition_ranks, cup_plans
+
+# --- European cups ---
+# The cups for clubs of Europe: when they are played, how they are drawn, and who may take part.
 
 type
   Qualification* = enum
@@ -155,3 +158,145 @@ func chooseHost*(game: Game; taken: openArray[ClubId]; leastSeats: int;
   while true:
     result = ClubId(random.below(game.clubs.len))
     if game.canHostFinal(result, taken, min(leastSeats, largest)): return
+
+# --- European places ---
+# How many clubs of each country of Europe may play in the UEFA Cup.
+#
+# The countries go in the order of the points that their clubs have won in five years. Three more
+# places are for countries whose clubs play fair.
+
+type EuropeanCountry* = object
+  country*: ClubId
+  points*: int ## thousandths, of the last five years
+  places*: int
+  rank*: int ## from 1
+
+const
+  mostCountries = 48 ## that may send anybody
+  fairPlayPlaces = 3
+  placesUpTo = [(3, 4), (8, 3), (21, 2)] ## the last rank with so many places; all others have one
+  fairestIn97 = ["England", "Norway", "Sweden"] ## as it was in the real seasons
+  fairestIn98 = ["England", "Norway", "Finland"]
+
+func placesOfRank(rank: int): int =
+  for (last, places) in placesUpTo:
+    if rank <= last: return places
+  1
+
+func rankCountries*(countries: openArray[EuropeanCountry]): seq[EuropeanCountry] =
+  ## The best country first, with the places that its clubs have earned. The weakest ones
+  ## get none.
+  result = @countries
+  result.sortBySwapping(proc (one, other: EuropeanCountry): bool = one.points > other.points)
+  if result.len > mostCountries: result.setLen(mostCountries)
+  for i, country in result.mpairs:
+    country.rank = i + 1
+    country.places = placesOfRank(country.rank)
+
+func oddsOfFairPlay(region: int): int =
+  ## In how many years a country of a part of Europe is among the fairest once.
+  case region
+  of 3, 15: 5 # Britain and the Alps
+  of 9, 18, 19: 50 # Germany and the north
+  else: 16
+
+func winsFairPlay*(game: Game; country: EuropeanCountry; given: int; random: var Random): bool =
+  ## Does the country get one more place, if so many were given before? The last countries get what
+  ## is left.
+  const firstByChance = 1999
+  if given == fairPlayPlaces: return false
+  template team: untyped = game.clubs[country.country]
+  let year = game.today.get.year
+  case year
+  of 1997: team.englishShortName in fairestIn97
+  of 1998: team.englishShortName in fairestIn98
+  elif year >= firstByChance:
+    random.isOneIn(team.region.oddsOfFairPlay) or
+      country.rank + fairPlayPlaces - given > mostCountries
+  else: false
+
+# --- European records ---
+# How well clubs and countries have done against those of other countries, which decides who is
+# seeded.
+
+const
+  yearsOfClubs = 5
+  yearsOfCountries = 3
+
+type
+  YearAbroad* = object
+    points*, matches*: int
+  EuropeanRecord* = array[1 .. yearsOfClubs, YearAbroad] ## the last year first
+  RecordSum = object
+    thousandths, matches: int
+
+func add(sum: var RecordSum; year: YearAbroad) =
+  const thousand = 1000
+  sum.thousandths += year.points * thousand
+  sum.matches += year.matches
+
+func average(sum: RecordSum): int = (if sum.matches == 0: 0 else: sum.thousandths div sum.matches)
+  ## Thousandths of a point for each match.
+
+func rateCountry*(record: EuropeanRecord; standing: int): int =
+  ## How good a national team is. If it has not played much, its players count too.
+  const enough = 30
+  var sum: RecordSum
+  for year in 1 .. yearsOfCountries: sum.add record[year]
+  if sum.matches >= enough: return sum.average
+  ((enough - sum.matches) * standing * 10 + sum.average * sum.matches) div enough
+
+func rateClub*(own: EuropeanRecord; ofCountry: openArray[EuropeanRecord];
+               yearsPlayed, standing: int): int =
+  ## How good a club is: as good as all of its country, or better. For the years before the game
+  ## its `standing` has to do.
+  const (matchesBefore, worth) = (10, 100)
+  var mine, ours: RecordSum
+  for record in ofCountry:
+    for year in 1 .. yearsOfClubs:
+      if year <= yearsPlayed: ours.add record[year]
+      else:
+        ours.matches += matchesBefore
+        ours.thousandths += standing * worth
+  for year in 1 .. min(yearsPlayed, yearsOfClubs): mine.add own[year]
+  max(ours.average, mine.average)
+
+# --- European points ---
+# How good the clubs of each country were in the cups of Europe in the last years. That decides how
+# many of them may take part.
+
+const yearsCounted* = 6 ## the season that is over, and those before
+
+type
+  EuropeanSeason* = object
+    ## What a club has done there in a season.
+    matches*: int ## 0 if it did not take part
+    points*: int
+  History*[T] = array[yearsCounted, T] ## the latest season first
+
+func rateCountry*(seasons: openArray[EuropeanSeason]): int =
+  ## A thousand times the points that its clubs got on average, without those who stayed at home.
+  var count = 0
+  result = 0
+  for season in seasons:
+    if season.matches != 0:
+      result += season.points
+      inc count
+  if count > 0: result = result * 1000 div count
+
+func rateCountries*(game: Game; latest: List[ClubId, EuropeanSeason]):
+    seq[tuple[country: ClubId; rating: int]] =
+  ## The same for each country of Europe, by the season of every club.
+  result = @[]
+  for country in game.clubs.ids:
+    if not game.isNational(country) or game.clubs[country].continent != some(europe): continue
+    var seasons: seq[EuropeanSeason]
+    for club, season in latest:
+      if not game.isNational(club) and game.clubs[club].nation == some(country):
+        seasons.add season
+    result.add (country, seasons.rateCountry)
+
+func followedBy*[T](history: History[T]; latest: T): History[T] =
+  ## The same with one season more. The oldest is forgotten.
+  result[0] = latest
+  for year in 1 ..< yearsCounted: result[year] = history[year - 1]

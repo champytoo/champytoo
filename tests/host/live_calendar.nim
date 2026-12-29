@@ -1,6 +1,6 @@
 ## The date and what goes with it, in the memory of the original.
 
-import original_saves/[addresses, game_reader, original_memory]
+import original_saves/[game_reader, original_memory]
 import sim/[football_year, games]
 
 const

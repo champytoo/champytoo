@@ -2,7 +2,7 @@
 ## meet all kinds of leagues, winners and players.
 
 import std/options
-import original_saves/[addresses, league_table_reader, original_memory]
+import original_saves/[competition_reader, original_memory]
 import host/live_game
 import sim/competitions/awards
 import sim/games except Player

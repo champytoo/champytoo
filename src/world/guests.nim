@@ -2,16 +2,17 @@
 ## are not in the list of all players.
 
 import std/[options, sequtils]
-import ../sim/players/[new_names, new_players]
+import ../sim/players/new_players
 import ../sim/teams/[squad_filling, squads]
-import bookkeeping, guest_seats, worlds
-export guest_seats
+import bookkeeping, worlds
+
+export bookkeeping
 
 const
   mostGuests = 40 ## of one team
   lowPrice = 1.0
 
-type CanPlay* = proc (game: Game; player: PlayerId): bool {.noSideEffect, gcsafe.}
+type CanPlay = proc (game: Game; player: PlayerId): bool {.noSideEffect, gcsafe.}
   ## Can somebody play in the match that a team is filled up for?
 
 func isGuest*(world: World; player: PlayerId): bool = int(player) >= world.playerAnnals.len

@@ -2,7 +2,7 @@
 ## longer writes everything that is read of the new item. So both may have something else there. The
 ## same goes for marks that are taken away before each use, and for the last digit of a fraction.
 
-import original_saves/[addresses, game_reader, original_memory]
+import original_saves/[game_reader, original_memory]
 import sim/games
 
 type Row = object

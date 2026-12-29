@@ -2,19 +2,19 @@
 ## team, where friendly matches are arranged: at those of a world and at the original's.
 
 import std/[options, sequtils, sets]
-import fixture_walks, known_runs, other_seasons, pairs, player, world_days
-import filled_tables, unused_luck
+import filled_tables, fixture_walks, known_runs, other_seasons, pairs, player, unused_luck,
+       world_days
 import host/[computer, live_fixtures, processor]
-import play/[doors, person_doors]
-import play/competitions/[competition_info, organizer]
+import play/[doors, whole_game]
+import play/competitions/[competition_pages, organizer]
 import play/days/everybody
-import play/matches/[day_fixtures, day_results, team_fixtures]
+import play/matches/[fixtures, match_day]
 import play/menus/menus
 import play/teams/[opened_pages, team_pages]
-import original_saves/[game_reader, league_table_reader, original_memory]
-import sim/games except Player
-import ui/[competition_info, display, match_rules]
+import original_saves/[competition_reader, game_reader, original_memory]
+import ui/[competition_info, display, tactics]
 import world/game_store
+import sim/games except Player
 import world/worlds except Player
 
 type Visit* = object

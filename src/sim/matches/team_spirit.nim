@@ -15,17 +15,6 @@ const
   fullEffort = 100
   allFans = 100 ## percent
 
-func isAtHome*(game: Game; team, ground: ClubId): bool =
-  ## Is it the team's own ground, or one that it shares? A national team is at home in its country.
-  template club: untyped = game.clubs[team]
-  template owner: untyped = game.clubs[ground]
-  if team == ground: true
-  elif game.countryOf(team) == game.countryOf(ground) and club.town == owner.town and
-      club.ground == owner.ground: true
-  elif club.isNational:
-    some(team) == game.countryOf(ground) or club.isUnder21 and club.nation == owner.nation
-  else: false
-
 func findShare(contest: Contest; side: MatchSide; player: Player; slump: int): int =
   ## What a teammate does for the spirit: experience, and knowing the others well.
   let id = contest.team(side).club.get

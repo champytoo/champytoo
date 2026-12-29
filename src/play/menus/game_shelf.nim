@@ -1,15 +1,103 @@
-## The saved games, and what it takes to begin a new one or to go on with one of them.
+## The saved games: beginning one, going on with one, and the copy kept in case of an accident.
 
-import std/[options, os]
-import ../../io/[folder_listing, game_files, official_files]
+import std/[monotimes, options, os, sequtils, sugar, times]
+import ../../io/[bytes, game_files, sealed_files, stored_values]
 import ../../original_saves/original_folder
-import ../../sim/football_year
-import ../../sim/start/database_faults
-import ../../ui/[languages, start_menu, wording]
-import ../../world/[creation, game_store, landmarks, new_people, saved_games, worlds]
-import ../matches/kept_bugs
-import autosave
-export SavedGameError, database_faults, start_menu
+import ../../sim/[calendar, football_year]
+import ../../sim/start/team_intake
+import ../../ui/[display, languages, menus, page_parts, wording]
+import ../../world/[creation, game_store, landmarks, new_people, worlds]
+import ../matches/match_host
+
+export SavedGameError, team_intake, menus
+
+# --- Autosave ---
+# The game in progress, kept beside the player's own saves in case it ends without being saved.
+#
+# In a quiet moment, between two steps of a day or before the main menu opens, a copy of the world
+# is taken. A file is written now and then, and when the program ends. Among the saved games it is
+# one more to choose from.
+#
+# It belongs to the slot of the game. If that holds another save by now the autosave is not
+# offered, as saving it would replace that.
+
+type
+  Kept = object
+    ## Where the game is, as far as its world does not say so.
+    slot: int ## a `SlotNumber`
+    name: string ## of the slot
+    today*: Date
+    step: DayStep ## that comes next
+    saved: Option[int] ## the mark of the player's own save
+  Autosave* = ref object
+    path: string
+    pause, interval: Duration
+    copiedAt, writtenAt: MonoTime
+    kept: Kept
+    world*: World ## as it was then; none before there is a game
+
+const
+  signature = "ChampyToo game in progress\n"
+  version = 1
+
+proc newAutosave*(path: string; pause = initDuration(seconds = 2);
+                  interval = initDuration(minutes = 5)): Autosave =
+  ## Between two copies in the course of a day there is a pause, as each takes a moment, and between
+  ## two files an interval.
+  Autosave(path: path, pause: pause, interval: interval, writtenAt: getMonoTime())
+
+proc write*(autosave: Autosave; store: GameStore) =
+  ## Write the file, if there is a game.
+  if autosave.world == nil: return
+  autosave.writtenAt = getMonoTime() # also if it fails: the next try is after the interval
+  autosave.kept.saved = store.markOfSaved(store.slot.get)
+  let head = toStored(autosave.kept)
+  var contents: string
+  contents.putCount head.len
+  contents.add head
+  contents.add autosave.world.toSavedGame(autosave.kept.name)
+  replaceFile(autosave.path, seal(contents, signature, version))
+  store.hasSaved = false
+
+proc isCopyDue*(autosave: Autosave): bool =
+  autosave.world == nil or getMonoTime() - autosave.copiedAt >= autosave.pause
+
+proc copy*(autosave: Autosave; world: World; store: GameStore; step: DayStep) =
+  ## Remember a quiet moment, and write the file if it is time to or if the player has just saved.
+  if autosave.world == nil: autosave.world = World()
+  autosave.world[] = world[]
+  let slot = store.slot.get
+  autosave.kept = Kept(slot: slot, name: store.nameOf(slot), today: world.game.today.get,
+                       step: step)
+  autosave.copiedAt = getMonoTime()
+  if not (store.hasSaved or autosave.copiedAt - autosave.writtenAt >= autosave.interval): return
+  try: autosave.write(store)
+  except IOError, OSError: discard
+
+proc open(autosave: Autosave): tuple[kept: Kept; rest: Cursor] =
+  result.rest = Cursor(data: readFile(autosave.path).openSeal(signature, version))
+  readStored(result.rest.takeBytes(result.rest.takeCount), result.kept)
+
+proc find*(autosave: Autosave; store: GameStore): Option[Kept] =
+  ## What the file has, if there is one that can be read and fits the player's own save.
+  if not fileExists(autosave.path): return
+  let kept = try: autosave.open.kept
+             except SealError, StoredError: return
+  if store.markOfSaved(SlotNumber(kept.slot)) == kept.saved: some(kept) else: none(Kept)
+
+proc restore*(autosave: Autosave; world: World; store: GameStore): DayStep =
+  ## Go on from the file, and return the step that comes next. Raises a `SavedGameError` if it is
+  ## damaged.
+  var (kept, rest) =
+    try: autosave.open
+    except SealError, StoredError: raise newException(SavedGameError, tr"The autosave is damaged.")
+  world[] = readSavedGame(rest.takeBytes(rest.left))[]
+  store.slot = some(SlotNumber(kept.slot))
+  store.name(store.slot.get, kept.name)
+  kept.step
+
+# --- Game shelf ---
+# The saved games, and what it takes to begin a new one or to go on with one of them.
 
 type
   Place* = object
@@ -86,7 +174,7 @@ proc findTeams(shelf: GameShelf) =
   ## Look again for the clubs that the rules know: another program may have mixed them up.
   shelf.world.game.findTeams(shelf.world.names, mixesUpClubs = mixedUpClubs in shelf.kept)
 
-proc restoreAutosave*(shelf: GameShelf) =
+proc restoreAutosave(shelf: GameShelf) =
   ## Go on with it. Raises a `SavedGameError` if that is not possible.
   shelf.nextStep = some(shelf.autosave.restore(shelf.world, shelf.store))
   shelf.findTeams
@@ -135,3 +223,56 @@ proc importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: Slo
   ## `SavedGameError` if that is not possible.
   shelf.store.put(into, game.name, readOriginalGame(folder, game, openOfficial(shelf.folder),
                                                     shelf.world.random))
+
+# --- Slots ---
+# Let the player choose one of the saved games.
+
+type SavedGame* = object
+  ## What the player can go on with.
+  slot*: Option[SlotNumber] ## none for the autosave
+
+func warnOfLoss*(heading: string; slot: Slot; isLine = false): Message =
+  ## Is the player sure to lose what is in this slot?
+  Message(heading: heading, isLine: isLine,
+          text: tr("<{name}> will be lost forever. Proceed ?", name = slot.name))
+
+proc ask(display: Display; slots: Slots; title: string; onlyUsed: bool;
+         autosave = none(string)): Option[int] =
+  ## The target of what the player chooses, if they do. If there is only one it is taken without
+  ## asking.
+  let slotCount = slots.countIt(it.isUsed or not onlyUsed)
+  if slotCount == 0 and autosave.isNone:
+    display.tell(Message(heading: title, text: tr"No saved games exist", isLine: true))
+    return none(int)
+  if slotCount == 1 and autosave.isNone:
+    for number, slot in slots:
+      if slot.isUsed: return some(int(number))
+  display.show(slotsPage(display.lettering, title, slots, onlyUsed, autosave))
+  let number = display.ask
+  if number == doneTarget: none(int) else: some(number)
+
+proc chooseSlot*(display: Display; slots: Slots; title: string;
+                 onlyUsed: bool): Option[SlotNumber] =
+  ## A slot, or none.
+  display.ask(slots, title, onlyUsed).map(number => SlotNumber(number))
+
+proc chooseGame*(display: Display; slots: Slots; title: string;
+                 autosave: Option[string]): Option[SavedGame] =
+  ## A game to go on with, or none.
+  let number = display.ask(slots, title, onlyUsed = true, autosave)
+  if number.isNone: none(SavedGame)
+  elif number == some(autosaveTarget): some(SavedGame())
+  else: some(SavedGame(slot: some(SlotNumber(number.get))))
+
+proc openGame*(display: Display; shelf: GameShelf; game: SavedGame; heading: string): bool =
+  ## Go on with a saved game. False if it cannot be opened, and then the player knows why.
+  let name = if game.slot.isSome: shelf.readSlots[game.slot.get].name else: tr"Autosave"
+  shelf.store.slot = game.slot
+  display.showBusy(Message(heading: heading, isLine: true,
+                           text: tr("Restoring <{name}> data", name = name)), noticeableTime)
+  result = false
+  try:
+    if game.slot.isSome: shelf.restore(game.slot.get) else: shelf.restoreAutosave
+    result = true
+  except SavedGameError as error:
+    display.tell(Message(heading: heading, title: name, text: error.msg))

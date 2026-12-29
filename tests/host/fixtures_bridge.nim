@@ -1,8 +1,8 @@
 ## The search for a match by its date, in the place of the original's.
 
 import std/options
-import original_saves/[addresses, fixture_reader, original_memory]
-import sim/[days_ahead, games]
+import original_saves/[fixture_reader, original_memory]
+import sim/[football_year, games]
 import sim/competitions/fixtures
 import computer, partial_game, processor, stand_ins
 
@@ -23,7 +23,7 @@ type
     ## addresses of the day, the month and the year.
     dateAt: array[3, Address]
     search: FixtureSearch
-    direction: Direction
+    direction: SearchDirection
     wantsDays: bool ## how many until then, up to 50, and not which match of the day
 
 func toChoice(number: int): Option[bool] =
