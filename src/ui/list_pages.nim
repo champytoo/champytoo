@@ -29,7 +29,7 @@ func headerCells*(weights: openArray[int]; lines: int): seq[Area] =
   listArea.inside(margin).rows(lines)[0].columns(weights)
 
 func listPage*(lettering: Lettering; game: Game; title: string; colors: Colors; subtitle: string;
-               pages: Pages; isCounted = true): Page =
+               pages: Pages; isCounted = true; leave = doneButton): Page =
   ## The page with no rows yet.
   result = newPage(lettering)
   result.addTitle(title, colors)
@@ -37,7 +37,7 @@ func listPage*(lettering: Lettering; game: Game; title: string; colors: Colors; 
   result.addToday(game)
   if isCounted: result.addPageCount(pages.shown, pages.count)
   result.addShade(listArea)
-  result.addBottom(previousTarget, nextTarget)
+  result.addBottom(previousTarget, nextTarget, leave)
 
 func listPage*(lettering: Lettering; game: Game; competition: CompetitionId; subtitle: string;
                pages: Pages; isCounted = true): Page =

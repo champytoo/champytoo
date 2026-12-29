@@ -87,10 +87,10 @@ func addDone*(page: var Page) =
   ## The button to leave a page.
   page.addBar(bottomBar, [doneButton])
 
-func addBottom*(page: var Page; previous, next: int) =
+func addBottom*(page: var Page; previous, next: int; leave = doneButton) =
   ## The same between two buttons to turn the pages, which have these numbers.
   page.addBar(bottomBar, [barButton(some(previous), @(tr"Previous Screen".splitRows), tiny),
-                          doneButton, barButton(some(next), @(tr"Next Screen".splitRows), tiny)],
+                          leave, barButton(some(next), @(tr"Next Screen".splitRows), tiny)],
               bottomWeights)
   page.letTurn(previous, next)
 

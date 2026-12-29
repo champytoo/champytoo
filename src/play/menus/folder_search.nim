@@ -54,7 +54,7 @@ proc goThrough(display: Display; search: FolderSearch; start: string): bool =
   while not result:
     let finds = search.look(folder)
     var view = PickView(title: search.title, subtitle: finds.subtitle, advice: finds.advice,
-                          path: folder.readable, rows: finds.rows)
+                          path: folder.readable, rows: finds.rows, canCancel: true)
     var folders: seq[string] ## of the rows after the finds, which come first
     let above = folder.parentDir
     if above notin ["", folder]:

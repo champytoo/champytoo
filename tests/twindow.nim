@@ -100,6 +100,9 @@ suite "the window":
   doAssert $getCurrentVideoDriver() == "dummy", "an earlier suite has not closed the library"
   discard window[].nextEvents
 
+  test "says that no effects of a CRT can be drawn without a graphics card":
+    check not window[].canShowCrt
+
   test "the mouse is where it is on the picture":
     pushMotion(100, 100) # where it was when the window opened
     pushMotion(480, 360)

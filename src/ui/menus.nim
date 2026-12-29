@@ -178,6 +178,7 @@ type
     path*: string ## of a folder, if the rows are what is in one
     rows*: seq[PickRow]
     pages*: Pages
+    canCancel*: bool ## Nothing comes of it if the player leaves without having picked a row.
 
 const
   firstPickTarget* = 2
@@ -193,7 +194,8 @@ func placesPage*(lettering: Lettering; title, question: string; places: seq[stri
 
 func pickPage*(lettering: Lettering; view: PickView): Page =
   ## The targets of the rows that are shown are counted from `firstPickTarget`.
-  result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages)
+  result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages,
+                    leave = if view.canCancel: cancelButton else: doneButton)
   if view.path != "": result.addFolder(view.path, pathRoom)
   result.opening.screen = view.title & view.path
   result.writeCentered(headerCells([1], 2 * rowsPerPage + 2)[0], [view.advice],

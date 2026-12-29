@@ -51,8 +51,9 @@ proc ask(display: Display; store: GameStore; game: Game; choices: set[GameChoice
   ## Show the page until the player wants something else than to change a preference.
   let sounds = store.findSounds
   while true:
+    let look = if display.canShowCrt: some(display.crt.look) else: none(CrtLook)
     display.show(gameOptionsPage(display.lettering, game, choices, display.preferences, sounds,
-                                 display.matchSpeed, display.crt.look, isFixed))
+                                 display.matchSpeed, look, isFixed))
     result = display.ask
     if result < firstPreferenceTarget or result == doneTarget: return
     if result == speedTarget: display.matchSpeed = display.matchSpeed.next

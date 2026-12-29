@@ -291,6 +291,14 @@ suite "the page of a folder":
     check controls.findNext(place, toRight).get.number == list_pages.nextTarget
     check controls.findNext(place, toLeft).get.number == list_pages.previousTarget
 
+  test "calls the button to leave what it does":
+    for canCancel in [false, true]:
+      var view = viewOf("/home", 40)
+      view.canCancel = canCancel
+      let texts = pickPage(newStudio().display.lettering, view).strokes
+        .filterIt(it.kind == textStroke).mapIt(it.text)
+      check ("Cancel" in texts, "Done" in texts) == (canCancel, not canCancel)
+
   test "shows the end of a long path, whatever is in it":
     let page = pickPage(newStudio().display.lettering, viewOf(longFolder.readable, 1))
     let shown = page.strokes.filterIt(it.kind == textStroke and it.text.endsWith("the end"))

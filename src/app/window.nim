@@ -202,9 +202,12 @@ proc useCrt*(window: var GameWindow; effects: CrtEffects) =
   window.crtEffects = effects
   window.hasNews = true
 
+func canShowCrt*(window: GameWindow): bool = window.monitor.works
+  ## Does the graphics card support the effects?
+
 func isOnMonitor(window: GameWindow): bool =
   ## Whoever switches to the original's own pixels sees them as they are.
-  window.crtEffects != noEffects and window.monitor.works and not window.showsPixels
+  window.crtEffects != noEffects and window.canShowCrt and not window.showsPixels
 
 proc showPointer*(window: var GameWindow; mouse: MouseState; busy: bool) =
   ## The game does not see the pointer move while it computes, so show another meanwhile.

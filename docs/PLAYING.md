@@ -216,7 +216,8 @@ nine leagues, between two and three times as long as with three.
 
   With any effect, the picture can be a little smaller than the window, so that all lines are even. You can change all
   of this at any time, and your own levels stay when you try another preset. F9 shows the picture without the effects,
-  for comparison. If your graphics card cannot do them, nothing changes.
+  for comparison. They need a graphics card with Metal, Vulkan or DirectX 12. Nearly all have one of these, and the
+  button is gray if yours does not.
 
 ## Saved games
 

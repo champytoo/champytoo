@@ -64,10 +64,10 @@ func describePhotos(): OptionText =
   OptionText(name: tr"Background photos",
              explanation: tr"Use the photos from your preferred CM2 version.")
 
-func describeCrt(): OptionText =
+func describeCrt(isSupported: bool): OptionText =
   OptionText(name: tr"CRT effects",
-             explanation: tr("The picture looks as on a monitor of 1997, if the graphics card " &
-                             "can do that."))
+             explanation: if isSupported: tr"Render the game the way a 1997 monitor would."
+                          else: tr"Needs a graphics card with Metal, Vulkan or DirectX 12.")
 
 func placeOf(row, rows: int): Area =
   ## The box of an option. The rows go down the left column first, and then down the right one.
@@ -88,10 +88,10 @@ func addOption(page: var Page; place: Area; text: OptionText; value: string; tar
                      mostRows = (inner.y + inner.height - words.y) div lineHeight)
 
 func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice];
-                      preferences, sounds: set[Preference]; speed: MatchSpeed; look: CrtLook;
-                      isFixed: bool): Page =
+                      preferences, sounds: set[Preference]; speed: MatchSpeed;
+                      look: Option[CrtLook]; isFixed: bool): Page =
   ## All options. If the choices about the game are fixed, they are only shown. Of the sounds only
-  ## those can be chosen that there are.
+  ## those can be chosen that there are. There is no `look` if the graphics card cannot do any.
   result = newPage(lettering)
   result.addTitle(tr"Game Options")
   result.addToday(game)
@@ -119,7 +119,8 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
                 else: text.values[isOn]
     result.addOption(placeOf(row, 1), text, value,
                      if isMissing: none(int) else: some(firstPreferenceTarget + ord(preference)))
-  result.addOption(placeOf(row + 1, 1), describeCrt(), look.trName, some(crtTarget))
+  result.addOption(placeOf(row + 1, 1), describeCrt(look.isSome), look.get(noLook).trName,
+                   if look.isSome: some(crtTarget) else: none(int))
   result.addDone
   result.opening.start = some(if isFixed: speedTarget else: ord(low(GameChoice)))
 

@@ -20,7 +20,9 @@ proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Endin
   let folder = savedGamesFolder()
   let places = if gameFolder == "": @[] else: @[placeOfOwnCopy(gameFolder)]
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
+  let canShowCrt = window[].canShowCrt
   let session = startSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
+    display.canShowCrt = canShowCrt
     display.newWholeGame(gameFolder, folder, luck,
                          newAutosave(folder / "autosave"), places, settings.keptBugs).play)
   window.play(session, settings.hasGlow)

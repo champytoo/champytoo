@@ -57,6 +57,7 @@ type
     preferences*: set[Preference]
     matchSpeed*: MatchSpeed ## which the player can also change during a match
     crt*: CrtSettings
+    canShowCrt*: bool = true ## Does the graphics card support these effects?
     isVisiting*: bool ## The player has opened what is shown, so that `Done` leads back from it.
   DragRanges* = object
     ## Which targets change their part while something is dragged.

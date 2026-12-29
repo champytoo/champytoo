@@ -192,6 +192,12 @@ suite "the preferences of a player":
     check findEffects(optionsPage, crtTarget, classicLook.targetOf) == classicEffects
     check findEffects(optionsPage, crtTarget, customLook.targetOf) == own
 
+  test "do not offer to look like a CRT if the graphics card cannot do it":
+    let lettering = readGameFonts().measure
+    for look in [some(classicLook), none(CrtLook)]:
+      let page = gameOptionsPage(lettering, Game(), {}, {}, {}, normalSpeed, look, isFixed = false)
+      check page.targets.anyIt(it.number == crtTarget) == look.isSome
+
   test "only let the effects of the player's own look of a CRT be changed":
     let lettering = readGameFonts().measure
     for look in CrtLook:

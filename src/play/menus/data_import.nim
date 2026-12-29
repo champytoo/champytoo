@@ -20,7 +20,7 @@ proc pickDatabase*(display: Display; library: Library; title: string): Option[Co
   let databases = library.listDatabases
   if databases.len == 0: return none(Collection)
   if databases.len == 1: return some(databases[0])
-  var view = PickView(title: title, subtitle: tr"Choose a Database",
+  var view = PickView(title: title, subtitle: tr"Choose a Database", canCancel: true,
                       advice: tr"The first season of a game depends on the database.")
   for database in databases:
     view.rows.add PickRow(name: database.name, isMarked: true,
