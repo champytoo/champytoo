@@ -2,10 +2,10 @@
 ##
 ## Needs nothing of the original.
 
-import std/[options, os, sequtils, strutils, times]
+import std/[math, options, os, sequtils, strutils, times]
 import helpers/[invented_worlds, own_games, port_display, suites]
 import app/[exchange, loudspeaker, photos, player_input, window_display]
-import io/[comments_file, game_files, sound_files]
+import io/[bytes, comments_file, game_files, sound_files]
 import play/matches/[match_show, match_sounds]
 import sim/random
 import sim/matches/[contests, course]
@@ -290,8 +290,33 @@ suite "the folder with the recordings":
                              options)
     for switch in switches: check after.clicker.has(switch)
     check after.display.preferences == soundPreferences
-    for file in walkDirRec(olderGame, relative = true):
-      check readFile(folder / "data" / "sounds" / file) == readFile(olderGame / file)
+    let copied = folder / "data" / "sounds"
+    check readFile(copied / "sounds" / $crowdNoise) == openRecordings(olderGame).noise(crowdNoise)
+    check readFile(copied / "teams" / "arsenal1.adpcm").len * 4 ==
+      readFile(olderGame / "TEAMS" / "ARSENAL1.RAW").len
+
+  test "is a quarter as large when it is copied, and sounds almost the same":
+    let (source, target) = (newFolder(), newFolder())
+    createDir(source / "comment")
+    var voice = ""
+    for i in 0 ..< speechRate:
+      voice.setLen(voice.len + 2)
+      voice.write(2 * i, int16(9000 * sin(i / 10) + 3000 * sin(i / 3)))
+    writeFile(source / "SND.LIS", "0102 1 0 VOICE.RAW")
+    writeFile(source / "comment" / "VOICE.RAW", voice)
+    writeFile(source / "comment" / "UNUSED.RAW", voice)
+    copyRecordings(source, target)
+    check getFileSize(target / "comment" / "voice.adpcm") == voice.len div 4
+    check not fileExists(target / "comment" / "unused.adpcm") # as it is in no list
+    let recordings = openRecordings(target)
+    let heard = recordings.read(recordings.speechesOn(102, hasName = false)[0], team = "")
+    check heard.len == voice.len
+    var (loudness, noise) = (0.0, 0.0)
+    for i in 0 ..< speechRate:
+      let (before, after) = (float(voice.read(2 * i, int16)), float(heard.read(2 * i, int16)))
+      loudness += before * before
+      noise += (after - before) * (after - before)
+    check noise < loudness / 100
 
   test "does not turn on again what the player has turned off":
     let folder = newFolder()

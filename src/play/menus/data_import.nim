@@ -136,6 +136,13 @@ proc readDatabase(task: DataImport): Option[NewDatabase] =
     return none(NewDatabase)
   some(database)
 
+proc mayReplace(display: Display; library: Library; title, name: string;
+                kinds: set[DataKind]): bool =
+  ## Is there nothing yet with this name, or can it go?
+  not kinds.anyIt(library.hasCollection(it, name)) or
+    display.confirm(Message(heading: title, isLine: true,
+      text: tr("<{name}> will be lost forever. Proceed ?", name = name)))
+
 proc askForName*(display: Display; library: Library; title, suggested: string;
                  kinds: set[DataKind]): Option[string] =
   ## What a database or photos are to be called in the library; none if the player gives up.
@@ -143,11 +150,19 @@ proc askForName*(display: Display; library: Library; title, suggested: string;
   let typed = display.askForText(TextRequest(title: title, mostLetters: mostLetters,
     prompt: tr"Please enter a name for it", text: suggested))
   let name = typed.get("").toFolderName
-  if name == "": return none(string)
-  if kinds.anyIt(library.hasCollection(it, name)) and
-      not display.confirm(Message(heading: title, isLine: true,
-        text: tr("<{name}> will be lost forever. Proceed ?", name = name))): return none(string)
-  some(name)
+  if name != "" and display.mayReplace(library, title, name, kinds): some(name) else: none(string)
+
+proc chooseName(task: DataImport; kinds: set[DataKind]; database: Option[NewDatabase]):
+    Option[string] =
+  ## The same for what is imported. Only what is not from Championship Manager itself needs a name.
+  let library = task.shelf.store.library
+  let known = task.found.findKnownName(kinds)
+  if known.isNone:
+    let suggested = if database.isSome: database.get.draft.suggestName(database.get.season)
+                    else: tr"Photos"
+    task.display.askForName(library, title(), suggested, kinds)
+  elif task.display.mayReplace(library, title(), known.get, kinds): known
+  else: none(string)
 
 proc copy(task: DataImport; kinds: set[DataKind]; name: string; database: Option[NewDatabase]) =
   ## Raises an `IOError` or an `OSError` if that is not possible.
@@ -182,10 +197,7 @@ proc bring(task: DataImport; kinds: set[DataKind]): bool =
     if database.isNone: return
   var name = ""
   if kinds * {databaseData, photoData} != {}:
-    let suggested = if database.isSome: database.get.draft.suggestName(database.get.season)
-                    else: usualSeason.first.nameSeason
-    let chosen = display.askForName(task.shelf.store.library, title(), suggested,
-                                    kinds * {databaseData, photoData})
+    let chosen = task.chooseName(kinds * {databaseData, photoData}, database)
     if chosen.isNone: return
     name = chosen.get
   try: task.copy(kinds, name, database)

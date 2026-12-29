@@ -160,6 +160,12 @@ suite "a saved game of the original":
       if not fileExists(snapshot): skip()
       else: check findChangedCareers(snapshot) == changed
 
+suite "the files of the original":
+  test "are known by their name when they are brought into the port":
+    let found = gameFolder.findData
+    for kinds in [{databaseData}, {photoData}, {databaseData, photoData}]:
+      check found.findKnownName(kinds) == some("1997-98")
+
 suite "a late season":
   test "is the same after the port has saved it":
     if not fileExists(seasonFolder / "1998-05"): skip()

@@ -3,7 +3,7 @@
 ## the folders that it came from.
 
 import std/[options, os, sequtils, strutils]
-import ../io/[game_files, sound_files]
+import ../io/[game_files, sealed_files, sound_files]
 import ../sim/start/entries
 
 # --- What is in a folder ---
@@ -46,6 +46,32 @@ proc findData*(folder: string): FoundData =
     for inner in current.listFolders:
       folders.add inner
       depths.add depth + 1
+
+# --- Known files ---
+# The files of Championship Manager itself, so that nobody has to give them a name.
+
+const
+  knownDatabases = {
+    0x7D50075A20498A5E'u64: "1995-96", 0x38CA1B3ECB90031B'u64: "1996-97",
+    0x405602BAE6DD2DAE'u64: "1997-98 v2.81", 0xC50DC722906E7548'u64: "1997-98"}
+    ## by the checksum of the teams, players and managers together. The last one is that of v2.93.
+  knownPhotos = {0x3302BA1B6A2F980A'u64: "1997-98"} ## by that of the first one
+  firstPhoto = "gen_1.pcx"
+
+proc findKnownName*(found: FoundData; kinds: set[DataKind]): Option[string] =
+  ## What a database is called, or if there is none, a collection of photos; none if it is not from
+  ## Championship Manager itself.
+  var (contents, names) = ("", @knownDatabases)
+  if databaseData in kinds:
+    let read = openOfficial(found[databaseData])
+    for file in databaseFiles: contents.add read(file)
+  else:
+    contents = openGameFiles(found[photoData]).readIfPossible(firstPhoto)
+    names = @knownPhotos
+  let sum = contents.checksum
+  for (known, name) in names:
+    if known == sum: return some(name)
+  none(string)
 
 # --- Library ---
 # The program's own folder for all this:
@@ -170,9 +196,4 @@ proc bringComments*(library: Library; source: string) =
     writeFile(folder / commentaryFile, contents)
 
 proc bringSounds*(library: Library; source: string) =
-  let list = openGameFiles(source).findPath(soundList)
-  library.bring(library.folderOf(soundData), folder):
-    if list.isSome: copyFile(list.get, folder / soundList)
-    for name in soundFolders:
-      let inner = source.findInner(name)
-      if inner != "": copyDir(inner, folder / name)
+  library.bring(library.folderOf(soundData), folder): copyRecordings(source, folder)

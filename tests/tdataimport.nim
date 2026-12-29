@@ -16,7 +16,7 @@ import world/[database_drafts, game_store]
 const
   folderName = when defined(windows): "My [old] games" else: "My [old] games?"
   importData = startTargets[importDataItem]
-  noName = '\b'.repeat("1997-98".len) ## to delete what is suggested
+  noName = '\b'.repeat(10) ## to delete what is suggested
   home = 0 ## where to begin to look
   (everything, databaseRow, photoRow) = (firstPickTarget, firstPickTarget + 1, firstPickTarget + 2)
 

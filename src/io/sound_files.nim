@@ -8,8 +8,62 @@
 ##
 ## `assets/spoken_names.txt` says the same for the names of teams.
 
-import std/[options, os, sequtils, strutils, tables]
-import game_files
+import std/[options, os, sequtils, sets, strutils, tables]
+import bytes, game_files
+
+# --- Packed voices ---
+# A voice in a quarter of its size, as "IMA ADPCM" does it: four bits for each number say how far it
+# is from the one before, and the steps get longer or shorter with what there is to say. A little
+# noise is added that way, 22 dB below the voice.
+
+const
+  stepLengths = [
+    7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66,
+    73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408,
+    449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066,
+    2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630,
+    9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794,
+    32767]
+  stepChanges = [-1, -1, -1, -1, 2, 4, 6, 8] ## of the place in the list, by how far it went
+  (farthest, downwards) = (7, 8) ## the first three bits, and the last one
+
+type Voice = object
+  ## How far the packing or unpacking has come.
+  value, step: int
+
+func follow(voice: var Voice; code: int) =
+  ## Go on by one number.
+  let length = stepLengths[voice.step]
+  let distance = (2 * (code and farthest) + 1) * length div 8
+  let value = if code >= downwards: voice.value - distance else: voice.value + distance
+  voice.value = value.clamp(int(int16.low), int(int16.high))
+  voice.step = (voice.step + stepChanges[code and farthest]).clamp(0, stepLengths.high)
+
+func packNumber(voice: var Voice; number: int): int =
+  let distance = number - voice.value
+  result = min(farthest, 4 * abs(distance) div stepLengths[voice.step])
+  if distance < 0: result += downwards
+  voice.follow(result)
+
+func packVoice*(recording: string): string =
+  ## Two numbers in each byte. If there is an odd one, or half a number, it is left out.
+  const pair = 2 * sizeof(int16)
+  result = newString(recording.len div pair)
+  var voice = Voice()
+  for i, codes in result.mpairs:
+    let first = voice.packNumber(recording.read(i * pair, int16))
+    codes = char(first + 16 * voice.packNumber(recording.read(i * pair + sizeof(int16), int16)))
+
+func unpackVoice*(packed: string): string =
+  result = newString(2 * sizeof(int16) * packed.len)
+  var (voice, at) = (Voice(), 0)
+  for codes in packed:
+    for code in [ord(codes) mod 16, ord(codes) div 16]:
+      voice.follow(code)
+      result.write(at, int16(voice.value))
+      at += sizeof(int16)
+
+# --- Recordings ---
 
 type
   Noise* = enum
@@ -29,10 +83,9 @@ type
     comments, teams: GameFiles
 
 const
-  soundList* = "snd.lis"
+  listFile = "snd.lis"
   (commentFolder, teamFolder, noiseFolder) = ("comment", "teams", "sounds")
-  soundFolders* = [commentFolder, teamFolder, noiseFolder]
-  ending = ".raw"
+  (ending, packedEnding) = (".raw", ".adpcm")
   silence = "silent.raw"
   mostDigits = 4 ## of the number of a comment
   otherMeaning = 410 ## Then the goalkeeper tipped the ball behind, and now he loses it.
@@ -62,7 +115,7 @@ func readSpeeches(list: string): Table[int, seq[Speech]] =
     if speeches.len > 0: result[words[0].parseInt] = speeches
   result.del otherMeaning
 
-proc findInner*(folder, name: string): string =
+proc findInner(folder, name: string): string =
   ## A folder within another, whatever letters its name has, or "".
   result = ""
   for kind, path in walkDir(folder):
@@ -76,16 +129,22 @@ proc openRecordings*(folder: string): Recordings =
   ## What there is in a folder.
   result = Recordings(comments: folder.openInner(commentFolder),
                       teams: folder.openInner(teamFolder))
-  result.speeches = openGameFiles(folder).readIfPossible(soundList).readSpeeches
+  result.speeches = openGameFiles(folder).readIfPossible(listFile).readSpeeches
   let noises = folder.openInner(noiseFolder)
   for noise in Noise: result.noises[noise] = noises.readIfPossible($noise)
+
+func toPacked(file: string): string = file.changeFileExt(packedEnding)
+  ## What a recording is called in the program's own folder.
+
+func hasVoice(files: GameFiles; file: string): bool =
+  files.findPath(file).isSome or files.findPath(file.toPacked).isSome
 
 func hasNoises*(recordings: Recordings): bool = recordings.noises.anyIt(it != "")
 
 func hasSpeeches*(recordings: Recordings): bool =
   ## Are there any comments? One without its file counts too, as nobody wants to look for all.
   recordings.speeches.len > 0 and
-    toSeq(recordings.speeches.values).anyIt(recordings.comments.findPath(it[0].file).isSome)
+    toSeq(recordings.speeches.values).anyIt(recordings.comments.hasVoice(it[0].file))
 
 func noise*(recordings: Recordings; noise: Noise): string = recordings.noises[noise]
   ## The recording, or "" if there is none.
@@ -93,6 +152,8 @@ func noise*(recordings: Recordings; noise: Noise): string = recordings.noises[no
 proc readVoice(files: GameFiles; file: string): string =
   ## A part of what is said. If a file is damaged, half a number at its end is left out: nothing
   ## could be heard with it.
+  let packed = file.toPacked
+  if files.findPath(packed).isSome: return files.readIfPossible(packed).unpackVoice
   result = files.readIfPossible(file)
   result.setLen(result.len - result.len mod sizeof(int16))
 
@@ -100,14 +161,14 @@ func filesOfTeam*(recordings: Recordings; names: openArray[string]): seq[string]
   ## Those with the name of a team, of which any will do. It is known by one of these names.
   for name in names:
     let files = teamNames.getOrDefault(name).mapIt(it & ending)
-      .filterIt(recordings.teams.findPath(it).isSome)
+      .filterIt(recordings.teams.hasVoice(it))
     if files.len > 0: return files
   @[]
 
 func speechesOn*(recordings: Recordings; number: int; hasName: bool): seq[Speech] =
   ## What can be said for a comment. Without a recording of the name, only what does not need one.
   recordings.speeches.getOrDefault(number)
-    .filterIt((hasName or it.namePlace == noName) and recordings.comments.findPath(it.file).isSome)
+    .filterIt((hasName or it.namePlace == noName) and recordings.comments.hasVoice(it.file))
 
 proc read*(recordings: Recordings; speech: Speech; team: string): string =
   ## All of what is said, with the name of the team from its file.
@@ -116,3 +177,25 @@ proc read*(recordings: Recordings; speech: Speech; team: string): string =
   of noName: comment
   of nameFirst: recordings.teams.readVoice(team) & comment
   of nameLast: comment & recordings.teams.readVoice(team)
+
+# --- Copies ---
+# The recordings in the program's own folder.
+
+proc packVoices(source, target: string; isWanted: proc (file: string): bool {.gcsafe.}) =
+  if source == "": return
+  createDir(target)
+  let files = openGameFiles(source)
+  for file in files.findNames("", ending):
+    if file.isWanted: writeFile(target / file.toPacked, files.readIfPossible(file).packVoice)
+
+proc copyRecordings*(source, target: string) =
+  ## Copy all that can be heard in a match, the voices in a quarter of their size. A quarter of the
+  ## comments of the older versions are in no list, so that nothing ever plays them.
+  let list = openGameFiles(source).readIfPossible(listFile)
+  if list != "": writeFile(target / listFile, list)
+  let listed = list.toLowerAscii.splitWhitespace.toHashSet
+  packVoices(source.findInner(commentFolder), target / commentFolder,
+             proc (file: string): bool = file in listed)
+  packVoices(source.findInner(teamFolder), target / teamFolder, proc (file: string): bool = true)
+  let noises = source.findInner(noiseFolder)
+  if noises != "": copyDir(noises, target / noiseFolder)

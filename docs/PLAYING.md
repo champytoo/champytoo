@@ -111,9 +111,10 @@ ChampyToo copies what you choose into the folder `port/data` beside your [saved 
 the files that it came from. You can delete or rename the folders in `databases` and `photos` there. The path of `data`
 is on the first menu.
 
-You can have as many databases and collections of photos as you like, and give each a name. When there is more than one
-database, each new game asks which one to use. You can change the photos at any time in the
-[game options](#game-options). There is only one commentary text and one set of sounds, so new ones replace the old.
+You can have as many databases and collections of photos as you like. ChampyToo knows those of Championship Manager
+95/96, 96/97 and 97/98, and names them itself. You give a name to all others. When there is more than one database, each
+new game asks which one to use. You can change the photos at any time in the [game options](#game-options). There is
+only one commentary text and one set of sounds, so new ones replace the old.
 
 ## Other databases
 
@@ -191,10 +192,10 @@ nine leagues, between two and three times as long as with three.
 - **Crowd and referee sounds**, and **Spoken commentary.** The version for 97/98 came without them, but the two before
   it had both. If you have a copy of Championship Manager 2, for 95/96 or 96/97, ChampyToo can play its sounds in your
   matches. You cannot turn them on before that. Choose `Import Game Data` on the first menu, go to the folder with
-  `CM2.EXE`, and choose `Import Sounds`. That copies about 170 MB, and turns both on.
-  When a match goes faster than normal, the murmur of the crowd goes on, and all else is silent. Comments never name
-  players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments takes about a
-  quarter longer, because the text waits for the voice.
+  `CM2.EXE`, and choose `Import Sounds`. That turns both on. The copies of the voices are packed, so they take about 40
+  MB and not 170 MB. When a match goes faster than normal, the murmur of the crowd goes on, and all else is silent.
+  Comments never name players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments
+  takes about a quarter longer, because the text waits for the voice.
 - **CRT effects.** The picture can look as on a monitor of 1997. The button opens a page of its own, where you see at
   once what each click does. The preset is `Classic` at first, and `Off` is for a sharp picture without any effect. With
   `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the phosphor
