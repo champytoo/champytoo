@@ -211,6 +211,7 @@ proc findSounds*(store: GameStore): set[Preference] =
   let recordings = openRecordings(folder)
   if recordings.hasNoises: result.incl crowdSounds
   if recordings.hasSpeeches: result.incl spokenComments
+  if recordings.hasExtras: result.incl extraComments
 
 proc open*(store: GameStore) =
   ## Read what is there.

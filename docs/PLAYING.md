@@ -196,7 +196,9 @@ nine leagues, between two and three times as long as with three.
   `CM2.EXE`, and choose `Import Sounds`. That turns both on. The copies of the voices are packed, so they take about 40
   MB and not 170 MB. When a match goes faster than normal, the murmur of the crowd goes on, and all else is silent.
   Comments never name players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments
-  takes about a quarter longer, because the text waits for the voice.
+  takes about a quarter longer, because the text waits for the voice. When you choose `Extra`, you also hear 172
+  comments that were recorded for those versions, but that they never play: about headers, free kicks into the wall,
+  penalties, injured players, or a dull spell.
 - **CRT effects.** The picture can look as on a monitor of 1997. The button opens a page of its own, where you see at
   once what each click does. The preset is `Classic` at first, and `Off` is for a sharp picture without any effect. With
   `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the phosphor

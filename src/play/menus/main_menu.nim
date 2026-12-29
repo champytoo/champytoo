@@ -59,8 +59,7 @@ proc ask(display: Display; store: GameStore; game: Game; choices: set[GameChoice
     elif result == crtTarget: display.chooseCrtLook(game)
     elif result == photosTarget: display.choosePhotos(store)
     else:
-      let preference = Preference.clicked(result - firstPreferenceTarget)
-      display.preferences[preference] = preference notin display.preferences
+      display.preferences.change(Preference.clicked(result - firstPreferenceTarget), sounds)
 
 proc decide*(display: Display; store: GameStore): set[GameChoice] =
   ## What the player wants for new games.

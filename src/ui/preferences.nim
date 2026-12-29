@@ -6,6 +6,7 @@ type
     skillColors ## The skills of a player are red, orange, yellow or green, from poor to good.
     crowdSounds ## The crowd and the referee can be heard in a match.
     spokenComments ## Somebody comments on it.
+    extraComments ## They also say what was recorded for older versions, but never used.
   MatchSpeed* = enum
     ## How fast a match goes that somebody watches, with its comments.
     normalSpeed = "Normal", threefoldSpeed = "3x", sixfoldSpeed = "6x", twelvefoldSpeed = "12x"
@@ -17,6 +18,16 @@ const
 func next*(speed: MatchSpeed): MatchSpeed =
   ## The next one up. After the fastest comes the first again.
   if speed == high(MatchSpeed): low(MatchSpeed) else: succ(speed)
+
+func change*(preferences: var set[Preference]; preference: Preference;
+             sounds: set[Preference]) =
+  ## Turn something on or off. Comments can also have what is extra, if that is one of the sounds.
+  if preference == spokenComments:
+    if spokenComments in preferences and extraComments in sounds - preferences:
+      preferences.incl extraComments
+      return
+    preferences.excl extraComments
+  if preference in preferences: preferences.excl preference else: preferences.incl preference
 
 # --- The look of a CRT ---
 # The picture can look as on a monitor of 1997, if the graphics card can do that.

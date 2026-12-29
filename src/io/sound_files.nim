@@ -6,9 +6,10 @@
 ##
 ##     0102 26 2 601.RAW 0 606.RAW 1 613.RAW
 ##
-## `assets/spoken_names.txt` says the same for the names of teams.
+## `assets/spoken_names.txt` says the same for the names of teams, and `assets/extra_comments.txt`
+## for what was recorded, but never used.
 
-import std/[options, os, sequtils, sets, strutils, tables]
+import std/[options, os, sequtils, strutils, tables]
 import bytes, game_files
 
 # --- Packed voices ---
@@ -77,6 +78,10 @@ type
     ## Something that is said about a match. It has 16 bits with a sign, 22,050 times a second.
     namePlace*: NamePlace
     file: string ## without its folder, in small letters
+  Extra = object
+    ## What the older versions never say, though it was recorded.
+    trail: seq[seq[int]] ## the comments that it needs, one after the other; of several any will do
+    speeches: seq[Speech]
   Recordings* = ref object
     noises: array[Noise, string]
     speeches: Table[int, seq[Speech]] ## by the number of the comment
@@ -89,7 +94,9 @@ const
   silence = "silent.raw"
   mostDigits = 4 ## of the number of a comment
   otherMeaning = 410 ## Then the goalkeeper tipped the ball behind, and now he loses it.
+  quietSpell* = -1 ## stands for a comment when nothing has happened for a while
   nameList = staticRead("../../assets/spoken_names.txt")
+  extraList = staticRead("../../assets/extra_comments.txt")
 
 func readNames(list: string): Table[string, seq[string]] =
   ## The files with the name of each team.
@@ -101,17 +108,34 @@ func readNames(list: string): Table[string, seq[string]] =
 
 const teamNames = nameList.readNames
 
+func readSpeeches(words: openArray[string]): seq[Speech] =
+  ## Recordings, each with a digit before it.
+  result = @[]
+  for i in countup(0, words.high - 1, 2):
+    let file = words[i + 1].toLowerAscii
+    if words[i] in ["0", "1", "2"] and file != silence:
+      result.add Speech(namePlace: NamePlace(words[i].parseInt), file: file)
+
+func readExtras(list: string): seq[Extra] =
+  result = @[]
+  for line in list.splitLines:
+    if line == "" or line.startsWith('#'): continue
+    let parts = line.split(": ", maxsplit = 1)
+    var extra = Extra(speeches: parts[1].splitWhitespace.readSpeeches)
+    for speech in extra.speeches.mitems: speech.file.add ending
+    for step in parts[0].splitWhitespace:
+      extra.trail.add step.split('/').mapIt(if it == "quiet": quietSpell else: it.parseInt)
+    result.add extra
+
+const extras = extraList.readExtras
+
 func readSpeeches(list: string): Table[int, seq[Speech]] =
   ## Which recordings each comment has. A line that is not as it should be is left out.
   result = initTable[int, seq[Speech]]()
   for line in list.splitLines:
     let words = line.splitWhitespace
     if words.len < 4 or words[0].len > mostDigits or not words[0].allCharsInSet(Digits): continue
-    var speeches: seq[Speech] = @[]
-    for i in countup(2, words.high - 1, 2):
-      let file = words[i + 1].toLowerAscii
-      if words[i] in ["0", "1", "2"] and file != silence:
-        speeches.add Speech(namePlace: NamePlace(words[i].parseInt), file: file)
+    let speeches = words[2 .. ^1].readSpeeches
     if speeches.len > 0: result[words[0].parseInt] = speeches
   result.del otherMeaning
 
@@ -146,6 +170,11 @@ func hasSpeeches*(recordings: Recordings): bool =
   recordings.speeches.len > 0 and
     toSeq(recordings.speeches.values).anyIt(recordings.comments.hasVoice(it[0].file))
 
+func hasExtras*(recordings: Recordings): bool =
+  ## Is there anything that the older versions never say?
+  recordings.hasSpeeches and
+    extras.anyIt(it.speeches.anyIt(recordings.comments.hasVoice(it.file)))
+
 func noise*(recordings: Recordings; noise: Noise): string = recordings.noises[noise]
   ## The recording, or "" if there is none.
 
@@ -165,10 +194,23 @@ func filesOfTeam*(recordings: Recordings; names: openArray[string]): seq[string]
     if files.len > 0: return files
   @[]
 
-func speechesOn*(recordings: Recordings; number: int; hasName: bool): seq[Speech] =
-  ## What can be said for a comment. Without a recording of the name, only what does not need one.
-  recordings.speeches.getOrDefault(number)
-    .filterIt((hasName or it.namePlace == noName) and recordings.comments.hasVoice(it.file))
+func fits(extra: Extra; trail: openArray[int]): bool =
+  ## Were the last comments those that it needs?
+  let start = trail.len - extra.trail.len
+  if start < 0: return false
+  for i, numbers in extra.trail:
+    if trail[start + i] notin numbers: return false
+  true
+
+func speechesOn*(recordings: Recordings; trail: openArray[int]; hasName: bool;
+                 withExtras = false): seq[Speech] =
+  ## What can be said for the last one of some comments. Without a recording of the name, only what
+  ## does not need one.
+  result = recordings.speeches.getOrDefault(trail[^1])
+  if withExtras:
+    for extra in extras:
+      if extra.fits(trail): result.add extra.speeches
+  result.keepItIf((hasName or it.namePlace == noName) and recordings.comments.hasVoice(it.file))
 
 proc read*(recordings: Recordings; speech: Speech; team: string): string =
   ## All of what is said, with the name of the team from its file.
@@ -181,21 +223,17 @@ proc read*(recordings: Recordings; speech: Speech; team: string): string =
 # --- Copies ---
 # The recordings in the program's own folder.
 
-proc packVoices(source, target: string; isWanted: proc (file: string): bool {.gcsafe.}) =
+proc packVoices(source, target: string) =
   if source == "": return
   createDir(target)
   let files = openGameFiles(source)
   for file in files.findNames("", ending):
-    if file.isWanted: writeFile(target / file.toPacked, files.readIfPossible(file).packVoice)
+    writeFile(target / file.toPacked, files.readIfPossible(file).packVoice)
 
 proc copyRecordings*(source, target: string) =
-  ## Copy all that can be heard in a match, the voices in a quarter of their size. A quarter of the
-  ## comments of the older versions are in no list, so that nothing ever plays them.
+  ## Copy all that can be heard in a match, the voices in a quarter of their size.
   let list = openGameFiles(source).readIfPossible(listFile)
   if list != "": writeFile(target / listFile, list)
-  let listed = list.toLowerAscii.splitWhitespace.toHashSet
-  packVoices(source.findInner(commentFolder), target / commentFolder,
-             proc (file: string): bool = file in listed)
-  packVoices(source.findInner(teamFolder), target / teamFolder, proc (file: string): bool = true)
+  for name in [commentFolder, teamFolder]: packVoices(source.findInner(name), target / name)
   let noises = source.findInner(noiseFolder)
   if noises != "": copyDir(noises, target / noiseFolder)

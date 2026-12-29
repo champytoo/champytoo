@@ -144,11 +144,14 @@ Another photo can replace it in the same way.
 
 `assets/match_comments.txt` was written for ChampyToo and has the same license as the code.
 
-## Names of teams
+## Spoken comments
 
 `assets/spoken_names.txt` says which recording of Championship Manager 2 has the name of which team. It has no
 recordings, only the names of their files. It was put together from the lists of the versions for 95/96 and 96/97 and
 the names in 97/98. The list of 95/96 had the Croatian clubs mixed up, which is corrected.
+
+`assets/extra_comments.txt` says when the comments fit that were recorded, but never used. It was written for ChampyToo
+and has the same license as the code. It only has the names of files too.
 
 ## Icon
 

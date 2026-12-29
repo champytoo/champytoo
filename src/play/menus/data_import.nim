@@ -183,7 +183,7 @@ proc use(task: DataImport; kinds: set[DataKind]; name: string) =
   let store = task.shelf.store
   if photoData in kinds: store.keepPhotos(name)
   if soundData in kinds:
-    task.display.preferences.incl store.findSounds
+    task.display.preferences.incl store.findSounds * soundPreferences
     store.keepPreferences(task.display)
   task.shelf.lookAgain
 

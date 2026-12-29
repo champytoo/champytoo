@@ -47,7 +47,10 @@ func describe(preference: Preference; isMissing: bool): OptionText =
       (tr"Crowd and referee sounds",
        tr"In faster matches, only the murmur of the crowd can be heard.")
     of spokenComments:
-      (tr"Spoken commentary", tr"Somebody comments on matches that go at normal speed.")
+      (tr"Spoken commentary",
+       tr("Only heard at normal match speed. Extra adds comments that were recorded, but " &
+         "never used."))
+    of extraComments: ("", "") # with the others
   let advice = tr("Needs Championship Manager 2, 95/96 or 96/97. Add it with <{button}>.",
                   button = importDataItem.trName)
   OptionText(name: name, explanation: if isMissing: advice else: explanation,
@@ -106,12 +109,15 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
   result.addOption(placeOf(row, 1), describePhotos(), tr("Change", context = "a button"),
                    some(photosTarget))
   for preference in Preference:
-    if preference == screenFades: continue
+    if preference in {screenFades, extraComments}: continue
     inc row
     let isMissing = preference in soundPreferences - sounds
     let text = preference.describe(isMissing)
     let isOn = preference in preferences and not isMissing
-    result.addOption(placeOf(row, 1), text, text.values[isOn],
+    let value = if preference == spokenComments and isOn and extraComments in preferences:
+                  tr("Extra", context = "spoken commentary")
+                else: text.values[isOn]
+    result.addOption(placeOf(row, 1), text, value,
                      if isMissing: none(int) else: some(firstPreferenceTarget + ord(preference)))
   result.addOption(placeOf(row + 1, 1), describeCrt(), look.trName, some(crtTarget))
   result.addDone

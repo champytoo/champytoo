@@ -14,6 +14,8 @@ type MatchSounds* = ref object
   chance: Random ## takes one of several; nothing else depends on it
   teams: array[MatchSide, seq[string]] ## the files with their names
   lastNumber: Option[int] ## of the comments that were spoken
+  trail: seq[int] ## the numbers of the comments on what goes on at the moment
+  quietMinutes: int ## since the last comment
   speechEnds: Duration ## by the clock of the display
 
 proc newMatchSounds*(display: Display; store: GameStore): MatchSounds =
@@ -34,6 +36,8 @@ proc beginMatch*(sounds: MatchSounds; contest: Contest) =
   if sounds.recordings == nil: return
   sounds.chance = contest.random
   sounds.lastNumber = none(int)
+  sounds.trail.setLen(0)
+  sounds.quietMinutes = 0
   sounds.speechEnds = DurationZero
   for side in MatchSide:
     sounds.teams[side] = sounds.recordings.filesOfTeam([contest.clubOf(side).longName,
@@ -55,19 +59,37 @@ proc makeNoise*(sounds: MatchSounds; comment: Comment) =
   if not sounds.wants(crowdSounds) or sounds.display.matchSpeed != normalSpeed: return
   for noise in noisesOn(comment.number): sounds.play(noiseBegins, noise)
 
-proc speak*(sounds: MatchSounds; comment: Comment) =
-  ## Say a comment. The same one is not said twice in a row.
+proc speak(sounds: MatchSounds; trail: sink seq[int]; teams: seq[string]) =
+  ## Say something about the last one of these comments. The same one is not said twice in a row.
   if not sounds.wants(spokenComments) or sounds.display.matchSpeed != normalSpeed or
-      sounds.lastNumber == some(comment.number): return
-  sounds.lastNumber = some(comment.number)
-  let teams = if comment.side.isSome: sounds.teams[comment.side.get] else: @[]
-  let speeches = sounds.recordings.speechesOn(comment.number, hasName = teams.len > 0)
+      sounds.lastNumber == some(trail[^1]): return
+  sounds.lastNumber = some(trail[^1])
+  let speeches = sounds.recordings.speechesOn(trail, hasName = teams.len > 0,
+                                              withExtras = sounds.wants(extraComments))
   if speeches.len == 0: return
   let speech = speeches[sounds.chance.below(speeches.len)]
   let team = if teams.len > 0: teams[sounds.chance.below(teams.len)] else: ""
   let recording = sounds.recordings.read(speech, team)
   sounds.display.play(Sound(kind: speechBegins, recording: recording))
   sounds.speechEnds = sounds.display.time + recording.lengthOfSpeech
+
+proc speak*(sounds: MatchSounds; comment: Comment) =
+  ## Say a comment, if somebody has spoken one that fits.
+  if sounds == nil: return
+  sounds.quietMinutes = 0
+  sounds.trail.add comment.number
+  sounds.speak(sounds.trail, if comment.side.isSome: sounds.teams[comment.side.get] else: @[])
+
+proc beginPassage*(sounds: MatchSounds) =
+  ## What comes now has nothing to do with what was before.
+  if sounds != nil: sounds.trail.setLen(0)
+
+proc passMinute*(sounds: MatchSounds) =
+  ## When nothing has happened for long, somebody may say so.
+  const longQuiet = 10
+  if sounds == nil: return
+  inc sounds.quietMinutes
+  if sounds.quietMinutes == longQuiet: sounds.speak(@[quietSpell], teams = @[])
 
 proc restOfSpeech*(sounds: MatchSounds): Duration =
   ## How long somebody goes on speaking.

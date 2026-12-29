@@ -201,8 +201,8 @@ suite "damaged recordings":
     writeFile(folder / "TEAMS" / "ARSENAL.RAW", "abc")
     let recordings = openRecordings(folder)
     check recordings.noise(crowdNoise) == ""
-    check recordings.read(recordings.speechesOn(100, hasName = false)[0], "") == "1234"
-    check recordings.read(recordings.speechesOn(102, hasName = true)[0], "arsenal.raw") == "ab"
+    check recordings.read(recordings.speechesOn([100], hasName = false)[0], "") == "1234"
+    check recordings.read(recordings.speechesOn([102], hasName = true)[0], "arsenal.raw") == "ab"
 
   test "are none if the list of them cannot be read":
     let folder = writeSounds("")

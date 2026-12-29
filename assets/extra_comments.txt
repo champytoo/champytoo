@@ -1,0 +1,104 @@
+# When to say what somebody has spoken for Championship Manager 2, 95/96 and 96/97, but the game never plays: these
+# recordings are in its folder COMMENT, but not in its list SND.LIS.
+#
+# Before the colon stands the number of a comment on a match, or `quiet` for when nothing has happened for a while. A
+# recording that only fits after something else has the numbers of the comments before it too: `0302 0317` is a corner
+# that comes to nothing. With a `/` between them, any one will do. The numbers are explained in ENG_MTCH.TXT.
+#
+# Behind it are the recordings, each with a digit before it, as in SND.LIS: 0 if no name of a team belongs to it, 1 if
+# the name comes before it, and 2 if it comes after it.
+
+# --- The match begins, stops and ends ---
+0000: 1 102A 1 103A 1 105 1 106 1 107 1 108 0 203A 1 210
+0004: 0 412 0 412A 0 412B
+0004: 0 HAIR 0 LAST 0 LIFE 0 NJOI1 0 NJOI2 0 PRESSUR1 0 PRESSUR2 0 PRESSUR3 0 SMILE 0 WHO_BE
+1500: 0 EXTRA1
+1700: 0 ENDEXT2 0 ENDEXT3
+1800/1900: 0 SLEEP
+quiet: 0 MAGM_1 0 MAGM_2 0 MAGM_3 0 MAGM_4 0 MAGM_5 0 MAGM_6 0 MAGM_7 0 MAGM_8 0 MAGM_9 0 MAGM_10 0 MAGM_11 0 MAGM_12
+
+# --- Free kicks ---
+0100: 2 526
+0101: 1 514
+0300 0312/0313: 0 1211A
+# A shot that hits the wall, and what else can come of it.
+0301 0304 0403: 0 2301 0 2302 0 2303 0 2305 0 2306
+0301 0304 0402: 0 2304
+0301 0304 0800/0801: 0 2307
+0301 0304 0800: 0 2308
+0301 0304 0802/0803/0804: 0 2309
+0301 0304 0708: 0 2311
+0301 0304 0606: 0 2312 0 2313 0 2314
+
+# --- Corners ---
+0102: 0 1315
+0302 0306: 0 911A
+0302 0317: 0 915 0 916 0 917 0 1613
+0302 0306 0502 0800/0801: 0 919 0 922
+0302 0307/0308 0502 0800/0801: 0 918 0 923 0 924 0 925
+0302 0306 0502 0803: 0 929
+0302 0307/0308 0502 0803: 0 930
+0302 0307/0308 0502 0600/0601/0602/0603/0607 0650: 0 926 0 927 0 928 0 928A
+
+# --- Passes and crosses ---
+0306/0307/0308: 0 1609
+0309: 0 2401
+0303 0400: 0 1602
+0311/0312 0413: 0 2410 0 2411
+0306/0307/0308/0313 0411: 0 1621
+
+# --- Shots ---
+0304/0504: 0 1317 0 1318
+0503: 0 503_5 0 504_1 0 504_2 0 504_3 0 504_4 0 504_5 0 2425
+0504: 0 505_5 0 505_9
+0505: 0 506_7 0 506_8 0 506_9
+0503 0801/0802: 0 2426
+0503 0703/0705: 0 2427
+
+# --- Shots that miss ---
+0700/0702: 0 1635
+0700/0701/0702/0703: 0 1316
+0701: 0 1538ALT 0 1539ALT
+0702/0704: 0 2101 0 2102
+0703/0705: 0 1614
+# Headers.
+0502 0700/0701: 0 1626
+0502 0700/0702: 0 1625
+0502 0701/0703/0705: 0 1624
+0502 0703/0705: 0 1622 0 1629
+0502 0704: 0 1623
+0502 0708: 0 1632
+0502 0709: 0 1631
+
+# --- Saves ---
+0800: 0 2128 0 2133
+0502 0800: 0 1630
+0803: 0 1619
+0505 0800/0801/0802/0803: 0 1636 0 1637
+0505 0802/0803: 0 1042
+
+# --- Goals ---
+0600/0602: 0 1911
+0600/0601: 0 2020 0 2023
+0601/0607: 0 1922A
+0602/0603: 0 1034
+0505 0600: 0 1039 0 1040 0 1041 0 2107 0 2108
+0650: 0 2005A 0 2015 0 2016 0 2017 0 2024 0 2025 0 2033 0 2034 0 2035 0 2036
+
+# --- Penalties ---
+0904/0907: 0 907_14
+0904/0905/0907/0908 0103: 0 710 0 711 0 712 0 720 0 724 0 726 0 727 0 728 0 729 0 730 0 733 0 734
+0901/0902 0103: 0 719 0 722
+0904/0905/0907/0908 0203: 0 816 0 818 0 820
+0604: 0 1001A 0 1029A
+0710: 0 1002
+0805: 0 1005 0 1014
+
+# --- Fouls, cards and substitutions ---
+0910/0911: 0 1720A 0 1722 0 1723 0 1725
+1001: 0 1810
+1200: 0 2518 0 2519 0 2520
+1101/1102/1103 1200/1202/1204: 0 2521 0 2522
+1201: 0 2526
+1202/1203: 0 2523 0 2527
+1204/1205: 0 2525

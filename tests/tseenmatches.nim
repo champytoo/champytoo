@@ -2,7 +2,7 @@
 ##
 ## Needs nothing of the original.
 
-import std/[math, options, os, sequtils, strutils, times]
+import std/[algorithm, math, options, os, sequtils, strutils, times]
 import helpers/[invented_worlds, own_games, port_display, suites]
 import app/[exchange, loudspeaker, photos, player_input, window_display]
 import io/[bytes, comments_file, game_files, sound_files]
@@ -140,6 +140,7 @@ suite "the choice of a comment":
 
 const
   (kickOff, corner, goal, lostBall) = (0, 102, 600, 410)
+  (cornerTaken, comesToNothing) = (302, 317)
   longPauses = 2400 ## milliseconds
   bytesPerSecond = 2 * speechRate
   list = """
@@ -156,7 +157,8 @@ proc writeSounds(): string =
   for folder in ["COMMENT", "TEAMS", "SOUNDS"]: createDir(result / folder)
   writeFile(result / "SND.LIS", list)
   for (name, letter, seconds) in [("START", 'S', 1), ("CORNER", 'c', 2), ("HAVE", 'h', 2),
-                                  ("BEHIND", 'b', 1), ("GOAL", 'G', 4)]:
+                                  ("BEHIND", 'b', 1), ("GOAL", 'G', 4), ("1315", 'x', 1),
+                                  ("1613", 'y', 1), ("MAGM_1", 'z', 1)]:
     writeFile(result / "COMMENT" / name & ".RAW", repeat(letter, seconds * bytesPerSecond))
   for file in ["ARSENAL1", "ARSENAL2", "arsenal"]:
     writeFile(result / "TEAMS" / file & ".RAW", repeat('A', bytesPerSecond))
@@ -176,7 +178,7 @@ proc newListener(preferences: set[Preference]; speed = normalSpeed; home = "Arse
   let display = newWindowDisplay(exchange, script, photos, readGameFonts().measure)
   (display.preferences, display.matchSpeed) = (preferences, speed)
   let store = newGameStore(newFolder(), olderGame)
-  let lines = [kickOff, corner, goal, lostBall].mapIt(
+  let lines = [kickOff, corner, goal, lostBall, cornerTaken, comesToNothing].mapIt(
     CommentLine(number: it, text: "Something", pause: longPause))
   result = Listener(exchange: exchange, script: script, show: MatchShow(
     display: display, lines: lines, sounds: newMatchSounds(display, store)))
@@ -274,6 +276,38 @@ suite "the crowd and the referee":
 proc start(folder: string; clicks: varargs[int]): Played =
   folder.playUntilClosed(newAutosave(folder / "autosave"), [], clicks, gameFolder = inventedFolder)
 
+suite "extra comments":
+  proc hear(listener: Listener; numbers: varargs[int]): string =
+    ## What is said about these, which come one after the other.
+    listener.show.beginPassage(isSetPiece = false)
+    for number in numbers: discard listener.say(number)
+    listener.heard(speechBegins).join
+
+  proc hearOften(listener: Listener; numbers: varargs[int]): string =
+    ## All that can be said.
+    var heard: seq[string]
+    for _ in 1 .. 40:
+      discard listener.hear(goal)
+      heard.add listener.hear(numbers)
+    heard.sorted.deduplicate(isSorted = true).join(" ")
+
+  test "are only said if the player wants them":
+    check "x" notin newListener({spokenComments}).hearOften(corner)
+    check "x" in newListener({spokenComments, extraComments}).hearOften(corner)
+
+  test "can need others before them":
+    let listener = newListener({spokenComments, extraComments})
+    check listener.hearOften(cornerTaken, comesToNothing) == "y"
+    check listener.hearOften(comesToNothing) == ""
+
+  test "say so when nothing happens for long":
+    let listener = newListener({spokenComments, extraComments})
+    discard listener.say(kickOff)
+    for _ in 1 .. 9: listener.show.beginMinute(Match())
+    check listener.heard(speechBegins) == ["S"]
+    listener.show.beginMinute(Match())
+    check listener.heard(speechBegins) == ["z"]
+
 suite "the folder with the recordings":
   const
     homePlace = 0
@@ -304,12 +338,11 @@ suite "the folder with the recordings":
       voice.write(2 * i, int16(9000 * sin(i / 10) + 3000 * sin(i / 3)))
     writeFile(source / "SND.LIS", "0102 1 0 VOICE.RAW")
     writeFile(source / "comment" / "VOICE.RAW", voice)
-    writeFile(source / "comment" / "UNUSED.RAW", voice)
     copyRecordings(source, target)
     check getFileSize(target / "comment" / "voice.adpcm") == voice.len div 4
     check not fileExists(target / "comment" / "unused.adpcm") # as it is in no list
     let recordings = openRecordings(target)
-    let heard = recordings.read(recordings.speechesOn(102, hasName = false)[0], team = "")
+    let heard = recordings.read(recordings.speechesOn([102], hasName = false)[0], team = "")
     check heard.len == voice.len
     var (loudness, noise) = (0.0, 0.0)
     for i in 0 ..< speechRate:
@@ -317,6 +350,15 @@ suite "the folder with the recordings":
       loudness += before * before
       noise += (after - before) * (after - before)
     check noise < loudness / 100
+
+  test "can also be used for comments that were never heard before":
+    let folder = newFolder()
+    newGameStore(folder).library.bringSounds(olderGame)
+    check folder.start(options, switches[1]).display.preferences == {spokenComments}
+    let extra = folder.start(options, switches[1])
+    check extra.display.preferences == {spokenComments, extraComments}
+    check extra.clicker.findPages("Extra").len > 0
+    check folder.start(options, switches[1]).display.preferences == {}
 
   test "does not turn on again what the player has turned off":
     let folder = newFolder()

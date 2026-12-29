@@ -253,6 +253,7 @@ proc beginPassage*(show: MatchShow; isSetPiece: bool) =
   show.isNewPart = false
   if show.passage == 0: show.minuteBegun = show.display.time
   if isSetPiece: return
+  show.sounds.beginPassage
   show.waiting.setLen(0)
   if show.telling != waits:
     show.telling = waits
@@ -264,6 +265,7 @@ proc notePressure*(show: MatchShow; match: Match; side: MatchSide) =
   show.display.change(pressurePage(show.display.lettering, match, show.pressure))
 
 proc beginMinute*(show: MatchShow; match: Match) =
+  show.sounds.passMinute
   show.display.change(clockPage(show.display.lettering, match))
 
 proc noteIncident*(show: MatchShow) = show.drawAll
