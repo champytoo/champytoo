@@ -1,6 +1,6 @@
 ## The page where a team is chosen from a list, sorted into several kinds.
 
-import std/[options, strutils, unicode]
+import std/[options, sequtils, strutils, unicode]
 import ../sim/[games, teams]
 import ../sim/teams/team_kinds
 import languages, list_pages, names, page, page_parts
@@ -61,18 +61,21 @@ func isOffered(kind: TeamKind; request: TeamRequest): bool =
   let isNational = kind in {nationalTeams, under21Teams}
   request.excluded.isNone or isNational != (request.limit == onlyClubs)
 
+func target(kind: TeamKind): int = firstKindTarget + ord(kind) - ord(representedTeams)
+
 func addKinds(page: var Page; request: TeamRequest) =
   ## The buttons for the kinds of teams.
   var buttons: seq[BarButton]
   for kind in representedTeams .. nonLeagueTeams:
     let isChosen = kind == request.kind
     let isOffered = kind.isOffered(request)
-    let number = firstKindTarget + ord(kind) - ord(representedTeams)
     let texts = kindButtons[kind].tr.inRows
-    buttons.add barButton(if isOffered: some(number) else: none(int), texts, tiny,
+    buttons.add barButton(if isOffered: some(kind.target) else: none(int), texts, tiny,
                           if not isOffered: lightGray elif isChosen: softYellow else: white,
                           if isChosen: darkGray else: gray)
   page.addBar(kindsBar, buttons)
+  page.letTurnTabs(toSeq(representedTeams .. nonLeagueTeams).filterIt(it.isOffered(request))
+                   .mapIt(it.target), request.kind.target)
 
 func addParts(page: var Page; game: Game; teams: seq[ClubId]; shown, count: int; kind: TeamKind) =
   ## The button to leave, and one for each page of the list if there are several.
@@ -86,8 +89,10 @@ func addParts(page: var Page; game: Game; teams: seq[ClubId]; shown, count: int;
                             if isShown: softYellow else: white, if isShown: darkGray else: gray)
       weights.add 1
   page.addBar(bottomBar, buttons, weights)
-  let shownTarget = firstPageTarget + shown - 1
-  page.letTurn(shownTarget - 1, shownTarget + 1)
+  let parts = toSeq(firstPageTarget ..< firstPageTarget + count)
+  let part = firstPageTarget + shown - 1
+  page.letTurnTabs(parts, part)
+  page.letTurnSideways(parts.tabBeside(part, -1), parts.tabBeside(part, 1))
 
 func addList(page: var Page; game: Game; teams: seq[ClubId]; shown: int; kind: TeamKind) =
   ## The names on this page of the list, each with where the team is from.
@@ -112,8 +117,8 @@ func teamChoicePage*(lettering: Lettering; game: Game; request: TeamRequest; tea
                   else: tr("Player #{number} Select Team", number = request.newManager.get))
   if request.kind != vacantTeams: result.addToday(game)
   result.addPageCount(shown, count)
-  if request.kind notin {vacantTeams, humanTeams} and request.limit != onlyNational:
-    result.addKinds(request)
   result.addParts(game, teams, shown, count, request.kind)
+  if request.kind notin {vacantTeams, humanTeams} and request.limit != onlyNational:
+    result.addKinds(request) # which L1 and R1 then go through instead of the parts
   result.opening.start = some(0) # in the list, as one has to be chosen
   result.addList(game, teams, shown, request.kind)

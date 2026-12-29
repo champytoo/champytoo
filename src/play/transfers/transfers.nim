@@ -12,18 +12,20 @@ const
 proc browse(display: Display; game: Game; view: TransferView): Option[int] =
   ## Turn the pages of a list until the player leaves it, or presses one of the buttons above it,
   ## whose number is returned.
+  result = none(int)
   var shown = 1
   while true:
     display.show(transferListPage(display.lettering, game, view, shown))
-    var number = display.ask
-    while number == view.previousTarget and shown == 1 or
-        number == view.nextTarget and shown >= view.pageCount:
-      number = display.ask
-    if number == doneTarget: break
-    if number < view.buttons.len: return some(number)
-    if number == view.previousTarget: dec shown
-    elif number == view.nextTarget: inc shown
-  none(int)
+    while true: # until a button leads somewhere
+      let number = display.ask
+      if number == doneTarget: return
+      if number < view.buttons.len: return some(number)
+      if number notin [view.previousTarget, view.nextTarget]: break
+      let step = if number == view.nextTarget: 1 else: -1
+      let next = display.turnPage(shown, view.pageCount, step)
+      if next != shown:
+        shown = next
+        break
 
 proc showLatestTransfers*(display: Display; game: Game; transfers: sink seq[Transfer]) =
   ## Show the transfers since the player last went on. The pages that this one leads to can add

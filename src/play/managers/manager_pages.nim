@@ -52,8 +52,8 @@ proc chooseManager*(display: Display; game: Game): Option[ManagerId] =
     let number = display.ask
     case number
     of doneTarget: return
-    of previousPeople: pages.shown = max(pages.shown - 1, 1)
-    of nextPeople: pages.shown = min(pages.shown + 1, pages.count)
+    of previousPeople: pages.shown = display.turnPage(pages.shown, pages.count, -1)
+    of nextPeople: pages.shown = display.turnPage(pages.shown, pages.count, 1)
     else:
       let person = HumanId((pages.shown - 1) * peoplePerPage + number)
       return some(game.humans[person].manager)

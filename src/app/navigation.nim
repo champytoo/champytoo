@@ -38,7 +38,7 @@ func findNearest*(controls: seq[Control]; x, y: int): Option[Control] =
       least = distance
       result = some(control)
 
-func isBeyond(control, start: Control; direction: Direction): bool =
+func isBeyond*(control, start: Control; direction: Direction): bool =
   ## Does it begin only where the start ends?
   case direction
   of toLeft: control.x + control.width <= start.x
@@ -179,6 +179,16 @@ func findOtherEnd(row: seq[Control]; start: Control; direction: Direction): Cont
     let isFurther = if direction == toLeft: control.middle.x > result.middle.x
                     else: control.middle.x < result.middle.x
     if isFurther: result = control
+
+func findOnNextPage*(controls: seq[Control]; before: Control;
+                     direction: Direction): Option[Control] =
+  ## Where one comes in who has gone left or right to another page of a list: the near end of the
+  ## same row, or of the last one if the list is shorter here.
+  let isLongEnough = controls.anyIt(it.isEntry and it.isBeside(before))
+  let start = if isLongEnough: some(before) else: controls.findAgain(before)
+  if start.isNone: return none(Control)
+  let row = controls.filterIt(it.isBeside(start.get))
+  some(row.findOtherEnd(row[0], direction))
 
 func findNextInList*(controls: seq[Control]; start: Control; direction: Direction;
                      lean = none(Direction)): Option[Control] =

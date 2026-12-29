@@ -118,6 +118,7 @@ type
     isLeft: bool ## The next new page is the one that it was turned to.
     selected: Option[Control]
     pointer: Place ## Where that is on the page now. It is still selected if the pointer is there.
+    sideways: Option[Direction] ## if it was a direction that has turned the page
 
 const
   firstRepeat = 0.35 ## seconds that a direction is held before it repeats
@@ -129,6 +130,7 @@ const
   quick = 700.0 ## at first, with the stick all the way
   quickest = 1600.0 ## when it has been so for `hurryTime`
   hurryTime = 0.6
+  turnButtons: array[Turning, MouseButton] = [previousPageButton, nextPageButton]
 
 func controls(screen: Screen): seq[Control] = screen.page.controls
 
@@ -136,10 +138,10 @@ func pointAt(screen: Screen; control: Control): MouseState =
   let (x, y) = control.middle
   MouseState(x: x, y: y, buttons: screen.mouse.buttons)
 
-func click(mouse: MouseState): seq[PlayerEvent] =
-  ## Press and release the left button there.
-  @[toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons + {leftButton})),
-    toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons - {leftButton}))]
+func click(mouse: MouseState; button: MouseButton): seq[PlayerEvent] =
+  ## Press and release a button there.
+  @[toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons + {button})),
+    toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons - {button}))]
 
 func findSelected*(controller: Controller; screen: Screen): Option[Control] =
   ## What a press of A counts for. While a text is typed that is no control.
@@ -166,9 +168,9 @@ func comeUp(screen: Screen; button: MouseButton): seq[PlayerEvent] =
   mouse.buttons.excl button
   @[toMouse(mouse)]
 
-func clickBeside(mouse, rest: MouseState): seq[PlayerEvent] =
+func clickBeside(mouse, rest: MouseState; button = leftButton): seq[PlayerEvent] =
   ## Click somewhere, and let the pointer be where it rests.
-  @[toMouse(mouse)] & click(mouse) & toMouse(rest)
+  @[toMouse(mouse)] & click(mouse, button) & toMouse(rest)
 
 func choose(controller: Controller; screen: Screen; button: MouseButton): seq[PlayerEvent] =
   ## Click what is selected, or begin to drag it.
@@ -207,6 +209,22 @@ func findNext(screen: Screen; direction: Direction; lean: Lean; isHeld: bool): O
   if result.isNone and not isHeld and screen.mouse.buttons == {}:
     result = screen.controls.findAcross(start, direction, lean)
 
+func turnSideways(controller: var Controller; screen: Screen; direction: Direction;
+                  next: Option[Control]; isHeld: bool): Option[seq[PlayerEvent]] =
+  ## Go left or right from the end of a row to the page beside this one, if the list has any. If the
+  ## direction is held, it stops there.
+  result = none(seq[PlayerEvent])
+  if direction in {up, down} or screen.mouse.buttons != {}: return
+  let here = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
+  if here.isNone or not screen.controls.isInList(here.get): return
+  if next.isSome and next.get.isBeyond(here.get, direction): return
+  let turning = if direction == toLeft: toPreviousPage else: toNextPage
+  for control in screen.controls:
+    if turning in control.sideways:
+      if isHeld: return some(newSeq[PlayerEvent]())
+      controller.turned = TurnedPage(isLeft: true, selected: here, sideways: some(direction))
+      return some(clickBeside(screen.pointAt(control), screen.mouse, turnButtons[turning]))
+
 func go(controller: var Controller; screen: Screen; direction: Direction;
         isHeld = false): seq[PlayerEvent] =
   ## Do what a direction means now.
@@ -221,19 +239,21 @@ func go(controller: var Controller; screen: Screen; direction: Direction;
   let lean = if isAside: controller.wentAlong else: controller.wentAside
   if isAside: controller.wentAside = some(direction) else: controller.wentAlong = some(direction)
   let next = screen.findNext(direction, lean, isHeld)
-  if next.isSome: @[toMouse(screen.pointAt(next.get))] else: @[]
+  let events = controller.turnSideways(screen, direction, next, isHeld)
+  if events.isSome: events.get
+  elif next.isSome: @[toMouse(screen.pointAt(next.get))] else: @[]
 
 func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerEvent] =
   ## Click the button that turns the pages, if there is one, and let the pointer be where it was.
   if screen.typing.isTyping or screen.mouse.buttons != {}: return @[]
   for control in screen.controls:
-    if control.turning == some(turning):
+    if turning in control.turnings:
       let pointer = (screen.mouse.x, screen.mouse.y)
       if controller.turned.selected.isNone or controller.turned.pointer != pointer:
         controller.turned.selected = controller.findSelected(screen)
         controller.turned.pointer = pointer
       controller.turned.isLeft = true
-      return clickBeside(screen.pointAt(control), screen.mouse)
+      return clickBeside(screen.pointAt(control), screen.mouse, turnButtons[turning])
   @[]
 
 func goToEnd(controller: Controller; screen: Screen; direction: Direction): seq[PlayerEvent] =
@@ -340,8 +360,11 @@ func findOnTurned(controller: var Controller; screen: Screen): Option[Place] =
   ## Where the pointer has to go on a page that L1 or R1 has led to, to stay on the same thing.
   controller.turned.isLeft = false
   if controller.turned.selected.isNone: return none(Place)
-  let control = screen.controls.findAgain(controller.turned.selected.get)
+  let (before, sideways) = (controller.turned.selected.get, controller.turned.sideways)
+  let control = if sideways.isNone: screen.controls.findAgain(before)
+                else: screen.controls.findOnNextPage(before, sideways.get)
   if control.isNone: return none(Place)
+  if sideways.isSome: controller.turned = TurnedPage(selected: control)
   controller.turned.pointer = control.get.middle
   some(controller.turned.pointer)
 

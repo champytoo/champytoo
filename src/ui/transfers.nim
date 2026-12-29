@@ -111,3 +111,5 @@ func transferListPage*(lettering: Lettering; game: Game; view: TransferView; sho
     result.addBar(bar, buttons)
   result.addList(game, view, shown)
   result.addBottom(view.previousTarget, view.nextTarget)
+  # A list without buttons comes by itself, and one goes on from there.
+  if view.buttons.len > 0 and view.transfers.len > 0: result.opening.start = some(firstPlayerTarget)

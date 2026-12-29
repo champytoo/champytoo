@@ -246,6 +246,7 @@ func searchPage*(lettering: Lettering; game: Game; view: SearchView): Page =
   result.addRightBar(view, game)
   result.addList(view, game)
   result.addBottom(previousTarget, nextTarget)
+  if view.players.len > 0: result.opening.start = some(firstPlayerTarget)
   for question in Question: result.addQuestion(view, game, question)
 
 func questionButtons*(lettering: Lettering; game: Game; view: SearchView;
@@ -347,6 +348,7 @@ func skillLimitsPage*(lettering: Lettering; game: Game; team: ClubId; limits: Sk
     result.addTextBox(heads[i + 1], text, style(tiny, silver), box(gray))
   for place in 0 .. searchedSkills.high: result.addSkill(place, limits)
   result.addDone
+  result.opening.start = some(firstLimitTarget)
 
 func findChange*(number: int): LimitChange =
   ## What the button with this number changes.

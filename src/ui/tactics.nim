@@ -288,4 +288,5 @@ func tacticsPage*(lettering: Lettering; game: Game; tactics: Tactics): Page =
   let targets = PitchTargets(place: placeTarget, player: playerTarget)
   result.addPitch(game, tactics.lineup,
                   if tactics.isOurs: some(targets) else: none(PitchTargets))
-  result.opening.start = some(shirtTarget) # only during a match, as it is no target before
+  # Only during a match a number can be chosen.
+  result.opening.start = some(if tactics.lineup.appearances.isSome: shirtTarget else: nameTarget)

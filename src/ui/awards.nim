@@ -67,6 +67,7 @@ func addViewButtons(page: var Page; shown: AwardsView) =
     var tabs: seq[Tab]
     for view in bar.views: tabs.add (ord(view), viewButtons[view].tr.inRows)
     page.addTabs(bar.area, tabs, ord(shown))
+  page.letTurnTabs(AwardsView.mapIt(ord(it)), ord(shown))
 
 func describe(game: Game; award: string; winner: Winner): AwardRow =
   AwardRow(award: award, winner: winner.fullName,

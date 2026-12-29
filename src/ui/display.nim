@@ -1,10 +1,10 @@
 ## Where pages are shown, and what the player does there.
 
-import std/[options, times]
+import std/[math, options, times]
 import ../sim/[clubs, lists]
 import controls, letters, page, page_parts, preferences, sounds
 
-export controls.clicked, preferences
+export controls.Turning, controls.clicked, preferences
 
 # --- Ending ---
 # Why a game ended.
@@ -134,6 +134,18 @@ method wasRightButton*(display: Display): bool {.base, gcsafe.} =
 method wasLeftHalf*(display: Display): bool {.base, gcsafe.} =
   ## Was it on the left half of its target?
   true
+
+method turning*(display: Display): Option[Turning] {.base, gcsafe.} =
+  ## Was it made with a button of a controller that turns the pages?
+  none(Turning)
+
+proc turnPage*(display: Display; shown, count, step: int): int =
+  ## The page to show after a step, from 1. Beyond the first and the last there is none, but the
+  ## buttons of a controller go around.
+  let next = shown + step
+  if next in 1 .. count: next
+  elif display.turning.isSome and count > 0: euclMod(next - 1, count) + 1
+  else: shown
 
 method waitForRelease*(display: Display) {.base, gcsafe.} =
   ## Wait until no button is held any more.

@@ -13,11 +13,14 @@ import sim/players/careers
 import sim/matches/matches
 import sim/teams/[lineups, squads]
 import sim/transfers/[deals, transfers]
-import ui/[controls, display, lettering, letters, list_pages, menus, page, page_parts, player,
-           squad]
+import ui/[controls, display, game_options, lettering, letters, list_pages, menus, page,
+           page_parts, player, squad]
 import world/creation
 import ui/managers as manager_pages
 import ui/search as search_page
+from sim/transfers/transfers as moves import nil
+from ui/preferences import classicLook, normalSpeed
+from ui/transfers as transfer_pages import TransferView, transferListPage
 from helpers/folders import newFolder
 from sim/transfers/player_choices import listForLoan, offerContract
 from ui/tactics as tactics_page import Tactics, tacticsPage
@@ -148,7 +151,28 @@ suite "where a page begins":
     for (options, start) in [(@[listForLoan, offerContract], ord(listForLoan)), (@[], doneTarget)]:
       check ownPlayerPage(readGameFonts().measure, game, PlayerId(0), options).findStart == start
 
-  test "is the first number of the tactics during a match, and before it Done":
+  test "is the first thing to change in the options":
+    let lettering = readGameFonts().measure
+    proc start(isFixed: bool): int =
+      gameOptionsPage(lettering, Game(), {}, {}, {}, normalSpeed, some(classicLook),
+          isFixed).findStart
+    check start(isFixed = false) == ord(low(GameChoice))
+    check start(isFixed = true) == speedTarget
+
+  test "is the first transfer of a list that the player has opened, but not in the news":
+    let lettering = readGameFonts().measure
+    var game = Game()
+    game.clubs.add Club(englishShortName: "Town")
+    game.players.add Player(secondName: "Lovelace")
+    let transfer = moves.Transfer(date: Date(year: 1997, month: 7, day: 1))
+    for (buttons, transfers, isFirst) in [(@["Month"], @[transfer], true), (@["Month"], @[], false),
+                                          (@[], @[transfer], false)]:
+      let page = transferListPage(lettering, game, TransferView(
+        title: "Transfers", subtitle: "July", buttonsWidth: 141, buttons: buttons,
+        transfers: transfers), 1)
+      check (page.findStart != doneTarget) == isFirst
+
+  test "is the first number of the tactics during a match, and before it the first name":
     var game = Game()
     game.players.add Player(secondName: "Lovelace")
     game.clubs.add Club(englishShortName: "Town")
@@ -156,7 +180,7 @@ suite "where a page begins":
     tactics.lineup.club.shirts[1].wearer = some(PlayerId(0))
     for isPlaying in [false, true]:
       if isPlaying: tactics.lineup.appearances = some(default(array[1 .. shirtCount, Appearance]))
-      let expected = if isPlaying: tactics_page.shirtTarget else: doneTarget
+      let expected = if isPlaying: tactics_page.shirtTarget else: tactics_page.nameTarget
       check tacticsPage(readGameFonts().measure, game, tactics).findStart == expected
 
 suite "a click on the number of a player":

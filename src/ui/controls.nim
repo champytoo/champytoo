@@ -22,7 +22,8 @@ type
   Control* = object
     number*: int ## tells it apart
     x*, y*, width*, height*: int
-    turning*: Option[Turning]
+    turnings*: set[Turning]
+    sideways*: set[Turning] ## the same for who goes left or right from the end of a row of the list
     isEntry*: bool ## of a list, and not a button
     repeats*: bool ## as long as the button is held
     hasTwoWays*: bool ## A click on its left half goes back, and one on its right half forward.
@@ -48,6 +49,7 @@ func middle*(control: Control): tuple[x, y: int] =
 type
   MouseButton* = enum
     leftButton, rightButton
+    previousPageButton, nextPageButton ## which no mouse has: L1 and R1 of a controller
   MouseState* = object
     x*, y*: int
     buttons*: set[MouseButton]

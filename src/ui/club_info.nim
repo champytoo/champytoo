@@ -268,7 +268,7 @@ func addTopics(page: var Page; shown: InfoTopic; isNational: bool) =
     let text = if topic == competitionTopic and isNational: tr"Tournament History" else: name.tr
     tabs.add (ord(topic), text.inRows)
   page.addTabs(topicBar, tabs, ord(shown))
-  page.letTurn(ord(shown) - 1, ord(shown) + 1)
+  page.letTurnTabs(tabs.mapIt(it.number), ord(shown))
 
 func chooseFirst*(game: Game; club: ClubId; history: ClubHistory; topic: InfoTopic): Option[int] =
   ## What a topic shows at first. A club that never was in a competition has nothing to show there.

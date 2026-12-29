@@ -95,6 +95,7 @@ func recordsPage*(lettering: Lettering; title, subtitle, corner: string; rows: s
     result.writeLeft(cells[0], " " & row.name, style(large, silver))
     result.writeLeft(cells[1], row.country, style(small, softYellow))
     result.writeLeft(cells[2], row.club, style(small, orange))
+  result.opening.start = some(firstRowTarget)
 
 func gridPage(lettering: Lettering; title, subtitle, corner: string; pages: Pages): Page =
   ## A page for many small things in columns.
@@ -107,6 +108,7 @@ func gridPage(lettering: Lettering; title, subtitle, corner: string; pages: Page
   else: result.addDone
   result.addShade(gridArea)
   result.addCorner(corner)
+  result.opening.start = some(firstRowTarget)
 
 func gridCell(i, columns, lines: int): Area =
   gridArea.inside(gridMargin).columns(columns)[i div lines].rows(lines)[i mod lines].inside(1)

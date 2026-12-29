@@ -151,6 +151,9 @@ func managerCareerPage*(lettering: Lettering; game: Game; career: CareerPage): P
   result.addTopics(career.topic)
   result.addNotes(game, career)
   result.addBottom(previousNotes, nextNotes)
+  result.letTurnTabs(CareerTopic.mapIt(ord(it)), ord(career.topic),
+                     if career.shown > 1: some(previousNotes) else: none(int),
+                     if career.shown < career.pageCount: some(nextNotes) else: none(int))
 
 # --- Manager tables ---
 # The tables of managers: the best known, those with most points, and those who may lose their job.

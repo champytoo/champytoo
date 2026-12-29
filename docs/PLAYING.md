@@ -81,6 +81,7 @@ If you use the directions, something fitting is selected when a new screen comes
 
 - in the squad of your own team the box for the number of the first player, and in the tactics during a match his
   number;
+- in other lists of players to choose from, such as those of a search, the first name, and in the options the first one;
 - where you have to choose something, such as the leagues or your team, the first entry;
 - in a menu its first button, which is `Done` in the main menu on a new day;
 - on all other screens with a `Done` that button;
@@ -95,9 +96,18 @@ push the stick a little, and gets faster and faster while you push it all the wa
 When two buttons are as close as each other, you go on to the side where you went before. For example, right and then
 down leads down to the right.
 
-At the end of a list the directions lead to the buttons beyond it. If there are none to the left or the
-right, they lead to the other end of the row. Down from the last row of the screen, such as from `Done`, leads to the
-first row, and up from the first row leads to the last. When you hold a direction, it stops there.
+At the end of a list the directions lead to the buttons beyond it. If there are none to the left or the right, they lead
+to the other end of the row. Down from the last row of the screen, such as from `Done`, leads to the first row, and up
+from the first row leads to the last. When you hold a direction, it stops there.
+
+**Previous Page** and **Next Page** also lead through the parts of a page that has a row of buttons for them, such as
+that of a player, of a team's history or of a match. If a part has several pages, those come first. After the last page
+they lead to the first one, and before the first to the last. The buttons on the page stop at the ends, as in the
+original.
+
+Where you choose a team, and in the fixtures of a team, the list can have several pages below a row of such buttons.
+**Previous Page** and **Next Page** lead through the buttons there. To go to another page of the list, go left from its
+first column or right from its last one.
 
 When you go to the previous or the next page, the same place in the list stays selected. If the last page is too short
 for that, its last entry is, and when you turn back you are where you were.

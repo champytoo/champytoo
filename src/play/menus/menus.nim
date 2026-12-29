@@ -41,27 +41,24 @@ proc save*(menus: Menus; isSilent: bool) =
 
 # --- Page turning ---
 
+proc turn*(pages: var Pages; display: Display; number: int): bool =
+  ## Go to another page of a list, if this is one of the buttons for that.
+  result = number in [previousTarget, nextTarget]
+  if result:
+    let step = if number == nextTarget: 1 else: -1
+    pages.shown = display.turnPage(pages.shown, pages.count, step)
+
 proc browse*(display: Display; count: int; makePage: proc (pages: Pages): Page {.gcsafe.};
              first = 1) =
   ## Show the pages until the player leaves them. Each is made anew when it is shown.
   var pages = Pages(shown: first, count: count)
   while true:
     display.show(makePage(pages))
-    var number = display.ask
-    while number == previousTarget and pages.shown == 1 or
-        number == nextTarget and pages.shown == count:
-      number = display.ask
-    case number
-    of doneTarget: return
-    of previousTarget: dec pages.shown
-    of nextTarget: inc pages.shown
-    else: discard # the page of a club or a player was open
-
-proc turn*(pages: var Pages; number: int): bool =
-  ## Go to another page of a list, if this is one of the buttons for that.
-  result = number in [previousTarget, nextTarget]
-  if number == previousTarget: pages.shown = max(pages.shown - 1, 1)
-  elif number == nextTarget: pages.shown = min(pages.shown + 1, pages.count)
+    while true: # until a button leads somewhere
+      let (number, shown) = (display.ask, pages.shown)
+      if number == doneTarget: return
+      if not pages.turn(display, number): break # the page of a club or a player was open
+      if pages.shown != shown: break
 
 proc pick*(display: Display; view: PickView): Option[int] =
   ## A row of a list, or `cornerRow` or `actionRow`; none if the player leaves it.
@@ -74,7 +71,7 @@ proc pick*(display: Display; view: PickView): Option[int] =
     if number == doneTarget: return
     if number == cornerTarget: return some(cornerRow)
     if number == actionTarget: return some(actionRow)
-    if not view.pages.turn(number):
+    if not view.pages.turn(display, number):
       result = some(view.pages.rowsShown(view.rows.len).a + number - firstPickTarget)
 
 # --- Typing ---

@@ -209,6 +209,7 @@ func addRows(page: var Page; view: PickView) =
   let isTable = view.heads != default(array[2, string])
   if isTable: page.addHeads(view.heads)
   let shown = view.pages.rowsShown(view.rows.len)
+  var first = none(int)
   for i in shown:
     let row = view.rows[i]
     let line = i - shown.a
@@ -217,7 +218,7 @@ func addRows(page: var Page; view: PickView) =
     if not row.isFixed:
       let target = firstPickTarget + line
       page.addTarget(target, cells[0].upTo(cells[1]))
-      if page.opening.start.isNone: page.opening.start = some(target)
+      if first.isNone: first = some(target)
     elif isTable and i < shown.b and not view.rows[i + 1].isFixed:
       let y = cells[0].y + cells[0].height
       page.addLine(listArea.x + 2, y, listArea.x + listArea.width - 3, y, cyan, isDashed = true)
@@ -225,6 +226,7 @@ func addRows(page: var Page; view: PickView) =
     page.writeLeft(cells[0], " " & row.name, style(if row.isFixed: small else: large, color))
     page.writeCentered(cells[1], [row.note],
                        style(small, if isTable and not row.isMarked: lightCyan else: color))
+  if first.isSome: page.opening.start = first
 
 func pickPage*(lettering: Lettering; view: PickView): Page =
   ## The targets of the rows that are shown are counted from `firstPickTarget`.

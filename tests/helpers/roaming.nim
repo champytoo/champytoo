@@ -36,7 +36,9 @@ func isStraight(start, goal: Control; command: Command): bool =
   else: isInColumn or down > 0
 
 func goesAround(controls: seq[Control]; start, goal: Control; command: Command): bool =
-  ## Does it lead from the last row of the screen to the first, or the other way?
+  ## Does it lead from the last row of the screen to the first, or the other way? A column of a list
+  ## can end before the others do, and what is in those is not on the way.
+  let controls = controls.filterIt(it == goal or not (it.isEntry and it.x != start.x))
   case command
   of upCommand: controls.allIt(it.y + it.height > start.y and it.y < goal.y + goal.height)
   of downCommand: controls.allIt(it.y < start.y + start.height and it.y + it.height > goal.y)

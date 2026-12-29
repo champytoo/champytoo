@@ -95,13 +95,13 @@ suite "the shoulder buttons":
   const pointer = MouseState(x: 5, y: 5)
   let screen = Screen(mouse: pointer, page: ShownPage(controls: @[
     Control(number: 1, x: 0, y: 0, width: 20, height: 20),
-    Control(number: 2, x: 100, y: 200, width: 50, height: 20, turning: some(toNextPage))]))
+    Control(number: 2, x: 100, y: 200, width: 50, height: 20, turnings: {toNextPage})]))
 
   test "click what turns the pages, and leave the pointer where it is":
     var controller = Controller()
     let events = controller.press(screen, nextPageCommand)
     check events.mapIt((it.mouse.x, it.mouse.y)) == [(125, 210), (125, 210), (125, 210), (5, 5)]
-    check events.mapIt(it.mouse.buttons) == [{}, {leftButton}, {}, {}]
+    check events.mapIt(it.mouse.buttons) == [{}, {nextPageButton}, {}, {}]
     check controller.release(screen, nextPageCommand).len == 0
 
   test "do nothing without such a button, while something is dragged or a text is typed":

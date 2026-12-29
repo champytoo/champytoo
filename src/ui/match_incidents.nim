@@ -94,6 +94,7 @@ func addViews(page: var Page; game: Game; match: Match; current: ReportView) =
       of awayPlayersView: @[awaySide.nameOf, tr"Player Stats"]
     tabs.add (ord(view), texts)
   page.addTabs(viewBar, tabs, ord(current))
+  page.letTurnTabs(tabs.mapIt(it.number), ord(current))
 
 func isRunning*(game: Game; match: Match): bool =
   ## Is the match going on right now?

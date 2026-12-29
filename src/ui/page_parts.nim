@@ -1,7 +1,7 @@
 ## What pages are put together from: headings, rows of buttons, menus, amounts to choose, and longer
 ## texts.
 
-import std/[options, strutils]
+import std/[math, options, strutils]
 import ../sim/[games, lists]
 import languages, page
 
@@ -78,6 +78,17 @@ func addTabs*(page: var Page; area: Area; tabs: openArray[Tab]; shown: int) =
   var buttons: seq[BarButton]
   for tab in tabs: buttons.add tabButton(tab.number, tab.texts, isShown = tab.number == shown)
   page.addBar(area, buttons)
+
+func tabBeside*(tabs: openArray[int]; shown, step: int): Option[int] =
+  ## The one before or after the one that is shown. After the last comes the first again.
+  if tabs.len < 2: none(int) else: some(tabs[euclMod(tabs.find(shown) + step, tabs.len)])
+
+func letTurnTabs*(page: var Page; tabs: openArray[int]; shown: int;
+                  previousPage = none(int); nextPage = none(int)) =
+  ## Let a controller go through the tabs with these numbers as if they were pages. If the tab that
+  ## is shown has pages itself, these buttons lead to those around the one of now, which come first.
+  page.letTurn(if previousPage.isSome: previousPage else: tabs.tabBeside(shown, -1),
+               if nextPage.isSome: nextPage else: tabs.tabBeside(shown, 1))
 
 func namedDone(name: string; isStart: bool): BarButton =
   result = barButton(some(doneTarget), @[name], large)

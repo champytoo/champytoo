@@ -11,7 +11,7 @@ const
   nextTarget* = 2
   developerPages = 2
   rows = 16 ## of researchers on a page
-  creditsPageCount = developerPages + everyResearcher.len div rows
+  creditsPageCount* = developerPages + everyResearcher.len div rows
 
   boxArea = area(20, 120, 601, 301)
   textRow = area(30, 130, 580, 23)
@@ -62,7 +62,8 @@ func addButtons(page: var Page; shown: int) =
   if shown == 1: page.addBar(bottomBar, [doneButton, next], buttonWeights[1 .. 2])
   elif shown == creditsPageCount: page.addBar(bottomBar, [back, doneButton], buttonWeights[0 .. 1])
   else: page.addBar(bottomBar, [back, doneButton, next], buttonWeights)
-  page.letTurn(backTarget, nextTarget)
+  page.letTurn(previous = if shown == 1: nextTarget else: backTarget,
+               next = if shown == creditsPageCount: backTarget else: nextTarget)
   page.opening.screen = "Credits"
 
 func creditsPage*(lettering: Lettering; game: Game; gameName: string; shown: int): Page =

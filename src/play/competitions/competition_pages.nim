@@ -1,6 +1,6 @@
 ## The pages about a competition: its matches, its draw, its tables, and who is best in it.
 
-import std/[options, sets]
+import std/[math, options, sets]
 import ../../sim/competitions/[competition_ranks, rounds, standings]
 import ../../ui/[display, list_pages, page, page_parts]
 import ../../world/[record_books, worlds]
@@ -68,7 +68,12 @@ func findPart(organizer: Organizer; parts: seq[TablePart]; competition: Competit
   if club.isSome: organizer.findPart(parts, competition, none(ClubId)) else: 0
 
 proc turn(organizer: Organizer; parts: seq[TablePart]; number, shown: int): Option[int] =
-  ## The part that a button leads to, if there is one.
+  ## The part that a button leads to, if there is one. The buttons of a controller go through all
+  ## parts and around.
+  if number in [previousTableTarget, nextTableTarget, otherPartTarget] and
+      organizer.display.turning.isSome:
+    let step = if organizer.display.turning == some(toNextPage): 1 else: -1
+    return some(euclMod(shown + step, parts.len))
   case number
   of previousTableTarget: parts.previousTable(shown)
   of nextTableTarget: parts.nextTable(shown)

@@ -96,6 +96,7 @@ func contractPage*(lettering: Lettering; game: Game; view: ContractView): Page =
   result.addPart(game, view)
   let parts = ContractPart.toSeq.mapIt((firstPartTarget + ord(it), partTexts[it].tr.inRows))
   result.addTabs(partsArea, parts, firstPartTarget + ord(view.part))
+  result.letTurnTabs(parts.mapIt(it[0]), firstPartTarget + ord(view.part))
   result.addBar(bottomBar, [barButton(some(offerTarget), tr"Offer Contract".inRows, tiny),
                             cancelButton], bottomWeights)
   result.back = some(doneTarget)

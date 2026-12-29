@@ -225,8 +225,9 @@ func squadPage*(lettering: Lettering; game: Game; squad: Squad): Page =
   result.addShirts(game, squad)
   result.addMembers(game, squad)
   result.addLowerBars(squad)
-  if game.isLedByHuman(squad.team) and squad.members.len > 0:
-    result.opening.start = some(shirtBoxTarget)
+  if squad.members.len > 0:
+    let isOwn = game.isLedByHuman(squad.team)
+    result.opening.start = some(if isOwn: shirtBoxTarget else: nameTarget)
 
 func shirtsPage*(lettering: Lettering; game: Game; squad: Squad): Page =
   ## Only what changes with the numbers of the shirts.

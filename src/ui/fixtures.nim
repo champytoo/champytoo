@@ -322,11 +322,14 @@ func cancelButtonAlone*(lettering: Lettering; isCancelling: bool): Page =
   result.addButton(friendlyArea.columns(3)[2], button)
   result.targets[0].box = some(box(gray))
 
+func button(view: CalendarView): TeamTarget =
+  case view
+  of playedDays: playedDaysButton
+  of wholeSeason: wholeSeasonButton
+
 func addViewButtons(page: var Page; shown: CalendarView) =
   ## The choice between the two kinds of this page.
-  let shownButton = case shown
-    of playedDays: playedDaysButton
-    of wholeSeason: wholeSeasonButton
+  let shownButton = shown.button
   page.addTabs(viewArea, [(ord(playedDaysButton), tr"Fixtures And Results".inRows),
                           (ord(wholeSeasonButton), tr"Full Season Calendar".inRows)],
                ord(shownButton))
@@ -349,3 +352,6 @@ func teamFixturesPage*(lettering: Lettering; game: Game; view: TeamView): Page =
   result.addDays(game, view)
   result.addViewButtons(view.kind)
   result.addBottom(ord(previousScreen), ord(nextScreen))
+  result.letTurnTabs([ord(playedDaysButton), ord(wholeSeasonButton)], ord(view.kind.button))
+  if view.pageCount > 1:
+    result.letTurnSideways(some(ord(previousScreen)), some(ord(nextScreen)))

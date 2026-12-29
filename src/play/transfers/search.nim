@@ -282,8 +282,9 @@ proc remove(page: var SearchPage; place: int): Step =
 
 proc turnPage(page: var SearchPage; step: int): Step =
   ## Go to the page before or after, if there is one.
-  if page.shown + step notin 1 .. page.pageCount: return wait
-  page.shown += step
+  let next = page.display.turnPage(page.shown, page.pageCount, step)
+  if next == page.shown: return wait
+  page.shown = next
   showAgain
 
 proc follow(page: var SearchPage; number: int; shownPlace: WantedPlace): Step =

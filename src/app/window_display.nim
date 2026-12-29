@@ -281,6 +281,12 @@ method wasRightButton(display: WindowDisplay): bool = display.hands.pressedLast 
 
 method wasLeftHalf(display: WindowDisplay): bool = display.wasLeft
 
+method turning(display: WindowDisplay): Option[Turning] =
+  case display.hands.pressedLast
+  of previousPageButton: some(toPreviousPage)
+  of nextPageButton: some(toNextPage)
+  of leftButton, rightButton: none(Turning)
+
 # --- Texts ---
 
 method address(display: WindowDisplay; message: Message; answers: Answers): Letter =

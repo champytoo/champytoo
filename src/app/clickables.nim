@@ -78,7 +78,8 @@ func listControls*(clickables: Clickables; open: OpenPages): seq[Control] =
   for target in clickables.listAwake(open):
     let area = target.area
     result.add Control(number: target.number, x: area.x, y: area.y, width: area.width,
-                       height: area.height, turning: target.turning, isEntry: target.isEntry,
+                       height: area.height, turnings: target.turnings,
+                       sideways: target.sideways, isEntry: target.isEntry,
                        repeats: target.repeats, hasTwoWays: target.hasTwoWays)
 
 func pages*(target: Target): set[PageKind] =

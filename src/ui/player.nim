@@ -400,6 +400,11 @@ func playerPage*(lettering: Lettering; game: Game; view: PlayerView): Page =
   else:
     result.addDone
     result.addSeasonRecord(player)
+  let hasPages = view.topic == careerTopic
+  result.letTurnTabs(
+    player.listTopics.mapIt(ord(it)), ord(view.topic),
+    if hasPages and view.career.shown > 1: some(previousTarget) else: none(int),
+    if hasPages and view.career.shown < view.career.pageCount: some(nextTarget) else: none(int))
 
 # --- Player options ---
 # The page with all that can be done about a player.

@@ -49,7 +49,8 @@ type
     isHint*: bool ## to point at it is enough
     repeats*: bool ## as long as the button is held
     hasTwoWays*: bool ## back with its left half, and forward with its right one
-    turning*: Option[Turning] ## of the pages, for which a controller has buttons
+    turnings*: set[Turning] ## of the pages, for which a controller has buttons
+    sideways*: set[Turning] ## of the pages, for who goes left or right from the end of a row
   Photo* = object
     ## What is behind a page. If nothing else is said, the photo of the page before stays.
     file*: string
@@ -228,11 +229,21 @@ func addTextBox*(page: var Page; area: Area; text: string; style: Style; box: Bo
   page.addBox(area, box)
   page.writeCentered(area, [text], style.onBox(box))
 
-func letTurn*(page: var Page; previous, next: int) =
-  ## The targets with these numbers turn the pages of the screen. A number may belong to none.
+func letTurn*(page: var Page; previous, next: Option[int]) =
+  ## The targets with these numbers turn the pages of the screen, and no others.
   for target in page.targets.mitems:
-    if target.number == previous: target.turning = some(toPreviousPage)
-    elif target.number == next: target.turning = some(toNextPage)
+    target.turnings = {}
+    if some(target.number) == previous: target.turnings.incl toPreviousPage
+    if some(target.number) == next: target.turnings.incl toNextPage
+
+func letTurnSideways*(page: var Page; previous, next: Option[int]) =
+  ## The same for who goes left from the first column of a list, or right from the last one.
+  for target in page.targets.mitems:
+    if some(target.number) == previous: target.sideways.incl toPreviousPage
+    if some(target.number) == next: target.sideways.incl toNextPage
+
+func letTurn*(page: var Page; previous, next: int) = page.letTurn(some(previous), some(next))
+  ## The same. A number may belong to no target.
 
 func isEntry*(target: Target): bool = target.box.isNone and not target.isHint
   ## Is it an entry of a list? Those have no boxes.

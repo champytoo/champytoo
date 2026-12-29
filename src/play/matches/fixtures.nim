@@ -128,8 +128,9 @@ proc browseDay(planner: MatchPlanner; wish: var DayWish; seen: var HashSet[ClubI
           wish.date = date.get
           return true
       of ord(previousPage), ord(nextPage):
-        let next = if number == ord(nextPage): page + 1 else: page - 1
-        if next in parts.low .. parts.high:
+        let step = if number == ord(nextPage): 1 else: -1
+        let next = planner.display.turnPage(page + 1, parts.len, step) - 1
+        if next != page:
           page = next
           break
       else:
@@ -257,9 +258,10 @@ proc chooseOpponent(page: var TeamPage; planner: MatchPlanner; isHome: bool): Te
   if page.opponent.isSome: page.isHome = isHome
   listAgain
 
-proc turnPage(page: var TeamPage; step: int): TeamStep =
-  if page.page + step notin 0 ..< page.pageCount: return wait
-  page.page += step
+proc turnPage(page: var TeamPage; display: Display; step: int): TeamStep =
+  let next = display.turnPage(page.page + 1, page.pageCount, step) - 1
+  if next == page.page: return wait
+  page.page = next
   showAgain
 
 proc followDay(page: var TeamPage; planner: MatchPlanner; number: int): TeamStep =
@@ -288,8 +290,8 @@ proc follow(page: var TeamPage; planner: MatchPlanner; number: int): TeamStep =
     page.kind = kind
     page.opponent = none(ClubId)
     listAgain
-  of ord(previousScreen): page.turnPage(-1)
-  of ord(nextScreen): page.turnPage(1)
+  of ord(previousScreen): page.turnPage(planner.display, -1)
+  of ord(nextScreen): page.turnPage(planner.display, 1)
   else: page.followDay(planner, number)
 
 proc showTeamFixtures*(planner: MatchPlanner; team: ClubId) =

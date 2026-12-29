@@ -108,8 +108,11 @@ proc showCredits(display: Display; game: Game) =
     display.show(creditsPage(display.lettering, game, gameName, shown))
     let number = display.ask
     if number == doneTarget: return
-    elif number == backTarget: dec shown
-    elif number == nextTarget: inc shown
+    if number notin [backTarget, nextTarget]: continue
+    # A controller goes back from the first page too, which has only one of these buttons.
+    let isForward = display.turning.get(if number == nextTarget: toNextPage else: toPreviousPage) ==
+      toNextPage
+    shown = display.turnPage(shown, creditsPageCount, if isForward: 1 else: -1)
 
 proc showOptions*(menus: Menus) =
   ## Show the menu until the player leaves it.

@@ -56,7 +56,7 @@ proc chooseRecord(editor: Editor; kind: DatabaseKind; words, corner: string;
     editor.display.show(recordsPage(editor.display.lettering, kind.trName,
                                     kind.describeSearch(words), corner, rows, pages))
     let number = editor.display.ask
-    if pages.turn(number): continue
+    if pages.turn(editor.display, number): continue
     case number
     of doneTarget: return none(int)
     of cornerTarget: return some(-1)
@@ -81,7 +81,7 @@ proc chooseWord(editor: Editor; field: string; words: seq[string]): Option[strin
                                                     else: none(PaletteColor)))
     editor.display.show(wordsPage(editor.display.lettering, title(), field, rows, pages))
     let number = editor.display.ask
-    if pages.turn(number): continue
+    if pages.turn(editor.display, number): continue
     case number
     of doneTarget: return none(string)
     of cornerTarget: return some("")
@@ -155,7 +155,7 @@ proc editRecord(editor: Editor; kind: DatabaseKind; row: int) =
     editor.display.show(recordPage(editor.display.lettering, kind.trName,
                                    editor.draft.describe(kind, row).name, rows, pages))
     let number = editor.display.ask
-    if pages.turn(number): continue
+    if pages.turn(editor.display, number): continue
     case number
     of doneTarget: return
     of cornerTarget:
