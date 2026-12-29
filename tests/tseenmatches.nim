@@ -59,7 +59,7 @@ suite "the speed of a match":
     watcher.show.beginPlay(Match())
     check "Normal speed" notin watcher.texts
     for (speed, name) in [(threefoldSpeed, "3x speed"), (sixfoldSpeed, "6x speed"),
-                          (twelvefoldSpeed, "12x speed"), (normalSpeed, "Normal speed")]:
+                          (normalSpeed, "Normal speed")]:
       watcher.script.press(space)
       discard watcher.playMinute
       check watcher.show.display.matchSpeed == speed
@@ -94,7 +94,7 @@ suite "the speed of a match":
     check abs(time - (600 + (longComment - 600) div 3)) <= tolerance
 
   test "does not hold the match up when it goes from the fastest back to the usual":
-    let watcher = newWatcher(twelvefoldSpeed)
+    let watcher = newWatcher(high(MatchSpeed))
     watcher.show.beginPlay(Match())
     const half = passagesInMinute div 2
     discard watcher.playPassages(0 ..< half)

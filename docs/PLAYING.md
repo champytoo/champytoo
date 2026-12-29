@@ -50,7 +50,7 @@ While you type a text:
 You can type the letters of all languages that the fonts have, such as `ð`, `ł`, `ő`, `ω` or `ж`. Names in a database
 can only have those of Western Europe, as the files have no room for others.
 
-**Match Speed** leads to the next speed: normal, 3, 6 and 12 times as fast, and then normal again. The page says for a
+**Match Speed** leads to the next speed: normal, 3 and 6 times as fast, and then normal again. The page says for a
 moment which one it is. The next match begins with the speed that you used last.
 
 **Back** leads back from every page that you have opened yourself, such as from the page of a player to his team, and

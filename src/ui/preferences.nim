@@ -9,11 +9,11 @@ type
     extraComments ## They also say what was recorded for older versions, but never used.
   MatchSpeed* = enum
     ## How fast a match goes that somebody watches, with its comments.
-    normalSpeed = "Normal", threefoldSpeed = "3x", sixfoldSpeed = "6x", twelvefoldSpeed = "12x"
+    normalSpeed = "Normal", threefoldSpeed = "3x", sixfoldSpeed = "6x"
 
 const
   soundPreferences* = {crowdSounds, spokenComments} ## They need the files of an older version.
-  speedUps*: array[MatchSpeed, int] = [1, 3, 6, 12] ## so many times as fast
+  speedUps*: array[MatchSpeed, int] = [1, 3, 6] ## so many times as fast
 
 func next*(speed: MatchSpeed): MatchSpeed =
   ## The next one up. After the fastest comes the first again.

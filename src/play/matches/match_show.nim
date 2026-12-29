@@ -67,7 +67,7 @@ const
   pauses: array[Pause, Duration] = [
     shortPause: initDuration(milliseconds = 600), pause: initDuration(milliseconds = 1200),
     longPause: initDuration(milliseconds = 2400)]
-  blinks: array[MatchSpeed, int] = [30, 30, 14, 6] ## The original blinks as long when it is fast.
+  blinks: array[MatchSpeed, int] = [30, 30, 14] ## The original blinks as long when it is fast.
   blinkTime = initDuration(milliseconds = 107)
     ## The original waits for 60, but by the clock of DOS, which only moved every 55: so most blinks
     ## took two of its steps. The other times are so long that it makes no difference.
