@@ -158,6 +158,17 @@ suite "contracts and prices":
       check world.player.club == some(buyer)
       check world.player.isPriceFixed == (kept != {})
 
+  test "know a price for whoever is made up for a match between countries":
+    # The squad of the country can be looked at after the match, and shows it.
+    let world = newWorld(england)
+    let country = world.player.nation.get
+    world.game.players[someone].club = some(country)
+    world.game.players[someone].isMadeUp = true
+    var random = Random(state: 1)
+    let market = openMarket(world.game, nil)
+    check market.countryOfPlay(world.player) == country
+    check market.estimateWorth(someone, untroubled, none(ClubId), random) > 0
+
 # --- Demands ---
 # What the original gets wrong about what players ask for, and the port does not. There is no
 # original behind this game.

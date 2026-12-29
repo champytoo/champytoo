@@ -85,9 +85,10 @@ func isEnglishOrScottish*(market: Market; country: Option[ClubId]): bool =
                                  market.game.specialNations[theScots]]
 
 func countryOfPlay*(market: Market; player: Player): ClubId =
-  ## Where he plays, or where he is from while he has no real club.
+  ## Where he plays, or where he is from while he has no real club. That of somebody who is made up
+  ## for a match between countries is a national team.
   let club = player.club.get
-  if club in market.game.standIns: player.nation.get else: market[club].country.get
+  if club in market.game.standIns: player.nation.get else: market[club].country.get(club)
 
 func areTied*(market: Market; one, other: ClubId): bool =
   ## Is one of them the reserve team of the other?
