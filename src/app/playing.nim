@@ -77,6 +77,10 @@ func selected(playing: Playing; isBusy: bool): Option[Area] =
     some(area(control.get.x, control.get.y, control.get.width, control.get.height))
   else: none(Area)
 
+func hasPointer(playing: Playing): bool =
+  ## Is the pointer shown? Nobody needs it who goes from one control to the next, and sees the glow.
+  not (playing.hasGlow and playing.use.isController) or playing.controller.needsPointer
+
 func canRepeat(playing: Playing): bool =
   ## Has the player selected a button that counts again and again as long as it is held?
   let control = playing.controller.findSelected(playing.screen)
@@ -94,7 +98,8 @@ proc showNews(playing: var Playing) =
     playing.act(playing.controller.rest(playing.screen, playing.use.isController))
   let isBusy = playing.session.silence > busyAfter
   playing.window[].select(playing.selected(isBusy))
-  playing.window[].showPointer(playing.mouse, isBusy)
+  playing.window[].showPointer(if playing.hasPointer: some(playing.mouse) else: none(MouseState),
+                               isBusy)
   playing.window[].refresh
 
 proc goOn(playing: var Playing): Ending =

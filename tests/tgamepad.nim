@@ -17,6 +17,14 @@ suite "the buttons and the stick":
     check screen.mouse.x in 350 .. 352
     check screen.mouse.y == 240
 
+  test "shows the pointer only for the stick":
+    var controller: Controller
+    check not controller.needsPointer
+    controller.moveStick((0.5, 0.0))
+    check controller.needsPointer
+    discard controller.press(Screen(), upCommand)
+    check not controller.needsPointer
+
   test "goes on in a direction that is held":
     var controller: Controller
     var screen = Screen(typing: Typing(isTyping: true, lastLetter: some('b')))

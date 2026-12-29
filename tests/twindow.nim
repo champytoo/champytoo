@@ -242,11 +242,15 @@ suite "the window":
                      DrawCommand(kind: pointerShapeCommand, shape: pointer),
                      DrawCommand(kind: fillCommand, color: red, box: area(0, 0, 640, 480)),
                      DrawCommand(kind: showCommand, canvas: shownScreen)])
-    window[].showPointer(MouseState(x: 320, y: 240), busy = false)
+    window[].showPointer(some(MouseState(x: 320, y: 240)), busy = false)
     check window[].colorAt(middle) == colors[blue]
     check window[].colorAt((middle[0] - 5, middle[1])) == colors[red]
-    window[].showPointer(MouseState(x: 320, y: 240), busy = true)
+    window[].showPointer(some(MouseState(x: 320, y: 240)), busy = true)
     check window[].colorAt(middle) == colors[red]
+    check cursorVisible()
+    window[].showPointer(none(MouseState), busy = true) # nobody needs it
+    check window[].colorAt(middle) == colors[red]
+    check not cursorVisible()
 
     pushKey(SDLK_F9)
     check window[].nextEvents.mapIt(it.command) == [Command.pictureCommand]
@@ -258,14 +262,14 @@ suite "the window":
     check places.anyIt(window[].colorAt(it) notin [colors[red], colors[blue]])
     window[].switchPicture
     check places.allIt(window[].colorAt(it) in [colors[red], colors[blue]])
-    window[].showPointer(MouseState(x: 320, y: 240), busy = false)
+    window[].showPointer(some(MouseState(x: 320, y: 240)), busy = false)
     check places.allIt(window[].colorAt(it) == colors[blue])
 
   test "what is selected glows, but stays as it is":
     window[].switchPicture
     window[].paint(@[DrawCommand(kind: fillCommand, color: red, box: area(0, 0, 640, 480)),
                      DrawCommand(kind: showCommand, canvas: shownScreen)])
-    window[].showPointer(MouseState(), busy = true)
+    window[].showPointer(some(MouseState()), busy = true)
     window[].select(some(area(200, 100, 100, 20))) # 300 to 450 and 150 to 180 in the window
     let edge = window[].colorAt((298, 165))
     check edge.green > 150 and edge.blue > 60

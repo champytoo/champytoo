@@ -105,7 +105,8 @@ type
     showsPixels: bool ## and not what is painted
     monitor: Monitor
     crtEffects: CrtEffects ## With any of them the monitor shows the same pixels.
-    pointer: Option[MouseState] ## none while the game computes
+    pointer: Option[MouseState] ## none while the game computes, or if nobody needs it
+    hasOtherPointer: bool ## that of the system
     selected: Option[Area] ## what glows
     fading: Fading
     waitCursor: Cursor ## the system's, while the game computes
@@ -211,12 +212,15 @@ func isOnMonitor(window: GameWindow): bool =
   ## Whoever switches to the original's own pixels sees them as they are.
   window.crtEffects != noEffects and window.canShowCrt and not window.showsPixels
 
-proc showPointer*(window: var GameWindow; mouse: MouseState; busy: bool) =
-  ## The game does not see the pointer move while it computes, so show another meanwhile.
-  let pointer = if busy: none(MouseState) else: some(mouse)
+proc showPointer*(window: var GameWindow; mouse: Option[MouseState]; busy: bool) =
+  ## Show the pointer there, or none at all. The game does not see it move while it computes, so
+  ## show that of the system meanwhile.
+  let hasOther = busy and mouse.isSome
+  if hasOther != window.hasOtherPointer:
+    discard if hasOther: showCursor() else: hideCursor()
+    window.hasOtherPointer = hasOther
+  let pointer = if busy: none(MouseState) else: mouse
   if pointer == window.pointer: return
-  if pointer.isNone != window.pointer.isNone:
-    discard if pointer.isNone: showCursor() else: hideCursor()
   window.pointer = pointer
   window.hasNews = true
 

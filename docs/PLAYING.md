@@ -81,6 +81,8 @@ If you use the directions, something fitting is selected when a new screen comes
 - where you decide about something, what changes nothing, such as `No`;
 - in other menus the first button, and in other lists the first entry.
 
+You do not see the pointer while you use the directions. With the left stick it comes back.
+
 At the end of a list the directions lead to the buttons beyond it. If there are none on that side, they lead to the
 other end of the list, such as from the last column to the first.
 
