@@ -5,8 +5,8 @@ import ../sim/calendar
 import ../ui/[areas, colors, draw_commands, page, pictures]
 import exchange, photos
 
-# --- Page commands ---
-# What to paint for a page, as commands for a painter.
+# --- Commands ---
+# What to paint for each thing on a page.
 
 const
   dashes = [0xF0F0'u16, 0x0F0F] ## the second ones are where the first ones have gaps
@@ -75,7 +75,6 @@ func outline*(area: Area; isOdd: bool): seq[DrawCommand] =
     result[^1].canvas = shownScreen
 
 # --- Drawing board ---
-# Where the pages are drawn, before the window gets them to paint.
 
 type DrawingBoard* = object
   exchange: Exchange

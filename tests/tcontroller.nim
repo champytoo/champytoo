@@ -1,7 +1,7 @@
 ## Play the original with nothing but a game controller.
 
 import std/options
-import app/controller except doneControl
+import app/controller
 import app/player_input
 import host/[computer, input, text_field]
 import ui/controls

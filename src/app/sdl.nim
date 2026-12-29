@@ -5,11 +5,9 @@ import sdl3
 
 export sdl3 except Color, GamepadButton, Palette
 
-# --- Sdl ---
-# The SDL 3 library, with its own message when something does not work.
+# --- Library ---
 
 {.passL: staticExec("pkg-config --libs sdl3").} # `config.nims` keeps it from being looked for later
-
 
 type SdlError* = object of CatchableError
 

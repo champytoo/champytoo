@@ -4,8 +4,7 @@ import std/[algorithm, options]
 import ../ui/[areas, controls, display, page, page_parts]
 import player_input
 
-# --- Clickables ---
-# What can be clicked on a page, and what a click at some place means.
+# --- Targets ---
 
 type
   PageKind* = enum
@@ -45,10 +44,7 @@ func findAt*(clickables: Clickables; x, y: int; open: OpenPages;
              onlyHints = false): Option[Target] =
   ## What is at a place of the page. If that are several, the lowest number counts.
   for target in clickables.listAwake(open):
-    let area = target.area
-    if (target.isHint or not onlyHints) and x in area.x ..< area.x + area.width and
-        y in area.y ..< area.y + area.height:
-      return some(target)
+    if (target.isHint or not onlyHints) and target.area.covers(x, y): return some(target)
   none(Target)
 
 func onlyTarget*(clickables: Clickables; open: OpenPages): Option[Target] =

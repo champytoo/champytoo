@@ -24,14 +24,17 @@ proc put(picture: ref Picture; x, y: int; color: uint8) =
   let place = y * pictureWidth + x
   if place in 0 ..< picture[].len: picture[place] = color
 
+func colorAt(picture: ref Picture; x, y: int): uint8 =
+  ## The color of a pixel, which is beyond the right edge as above.
+  let place = y * pictureWidth + x
+  if place in 0 ..< picture[].len: picture[place] else: 0
+
 proc paintBox(canvas: PixelCanvas; command: DrawCommand) =
   let (box, picture) = (command.box, canvas.pictures[command.canvas])
   for y in box.y ..< box.y + box.height:
     for x in box.x ..< box.x + box.width:
-      let color = if command.kind == shadeCommand:
-          picture[y * pictureWidth + x] xor command.color
-        else: command.color
-      picture.put(x, y, color)
+      picture.put(x, y, if command.kind == fillCommand: command.color
+                        else: picture.colorAt(x, y) xor command.color)
 
 proc paintStraight(canvas: PixelCanvas; line: DrawCommand) =
   ## A line along a row or a column, with gaps where its pattern has them.
@@ -71,7 +74,7 @@ proc keep(canvas: PixelCanvas; command: DrawCommand) =
   let (part, picture) = (command.part, canvas.pictures[command.canvas])
   var pixels = newStringOfCap(part.width * part.height)
   for y in part.y ..< part.y + part.height:
-    for x in part.x ..< part.x + part.width: pixels.add char(picture[y * pictureWidth + x])
+    for x in part.x ..< part.x + part.width: pixels.add char(picture.colorAt(x, y))
   canvas.kept[command.place] = pixels
 
 proc show(canvas: PixelCanvas; target: Canvas; area: Area; pixels: string) =

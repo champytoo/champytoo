@@ -1,11 +1,11 @@
 ## Playing without a mouse: what the commands of the player do to the pointer, page after page.
 
 import std/[math, options, strutils]
-import ../ui/[controls, pictures, typing]
+import ../ui/[controls, page_parts, pictures, typing]
 import navigation, player_input
 
 # --- Letters ---
-# Choosing letters one after another, for typing without a keyboard.
+# They are chosen one after another, for typing without a keyboard.
 
 const alphabet = "abcdefghijklmnopqrstuvwxyz '-.0123456789"
 
@@ -35,8 +35,6 @@ type
     screen: string ## of that page
     visits: seq[Visit] ## each screen once, and those that led to it before it
 
-const doneControl* = 99
-
 func find*(controls: seq[Control]; number: int): Option[Control] =
   for control in controls:
     if control.number == number: return some(control)
@@ -46,7 +44,7 @@ func findStart(page: ShownPage): Option[Place] =
   ## What the page says, or else its `Done`.
   var start = none(Control)
   if page.opening.start.isSome: start = page.controls.find(page.opening.start.get)
-  if start.isNone: start = page.controls.find(doneControl)
+  if start.isNone: start = page.controls.find(doneTarget)
   if start.isSome: some(start.get.middle) else: none(Place)
 
 func goBack(visits: var Visits; screen: string): Option[Place] =
@@ -82,8 +80,6 @@ func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place]
   visits.note(result.get(pointer))
 
 # --- Controller ---
-# Playing without a mouse: what the commands of the player do to the pointer, to buttons and keys.
-#
 # A controller has a button for each command, and `steering.nim` tells which keys stand for them.
 # The left stick moves the pointer freely, and the directions jump from control to control. The
 # action command is the left mouse button and the alternate command the right one. So something is
@@ -272,7 +268,7 @@ func letGo*(controller: var Controller; screen: Screen): seq[PlayerEvent] =
 func followStick(controller: var Controller; screen: Screen; seconds: float): seq[PlayerEvent] =
   ## Move the pointer the way the stick points, faster the further it is pushed.
   let push = controller.stick.push
-  if push <= deadZone: return
+  if push <= deadZone: return @[]
   let distance = stickSpeed * push * seconds
   let x = controller.unmoved.x + controller.stick.x * distance
   let y = controller.unmoved.y + controller.stick.y * distance

@@ -23,10 +23,8 @@ func middle*(area: Area): tuple[x, y: int] =
   (area.x + area.width div 2, area.y + area.height div 2)
 
 # --- Hands ---
-# What the player does with mouse and keys, taken one step after the other.
-#
-# So a click that comes while the game computes is not lost, and each press is seen before its
-# release.
+# They take what the player does one step after the other. So a click that comes while the game
+# computes is not lost, and each press is seen before its release.
 
 type
   PlayerLeft* = object of CatchableError

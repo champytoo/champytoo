@@ -56,7 +56,7 @@ proc untilBack*(display: WindowDisplay; action: proc () {.gcsafe.}) =
   except WentBack: discard
   finally: display.ways.canJump = false
 
-# Drawing
+# --- Drawing ---
 
 proc settle(display: WindowDisplay) =
   ## The game begins to wait: let the page be seen as it is now.
@@ -112,7 +112,7 @@ method letPlayersOpen(display: WindowDisplay; canOpen: bool) =
 method letClubsOpen(display: WindowDisplay; canOpen: bool) =
   if canOpen: display.opened.incl clubPages else: display.opened.excl clubPages
 
-# Waiting
+# --- Waiting ---
 
 template whileWaiting(display: WindowDisplay; body: untyped): untyped =
   ## Let the window know that the game does not compute now.
@@ -148,7 +148,7 @@ method letPass(display: WindowDisplay; time: Duration) =
 method findKeyWithin(display: WindowDisplay; time: Duration): KeyWait =
   display.whileWaiting: result = display.hands.findKeyWithin(time)
 
-# What is clicked
+# --- What is clicked ---
 
 proc isHeldFor(display: WindowDisplay; button: Target; time: Duration): bool =
   ## Is a button still held after some time? It no longer is when the pointer has left it.
@@ -267,7 +267,7 @@ method wasRightButton(display: WindowDisplay): bool = display.hands.pressedLast 
 
 method wasLeftHalf(display: WindowDisplay): bool = display.wasLeft
 
-# Texts
+# --- Texts ---
 
 method address(display: WindowDisplay; message: Message; answers: Answers): Letter =
   display.game.address(message, answers)

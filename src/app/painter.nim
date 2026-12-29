@@ -108,10 +108,8 @@ proc paintLine(renderer: Renderer; line: DrawCommand; color: Color; scale: int) 
     ensure setRenderDrawBlendMode(renderer, BLENDMODE_NONE)
 
 # --- Painter ---
-# Paint pages at the window's own resolution.
-#
-# They come as the commands of `ui/draw_commands.nim`. Boxes and lines stay sharp, texts keep the
-# pixels of the game's own fonts, and photos are smoothed.
+# The pages come as the commands of `ui/draw_commands.nim`. Boxes and lines stay sharp, texts keep
+# the pixels of the game's own fonts, and photos are smoothed.
 
 type
   KeptPart = object

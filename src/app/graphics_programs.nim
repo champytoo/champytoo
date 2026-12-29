@@ -4,7 +4,7 @@ import ../ui/[areas, pictures]
 import sdl
 
 # --- Textures ---
-# Pictures in the memory of the graphics card.
+# These are pictures in the memory of the graphics card.
 
 func toPixel*(color: Color): uint32 =
   ## An opaque pixel of this color.
@@ -27,12 +27,11 @@ proc fill*(texture: Texture; pixels: openArray[uint32]; width: int) =
   ## Give a texture its pixels, row by row.
   ensure updateTexture(texture, nil, cast[ptr uint8](addr pixels[0]), cint(width * sizeof(uint32)))
 
-# --- Graphics programs ---
-# Small programs that a graphics card runs for each pixel of a picture (shaders).
-#
-# They are written in `shaders/*.hlsl`, and `tools/compile_shaders.sh` compiles them for each kind
-# of card: Metal on Macs, Vulkan on Linux, and Direct3D 12 on Windows, where SDL takes Vulkan if
-# there is no other. Where none of these is there, everything works without programs.
+# --- Programs ---
+# Such a small program is also called a shader. They are written in `shaders/*.hlsl`, and
+# `tools/compile_shaders.sh` compiles them for each kind of card: Metal on Macs, Vulkan on Linux,
+# and Direct3D 12 on Windows, where SDL takes Vulkan if there is no other. Where none of these is
+# there, everything works without programs.
 
 type
   CompiledProgram = object

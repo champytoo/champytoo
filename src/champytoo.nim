@@ -40,7 +40,7 @@ proc main() =
 
 when isMainModule:
   try: main()
-  except CatchableError as problem:
+  except Exception as problem:
     report(problem.msg, problem.findOrigin)
     quit(QuitFailure)
   quit(QuitSuccess) # at once: the game may be in the middle of a long computation

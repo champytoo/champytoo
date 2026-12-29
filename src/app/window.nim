@@ -90,8 +90,6 @@ proc paintGlow(renderer: Renderer; area: Area) =
   ensure setRenderDrawBlendMode(renderer, BLENDMODE_NONE)
 
 # --- Window ---
-# The window: it shows the picture as large as fits, always 4:3, and tells what the player does.
-#
 # It shows what the painter paints, or each pixel as the original had it, or those pixels as on a
 # monitor of the time.
 

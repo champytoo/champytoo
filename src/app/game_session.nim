@@ -23,20 +23,22 @@ type
     ended: Option[Ending]
     thread: Thread[GameSession]
 
-proc play(session: GameSession) {.thread.} =
-  ## The game's thread. Whatever happens in it, the window hears of the end.
+proc playToEnd(session: GameSession): EndReason =
+  ## Play until the player quits or leaves. The last picture is shown too.
   let display = newWindowDisplay(session.exchange, session.source,
                                  newPhotos(session.files, session.luck),
                                  readGameFonts().measure)
-  let ending =
-    try:
-      session.game(display)
-      Ending(reason: exited)
-    except PlayerLeft: Ending(reason: left)
-    except Exception as problem:
-      Ending(reason: failed, message: problem.msg, origin: problem.findOrigin)
+  result = exited
+  try: session.game(display)
+  except PlayerLeft: result = left
   display.finish
-  session.endings.send ending
+
+proc play(session: GameSession) {.thread.} =
+  ## The game's thread. Whatever happens in it, the window hears of the end.
+  session.endings.send(
+    try: Ending(reason: session.playToEnd)
+    except Exception as problem:
+      Ending(reason: failed, message: problem.msg, origin: problem.findOrigin))
 
 proc startSession*(files: GameFiles; luck: Random; game: Game;
                    source: InputSource = nil): GameSession =

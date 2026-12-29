@@ -2,7 +2,7 @@
 
 import std/[monotimes, options, os, sequtils, times]
 import ../ui/[areas, controls]
-import controller, folders, game_session, loudspeaker, player_input, steering, window
+import controller, folders, game_session, loudspeaker, player_input, sdl, steering, window
 
 type Playing = object
   window: ref GameWindow
@@ -18,6 +18,7 @@ type Playing = object
 const
   busyAfter = initDuration(milliseconds = 250) ## without waiting, the pointer says "busy"
   mostPatience = initDuration(seconds = 5) ## for keeping the game when the player leaves
+  glance = 10 ## milliseconds between two looks at a game that is being kept
 
 proc screen(playing: Playing): Screen =
   ## What the controller works with now.
@@ -35,16 +36,20 @@ proc nextEvents(playing: var Playing): seq[PlayerEvent] =
     let meant = playing.steering.steer(event, isTyping, playing.use.isController)
     result.add playing.use.follow(meant, playing.mouse)
 
+proc savePicture(window: GameWindow) =
+  ## Save what the window shows, beside the saved games.
+  window.savePicture(saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
+
 proc perform(playing: var Playing; command: Command) =
-  ## Do what a command asks of the window.
-  case command
-  of fullScreenCommand: playing.window[].toggleFullscreen
-  of pictureCommand: playing.window[].switchPicture
-  of screenshotCommand:
-    playing.window[].savePicture(
-      saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
-  of quitCommand: playing.session.leave
-  else: discard
+  ## Do what a command asks of the window. If the system does not let it, the game just goes on.
+  try:
+    case command
+    of fullScreenCommand: playing.window[].toggleFullscreen
+    of pictureCommand: playing.window[].switchPicture
+    of screenshotCommand: playing.window[].savePicture
+    of quitCommand: playing.session.leave
+    else: discard
+  except SdlError, OSError, IOError: discard
 
 proc act(playing: var Playing; events: seq[PlayerEvent]) =
   ## Do what the player asks. Most of what a controller asks for is done with mouse and keys.
@@ -91,11 +96,9 @@ proc showNews(playing: var Playing) =
   playing.window[].showPointer(playing.mouse, isBusy)
   playing.window[].refresh
 
-proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending =
+proc goOn(playing: var Playing): Ending =
   ## Go on until the game ends, and return why. When the player leaves it gets some time to keep
   ## what was played, unless they close the window again.
-  var playing = Playing(window: window, session: session, mouse: restingMouse(), hasGlow: hasGlow)
-  defer: playing.speaker.close
   var leaveBy: Option[MonoTime]
   var lastTime = getMonoTime()
   while true:
@@ -111,7 +114,23 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending
       if leaveBy.isSome: return Ending(reason: left)
       leaveBy = some(now + mostPatience)
     if leaveBy.isSome and now > leaveBy.get: return Ending(reason: left)
-    if session.ending.isSome: break
+    if playing.session.ending.isSome: break
     playing.showNews
-    playing.speaker.play(session.takeSounds)
-  session.ending.get
+    playing.speaker.play(playing.session.takeSounds)
+  playing.session.ending.get
+
+proc letKeep(session: GameSession) =
+  ## Give the game some time to keep what was played.
+  session.leave
+  let ending = getMonoTime() + mostPatience
+  while session.ending.isNone and getMonoTime() < ending: sleep(glance)
+
+proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending =
+  ## Play the game until it ends, and return why. If the window fails, such as when the graphics
+  ## card is gone, that is raised, but the game is kept first.
+  var playing = Playing(window: window, session: session, mouse: restingMouse(), hasGlow: hasGlow)
+  defer: playing.speaker.close
+  try: playing.goOn
+  except SdlError:
+    session.letKeep
+    raise

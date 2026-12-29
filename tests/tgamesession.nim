@@ -32,6 +32,10 @@ proc playMenu(display: WindowDisplay) {.gcsafe.} =
     of failButton: raise newException(ValueError, "it is broken")
     else: return
 
+type BrokenClock = ref object of InputSource
+
+method time(source: BrokenClock): Duration = raise newException(ValueError, "the clock is broken")
+
 proc start(): GameSession =
   startSession(openGameFiles(inventedFolder), Random(state: 1997), playMenu)
 
@@ -121,6 +125,12 @@ suite "a game of the port's own":
     session.press(failButton)
     check session.endsAs(failed)
     check session.ending.get.message == "it is broken"
+
+  test "says also why it failed before its first page or after its last one":
+    let session = startSession(openGameFiles(inventedFolder), Random(state: 1997),
+                               proc (display: WindowDisplay) = discard, BrokenClock())
+    check session.endsAs(failed)
+    check session.ending.get.message == "the clock is broken"
 
   test "says when it computes and when it waits":
     let session = start()

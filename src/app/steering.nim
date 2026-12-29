@@ -43,7 +43,7 @@ func follow*(use: var DeviceUse; events: seq[PlayerEvent]; pointer: MouseState):
     of keyEvent, commandEnded, steeringPressed, steeringReleased: discard
 
 # --- Steering ---
-# Playing with the keyboard alone: which commands the keys stand for.
+# Which commands the keys stand for.
 #
 # A tap on Ctrl is the action command, and one on Alt the alternate one. They only count when they
 # come up without another key in between, as the system has uses for both, such as Alt+Tab. On a

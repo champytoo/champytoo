@@ -46,8 +46,6 @@ proc take*(queue: var DrawingQueue; unfinished = false): seq[DrawCommand] =
     queue.shown = max(0, queue.shown - count)
 
 # --- Exchange ---
-# All that the thread of the game and that of the window share.
-#
 # The game has a thread of its own, so that the window never waits for it, however long it
 # computes. Nothing else of it is ever looked at from outside:
 #
@@ -84,7 +82,7 @@ proc newExchange*(): Exchange =
   initLock(result.turn)
   result.busySince.store(result.began.ticks)
 
-# For the window:
+# --- What the window does with it ---
 
 proc send*(exchange: Exchange; input: sink PlayerInput) =
   ## The player has done something.
@@ -119,7 +117,7 @@ proc silence*(exchange: Exchange): Duration =
   let since = exchange.busySince.load
   if since != 0: initDuration(nanoseconds = getMonoTime().ticks - since) else: DurationZero
 
-# For the game:
+# --- What the game does with it ---
 
 proc draw*(exchange: Exchange; command: sink DrawCommand) = exchange.drawings.add command
 

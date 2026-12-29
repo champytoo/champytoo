@@ -181,7 +181,10 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event): seq[PlayerEvent] 
     result.add toMouse(devices.mouse)
   of EVENT_GAMEPAD_ADDED: discard openGamepad(event.gdevice.which) # or it reports nothing
   of EVENT_GAMEPAD_REMOVED:
+    closeGamepad(getGamepadFromID(event.gdevice.which))
     (devices.holdsSelect, devices.holdsStart, devices.isSelectAlone) = (false, false, false)
+    devices.pulled = {}
+    devices.stick = (0.0, 0.0)
     result.add PlayerEvent(kind: gamepadRemoved)
   of EVENT_GAMEPAD_BUTTON_DOWN, EVENT_GAMEPAD_BUTTON_UP:
     result = devices.toPlayerEvent(event.gbutton).toSeq

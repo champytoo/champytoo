@@ -56,13 +56,13 @@ proc findOrigin*(problem: ref Exception): string =
 
 proc report*(message, origin: string) =
   ## Tell the player what has happened.
-  let path = saveFolder() / fileName
   var advice = ""
   try:
+    let path = saveFolder() / fileName
     writeFile(path, [programName & " " & version & " on " & hostOS & " " & hostCPU, $now(), message,
                      origin].join("\n") & "\n")
     advice = "\n\nIf you report this, please send this file along: " & path
-  except IOError: discard # then there is only what the player sees now
+  except IOError, OSError: discard # then there is only what the player sees now
   try: stderr.writeLine(message & advice)
   except IOError: discard # a program with a window of its own has no such place on Windows
   showProblem(programName, message & advice)

@@ -50,8 +50,8 @@ func toTypedKey*(code: KeyCode): Option[TypedKey] =
 func isLeaving*(code: KeyCode; isTyping: bool): bool = code == '*'.code and not isTyping
   ## Does a key end the program?
 
-# --- Player event ---
-# What the player does, whichever device they do it with.
+# --- What the player does ---
+# Whichever device they do it with.
 
 type
   Direction* = enum
@@ -109,8 +109,8 @@ func toKey*(key: SpecialKey): PlayerEvent = toKey(key.code)
 
 func toKey*(letter: char): PlayerEvent = toKey(letter.code)
 
-# --- Player input ---
-# What reaches the game from the player: the mouse, keys and the time that passes.
+# --- What reaches the game ---
+# The mouse, keys and the time that passes.
 
 type
   PlayerInputKind* = enum

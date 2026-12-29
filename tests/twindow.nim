@@ -2,9 +2,11 @@
 ##
 ## Needs nothing of the original.
 
-import std/[options, os, sequtils, strutils, unicode]
-import app/[player_input, sdl, window]
-import ui/[areas, controls, draw_commands, lettering, pictures]
+import std/[atomics, options, os, sequtils, strutils, unicode]
+import app/[game_session, player_input, playing, sdl, window, window_display]
+import io/game_files
+import sim/random
+import ui/[areas, controls, draw_commands, lettering, page, pictures]
 import suites
 from folders import newFolder
 
@@ -181,6 +183,15 @@ suite "the window":
     check pulls.mapIt(it.kind) == [commandBegun, commandEnded]
     check pulls.allIt(it.command == bottomCommand)
 
+  test "a controller that is gone holds nothing any more":
+    for axis in [GAMEPAD_AXIS_RIGHT_TRIGGER, GAMEPAD_AXIS_LEFTX]: pushStick(axis, int16.high)
+    pushChange(EVENT_GAMEPAD_REMOVED)
+    check window[].nextEvents.mapIt(it.kind) == [commandBegun, stickMoved, gamepadRemoved]
+    for axis in [GAMEPAD_AXIS_RIGHT_TRIGGER, GAMEPAD_AXIS_LEFTY]: pushStick(axis, int16.high)
+    let events = window[].nextEvents
+    check events.mapIt(it.kind) == [commandBegun, stickMoved]
+    check events[^1].stick == (0.0, 1.0)
+
   test "what is painted, the pointer and each single pixel are shown":
     const middle = (480, 360) # of the window; a pixel of the original is one and a half of it
     window[].paint(@[DrawCommand(kind: paletteCommand, palette: colors),
@@ -237,3 +248,27 @@ suite "the window":
     check window[].colorAt(place) == colors[blue]
 
   window[].close
+
+var wasKept: Atomic[bool]
+
+proc playOnePage(display: WindowDisplay) {.gcsafe.} =
+  ## A game that is kept when the player leaves.
+  display.show(newPage(display.lettering))
+  try: discard display.ask
+  except PlayerLeft:
+    wasKept.store(true)
+    raise
+
+suite "a window that fails":
+  test "ends the program only after the game is kept":
+    let window = new GameWindow
+    window[].open("test", readGameFonts())
+    let session = startSession(openGameFiles(newFolder()), Random(state: 1), playOnePage)
+    var count: cint
+    let windows = getWindows(count)
+    destroyRenderer(getRenderer(windows[0])) # as if the graphics card was gone
+    sdlFree(windows)
+    expect SdlError: discard window.play(session)
+    check wasKept.load
+    check session.ending.isSome and session.ending.get.reason == left
+    window[].close
