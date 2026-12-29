@@ -83,7 +83,7 @@ proc chooseGrounds(organizer: Organizer; cup: CompetitionId) =
 proc drawFinals(organizer: Organizer; plan: FinalsPlan) =
   ## Find out who comes, and draw the groups.
   let cup = organizer.game.famous[plan.cup]
-  organizer.planRounds(cup, plan.rounds) # 96/97 had other days for them
+  organizer.planRounds(cup, plan.rounds) # older programs had other days for them
   organizer.inviteQualified(plan)
   organizer.inviteGuests(plan)
   let entrants = organizer.entrantsOf(cup)
@@ -120,7 +120,7 @@ proc arrangeKnockout(organizer: Organizer; cup: CompetitionId; knockout: Knockou
 proc goOn(organizer: Organizer; plan: FinalsPlan) =
   ## Begin the next stage, or end the tournament.
   let cup = organizer.game.famous[plan.cup]
-  if organizer.world.hostGrounds.len == 0: organizer.chooseGrounds(cup) # 96/97 did not have them
+  if organizer.world.hostGrounds.len == 0: organizer.chooseGrounds(cup) # older games do not have them
   let next = plan.findKnockout(organizer.game.competitions[cup].currentRound) + 1
   if next > plan.knockouts.high:
     organizer.endDraws(cup)

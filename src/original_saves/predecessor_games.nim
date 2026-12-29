@@ -1,8 +1,8 @@
-## Saved games of the original's predecessor, CM2 96/97, in the form that version 2.93 of 97/98 for
-## 16 megabytes gives to its own.
+## Saved games of the original's predecessors, CM2 95/96 and 96/97, in the form that version 2.93 of
+## 97/98 for 16 megabytes gives to its own. Those of 95/96 first get the form of 96/97.
 ##
-## Both programs keep the same things in the same thirteen files, and mostly in the same order. But
-## there is less room for everything, sums of money are whole numbers, and some numbers have other
+## All programs keep the same things in the same thirteen files, and mostly in the same order. But
+## there was less room for everything, sums of money were whole numbers, and some numbers had other
 ## sizes. So each kind of record has a list here that says where its fields come from and go to.
 ## What is not in a list is new since then, and 0 unless something else is said: see also
 ## `original_folder.nim`.
@@ -21,6 +21,7 @@ type
     money ## Whole numbers of four bytes become broken ones of eight.
     nobody ## It is new, and all its bits are set, which says that there is none.
     region, formation, style ## numbers of a byte in lists that have changed
+    firstFormation ## the same for the list of 95/96, which becomes that of 96/97
   Field = object
     kind: FieldKind
     before, now: int ## where it was, and where it is
@@ -31,7 +32,7 @@ type
     fields: seq[Field]
 
 const sizes: array[FieldKind, tuple[before, now: int]] = [(1, 1), (2, 1), (2, 4), (4, 8), (0, 1),
-                                                                (1, 1), (1, 1), (1, 1)]
+                                                                (1, 1), (1, 1), (1, 1), (1, 1)]
 
 func keep(before, now, count: int): Field =
   Field(kind: same, before: before, now: now, count: count)
@@ -66,8 +67,11 @@ const
   regionsNow = [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18, 19, 20, 21, 22]
     ## Which number each of the regions of 96/97 has. The Caribbean, North America and Oceania were
     ## not among them.
-  formationsNow = [0, 1, 2, 3, 4, 6, 9, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18]
-    ## Which number each of those of 96/97 has. What it called 'Ajax' is 3-1-3-3 now.
+  formationsNow = [0, 1, 2, 3, 4, 6, 9, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 7]
+    ## Which number each of those of 96/97 has. What it called 'Ajax' is 3-1-3-3 now. The last one
+    ## is 3-5-2 with a sweeper, which it did not have.
+  firstFormations = [0, 1, 2, 3, 4, 5, 17]
+    ## Which place in that list each of those of 95/96 has. It had the sweeper instead of 'Ajax'.
   stylesNow = [1, 2, 3]
     ## Passing, direct and long balls. There is another one in front of them now.
 
@@ -86,6 +90,7 @@ func convert(field: Field; source: string; at: int; target: var string; start: i
     of region: target[other] = source[one].translate(regionsNow)
     of formation: target[other] = source[one].translate(formationsNow)
     of style: target[other] = source[one].translate(stylesNow)
+    of firstFormation: target[other] = source[one].translate(firstFormations)
 
 func takeRecords(source: var Cursor; count: int; shape: Shape; room = count): string =
   ## So many records one after the other, in a list that has room for some more now.
@@ -307,10 +312,90 @@ func takeAll(source: var Cursor; shape: Shape): string =
   ## The same kind of record up to the end.
   source.takeRecords(source.left div shape.before, shape)
 
-func fromPredecessor*(contents, file: string): string =
+# --- 95/96 ---
+# Its records only lack a few bytes that those of 96/97 have. What is new there is said here. And the
+# length of a text has one byte in front of it, not two.
+
+const
+  firstTerms = Shape(before: 22, now: 23, fields: @[
+    keep(0x0, 0x0, 21), keep(0x15, 0x16, 1)]) # the last clause of a contract
+  firstPlayer = Shape(before: 0x14E, now: 0x151, fields: @[
+    keep(0x8, 0x8, 0x26), keep(0x46, 0x47, 21), # a number that nobody asks for now
+    keep(0x5B, 0x5D, 3), # the same clause
+    keep(0x74, 0x77, 0xDA)] & firstTerms.within(0x5E, 0x60))
+  firstManager = Shape(before: 0x26, now: 0x27, fields: @[
+    keep(0x8, 0x8, 20), # against whom he bears a grudge
+    Field(kind: firstFormation, before: 0x1C, now: 0x1D, count: 1), keep(0x1D, 0x1E, 9)])
+  firstHuman = Shape(before: 0x868, now: 0x89B, fields: @[
+    keep(0x0, 0x0, 0x868)]) # room for more clubs, and whether somebody is on holiday
+  firstClub = Shape(before: 0x410, now: 0x41C, fields: @[
+    keep(0x10, 0x10, 4), keep(0x14, 0x16, 30), # how developed a country is
+    Field(kind: firstFormation, before: 0x32, now: 0x34, count: 1), keep(0x33, 0x35, 24),
+    keep(0x4B, 0x57, 0xD8), # ten bytes that nobody asks for
+    Field(kind: firstFormation, before: 0x123, now: 0x12F, count: 1), keep(0x124, 0x130, 0x2EC)])
+  firstCompetition = Shape(before: 0x7B8, now: 0x7BC, fields: @[
+    keep(0x10, 0x14, 0x7A8)]) # the name of a photo
+  firstExchange = Shape(before: 32, now: 33, fields: @[
+    keep(0x0, 0x0, 8), keep(0x1E, 0x1F, 2)] & firstTerms.within(0x8, 0x8))
+  firstBid = Shape(before: 137, now: 141, fields: @[
+    keep(0x0, 0x0, 12), keep(0x6C, 0x6F, 5), keep(0x87, 0x8B, 2)] &
+    firstExchange.within(0xC, 0xC, 3) & firstTerms.within(0x71, 0x74))
+  firstDeal = Shape(before: 693, now: 713, fields: @[
+    keep(0x0, 0x0, 7), keep(0x2B4, 0x2C8, 1)] & firstBid.within(0x7, 0x7, 5))
+
+func takeShortText(source: var Cursor): string =
+  ## With its length as 96/97 has it.
+  let length = source.takeBytes(1)
+  length & "\0" & source.takeBytes(ord(length[0]))
+
+func takeFirstTable(source: var Cursor; texts: int; shape: Shape; newTexts = ""): string =
+  ## Records with their number in front of them, and each with so many texts in front of it. The new
+  ## ones come after those.
+  result = source.takeBytes(sizeof(uint16))
+  for _ in 1 .. int(result.read(0, uint16)):
+    for _ in 1 .. texts: result.add source.takeShortText
+    result.add newTexts & source.takeRecords(1, shape)
+
+func takeFirstNames(source: var Cursor): string =
+  ## A few of them were of a kind of their own, which the places have taken in.
+  const (recordSize, kindAt, others, places, firstNameCount) = (11, 4, '\6', '\5', 12500)
+  result = source.takeBytes(sizeof(uint16))
+  for _ in 1 .. int(result.read(0, uint16)):
+    result.add source.takeShortText
+    var name = source.takeBytes(recordSize)
+    if name[kindAt] == others: name[kindAt] = places
+    result.add name
+  result.add source.takeBytes(source.left)
+  result.add newString((nameCount - firstNameCount) * sizeof(uint16))
+
+func fromFirst(contents, file: string): string =
+  ## A file of 95/96 as 96/97 would have it.
+  const
+    firstClubCount = 1075
+    ownRule = "\1" # Teams may only have so many foreigners. See `docs/DECISIONS.md`.
+    dealCount = 250
+  var source = Cursor(data: contents)
+  case file
+  of "nmdata": result = source.takeFirstNames
+  of factsFile: result = source.takeBytes(source.left) & ownRule
+  of "trdata":
+    result = source.takeBytes(transferCount * transfer.before + sizeof(uint16))
+    result.add source.takeRecords(dealCount, firstDeal)
+  of "cpdata": result = source.takeFirstTable(texts = 4, firstCompetition, newTexts = noText)
+  of "tmdata":
+    result = source.takeFirstTable(texts = 4, firstClub) & source.takeBytes(source.left)
+    result.add newString((clubCount - firstClubCount) * sizeof(uint16))
+  of "pldata": result = source.takeFirstTable(texts = 2, firstPlayer)
+  of "mgdata":
+    result = source.takeFirstTable(texts = 2, firstManager) & source.takeBytes(1)
+    result.add source.takeRecords(humanCount, firstHuman)
+  else: result = ""
+  result.add source.takeBytes(source.left)
+
+func fromPredecessor*(contents, file: string; version: GameVersion): string =
   ## A file of a saved game as version 2.93 for 16 megabytes would have it. Raises an exception if
   ## it is damaged, unless `stored_games.nim` finds that out.
-  var source = Cursor(data: contents)
+  var source = Cursor(data: if version == version9596: contents.fromFirst(file) else: contents)
   result = case file
     of "nmdata": source.takeNames
     of factsFile: source.takeFacts

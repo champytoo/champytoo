@@ -14,11 +14,12 @@ type
     ## The files are not as the original writes them.
   OriginalProgram* = enum
     ## The two programs of the original, by how the names of the files end that they save: for
-    ## computers with 16 megabytes of memory and for those with 8. The last one is from before them.
+    ## computers with 16 megabytes of memory and for those with 8. The last one stands for the two
+    ## games before them.
     sixteenMegabytes = "s16", eightMegabytes = "s8", predecessor = "svg"
   GameVersion* = enum
-    ## Of the original, as it names itself, and its predecessor by its season.
-    version281 = "2.81", version293 = "2.93", version9697 = "96/97"
+    ## Of the original, as it names itself, and its predecessors by their seasons.
+    version281 = "2.81", version293 = "2.93", version9697 = "96/97", version9596 = "95/96"
   LaterProgram* = range[sixteenMegabytes .. eightMegabytes] ## those of 97/98
   LaterVersion* = range[version281 .. version293]
   SaveFormat* = object
@@ -54,7 +55,8 @@ func records(table: RecordTable; most: int; texts: openArray[int];
 const
   latest* = SaveFormat(program: sixteenMegabytes, version: version293)
     ## The form that is read here. See `older_games.nim` for the others.
-  factsSizes: array[GameVersion, int] = [462, 471, 434]
+  formerVersions* = {version9697, version9596} ## those of the predecessors
+  factsSizes: array[GameVersion, int] = [462, 471, 434, 433]
   dayAt = 3 ## in the first file that is read of a game, and then the month and the year
   factsFile* = "gndata" ## which every saved game has
   namesFile*: StoredFile = ("nmdata", @[
@@ -157,7 +159,7 @@ func findVersion*(facts: string; program: OriginalProgram): Option[GameVersion] 
   ## Which version of a program has saved the file with the facts? Each knows a different number of
   ## them.
   for version, size in factsSizes:
-    if facts.len == size and (version == version9697) == (program == predecessor):
+    if facts.len == size and (version in formerVersions) == (program == predecessor):
       return some(version)
   none(GameVersion)
 

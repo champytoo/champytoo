@@ -107,7 +107,7 @@ suite "the import of a game":
     writeFile(unknown / "GNDATA1.SVG", "")
     let played = newFolder().play(unknown.placeOf, [], begin, firstRow, chosenSlot, doneTarget,
                                   doneTarget)
-    check played.says("This game was not saved by CM2 96/97")
+    check played.says("This game was not saved by CM2 95/96 or 96/97")
 
   test "goes back one step at a time":
     let played = newFolder().play(folder.placeOf, [], begin, firstRow, doneTarget,

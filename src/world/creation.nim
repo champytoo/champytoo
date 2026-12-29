@@ -72,8 +72,8 @@ proc add(world: World; official: OfficialCompetition) =
     pointMoney: official.pointMoney, winnerMoney: official.winnerMoney)
 
 proc addYoungMatches*(world: World) =
-  ## Add the matches of players under 21 to a game without them, as 96/97 was. There are no teams
-  ## for them, but the rules would take another competition for this one.
+  ## Add the matches of players under 21 to a game without them, as those before 97/98 were. There
+  ## are no teams for them, but the rules would take another competition for this one.
   let number = world.game.competitions.len
   for official in officialCompetitions({}):
     if official.mark != competitionMarks[under21Matches]: continue

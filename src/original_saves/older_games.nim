@@ -219,7 +219,7 @@ func toLatest*(contents, file: string; format: SaveFormat): string =
   ## it is damaged, unless `stored_games.nim` finds that out.
   const (playerSize, careerSeasonSize, feeAt, noteSize) = (0x168, 24, 5, 0x57)
   if format == latest: return contents
-  if format.version == version9697: return contents.fromPredecessor(file)
+  if format.version in formerVersions: return contents.fromPredecessor(file, format.version)
   var source = Cursor(data: contents)
   result = case file
     of "nmdata": source.takeNames(format)

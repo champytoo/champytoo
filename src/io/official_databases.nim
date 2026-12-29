@@ -68,9 +68,9 @@ func value(database: Database; row: int; field: string): int =
 func color(database: Database; row: int; field: string): int =
   colors.getOrDefault(database.text(row, field), unknown)
 
-func guessDevelopment(team: Club): int =
-  ## How developed a country is, from 1 to 3, if the database does not say it. Those for 1995/96
-  ## do not.
+func guessDevelopment*(team: Club): int =
+  ## How developed a country is, from 1 to 3, if nothing says it. The databases and saved games of
+  ## 1995/96 do not.
   let region = if team.region < 0: "" else: regions[team.region]
   if team.isInEuropeanUnion or region in richRegions: 1
   elif region in poorRegions: 3

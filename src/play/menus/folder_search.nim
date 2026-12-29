@@ -94,6 +94,10 @@ func describeLoss(version: GameVersion): string =
   of version9697: tr("It was saved by CM2 96/97, which knew less about clubs and managers. What " &
                      "is missing was made up. The cups of this season go on as they began, and " &
                      "have the rounds of 97/98 from the next season on.")
+  of version9596: tr("It was saved by CM2 95/96, which knew less about clubs and managers. What " &
+                     "is missing was made up. The cups of this season go on as they began, and " &
+                     "have the rounds of 97/98 from the next season on. Only the Anglo-Italian " &
+                     "Cup ends now, as 97/98 does not have it.")
 
 proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame): bool =
   ## Put a game in a slot that the player chooses, and open it. False if nothing comes of it.
@@ -115,8 +119,8 @@ proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame
 proc describe(games: seq[OriginalGame]): Finds =
   ## What the page of a folder with these games says.
   result = Finds(subtitle: tr"Choose a Folder",
-    advice: tr("Look for a folder with saved games of CM2 97/98 or 96/97. They appear in this " &
-               "list."))
+    advice: tr("Look for a folder with saved games of CM2 97/98, 96/97 or 95/96. They appear in " &
+               "this list."))
   if games.len > 0:
     result.subtitle = tr"Choose a Saved Game"
     result.advice = tr"Choose the saved game to go on with."

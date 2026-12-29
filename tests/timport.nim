@@ -228,8 +228,8 @@ suite "the folder of the original":
     if not isRecorded: skip()
     else:
       let said = folder.refusalOf(factsFile, proc (contents: var string) = contents.setLen(470))
-      check said == "This game was not saved by CM2 96/97, or by version 2.81 or 2.93 of CM2 " &
-        "97/98. Others cannot be imported."
+      check said == "This game was not saved by CM2 95/96 or 96/97, or by version 2.81 or 2.93 " &
+        "of CM2 97/98. Others cannot be imported."
   test "can have impossible numbers in its files":
     if not isRecorded: skip()
     else:

@@ -7,8 +7,8 @@ the original. Keep this file short: it says what comes next, what is wanted, and
 ## Where it stands
 
 The game is complete. Every rule, page and piece of news of the original is there, except for printing. It plays without
-the original's program, and also without its files, then with another database. Saved games of the original and of CM2
-96/97 can be imported. Recorded seasons of the original show that the port still does the same
+the original's program, and also without its files, then with another database. Saved games of the original, and of CM2
+96/97 and 95/96, can be imported. Recorded seasons of the original show that the port still does the same
 (`tests/trecordings.nim`).
 
 The tag `with-original` is the last version that could still run the original's own program in the window, and
@@ -35,7 +35,7 @@ There is no fixed order. All of it comes from the port's own rules.
 Nobody has tried these yet:
 
 - **Saved games of CM2 96/97 with the leagues of Scotland**, or from the summer of a World Cup that 96/97 has drawn. The
-  import was only tried with games of the leagues of England.
+  import was tried with both for 95/96, but for 96/97 only with games of the leagues of England.
 - **A whole match with sound.** The recordings were only measured. 14 of the 142 kinds of comments have none.
 - **The look of a CRT on a Steam Deck**, on Windows, or with a graphics card other than a Mac's. The user also wants to
   compare on a Steam Deck how sharp the picture should be at sizes between whole steps (`--light-mixing=0` to `1`).

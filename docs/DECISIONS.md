@@ -148,6 +148,13 @@ Those of CM2 96/97 can be too. They are first turned into the form of 97/98, so 
 both. Three cups and the World Cup have other rounds in 97/98. A cup that has begun goes on by its old plan
 (`src/sim/competitions/former_cups.nim`), as its clubs, draws and days would not fit the new one.
 
+Those of CM2 95/96 can be too (decided 2026-12-29). They are first turned into the form of 96/97, which has only a few
+bytes more, and then go the same way. What 95/96 did not know gets the simplest value: a country is as developed as in a
+database for 1995/96, contracts lack the clause that was new in 96/97, and competitions have no photos of their own. The
+rule for foreigners is on, as in a new game of 97/98, and each competition keeps the number that it had. Two
+competitions are not in 97/98 and end when the game is imported, instead of getting rules that only one season would
+need.
+
 **Checks for ranges and overflow stay on**, also in the finished game. In the test above that is 29 µs instead
 of 17, and it turns a silent wrong number into an error that says where it happened.
 

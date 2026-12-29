@@ -1,8 +1,10 @@
 ## The games that the original has saved in a folder of the player's, made into the port's own.
 
-import std/[options, os, sequtils, strutils, tables]
+import std/[algorithm, options, os, sequtils, strutils, sugar, tables]
 import ../io/[databases, game_files, official_databases, texts]
 import ../sim/[calendar, random, teams]
+import ../sim/competitions/group_stages
+import ../sim/countries/tournaments
 import ../sim/start/[entries, first_day, team_intake]
 import ../sim/transfers/wages
 import ../ui/[languages, menus]
@@ -25,14 +27,15 @@ func slotNameIn(index: string; slot: int): string =
   name[0 ..< max(0, name.find('\0'))]
 
 # --- Facts that are missing ---
-# Version 2.81 of the original does not know them yet, and 96/97 knows even less. For a game that
-# one of them has saved they are made up here, or found out from others.
+# Version 2.81 of the original does not know them yet, and its predecessors know even less. For a
+# game that one of them has saved they are made up here, or found out from others.
 
 func namePeoples(game: var Game; entries: seq[TeamEntry]) =
   ## What the people of a country are called, such as "Italian", as in the database of the port.
   ## Clubs have their own name there.
   const otherNames = {"Netherlands": "Holland", "FYR Macedonia": "Macedonia",
-                      "Gambia": "The Gambia"} ## in 96/97
+                      "Gambia": "The Gambia", "Bosnia-Herzegovina": "Bosnia"}
+    ## in 95/96 or 96/97
   var peoples: tables.Table[string, string]
   for entry in entries: peoples[entry.team.longName] = entry.team.nationality
   for (name, before) in otherNames:
@@ -48,14 +51,14 @@ func limitWages(game: var Game) =
       game.clubs[id].wageLimit = game.affordableWage(id, table = none(TablePlace), kept = {})
 
 func countSuitors(game: var Game) =
-  ## How many clubs have each player on their shortlist, which 96/97 lost count of.
+  ## How many clubs have each player on their shortlist, which its predecessors lost count of.
   for player in game.players.items.mitems: player.suitors = 0
   for club in game.clubs.items:
     for player in club.shortlist.mapIt(it.player).deduplicate:
       if player.isSome: inc game.players[player.get].suitors
 
 proc noteDearestTransfers(world: World) =
-  ## The dearest ones of each country and of the world, of which 96/97 did not keep a list: they are
+  ## The dearest ones of each country and of the world, of which nobody kept a list then: they are
   ## among those of the clubs. A club that has not bought anybody yet gets the usual price.
   template game: untyped = world.game
   for id in game.clubs.ids:
@@ -73,20 +76,87 @@ proc noteDearestTransfers(world: World) =
     if best.fee > game.dearestTransfer.fee: game.dearestTransfer = best
   for id in game.clubs.ids: game.guessRecord(id)
 
+# --- Competitions of 95/96 ---
+# Two of them were given up: the Anglo-Italian Cup, and a playoff for the last place at a European
+# Championship. Nobody would draw their next rounds.
+
+const givenUp = ["AIC", "EQP"] ## by their codes
+
+proc callOff(world: World; cup: CompetitionId) =
+  ## End a competition at once. Its matches stay that were played, and who has won it before.
+  template campaign: untyped = world.campaigns[cup]
+  template facts: untyped = world.game.competitions[cup]
+  campaign.entrants.setLen(0)
+  campaign.draw.setLen(0)
+  campaign.seeds.setLen(0)
+  campaign.entered = 0
+  for table in campaign.tables.mitems: table.lines.setLen(0)
+  (facts.teamsLeft, facts.currentRound, facts.lastMatch) = (0, 0, none(Date))
+  let fixtures = collect:
+    for month in world.calendar.days:
+      for day in month:
+        for fixture in day.fixtures:
+          if fixture.competition == cup and not fixture.isPlayed: fixture
+  for fixture in fixtures.reversed: # as the last one of a day takes the place of who goes
+    world.calendar.remove(fixture.date, fixture.place)
+
+proc settlePlayoffs(world: World; plan: FinalsPlan) =
+  ## If countries still have to play for the last places at a tournament, the better half of them
+  ## gets those, and the finals are drawn on the next day. 97/98 has other rules for who plays. The
+  ## tables still say who had to play when the finals have been drawn, and for long after them.
+  const second = 1
+  template game: untyped = world.game
+  let (qualifiers, finals) = (game.famous[plan.qualifiers], game.famous[plan.cup])
+  let isDrawn = world.campaigns[finals].draw.len > 0 or game.competitions[finals].currentRound > 0
+  if game.season.inFourYears != plan.season or isDrawn: return
+  template lineOf(group: int): untyped = world.campaigns[qualifiers].tables[group].lines[second]
+  var waiting: seq[int]
+  for group, table in world.campaigns[qualifiers].tables:
+    if table.lines.len > second and group.lineOf.fate == inPlayoffs: waiting.add group
+  if waiting.len == 0: return
+  let best = waiting.mapIt(it.lineOf).findExtremes(
+    GroupPlan(seconds: bestGoOn, secondsCounted: waiting.len div 2),
+    game.competitions[qualifiers].countsDifference)
+  for i, group in waiting: group.lineOf.fate = if i in best: goesUp else: cannotGoUp
+  if plan.lastBefore != plan.qualifiers: world.callOff(game.famous[plan.lastBefore])
+  game.competitions[game.famous[plan.lastBefore]].lastMatch = game.today
+
+proc giveUpCompetitions(world: World) =
+  for plan in [worldCupPlan, europeanChampionshipPlan]: world.settlePlayoffs(plan)
+  for id, competition in world.game.competitions:
+    if competition.code in givenUp: world.callOff(id)
+
+func forgetOthers(manager: var Manager) =
+  ## 95/96 linked everybody who plays the game to the first player and to the first club, which is
+  ## not a real one.
+  const nowhere = some(ClubId(0))
+  manager.player = none(PlayerId)
+  if manager.favoriteClub == nowhere: manager.favoriteClub = none(ClubId)
+  if manager.lastClub == nowhere: manager.lastClub = none(ClubId)
+  if manager.lastNationalTeam == nowhere: manager.lastNationalTeam = none(ClubId)
+
 proc addMissingFacts(world: World; version: GameVersion; entries: seq[TeamEntry]) =
   ## `entries` are the teams of the database.
+  const leastFollowing = 1 # as in the database of 97/98
   if version == latest.version: return
   template game: untyped = world.game
   game.namePeoples(entries)
   game.limitWages
-  if version != version9697: return
+  if version notin formerVersions: return
   world.addYoungMatches
   for player in game.players.items.mitems: player.hasWorkPermit = true # nobody needed one
+  for club in game.clubs.items.mitems: # A few had no fans then, and so nobody at their matches.
+    club.following = max(club.following, leastFollowing)
   for manager in game.managers.items.mitems:
     manager.personality = world.random.below(personalities)
   game.countSuitors
   world.noteDearestTransfers
   world.names.addOtherNames
+  if version != version9596: return
+  for club in game.clubs.items.mitems:
+    if club.continent.isSome: club.developed = club.guessDevelopment
+  for human in game.humans.items: game.managers[human.manager].forgetOthers
+  world.giveUpCompetitions
 
 # --- Importing a game ---
 # Nothing of the original runs for it.
@@ -183,8 +253,8 @@ proc readOriginalGame*(folder: string; game: OriginalGame; official: ReadOfficia
   let files = openGameFiles(folder)
   let version = files.readWhole(factsFile.nameIn(game.slot, game.program)).findVersion(game.program)
   if version.isNone:
-    fail tr("This game was not saved by CM2 96/97, or by version 2.81 or 2.93 of CM2 97/98. " &
-            "Others cannot be imported.")
+    fail tr("This game was not saved by CM2 95/96 or 96/97, or by version 2.81 or 2.93 of CM2 " &
+            "97/98. Others cannot be imported.")
   let format = SaveFormat(program: game.program, version: version.get)
   try:
     result = importGame(proc (file: string): string =

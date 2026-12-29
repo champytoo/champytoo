@@ -40,7 +40,8 @@ proc addTeams*(world: World; readOfficial: ReadOfficial; mixesUpClubs: bool) =
   game.findTeams(world.names, mixesUpClubs)
 
 proc addStandIns*(world: World) =
-  ## Add the clubs that are none to a game that is without some of them, as 96/97 was.
+  ## Add the clubs that are none to a game that is without some of them, as those before 97/98
+  ## were.
   template game: untyped = world.game
   let clubsByName = world.names.index(clubs)
   let missing = withStandIns(@[]).filterIt(clubsByName.findTeam(it.team.longName).isNone)
