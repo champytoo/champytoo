@@ -88,10 +88,10 @@ keep their pixels.
 **The look of a CRT comes from a program of our own.** Those of dosbox-staging were the model. Ours is made for 640x480
 only. It counts light, so that lines and phosphors do not make the picture darker. The user chose from pictures how
 strong all of it is, which is the look `Classic`, and wants that by default (2026-12-29). With `Custom` a player chooses
-each of six effects in three strengths, where `Medium` is that of `Classic`. Only the phosphor dots are at `Low` there.
-They were first as small as the pixels of a fine screen, and the user saw no difference even at the highest strength.
-They have a fixed size now, whatever the screen. That the lines and dots are weaker on dark colors is no effect of its
-own, as photos would only look grainy without it.
+each of six effects in three strengths, where `Medium` is that of `Classic`. Only the scanlines and the phosphor dots
+are at `Low` there. The dots were first as small as the pixels of a fine screen, and the user saw no difference even at
+the highest strength. They have a fixed size now, whatever the screen. That the lines and dots are weaker on dark colors
+is no effect of its own, as photos would only look grainy without it.
 
 - One line shows two rows of the picture, although a real monitor drew one for each. Those were too fine to be seen on a
   screen with 4K, also when they were strong. Players know the wider ones from older games and other emulators.

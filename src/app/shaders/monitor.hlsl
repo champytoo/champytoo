@@ -36,8 +36,8 @@ static const float gamma = 2.4;
 
 // But that left too little light in the dark parts of photos, and their grain stood out. So the
 // colors darker than `endOfDark` get a part of the light that they have today, the darkest ones most.
-static const float endOfDark = 0.4;
-static const float lift = 0.15;
+static const float endOfDark = 0.65;
+static const float lift = 0.6;
 
 // From the phosphors of the time (P22: red 0.647, 0.343, green 0.310, 0.594, blue 0.148, 0.062) and
 // a white of 7000 K to the colors of sRGB. Monitors were often set to 7800 K or more. But then white

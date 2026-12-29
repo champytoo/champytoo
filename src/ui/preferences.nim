@@ -53,7 +53,8 @@ const
   classicEffects* = block:
     var effects = noEffects
     for level in effects.mitems: level = mediumEffect
-    effects[phosphorDots] = lowEffect # as more of them changes the picture a lot
+    # More of these changes the picture a lot.
+    for effect in [scanlines, phosphorDots]: effects[effect] = lowEffect
     effects
 
 type CrtSettings* = object

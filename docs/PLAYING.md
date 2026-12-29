@@ -202,8 +202,8 @@ nine leagues, between two and three times as long as with three.
   penalties, injured players, or a dull spell.
 - **CRT effects.** The picture can look as on a monitor of 1997. The button opens a page of its own, where you see at
   once what each click does. The preset is `Classic` at first, and `Off` is for a sharp picture without any effect. With
-  `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the phosphor
-  dots at `Low`, and all others at `Medium`.
+  `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the scanlines
+  and the phosphor dots at `Low`, and all others at `Medium`.
 
   | Effect | What it does |
   |---|---|
