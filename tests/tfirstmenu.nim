@@ -149,7 +149,8 @@ suite "without a copy of the game":
 # What is decided about a game before it begins.
 
 const
-  wages = ord(fullBonuses)
+  (wages, players) = (ord(fullBonuses), ord(allPlayers))
+  usualPlayers = 5000
   optionsPage = startTargets[StartItem.choicesItem]
   look = [ord(optionsItem), ord(OptionsItem.choicesItem), doneTarget, ord(saveItem), yesTarget]
   (premierStandard, full, least) = (16, 4000.0, 100.0) ## rounded, as all wages are
@@ -185,15 +186,18 @@ suite "the rises of wages after a success":
 suite "the options of a game":
   test "are decided before it begins, shown in it, and saved with it":
     let folder = newFolder()
-    let game = folder.play(newGameNames, @[optionsPage, wages, doneTarget] & @newGameClicks & @look)
-    check game.clicker.findPages("This is for new games").len == 2 # before and after the click
+    let game = folder.play(newGameNames, @[optionsPage, wages, players, doneTarget] &
+                                         @newGameClicks & @look)
+    check game.clicker.findPages("This is for new games").len == 3 # before and after each click
     check game.clicker.findPages("decided before the game began").len == 1
-    check game.world.game.choices == {fullBonuses}
-    check restore(folder.saveOf(slot)).game.choices == {fullBonuses}
+    check game.world.game.choices == {fullBonuses, allPlayers}
+    check game.world.game.players.len > usualPlayers
+    check restore(folder.saveOf(slot)).game.choices == {fullBonuses, allPlayers}
 
   test "are as in the original at first":
     let game = newFolder().play(newGameNames, @newGameClicks & @look)
     check game.world.game.choices == {}
+    check game.world.game.players.len == usualPlayers
 
   test "stay for the next new game, but do not change one that was begun":
     let folder = newFolder()

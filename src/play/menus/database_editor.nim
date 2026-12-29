@@ -167,9 +167,6 @@ proc editRecord(editor: Editor; kind: DatabaseKind; row: int) =
 
 proc addRecord(editor: Editor; kind: DatabaseKind) =
   ## Begin with a name, and let the player fill in the rest.
-  if editor.draft.files[kind].len == mostRecords:
-    editor.tell(tr"No Room", tr"The database cannot have more of them.")
-    return
   let rule = FieldRule(kind: freeText)
   let field = if kind == teamRecords: "UK Long Name" else: "Second Name"
   let name = editor.typeValue(editor.draft.files[kind], field, "", rule).get("")

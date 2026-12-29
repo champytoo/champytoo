@@ -1,5 +1,5 @@
 ## Which players of the database come into a new game: those that matter most where leagues are
-## played, up to a number that depends on the leagues.
+## played, up to a number that depends on the leagues, or everybody.
 
 import std/[options, sequtils]
 import ../[bugs, games, lists, name_book, random, teams]
@@ -52,6 +52,7 @@ func listCandidates(entries: seq[PlayerEntry]; game: Game; nations, clubs: NameI
 
 func countWanted(game: Game): int =
   ## With more leagues than the original can have, more players are needed too.
+  if allPlayers in game.choices: return int.high
   for country, league in game.leagues:
     if league.isPlayed: result += playersPerLeague[country]
   result = max(result, fewestPlayers)
@@ -85,7 +86,7 @@ func isWanted(game: Game; candidate: Candidate; round: range[1 .. 4]; intake: In
     let share = 15 * game.clubs[candidate.nation].reputation
     (isFromHere or intake.countFrom(candidate.nation) < share) and
       game.isKnownAbroad(candidate, intake)
-  of 4: not random.isOneIn(2)
+  of 4: allPlayers in game.choices or not random.isOneIn(2)
 
 func hasRoom(game: Game; club: ClubId; intake: Intake): bool =
   ## Good clubs have more players.

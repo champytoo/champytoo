@@ -60,6 +60,7 @@ type
 const
   uniqueNumber* = "Unique ID" ## a field that tells the records apart, which nobody changes
   countSize = 2
+  mostCounted = 32_767 ## the highest count that a file has room for
   skippedSize = 4 ## after the count, unless the file is older; the game skips it too
   columnEndSize = 4 ## after a name: whether it is a text, its size, and two bytes more
   digitValues = 128
@@ -88,6 +89,10 @@ func digitsOf(number: Option[int]; size: int): string =
       rest = rest div digitValues
     result[0] = char(rest)
 
+func countDigits(records: int): string =
+  ## The count of a file. If there are more records, only its length tells how many there are.
+  some(min(records, mostCounted)).digitsOf(countSize)
+
 func readDatabase*(data: string): Database =
   ## The database in the contents of a file.
   ## Raises a `DatabaseError` if it is none, or if its end is missing.
@@ -111,6 +116,8 @@ func readDatabase*(data: string): Database =
   ensureLength(at + countSize)
   result.len = data.readNumber(at, countSize).get(0)
   result.start = at + countSize
+  if result.len == mostCounted and result.recordSize > 0:
+    result.len = max(result.len, (data.len - result.start) div result.recordSize)
   result.isOlder = data.len == result.start + result.len * result.recordSize
   if not result.isOlder: result.start += skippedSize
   ensureLength(result.start + result.len * result.recordSize)
@@ -120,8 +127,7 @@ func joinDatabases*(one, other: string): string =
   let (first, second) = (one.readDatabase, other.readDatabase)
   if not first.isOlder or not second.isOlder or first.columns != second.columns:
     fail differentParts
-  let count = first.len + second.len
-  one[0 ..< first.start - countSize] & some(count).digitsOf(countSize) &
+  one[0 ..< first.start - countSize] & countDigits(first.len + second.len) &
     one[first.start .. ^1] & other[second.start .. ^1]
 
 func rename*(database: var Database; field, name: string) =
@@ -188,8 +194,7 @@ func count(database: var Database; records: int) =
   ## Note how many there are now.
   database.len = records
   let place = database.start - countSize - (if database.isOlder: 0 else: skippedSize)
-  let digits = some(records).digitsOf(countSize)
-  for at, digit in digits: database.data[place + at] = digit
+  for at, digit in countDigits(records): database.data[place + at] = digit
 
 func add*(database: var Database): int =
   ## Put a record with nothing in it behind the others, and return which one it is.

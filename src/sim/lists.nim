@@ -11,11 +11,11 @@ const
   mostInOriginal* = 50 ## the same in the files and the memory of the original
 
 type
-  ClubId* = distinct int16
-  PlayerId* = distinct int16
-  ManagerId* = distinct int16
-  HumanId* = distinct int16
-  CompetitionId* = distinct int16
+  ClubId* = distinct int32
+  PlayerId* = distinct int32
+  ManagerId* = distinct int32
+  HumanId* = distinct int32
+  CompetitionId* = distinct int32
   AnyId* = ClubId | PlayerId | ManagerId | HumanId | CompetitionId
   List*[Id, T] = object
     ## All items of a kind.

@@ -3,7 +3,7 @@
 import std/[options, sequtils, strutils]
 import displays, folders
 import ../invented/invented_game
-import io/game_files
+import io/[databases, game_files]
 import play/doors
 import play/days/[everybody, football_year]
 import sim/managers/[manager_tables, manager_years]
@@ -27,6 +27,21 @@ proc makeInventedFolder*(): string =
 
 template inventedFolder*: string = makeInventedFolder()
   ## It is only made if a test asks for it, as each run of the program would have to wait for it.
+
+func repeatRecords*(data: string; count: int): string =
+  ## A database with so many records, more than the count in the file can say. They are those of
+  ## another one, again and again.
+  const (countAt, highestCount) = (6, "\xFF\x7F") ## before the first record, and what it says
+  let database = data.readDatabase
+  var fewer = database
+  fewer.delete(0)
+  let size = data.len - fewer.contents.len
+  let start = data.len - database.len * size
+  result = data[0 ..< start]
+  for i, digit in highestCount: result[start - countAt + i] = digit
+  for i in 0 ..< count:
+    let record = start + (i mod database.len) * size
+    result.add data[record ..< record + size]
 
 # --- Invented worlds ---
 # Worlds of the invented game that tests begin with. The port makes them alone, so these tests need

@@ -76,6 +76,7 @@ type
   GameChoice* = enum
     ## What a person can decide before a game begins, and never after.
     fullBonuses ## a success raises wages by as much as was meant, not by the least there is
+    allPlayers ## Everybody in the database comes into the game, and not only some of them.
   Game* = object
     choices*: set[GameChoice]
     clubs*: List[ClubId, Club]

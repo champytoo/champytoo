@@ -53,6 +53,17 @@ suite "the records of a database":
     let ids = toSeq(0 ..< again.len).mapIt(again.number(it, uniqueNumber))
     check ids.deduplicate.len == ids.len
 
+  test "can be more than the count in the file can say":
+    const mostCounted = 32_767
+    let players = openOfficial(inventedFolder)(playerFile)
+    var database = players.repeatRecords(mostCounted + 2).readDatabase
+    check database.len == mostCounted + 2
+    database.write(database.add, "Second Name", "Müller")
+    check database.contents.readDatabase.text(mostCounted + 2, "Second Name") == "Müller"
+    for expected in countdown(mostCounted + 2, mostCounted - 1):
+      database.delete(0)
+      check database.contents.readDatabase.len == expected
+
   test "only take what a field can have":
     let database = openOfficial(inventedFolder)(playerFile).readDatabase
     proc allows(field, text: string): bool = database.ruleOf(playerRecords, field).isValid(text)

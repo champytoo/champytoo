@@ -71,6 +71,14 @@ suite "a game with more leagues than the original can have":
     check played.clicker.findPages("Game With Nine Leagues").len > 0
     check played.clicker.findPages("Portuguese Competition").len > 0
 
+suite "chance":
+  test "reaches the end of lists that are longer than any of the original":
+    const (count, drawn) = (100_000, 1000)
+    var random = Random(state: 1)
+    let places = toSeq(1 .. drawn).mapIt(random.below(count))
+    check places.min < count div 10 and places.max >= count - count div 10
+    check places.countIt(it < count div 2) in drawn * 2 div 5 .. drawn * 3 div 5
+
 # --- Many people ---
 # More people in one game than the sixteen that the original had room for.
 

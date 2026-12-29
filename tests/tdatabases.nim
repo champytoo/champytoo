@@ -71,6 +71,17 @@ suite "games from other databases":
                              town: "Lima", ground: "Field", level: 1)).begin
     check world.game.clubs.len > originalLimit
 
+  test "let all their players in if somebody wants that, and only some if not":
+    let (count, usual) = (33_000, 5000)
+    let players = openOfficial(inventedFolder)(playerFile).repeatRecords(count)
+    proc countPlayers(choices: set[GameChoice]): int =
+      let world = create(NewWorld(leagues: {england}, choices: choices, random: Random(state: 1),
+                                  readOfficial: withFile(playerFile, players)))
+      check world.findFault == ""
+      world.game.players.len
+    check countPlayers({}) == usual
+    check countPlayers({allPlayers}) == count
+
   test "find countries by their other names":
     let world = withTeams(proc (teams: var TeamList) =
       teams.rename("Holland", "Netherlands")).begin

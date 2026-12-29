@@ -14,8 +14,8 @@ const
   speedTarget* = 48
   crtTarget* = 49
   (top, left, columnWidth, columnGap) = (56, 32, 285, 6)
-  (rowHeight, rowsInColumn, choiceRows) = (92, 4, 2)
-  (headHeight, lineHeight, margin) = (26, 17, 5)
+  (rowHeight, rowsInColumn, choiceRows) = (72, 5, 2)
+  (headHeight, lineHeight, margin) = (26, 15, 5)
   (nameWeight, valueWeight) = (7, 2)
 
 func describe(choice: GameChoice): OptionText =
@@ -23,39 +23,40 @@ func describe(choice: GameChoice): OptionText =
   of fullBonuses: OptionText(
     name: tr"Pay rises after success",
     values: [tr("Small", context = "pay rises"), tr("Full", context = "pay rises")],
-    explanation: tr("Some contracts promise a rise for a trophy or a promotion. The original " &
-      "always paid the least, £100 a week. Full rises follow the standard of the competition: " &
-      "up to £4,000 a week for the English title, but never more than three times the wage. " &
-      "Success is expensive then, and the game harder."))
+    explanation: tr("Some contracts promise a rise for a trophy or a promotion. In the original " &
+      "it is always £100 a week. Full rises follow the standard of the competition: up to " &
+      "£4,000 a week for the English title, but never more than three times the wage. That " &
+      "makes the game harder."))
+  of allPlayers: OptionText(
+    name: tr"Players in the game",
+    values: [tr("Original", context = "players in the game"),
+             tr("All", context = "players in the game")],
+    explanation: tr("As in the original, a new game has the players who matter most for its " &
+      "leagues: 5,000 with one league, and up to 9,900 with three. With All, everybody in the " &
+      "database comes, so there are more players to choose from."))
 
 func describe(preference: Preference): OptionText =
-  let neededGame = tr"This needs a copy of Championship Manager 2, for 95/96 or 96/97."
+  let needs = tr("Only at normal speed. This needs Championship Manager 2, for 95/96 or 96/97.")
   let (name, explanation) = case preference
     of screenFades:
       (tr"Fade between photos",
-       tr("The screen goes dark and comes back when there is another photo behind the next page, " &
-          "as in the original."))
+       tr"The screen goes dark for a moment between two photos, as in the original.")
     of skillColors:
       (tr"Colors for skills",
-       tr("The skills of a player go from red for poor ones, through orange and yellow, to green " &
-          "for the best."))
-    of crowdSounds:
-      (tr"Crowd and referee",
-       tr"They can be heard in matches at normal speed." & " " & neededGame)
-    of spokenComments:
-      (tr"Spoken comments", tr"Somebody comments on matches at normal speed." & " " & neededGame)
+       tr"From red for poor skills, through orange and yellow, to green for the best.")
+    of crowdSounds: (tr"Crowd and referee", needs)
+    of spokenComments: (tr"Spoken comments", needs)
   OptionText(name: name, explanation: explanation,
              values: [tr("Off", context = "an option"), tr("On", context = "an option")])
 
 func describeSpeed(): OptionText =
   OptionText(name: tr"Speed of matches",
-             explanation: tr("Matches that you watch go so fast. The space bar changes it during " &
-                             "one, or Select on a controller."))
+             explanation: tr"During a match, the space bar changes it, or Select on a controller.")
 
 func describeCrt(): OptionText =
   OptionText(name: tr"CRT effects",
-             explanation: tr("The picture can have the lines, the glow and the colors of a " &
-                             "monitor of 1997, if the graphics card can do that."))
+             explanation: tr("The picture looks as on a monitor of 1997, if the graphics card " &
+                             "can do that."))
 
 func placeOf(row, rows: int): Area =
   ## The box of an option. The rows go down the left column first, and then down the right one.

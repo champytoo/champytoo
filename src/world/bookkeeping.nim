@@ -1,5 +1,6 @@
 ## What is written down when a player moves, and the news that waits until the rules are done.
 
+import std/sequtils
 import ../sim/[bugs, random, teams]
 import ../sim/transfers/[market, moves, wages]
 import ../ui/[display, player_news]
@@ -128,13 +129,17 @@ func forgetMonth*(world: World; month: int; kept: set[Bug]) =
     else: inc number
   world.transfers.setLen(left)
 
-func letGo*(world: World; players: set[int16]) =
+func letGo*(world: World; players: seq[PlayerId]) =
   ## Some are not in the game any more, and their places are for others. The reports of matches keep
   ## their names, but these do not lead to anybody.
+  if players.len == 0: return # it would take long to find that out in all reports
+  var isGone = newSeq[bool](players.mapIt(int(it)).max + 1)
+  for id in players: isGone[int(id)] = true
   func forget(names: var array[MatchSide, array[1 .. shirtCount, ReportedName]]) =
     for shirts in names.mitems:
       for name in shirts.mitems:
-        if name.player.isSome and int16(name.player.get) in players: name.player = none(PlayerId)
+        if name.player.isSome and int(name.player.get) < isGone.len and
+            isGone[int(name.player.get)]: name.player = none(PlayerId)
   for report in world.reports.mitems: report.names.forget
   world.current.names.forget
 

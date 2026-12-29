@@ -20,7 +20,7 @@ export display, everybody, competition_news
 
 type YearEnd* = ref object
   people*: People
-  gone: set[int16] ## the numbers of players whose place somebody else has by now
+  gone: seq[PlayerId] ## Somebody else has their place by now.
   names: seq[KnownName] ## that somebody new can get, once somebody needs one
 
 template game(ending: YearEnd): untyped = ending.people.market.game
@@ -59,7 +59,7 @@ proc drawName(ending: YearEnd; nation: ClubId): tuple[first, second: string] =
 proc begin(ending: YearEnd; id: PlayerId) =
   ## Make up what a newcomer is like. Nothing is known of him from before.
   let people = ending.people
-  ending.gone.incl int16(id)
+  ending.gone.add id
   reset ending.world.playerAnnals[id]
   let others = Others(count: ending.game.players.len, look: proc (id: PlayerId): Profile =
     people.market.game.profile(id))

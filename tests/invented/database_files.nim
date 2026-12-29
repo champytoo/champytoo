@@ -52,7 +52,9 @@ const
   notKnown* = -1 ## for a number that the database leaves open
   digits = 4 ## of every number
   countDigits = 2
+  mostCounted = 32_767 ## If there are more records, the count stays at this.
   digitValues = 128
+  highestDigit = 255 ## The first digit can be larger than the others.
   notSet = '\xFF' ## the last digit, after zeros
   skipped = "\0\0\0\0" ## which nobody reads
 
@@ -65,10 +67,11 @@ func digitsOf(number, count: int): string =
   if number == notKnown: return '\0'.repeat(count - 1) & notSet
   result = ""
   var rest = number
-  for _ in 1 .. count:
+  for _ in 2 .. count:
     result.insert($char(rest mod digitValues))
     rest = rest div digitValues
-  doAssert rest == 0, "too large for a database: " & $number
+  doAssert rest <= highestDigit, "too large for a database: " & $number
+  result.insert($char(rest))
 
 func complete(record: seq[Field]; id: int; layout: seq[string]): seq[Field] =
   ## A record with all fields of a layout, in its order.
@@ -106,7 +109,7 @@ func toDatabase*(records: seq[seq[Field]]; layout: seq[string]; isOlder = false;
     result.add char(field.name.len) & field.name & char(ord(field.kind)) & char(sizes[column]) &
       "\0\0"
   let written = records[part.a .. min(part.b, records.high)]
-  result.add written.len.digitsOf(countDigits)
+  result.add min(written.len, mostCounted).digitsOf(countDigits)
   if not isOlder: result.add skipped
   for record in written:
     for column, field in record: result.add field.toBytes(sizes[column])

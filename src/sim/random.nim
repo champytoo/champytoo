@@ -12,11 +12,18 @@ type Random* = object
 const
   factor = 0x41C64E6D'u32
   increment = 0x3039'u32
+  drawnBits = 15 ## of each number
+
+func draw(random: var Random): int =
+  random.state = random.state * factor + increment
+  int(random.state shr 16) and (1 shl drawnBits - 1)
 
 func below*(random: var Random; limit: Positive): int =
-  ## The next random number, from 0 to one less than `limit`.
-  random.state = random.state * factor + increment
-  int(random.state shr 16 and 0x7FFF) mod limit
+  ## The next random number, from 0 to one less than `limit`. For a high limit two are put together:
+  ## no list of the original was so long that it needed that.
+  result = random.draw
+  if limit > 1 shl drawnBits: result = result shl drawnBits or random.draw
+  result = result mod limit
 
 func isOneIn*(random: var Random; limit: Positive): bool = random.below(limit) == 0
   ## Did something happen that happens once in so many times?

@@ -63,11 +63,8 @@ func findSpareIds(world: World): seq[PlayerId] =
 
 func forgetFormer(world: World; ids: seq[PlayerId]) =
   ## Others get the numbers of these.
-  if ids.len == 0: return # it would take long to find that out in all reports
   world.formerGuests.keepItIf(it.id notin ids)
-  var numbers: set[int16]
-  for id in ids: numbers.incl int16(id)
-  world.letGo(numbers)
+  world.letGo(ids)
 
 func canPlayAny(game: Game; player: PlayerId): bool = game.players[player].daysInjured == 0
 

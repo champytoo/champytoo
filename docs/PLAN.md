@@ -62,10 +62,9 @@ Most limits of its memory are gone. These are left:
   is at most 100 for whoever wins the ball, so it only matters when a player was fouled before he had won it: for four
   of ten penalties. The wrapped number is as good as chance there. With the right one, hardly any penalty after a ball
   that was out of reach would be scored, and only 67 of 100 penalties altogether, instead of 76. It stays as it is.
-- **How many come into a new game** with up to three leagues: 9,900 of the 19,505 players in the database, and 380 of
-  the 1,950 managers. With more leagues more come. More of them in every game would change how the game
-  plays, as would more than five bids for a player, or more than five deals of a club at the same time: a question for
-  the user.
+- **How many managers come into a new game** with up to three leagues: 380 of the 944 in the database. With more leagues
+  more come. More of them in every game would change how the game plays, as would more than five bids for a player, or
+  more than five deals of a club at the same time: a question for the user. All players can come, as an option.
 
 `swap_sorting` stays: comparing with the original rests on which of two equals comes first, and a player gains nothing.
 

@@ -94,7 +94,8 @@ ChampyToo starts without them, and then shows a photo of its own. To begin a new
 the list begins with `Use This Folder`. You can also type the path of the folder. ChampyToo remembers it. If the photos
 of the original are there too, ChampyToo uses those. It always has its own fonts.
 
-Other databases for the same game work too, also homemade ones. They can have more teams than the original had room for.
+Other databases for the same game work too, also homemade ones. They can have more teams and players than the original
+had room for. A new game only takes some of the players, unless you choose `All` in the [game options](#game-options).
 Before a new game begins, ChampyToo looks whether the database has what the game needs:
 
 - All three files can be read, and have all their fields.
@@ -128,9 +129,9 @@ are only a few possibilities. `Add` and `Delete` are at the top left.
 ## Leagues
 
 You can choose as many leagues as you like for a new game, up to all nine. The original stopped at three. Up to three,
-as many players and managers come into the game as in the original. With more leagues there are more of them, so that
-small clubs have full squads too. The days take longer then: with all nine leagues, between two and three times as long
-as with three.
+as many players and managers come into the game as in the original, unless you want [all players](#game-options).
+With more leagues there are more of them, so that small clubs have full squads too. The days take longer then: with all
+nine leagues, between two and three times as long as with three.
 
 ## Game options
 
@@ -140,6 +141,10 @@ as with three.
   a week, as in the original. With `Full` it depends on the standard of the competition. It can be up to £8,000 a week
   for the Champions League, but never more than three times the wage. Then success is expensive, and the game is harder.
   You choose this for new games. When a game has begun, you can only see what was decided.
+- **Players in the game.** With `Original`, a new game has the players of the database who matter most for your leagues:
+  5,000 with one league, and up to 9,900 with three. With `All` everybody in the database comes, except
+  those who have retired. Then more players look for a club, and transfers are cheaper: in a trial, the average fee was
+  about a third lower after three seasons. The days take longer too. This is also only for new games.
 - **Fade between photos.** If this is `On`, the screen goes dark for a moment when there is another photo behind the
   next page, as in the original. It is `Off` at first, because pages come sooner without it. You can change it at any
   time.

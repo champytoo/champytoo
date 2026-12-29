@@ -15,7 +15,6 @@ type
 
 const
   fileNames: array[DatabaseKind, string] = [teamFile, playerFile, managerFile]
-  mostRecords* = 32_000 ## that a file has room for
 
 proc openDraft*(readOfficial: ReadOfficial): DatabaseDraft =
   ## Everything in the files of a game. Raises a `DatabaseError` if one of them cannot be read.
