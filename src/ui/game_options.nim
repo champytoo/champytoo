@@ -36,7 +36,6 @@ func describe(choice: GameChoice): OptionText =
       "database comes, so there are more players to choose from."))
 
 func describe(preference: Preference): OptionText =
-  let needs = tr("Only at normal speed. This needs Championship Manager 2, for 95/96 or 96/97.")
   let (name, explanation) = case preference
     of screenFades:
       (tr"Fade between photos",
@@ -44,8 +43,12 @@ func describe(preference: Preference): OptionText =
     of skillColors:
       (tr"Colors for skills",
        tr"From red for poor skills, through orange and yellow, to green for the best.")
-    of crowdSounds: (tr"Crowd and referee", needs)
-    of spokenComments: (tr"Spoken comments", needs)
+    of crowdSounds:
+      (tr"Crowd and referee",
+       tr("Faster matches only have the murmur. Needs Championship Manager 2, for 95/96 or 96/97."))
+    of spokenComments:
+      (tr"Spoken comments",
+       tr"Only at normal speed. This needs Championship Manager 2, for 95/96 or 96/97.")
   OptionText(name: name, explanation: explanation,
              values: [tr("Off", context = "an option"), tr("On", context = "an option")])
 

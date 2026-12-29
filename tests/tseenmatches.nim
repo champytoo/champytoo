@@ -246,6 +246,16 @@ suite "spoken comments":
     check listener.exchange.takeSounds.len == 0
 
 suite "the crowd and the referee":
+  test "leave the murmur when the match goes faster, until it ends":
+    let listener = newListener({crowdSounds, spokenComments})
+    listener.script.press(' '.code, initDuration(milliseconds = 500)) # while somebody speaks
+    for number in [kickOff, goal, corner]: discard listener.say(number)
+    check listener.show.display.matchSpeed == threefoldSpeed
+    check listener.exchange.takeSounds.mapIt(it.kind) ==
+      [crowdBegins, speechBegins, noiseBegins, noiseBegins, speechEnds]
+    listener.show.sounds.endMatch
+    check listener.exchange.takeSounds.mapIt(it.kind) == [allEnds]
+
   test "go with the comments, and with the match until it ends":
     let listener = newListener({crowdSounds})
     discard listener.say(goal)

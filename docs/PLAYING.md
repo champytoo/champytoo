@@ -161,7 +161,7 @@ nine leagues, between two and three times as long as with three.
 - **Crowd and referee**, and **Spoken comments.** The version for 97/98 came without them, but the two before it had
   both. If you have a copy of Championship Manager 2, for 95/96 or 96/97, ChampyToo can play its sounds in your matches.
   When you choose `On` for the first time, you are asked for the folder with `CM2.EXE`. It only reads the files there.
-  Both are for the normal speed: when a match goes faster, only the murmur of the crowd is left. Comments never name
+  When a match goes faster than normal, the murmur of the crowd goes on, and all else is silent. Comments never name
   players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments takes about a
   quarter longer, because the text waits for the voice.
 - **CRT effects.** The picture can look as on a monitor of 1997. The button opens a page of its own, where you see at
