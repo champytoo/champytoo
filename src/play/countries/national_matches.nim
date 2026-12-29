@@ -106,7 +106,7 @@ proc prepare(organizer: Organizer; plan: PlayoffsPlan) =
   let (cup, finals) = (organizer.game.famous[plan.cup], organizer.game.famous[plan.finals])
   organizer.startSeason(cup, @[])
   organizer.game.competitions[cup].host = organizer.game.competitions[finals].host
-  organizer.planRounds(cup, playoffRounds(organizer.game.season))
+  organizer.planRounds(cup, playoffRounds(organizer.game.knowsQualifiers))
 
 proc findSeconds(organizer: Organizer; plan: PlayoffsPlan): seq[Spot] =
   ## Where those are who have another chance.

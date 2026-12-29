@@ -2,7 +2,7 @@
 
 import std/[options, sequtils]
 import ../../sim/[games, teams]
-import ../../sim/competitions/[cup_draws, outcomes, standings]
+import ../../sim/competitions/[cup_draws, european_cups, former_cups, outcomes, standings]
 import ../../sim/countries/tournaments
 import ../../sim/matches/[match_verdicts, matches]
 import ../../ui/[board_news, competition_news, display, languages, match_news]
@@ -84,6 +84,7 @@ proc noteLoser(organizer: Organizer; meeting: Meeting) =
   const lateEntry = 2
   let uefa = organizer.game.famous[uefaCup]
   if meeting.cup == organizer.game.famous[championsLeague] and
+      organizer.game.planNow(uefaCupPlan.plan).lateRound == some(lateEntry) and
       organizer.game.competitions[uefa].currentRound == lateEntry:
     organizer.addEntrant(uefa, meeting.loser)
   organizer.noteLoser(meeting.cup, meeting.loser)

@@ -6,6 +6,7 @@ type
   KnownMatch = tuple[home, away: string, day, month: int]
 
 const
+  yearOfTables* = 1997
   tablesOf1997*: seq[seq[KnownStanding]] = @[
     @[
       ("Denmark", 5, 4, 1, 0, 11, 2),

@@ -11,7 +11,6 @@ import between_countries, national_matches
 
 const
   drawDay = on(1, 2)
-  knownYear = 1997 ## In this one, the qualifiers are halfway through when the game begins.
   notMoved = {5, 6} ## months in which the matches stay on their days
 
 func isPlayedHere(plan: QualifierPlan; season: int): bool = season.inFourYears in plan.seasons
@@ -128,7 +127,7 @@ proc beginAsKnown(organizer: Organizer; plan: QualifierPlan) =
   for match in matchesOf1997:
     let teams = [organizer.findCountryNamed(match.home), organizer.findCountryNamed(match.away)]
     organizer.arrangeWithUnder21(Proposal(competition: cup, teams: teams),
-                                 Date(day: match.day, month: match.month, year: knownYear))
+                                 Date(day: match.day, month: match.month, year: yearOfTables))
 
 func drawGoals(random: var Random; own, other: Club; isAtHome: bool): int =
   ## What a match without players may end like: a better country scores more.
@@ -159,7 +158,7 @@ proc playQualifiers*(organizer: Organizer; plan: QualifierPlan) =
   ## What the qualifiers do every day.
   let today = organizer.game.today.get
   let season = organizer.game.season
-  let isKnown = plan.cup == worldCupQualifiers and season == knownYear
+  let isKnown = plan.cup == worldCupQualifiers and organizer.game.knowsQualifiers
   if today.isOn(seasonStart) and isKnown: organizer.beginAsKnown(plan)
   if season.inFourYears == plan.drawnIn and today.isOn(drawDay):
     organizer.drawQualifiers(plan)

@@ -116,8 +116,9 @@ proc enter(organizer: Organizer; selection: Selection; club: ClubId; place: int)
 proc isInFirstSeason(organizer: Organizer): bool = 
   organizer.game.season == organizer.game.firstSeason
 
-proc isIn1997(organizer: Organizer): bool = organizer.game.season == usualSeason.first
-  ## Then it is known who had won the cups in truth.
+proc isIn1997(organizer: Organizer): bool =
+  ## Then it is known who had won the cups in truth, unless the game began before.
+  organizer.isInFirstSeason and organizer.game.season == usualSeason.first
 
 proc choose(organizer: Organizer; selection: Selection; country: ClubId; luck: int;
             place = none(int)): Option[ClubId] =

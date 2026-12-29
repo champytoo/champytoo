@@ -33,7 +33,9 @@ proc beginSeason(organizer: Organizer; cup: EuropeanCup) =
     organizer.announceBan
     organizer.world.sharePlaces(organizer.display)
   organizer.startSeason(id, @[])
-  if cup.plan.groups.isSome: organizer.prepareGroups(id, cup.plan.groups.get)
+  if cup.plan.groups.isSome:
+    organizer.setGroupCount(id, cup.plan.knockoutOrder.mapIt(it.group).max + 1)
+    organizer.prepareGroups(id, cup.plan.groups.get)
   organizer.selectHolder(cup)
   organizer.chooseHost(cup)
   organizer.selectOthers(cup)

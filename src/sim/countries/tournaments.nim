@@ -4,6 +4,7 @@ import std/[options, sequtils]
 import ../[clubs, games, lists, random, teams]
 import ../competitions/cup_plans
 import ../matches/grounds
+import qualifiers_1997
 
 export cup_plans
 
@@ -193,9 +194,14 @@ const
       Knockout(firstRound: 12, matches: @[(12, 0), (12, 1)]),
       Knockout(firstRound: 13, matches: @[(13, 0)])])
 
-func playoffRounds*(year: int): seq[PlannedRound] =
+func knowsQualifiers*(game: Game): bool =
+  ## Is it the first season of a game that begins in 1997? Then the qualifiers for the World Cup go
+  ## on from where they were in truth.
+  game.season == yearOfTables and game.firstSeason == yearOfTables
+
+func playoffRounds*(areAsIn1997: bool): seq[PlannedRound] =
   ## Two matches in autumn, in 1997 two weeks earlier than later.
-  let days = if year == 1997: [on(1, 11), on(15, 11)] else: [on(29, 11), on(13, 12)]
+  let days = if areAsIn1997: [on(1, 11), on(15, 11)] else: [on(29, 11), on(13, 12)]
   @[planned(final, days[0].day, days[0].month, noDecider, 1, firstLeg, onNeutralGround),
     planned(final, days[1].day, days[1].month, awayGoalsAndExtraTime, 0, secondLeg,
             onNeutralGround)]

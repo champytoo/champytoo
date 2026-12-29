@@ -2,7 +2,7 @@
 
 import std/[options, sequtils]
 import ../../sim/[calendar, games, random]
-import ../../sim/competitions/[cup_draws, cup_plans, domestic_cups, tables]
+import ../../sim/competitions/[cup_draws, cup_plans, domestic_cups, former_cups, tables]
 import ../../ui/match_news
 import ../matches/arranging
 import entrants, groups, league_season, organizer
@@ -178,6 +178,7 @@ proc isRoundOver(organizer: Organizer; plan: CupPlan; round: int): bool =
 
 proc playOn*(organizer: Organizer; plan: CupPlan) =
   ## What a cup does every day once it is known who takes part.
+  let plan = organizer.game.planNow(plan)
   let cup = organizer.game.famous[plan.cup]
   let today = organizer.game.today.get
   let round = organizer.game.competitions[cup].currentRound

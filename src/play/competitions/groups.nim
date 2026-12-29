@@ -6,6 +6,11 @@ import ../../ui/[competition_news, display]
 import ../matches/arranging
 import league_days, league_season, organizer, season_outcomes
 
+proc setGroupCount*(organizer: Organizer; cup: CompetitionId; groups: int) =
+  ## The Champions League had only four in 96/97, so that a game from there has too few.
+  organizer.game.competitions[cup].groups = groups
+  organizer.campaign(cup).tables.setLen(groups)
+
 proc prepareGroups*(organizer: Organizer; cup: CompetitionId; plan: GroupPlan) =
   ## Set how many teams each group has, and how many of them go on.
   for group in 0 ..< organizer.game.competitions[cup].groups:
