@@ -10,14 +10,16 @@ import ../sim/start/entries
 type GameFiles* = object
   paths: Table[string, string] ## the path of each file by its name in lower case
 
-const otherFolderFile* = "other-files.txt"
-  ## It names a second folder, for what the first one does not have. A database that the player has
-  ## edited has one, as the photos stay where they are.
-
-proc addFiles(files: var GameFiles; folder: string) =
+proc openGameFiles*(folder: string): GameFiles =
+  result = GameFiles()
   for kind, file in walkDir(folder):
-    let name = file.extractFilename.toLowerAscii
-    if kind in {pcFile, pcLinkToFile} and name notin files.paths: files.paths[name] = file
+    if kind in {pcFile, pcLinkToFile}: result.paths[file.extractFilename.toLowerAscii] = file
+
+func findNames*(files: GameFiles; start, ending: string): seq[string] =
+  ## All files whose names begin and end so, in small letters.
+  result = @[]
+  for name in files.paths.keys:
+    if name.startsWith(start) and name.endsWith(ending): result.add name
 
 func findPath*(files: GameFiles; name: string): Option[string] =
   ## Where the file with this name is, in small or large letters.
@@ -31,12 +33,6 @@ proc readIfPossible*(files: GameFiles; name: string): string =
   try: (if path.isSome: readFile(path.get) else: "")
   except IOError: ""
 
-proc openGameFiles*(path: string): GameFiles =
-  result = GameFiles()
-  result.addFiles(path)
-  let other = result.readIfPossible(otherFolderFile).strip
-  if other != "": result.addFiles(other)
-
 # --- Official files ---
 # The files that the game comes with, wherever they are and in whatever letters their names are.
 # Some have something of the program's own to stand in for them, so that other databases can be
@@ -47,13 +43,16 @@ type ReadOfficial* = proc (name: string): string {.gcsafe.}
 
 const
   (teamFile*, playerFile*, managerFile*) = ("tmdata.db1", "players.db1", "mgdata.db1")
+  databaseFiles* = [teamFile, playerFile, managerFile]
   commentaryFile* = "eng_mtch.txt"
   ownCommentary* = staticRead("../../assets/match_comments.txt")
   careerFile* = "plhist98.bin"
+  (extraNamesFile*, oldHallFile*) = ("exnmes.txt", "hiscores.bin")
   seasonFile* = "season.txt"
     ## In which season a game begins, for databases of others: `2026 2002`, where the second one is
     ## how the files write the first.
   olderCareerFile* = "plhist.bin" ## in the versions before
+  pitchFile* = "pitch.gfx" ## a picture
   noCareers = "\0\0" ## how many there are
 
 func standIn(name: string): Option[string] =
@@ -61,7 +60,7 @@ func standIn(name: string): Option[string] =
   case name
   of commentaryFile: some(ownCommentary)
   of careerFile, olderCareerFile: some(noCareers)
-  of "exnmes.txt", "hiscores.bin", seasonFile: some("")
+  of extraNamesFile, oldHallFile, seasonFile: some("")
   else: none(string)
 
 func hasOlderPlayers(files: GameFiles): bool =
@@ -71,7 +70,7 @@ func hasOlderPlayers(files: GameFiles): bool =
 
 func missingFiles*(files: GameFiles): seq[string] =
   ## What a folder lacks for a new game: the teams, the players or the managers.
-  result = @[teamFile, playerFile, managerFile].filterIt(files.findPath(it).isNone)
+  result = databaseFiles.filterIt(files.findPath(it).isNone)
   if files.hasOlderPlayers: result.keepItIf(it != playerFile)
 
 proc openOfficial*(folder: string): ReadOfficial =
@@ -91,7 +90,8 @@ proc openOfficial*(folder: string): ReadOfficial =
 func toSeasonFile*(season: DatabaseSeason): string = $season.first & " " & $season.inFiles & "\n"
 
 proc readSeason*(readOfficial: ReadOfficial): DatabaseSeason =
-  ## When a game from these files begins: in 1997, if they do not say anything else that is possible.
+  ## When a game from these files begins: in 1997, if they do not say anything else that is
+  ## possible.
   let words = readOfficial(seasonFile).splitWhitespace
   result = usualSeason
   if words.len != 2: return

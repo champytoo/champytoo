@@ -93,6 +93,21 @@ func countDigits(records: int): string =
   ## The count of a file. If there are more records, only its length tells how many there are.
   some(min(records, mostCounted)).digitsOf(countSize)
 
+func placeRecords(database: var Database) =
+  ## Find out where the records begin. If the count says that there are more than the file has,
+  ## there are as many as it has, as long as none of them is cut off: the programs that others have
+  ## changed databases with did not always count right.
+  let (room, size) = (database.data.len - database.start, database.recordSize)
+  database.isOlder = room == database.len * size
+  if database.isOlder: return
+  if room - skippedSize < database.len * size:
+    if size == 0: fail noDatabase
+    database.isOlder = (room - skippedSize) mod size != 0
+    let whole = if database.isOlder: room else: room - skippedSize
+    if whole <= 0 or whole mod size != 0: fail noDatabase
+    database.len = whole div size
+  if not database.isOlder: database.start += skippedSize
+
 func readDatabase*(data: string): Database =
   ## The database in the contents of a file.
   ## Raises a `DatabaseError` if it is none, or if its end is missing.
@@ -118,9 +133,7 @@ func readDatabase*(data: string): Database =
   result.start = at + countSize
   if result.len == mostCounted and result.recordSize > 0:
     result.len = max(result.len, (data.len - result.start) div result.recordSize)
-  result.isOlder = data.len == result.start + result.len * result.recordSize
-  if not result.isOlder: result.start += skippedSize
-  ensureLength(result.start + result.len * result.recordSize)
+  result.placeRecords
 
 func joinDatabases*(one, other: string): string =
   ## The contents of a file with the records of two older files that have the same fields.
@@ -237,6 +250,12 @@ const
   lackingNumbers = ["Under 21", "B team ?", "Transfer Record", "Adaptability", "Board Conf.",
     "Reputation"] # of players, and only in 1995/96
     ## A number of 0 stands for one that nobody knows.
+
+func findOlderYear*(players: Database): Option[int] =
+  ## In which year the season began that an older file is for. The first one had no reputations.
+  if not players.isOlder: none(int)
+  elif players.has("Reputation"): some(1996)
+  else: some(1995)
 
 func readAnyDatabase*(data: string): Database =
   ## The database in the contents of a file of either version, with the names for 1997/98.

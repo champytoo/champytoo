@@ -184,6 +184,11 @@ it on, except that a changed font must not have its name. Debian and Fedora both
 have called it not free. The user took it because it is good enough for Debian (2026-12-28). If that should ever be a
 problem, DejaVu Sans Bold and Noto Sans Medium can write the titles, as they did before.
 
+**What the player has is copied into ChampyToo** (the user, 2026-12-29): databases, photos, the commentary text and
+sounds. Before, ChampyToo remembered a folder and read the files there. Now several databases can stand side by side,
+and each new game asks for one. Mistakes that the original's rules cannot live with are mended in the copy, and the
+player is told which clubs have moved (`game_library.nim`, `team_intake.nim`).
+
 ## Order of work
 
 **The Mac first, other systems when the game is complete.** Every change would otherwise have to be tried on all. Since

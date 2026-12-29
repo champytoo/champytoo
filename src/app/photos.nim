@@ -24,7 +24,6 @@ const
   ending = ".pcx"
   usualPhotos = Photo(series: "GEN_", count: 48)
   tournamentPhotos = Photo(series: "INT_", count: 49)
-  pitchFile = "pitch.gfx"
   ownPhoto = staticRead("../../assets/photos/background.pcx")
     ## behind the pages as long as there is none of the game's
 

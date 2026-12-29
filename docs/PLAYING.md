@@ -92,16 +92,45 @@ also click the box in front of his name. Then he gets the lowest number that is 
 a right click, he gets the lowest free number of a substitute, from 12 on. When a player has a number, **Alternate
 Action** on the box takes it away.
 
-## The files of the original
+## Importing game data
 
-ChampyToo starts without them, and then shows a photo of its own. To begin a new game you need `TMDATA.DB1`,
-`PLAYERS.DB1` and `MGDATA.DB1`. Choose `Change Directory` on the first menu and go to the folder that they are in. There
-the list begins with `Use This Folder`. You can also type the path of the folder. ChampyToo remembers it. If the photos
-of the original are there too, ChampyToo uses those. It always has its own fonts. In the folder of an older version you
-can also choose `Use These Sounds`, see [game options](#game-options).
+ChampyToo starts without any files of the original, and then shows a photo of its own. To begin a new game you need a
+database. Choose `Import Game Data` on the first menu and go to a folder, or type its path. ChampyToo also looks into
+the folders within it, and offers what it finds:
+
+| | What it is | Files |
+|---|---|---|
+| **Database** | the clubs, players and managers | `TMDATA.DB1`, `PLAYERS.DB1` and `MGDATA.DB1` |
+| **Photos** | what is behind the pages | `GEN_1.PCX` and all others |
+| **Commentary Text** | what is written during a match | `ENG_MTCH.TXT` |
+| **Sounds** | what can be heard during a match | `SND.LIS`, and the folders `COMMENT`, `TEAMS` and `SOUNDS` |
+
+Your copy of Championship Manager 97/98 has all but the sounds. Those are in the [versions before it](#game-options).
+
+ChampyToo copies what you choose into the folder `port/data` beside your [saved games](#saved-games), and never changes
+the files that it came from. You can delete or rename the folders in `databases` and `photos` there. The path of `data`
+is on the first menu.
+
+You can have as many databases and collections of photos as you like, and give each a name. When there is more than one
+database, each new game asks which one to use. You can change the photos at any time in the
+[game options](#game-options). There is only one commentary text and one set of sounds, so new ones replace the old.
+
+## Other databases
 
 Other databases for the same game work too, also homemade ones. They can have more teams and players than the original
 had room for. A new game only takes some of the players, unless you choose `All` in the [game options](#game-options).
+
+- **Another season.** If most players have joined their clubs in another year than 1997, ChampyToo asks in which year
+  the first season begins. Some databases say 2002 where they mean 2026, for example, because the original's program
+  could only be moved to another season that way. Then type 2026, and all birthdays and contracts move along. ChampyToo
+  tells you how old some famous players are then, so that you can see whether it is right. Leagues and cups always have
+  the rules of 1997/98. The qualifiers for the next tournament are drawn on the first day, and if some of the matches
+  should be over by then, ChampyToo makes up their results.
+- **Divisions of another size.** Each league has to have as many clubs as in 1997/98. If there are more or fewer,
+  ChampyToo moves some clubs up or down, by their reputation, and shows you which ones. It leaves a country alone if a
+  division is not even half full. Then you cannot play its league.
+- **A wrong count.** Some files say that they have more players than there are. ChampyToo takes those that are there.
+
 Before a new game begins, ChampyToo looks whether the database has what the game needs:
 
 - All three files can be read, and have all their fields.
@@ -109,7 +138,7 @@ Before a new game begins, ChampyToo looks whether the database has what the game
   1998 and at that World Cup, and those that hold a tournament later. Some may have another name:
   `Netherlands` for `Holland`, `Belarus` for `Bielorussia`, `Ireland` for `Eire`, `United States` for `USA`, and
   `Czechia` or `Czechoslovakia` for `Czech Republic`.
-- The divisions of the leagues that you choose have as many clubs as in the original.
+- The divisions of the leagues that you choose have the right number of clubs.
 
 The files of Championship Manager 2 work too, both those for 1995/96 and those for 1996/97: `TMDATA.DB1`, `PLDATA1.DB1`,
 `PLDATA2.DB1` and `MGDATA.DB1`. Only the leagues of England and Scotland have all their clubs there. The game still
@@ -128,9 +157,8 @@ are only a few possibilities. `Add` and `Delete` are at the top left.
 
 - When you give a club or a country another name, its players and managers stay with it.
 - An ability of 0 lets the game find one that fits the club. -1 stands for a young player with much promise.
-- When you are done, ChampyToo asks whether to keep the changes. It never changes the files that you came with. It
-  writes the changed ones to the folder `database` beside your saved games, and makes new games from them from then on.
-  Choose your old folder with `Change Directory` to go back. Saved games stay as they are.
+- When you are done, ChampyToo asks for a name, and keeps the changed database under that. The one that you began with
+  stays as it was, unless you give the same name. Saved games stay as they are.
 
 ## Leagues
 
@@ -151,9 +179,10 @@ nine leagues, between two and three times as long as with three.
   5,000 with one league, and up to 9,900 with three. With `All` everybody in the database comes, except
   those who have retired. Then more players look for a club, and transfers are cheaper: in a trial, the average fee was
   about a third lower after three seasons. The days take longer too. This is also only for new games.
-- **Fade between photos.** If this is `On`, the screen goes dark for a moment when there is another photo behind the
-  next page, as in the original. It is `Off` at first, because pages come sooner without it. You can change it at any
-  time.
+- **Photos.** The button opens a page where you choose which photos are behind the pages, if you have imported more than
+  one collection. There you can also turn on `Fade between photos`: then the screen goes dark for a moment when another
+  photo comes, as in the original. It is `Off` at first, because pages come sooner without it. You can change both at
+  any time.
 - **Colors for skills.** If this is `On`, the skills on the page of a player have colors: red up to 5, orange up to 10,
   yellow up to 15, and green above that. Injury proneness is the other way round, as less of it is better. It is `Off`
   at first. You can change it at any time.
@@ -161,8 +190,8 @@ nine leagues, between two and three times as long as with three.
   speeds, and begins each half with `Normal`. You can change it at any time, also during a match.
 - **Crowd and referee sounds**, and **Spoken commentary.** The version for 97/98 came without them, but the two before
   it had both. If you have a copy of Championship Manager 2, for 95/96 or 96/97, ChampyToo can play its sounds in your
-  matches. Until it knows where they are, you cannot turn them on. Choose `Change Directory` on the first menu, go to
-  the folder with `CM2.EXE`, and choose `Use These Sounds`. That turns both on. ChampyToo only reads the files there.
+  matches. You cannot turn them on before that. Choose `Import Game Data` on the first menu, go to the folder with
+  `CM2.EXE`, and choose `Import Sounds`. That copies about 170 MB, and turns both on.
   When a match goes faster than normal, the murmur of the crowd goes on, and all else is silent. Comments never name
   players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments takes about a
   quarter longer, because the text waits for the voice.
@@ -203,8 +232,8 @@ system, and where in the program it happened.
   You go on from the last main menu or the last step of a day. So if you were in the middle of a match, you play it
   again. There is only one autosave: when you go on with another game, that takes its place.
 - **Games of the original.** Choose `Import Saved Game` on the first menu to go on with a game that you saved in version
-  2.81 or 2.93 of the original. ChampyToo looks in your copy of it, or in any other folder that you name, and only reads
-  the files. Version 2.81 did not record the most that each club pays a player, so these records begin anew.
+  2.81 or 2.93 of the original. Go to the folder with your saved games, or type its path. ChampyToo only reads the
+  files. Version 2.81 did not record the most that each club pays a player, so these records begin anew.
 
 ## Options
 

@@ -36,9 +36,9 @@ proc onDay(world: World; today: Date): World =
   result.game.weekday = today.weekday
 
 proc newShelfWith(kept: set[Bug]; folder: string): tuple[world: World; shelf: GameShelf] =
-  let (world, store) = (World(random: Random(state: 5)), newGameStore(folder))
-  result = (world, world.newShelf(store, inventedFolder, newAutosave(""), kept = kept))
-  result.shelf.readShared
+  let (world, store) = (World(random: Random(state: 5)), newGameStore(folder, inventedFolder))
+  result = (world, world.newShelf(store, newAutosave(""), kept = kept))
+  result.shelf.useDatabase(inventedFolder)
 
 proc reopen(world: World; kept: set[Bug]): Game =
   ## The game after it was saved and restored.

@@ -1,6 +1,6 @@
 ## The front menu before each day, and the menus that it leads to.
 
-import std/[options, setutils, times]
+import std/[options, sequtils, setutils, strutils, times]
 import ../../sim/[games, lists, teams]
 import ../../sim/clubs/finances
 import ../../sim/managers/boards
@@ -30,11 +30,26 @@ proc chooseCrtLook(display: Display; game: Game) =
       if number == doneTarget: break
       display.crt.choose(number)
 
+proc choosePhotos(display: Display; store: GameStore) =
+  ## Let the player choose the photos behind the pages, and see them at once.
+  display.visit:
+    while true:
+      let photos = store.library.listPhotos
+      let current = store.findPhotos
+      let row = display.pick(photosView(photos.mapIt(it.name),
+                                        photos.filterIt(it.folder == current).mapIt(it.name).join,
+                                        fades = screenFades in display.preferences))
+      if row.isNone: break
+      if row.get == photos.len:
+        display.preferences[screenFades] = screenFades notin display.preferences
+      else:
+        store.keepPhotos(photos[row.get].name)
+        display.usePhotos(photos[row.get].folder)
+
 proc ask(display: Display; store: GameStore; game: Game; choices: set[GameChoice];
          isFixed: bool): int =
   ## Show the page until the player wants something else than to change a preference.
-  let folder = store.soundFolder
-  let sounds = folder.findSounds
+  let sounds = store.findSounds
   while true:
     display.show(gameOptionsPage(display.lettering, game, choices, display.preferences, sounds,
                                  display.matchSpeed, display.crt.look, isFixed))
@@ -42,6 +57,7 @@ proc ask(display: Display; store: GameStore; game: Game; choices: set[GameChoice
     if result < firstPreferenceTarget or result == doneTarget: return
     if result == speedTarget: display.matchSpeed = display.matchSpeed.next
     elif result == crtTarget: display.chooseCrtLook(game)
+    elif result == photosTarget: display.choosePhotos(store)
     else:
       let preference = Preference.clicked(result - firstPreferenceTarget)
       display.preferences[preference] = preference notin display.preferences

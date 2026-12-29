@@ -388,14 +388,16 @@ type Setting = object
   shelf: GameShelf
 
 proc newSetting(folder = newFolder()): Setting =
-  result = Setting(world: World(random: Random(state: 11)), store: newGameStore(folder))
-  result.shelf = result.world.newShelf(result.store, inventedFolder, newAutosave(""))
+  result = Setting(world: World(random: Random(state: 11)),
+                   store: newGameStore(folder, inventedFolder))
+  result.shelf = result.world.newShelf(result.store, newAutosave(""))
   result.shelf.beginStart
-  result.shelf.readShared
+  result.store.open
 
 proc beginGame(setting: Setting; slot: SlotNumber; name: string) =
   ## As the pages do it.
   let shelf = setting.shelf
+  shelf.useDatabase(inventedFolder)
   shelf.keepLeagues(leagues)
   shelf.store.slot = some(slot)
   shelf.store.name(slot, name)

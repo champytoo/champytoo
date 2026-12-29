@@ -35,8 +35,8 @@ proc readPersonRecording*(path: string): PersonRecording =
 
 proc openStore*(slot: SlotNumber; name, gameFolder: string): GameStore =
   ## An empty place for saved games, but for the name of the one that is played.
-  result = newGameStore(newFolder())
-  result.open(openOfficial(gameFolder))
+  result = newGameStore(newFolder(), gameFolder)
+  result.open
   result.slot = some(slot)
   result.name(slot, name)
 

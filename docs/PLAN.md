@@ -28,6 +28,7 @@ There is no fixed order. All of it comes from the port's own rules.
 - **An option to end the game in 2026**, as the original does, if people ask for it.
 - **More from other databases.** Some things are asked for by name, and are left out if they are missing: rivals,
   photos, and who was hurt or had won something in 1997 (`missing_facts.nim`, `beginnings.nim`, `european_cups.nim`).
+  Games that begin in another season still have the leagues and cups of 1997/98.
 - **More in the database editor**: sorting, and changing many records at once, as the original's could.
 
 Nobody has tried these yet:

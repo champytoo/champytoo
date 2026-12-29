@@ -8,10 +8,10 @@ import invented/[database_files, made_up_names, made_up_teams]
 import io/[databases, game_files, official_texts]
 import play/days/[everybody, football_year]
 import sim/[name_book, random, teams]
-import sim/start/team_intake
+import sim/start/[entries, team_intake]
 import sim/teams/team_kinds
 import ui/[database_pages, lettering, menus, page_parts]
-import world/[creation, database_drafts, new_people, soundness, worlds]
+import world/[creation, database_drafts, game_library, new_people, soundness, worlds]
 import sim/games except Table
 
 # --- Changed databases ---
@@ -259,17 +259,18 @@ suite "a database for 1996/97":
     check world.game.players.items.toSeq.anyIt(it.reputation > 50)
 
   test "can be changed, and then has the players in one file":
-    let (folder, changed) = (newFolder(), newFolder() / "database")
+    let (folder, library) = (newFolder(), openLibrary(newFolder()))
     folder.writeOlderGame
     let draft = openDraft(openOfficial(folder))
     let row = draft.add(playerRecords, "Newman")
     draft.change(playerRecords, row, "Club", draft.describe(teamRecords, 0).name)
     draft.change(managerRecords, 0, "Ability", "77")
-    draft.save(changed, folder)
-    let again = openDraft(openOfficial(changed))
+    library.keep("Changed", draft, openOfficial(folder), usualSeason)
+    let read = openOfficial(library.listDatabases[0].folder)
+    let again = openDraft(read)
     check again.describe(playerRecords, row) == draft.describe(playerRecords, row)
     check again.files[managerRecords].number(0, "Judgement") == some(77)
-    check openOfficial(changed).findFaults({england}).len == 0
+    check read.findFaults({england}).len == 0
 
   test "has careers without the number of caps":
     let entries = careers.readCareers(hasCaps = false)

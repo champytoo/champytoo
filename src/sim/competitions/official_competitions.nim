@@ -238,6 +238,13 @@ func find(competitions: seq[OfficialCompetition]; mark: string): CompetitionId =
     if official.mark == mark: return CompetitionId(number)
   raise newException(ValueError, "there is no competition " & mark)
 
+func nameDivision*(mark: string): string =
+  ## What a division is called whose code a database has.
+  for competitions in ofCountries:
+    for official in competitions:
+      if official.mark == mark: return official.competition.name
+  mark
+
 func officialCompetitions*(leagues: set[Country]): seq[OfficialCompetition] =
   ## Those of a game with some leagues, in the order of their numbers.
   result = @betweenCountries

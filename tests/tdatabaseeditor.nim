@@ -8,13 +8,14 @@ import io/[database_fields, databases, game_files]
 import sim/games
 import sim/teams/team_kinds
 import ui/[database_pages, menus, page_parts]
-import world/[creation, database_drafts]
+import sim/start/entries
+import world/[creation, database_drafts, game_store]
 
 const
   edit = startTargets[editItem]
   (teams, players) = (ord(teamRecords), ord(playerRecords))
   firstRow = firstRowTarget
-  (yes, no) = (1, 0)
+  yes = 1
 
 proc openInvented(): DatabaseDraft = openDraft(openOfficial(inventedFolder))
 
@@ -28,6 +29,10 @@ proc change(folder: string; words: openArray[string]; clicks: varargs[int]): Pla
   ## Click and type all this in the program, which has its own files in a folder, and then leave it.
   folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks,
                          gameFolder = inventedFolder)
+
+proc changedIn(folder: string): string =
+  ## Where the program keeps the database that the player has changed.
+  folder / "data" / "databases" / inventedFolder.lastPathPart & " edited"
 
 suite "the records of a database":
   test "stay as they are when nothing is changed":
@@ -95,22 +100,21 @@ suite "a draft of a database":
     check people > 0
     check (countPeople("Athletic Club"), countPeople(before)) == (people, 0)
 
-  test "is saved beside the files that it came from, which stay as they are":
-    let (draft, folder) = (openInvented(), newFolder() / "database")
+  test "is kept beside the one that it came from, which stays as it is":
+    let (draft, read) = (openInvented(), openOfficial(inventedFolder))
+    let library = openLibrary(newFolder())
     let before = readFile(inventedFolder / "TMDATA.DB1")
     draft.change(teamRecords, draft.search(teamRecords, "EPR")[0], "Stadium Name", "The Meadow")
-    draft.save(folder, inventedFolder)
+    library.keep("Mine", draft, read, usualSeason)
     check readFile(inventedFolder / "TMDATA.DB1") == before
-    let again = openDraft(openOfficial(folder))
+    let kept = library.listDatabases
+    check kept.mapIt(it.name) == @["Mine"]
+    let again = openDraft(openOfficial(kept[0].folder))
     check again.files[teamRecords].text(again.search(teamRecords, "EPR")[0], "Stadium Name") ==
       "The Meadow"
-    # What else a game needs is still found.
-    let others = openGameFiles(inventedFolder)
-    for file in walkFiles(inventedFolder / "*"):
-      check openGameFiles(folder).findPath(file.extractFilename).isSome ==
-        others.findPath(file.extractFilename).isSome
-    again.save(folder, folder)
-    check readFile(folder / otherFolderFile) == inventedFolder
+    # What else a game needs has come along.
+    for file in [careerFile, extraNamesFile, oldHallFile]:
+      check openOfficial(kept[0].folder)(file) == read(file)
 
 suite "the database editor":
   test "changes a team, which a new game then has":
@@ -119,9 +123,9 @@ suite "the database editor":
     let old = openInvented()
     let row = old.search(teamRecords, "EPR")[0]
     let name = old.describe(teamRecords, row).name
-    discard folder.change(["EPR", '\b'.repeat(name.len) & "Athletic Club"], edit, teams, firstRow,
-                        firstRow, doneTarget, doneTarget, doneTarget, yes)
-    let read = openOfficial(folder / "database")
+    discard folder.change(["EPR", '\b'.repeat(name.len) & "Athletic Club", ""], edit, teams,
+                          firstRow, firstRow, doneTarget, doneTarget, doneTarget)
+    let read = openOfficial(folder.changedIn)
     check openDraft(read).rowOf(teamRecords, "Athletic Club") >= 0
     let world = create(NewWorld(leagues: {england}, random: Random(state: 1997),
                                 readOfficial: read))
@@ -130,21 +134,21 @@ suite "the database editor":
 
   test "keeps nothing if the player does not want that":
     let folder = newFolder()
-    discard folder.change(["", "Nobody"], edit, players, cornerTarget, doneTarget, doneTarget,
-                        doneTarget, no)
-    check not dirExists(folder / "database")
+    discard folder.change(["", "Nobody", '\b'.repeat(60)], edit, players, cornerTarget, doneTarget,
+                          doneTarget, doneTarget, yes)
+    check newGameStore(folder).library.listDatabases.len == 0
 
   test "adds a player and deletes one":
     let folder = newFolder()
     let first = openInvented().describe(playerRecords, 0).name
-    discard folder.change(["", "Newman"], edit, players, cornerTarget, doneTarget, firstRow,
-                        cornerTarget, yes, doneTarget, doneTarget, yes)
-    let draft = openDraft(openOfficial(folder / "database"))
+    discard folder.change(["", "Newman", ""], edit, players, cornerTarget, doneTarget, firstRow,
+                          cornerTarget, yes, doneTarget, doneTarget)
+    let draft = openDraft(openOfficial(folder.changedIn))
     check draft.rowOf(playerRecords, "Newman") == draft.files[playerRecords].len - 1
     check draft.describe(playerRecords, 0).name != first
 
   test "says what cannot be in a field, and asks again":
     let folder = newFolder()
-    let played = folder.change(["", "\b\b\b900", "\b\b\b120"], edit, players, firstRow,
-                             firstRow + 22 - 1, doneTarget, doneTarget, doneTarget, doneTarget, yes)
+    let played = folder.change(["", "\b\b\b900", "\b\b\b120", ""], edit, players, firstRow,
+                               firstRow + 22 - 1, doneTarget, doneTarget, doneTarget, doneTarget)
     check played.clicker.findPages("<900> cannot be here.").len == 1

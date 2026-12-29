@@ -9,8 +9,8 @@ import io/[comments_file, game_files, sound_files]
 import play/matches/[match_show, match_sounds]
 import sim/random
 import sim/matches/[contests, course]
-import ui/[comments, display, draw_commands, game_options, lettering, menus, page, running_match,
-           sounds]
+import ui/[comments, display, draw_commands, game_options, lettering, menus, page, page_parts,
+           running_match, sounds]
 import world/game_store
 from helpers/folders import newFolder
 
@@ -175,8 +175,7 @@ proc newListener(preferences: set[Preference]; speed = normalSpeed; home = "Arse
   let photos = newPhotos(openGameFiles(inventedFolder), Random(state: 1997))
   let display = newWindowDisplay(exchange, script, photos, readGameFonts().measure)
   (display.preferences, display.matchSpeed) = (preferences, speed)
-  let store = newGameStore(newFolder())
-  store.keepSoundFolder(olderGame)
+  let store = newGameStore(newFolder(), olderGame)
   let lines = [kickOff, corner, goal, lostBall].mapIt(
     CommentLine(number: it, text: "Something", pause: longPause))
   result = Listener(exchange: exchange, script: script, show: MatchShow(
@@ -277,7 +276,7 @@ proc start(folder: string; clicks: varargs[int]): Played =
 
 suite "the folder with the recordings":
   const
-    homePlace = 1 ## after the folder of the game
+    homePlace = 0
     options = startTargets[StartItem.choicesItem]
     switches = [crowdSounds, spokenComments].mapIt(firstPreferenceTarget + ord(it))
 
@@ -286,22 +285,24 @@ suite "the folder with the recordings":
     putEnv("HOME", olderGame)
     let before = folder.start(options)
     for switch in switches: check not before.clicker.has(switch)
-    check before.clicker.findPages("Find it with <Change Directory>").len == 1
-    let after = folder.start(startTargets[changeFolderItem], homePlace, firstFolderTarget, options)
+    check before.clicker.findPages("Add it with <Import Game Data>").len == 1
+    let after = folder.start(startTargets[importDataItem], homePlace, firstPickTarget, doneTarget,
+                             options)
     for switch in switches: check after.clicker.has(switch)
     check after.display.preferences == soundPreferences
-    check after.clicker.findPages("There are no files").len == 0
-    check newGameStore(folder).soundFolder == olderGame
+    for file in walkDirRec(olderGame, relative = true):
+      check readFile(folder / "data" / "sounds" / file) == readFile(olderGame / file)
 
   test "does not turn on again what the player has turned off":
     let folder = newFolder()
-    newGameStore(folder).keepSoundFolder(olderGame)
+    newGameStore(folder).library.bringSounds(olderGame)
     check folder.start(options, switches[0]).display.preferences == {crowdSounds}
     check folder.start(options, switches[0]).display.preferences == {}
     check folder.start(options).display.preferences == {}
 
   test "can be gone, and then nothing can be turned on":
     let folder = newFolder()
-    newGameStore(folder).keepSoundFolder(newFolder() / "gone")
+    newGameStore(folder).library.bringSounds(olderGame)
+    removeDir(folder / "data")
     let start = folder.start(options)
     for switch in switches: check not start.clicker.has(switch)

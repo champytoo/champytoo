@@ -114,55 +114,46 @@ type
     autosave: Autosave
     nextStep*: Option[DayStep] ## of a game that goes on from the autosave
     wanted: NewWorld
-    folder*: string ## of the files that the game comes with
-    places*: seq[Place]
+    database: string ## the folder of the one that a new game is made from
+    places: seq[Place]
     kept: set[Bug]
     additions*: set[StartItem] ## what the first menu offers beyond what the original did
-    useFiles: proc (folder: string) {.gcsafe.}
+    useFiles: proc () {.gcsafe.}
 
 func placeOfOwnCopy*(folder: string): Place =
   ## Where the files are that the game uses.
   Place(name: tr"Your Copy Of The Game", folder: folder)
 
-proc newShelf*(world: World; store: GameStore; folder: string; autosave: Autosave;
+proc newShelf*(world: World; store: GameStore; autosave: Autosave;
                places: seq[Place] = @[]; kept: set[Bug] = {};
-               useFiles: proc (folder: string) {.gcsafe.} = nil): GameShelf =
+               useFiles: proc () {.gcsafe.} = nil): GameShelf =
   ## The world is filled when a game is chosen. A new one goes on with its random numbers. `places`
   ## may have games of the original, whose bugs in creating and restoring a game can be `kept`.
-  ## `useFiles` lets everybody else know where the files of the game are to be taken from now on.
-  GameShelf(world: world, store: store, folder: folder, autosave: autosave, places: places,
+  ## `useFiles` lets everybody else know that there may be other photos and comments now.
+  GameShelf(world: world, store: store, autosave: autosave, places: places,
             wanted: NewWorld(kept: kept), kept: kept, additions: newItems,
             useFiles: useFiles)
 
 proc beginStart*(shelf: GameShelf) = shelf.world.game.isBeingSetUp = true
   ## The program begins, and there is no game yet.
 
-proc readShared*(shelf: GameShelf) = shelf.store.open(openOfficial(shelf.folder))
-  ## Read what belongs to no single game, such as the names of the saved ones.
-
 proc endStart*(shelf: GameShelf) = shelf.world.endSetUp
   ## A game is there now, and can be played.
 
-proc missingFiles*(shelf: GameShelf; folder: string): seq[string] =
-  ## Which files a folder lacks for a new game to be made from it.
-  openGameFiles(folder.expandTilde).missingFiles
+proc useDatabase*(shelf: GameShelf; folder: string) = shelf.database = folder
+  ## Make the next new game from the database in this folder.
+
+proc openDatabase(shelf: GameShelf): ReadOfficial =
+  let folder = shelf.database
+  shelf.store.library.open(folder)
 
 proc findFaults*(shelf: GameShelf; leagues: set[Country]): seq[DatabaseFault] =
-  ## Why no game with these leagues can be made from the files in the folder.
-  openOfficial(shelf.folder).findFaults(leagues)
+  ## Why no game with these leagues can be made from the database.
+  shelf.openDatabase.findFaults(leagues)
 
-proc lookAgain(shelf: GameShelf) =
-  ## Use what is in the folder now.
-  if shelf.useFiles != nil: shelf.useFiles(shelf.folder)
-
-proc changeFolder*(shelf: GameShelf; folder: string) =
-  ## Take the files of the game from this folder from now on.
-  let folder = folder.expandTilde.absolutePath.normalizedPath
-  for place in shelf.places.mitems:
-    if place.folder == shelf.folder: place.folder = folder
-  shelf.folder = folder
-  shelf.readShared
-  shelf.lookAgain
+proc lookAgain*(shelf: GameShelf) =
+  ## There may be other photos and comments now.
+  if shelf.useFiles != nil: shelf.useFiles()
 
 proc readSlots*(shelf: GameShelf): Slots =
   result = default(Slots)
@@ -191,7 +182,7 @@ proc beginNew*(shelf: GameShelf) =
   shelf.lookAgain # the player may have put more files there meanwhile
   shelf.wanted.random = shelf.world.random
   shelf.wanted.choices = shelf.store.choices
-  shelf.wanted.readOfficial = openOfficial(shelf.folder)
+  shelf.wanted.readOfficial = shelf.openDatabase
   shelf.world[] = shelf.wanted.setUp[]
 
 proc load*(shelf: GameShelf; step: LoadingStep) = shelf.world.load(shelf.wanted, step)
@@ -203,7 +194,7 @@ proc restore*(shelf: GameShelf; slot: SlotNumber) =
   shelf.findTeams
   if forgottenRecordTransfer in shelf.kept: shelf.world.noteDearestTransfer
 
-proc usualPlaces(): seq[Place] =
+proc usualPlaces*(): seq[Place] =
   ## Where anybody can begin to look. There is only room for some drives.
   const mostDrives = 8
   result = @[Place(name: tr"Your Home Folder", folder: getHomeDir())]
@@ -217,16 +208,11 @@ proc listPlaces*(shelf: GameShelf): seq[Place] =
     if listOriginalGames(place.folder).len > 0: result.add place
   result.add usualPlaces()
 
-proc listDatabasePlaces*(shelf: GameShelf): seq[Place] =
-  ## Where to look for a database first.
-  if dirExists(shelf.folder): result.add Place(name: tr"Current Folder", folder: shelf.folder)
-  result.add usualPlaces()
-
 proc importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: SlotNumber) =
   ## Keep one of them in a slot, from where it can be restored. The folder stays as it is. Raises a
   ## `SavedGameError` if that is not possible.
-  shelf.store.keepOther(into, game.name, readOriginalGame(folder, game, openOfficial(shelf.folder),
-                                                    shelf.world.random))
+  let files = shelf.store.library.openUsual
+  shelf.store.keepOther(into, game.name, readOriginalGame(folder, game, files, shelf.world.random))
 
 # --- Slots ---
 # Let the player choose one of the saved games.

@@ -1,13 +1,13 @@
 ## From the start of the program to a game that can be played, a new one or a saved one.
 
-import std/[options, os, sequtils, setutils, strutils, times]
+import std/[options, setutils, times]
 import ../../io/texts
 import ../../sim/games
-import ../../ui/[database_pages, display, languages, menus, names, notices, page_parts]
+import ../../ui/[database_pages, display, languages, menus, notices, page_parts]
 import ../../world/[creation, game_store]
 import ../doors
 import ../managers/[manager_pages, new_managers]
-import database_editor, folder_search, game_shelf, main_menu, menus
+import data_import, database_editor, folder_search, game_shelf, main_menu, menus
 
 # --- New game ---
 # Let the player begin a new game: which leagues, in which slot, under which name.
@@ -80,37 +80,27 @@ proc prepare(display: Display; shelf: GameShelf; rules: NewGameRules;
   if rules.warnsOfSpace: display.tell(noSpace())
   none(string)
 
-func describeMissing(files: seq[string]): string =
-  ## Which files there are not, on the page of a folder.
-  trCount(files.len, "There is no file {files} here.", "There are no files {files} here.",
-          files = files.mapIt(it.toUpperAscii).joinNames)
-
-func describeMissing(files: seq[string]; folder: string): string =
-  ## Which files a new game needs that a folder does not have.
-  trCount(files.len, "There is no file {files} in the folder <{folder}>.",
-          "There are no files {files} in the folder <{folder}>.",
-          files = files.mapIt(it.toUpperAscii).joinNames, folder = folder.readable)
-
-func askForFiles(missing: seq[string]; folder: string): Message =
+func askForDatabase(): Message =
   ## How to add the clubs and players, which do not come with the program.
-  let need = tr("A new game needs your copy of Championship Manager 97/98, which has the clubs " &
-                "and the players.")
+  let need = tr("A new game needs a database with clubs and players, such as that of your copy " &
+                "of Championship Manager 97/98.")
   let advice = tr("Choose <{button}> on the page before, and then the folder with your copy.",
-                  button = changeFolderItem.trName)
-  Message(heading: title(), title: tr"Files Are Missing",
-          text: need & " " & missing.describeMissing(folder) & " >" & advice)
+                  button = importDataItem.trName)
+  Message(heading: title(), title: tr"Files Are Missing", text: need & " >" & advice)
 
 proc beginNewGame(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   ## Create a game as the player wants it. False if they have changed their mind, or if there are
   ## no clubs and players.
   let display = menus.display
-  let folder = shelf.folder
-  let missing = shelf.missingFiles(folder)
-  if missing.len > 0:
-    display.tell(missing.askForFiles(folder))
+  let library = shelf.store.library
+  let database = display.pickDatabase(library, title())
+  if database.isNone:
+    if library.listDatabases.len == 0: display.tell(askForDatabase())
     return false
+  let folder = database.get.folder
+  shelf.useDatabase(folder)
   while true:
-    let leagues = display.chooseLeagues(folder)
+    let leagues = display.chooseLeagues(library.mainFolder)
     if leagues.isNone: return false
     let faults = shelf.findFaults(leagues.get)
     if faults.len > 0:
@@ -132,7 +122,7 @@ proc beginNewGame(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
 
 proc chooseStart(display: Display; shelf: GameShelf): Option[StartItem] =
   ## What to begin with; none to leave the program.
-  display.show(startPage(display.lettering, shelf.folder, shelf.additions))
+  display.show(startPage(display.lettering, shelf.store.library.mainFolder, shelf.additions))
   let number = try: display.ask
                except PlayerQuit: return none(StartItem)
   for item, target in startTargets:
@@ -154,51 +144,22 @@ proc deleteGame(display: Display; shelf: GameShelf) =
   if slot.isSome and display.confirm(warnOfLoss(deleteItem.trName, slots[slot.get])):
     shelf.store.delete(slot.get)
 
-func describeFiles(missing: seq[string]; hasSounds: bool): Finds =
-  ## What the page of a folder says that lacks these files for a new game. The sounds of matches
-  ## are in the folder of an older version.
-  result = Finds(subtitle: tr"Choose a Folder")
-  if missing.len == 0:
-    result.advice = tr"New games can use the database here, and the photos if there are any."
-    result.rows.add FolderRow(name: tr"Use This Folder", note: tr"Database", isFind: true)
-  elif hasSounds: result.advice = tr"The crowd or the commentary can be heard in matches."
-  else: result.advice = missing.describeMissing & " " & tr"Look in other folders."
-  if hasSounds:
-    result.rows.add FolderRow(name: tr"Use These Sounds", note: tr"Sounds", isFind: true)
-
-proc useSounds(display: Display; store: GameStore; folder: string) =
-  ## Whoever has looked for the sounds wants to hear them.
-  store.keepSoundFolder(folder)
-  display.preferences.incl folder.findSounds
-  store.keepPreferences(display)
-
-proc changeFolder(display: Display; shelf: GameShelf) =
-  ## Let the player say where the files of the game are, or the sounds of matches.
-  discard display.search(FolderSearch(title: changeFolderItem.trName,
-    question: tr"Where Are the Database, Photos or Sounds ?", places: shelf.listDatabasePlaces,
-    prompt: tr"Please enter full path name of directory",
-    typed: if dirExists(shelf.folder) and shelf.folder.readable == shelf.folder: shelf.folder
-           else: "",
-    look: proc (folder: string): Finds =
-      shelf.missingFiles(folder).describeFiles(hasSounds = folder.findSounds != {}),
-    take: proc (folder: string; row: int): bool =
-      if row == 0 and shelf.missingFiles(folder).len == 0: shelf.changeFolder(folder)
-      else: display.useSounds(shelf.store, folder)
-      true))
-
 proc editDatabase(display: Display; shelf: GameShelf) =
-  ## Let the player change the database, if there is one.
-  let missing = shelf.missingFiles(shelf.folder)
-  if missing.len == 0: database_editor.editDatabase(display, shelf)
-  else: display.tell(Message(heading: gameName, title: editItem.trName,
-                             text: missing.describeMissing(shelf.folder)))
+  ## Let the player change a database, if there is one.
+  let library = shelf.store.library
+  let database = display.pickDatabase(library, editItem.trName)
+  if database.isSome: display.editDatabase(library, database.get)
+  elif library.listDatabases.len == 0:
+    display.tell(Message(heading: gameName, title: editItem.trName,
+      text: tr("There is no database yet. Choose <{button}> on the page before.",
+               button = importDataItem.trName)))
 
 proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   ## Show the first menu until there is a game to play. True if it is one that was saved. The logos
   ## of the original's makers do not come before it, as they have not made this program.
   let display = menus.display
   shelf.beginStart
-  shelf.readShared
+  shelf.store.open
   var isReady = false
   result = false
   while not isReady:
@@ -212,7 +173,7 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
       display.visit: result = display.restoreGame(shelf)
       isReady = result
     of deleteItem: display.visit(display.deleteGame(shelf))
-    of changeFolderItem: display.visit(display.changeFolder(shelf))
+    of importDataItem: display.visit(display.importData(shelf))
     of bestManagersItem: display.visit(menus.showHallOfFame)
     of choicesItem:
       display.visit: shelf.store.keepChoices(display.decide(shelf.store))

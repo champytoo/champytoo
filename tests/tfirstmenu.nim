@@ -2,10 +2,10 @@
 ##
 ## Needs nothing of the original.
 
-import std/[deques, options, os, sequtils, strutils]
+import std/[deques, options, os, sequtils]
 import helpers/[invented_worlds, own_games, suites]
-import app/[exchange, photos, window_display]
-import io/[game_files, sealed_files, stored_values]
+import app/exchange
+import io/[sealed_files, stored_values]
 import sim/[games, random]
 import sim/competitions/outcomes
 import ui/[display, game_options, lettering, letters, menus, page, page_parts]
@@ -18,31 +18,21 @@ from helpers/folders import newFolder
 from sim/random as luck import nil
 
 const
-  currentFolder = 0 ## where to begin to look for the database
-  homeOnly = 0 ## if there is no folder yet
-  wantedName = when defined(windows): "My [old] games" else: "My [old] games?"
-  firstRow = firstFolderTarget
   slot = 1
-
-let
-  typedOnly = homeOnly + 1 + listDrives().len ## if there is no folder yet
-  typedFolder = typedOnly + 1
 
 proc playFrom(folder: string; words: openArray[string]; clicks: varargs[int]): Clicker =
   folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, leaves = false,
                          gameFolder = inventedFolder).clicker
 
 proc playWithout(clicks: seq[int]; words: seq[string] = @[];
-                 gameFolder = newFolder() / "no-game"; remembered: ref string = nil): Played =
+                 gameFolder = newFolder() / "no-game"): Played =
   ## Click all this without a copy of the game.
   let folder = newFolder()
   proc prepare(clicker: Clicker; world: World) =
     (clicker.numbers, clicker.words) = (clicks.toDeque, words.toDeque)
     clicker.leaves = true
-  proc remember(folder: string) =
-    if remembered != nil: remembered[] = folder
   folder.playWith(newAutosave(folder / "autosave"), luck.Random(state: 1997), prepare,
-                  gameFolder = gameFolder, remember = remember)
+                  gameFolder = gameFolder)
 
 proc playAdding(folder, source: string): Played =
   ## Hear that there are no files in a folder, put those of another one there, and begin a game.
@@ -77,72 +67,24 @@ suite "the first menu of the port":
     let start = newFolder().playFrom([], startTargets[restoreItem], doneTarget, doneTarget)
     check start.findPages("No saved games exist").len == 1
 
-  test "says which files a folder lacks":
-    let start = newFolder().playFrom([], startTargets[changeFolderItem], currentFolder,
-                                     firstRow + 1, doneTarget, doneTarget, doneTarget)
-    check start.findPages("Use This Folder").len == 1
-    check start.findPages("There are no files TMDATA.DB1, PLAYERS.DB1 and MGDATA.DB1").len == 1
-
   test "stays there when Enter is pressed":
     check countEnters(most = 2) == 2
 
 suite "without a copy of the game":
   test "all of the first menu can be opened, and a new game says what it needs":
     var clicks: seq[int]
-    for item in [newGameItem, restoreItem, deleteItem, changeFolderItem, bestManagersItem,
+    for item in [newGameItem, restoreItem, deleteItem, importDataItem, bestManagersItem,
                  importItem]:
       clicks.add @[startTargets[item], doneTarget]
     let start = playWithout(clicks).clicker
-    check start.findPages("There are no files TMDATA.DB1, PLAYERS.DB1 and MGDATA.DB1").len == 1
-    check start.findPages("Choose <Change Directory>").len == 1
+    check start.findPages("A new game needs a database").len == 1
+    check start.findPages("Choose <Import Game Data>").len == 1
     check start.findPages("No saved games exist").len == 2
-
-  test "a folder that the player goes to is used at once and remembered":
-    let above = newFolder()
-    let (before, wanted) = (above / "empty", above / wantedName)
-    createDir(before)
-    copyDir(inventedFolder, wanted)
-    let remembered = new string
-    let game = playWithout(@[startTargets[changeFolderItem], currentFolder, firstRow, firstRow + 2,
-                             firstRow] & @newGameClicks, @newGameNames, before, remembered)
-    check remembered[] == wanted
-    check game.world.game.managers.len > 0
-    check game.display.photos.has(Photo(file: "gen_3.pcx"))
-    check game.clicker.typed == newGameNames # and no path
-
-  test "a folder without the game changes nothing":
-    let remembered = new string
-    let start = playWithout(@[startTargets[changeFolderItem], currentFolder, doneTarget,
-                              doneTarget],
-                            gameFolder = newFolder(), remembered = remembered)
-    check start.clicker.findPages("There are no files TMDATA.DB1").len == 1
-    check start.clicker.findPages("Use This Folder").len == 0
-    check remembered[] == ""
-
-  test "the player's own folder is there to begin with":
-    let start = playWithout(@[startTargets[changeFolderItem], homeOnly, doneTarget, doneTarget])
-    check start.clicker.findPages("Folder Above").len == 1
-
-  test "the path can be typed, however long it is":
-    let folder = newFolder() / repeat("a long name ", 9) & "of a folder"
-    copyDir(inventedFolder, folder)
-    let remembered = new string
-    discard playWithout(@[startTargets[changeFolderItem], typedOnly, firstRow], @[folder],
-                        remembered = remembered)
-    check remembered[] == folder
-
-  test "the path that is typed begins with the current one":
-    let before = newFolder()
-    copyDir(inventedFolder, before / "database")
-    let remembered = new string
-    discard playWithout(@[startTargets[changeFolderItem], typedFolder, firstRow],
-                        @[DirSep & "database"], before, remembered)
-    check remembered[] == before / "database"
 
   test "files that the player adds meanwhile are found":
     let folder = newFolder()
     let game = folder.playAdding(inventedFolder)
-    check game.clicker.findPages("There are no files TMDATA.DB1").len == 1
+    check game.clicker.findPages("A new game needs a database").len == 1
     check game.world.game.players.len > 0
 
 # --- Options ---
@@ -207,26 +149,28 @@ suite "the options of a game":
                             @look)
     check later.world.game.choices == {}
     let store = newGameStore(folder)
-    store.open(openOfficial(inventedFolder))
+    store.open
     check store.choices == {fullBonuses}
 
 type OldPreference {.pure.} = enum
   screenFades, crtLook ## The look of a CRT could only be on or off once.
 
 suite "the preferences of a player":
-  const (fades, colored) = (firstPreferenceTarget + ord(screenFades),
-                            firstPreferenceTarget + ord(skillColors))
+  const
+    colored = firstPreferenceTarget + ord(skillColors)
+    fades = firstPickTarget + 1 ## on the page about photos, below the only collection
 
   test "change on the same page before a game and in it, and stay for all games":
     let folder = newFolder()
-    let first = folder.play(newGameNames, @[optionsPage, fades, colored, speedTarget, doneTarget] &
+    let first = folder.play(newGameNames, @[optionsPage, photosTarget, fades, doneTarget,
+                                                   colored, speedTarget, doneTarget] &
                                    @newGameClicks & @look)
     check first.display.preferences == {screenFades, skillColors}
     check first.display.matchSpeed == threefoldSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
-                                   ord(OptionsItem.choicesItem), fades, doneTarget,
-                                   ord(saveItem), yesTarget, doneTarget])
+                                   ord(OptionsItem.choicesItem), photosTarget, fades,
+                                   doneTarget, doneTarget, ord(saveItem), yesTarget, doneTarget])
     check second.display.preferences == {skillColors}
     check second.display.matchSpeed == threefoldSpeed
     check newGameStore(folder).preferences == {skillColors}
@@ -285,7 +229,7 @@ suite "the preferences of a player":
     writeFile(folder / "game-options",
               seal(toStored({fullBonuses}), "ChampyToo game options\n", version = 1))
     let store = newGameStore(folder)
-    store.open(openOfficial(inventedFolder))
+    store.open
     check store.preferences == {screenFades}
     check store.matchSpeed == sixfoldSpeed
     check store.choices == {fullBonuses}

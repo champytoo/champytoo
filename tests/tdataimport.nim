@@ -1,0 +1,261 @@
+## Bringing databases, photos, comments and sounds into the program.
+##
+## Needs nothing of the original.
+
+import std/[options, os, sequtils, strutils]
+import helpers/[folders, invented_worlds, own_games, suites]
+import app/[photos, window_display]
+import io/[databases, game_files, official_databases]
+import sim/games
+import sim/start/[entries, team_intake]
+import ui/[game_options, letters, menus, page, page_parts]
+import world/[database_drafts, game_store]
+
+# --- Made up mistakes ---
+
+const
+  folderName = when defined(windows): "My [old] games" else: "My [old] games?"
+  importData = startTargets[importDataItem]
+  noName = '\b'.repeat("1997-98".len) ## to delete what is suggested
+  home = 0 ## where to begin to look
+  (everything, databaseRow, photoRow) = (firstPickTarget, firstPickTarget + 1, firstPickTarget + 2)
+
+let typed = 1 + listDrives().len ## the same, for a folder that the player types
+
+type Move = tuple[count: int; country, before, after: string]
+
+proc moveTeams(draft: DatabaseDraft; moves: openArray[Move]) =
+  ## Put some clubs into other divisions.
+  template teams: untyped = draft.files[teamRecords]
+  for (count, country, before, after) in moves:
+    var left = count
+    for row in 0 ..< teams.len:
+      let place = (teams.text(row, "Nation"), teams.text(row, "Division"))
+      if left > 0 and place == (country, before):
+        teams.write(row, "Division", after)
+        dec left
+    doAssert left == 0
+
+proc openInvented(): DatabaseDraft = openDraft(openOfficial(inventedFolder))
+
+proc countClubs(draft: DatabaseDraft; division: string): int =
+  draft.files[teamRecords].readTeams.countIt(it.division == division)
+
+func withCount(data: string; more: int): string =
+  ## The same file, which says that it has more records than there are.
+  const countAt = 6 ## before the first record
+  let database = data.readDatabase
+  var fewer = database
+  fewer.delete(0)
+  let start = data.len - database.len * (data.len - fewer.contents.len)
+  let count = database.len + more
+  result = data
+  result[start - countAt] = char(count div 128)
+  result[start - countAt + 1] = char(count mod 128)
+
+proc writeGame(folder: string; draft: DatabaseDraft) =
+  ## The invented game with another database.
+  createDir(folder)
+  for _, path in walkDir(inventedFolder): copyFile(path, folder / path.extractFilename)
+  for kind, file in databaseFiles:
+    writeFile(folder / file.toUpperAscii, draft.files[DatabaseKind(kind)].contents)
+
+proc joinIn(draft: DatabaseDraft; year: string) =
+  ## Let everybody have joined their club in a year, or do not say when.
+  let date = if year == "": "" else: "7." & year
+  for row in 0 ..< draft.files[playerRecords].len:
+    draft.files[playerRecords].write(row, "Date Joined", date)
+
+proc playAlone(folder: string; words: openArray[string]; clicks: varargs[int]): Played =
+  ## Click and type all this in the program, without a copy of the original.
+  folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, gameFolder = "")
+
+suite "a database that is not quite right":
+  test "can say that it has more records than there are":
+    for file in databaseFiles:
+      let data = openOfficial(inventedFolder)(file)
+      let database = data.withCount(more = 12).readDatabase
+      check database.len == data.readDatabase.len
+      check not database.isOlder
+      for row in [0, database.len - 1]:
+        for field in database.fields:
+          if database.isText(field):
+            check database.text(row, field) == data.readDatabase.text(row, field)
+
+  test "is still damaged if a record is cut off":
+    let data = openOfficial(inventedFolder)(playerFile)
+    expect DatabaseError: discard data[0 .. ^2].readDatabase
+    expect DatabaseError: discard data[0 .. ^2].withCount(more = 1).readDatabase
+
+  test "gets divisions of the right size, and says which clubs have moved":
+    let draft = openInvented()
+    check draft.moveClubs.len == 0
+    let moves = [(2, "England", "EPR", "ED1"), (3, "England", "ED3", "ENL"),
+                 (1, "Scotland", "SD3", "SPR")]
+    draft.moveTeams(moves)
+    let moved = draft.moveClubs
+    for (division, count) in {"EPR": 20, "ED1": 24, "ED2": 24, "ED3": 24, "SPR": 10, "SD3": 10}:
+      check draft.countClubs(division) == count
+    check moved.countIt(it.before == "ED1" and it.after == "EPR") == 2
+    check moved.countIt(it.before == "ENL" and it.after == "ED3") == 3
+    check moved.countIt(it.after == "SD3") == 1 # as one goes down from each division above
+    let teams = draft.files[teamRecords].readTeams
+    for club in moved: check teams[club.entry].division == club.after
+
+  test "stays as it is in a country whose divisions are almost empty":
+    let draft = openInvented()
+    draft.moveTeams([(10, "Italy", "ISA", "ISC")])
+    check draft.moveClubs.len == 0
+
+  test "tells the season by when players have joined their clubs":
+    check openInvented().guessSeason == 1997
+    for (year, season) in {"02": 2002, "25": 2025, "96": 1997, "": 1997}:
+      let draft = openInvented()
+      draft.joinIn(year)
+      check draft.guessSeason == season
+
+suite "what is in a folder":
+  test "is found in it, or else in those within it, but not further away":
+    let folder = newFolder()
+    check folder.findData == default(FoundData)
+    let (near, far) = (folder / "a" / "b", folder / "a" / "b" / "c" / "d" / "e")
+    createDir(far)
+    writeFile(far / "ENG_MTCH.TXT", "")
+    check folder.findData[commentData] == ""
+    copyDir(inventedFolder, near / folderName)
+    let found = folder.findData
+    check found[databaseData] == near / folderName
+    check found[photoData] == near / folderName
+    check found[soundData] == ""
+
+  test "is not searched for in all folders of the player":
+    let folder = newFolder()
+    copyDir(inventedFolder, folder / "games")
+    let before = getEnv("HOME")
+    putEnv("HOME", folder)
+    defer: putEnv("HOME", before)
+    when defined(posix):
+      check folder.findData == default(FoundData)
+      check folder.parentDir.findData == default(FoundData)
+    check (folder / "games").findData[databaseData] == folder / "games"
+
+suite "the library":
+  test "has names that any system allows":
+    for (typed, name) in {"2026/27": "2026-27", " My: game? ": "My- game-", "..": "", "": "",
+                          "Größe": "Größe", "a.b.": "a.b"}:
+      check typed.toFolderName == name
+
+  test "keeps what was there before if something cannot be copied":
+    let library = openLibrary(newFolder())
+    library.keepDatabase("Mine", [("one.txt", "before")])
+    expect IOError, OSError:
+      library.keepDatabase("Mine", [("one.txt", "after"), ("no" & DirSep & "such.txt", "")])
+    library.keepDatabase("Other", [("one.txt", "")])
+    check library.hasCollection(databaseData, "Mine")
+
+suite "importing game data":
+  test "brings a database, photos and comments, and then a new game can begin":
+    let (folder, source) = (newFolder(), newFolder() / folderName)
+    copyDir(inventedFolder, source)
+    let start = folder.playAlone(@[source, ""] & @newGameNames, @[importData, typed, everything,
+                                                             doneTarget] & @newGameClicks)
+    check start.clicker.findPages("There is no database").len == 0
+    check start.world.game.players.len > 0
+    check start.display.photos.has(Photo(file: "gen_3.pcx"))
+    let library = newGameStore(folder).library
+    check library.listDatabases.mapIt(it.name) == @["1997-98"]
+    check library.listPhotos.mapIt(it.name) == @["1997-98"]
+    # What it came from can go away, and is not changed.
+    for path in walkDirRec(inventedFolder, relative = true):
+      check readFile(source / path) == readFile(inventedFolder / path)
+    let read = library.openUsual
+    for file in @databaseFiles & commentaryFile:
+      check read(file) == openOfficial(source)(file)
+
+  test "brings only what the player wants":
+    let folder = newFolder()
+    discard folder.playAlone([inventedFolder, noName & "Grounds"], importData, typed,
+                             photoRow, doneTarget)
+    let library = newGameStore(folder).library
+    check library.listPhotos.mapIt(it.name) == @["Grounds"]
+    check library.listDatabases.len == 0
+
+  test "asks when the first season is if the files are for another one":
+    let (folder, source, draft) = (newFolder(), newFolder(), openInvented())
+    draft.joinIn("02")
+    draft.moveTeams([(1, "England", "EPR", "ED1")])
+    source.writeGame(draft)
+    let start = folder.playAlone(@[source, "\b\b\b\b1066", "\b\b\b\b2026", ""] & @newGameNames,
+      @[importData, typed, databaseRow, doneTarget, yesTarget, doneTarget, doneTarget] &
+        @newGameClicks)
+    check start.clicker.findPages("The files say 2002").len > 0
+    check start.clicker.findPages("any year from 1997 to 2090").len == 1
+    check start.clicker.findPages("Moved Clubs").len == 1
+    check start.world.game.today == some(Date(year: 2026, month: 7, day: 16))
+    let library = newGameStore(folder).library
+    check library.listDatabases.mapIt(it.name) == @["2026-27"]
+    check openOfficial(library.listDatabases[0].folder).readSeason ==
+      DatabaseSeason(first: 2026, inFiles: 2002)
+
+  test "says so if a database is damaged, and brings nothing":
+    let (folder, source) = (newFolder(), newFolder())
+    source.writeGame(openInvented())
+    writeFile(source / "PLAYERS.DB1", "no database")
+    let start = folder.playAlone([source], importData, typed, everything, doneTarget)
+    check start.clicker.findPages("cannot be read").len == 1
+    check newGameStore(folder).library.listPhotos.len == 0
+
+  test "asks before it replaces something":
+    let folder = newFolder()
+    let words = [inventedFolder, noName & "Mine"]
+    discard folder.playAlone(words, importData, typed, databaseRow, doneTarget)
+    let start = folder.playAlone(words, importData, typed, databaseRow, noTarget)
+    check start.clicker.findPages("<Mine> will be lost forever.").len == 1
+
+  test "says which files a folder lacks":
+    let source = newFolder()
+    copyFile(inventedFolder / "TMDATA.DB1", source / "tmdata.db1")
+    let start = newFolder().playAlone([source], importData, typed, doneTarget)
+    check start.clicker.findPages("There are no files PLAYERS.DB1 and MGDATA.DB1 here.").len == 1
+
+  test "begins where the player has their own folders":
+    let start = newFolder().playAlone([], importData, home, doneTarget)
+    check start.clicker.findPages("Folder Above").len == 1
+
+suite "several databases":
+  proc newFolderWith(names: varargs[string]): string =
+    result = newFolder()
+    let library = newGameStore(result).library
+    for name in names:
+      library.keep(name, openInvented(), openOfficial(inventedFolder),
+                   DatabaseSeason(first: name.parseInt, inFiles: 1997))
+
+  test "are offered for each new game":
+    let folder = newFolderWith("1997", "2030")
+    for (row, year) in {0: 1997, 1: 2030}:
+      let clicks = @[newGameClicks[0], firstPickTarget + row] & newGameClicks[1 .. ^1]
+      # The second game replaces the first one.
+      let start = if row == 0: folder.playAlone(newGameNames, clicks)
+                  else: newFolderWith("1997", "2030").playAlone(newGameNames, clicks)
+      check start.clicker.findPages("Choose a Database").len == 1
+      check start.world.game.season == year
+
+  test "are not asked about if there is only one":
+    let start = newFolderWith("2030").playAlone(newGameNames, newGameClicks)
+    check start.clicker.findPages("Choose a Database").len == 0
+
+suite "several collections of photos":
+  test "can be changed at any time":
+    let folder = newFolder()
+    let library = newGameStore(folder, inventedFolder).library
+    library.bringPhotos("Others", inventedFolder)
+    let options = startTargets[StartItem.choicesItem]
+    let names = library.listPhotos.mapIt(it.name)
+    check names.len == 2 and names[1] == "Others"
+    let start = folder.playUntilClosed(newAutosave(""), [],
+      [options, photosTarget, firstPickTarget + 1], gameFolder = inventedFolder)
+    check start.clicker.findPages("Others").len > 0
+    check newGameStore(folder).photos == "Others"
+    let store = newGameStore(folder, inventedFolder)
+    check store.findPhotos == folder / "data" / "photos" / "Others"
+    check store.library.findPhotos("gone") == inventedFolder

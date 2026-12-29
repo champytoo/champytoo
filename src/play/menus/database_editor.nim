@@ -1,10 +1,10 @@
 ## Let the player change the database that new games are made from.
 
-import std/[options, os, sequtils, strutils, tables]
+import std/[options, sequtils, strutils, tables]
 import ../../io/[databases, game_files, texts]
 import ../../ui/[database_pages, display, languages, list_pages, menus, page, page_parts]
-import ../../world/[database_drafts, game_store]
-import game_shelf, menus
+import ../../world/[database_drafts, game_library]
+import data_import, menus
 
 type Editor = object
   display: Display
@@ -182,35 +182,37 @@ proc editRecords(editor: Editor; kind: DatabaseKind) =
     if row.isNone: return
     if row.get < 0: editor.addRecord(kind) else: editor.editRecord(kind, row.get)
 
-proc save(editor: Editor; shelf: GameShelf) =
-  ## Keep the changes if the player wants that, for the games that begin from now on. The files that
-  ## the player came with stay as they are.
-  let folder = shelf.store.databaseFolder
-  if not editor.display.confirm(Message(heading: title(), title: tr"Keep the Changes ?",
-      text: tr("New games will be made from the changed database. It is kept in <{folder}>. The " &
-               "files that you had before stay as they are.", folder = folder.readable))): return
-  if folder != shelf.folder and fileExists(folder / teamFile.toUpperAscii) and
-      not editor.display.confirm(Message(heading: title(), isLine: true,
-        text: tr"The database that you changed before will be lost. Proceed ?")): return
-  try:
-    editor.draft.save(folder, shelf.folder)
-    shelf.changeFolder(folder)
-  except IOError, OSError:
-    editor.tell(tr"Not Saved", tr("The files cannot be written to <{folder}>.",
-                                  folder = folder.readable))
+func suggestName(name: string): string =
+  ## What to call a database that was changed: the changes do not replace what the player has
+  ## brought, unless they were made here too.
+  let ending = " " & tr("edited", context = "the name of a database")
+  if name.endsWith(ending): name else: name & ending
 
-proc editDatabase*(display: Display; shelf: GameShelf) =
+proc save(editor: Editor; library: Library; before: Collection) =
+  ## Keep the changes if the player gives them a name.
+  let files = openOfficial(before.folder)
+  while editor.draft.isChanged:
+    let name = editor.display.askForName(library, tr"Keep the Changes", before.name.suggestName,
+                                         {databaseData})
+    if name.isSome:
+      try: library.keep(name.get, editor.draft, files, files.readSeason)
+      except IOError, OSError:
+        editor.tell(tr"Not Saved", tr("The files cannot be written to <{folder}>.",
+                                      folder = library.mainFolder.readable))
+        return
+    elif editor.display.confirm(Message(heading: title(), isLine: true,
+        text: tr"Your changes will be lost forever. Proceed ?")): return
+
+proc editDatabase*(display: Display; library: Library; database: Collection) =
   ## Let the player change teams, players and managers until they are done.
   var editor = Editor(display: display)
-  try: editor.draft = openDraft(openOfficial(shelf.folder))
+  try: editor.draft = openDraft(openOfficial(database.folder))
   except DatabaseError as error:
-    editor.tell(tr"Mistakes in the Database",
-                tr("The files in <{folder}> cannot be read: {reason}.",
-                   folder = shelf.folder.readable, reason = error[].describe))
+    display.tell(error[].tellUnreadable(title(), database.folder.readable))
     return
   while true:
     display.show(databaseMenu(display.lettering, toSeq(DatabaseKind).mapIt(it.trName)))
     let number = display.ask
     if number == doneTarget: break
     editor.editRecords(DatabaseKind(number))
-  if editor.draft.isChanged: editor.save(shelf)
+  editor.save(library, database)

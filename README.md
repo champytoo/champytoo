@@ -26,8 +26,9 @@ Download the file for your computer from the [latest release](https://github.com
   an ARM processor. Allow it to run in its properties, or with `chmod +x`, and start it.
 
 ChampyToo starts without the files of the original, but you need them to begin a new game. They have to include the
-official patch v2.93. Choose their folder with `Change Directory` on the first menu. ChampyToo remembers the folder and
-only reads the files.
+official patch v2.93. Choose `Import Game Data` on the first menu and go to their folder. ChampyToo copies what it
+needs, and never changes the files. It can also use [other databases](docs/PLAYING.md#other-databases), such as one for
+2026/27.
 
 [Playing ChampyToo](docs/PLAYING.md) has the keys, the controller, the options, and how to import a saved game.
 

@@ -3,7 +3,7 @@
 import std/options
 import ../../sim/[bugs, games]
 import ../../sim/teams/team_kinds
-import ../../ui/[display, languages, list_pages, notices, page, page_parts, typing]
+import ../../ui/[display, languages, list_pages, menus, notices, page, page_parts, typing]
 import ../../world/[game_store, worlds]
 import ../doors
 import ../teams/team_pages
@@ -62,6 +62,18 @@ proc turn*(pages: var Pages; number: int): bool =
   result = number in [previousTarget, nextTarget]
   if number == previousTarget: pages.shown = max(pages.shown - 1, 1)
   elif number == nextTarget: pages.shown = min(pages.shown + 1, pages.count)
+
+proc pick*(display: Display; view: PickView): Option[int] =
+  ## A row of a list; none if the player leaves it.
+  var view = view
+  view.pages = Pages(shown: 1, count: view.rows.len.countPages)
+  result = none(int)
+  while result.isNone:
+    display.show(pickPage(display.lettering, view))
+    let number = display.ask
+    if number == doneTarget: return
+    if not view.pages.turn(number):
+      result = some(view.pages.rowsShown(view.rows.len).a + number - firstPickTarget)
 
 # --- Typing ---
 

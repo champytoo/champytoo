@@ -16,14 +16,13 @@ import sim/random
 import ui/[display, languages, lettering]
 
 proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
-  ## Play the game that the files in a folder belong to.
+  ## Play, with what the player has brought and with the copy of the original in a folder, if any.
   let folder = savedGamesFolder()
-  let places = @[placeOfOwnCopy(gameFolder)]
+  let places = if gameFolder == "": @[] else: @[placeOfOwnCopy(gameFolder)]
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let session = startSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
     display.newWholeGame(gameFolder, folder, luck,
-                         newAutosave(folder / "autosave"), places, settings.keptBugs,
-                         proc (folder: string) = remember(folder)).play)
+                         newAutosave(folder / "autosave"), places, settings.keptBugs).play)
   window.play(session, settings.hasGlow)
 
 proc main() =

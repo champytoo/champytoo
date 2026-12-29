@@ -171,14 +171,13 @@ proc newWindow(exchange: exchange.Exchange; clicker: Clicker; luck: Random;
 
 proc playWith*(folder: string; autosave: Autosave; luck: Random;
                prepare: proc (clicker: Clicker; world: World); places: seq[Place] = @[];
-               kept: set[Bug] = {}; gameFolder = gameFolder;
-               remember: proc (folder: string) {.gcsafe.} = nil): Played =
+               kept: set[Bug] = {}; gameFolder = gameFolder): Played =
   ## Let somebody play who was prepared for it, until they close the window or the program ends.
   ## Games of the original are in the `places`, and the files of the game in the `gameFolder`.
   let exchange = newExchange()
   let clicker = newClicker(exchange)
   let display = newWindow(exchange, clicker, luck, openGameFiles(gameFolder))
-  let game = display.newWholeGame(gameFolder, folder, luck, autosave, places, kept, remember)
+  let game = display.newWholeGame(gameFolder, folder, luck, autosave, places, kept)
   result = Played(clicker: clicker, world: game.world, display: display)
   prepare(clicker, game.world)
   try: game.play
@@ -204,8 +203,8 @@ proc play*(folder: string; words: openArray[string]; clicks: varargs[int]): Clic
 
 proc putGame*(folder: string; world: World; slot: SlotNumber; gameFolder = gameFolder) =
   ## Let a game be the only saved one. It was saved last when it says so itself.
-  let store = newGameStore(folder)
-  store.open(openOfficial(gameFolder))
+  let store = newGameStore(folder, gameFolder)
+  store.open
   store.keepOther(slot, "From the original", world)
 
 func findPages*(clicker: Clicker; text: string): seq[int] =

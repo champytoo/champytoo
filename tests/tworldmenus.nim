@@ -5,14 +5,14 @@ import helpers/[creations, differences, display_twins, known_runs, lone_days, me
                 original_alone, pairs, player, states, suites, watched_days, world_days]
 import host/[addresses, computer, devices, live_game, page_display, processor, slots]
 import app/[player_input, shown_game]
-import io/stored_values
+import io/[stored_values, translations]
 import original_saves/original_memory
 import play/[doors, shown_world]
 import play/matches/match_host
 import play/menus/[game_shelf, main_menu, menus, start]
 import sim/lists
 import sim/teams/team_kinds
-import ui/[display, letters, menus]
+import ui/[display, languages, letters, menus]
 import world/[game_store, guests]
 import sim/games except Player
 import ui/competition_menus as topics
@@ -231,6 +231,8 @@ suite "the menu of options of a world":
 const
   (logosBegin, logosEnd) = (0x44D2A'u32, 0x44D98'u32)
   originalsFolder = "C:\\" ## as the original calls it
+  oldName = "msgid \"Import Game Data\"\nmsgstr \"Change Directory\"\n"
+    ## This button of the port does more than the original's.
   slotFiles = ["gndata", "pldata"] ## two of those that a saved game has
   slot = 5
   neighbours = [[0, 5, 1], [1, 3, 4], [4, 2, 6], [6, 8, 7]] ## in the title of a game
@@ -260,12 +262,12 @@ proc newStart(luck = 7'u32): Start =
     days.hosted.onReaching(logosBegin, proc (computer: Computer) =
       computer.processor[eip] = logosEnd.listed)
     days.hosted.mendSlips
-  let menus = days.world.newMenus(newGameStore(newFolder()), days.display, days.newPhotoDoors,
-                                  {wrongPlaceEndings})
-  let shelf = days.world.newShelf(menus.store, originalsFolder, newAutosave(""),
-                                 kept = {Bug.low .. Bug.high})
+  let menus = days.world.newMenus(newGameStore(newFolder(), originalsFolder), days.display,
+                                  days.newPhotoDoors, {wrongPlaceEndings})
+  let shelf = days.world.newShelf(menus.store, newAutosave(""), kept = {Bug.low .. Bug.high})
   shelf.additions = {}
   days.display.game = days.world.newShownWorld(newDoors())
+  speak(oldName.readTranslations)
   Start(days: days, menus: menus, shelf: shelf, saved: [new bool, new bool])
 
 proc walk(start: Start; go: proc (pages: Pair)) =
@@ -335,6 +337,8 @@ proc leaveLeagues(pages: Pair) =
   pages.press(doneControl, "leaving the leagues")
 
 suite "the start of the program in a world":
+  teardown: speak(Translations())
+
   comparedTest "leads to a new game":
     let start = newStart()
     start.walk(proc (pages: Pair) =

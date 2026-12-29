@@ -136,12 +136,6 @@ suite "damaged photos":
       check newPhotosWith(pitchFile, contents).loadPitch == drawPitch()
 
 suite "damaged files of a game":
-  test "are not looked for elsewhere if it cannot be read where that is":
-    let folder = newFolder()
-    writeFile(folder / "some.txt", "")
-    createSymlink(folder / "nowhere", folder / otherFolderFile)
-    check openGameFiles(folder).findPath("some.txt").isSome
-
   test "have the comments that are still whole":
     let lines = "\"0100AFree kick\"\n\"(0101AFree kick\"\n\"010\"\n\"9 to 5 is the score\"\n"
     let comments = lines.readComments
@@ -231,18 +225,6 @@ suite "the folder of the game":
     check whileNamed(inventedFolder, findGame()) == inventedFolder
   test "is no other one if the game is not in that":
     expect IOError: discard whileNamed(newFolder(), findGame())
-  test "is the one that they have chosen before, as long as the game is there":
-    let own = newFolder()
-    whileNamed(""):
-      remember(inventedFolder, own)
-      check findGame(own) == inventedFolder
-      remember(newFolder(), own)
-      check findGame(own) != inventedFolder
-  test "is not forgotten while they name another one":
-    let own = newFolder()
-    whileNamed("", remember(inventedFolder, own))
-    whileNamed(newFolder(), remember("/games", own))
-    check whileNamed("", findGame(own)) == inventedFolder
   test "has saved games of its own, unless it is the usual one":
     let usual = whileNamed("", savedGamesFolder())
     check whileNamed("/games/cm9798-official/", savedGamesFolder()) == usual

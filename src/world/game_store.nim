@@ -4,7 +4,9 @@ import std/[options, os, strutils]
 import ../io/[bytes, game_files, hall_of_fame_file, sealed_files, sound_files, stored_values]
 import ../sim/managers/manager_tables
 import ../ui/[display, languages, menus]
-import worlds
+import game_library, worlds
+
+export game_library
 
 # --- Saved games ---
 # Each is one file: what it is, and then the whole world.
@@ -95,7 +97,8 @@ type GameStore* = ref object
   preferences*: set[Preference]
   matchSpeed*: MatchSpeed
   crt*: CrtSettings
-  soundFolder*: string ## of the copy of Championship Manager 2 whose recordings can be heard
+  photos*: string ## the name of the collection behind the pages; another one if it is not there
+  library*: Library
   hasSaved*: bool ## since somebody looked here
 
 const
@@ -109,7 +112,7 @@ const
   speedSignature = "ChampyToo match speed\n"
   crtFile = "crt-look"
   crtSignature = "ChampyToo look of a CRT\n"
-  soundFile = "sound-folder"
+  photosFile = "photo-collection"
   storeVersion = 1
 
 proc readKept[T: enum | set | object](path, signature: string): T =
@@ -129,21 +132,19 @@ proc readLine(path: string): string =
   try: (if fileExists(path): readFile(path).strip else: "")
   except IOError: ""
 
-proc newGameStore*(folder: string): GameStore =
+proc newGameStore*(folder: string; copy = ""): GameStore =
+  ## There can be a `copy` of the original to use beside what the player has brought.
   createDir(folder)
   GameStore(folder: folder,
             preferences: readKept[set[Preference]](folder / preferencesFile, preferencesSignature),
             matchSpeed: readKept[MatchSpeed](folder / speedFile, speedSignature),
             crt: readKept[CrtSettings](folder / crtFile, crtSignature),
-            soundFolder: readLine(folder / soundFile))
+            photos: readLine(folder / photosFile), library: openLibrary(folder / "data", copy))
 
 func unusedName(slot: SlotNumber): string = tr("Unused Game #{slot}", slot = slot)
 
 func pathOf(store: GameStore; slot: SlotNumber): string =
   store.folder / "game-" & $slot & ".save"
-
-func databaseFolder*(store: GameStore): string = store.folder / "database"
-  ## Where a database is that the player has edited.
 
 proc isUsed*(store: GameStore; slot: SlotNumber): bool = fileExists(store.pathOf(slot))
 
@@ -166,7 +167,7 @@ proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
       readStored(readFile(path).openSeal(hallSignature, storeVersion), result)
       return
   except SealError, StoredError, IOError: discard
-  readOfficial("hiscores.bin").readBestManagers
+  readOfficial(oldHallFile).readBestManagers
 
 proc keepChoices*(store: GameStore; choices: set[GameChoice]) =
   ## Remember them for all new games.
@@ -191,23 +192,30 @@ func usePreferences*(display: Display; store: GameStore) =
   display.matchSpeed = store.matchSpeed
   display.crt = store.crt
 
-proc keepSoundFolder*(store: GameStore; folder: string) =
-  store.soundFolder = folder
-  try: replaceFile(store.folder / soundFile, folder)
+proc keepPhotos*(store: GameStore; name: string) =
+  ## Have the photos of this collection behind the pages from now on.
+  store.photos = name
+  try: replaceFile(store.folder / photosFile, name)
   except IOError, OSError: discard
 
-proc findSounds*(folder: string): set[Preference] =
-  ## Which sounds there are in a folder.
+proc findPhotos*(store: GameStore): string =
+  ## The folder of the photos behind the pages, or "".
+  let wanted = store.photos
+  store.library.findPhotos(wanted)
+
+proc findSounds*(store: GameStore): set[Preference] =
+  ## Which sounds there are.
   result = {}
+  let folder = store.library.findSounds
   if folder == "": return
   let recordings = openRecordings(folder)
   if recordings.hasNoises: result.incl crowdSounds
   if recordings.hasSpeeches: result.incl spokenComments
 
-proc open*(store: GameStore; readOfficial: ReadOfficial) =
+proc open*(store: GameStore) =
   ## Read what is there.
   for slot in SlotNumber.low .. SlotNumber.high: store.names[slot] = store.readName(slot)
-  store.bestManagers = store.readHall(readOfficial)
+  store.bestManagers = store.readHall(store.library.openUsual)
   store.choices = readKept[set[GameChoice]](store.folder / choicesFile, choicesSignature)
 
 proc saveHall*(store: GameStore) =

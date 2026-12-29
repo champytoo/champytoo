@@ -29,8 +29,9 @@ type
     comments, teams: GameFiles
 
 const
-  listFile = "snd.lis"
+  soundList* = "snd.lis"
   (commentFolder, teamFolder, noiseFolder) = ("comment", "teams", "sounds")
+  soundFolders* = [commentFolder, teamFolder, noiseFolder]
   ending = ".raw"
   silence = "silent.raw"
   mostDigits = 4 ## of the number of a comment
@@ -61,18 +62,21 @@ func readSpeeches(list: string): Table[int, seq[Speech]] =
     if speeches.len > 0: result[words[0].parseInt] = speeches
   result.del otherMeaning
 
-proc openInner(folder, name: string): GameFiles =
-  ## The files of a folder within another, whatever letters its name has.
+proc findInner*(folder, name: string): string =
+  ## A folder within another, whatever letters its name has, or "".
+  result = ""
   for kind, path in walkDir(folder):
-    if kind in {pcDir, pcLinkToDir} and path.extractFilename.toLowerAscii == name:
-      return openGameFiles(path)
-  GameFiles()
+    if kind in {pcDir, pcLinkToDir} and path.extractFilename.toLowerAscii == name: return path
+
+proc openInner(folder, name: string): GameFiles =
+  let inner = folder.findInner(name)
+  if inner == "": GameFiles() else: openGameFiles(inner)
 
 proc openRecordings*(folder: string): Recordings =
   ## What there is in a folder.
   result = Recordings(comments: folder.openInner(commentFolder),
                       teams: folder.openInner(teamFolder))
-  result.speeches = openGameFiles(folder).readIfPossible(listFile).readSpeeches
+  result.speeches = openGameFiles(folder).readIfPossible(soundList).readSpeeches
   let noises = folder.openInner(noiseFolder)
   for noise in Noise: result.noises[noise] = noises.readIfPossible($noise)
 

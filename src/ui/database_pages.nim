@@ -21,6 +21,11 @@ func describe*(error: DatabaseError): string =
     tr("it has no field <{field}>", context = "The file ... cannot be read: ...",
        field = error.field)
 
+func tellUnreadable*(error: DatabaseError; heading, folder: string): Message =
+  Message(heading: heading, title: tr"Mistakes in the Database",
+          text: tr("The files in <{folder}> cannot be read: {reason}.", folder = folder,
+                   reason = error.describe))
+
 func describe(fault: DatabaseFault): string =
   case fault.kind
   of unreadableFile:

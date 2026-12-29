@@ -58,7 +58,7 @@ func optionsMenu*(hasNewItems: bool): Menu =
 type
   StartItem* = enum
     newGameItem = "New Game", restoreItem = "Restore Game", deleteItem = "Delete Game"
-    changeFolderItem = "Change Directory", bestManagersItem = "Hall Of Fame"
+    importDataItem = "Import Game Data", bestManagersItem = "Hall Of Fame"
     importItem = "Import Saved Game" ## which the original did not have, nor what follows
     choicesItem = "Game Options", editItem = "Edit Database"
   SlotNumber* = range[1..7]
@@ -164,25 +164,24 @@ func slotsPage*(lettering: Lettering; title: string; slots: Slots; onlyUsed: boo
   result = menuPage(lettering, Game(), menu, bottom = cancelButton)
   result.back = some(doneTarget)
 
-# --- Folder pages ---
-# The pages to go through the folders of the player's computer: where to begin, and what is in a
-# folder.
+# --- Picking ---
+# Pages to pick something from a list, such as one of the folders of the player's computer.
 
 type
-  FolderRow* = object
-    ## Something that can be chosen in a folder.
+  PickRow* = object
+    ## Something that can be picked.
     name*, note*: string
-    isFind*: bool ## It is what the player looks for, and not another folder.
-  FolderView* = object
+    isMarked*: bool ## It is what the player looks for among other rows, or has picked before.
+  PickView* = object
     title*, subtitle*: string
     advice*: string ## above the list
-    path*: string
-    rows*: seq[FolderRow]
+    path*: string ## of a folder, if the rows are what is in one
+    rows*: seq[PickRow]
     pages*: Pages
 
 const
-  firstFolderTarget* = 2
-  folderWeights = [3, 1]
+  firstPickTarget* = 2
+  pickWeights = [3, 1]
   pathRoom = 480
 
 func placesPage*(lettering: Lettering; title, question: string; places: seq[string]): Page =
@@ -192,21 +191,20 @@ func placesPage*(lettering: Lettering; title, question: string; places: seq[stri
   result = menuPage(lettering, Game(), menu, bottom = cancelButton)
   result.back = some(doneTarget)
 
-func folderPage*(lettering: Lettering; view: FolderView): Page =
-  ## What is in a folder. The targets of the rows that are shown are counted from
-  ## `firstFolderTarget`.
+func pickPage*(lettering: Lettering; view: PickView): Page =
+  ## The targets of the rows that are shown are counted from `firstPickTarget`.
   result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages)
-  result.addFolder(view.path, pathRoom)
-  result.opening.screen = view.path
+  if view.path != "": result.addFolder(view.path, pathRoom)
+  result.opening.screen = view.title & view.path
   result.writeCentered(headerCells([1], 2 * rowsPerPage + 2)[0], [view.advice],
                        style(small, white))
   let shown = view.pages.rowsShown(view.rows.len)
   for i in shown:
     let row = view.rows[i]
-    let cells = folderWeights.cells(i - shown.a)
+    let cells = pickWeights.cells(i - shown.a)
     let whole = area(cells[0].x, cells[0].y, listArea.x + listArea.width - cells[0].x,
                      cells[0].height)
-    result.addTarget(firstFolderTarget + i - shown.a, whole)
-    let color = if row.isFind: softYellow else: silver
+    result.addTarget(firstPickTarget + i - shown.a, whole)
+    let color = if row.isMarked: softYellow else: silver
     result.writeLeft(cells[0], " " & row.name, style(large, color))
     result.writeCentered(cells[1], [row.note], style(small, color))

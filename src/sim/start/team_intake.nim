@@ -1,6 +1,6 @@
 ## Which teams of the database come into a new game, and what is wrong with a database.
 
-import std/[options, sequtils]
+import std/[algorithm, options, sequtils]
 import ../[games, name_book, random, teams]
 import ../competitions/[european_cups, famous_competitions]
 import ../countries/[qualifiers_1997, tournaments]
@@ -163,3 +163,62 @@ func findFaults*(entries: seq[TeamEntry]; leagues: set[Country]): seq[DatabaseFa
       if count != needed:
         result.add DatabaseFault(kind: wrongClubCount, name: code, clubs: count,
                                  neededClubs: needed)
+
+# --- Moved clubs ---
+# Databases of others often have the divisions of another season, whose sizes the rules do not know.
+# Then clubs move up or down until the sizes fit.
+
+type MovedClub* = object
+  ## A club that is in another division now.
+  entry*: int ## its place in the database
+  before*, after*: string ## the codes of the divisions
+
+const outsideDivisions: array[Country, string] = ["ENL", "SNL", "GNL", "FNL", "ISC", "SPN", "HNL",
+  "BNL", "PNL"] ## where the clubs are below the divisions of the game
+
+func listClubs(entries: seq[TeamEntry]; countries: NameIndex; country: Country):
+    seq[seq[int]] =
+  ## The clubs of each division of a country, the best first, and then those of no division. Of
+  ## those, only first teams can come up.
+  let home = countries.findTeam(homes[country])
+  let codes = divisionSizes[country].mapIt(competitionMarks[it.division])
+  result = newSeq[seq[int]](codes.len + 1)
+  if home.isNone: return
+  for place, entry in entries:
+    if entry.team.continent.isSome or entry.team.longName in standIns or
+        countries.findTeam(entry.country) != home: continue
+    let division = codes.find(entry.division)
+    if division >= 0: result[division].add place
+    elif not (entry.team.isReserveTeam or entry.team.isUnder21): result[^1].add place
+  for clubs in result.mitems:
+    clubs.sort(proc (one, other: int): int =
+      cmp(entries[other].team.reputation, entries[one].team.reputation))
+
+func canBeFilled(clubs: seq[seq[int]]; needed: seq[int]): bool =
+  ## Are there enough clubs, and are most of the right ones in each division already?
+  let enough = clubs.mapIt(it.len).foldl(a + b) >= needed.foldl(a + b)
+  enough and toSeq(needed.pairs).allIt(2 * clubs[it[0]].len >= it[1])
+
+func moveClubs*(entries: var seq[TeamEntry]): seq[MovedClub] =
+  ## Let each division have as many clubs as the rules need, and tell which ones have moved. The
+  ## worst of a division go down, and the best of the next one come up. A country stays as it is if
+  ## its divisions are not even half full.
+  result = @[]
+  let countries = entries.indexCountries
+  for country, divisions in divisionSizes:
+    var clubs = entries.listClubs(countries, country)
+    let needed = divisions.mapIt(it.clubs)
+    if not clubs.canBeFilled(needed): continue
+    for i, size in needed:
+      while clubs[i].len > size: clubs[i + 1].insert(clubs[i].pop, 0)
+      for lower in i + 1 .. clubs.high:
+        while clubs[i].len < size and clubs[lower].len > 0:
+          clubs[i].add clubs[lower][0]
+          clubs[lower].delete(0)
+    let codes = divisions.mapIt(competitionMarks[it.division]) & outsideDivisions[country]
+    for i, code in codes:
+      for place in clubs[i]:
+        let before = entries[place].division
+        if before == code or i == divisions.len and before notin codes: continue
+        result.add MovedClub(entry: place, before: before, after: code)
+        entries[place].division = code

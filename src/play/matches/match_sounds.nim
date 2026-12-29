@@ -11,7 +11,6 @@ type MatchSounds* = ref object
   display: Display
   store: GameStore ## knows where the recordings are
   recordings: Recordings
-  folder: string ## which they are from
   chance: Random ## takes one of several; nothing else depends on it
   teams: array[MatchSide, seq[string]] ## the files with their names
   lastNumber: Option[int] ## of the comments that were spoken
@@ -26,10 +25,8 @@ proc wants(sounds: MatchSounds; preference: Preference): bool =
 proc open(sounds: MatchSounds) =
   ## Get the recordings ready, if the player wants to hear anything.
   if sounds.display.preferences * {spokenComments, crowdSounds} == {}: return
-  if sounds.recordings != nil and sounds.folder == sounds.store.soundFolder: return
-  let folder = sounds.store.soundFolder
-  sounds.folder = folder
-  sounds.recordings = openRecordings(folder)
+  if sounds.recordings != nil: return
+  sounds.recordings = openRecordings(sounds.store.library.findSounds)
 
 proc beginMatch*(sounds: MatchSounds; contest: Contest) =
   if sounds == nil: return

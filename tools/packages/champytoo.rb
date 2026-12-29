@@ -22,6 +22,6 @@ cask "champytoo" do
 
   caveats <<~EOS
     You need your own copy of Championship Manager 97/98, with its patch v2.93.
-    Choose its folder with "Change Directory" on the first menu.
+    Choose "Import Game Data" on the first menu, and then its folder.
   EOS
 end

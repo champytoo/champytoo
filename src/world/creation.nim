@@ -38,8 +38,8 @@ func rankInEurope(game: Game): seq[ClubId] =
 
 proc award(world: World; names: openArray[FamousCompetition]; ranking: seq[ClubId]) =
   ## Let two others of the best have played each last final whose winner or loser is not there. Such
-  ## a name can also be taken for a country's: Roma, without a club of that name, for Romania. If the
-  ## game begins in another season than 1997, nobody has written down any last final.
+  ## a name can also be taken for a country's: Roma, without a club of that name, for Romania. If
+  ## the game begins in another season than 1997, nobody has written down any last final.
   let lastYear = world.game.firstSeason
   for i, name in names:
     template finals: untyped = world.campaigns[world.game.famous[name]].finals
@@ -108,8 +108,8 @@ func nextWith(tournament: FourYears; season: int): int =
   inc result
 
 proc chooseHosts(world: World) =
-  ## Decide where the next World Cup and the next European Championship are held. The first ones after
-  ## 1997 are in France and in the Netherlands.
+  ## Decide where the next World Cup and the next European Championship are held. The first ones
+  ## after 1997 are in France and in the Netherlands.
   template game: untyped = world.game
   let countries = world.names.index(nations)
   for (cup, season, known) in [(worldCup, withWorldCup, france),

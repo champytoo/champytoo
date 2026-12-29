@@ -1,7 +1,9 @@
 ## A database that the player changes, before it is saved.
 
-import std/[algorithm, os, sequtils, sets, strutils, unicode]
-import ../io/[database_fields, databases, game_files, sealed_files]
+import std/[algorithm, sequtils, sets, strutils, unicode]
+import ../io/[database_fields, databases, game_files, official_databases]
+import ../sim/start/[entries, team_intake]
+import game_library
 
 export database_fields, databases
 
@@ -14,7 +16,7 @@ type
     name*, country*, club*: string ## of a team, `club` is its division
 
 const
-  fileNames: array[DatabaseKind, string] = [teamFile, playerFile, managerFile]
+  fileNames: array[DatabaseKind, string] = databaseFiles
 
 proc openDraft*(readOfficial: ReadOfficial): DatabaseDraft =
   ## Everything in the files of a game. Raises a `DatabaseError` if one of them cannot be read.
@@ -105,11 +107,22 @@ func delete*(draft: DatabaseDraft; kind: DatabaseKind; row: int) =
   draft.files[kind].delete(row)
   draft.isChanged = true
 
-proc save*(draft: DatabaseDraft; folder, source: string) =
-  ## Write the database into a folder. All else that a game needs stays where it is, in the
-  ## `source`. Raises an `IOError` or an `OSError` if that is not possible.
-  createDir(folder)
-  if folder != source: replaceFile(folder / otherFolderFile, source)
-  for kind, file in fileNames:
-    replaceFile(folder / file.toUpperAscii, draft.files[kind].contents)
+func moveClubs*(draft: DatabaseDraft): seq[MovedClub] =
+  ## Let each division have as many clubs as a game needs, and tell which ones have moved.
+  var teams = draft.files[teamRecords].readTeams
+  result = teams.moveClubs
+  for club in result: draft.files[teamRecords].write(club.entry, "Division", club.after)
+
+func guessSeason*(draft: DatabaseDraft): int = draft.files[playerRecords].guessSeason
+  ## In which year a season begins by these files.
+
+proc keep*(library: Library; name: string; draft: DatabaseDraft; readOfficial: ReadOfficial;
+           season: DatabaseSeason) =
+  ## Put a database into the library, with all else that belongs to it. That comes from
+  ## `readOfficial`, as the draft did. Raises an `IOError` or an `OSError` if that is not possible.
+  var files: seq[DataFile] = @[(seasonFile, season.toSeasonFile)]
+  for kind, file in fileNames: files.add (file, draft.files[kind].contents)
+  for file in [careerFile, olderCareerFile, extraNamesFile, oldHallFile]:
+    files.add (file, readOfficial(file))
+  library.keepDatabase(name, files)
   draft.isChanged = false

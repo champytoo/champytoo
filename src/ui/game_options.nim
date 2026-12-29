@@ -13,6 +13,7 @@ const
   firstPreferenceTarget* = 32 ## Those before are of the choices about a game.
   speedTarget* = 48
   crtTarget* = 49
+  photosTarget* = 50
   (top, left, columnWidth, columnGap) = (56, 32, 285, 6)
   (rowHeight, rowsInColumn, choiceRows) = (72, 5, 2)
   (headHeight, lineHeight, margin) = (26, 15, 5)
@@ -38,9 +39,7 @@ func describe(choice: GameChoice): OptionText =
 func describe(preference: Preference; isMissing: bool): OptionText =
   ## Sounds may be missing.
   let (name, explanation) = case preference
-    of screenFades:
-      (tr"Fade between photos",
-       tr"The screen goes dark for a moment between two photos, as in the original.")
+    of screenFades: ("", "") # on the page about photos
     of skillColors:
       (tr"Colors for skills",
        tr"From red for poor skills, through orange and yellow, to green for the best.")
@@ -49,14 +48,18 @@ func describe(preference: Preference; isMissing: bool): OptionText =
        tr"In faster matches, only the murmur of the crowd can be heard.")
     of spokenComments:
       (tr"Spoken commentary", tr"Somebody comments on matches that go at normal speed.")
-  let advice = tr("Needs Championship Manager 2, 95/96 or 96/97. Find it with <{button}>.",
-                  button = changeFolderItem.trName)
+  let advice = tr("Needs Championship Manager 2, 95/96 or 96/97. Add it with <{button}>.",
+                  button = importDataItem.trName)
   OptionText(name: name, explanation: if isMissing: advice else: explanation,
              values: [tr("Off", context = "an option"), tr("On", context = "an option")])
 
 func describeSpeed(): OptionText =
   OptionText(name: tr"Match speed",
              explanation: tr"During a match, the space bar changes it, or Select on a controller.")
+
+func describePhotos(): OptionText =
+  OptionText(name: tr"Photos",
+             explanation: tr"Which photos are behind the pages, and how they change.")
 
 func describeCrt(): OptionText =
   OptionText(name: tr"CRT effects",
@@ -99,7 +102,11 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
                      if isFixed: none(int) else: some(ord(choice)))
     row += choiceRows
   result.addOption(placeOf(row, 1), describeSpeed(), speed.trName, some(speedTarget))
+  inc row
+  result.addOption(placeOf(row, 1), describePhotos(), tr("Change", context = "a button"),
+                   some(photosTarget))
   for preference in Preference:
+    if preference == screenFades: continue
     inc row
     let isMissing = preference in soundPreferences - sounds
     let text = preference.describe(isMissing)
@@ -108,7 +115,19 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
                      if isMissing: none(int) else: some(firstPreferenceTarget + ord(preference)))
   result.addOption(placeOf(row + 1, 1), describeCrt(), look.trName, some(crtTarget))
   result.addDone
-  result.opening.start = some(if isFixed: firstPreferenceTarget else: ord(low(GameChoice)))
+  result.opening.start = some(if isFixed: speedTarget else: ord(low(GameChoice)))
+
+func photosView*(photos: seq[string]; current: string; fades: bool): PickView =
+  ## The names of the collections, and below them whether the screen goes dark between two photos.
+  result = PickView(title: tr"Photos", subtitle: tr"Choose the Photos behind the Pages",
+    advice: tr("You can add more with <{button}> in the first menu.",
+               button = importDataItem.trName))
+  for name in photos:
+    let isShown = name == current
+    result.rows.add PickRow(name: name, isMarked: isShown, note: if isShown: tr"In Use" else: "")
+  result.rows.add PickRow(name: tr"Fade between photos, as in the original",
+                          note: if fades: tr("On", context = "an option")
+                                else: tr("Off", context = "an option"))
 
 # --- The look of a CRT ---
 # A page of its own, on which the player sees at once what each click does.

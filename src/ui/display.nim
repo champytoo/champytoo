@@ -154,6 +154,10 @@ method play*(display: Display; sound: Sound) {.base, gcsafe.} =
   ## Let the player hear something. The game goes on at once.
   discard
 
+method usePhotos*(display: Display; folder: string) {.base, gcsafe.} =
+  ## Take the photos behind the next pages from this folder.
+  discard
+
 method letPass*(display: Display; time: Duration) {.base, gcsafe.} =
   ## Go on after some time.
   raise newException(CatchableError, "there is no clock here")

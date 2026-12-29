@@ -1,9 +1,9 @@
-## Let the player go through folders, for the files of the game and for saves of the original.
+## Let the player go through folders, for what the program can use and for saves of the original.
 
 import std/[options, os]
 import ../../io/[game_files, texts]
 import ../../original_saves/[original_folder, stored_games]
-import ../../ui/[display, languages, list_pages, menus, page_parts, wording]
+import ../../ui/[display, languages, menus, page_parts, wording]
 import ../../world/game_store
 import game_shelf, menus
 
@@ -13,13 +13,13 @@ import game_shelf, menus
 type
   Finds* = object
     ## What a folder has of what the player looks for.
-    rows*: seq[FolderRow]
+    rows*: seq[PickRow]
     subtitle*, advice*: string
   FolderSearch* = object
     title*: string
     question*: string ## on the page with the places to begin at
     places*: seq[Place]
-    prompt*, typed*: string ## to type a folder, and what is there already
+    prompt*: string ## to type a folder
     look*: proc (folder: string): Finds {.gcsafe.}
     take*: proc (folder: string; row: int): bool {.gcsafe.}
       ## Do something with what the player has chosen. False to go on looking.
@@ -27,7 +27,7 @@ type
 proc typeFolder(display: Display; search: FolderSearch): Option[string] =
   ## Let the player type a folder; none if they give up, or if there is no such folder.
   let typed = display.askForText(TextRequest(title: search.title, prompt: search.prompt,
-    text: search.typed, mostLetters: mostFolderLetters)).get("")
+    mostLetters: mostFolderLetters)).get("")
   if typed == "": return none(string)
   result = findFolder(typed)
   if result.isNone:
@@ -47,34 +47,23 @@ proc choosePlace(display: Display; search: FolderSearch): Option[string] =
     result = if number < search.places.len: findFolder(search.places[number].folder)
              else: display.typeFolder(search)
 
-proc choose(display: Display; view: var FolderView): Option[int] =
-  ## A row of a folder; none to leave it.
-  result = none(int)
-  while result.isNone:
-    display.show(folderPage(display.lettering, view))
-    let number = display.ask
-    if number == doneTarget: return
-    if not view.pages.turn(number):
-      result = some(view.pages.rowsShown(view.rows.len).a + number - firstFolderTarget)
-
 proc goThrough(display: Display; search: FolderSearch; start: string): bool =
   ## Go from this folder to others. False if the player leaves.
   var folder = start
   result = false
   while not result:
     let finds = search.look(folder)
-    var view = FolderView(title: search.title, subtitle: finds.subtitle, advice: finds.advice,
+    var view = PickView(title: search.title, subtitle: finds.subtitle, advice: finds.advice,
                           path: folder.readable, rows: finds.rows)
     var folders: seq[string] ## of the rows after the finds, which come first
     let above = folder.parentDir
     if above notin ["", folder]:
       folders.add above
-      view.rows.add FolderRow(name: "..", note: tr"Folder Above")
+      view.rows.add PickRow(name: "..", note: tr"Folder Above")
     for inner in folder.listFolders:
       folders.add inner
-      view.rows.add FolderRow(name: inner.extractFilename.readable, note: tr"Folder")
-    view.pages = Pages(shown: 1, count: view.rows.len.countPages)
-    let row = display.choose(view)
+      view.rows.add PickRow(name: inner.extractFilename.readable, note: tr"Folder")
+    let row = display.pick(view)
     if row.isNone: return
     if row.get < finds.rows.len: result = search.take(folder, row.get)
     else: folder = folders[row.get - finds.rows.len]
@@ -121,7 +110,7 @@ proc describe(games: seq[OriginalGame]): Finds =
     result.advice = tr"Choose the saved game to go on with."
   for game in games:
     let day = if game.date.isSome: game.date.get.shortDate else: ""
-    result.rows.add FolderRow(name: game.name, note: day, isFind: true)
+    result.rows.add PickRow(name: game.name, note: day, isMarked: true)
 
 proc importGame*(display: Display; shelf: GameShelf): bool =
   ## True if there is a game now to go on with.

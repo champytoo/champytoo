@@ -43,7 +43,8 @@ func takeSpells(cursor: var Cursor; season: DatabaseSeason): seq[Spell] =
     else: club = ""
     club.removePrefix('*')
     let games = cursor.takeByte
-    result.add Spell(year: firstYear + year + season.yearsAdded, club: club, isOnLoan: isOnLoan, games: games,
+    result.add Spell(year: firstYear + year + season.yearsAdded, club: club, isOnLoan: isOnLoan,
+                     games: games,
                      goals: cursor.takeByte)
 
 func takeCareer(cursor: var Cursor; hasCaps: bool; season: DatabaseSeason): CareerEntry =

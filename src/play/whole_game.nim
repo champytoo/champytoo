@@ -2,8 +2,8 @@
 ## program.
 
 import std/options
-import ../app/[photos, window_display]
-import ../io/[comments_file, game_files]
+import ../app/window_display
+import ../io/comments_file
 import ../sim/random
 import ../ui/[display, languages]
 import ../world/game_store
@@ -111,13 +111,11 @@ type
   WholeGame = ref object
     parts: GameParts
     world*: World
-    folder: string ## of the original's files
     places: seq[Place] ## that may have games of the original
     store: GameStore
     autosave: Autosave
     kept: set[Bug] ## of the original, because the player wants them
     display: WindowDisplay
-    remember: proc (folder: string) {.gcsafe.}
   ProgramQuit = object of CatchableError ## The player leaves the program from the first menu.
 
 proc keepPlace(game: WholeGame) =
@@ -135,8 +133,7 @@ proc playSteps(game: WholeGame) =
 
 proc putTogether(game: WholeGame) =
   ## Get ready for the first menu.
-  let folder = game.folder
-  let lines = openOfficial(folder).readLines
+  let lines = game.store.library.openUsual.readLines
   game.parts = game.world.newGameParts(game.display, newDoors(), game.store, lines, game.kept,
                                        beforeMenu = proc () = game.keepPlace)
   game.display.game = game.parts.shownWorld
@@ -146,33 +143,30 @@ proc putTogether(game: WholeGame) =
   doors.quitProgram = proc () = raise newException(ProgramQuit, "the player quits")
 
 proc newWholeGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
-                   autosave: Autosave; places: seq[Place] = @[]; kept: set[Bug] = {};
-                   remember: proc (folder: string) {.gcsafe.} = nil): WholeGame =
-  ## Put everything together. The original's files come from one folder, and saved games are in the
-  ## other. Games of the original are looked for in the `places` first, and its bugs can be `kept`.
-  ## Another folder that the player names is told to `remember`, for the next time.
-  result = WholeGame(world: World(random: luck), folder: gameFolder, places: places,
-                     store: newGameStore(saveFolder), autosave: autosave, kept: kept,
-                     display: display, remember: remember)
+                   autosave: Autosave; places: seq[Place] = @[]; kept: set[Bug] = {}): WholeGame =
+  ## Put everything together. A copy of the original can be in one folder, or it is "". What the
+  ## player saves or brings goes into the other. Games of the original are looked for in the
+  ## `places` first, and its bugs can be `kept`.
+  result = WholeGame(world: World(random: luck), places: places,
+                     store: newGameStore(saveFolder, gameFolder), autosave: autosave, kept: kept,
+                     display: display)
   display.usePreferences(result.store)
+  display.usePhotos(result.store.findPhotos)
   result.putTogether
 
-proc useFiles(game: WholeGame; folder: string) =
-  ## Take the photos and comments from a folder, which the player may have named just now.
-  if folder != game.folder and game.remember != nil: game.remember(folder)
-  game.folder = folder
-  game.display.photos.useFiles(openGameFiles(folder))
-  game.parts.matchHost.useComments(openOfficial(folder).readLines)
+proc useFiles(game: WholeGame) =
+  ## Take the photos and comments that there are now. The player may have brought some.
+  game.display.usePhotos(game.store.findPhotos)
+  game.parts.matchHost.useComments(game.store.library.openUsual.readLines)
 
 proc start(game: WholeGame) =
   ## Begin with the first menu.
-  let shelf = game.world.newShelf(game.store, game.folder, game.autosave, game.places, game.kept,
-                                  proc (folder: string) = game.useFiles(folder))
+  let shelf = game.world.newShelf(game.store, game.autosave, game.places, game.kept,
+                                  proc () = game.useFiles)
   let rules = NewGameRules(warnsOfSpace: wrongSpaceMessage in game.kept,
                            runsTitleTogether: joinedGameTitle in game.kept)
   var isSaved = false
   game.parts.whileInMenu: isSaved = game.parts.menus.showStart(shelf, rules)
-  game.places = shelf.places # The player may have changed the folder.
   if shelf.nextStep.isSome: game.parts.year.resume(shelf.nextStep.get)
   # Somebody may have saved a game whose first season could not begin yet.
   else: game.parts.year.goOnAfterStart(isSaved and not game.world.calendar.isEmpty)

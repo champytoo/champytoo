@@ -114,9 +114,12 @@ const
 type KeepHabits* = proc (id: PlayerId; place: int) {.noSideEffect, gcsafe.}
   ## Note that a player has always played at a place of a formation.
 
+func firstDay*(season: int): Date = startDay.dateIn(season)
+  ## When a game begins whose first season is this one.
+
 func beginCalendar*(game: var Game) =
   ## Set the date, in the first season.
-  let today = startDay.dateIn(game.firstSeason)
+  let today = game.firstSeason.firstDay
   game.today = some(today)
   game.weekday = today.weekday
   game.season = game.firstSeason

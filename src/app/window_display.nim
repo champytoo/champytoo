@@ -4,6 +4,7 @@
 ## page is drawn as a whole first, and handed over when the game begins to wait for the player.
 
 import std/[options, times]
+import ../io/game_files
 import ../ui/[areas, controls, display, letters, page, page_parts, sounds, typing]
 import clickables, drawing_board, exchange, hands, photos, player_input, shown_game
 
@@ -38,6 +39,9 @@ proc newWindowDisplay*(exchange: Exchange; source: InputSource; photos: Photos;
   ## unless there is another source.
   WindowDisplay(exchange: exchange, board: newDrawingBoard(exchange, photos),
                 hands: newHands(source), game: game, lettering: lettering)
+
+method usePhotos(display: WindowDisplay; folder: string) =
+  display.board.photos.useFiles(openGameFiles(folder))
 
 func photos*(display: WindowDisplay): Photos = display.board.photos
   ## What is behind the pages, for whoever chooses it by other rules.

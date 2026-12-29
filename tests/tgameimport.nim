@@ -27,7 +27,7 @@ const
   firstPlace = 0 ## of those with a game
   no = 0
   typeOnly = 1 ## when there is none but the home folder
-  firstRow = firstFolderTarget
+  firstRow = firstPickTarget
   chosenSlot = 3
   inOldGame = "the most that each club pays"
 

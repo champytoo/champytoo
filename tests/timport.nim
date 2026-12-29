@@ -136,8 +136,8 @@ proc refusalOf(folder, file: string; change: proc (contents: var string)): strin
 proc newShelf(folder: string): GameShelf =
   ## The saved games of the port in a folder.
   let world = World(random: Random(state: 7))
-  result = world.newShelf(newGameStore(folder), gameFolder, newAutosave(""))
-  result.readShared
+  result = world.newShelf(newGameStore(folder, gameFolder), newAutosave(""))
+  result.store.open
 
 proc spoil(contents: var string; random: var Random) =
   ## Put any bytes in a place.
