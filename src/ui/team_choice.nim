@@ -115,4 +115,5 @@ func teamChoicePage*(lettering: Lettering; game: Game; request: TeamRequest; tea
   if request.kind notin {vacantTeams, humanTeams} and request.limit != onlyNational:
     result.addKinds(request)
   result.addParts(game, teams, shown, count, request.kind)
+  result.opening.start = some(0) # in the list, as one has to be chosen
   result.addList(game, teams, shown, request.kind)

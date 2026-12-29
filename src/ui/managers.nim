@@ -241,6 +241,7 @@ func managerChoicePage*(lettering: Lettering; game: Game; pages: Pages): Page =
     result.addPageCount(pages.shown, pages.count)
     result.addBottom(previousPeople, nextPeople)
   else: result.addDone
+  result.opening.start = some(0) # in the list, as one has to be chosen
   result.addShade(peopleArea)
   let lines = peopleArea.inside(listMargin).shiftedRows(peopleRows)
   for i, number in toSeq(pages.rowsShown(game.humans.len, peoplePerPage)):

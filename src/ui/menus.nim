@@ -139,6 +139,7 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): P
     result.addButton(row, tabButton(number, @[country.nameLeague], isShown = country in chosen,
                                     size = medium))
   result.addDone
+  result.opening.start = some(0) # as at least one has to be chosen
   result.back = some(escapeTarget)
 
 func describeGame*(leagues: set[Country]; hasSpace: bool): string =

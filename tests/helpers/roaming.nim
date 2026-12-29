@@ -35,6 +35,13 @@ func isStraight(start, goal: Control; command: Command): bool =
   of upCommand: isInColumn or down < 0
   else: isInColumn or down > 0
 
+func goesAround(controls: seq[Control]; start, goal: Control; command: Command): bool =
+  ## Does it lead from the last row of the screen to the first, or the other way?
+  case command
+  of upCommand: controls.allIt(it.y + it.height > start.y and it.y < goal.y + goal.height)
+  of downCommand: controls.allIt(it.y < start.y + start.height and it.y + it.height > goal.y)
+  else: false
+
 func describe(control: Control): string =
   "$# ($#, $#, $# x $#)" % [$control.number, $control.x, $control.y, $control.width,
                             $control.height]
@@ -49,7 +56,8 @@ proc findLost*(page: ShownPage): seq[string] =
     let start = reached[place]
     for (command, name) in ways:
       let goal = page.press(start, command)
-      if goal != start and not isStraight(start, goal, command):
+      if goal != start and not isStraight(start, goal, command) and
+          not page.controls.goesAround(start, goal, command):
         result.add name & " from " & start.describe & " leads to " & goal.describe
       if goal notin reached: reached.add goal
     inc place

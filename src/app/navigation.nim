@@ -7,6 +7,11 @@ import player_input
 const
   sidewaysCost = 3 ## a control straight ahead beats a nearer one off to the side
   mostRowsBetween = 2 ## in a list, that cannot be chosen
+  hardlyFurther = 4 ## pixels, as boxes beside each other do not all have the same width
+
+type Lean* = Option[Direction]
+  ## Where the player has gone before, across the direction of now. Of two controls that are as
+  ## close as each other, the one on that side counts.
 
 func covers(control: Control; x, y: int): bool =
   x in control.x ..< control.x + control.width and y in control.y ..< control.y + control.height
@@ -56,31 +61,61 @@ func gaps(one, other: Control; direction: Direction): tuple[ahead, aside: int] =
                         gapBetween(one.y, one.height, other.y, other.height))
   if direction in {toLeft, toRight}: (across, down) else: (down, across)
 
-func findClosest(controls: seq[Control]; start: Control; direction: Direction): Option[Control] =
+func isTowards(control, start: Control; lean: Lean): bool =
+  ## Does its middle lie on that side?
+  if lean.isNone: return false
+  case lean.get
+  of toLeft: control.middle.x < start.middle.x
+  of toRight: control.middle.x > start.middle.x
+  of up: control.middle.y < start.middle.y
+  of down: control.middle.y > start.middle.y
+
+func findClosest(controls: seq[Control]; start: Control; direction: Direction;
+                 lean = none(Direction)): Option[Control] =
   ## The one that is the least way from the start. Of several the one whose middle is closest wins.
-  result = none(Control)
-  var least = (int.high, int.high)
-  for control in controls:
+  func way(control: Control): tuple[distance, offMiddle: int] =
     let (ahead, aside) = start.gaps(control, direction)
     let offMiddle = if direction in {toLeft, toRight}: abs(control.middle.y - start.middle.y)
                     else: abs(control.middle.x - start.middle.x)
-    let way = (ahead + sidewaysCost * aside, offMiddle)
-    if way < least: (least, result) = (way, some(control))
+    (ahead + sidewaysCost * aside, offMiddle)
+  if controls.len == 0: return none(Control)
+  var closest = controls[0]
+  for control in controls:
+    if control.way < closest.way: closest = control
+  let least = closest.way
+  for control in controls:
+    let (distance, offMiddle) = control.way
+    if distance == least.distance and offMiddle <= least.offMiddle + hardlyFurther and
+        control.isTowards(start, lean): return some(control)
+  some(closest)
 
 func isMoreAhead(control, start: Control; direction: Direction): bool =
   ## Is it at least as far away in the direction as to the side of that?
   let (ahead, aside) = start.gaps(control, direction)
   aside <= ahead
 
-func findNext*(controls: seq[Control]; start: Control; direction: Direction): Option[Control] =
+func findNext*(controls: seq[Control]; start: Control; direction: Direction;
+               lean = none(Direction)): Option[Control] =
   ## The control to go to from another one, or from a place, which has no size. To the left and the
   ## right lies what is in the same row, or else what is at least as far to that side as it is above
   ## or below.
   let beyond = controls.filterIt(it.isBeyond(start, direction))
-  if direction in {up, down}: return beyond.findClosest(start, direction)
+  if direction in {up, down}: return beyond.findClosest(start, direction, lean)
   let row = beyond.filterIt(it.isBeside(start))
-  if row.len > 0: return row.findClosest(start, direction)
-  beyond.filterIt(it.isMoreAhead(start, direction)).findClosest(start, direction)
+  if row.len > 0: return row.findClosest(start, direction, lean)
+  beyond.filterIt(it.isMoreAhead(start, direction)).findClosest(start, direction, lean)
+
+func findAcross*(controls: seq[Control]; start: Control; direction: Direction;
+                 lean = none(Direction)): Option[Control] =
+  ## Where the screen begins again below its last row or above its first one: in the row at the
+  ## other end, what is closest. None to the left and the right.
+  if direction notin {up, down} or controls.len == 0: return none(Control)
+  var last = controls[0]
+  for control in controls:
+    let isFurther = if direction == down: control.y < last.y
+                    else: control.y + control.height > last.y + last.height
+    if isFurther: last = control
+  controls.filterIt(it.isBeside(last)).findClosest(start, direction, lean)
 
 func isAsWide(one, other: Control): bool = abs(one.width - other.width) <= 1
   ## Areas that are split into columns differ by a pixel, and rows do too.
@@ -123,7 +158,8 @@ func isInList*(controls: seq[Control]; control: Control): bool =
   let isRow = control.isEntry or controls.anyIt(it.isEntry and it.isBeside(control))
   isRow and (controls.findEnd(control, up) != control or controls.findEnd(control, down) != control)
 
-func findOutside(controls: seq[Control]; start: Control; direction: Direction): Option[Control] =
+func findOutside(controls: seq[Control]; start: Control; direction: Direction;
+                 lean: Lean): Option[Control] =
   ## What lies beyond the end of a row or a column. What is above or below a list is not beside it,
   ## and the other columns are not below this one. The next column can be shorter.
   let rows = controls.filterIt(it.isAlike(start))
@@ -133,7 +169,8 @@ func findOutside(controls: seq[Control]; start: Control; direction: Direction): 
       not (control.isEntry and control.isAlike(start))
     let isNextColumn = control.isAlike(start) and control.isAsWide(start)
     control.middle.y in top ..< bottom and (isNextColumn or control.isMoreAhead(start, direction))
-  controls.filterIt(it.isBeyond(start, direction) and it.isOutside).findClosest(start, direction)
+  controls.filterIt(it.isBeyond(start, direction) and it.isOutside)
+    .findClosest(start, direction, lean)
 
 func findOtherEnd(row: seq[Control]; start: Control; direction: Direction): Control =
   ## The first in a row for who goes to the right, and the last for who goes to the left.
@@ -143,7 +180,8 @@ func findOtherEnd(row: seq[Control]; start: Control; direction: Direction): Cont
                     else: control.middle.x < result.middle.x
     if isFurther: result = control
 
-func findNextInList*(controls: seq[Control]; start: Control; direction: Direction): Control =
+func findNextInList*(controls: seq[Control]; start: Control; direction: Direction;
+                     lean = none(Direction)): Control =
   ## The next row or column of a list, or else what lies beyond its end. If nothing does, the list
   ## begins again at the other end.
   let isAlong = direction in {up, down}
@@ -151,7 +189,7 @@ func findNextInList*(controls: seq[Control]; start: Control; direction: Directio
   let next = if isAlong and controls.findEnd(start, direction) == start: none(Control)
              else: line.filterIt(it.isBeyond(start, direction)).findClosest(start, direction)
   if next.isSome: return next.get
-  let outside = controls.findOutside(start, direction)
+  let outside = controls.findOutside(start, direction, lean)
   if outside.isSome: outside.get
   elif isAlong: controls.findEnd(start, if direction == up: down else: up)
   else: line.findOtherEnd(start, direction)

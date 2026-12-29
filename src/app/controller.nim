@@ -84,7 +84,8 @@ func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place]
 # The left stick moves the pointer freely, and the directions jump from control to control. The
 # action command is the left mouse button and the alternate command the right one. So something is
 # dragged when the pointer moves before the action command ends. When the page is turned, the same
-# row stays selected. At an end with nothing beyond it, the directions go to the other end.
+# row stays selected. At the end of a list with nothing beyond it, the directions go to its other
+# end, and from the last row of the screen to the first.
 #
 # With the directions something is always selected: what the pointer is on, or else what is nearest
 # to it. On a new screen the pointer goes to the place to begin at, which `Visits` finds. It
@@ -102,6 +103,7 @@ type
   Controller* = object
     held: Option[Direction]
     repeatIn: float ## seconds until a held direction repeats
+    wentAside, wentAlong: Option[Direction] ## to which side last, and whether up or down
     stick: StickPosition
     movesFreely: bool ## the stick was used last, and not a direction
     unmoved: tuple[x, y: float] ## parts of a pixel that the stick has still to move the pointer
@@ -176,14 +178,19 @@ func addLetter(controller: var Controller; last: Option[char]): seq[PlayerEvent]
   controller.typesCapitals = last.isNone or last.get == ' '
   @[toKey(firstLetter(1, controller.typesCapitals))]
 
-func findNext(screen: Screen; direction: Direction): Option[Control] =
-  ## What a direction leads to.
+func findNext(screen: Screen; direction: Direction; lean: Lean; isHeld: bool): Option[Control] =
+  ## What a direction leads to. If it is held, or something is dragged, that ends with the last row
+  ## of the screen.
   let here = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
   if here.isSome and screen.controls.isInList(here.get):
-    some(screen.controls.findNextInList(here.get, direction))
-  else: screen.controls.findNext(here.get(Control(x: screen.mouse.x, y: screen.mouse.y)), direction)
+    return some(screen.controls.findNextInList(here.get, direction, lean))
+  let start = here.get(Control(x: screen.mouse.x, y: screen.mouse.y))
+  result = screen.controls.findNext(start, direction, lean)
+  if result.isNone and not isHeld and screen.mouse.buttons == {}:
+    result = screen.controls.findAcross(start, direction, lean)
 
-func go(controller: var Controller; screen: Screen; direction: Direction): seq[PlayerEvent] =
+func go(controller: var Controller; screen: Screen; direction: Direction;
+        isHeld = false): seq[PlayerEvent] =
   ## Do what a direction means now.
   if screen.typing.isTyping:
     let last = screen.typing.lastLetter
@@ -192,7 +199,10 @@ func go(controller: var Controller; screen: Screen; direction: Direction): seq[P
       of down: controller.replaceLetter(last, -1)
       of toLeft: @[toKey(backspaceKey)]
       of toRight: controller.addLetter(last)
-  let next = screen.findNext(direction)
+  let isAside = direction in {toLeft, toRight}
+  let lean = if isAside: controller.wentAlong else: controller.wentAside
+  if isAside: controller.wentAside = some(direction) else: controller.wentAlong = some(direction)
+  let next = screen.findNext(direction, lean, isHeld)
   if next.isSome: @[toMouse(screen.pointAt(next.get))] else: @[]
 
 func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerEvent] =
@@ -304,7 +314,7 @@ func update*(controller: var Controller; screen: Screen; seconds: float): seq[Pl
   controller.repeatIn -= seconds
   if controller.repeatIn <= 0:
     controller.repeatIn = nextRepeat
-    result.add controller.go(screen, controller.held.get)
+    result.add controller.go(screen, controller.held.get, isHeld = true)
 
 func findOnTurned(controller: var Controller; screen: Screen): Option[Place] =
   ## Where the pointer has to go on a page that L1 or R1 has led to, to stay on the same thing.

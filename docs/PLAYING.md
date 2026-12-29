@@ -77,6 +77,7 @@ If you use the directions, something fitting is selected when a new screen comes
 
 - in the squad of your own team the box for the number of the first player, and in the tactics during a match his
   number;
+- where you have to choose something, such as the leagues or your team, the first entry;
 - on all other screens with a `Done` that button;
 - where you decide about something, what changes nothing, such as `No`;
 - in other menus the first button, and in other lists the first entry.
@@ -86,8 +87,12 @@ While a match is played nothing is selected, as **Action** only stops it.
 You do not see the pointer while you use the directions. With the left stick it comes back. It moves slowly when you
 push the stick a little, and gets faster and faster while you push it all the way.
 
+When two buttons are as close as each other, you go on to the side where you went before. For example, right and then
+down leads down to the right.
+
 At the end of a list the directions lead to the buttons beyond it. If there are none on that side, they lead to the
-other end of the list, such as from the last column to the first.
+other end of the list, such as from the last column to the first. Down from the last row of the screen, such as from
+`Done`, leads to the first row, and up from the first row to the last. When you hold a direction, it stops there.
 
 When you go to the previous or the next page, the same place in the list stays selected. If the last page is too short
 for that, its last entry is, and when you turn back you are where you were.

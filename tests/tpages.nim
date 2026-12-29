@@ -16,6 +16,7 @@ import sim/transfers/[deals, transfers]
 import ui/[controls, display, lettering, letters, list_pages, menus, page, page_parts, player,
            squad]
 import world/creation
+import ui/managers as manager_pages
 import ui/search as search_page
 from helpers/folders import newFolder
 from ui/tactics as tactics_page import Tactics, tacticsPage
@@ -108,8 +109,27 @@ proc clickNumbers(before: Numbers; places: openArray[int]; button = leftButton):
                           gameFolder = inventedFolder)
   numbers[]
 
-suite "where the page of the tactics begins":
-  test "is the first number during a match, and before it Done":
+proc findStart(page: Page): int =
+  ## What is selected on a new page for whoever plays without a mouse.
+  var clickables = Clickables()
+  for target in page.targets: clickables.add target
+  let shown = ShownPage(number: 1, opening: page.findOpening,
+                        controls: clickables.listControls(OpenPages.default))
+  var (controller, screen) = (Controller(), Screen(page: shown))
+  for event in controller.rest(screen): screen.mouse = event.mouse
+  controller.findSelected(screen).get.number
+
+suite "where a page begins":
+  test "is the first thing to choose if one has to be chosen, and not Done":
+    let lettering = readGameFonts().measure
+    var game = Game()
+    game.managers.add Manager()
+    game.humans.add Human(manager: ManagerId(0))
+    for chosen in [{}, {england}]:
+      check leaguesPage(lettering, chosen, "folder").findStart == 0
+    check managerChoicePage(lettering, game, Pages(shown: 1, count: 1)).findStart == 0
+
+  test "is the first number of the tactics during a match, and before it Done":
     var game = Game()
     game.players.add Player(secondName: "Lovelace")
     game.clubs.add Club(englishShortName: "Town")
@@ -117,15 +137,8 @@ suite "where the page of the tactics begins":
     tactics.lineup.club.shirts[1].wearer = some(PlayerId(0))
     for isPlaying in [false, true]:
       if isPlaying: tactics.lineup.appearances = some(default(array[1 .. shirtCount, Appearance]))
-      var clickables = Clickables()
-      let page = tacticsPage(readGameFonts().measure, game, tactics)
-      for target in page.targets: clickables.add target
-      let shown = ShownPage(number: 1, opening: page.findOpening,
-                            controls: clickables.listControls(OpenPages.default))
-      var (controller, screen) = (Controller(), Screen(page: shown))
-      for event in controller.rest(screen): screen.mouse = event.mouse
       let expected = if isPlaying: tactics_page.shirtTarget else: doneTarget
-      check controller.findSelected(screen).get.number == expected
+      check tacticsPage(readGameFonts().measure, game, tactics).findStart == expected
 
 suite "a click on the number of a player":
   test "gives him the lowest free one if he has none":

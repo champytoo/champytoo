@@ -144,9 +144,31 @@ suite "the directions in a list":
   test "lead to the next column also from a row that it does not have":
     check screen.walk(12, rightCommand) == [21]
 
-  test "do not go around among buttons":
+  test "lead from the last row of the screen to the first, but not from one side to the other":
+    check screen.walk(4, downCommand, upCommand) == [2, 4]
+    check screen.walk(1, upCommand, downCommand) == [3, 1]
     check screen.walk(2, rightCommand) == [2]
-    check screen.walk(3, downCommand) == [3]
+
+  test "lead to the side where the player went before, if two are as close as each other":
+    # Four boxes above three, each of which begins below the middle of one.
+    var controls = @[0, 1, 2, 3].mapIt(button(it, 100 * it, 100))
+    controls.add @[0, 1, 2].mapIt(button(10 + it, 50 + 100 * it, 200))
+    controls[^2].width -= 3 # so that its middle is a little further away
+    let screen = Screen(page: ShownPage(controls: controls))
+    check screen.walk(0, rightCommand, downCommand) == [1, 11]
+    check screen.walk(3, leftCommand, downCommand) == [2, 11]
+    check screen.walk(10, rightCommand, upCommand) == [11, 2]
+    check screen.walk(12, leftCommand, upCommand, downCommand) == [11, 1, 10]
+
+  test "stop at the last row of the screen as long as they are held, or drag something":
+    var (controller, screen) = (Controller(), screen)
+    (screen.mouse.x, screen.mouse.y) = (10, 130)
+    for event in controller.press(screen, downCommand): screen.mouse = event.mouse
+    for _ in 1 .. 5:
+      for event in controller.update(screen, 1.0): screen.mouse = event.mouse
+    check controller.findSelected(screen).get.number == 3
+    for event in controller.press(screen, actionCommand): screen.mouse = event.mouse
+    check controller.press(screen, downCommand).len == 0 # with something that is dragged
 
 # --- New pages ---
 # What a controller selects on the pages of a played game: first, and in the list of a squad.
@@ -155,7 +177,7 @@ const
   someMember = nameTarget + 3
   tour = [ ## what is selected on a page, and what is clicked there then
     (ord(goOnItem), ord(squadsItem)),
-    (doneTarget, 0), # in the list of teams
+    (0, 0), # in the list of teams
     (shirtBoxTarget, someMember),
     (doneTarget, doneTarget), # the page of the player
     (someMember, doneTarget),
@@ -163,7 +185,7 @@ const
     (ord(goOnItem), ord(optionsItem)),
     (doneTarget, doneTarget),
     (ord(goOnItem), ord(squadsItem)),
-    (doneTarget, 0),
+    (0, 0),
     (shirtBoxTarget, doneTarget)]
 
 proc followTour(): tuple[selected: seq[int]; pages: seq[ShownPage]] =
@@ -202,7 +224,7 @@ proc press(page: ShownPage; start: Control; button: Command): Control =
 suite "what a controller selects":
   let (selected, pages) = followTour()
 
-  test "is at first Done, or a number in a squad, and on the way back what it was":
+  test "is at first a choice, a number in a squad or Done, and on the way back what it was":
     var expected: seq[int]
     for (number, _) in tour: expected.add number
     check selected == expected
@@ -320,7 +342,7 @@ suite "the way through the pages of a screen":
                               controls: clickables.listControls(OpenPages.default))
       for event in controller.rest(screen): screen.mouse = event.mouse
       controller.findSelected(screen).get.number
-    check show(1) == doneTarget
+    check show(1) == 0 # the first team, and not `Done`
     let row = screen.page.controls.filterIt(it.number == chosen)[0].middle
     (screen.mouse.x, screen.mouse.y) = (row.x, row.y)
     for (command, shown, selected) in [(nextPageCommand, 2, teamsOnLast - 1),
