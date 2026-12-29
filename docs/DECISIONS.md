@@ -85,12 +85,28 @@ Macs, SPIR-V for Vulkan, and DXIL for Windows, where SDL prefers Direct3D 12. Th
 of how the game feels. The window can have any size: lines and boxes are drawn sharp at its resolution, and the fonts
 keep their pixels.
 
-**The look of a CRT is one option, `Off` or `On`, with a program of our own.** Those of dosbox-staging were the model.
-Ours is made for 640x480 only. It counts light, so that lines and phosphors do not make the picture darker.
+**The look of a CRT is one option, `Off` or `On`, with a program of our own.** It is on by default, as the user wants.
+Those of dosbox-staging were the model. Ours is made for 640x480 only. It counts light, so that lines and phosphors do
+not make the picture darker. The user chose how strong all of it is from pictures (2026-12-29).
 
-- With 1,080 lines the picture is twice as large and not a little more, or the lines would be uneven. With 800, as on a
-  Steam Deck, no size has even lines. Then the picture is as high as the screen, and every other row of the screen is a
-  little darker. That is not where the original's lines are, but it is even, and the letters stay sharp.
+- One line shows two rows of the picture, although a real monitor drew one for each. Those were too fine to be seen on a
+  screen with 4K, also when they were strong. Players know the wider ones from older games and other emulators.
+- A CRT made dark tones darker and colors stronger than screens do today, so the look does too. dosbox-staging goes
+  further, but then the dark parts of photos are nearly black. The darkest tones get a part of their light back, because
+  their grain stood out otherwise.
+- The game darkens its photos behind lists, and there the look made them grainy. So lines and dots are weaker on dark
+  colors, and a dark area gets darker as a whole, with the differences between its pixels as they are in the photo.
+  Mixing the pixels was tried too, but the user did not want it, as it looks very different from the original. A curve
+  with less contrast in the dark made it worse.
+- White stays as bright as it can be. Star players are white in a list and the others light gray, and the user missed
+  the difference in a version that dimmed white to have room for lines in it. So there are no lines in white. To make
+  the difference larger, a curve darkens light gray and bright colors a little. The words on gray buttons are of the
+  same gray, but the user did not want those darker. So the shader looks for black beside light gray: names have black
+  shadows, and words on gray buttons do not. The pages know nothing of this, as the user wanted. A halo around white
+  letters was tried too, and looked wrong.
+- The glow gives back about as much light. When its light was taken from the letters instead, they were dull.
+- Darker corners, a curved screen, stronger dots and a bluer white were left out: they make text harder to read, or
+  change the colors of the game too much.
 - White is that of 7000 K, although dosbox-staging takes 7800 K. The bluer white is, the less light is left of it.
 
 **Free fonts for everybody** (the user, 2026-12-28), also for players who have those of the original. The original's

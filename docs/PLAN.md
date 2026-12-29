@@ -224,10 +224,10 @@ databases, and the editor. The rest has no fixed order. All from the port's own 
 - **Sharper at sizes between whole steps**, such as 1067x800 on a Steam Deck: `src/app/shrinking.nim` mixes colors as
   light. The user wants to compare on the device how far (`--light-mixing=0` to `1`): with less, edges are a little
   sharper.
-- **The look of a CRT monitor**: done, as an option that is off by default (`src/app/monitor.nim`,
+- **The look of a CRT monitor**: done, as an option that is on by default (`src/app/monitor.nim`,
   `src/app/shaders/monitor.hlsl`). It was tried on a Mac, and on Linux with Vulkan but without a graphics card. Nobody
-  has seen it yet on a Steam Deck, on Windows or with another graphics card. The strength of the lines and dots, and
-  the white of 7000 K, are for the user to judge.
+  has seen it yet on a Steam Deck, on Windows or with another graphics card. The user chose the strength of its lines,
+  glow and dots from pictures, but has not played with it yet.
 
 ## Other systems
 
@@ -237,8 +237,9 @@ open:
 - Nobody has played on a real computer with Windows or Linux, or on a Steam Deck. The packages were only started with
   Wine and in containers, where no sound can be heard and no controller is connected.
 - The workflow for releases has never run on GitHub.
-- The decisions of the user, all in `docs/RELEASING.md`: a public repository, a certificate of Apple's, a tap for
-  Homebrew, and who writes the manifest for Flathub.
+- The user decides when the repository becomes public, and about a tap for Homebrew.
+- Parked by the user until the project has more players: Flathub, and everything that needs an account with Apple.
+  `docs/RELEASING.md` keeps what was found out.
 
 ## Open questions
 

@@ -11,7 +11,9 @@ type
     ## How fast a match goes that somebody watches, with its comments.
     normalSpeed = "Normal", threefoldSpeed = "3x", sixfoldSpeed = "6x", twelvefoldSpeed = "12x"
 
-const speedUps*: array[MatchSpeed, int] = [1, 3, 6, 12] ## so many times as fast
+const
+  usualPreferences* = {crtLook} ## as long as the player has not chosen others
+  speedUps*: array[MatchSpeed, int] = [1, 3, 6, 12] ## so many times as fast
 
 func next*(speed: MatchSpeed): MatchSpeed =
   ## The next one up. After the fastest comes the first again.

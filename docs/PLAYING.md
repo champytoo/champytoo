@@ -154,10 +154,10 @@ as with three.
   Both are for the normal speed: when a match goes faster, only the murmur of the crowd is left. Comments never name
   players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments takes about a
   quarter longer, because the text waits for the voice.
-- **Look of a CRT.** If this is `On`, the picture looks as on a monitor of 1997: it has fine lines, soft edges and that
-  monitor's colors. The picture can be a little smaller than the window, so that all lines are even. The look is
-  strongest if the window has at least 1,440 pixels from top to bottom. It is `Off` at first, and you can change it at
-  any time. F9 shows the picture without it, for comparison. If your graphics card cannot do it, nothing changes.
+- **Look of a CRT.** If this is `On`, the picture looks as on a monitor of 1997: it has lines, a light glow and that
+  monitor's colors, which are a little darker and stronger. The picture can be a little smaller than the window, so that
+  all lines are even. It is `On` at first, and you can change it at any time. F9 shows the picture without it, for
+  comparison. If your graphics card cannot do it, nothing changes.
 
 ## Saved games
 

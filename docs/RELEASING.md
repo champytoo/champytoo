@@ -77,7 +77,8 @@ The first three names belong to the report itself. `./ChampyToo-....AppImage --a
 
 ## Flathub
 
-Not yet, for three reasons in [its requirements](https://docs.flathub.org/docs/for-app-authors/requirements) (read on
+Parked until the project has more players, as is signing for Macs. Three of
+[its requirements](https://docs.flathub.org/docs/for-app-authors/requirements) also speak against it for now (read on
 28 December 2026):
 
 - **Its rules on AI.** The manifest, which is the recipe for the package, "must not contain AI-generated or AI-assisted

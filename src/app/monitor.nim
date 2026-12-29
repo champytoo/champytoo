@@ -1,13 +1,14 @@
 ## The look of a CRT monitor of 1997.
 ##
-## The picture has the original's own pixels, with the glow and the pointer among them. A program
-## for the graphics card, `shaders/monitor.hlsl`, shows it as such a monitor did: its beam draws
-## lines, and dots of phosphor shine in their own colors.
+## The picture has the original's own pixels, with the glow of what is selected and the pointer
+## among them. A program for the graphics card, `shaders/monitor.hlsl`, shows it as such a monitor
+## did: its beam draws lines, and dots of phosphor shine in their own colors. Then the picture is
+## added to itself, weak and blurred, as bright things shone on what was around them.
 ##
-## Lines are only even if each has as many pixels of the window as the others, or if two have as
-## many as the next two. So the picture may be a little smaller than the window. With less than two
-## pixels for each, as on a Steam Deck, no size would do. Then the picture fills the window, and
-## every other row of the window is a little darker, whatever is there.
+## Lines are only even if two of them have a whole number of the window's pixels. So the picture may
+## be a little smaller than the window. With less than two pixels for each of its own, as on a Steam
+## Deck, that would cost too much room. Then it fills the window, and nobody sees that the lines
+## differ a little.
 
 import std/math
 import ../ui/pictures
@@ -18,19 +19,18 @@ type
     renderer: Renderer
     program: GraphicsProgram
     picture: Texture ## to draw what is on it
+    halves: array[4, Texture] ## the same, each half as large as the one before
   WindowSize* = tuple[width, height: int] ## in the window's own pixels
   Settings = object
     ## As in `shaders/monitor.hlsl`.
-    scale, lines, dots, blur: cfloat
+    scale: cfloat
 
 const
-  leastForLines = 2.0 ## pixels of the window for each line
-  leastForAll = 3.0 ## that a monitor has
+  leastForEven = 2.0 ## From here on the picture may be smaller, to have even lines.
   finelyDrawn = 5.0 ## From here on nobody sees that lines are uneven.
-  # The more room there is, the more of a monitor can be seen:
-  (weakLines, clearLines, fullLines) = (0.2, 0.3, 0.5)
-  (weakDots, clearDots, fullDots) = (0.05, 0.1, 0.3)
-  (sharp, soft) = (0.15, 0.4)
+  steps = 4.0 ## to the next scale with even lines
+  glowing = 1 .. 3 ## the halves that are added, as the largest is hardly blurred
+  glowShare = 0.045 ## of each of them
 
 func fittingScale*(window: WindowSize): float =
   ## How many pixels of the window there can be for each of the picture's, across and down.
@@ -39,7 +39,8 @@ func fittingScale*(window: WindowSize): float =
 func monitorScale*(window: WindowSize): float =
   ## How many there are on the monitor.
   let fitting = window.fittingScale
-  if fitting < leastForLines or fitting >= finelyDrawn: fitting else: floor(2 * fitting) / 2
+  if fitting < leastForEven or fitting >= finelyDrawn: fitting
+  else: floor(steps * fitting) / steps
 
 func areaOnMonitor*(window: WindowSize): tuple[left, top, width, height: int] =
   ## Where the monitor's picture is: in the middle of the window, and 4:3.
@@ -62,6 +63,9 @@ proc newMonitor*(renderer: Renderer): Monitor =
   result = Monitor(renderer: renderer, program: renderer.newGraphicsProgram(monitorProgram))
   if result.works:
     result.picture = newTexture(renderer, pictureWidth, pictureHeight, TEXTUREACCESS_TARGET)
+    for i, half in result.halves.mpairs:
+      half = newTexture(renderer, pictureWidth shr (i + 1), pictureHeight shr (i + 1),
+                        TEXTUREACCESS_TARGET, SCALEMODE_LINEAR)
 
 proc begin*(monitor: Monitor) = ensure setRenderTarget(monitor.renderer, monitor.picture)
   ## From now on everything is drawn in the picture on the monitor.
@@ -69,20 +73,36 @@ proc begin*(monitor: Monitor) = ensure setRenderTarget(monitor.renderer, monitor
 proc finish*(monitor: Monitor) = ensure setRenderTarget(monitor.renderer, nil)
   ## From now on everything is drawn in the window again.
 
-func settingsFor(scale: float): Settings =
-  let (lines, dots, blur) =
-    if scale < leastForLines: (weakLines, weakDots, sharp)
-    elif scale < leastForAll: (clearLines, clearDots, sharp)
-    else: (fullLines, fullDots, soft)
-  Settings(scale: scale, lines: lines, dots: dots, blur: blur)
+proc blur(monitor: Monitor) =
+  ## Make the smaller pictures. The larger they are drawn again, the more blurred they are.
+  let target = getRenderTarget(monitor.renderer)
+  var larger = monitor.picture
+  ensure setTextureScaleMode(larger, SCALEMODE_LINEAR)
+  for half in monitor.halves:
+    ensure setRenderTarget(monitor.renderer, half)
+    ensure renderTexture(monitor.renderer, larger, nil, nil)
+    larger = half
+  ensure setTextureScaleMode(monitor.picture, SCALEMODE_PIXELART)
+  ensure setRenderTarget(monitor.renderer, target)
+
+proc addGlow(monitor: Monitor; area: ptr FRect) =
+  ## Let what is bright shine on what is around it.
+  monitor.blur
+  for half in monitor.halves[glowing]:
+    ensure setTextureBlendMode(half, BLENDMODE_ADD)
+    ensure setTextureAlphaModFloat(half, glowShare)
+    ensure renderTexture(monitor.renderer, half, nil, area)
+    ensure setTextureAlphaModFloat(half, 1)
+    ensure setTextureBlendMode(half, BLENDMODE_NONE)
 
 proc show*(monitor: Monitor; window: WindowSize) =
   ## Show the picture in a window of this size, or in a texture that is drawn in now.
-  monitor.program.set settingsFor(window.monitorScale)
+  monitor.program.set Settings(scale: window.monitorScale)
   let place = window.areaOnMonitor
   var area = FRect(x: cfloat(place.left), y: cfloat(place.top), w: cfloat(place.width),
                    h: cfloat(place.height))
   monitor.program.draw(monitor.picture, addr area)
+  monitor.addGlow(addr area)
 
 proc close*(monitor: var Monitor) = monitor.program.close
   ## Before its renderer is.

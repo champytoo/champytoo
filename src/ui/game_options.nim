@@ -38,7 +38,7 @@ const
       explanation: "Somebody comments on matches at normal speed. " & neededGame),
     crtLook: OptionText(
       name: "Look of a CRT", values: [off, on],
-      explanation: "The picture has the lines, the soft edges and the colors of a monitor of " &
+      explanation: "The picture has the lines, the glow and the colors of a monitor of " &
         "1997, if the graphics card can do that.")]
   speedText = OptionText(
     name: "Speed of matches",

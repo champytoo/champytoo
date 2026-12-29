@@ -29,12 +29,12 @@ const
   signature = "ChampyToo hall of fame\n"
   version = 1
 
-proc readKept[T: enum | set](path, signature: string): T =
+proc readKept[T: enum | set](path, signature: string; usual = default(T)): T =
   ## What was kept in a file. Without it, or if it is damaged, everything is as usual.
+  if not fileExists(path): return usual
   result = default(T)
-  try:
-    if fileExists(path): readStored(readFile(path).openSeal(signature, version), result)
-  except SealError, StoredError: result = default(T)
+  try: readStored(readFile(path).openSeal(signature, version), result)
+  except SealError, StoredError: result = usual
 
 proc keepFile[T: enum | set](path, signature: string; value: T) =
   ## If the file cannot be written, they last until the program ends.
@@ -49,7 +49,8 @@ proc readLine(path: string): string =
 proc newGameStore*(folder: string): GameStore =
   createDir(folder)
   GameStore(folder: folder,
-            preferences: readKept[set[Preference]](folder / preferencesFile, preferencesSignature),
+            preferences: readKept[set[Preference]](folder / preferencesFile, preferencesSignature,
+                                                   usualPreferences),
             matchSpeed: readKept[MatchSpeed](folder / speedFile, speedSignature),
             soundFolder: readLine(folder / soundFile))
 

@@ -80,15 +80,15 @@ suite "the preferences of a player":
     let folder = newFolder()
     let first = folder.play(names, @[optionsPage, fades, colored, speedTarget, doneTarget] &
                                    @creation & @look)
-    check first.display.preferences == {screenFades, skillColors}
+    check first.display.preferences == {screenFades, skillColors} + usualPreferences
     check first.display.matchSpeed == threefoldSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
                                    ord(OptionsItem.choicesItem), fades, doneTarget,
                                    ord(saveItem), yesTarget])
-    check second.display.preferences == {skillColors}
+    check second.display.preferences == {skillColors} + usualPreferences
     check second.display.matchSpeed == threefoldSpeed
-    check newGameStore(folder).preferences == {skillColors}
+    check newGameStore(folder).preferences == {skillColors} + usualPreferences
 
   test "tell the window at once whether it is to look like a CRT, and also after the next start":
     let folder = newFolder()
@@ -98,9 +98,10 @@ suite "the preferences of a player":
                                           gameFolder = inventedFolder)
       played.clicker.exchange.readPage.hasCrtLook
     const crt = firstPreferenceTarget + ord(crtLook)
-    check hasCrtLook(optionsPage, crt)
     check hasCrtLook(optionsPage)
     check not hasCrtLook(optionsPage, crt)
+    check not hasCrtLook(optionsPage)
+    check hasCrtLook(optionsPage, crt)
 
   test "are as usual if their file is damaged":
     let folder = newFolder()
@@ -108,5 +109,5 @@ suite "the preferences of a player":
     check newGameStore(folder).preferences == {screenFades}
     check newGameStore(folder).matchSpeed == sixfoldSpeed
     for name in ["preferences", "match-speed"]: writeFile(folder / name, "nothing")
-    check newGameStore(folder).preferences == {}
+    check newGameStore(folder).preferences == usualPreferences
     check newGameStore(folder).matchSpeed == normalSpeed
