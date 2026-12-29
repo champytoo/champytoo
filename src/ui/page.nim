@@ -48,6 +48,7 @@ type
     isResting*: bool ## it counts only while something is dragged
     isHint*: bool ## to point at it is enough
     repeats*: bool ## as long as the button is held
+    hasTwoWays*: bool ## back with its left half, and forward with its right one
     turning*: Option[Turning] ## of the pages, for which a controller has buttons
   Photo* = object
     ## What is behind a page. If nothing else is said, the photo of the page before stays.
@@ -247,7 +248,7 @@ func findOpening*(page: Page): Opening =
       return
 
 func addArrows*(page: var Page; area: Area; background: PaletteColor) =
-  ## Show that a click on either half of a button leads the other way.
+  ## Let each half of a button lead another way, and show that. The button has to be there already.
   let (top, bottom) = (area.y + arrowMargin, area.y + area.height - arrowMargin - 1)
   let middle = area.y + area.height div 2
   for i, color in [background.lighten(1), background.darken(2)]:
@@ -257,6 +258,8 @@ func addArrows*(page: var Page; area: Area; background: PaletteColor) =
     page.addLine(left, middle, left + arrowWidth, bottom, color)
     page.addLine(right - arrowWidth, top, right, middle, color)
     page.addLine(right, middle, right - arrowWidth, bottom, color)
+  for target in page.targets.mitems:
+    if target.area == area: target.hasTwoWays = true
 
 func splitRows*(text: string): array[2, string] =
   ## A text in two rows, at the space that is nearest to its middle, or where it has a line break.

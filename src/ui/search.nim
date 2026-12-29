@@ -132,11 +132,11 @@ func addQuestion(page: var Page; view: SearchView; game: Game; question: Questio
   let background = if isUsual: gray else: darkGray
   let rows = view.describeAnswer(game, question).inRows
   page.addBox(area, box(background))
+  page.targets.add Target(number: firstQuestionTarget + ord(question), area: area,
+                          box: some(box(background)))
   if question notin {availabilityQuestion, injuryQuestion, wordsQuestion}: # these have two answers
     page.addArrows(area, background)
   page.writeCentered(area, rows, style(tiny, if isUsual: silver else: softYellow).onBox(background))
-  page.targets.add Target(number: firstQuestionTarget + ord(question), area: area,
-                          box: some(box(background)))
 
 func addLeftButton(page: var Page; view: SearchView; button: LeftButton): Target =
   ## One of the buttons at the left above the list. The one to remove players is white while it

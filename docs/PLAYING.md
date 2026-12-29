@@ -34,6 +34,10 @@ On the keyboard:
 - A Mac uses Ctrl with the arrows to change between desktops, so use Shift to drag there. If a Mac has no Delete key of
   its own, press Fn and Backspace.
 
+Some buttons have an arrow at each end, such as `Playing Positions` on the page of a team, or the formation on the
+page for tactics. With the mouse, click the right half to go forward and the left half to go back. With a controller or
+the keyboard, **Action** goes forward and **Alternate Action** goes back.
+
 When you hold **Action** on a `-` or `+` button, it goes on counting. `Print` does nothing, since there is no printer.
 
 While you type a text:

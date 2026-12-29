@@ -237,6 +237,9 @@ suite "what a controller selects":
       check squad.press(button, rightCommand) == buttons[min(i + 1, buttons.high)]
       check squad.press(button, leftCommand) == buttons[max(i - 1, 0)]
 
+  test "can go forward and back on the button for the topic of a squad, and on no other there":
+    check pages[2].controls.filterIt(it.hasTwoWays).mapIt(it.number) == [ord(topicButton)]
+
   test "stays in the row of a squad for who goes to the left or right":
     let squad = pages[2]
     let boxes = squad.controls.filterIt(it.number in shirtBoxTarget ..< nameTarget)

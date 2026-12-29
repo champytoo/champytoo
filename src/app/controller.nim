@@ -85,7 +85,8 @@ func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place]
 # action command is the left mouse button and the alternate command the right one. So something is
 # dragged when the pointer moves before the action command ends. When the page is turned, the same
 # row stays selected. At the end of a list with nothing beyond it, the directions go to its other
-# end, and from the last row of the screen to the first.
+# end, and from the last row of the screen to the first. On a button that goes forward or back, the
+# action command goes forward and the alternate command back.
 #
 # With the directions something is always selected: what the pointer is on, or else what is nearest
 # to it. On a new screen the pointer goes to the place to begin at, which `Visits` finds. It
@@ -164,6 +165,22 @@ func comeUp(screen: Screen; button: MouseButton): seq[PlayerEvent] =
   mouse.buttons.excl button
   @[toMouse(mouse)]
 
+func clickBeside(mouse, rest: MouseState): seq[PlayerEvent] =
+  ## Click somewhere, and let the pointer be where it rests.
+  @[toMouse(mouse)] & click(mouse) & toMouse(rest)
+
+func choose(controller: Controller; screen: Screen; button: MouseButton): seq[PlayerEvent] =
+  ## Click what is selected, or begin to drag it.
+  let selected = controller.findSelected(screen)
+  if selected.isNone or not selected.get.hasTwoWays or screen.mouse.buttons != {}:
+    return controller.pressDown(screen, button)
+  result = controller.settle(screen)
+  let rest = if result.len > 0: result[^1].mouse else: screen.mouse
+  let (control, y) = (selected.get, selected.get.middle.y)
+  let quarter = control.width div 4
+  let x = if button == leftButton: control.x + control.width - quarter else: control.x + quarter
+  result.add clickBeside(MouseState(x: x, y: y), rest)
+
 func replaceLetter(controller: var Controller; last: Option[char]; step: int): seq[PlayerEvent] =
   ## Put another letter in the place of the last one, with the same case.
   if last.isNone:
@@ -215,8 +232,7 @@ func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq
         controller.turned.selected = controller.findSelected(screen)
         controller.turned.pointer = pointer
       controller.turned.isLeft = true
-      let mouse = screen.pointAt(control)
-      return @[toMouse(mouse)] & click(mouse) & toMouse(screen.mouse)
+      return clickBeside(screen.pointAt(control), screen.mouse)
   @[]
 
 func goToEnd(controller: Controller; screen: Screen; direction: Direction): seq[PlayerEvent] =
@@ -243,8 +259,8 @@ func press*(controller: var Controller; screen: Screen; command: Command): seq[P
     controller.movesFreely = false
     controller.repeatIn = firstRepeat
     controller.go(screen, controller.held.get)
-  of actionCommand: (if isTyping: @[toKey(enterKey)] else: controller.pressDown(screen, leftButton))
-  of alternateCommand: controller.pressDown(screen, rightButton)
+  of actionCommand: (if isTyping: @[toKey(enterKey)] else: controller.choose(screen, leftButton))
+  of alternateCommand: controller.choose(screen, rightButton)
   of doneCommand: @[toKey(enterKey)]
   of speedCommand: @[toKey(' ')]
   of previousPageCommand: controller.turnPage(screen, toPreviousPage)

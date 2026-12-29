@@ -5,7 +5,7 @@
 import std/[options, sequtils]
 import helpers/suites
 import app/[controller, navigation, player_input, steering]
-import ui/[controls, pictures, typing]
+import ui/[areas, controls, pictures, typing]
 
 suite "the buttons and the stick":
   test "moves the pointer with the stick, the faster the further and the longer it is pushed":
@@ -157,6 +157,18 @@ suite "what a controller has selected":
     let events = controller.press(at(400, 300), actionCommand)
     check events[^1].mouse.buttons == {leftButton}
     check (events[^1].mouse.x, events[^1].mouse.y) == controls[1].middle
+
+  test "goes forward with A and back with X, if it has two ways":
+    var (controller, both) = (Controller(), at(400, 300))
+    both.page.controls[1].hasTwoWays = true
+    for (command, isForward) in [(actionCommand, true), (alternateCommand, false)]:
+      let events = controller.press(both, command)
+      let clicks = events.filterIt(it.mouse.buttons != {})
+      check clicks.len == 1 and clicks[0].mouse.buttons == {leftButton}
+      let area = area(controls[1].x, controls[1].y, controls[1].width, controls[1].height)
+      check area.isOnLeft(clicks[0].mouse.x) != isForward
+      check (events[^1].mouse.x, events[^1].mouse.y) == controls[1].middle
+      check controller.release(both, command).allIt(it.mouse.buttons == {})
 
   test "is nothing while a text is typed":
     var screen = at(400, 300)
