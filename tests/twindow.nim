@@ -259,6 +259,21 @@ proc playOnePage(display: WindowDisplay) {.gcsafe.} =
     wasKept.store(true)
     raise
 
+proc playUntilQuit(display: WindowDisplay) {.gcsafe.} =
+  display.show(newPage(display.lettering))
+  try: discard display.ask
+  except PlayerQuit: discard
+
+suite "a window with a game":
+  test "lets the game go on after somebody quits, but not after they close the window":
+    let window = new GameWindow
+    window[].open("test", readGameFonts())
+    for reason in [exited, left]:
+      if reason == exited: pushText("*") else: pushChange(EVENT_QUIT)
+      let session = startSession(openGameFiles(newFolder()), Random(state: 1), playUntilQuit)
+      check window.play(session).reason == reason
+    window[].close
+
 suite "a window that fails":
   test "ends the program only after the game is kept":
     let window = new GameWindow

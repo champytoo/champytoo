@@ -16,13 +16,13 @@ type Menus* = ref object
   display*: Display
   doors*: Doors
   beforeMenu*: proc () {.gcsafe.} ## done each time that the main menu opens, also after a page
-  hasChoices*: bool ## Can the player see what was decided before the game began?
+  hasNewItems*: bool ## Do the menus offer what the original did not have?
   kept*: set[Bug] ## of the original that stay
 
 proc newMenus*(world: World; store: GameStore; display: Display; doors: Doors;
                kept: set[Bug] = {}; beforeMenu: proc () {.gcsafe.} = nil): Menus =
   Menus(world: world, store: store, display: display, doors: doors, kept: kept,
-        beforeMenu: beforeMenu, hasChoices: true)
+        beforeMenu: beforeMenu, hasNewItems: true)
 
 template game*(menus: Menus): untyped = menus.world.game
 

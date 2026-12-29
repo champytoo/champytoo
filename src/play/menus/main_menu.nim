@@ -76,9 +76,17 @@ func describeFanClub(): string =
 proc saveAndOffer(menus: Menus) =
   ## Save the game, and ask whether that was all for today.
   menus.save(isSilent = false)
-  if menus.display.confirm(Message(heading: gameName, title: tr"Quit Game", isLine: true,
-                                   text: tr"Quit and return to DOS/Windows ?")):
-    menus.doors.leave()
+  if menus.display.confirm(Message(heading: gameName, title: quitItem.trName, isLine: true,
+                                   text: tr"Quit and return to the first menu ?")):
+    menus.doors.quitGame()
+
+proc quitUnsaved(menus: Menus) =
+  ## Leave the game without saving it, if the player is sure.
+  let place = tr("ChampyToo keeps your place. <{button}> offers it as an autosave until you play " &
+                 "another game.", button = restoreItem.trName)
+  if menus.display.confirm(Message(heading: gameName, title: quitItem.trName,
+      text: place & " >" & tr"Quit and return to the first menu ?")):
+    menus.doors.quitGame()
 
 proc showCredits(display: Display; game: Game) =
   ## Let the player read who made the game.
@@ -93,7 +101,7 @@ proc showCredits(display: Display; game: Game) =
 proc showOptions*(menus: Menus) =
   ## Show the menu until the player leaves it.
   while true:
-    let menu = optionsMenu(menus.hasChoices)
+    let menu = optionsMenu(menus.hasNewItems)
     menus.display.show(menuPage(menus.display.lettering, menus.game, menu))
     let number = menus.display.ask
     if number == doneTarget: return
@@ -106,6 +114,7 @@ proc showOptions*(menus: Menus) =
     of fanClubItem:
       menus.display.tell(Message(heading: gameName, photo: creditsPhoto, text: describeFanClub(),
                                  title: tr"Official Championship Manager Fanclub"))
+    of quitItem: menus.quitUnsaved
 
 # --- Competition menus ---
 # Let the player choose a competition, or the awards.

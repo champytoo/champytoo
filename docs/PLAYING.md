@@ -17,7 +17,7 @@ The [README](../README.md) says how to start the game. This page has what the ma
 | **Previous Page**, **Next Page** | Page Up, Page Down | L1, R1 |
 | **Top**, **Bottom**: of the column of a list | Home, End | L2, R2 |
 | **Match Speed**: how fast a match goes | space bar | Select |
-| **Quit**: end the game, and keep it for `Restore Game` | `*` | Select and Start |
+| **Quit**: go to the first menu, or from there out of ChampyToo | `*` | Select and Start |
 | **Picture**: change between the sharper picture and the original's own pixels | F9 | |
 | **Full Screen**: change between the whole screen and a window | F11, Alt+Enter | |
 | **Screenshot**: save a picture of the game | F12 | |
@@ -59,6 +59,11 @@ and on pages that the game shows by itself, such as results and news, it does no
 
 **Main Menu** leads back there at once from any page that you have opened from it. It also cancels what you do on that
 page. Elsewhere, such as in the first menus or after a match, it does the same as **Back**.
+
+**Quit** leads to the first menu at once, also in the middle of a match. There you can go on with a saved game, or begin
+another one. `Quit Game` in `Save Game & Options` leads there too, and so does the question after you have saved. In the
+original, all of these ended the program. ChampyToo keeps your place as an [autosave](#saved-games), so you can still go
+back to it. When you close the window, the program ends.
 
 When you select something without the mouse, it glows until you move the mouse. It still glows when you come back from
 another window.
@@ -191,9 +196,10 @@ If ChampyToo ever stops with an error, it writes a file `problem.txt` there. Ple
 [report the error](https://github.com/champytoo/champytoo/issues). It says which version you have, on what kind of
 system, and where in the program it happened.
 
-- **Autosave.** The game is also kept every five minutes, after each save and when the program ends. `Restore Game`
-  offers this copy beside your own saves, unless you have saved something else in its slot since then. You go on from
-  the last main menu or the last step of a day. So if you were in the middle of a match, you play it again.
+- **Autosave.** The game is also kept every five minutes, after each save, and when you quit or close the window.
+  `Restore Game` offers this copy beside your own saves, unless you have saved something else in its slot since then.
+  You go on from the last main menu or the last step of a day. So if you were in the middle of a match, you play it
+  again. There is only one autosave: when you go on with another game, that takes its place.
 - **Games of the original.** Choose `Import Saved Game` on the first menu to go on with a game that you saved in version
   2.81 or 2.93 of the original. ChampyToo looks in your copy of it, or in any other folder that you name, and only reads
   the files. Version 2.81 did not record the most that each club pays a player, so these records begin anew.

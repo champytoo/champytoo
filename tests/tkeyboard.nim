@@ -8,19 +8,19 @@ import app/[controller, exchange, photos, player_input, steering, window_display
 import io/game_files
 import play/menus/start
 import sim/random
-import ui/[controls, display, lettering, letters, menus, page, page_parts]
+import ui/[controls, display, lettering, menus, page, page_parts]
 from helpers/folders import newFolder
 
 # --- Keys ---
 # What the keys mean.
 
 suite "the keyboard":
-  test "ends the program with the star, but not while somebody types":
+  test "ends the game with the star, but not while somebody types":
     let star = '*'.code
-    check star.isLeaving(isTyping = false)
-    check not star.isLeaving(isTyping = true)
+    check star.isQuitting(isTyping = false)
+    check not star.isQuitting(isTyping = true)
     check star.toTypedKey.get.letter == "*"
-    check not 'a'.code.isLeaving(isTyping = false)
+    check not 'a'.code.isQuitting(isTyping = false)
 
   test "types the letters of all languages":
     for letter in "a~Öðłşяά".runes:
@@ -177,11 +177,11 @@ proc walk(back: int; steps: proc (path: seq[int]): int) =
   for path in paths: clicks.add path & repeat(back, path.steps + 1)
   let folder = newFolder()
   let played = folder.playUntilClosed(newAutosave(folder / "autosave"), newGameNames,
-                                      clicks & @[ord(optionsItem), ord(saveItem), yesTarget],
+                                      clicks & @saveAndQuit,
                                       leaves = false, skipsNews = true,
                                       gameFolder = inventedFolder)
   let texts = played.clicker.texts
-  var first = texts.len - 3 # the clicks that end the game
+  var first = texts.len - saveAndQuit.len # the clicks that end the game
   for i in countdown(paths.high, 0):
     let way = paths[i].len + paths[i].steps
     first -= way + 1

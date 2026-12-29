@@ -1,7 +1,7 @@
 ## What the player does with mouse and keys, taken one step after the other.
 
 import std/[deques, options, times]
-import ../ui/[areas, controls]
+import ../ui/[areas, controls, display]
 import player_input
 
 # --- Grip ---
@@ -36,7 +36,7 @@ type
     pressedLast*: MouseButton
     moves: Deque[MouseState] ## the steps to come
     keys: Deque[KeyCode]
-    hasLeft: bool
+    hasQuit, hasLeft: bool
 
 const
   firstRepeat* = initDuration(milliseconds = 400) ## that a button is held before it counts again
@@ -60,12 +60,18 @@ proc remember(hands: var Hands; input: PlayerInput) =
   case input.kind
   of mouseInput: hands.moves.addLast input.mouse
   of keyInput: hands.keys.addLast input.code
+  of quitInput: hands.hasQuit = true
   of leaveInput: hands.hasLeft = true
 
 proc gather(hands: var Hands) =
   ## Take all that is there already. When the player has left, nothing goes on here.
   while (let input = hands.source.next(some(DurationZero)); input.isSome): hands.remember(input.get)
   if hands.hasLeft: raise newException(PlayerLeft, "the player has closed the window")
+  if hands.hasQuit:
+    hands.hasQuit = false
+    hands.moves.clear # They were meant for the page that is gone now.
+    hands.keys.clear
+    raise newException(PlayerQuit, "the player quits")
 
 proc wait*(hands: var Hands; patience: Option[Duration]) =
   ## Wait until the player does something, or until the end of the patience.

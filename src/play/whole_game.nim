@@ -1,4 +1,5 @@
-## The whole game, put together from all its parts, from the first menu until the player quits.
+## The whole game, put together from all its parts, from the first menu until the player quits the
+## program.
 
 import std/options
 import ../app/[photos, window_display]
@@ -103,7 +104,8 @@ proc playStep*(parts: GameParts) =
   parts.year.goOn(step)
 
 # --- Whole game ---
-# The whole game, from the first menu until the player quits.
+# The whole game, from the first menu until the player quits the program. Whoever quits only their
+# game comes back to the first menu, and all parts are put together anew.
 
 type
   WholeGame = ref object
@@ -116,7 +118,7 @@ type
     kept: set[Bug] ## of the original, because the player wants them
     display: WindowDisplay
     remember: proc (folder: string) {.gcsafe.}
-  PlayerQuit = object of CatchableError ## The player ends the program inside the game.
+  ProgramQuit = object of CatchableError ## The player leaves the program from the first menu.
 
 proc keepPlace(game: WholeGame) =
   ## This is a moment from which the game can go on another time. The speed of matches may have
@@ -131,23 +133,29 @@ proc playSteps(game: WholeGame) =
     if game.autosave.isCopyDue: game.keepPlace
     game.parts.playStep
 
+proc putTogether(game: WholeGame) =
+  ## Get ready for the first menu.
+  let folder = game.folder
+  let lines = openOfficial(folder).readLines
+  game.parts = game.world.newGameParts(game.display, newDoors(), game.store, lines, game.kept,
+                                       beforeMenu = proc () = game.keepPlace)
+  game.display.game = game.parts.shownWorld
+  let doors = game.parts.doors
+  doors.connect(game.display, game.parts.teamPages)
+  doors.quitGame = proc () = raise newException(PlayerQuit, "the player quits")
+  doors.quitProgram = proc () = raise newException(ProgramQuit, "the player quits")
+
 proc newWholeGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
                    autosave: Autosave; places: seq[Place] = @[]; kept: set[Bug] = {};
                    remember: proc (folder: string) {.gcsafe.} = nil): WholeGame =
   ## Put everything together. The original's files come from one folder, and saved games are in the
   ## other. Games of the original are looked for in the `places` first, and its bugs can be `kept`.
   ## Another folder that the player names is told to `remember`, for the next time.
-  let game = WholeGame(world: World(random: luck), folder: gameFolder, places: places,
-                       store: newGameStore(saveFolder), autosave: autosave, kept: kept,
-                       display: display, remember: remember)
-  let lines = openOfficial(gameFolder).readLines
-  game.parts = game.world.newGameParts(display, newDoors(), game.store, lines, kept,
-                                       beforeMenu = proc () = game.keepPlace)
-  display.game = game.parts.shownWorld
-  display.usePreferences(game.store)
-  game.parts.doors.connect(display, game.parts.teamPages)
-  game.parts.doors.leave = proc () = raise newException(PlayerQuit, "the player quits")
-  game
+  result = WholeGame(world: World(random: luck), folder: gameFolder, places: places,
+                     store: newGameStore(saveFolder), autosave: autosave, kept: kept,
+                     display: display, remember: remember)
+  display.usePreferences(result.store)
+  result.putTogether
 
 proc useFiles(game: WholeGame; folder: string) =
   ## Take the photos and comments from a folder, which the player may have named just now.
@@ -164,6 +172,7 @@ proc start(game: WholeGame) =
                            runsTitleTogether: joinedGameTitle in game.kept)
   var isSaved = false
   game.parts.whileInMenu: isSaved = game.parts.menus.showStart(shelf, rules)
+  game.places = shelf.places # The player may have changed the folder.
   if shelf.nextStep.isSome: game.parts.year.resume(shelf.nextStep.get)
   # Somebody may have saved a game whose first season could not begin yet.
   else: game.parts.year.goOnAfterStart(isSaved and not game.world.calendar.isEmpty)
@@ -176,13 +185,23 @@ proc keepForNextTime(game: WholeGame) =
       tr("The game could not be kept for the next time, so all since the last save is lost.") &
       "\n\n" & getCurrentExceptionMsg())
 
-proc play*(game: WholeGame) =
-  ## Play until the player quits. `PlayerLeft` comes out of it when they close the window.
+proc playOnce(game: WholeGame): bool =
+  ## Play from the first menu until the player quits. Do they want to see it again?
+  result = false
   try:
     game.start
     game.playSteps
-  except PlayerQuit: discard
+  except PlayerQuit: result = true
+  except ProgramQuit: discard
   finally:
     game.parts.doors.close
     game.parts = nil # which knows the game
     game.keepForNextTime # also if something went wrong
+
+proc play*(game: WholeGame) =
+  ## Play until the player quits the program. `PlayerLeft` comes out of it when they close
+  ## the window.
+  while game.playOnce:
+    game.autosave.forget
+    game.world = World(random: game.world.random)
+    game.putTogether

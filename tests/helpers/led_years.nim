@@ -192,7 +192,7 @@ proc openParts*(days: WorldDays): GameParts =
   result = days.world.newGameParts(days.display, days.newPhotoDoors, days.openStore, lines,
                                    kept = pageBugs)
   result.teamPages.ignoresShirtClicks = true
-  result.menus.hasChoices = false
+  result.menus.hasNewItems = false
   days.openPages(result.doors, result.teamPages)
   days.display.game = result.shownWorld
 

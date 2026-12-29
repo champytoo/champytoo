@@ -218,6 +218,10 @@ proc act(roamer: Roamer; clicker: Clicker; world: World) =
   let controls = clicker.exchange.readControls
   roamer.checkDirections(clicker.exchange.readPage)
   if page.len > 0: roamer.page = page # not every click changes something
+  if startTargets.allIt(it in controls.numbers): # The game is over, and its world with it.
+    roamer.trail.add "quits"
+    clicker.click(doneTarget)
+    return
   roamer.checkStart
   if "No Participants" in page: roamer.needsClub = true
   roamer.noteMissing(page)
@@ -271,7 +275,7 @@ proc play(roamer: Roamer; leagues: openArray[int]) =
   if autosaveTarget notin choice: roamer.kept = nil
   let pause = roamer.chance.sample([DurationZero, never]) # or the way back would always be short
   let autosave = newAutosave(roamer.folder / "autosave", pause = pause)
-  let played = roamer.folder.playWith(autosave,
+  discard roamer.folder.playWith(autosave,
     luck.Random(state: uint32(roamer.seed)),
     proc (clicker: Clicker; world: World) =
       roamer.world = world
@@ -279,7 +283,6 @@ proc play(roamer: Roamer; leagues: openArray[int]) =
       else: clicker.numbers = toDeque(@[startTargets[restoreItem]] & choice)
       clicker.decide = proc (clicker: Clicker) = roamer.act(clicker, world),
     gameFolder = roamer.gameFolder)
-  if not played.wasClosed: roamer.trail.add "quits"
   roamer.checkAutosave(autosave)
 
 proc roam*(seed, clicks: int; leagues: openArray[int]; saved: World = nil;

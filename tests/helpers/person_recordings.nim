@@ -92,7 +92,7 @@ proc play*(recording: PersonRecording; gameFolder: string) =
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
   let parts = world.newGameParts(display, doors, store, lines, kept = pageBugs)
   parts.teamPages.ignoresShirtClicks = true
-  parts.menus.hasChoices = false
+  parts.menus.hasNewItems = false
   parts.matchHost.useOldSpeeds
   display.connect(parts.shownWorld, doors)
   doors.openPages(parts)

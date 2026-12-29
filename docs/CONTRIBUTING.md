@@ -142,7 +142,8 @@ The rules and the pages do nothing by themselves. `src/play/` calls them, when i
 
 **A day has steps.** `DayStep` in `src/sim/football_year.nim` lists them: draws are made, clubs look for players, the
 main menu opens, matches are played. `playSteps` in `whole_game.nim` does one step after the other until the player
-quits. `perform` in `days/football_year.nim` says who does each of them. For `matchesArePlayed` it calls `playDay` in
+quits. Then all parts of the game are put together anew, and the first menu opens again. `perform` in
+`days/football_year.nim` says who does each of the steps. For `matchesArePlayed` it calls `playDay` in
 `matches/match_day.nim`.
 
 **A page is a loop.** A routine shows the page, waits for a click, does what was clicked, and shows the page again. When

@@ -133,7 +133,8 @@ proc beginNewGame(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
 proc chooseStart(display: Display; shelf: GameShelf): Option[StartItem] =
   ## What to begin with; none to leave the program.
   display.show(startPage(display.lettering, shelf.folder, shelf.additions))
-  let number = display.ask
+  let number = try: display.ask
+               except PlayerQuit: return none(StartItem)
   for item, target in startTargets:
     if number == target: return some(item)
   none(StartItem)
@@ -193,7 +194,7 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   while not isReady:
     let item = display.chooseStart(shelf)
     if item.isNone:
-      menus.doors.leave()
+      menus.doors.quitProgram()
       return
     case item.get
     of newGameItem: isReady = menus.beginNewGame(shelf, rules)

@@ -11,7 +11,7 @@ import sim/[calendar, football_year, lists, random]
 import sim/managers/manager_tables
 import sim/transfers/deals
 import ui/[bids, letters, menus, page_parts]
-import world/[creation, game_store, worlds]
+import world/[creation, game_store, soundness, worlds]
 from helpers/folders import newFolder
 
 # --- Saved games ---
@@ -213,7 +213,7 @@ suite "the autosave of the port alone":
 
   test "is there after quitting too":
     let folder = newFolderWith(newDealing(3))
-    let quitting = folder.start(restoreGame, ord(optionsItem), ord(saveItem), yesTarget)
+    let quitting = folder.start(@[restoreGame] & @saveAndQuit)
     check not quitting.wasClosed
     check folder.offers
 
@@ -236,6 +236,49 @@ suite "the autosave of the port alone":
     check folder.offers
     setFilePermissions(path, {})
     check not folder.offers
+
+# --- Quitting ---
+# Going back to the first menu, and from there on with any game.
+
+func isFirstMenu(texts: seq[string]): bool =
+  "Restore" in texts and "Delete" in texts
+
+proc checkWayBack(way, leaving: openArray[int]; place: int) =
+  ## Do something from the main menu, quit, and go on with the autosave: that leads to a page that
+  ## had been seen before, at this place.
+  let folder = newFolderWith(newDealing(3))
+  let before = readFile(folder.saveOf(slot))
+  let texts = folder.start(@[restoreGame] & @way & @leaving &
+                           @[restoreGame, autosaveTarget]).clicker.texts
+  check texts.countIt(it.isFirstMenu) == 2
+  let seen = texts[place].deduplicate
+  check texts[^1].countIt(it in seen) >= seen.len - 1 # but for who is being restored
+  check readFile(folder.saveOf(slot)) == before
+
+suite "quitting a game":
+  test "leads to the first menu, from where the autosave goes on at the same place":
+    const (mainMenu, news) = (1, 2) # after the first menu
+    checkWayBack([ord(squadsItem), 0], [star], mainMenu)
+    checkWayBack([], [ord(optionsItem), ord(quitItem), yesTarget], mainMenu)
+    checkWayBack([ord(goOnItem)], [star], news)
+
+  test "is only done when the player is sure, and leaves the program from the first menu":
+    let folder = newFolderWith(newDealing(3))
+    let stayed = folder.start(restoreGame, ord(optionsItem), ord(quitItem), noTarget)
+    check stayed.wasClosed and stayed.clicker.texts.countIt(it.isFirstMenu) == 1
+    let left = folder.start(restoreGame, star, startTargets[bestManagersItem], star, star)
+    check not left.wasClosed and left.clicker.texts.countIt(it.isFirstMenu) == 3
+
+  test "leaves nothing behind for a new game":
+    let folder = newFolderWith(newDealing(3))
+    let instead = @newGameClicks[0 .. 3] & @[yesTarget] & @newGameClicks[4 .. ^1] # in its slot
+    let clicks = @[restoreGame, ord(goOnItem), star] & instead & @saveAndQuit
+    discard folder.playUntilClosed(newAutosave(folder / "autosave"), newGameNames, clicks,
+                                   leaves = false, skipsNews = true, gameFolder = inventedFolder)
+    let world = restore(folder.saveOf(slot))
+    check world.findFault == ""
+    check world.game.humans.len == 1 and world.deals.len == 0
+    check world.game.seasonsBegun == 1
 
 # --- Questions about saving ---
 # What the port alone asks about saving the game, and how it goes on in the next season.

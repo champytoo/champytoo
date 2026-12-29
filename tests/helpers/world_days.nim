@@ -38,6 +38,9 @@ type LuckyDisplay* = ref object of Display
   world: World
   shown: Display
 
+const oldQuestion = "Quit and return to DOS/Windows ?"
+  ## The port goes back to the first menu instead, and says so.
+
 proc turnBack*(clock: var Clock) =
   ## Let the program have run for only a minute. The original's clock begins anew after twelve
   ## hours, and whoever waits then waits for ever.
@@ -134,6 +137,8 @@ method letPass(display: LuckyDisplay; time: Duration) =
   display.shown.letPass(time)
 
 method address(display: LuckyDisplay; message: Message; answers: Answers): Letter =
+  var message = message
+  if message.title == "Quit Game": message.text = oldQuestion
   (display.lastTitle, display.lastText) = (message.title, message.text)
   display.titles.inc message.title
   if display.game != nil: display.game.address(message, answers)

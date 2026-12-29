@@ -324,8 +324,8 @@ proc holdMatch(host: MatchHost; contest: var Contest): bool =
   for side in MatchSide: host.nameByPerson(contest, side)
   contest.judgeEfforts
   if contest.match.showing == wholeMatch and not contest.hasPerson: host.watchTeams(contest)
-  contest.playThrough
-  host.show.sounds.endMatch
+  try: contest.playThrough
+  finally: host.show.sounds.endMatch # also when the player quits meanwhile
   if contest.hasPerson or contest.match.showing != notShown:
     host.share(contest): host.pages.showMatch(tr"Full Time")
   host.letCount(contest)

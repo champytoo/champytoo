@@ -25,12 +25,11 @@ proc screen(playing: Playing): Screen =
   Screen(page: playing.page, mouse: playing.mouse, typing: playing.session.typing)
 
 proc nextEvents(playing: var Playing): seq[PlayerEvent] =
-  ## What the player does. One key means the same as closing the window, and others stand for
-  ## commands.
+  ## What the player does. Some keys stand for commands.
   let isTyping = playing.session.typing.isTyping
   result = @[]
   for event in playing.window[].nextEvents:
-    if event.kind == keyEvent and event.code.isLeaving(isTyping):
+    if event.kind == keyEvent and event.code.isQuitting(isTyping):
       result.add quitCommand.begin
       continue
     let meant = playing.steering.steer(event, isTyping, playing.use.isController)
@@ -47,7 +46,7 @@ proc perform(playing: var Playing; command: Command) =
     of fullScreenCommand: playing.window[].toggleFullscreen
     of pictureCommand: playing.window[].switchPicture
     of screenshotCommand: playing.window[].savePicture
-    of quitCommand: playing.session.leave
+    of quitCommand: playing.session.quit
     else: discard
   except SdlError, OSError, IOError: discard
 
@@ -66,6 +65,7 @@ proc act(playing: var Playing; events: seq[PlayerEvent]) =
     of stickMoved: playing.controller.moveStick(event.stick)
     of gamepadRemoved: playing.act(playing.controller.letGo(playing.screen))
     of windowLeft: discard
+    of windowClosed: playing.session.leave
     of steeringPressed, steeringReleased: discard # `steering.nim` has put others in their place
 
 func selected(playing: Playing; isBusy: bool): Option[Area] =
@@ -97,8 +97,8 @@ proc showNews(playing: var Playing) =
   playing.window[].refresh
 
 proc goOn(playing: var Playing): Ending =
-  ## Go on until the game ends, and return why. When the player leaves it gets some time to keep
-  ## what was played, unless they close the window again.
+  ## Go on until the game ends, and return why. When the player closes the window, the game gets
+  ## some time to keep what was played, unless they close it again.
   var leaveBy: Option[MonoTime]
   var lastTime = getMonoTime()
   while true:
@@ -110,7 +110,7 @@ proc goOn(playing: var Playing): Ending =
     playing.act(playing.steering.update(seconds, playing.canRepeat))
     playing.act(playing.controller.update(playing.screen, seconds))
     lastTime = now
-    if events.anyIt(it.kind == commandBegun and it.command == quitCommand):
+    if events.anyIt(it.kind == windowClosed):
       if leaveBy.isSome: return Ending(reason: left)
       leaveBy = some(now + mostPatience)
     if leaveBy.isSome and now > leaveBy.get: return Ending(reason: left)

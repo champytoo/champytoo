@@ -6,9 +6,9 @@ import ../ui/[controls, display]
 # --- Keyboard ---
 # Which keys reach the game, and as what.
 #
-# `*` ended the original at once, and still does the same as closing the window. While somebody
-# types it is a letter like others. `&` wrote a picture of the screen to the original's folder, and
-# means nothing special now.
+# `*` ended the original at once. Here it leads to the first menu, and ends the program there. While
+# somebody types it is a letter like others. `&` wrote a picture of the screen to the original's
+# folder, and means nothing special now.
 
 type
   SpecialKey* = enum
@@ -47,8 +47,8 @@ func toTypedKey*(code: KeyCode): Option[TypedKey] =
   elif Rune(code).isTypeable: some(TypedKey(kind: addsLetter, letter: $Rune(code)))
   else: none(TypedKey)
 
-func isLeaving*(code: KeyCode; isTyping: bool): bool = code == '*'.code and not isTyping
-  ## Does a key end the program?
+func isQuitting*(code: KeyCode; isTyping: bool): bool = code == '*'.code and not isTyping
+  ## Does a key end the game?
 
 # --- What the player does ---
 # Whichever device they do it with.
@@ -68,7 +68,7 @@ type
     previousPageCommand, nextPageCommand
     topCommand, bottomCommand ## of a column
     speedCommand ## of a match: the next one
-    quitCommand
+    quitCommand ## goes to the first menu, and from there out of the program
     fullScreenCommand ## or a window
     pictureCommand ## the sharper picture, or the original's own pixels
     screenshotCommand
@@ -82,13 +82,14 @@ type
     mouseEvent, keyEvent, commandBegun, commandEnded, stickMoved, gamepadRemoved,
     steeringPressed, steeringReleased,
     windowLeft ## for another one
+    windowClosed
   PlayerEvent* = object
     case kind*: PlayerEventKind
     of mouseEvent: mouse*: MouseState
     of keyEvent: code*: KeyCode
     of commandBegun, commandEnded: command*: Command
     of stickMoved: stick*: StickPosition
-    of gamepadRemoved, windowLeft: discard
+    of gamepadRemoved, windowLeft, windowClosed: discard
     of steeringPressed, steeringReleased:
       key*: SteeringKey
       isRepeated*: bool ## by the system, because the key is held
@@ -115,12 +116,13 @@ func toKey*(letter: char): PlayerEvent = toKey(letter.code)
 type
   PlayerInputKind* = enum
     mouseInput, keyInput
+    quitInput ## the player wants to go to the first menu, or from there out of the program
     leaveInput ## the player closes the window
   PlayerInput* = object
     case kind*: PlayerInputKind
     of mouseInput: mouse*: MouseState
     of keyInput: code*: KeyCode
-    of leaveInput: discard
+    of quitInput, leaveInput: discard
   InputSource* = ref object of RootObj
     ## Where the game gets them from: the window with a clock, or a script with its own time.
 

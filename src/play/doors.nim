@@ -48,7 +48,8 @@ type
       ## Let the manager of his country call him up.
     applyForJob*: proc (person: ManagerId; team: ClubId) {.gcsafe.}
       ## Let a person ask a team for the job of its manager.
-    leave*: proc () {.gcsafe.} ## End the program.
+    quitGame*: proc () {.gcsafe.} ## End the game, and go back to the first menu.
+    quitProgram*: proc () {.gcsafe.}
     # What is open now:
     openCompetitions*: int ## pages of competitions, which open each other
     isDealing*: bool ## a page about a deal
@@ -84,7 +85,8 @@ proc newDoors*(refuse: proc (what: string) {.gcsafe.} = fail): Doors =
     decideAboutOther: proc (player: PlayerId; team: ClubId) = close("an offer for a player"),
     callUp: proc (player: PlayerId) = close("the call for a country"),
     applyForJob: proc (person: ManagerId; team: ClubId) = close("an application for a job"),
-    leave: proc () = close("the end of the program"))
+    quitGame: proc () = close("the way back to the first menu"),
+    quitProgram: proc () = close("the end of the program"))
 
 proc close*(doors: Doors) = doors[] = Doors()[]
   ## The game is over: let go of all that is behind the doors. Much of it knows the doors in turn,

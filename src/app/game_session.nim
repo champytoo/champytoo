@@ -60,6 +60,10 @@ proc sendKey*(session: GameSession; code: KeyCode) =
   ## A key was pressed.
   session.send(PlayerInput(kind: keyInput, code: code))
 
+proc quit*(session: GameSession) = session.send(PlayerInput(kind: quitInput))
+  ## Lead the player to the first menu, or from there out of the program, as soon as the game waits
+  ## for them.
+
 proc leave*(session: GameSession) = session.send(PlayerInput(kind: leaveInput))
   ## Let the game be kept and end, as soon as it waits for the player.
 

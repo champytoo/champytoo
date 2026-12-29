@@ -78,6 +78,9 @@ proc open(autosave: Autosave): tuple[kept: Kept; rest: Cursor] =
   result.rest = Cursor(data: readFile(autosave.path).openSeal(signature, version))
   readStored(result.rest.takeBytes(result.rest.takeCount), result.kept)
 
+proc forget*(autosave: Autosave) = autosave.world = nil
+  ## The game is over. The file stays, and there is nothing to write until the next game.
+
 proc find*(autosave: Autosave; store: GameStore): Option[Kept] =
   ## What the file has, if there is one that can be read and fits the player's own save.
   if not fileExists(autosave.path): return
@@ -112,7 +115,7 @@ type
     nextStep*: Option[DayStep] ## of a game that goes on from the autosave
     wanted: NewWorld
     folder*: string ## of the files that the game comes with
-    places: seq[Place]
+    places*: seq[Place]
     kept: set[Bug]
     additions*: set[StartItem] ## what the first menu offers beyond what the original did
     useFiles: proc (folder: string) {.gcsafe.}

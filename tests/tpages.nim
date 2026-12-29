@@ -304,8 +304,8 @@ suite "the page of a folder":
 const
   work = initDuration(milliseconds = 200)
   longWork = initDuration(seconds = 2)
-  clicks = [startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yesTarget,
-            doneTarget, ord(optionsItem), ord(saveItem), yesTarget]
+  clicks = @[startTargets[newGameItem], englishLeague, doneTarget, slot, someClub, yesTarget,
+            doneTarget] & @saveAndQuit
 
 proc newBusyDisplay(exchange: exchange.Exchange; script: Script): WindowDisplay =
   newWindowDisplay(exchange, script, newPhotos(openGameFiles(inventedFolder), Random(state: 1)),

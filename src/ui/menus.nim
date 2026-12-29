@@ -21,7 +21,8 @@ type
     hallOfFameItem = "Hall Of Fame"
   OptionsItem* = enum
     saveItem = "Save Game", creditsItem = "Credits", fanClubItem = "CM Fan Club"
-    choicesItem = "Game Options"
+    choicesItem = "Game Options" ## which the original did not have, nor what follows
+    quitItem = "Quit Game"
 
 const managersPhoto* = Photo(file: "bobby.pcx")
 
@@ -46,10 +47,10 @@ func mainMenuPage*(lettering: Lettering; game: Game): Page =
 func managersMenu*(): Menu =
   Menu(photo: managersPhoto, title: tr"Manager Information", items: listItems(ManagersItem))
 
-func optionsMenu*(hasChoices: bool): Menu =
-  ## `hasChoices` offers what the original did not have: a look at what was decided about the game.
+func optionsMenu*(hasNewItems: bool): Menu =
+  ## `hasNewItems` offers what the original did not have.
   result = Menu(title: tr"Save Game & Options", items: listItems(OptionsItem))
-  if not hasChoices: result.items.setLen(ord(choicesItem))
+  if not hasNewItems: result.items.setLen(ord(choicesItem))
 
 # --- Start menu ---
 # The first pages of the program: what to begin with, which leagues, and which saved game.

@@ -87,7 +87,7 @@ suite "the import of a game":
     folder.putGame(restore(states.mainMenu).readWorld, slot)
     let game = own_games.play(folder, [], startTargets[restoreItem], ord(competitionsItem),
                            ord(internationalTopic), first, doneTarget, doneTarget, doneTarget,
-                           ord(goOnItem), ord(optionsItem), ord(saveItem), yesTarget)
+                           ord(goOnItem), ord(optionsItem), ord(saveItem), yesTarget, doneTarget)
     check game.findPages("Competition Info").len > 0
     check game.findPages("Wednesday 16th July 1997").len > 0
     check game.findPages("Sunday 20th July 1997").len == 1

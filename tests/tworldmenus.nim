@@ -62,9 +62,9 @@ proc visitAwards(pages: Pair) =
   pages.visit(ord(monthlyAwards) .. ord(annualAwards), "awards")
 
 proc noteLeaving(menus: MenuDays): ref bool =
-  ## Note that the world ends the program.
+  ## Note that the player quits the game.
   let hasLeft = new bool
-  menus.parts.doors.leave = proc () = hasLeft[] = true
+  menus.parts.doors.quitGame = proc () = hasLeft[] = true
   hasLeft
 
 proc fillUp(days: WorldDays; team: ClubId) =

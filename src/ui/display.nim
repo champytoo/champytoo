@@ -19,6 +19,9 @@ type
     reason*: EndReason
     message*: string
     origin*: string ## where in the program it failed, for whoever looks for the mistake
+  PlayerQuit* = object of CatchableError
+    ## The player wants to go back to the first menu, or to leave the program if that is open. A
+    ## display can raise it wherever it waits.
 
 # --- Display ---
 # Where pages are shown, and what the player does there.

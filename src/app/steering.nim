@@ -40,7 +40,7 @@ func follow*(use: var DeviceUse; events: seq[PlayerEvent]; pointer: MouseState):
       if use.left.isSome:
         result.add toMouse(use.left.get)
         use.beginController
-    of keyEvent, commandEnded, steeringPressed, steeringReleased: discard
+    of keyEvent, commandEnded, steeringPressed, steeringReleased, windowClosed: discard
 
 # --- Steering ---
 # Which commands the keys stand for.

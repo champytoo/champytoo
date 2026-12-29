@@ -43,12 +43,15 @@ type Clicker* = ref object of InputSource
   glances: int ## that the game has taken since the last click
 
 const
-  (escape*, stepBack*) = (-1, -2) ## as the numbers of targets: the Escape key, and B
+  (escape*, stepBack*, star*) = (-1, -2, -3)
+    ## as the numbers of targets: the Escape key, B, and what quits
   moment = initDuration(milliseconds = 10)
   passage = initDuration(milliseconds = 150) ## of a match that somebody watches
   someWords = ["", "7", "Ada"]
   newGameClicks* = [startTargets[newGameItem], 0, doneTarget, 1, 1, yesTarget, doneTarget]
     ## The way to a new game with the leagues of England, in slot 1, for a person with some club.
+  saveAndQuit* = [ord(optionsItem), ord(saveItem), yesTarget, doneTarget]
+    ## The way from the main menu out of the program, past the first menu.
   newGameNames* = ["", "Ada", "Lovelace"] ## what is typed on that way: the slot's, and the person's
   mostGlances = 20 ## before the next click, on a page that does not stop to wait for it
 
@@ -121,6 +124,7 @@ proc act(clicker: Clicker) =
     let news = clicker.skipNews(clicker.numbers.peekFirst)
     let number = if news.isSome: news.get else: clicker.numbers.popFirst
     if number >= 0: clicker.click(number)
+    elif number == star: clicker.inputs.addLast PlayerInput(kind: quitInput)
     else:
       let key = if number == escape: escapeKey else: backKey
       clicker.inputs.addLast PlayerInput(kind: keyInput, code: key.code)

@@ -63,7 +63,7 @@ suite "a game of the port alone":
       ord(squadsItem), first, nameTarget, ord(manage), doneTarget, doneTarget,
       ord(generalButton), doneTarget, ord(fixturesButton), doneTarget, doneTarget, doneTarget,
       ord(transfersItem), ord(playerSearch), first, doneTarget, doneTarget,
-      ord(goOnItem), ord(optionsItem), ord(saveItem), yesTarget])
+      ord(goOnItem)] & @saveAndQuit)
     check game.findPages("Player #1 to manage $# ?" % club).len == 1
     check game.findPages(club & " Squad").len == 4
     check game.findPages("Asking Price").len == 1 # among what can be done about the player
@@ -76,7 +76,7 @@ suite "a game of the port alone":
     check game.findPages("Reset").len == 1 # the search for players
     let restored = folder.playInvented([], startTargets[restoreItem], slot, ord(squadsItem), first,
                                doneTarget, doneTarget, ord(goOnItem),
-                               ord(optionsItem), ord(saveItem), yesTarget)
+                               ord(optionsItem), ord(saveItem), yesTarget, doneTarget)
     check restored.findPages(" / 100%").len == 1 # the last of the results of the day
     let last = newGameStore(folder).restore(slot).game
     check last.today.get > Date(year: 1997, month: 7, day: 23)
@@ -92,7 +92,7 @@ suite "a game of the port alone":
     discard folder.playInvented([], @[
       startTargets[restoreItem], ord(squadsItem), first, nameTarget, ord(PlayerAction.callUp),
       ord(withdrawFromSquad), yesTarget] & doneTarget.repeat(pagesToMenu) &
-      @[ord(optionsItem), ord(saveItem), yesTarget])
+      @saveAndQuit)
     let after = newGameStore(folder).restore(slot).game
     check after.clubs[england].squadSize == world.game.clubs[england].squadSize - 1
 

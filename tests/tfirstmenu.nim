@@ -152,7 +152,8 @@ const
   (wages, players) = (ord(fullBonuses), ord(allPlayers))
   usualPlayers = 5000
   optionsPage = startTargets[StartItem.choicesItem]
-  look = [ord(optionsItem), ord(OptionsItem.choicesItem), doneTarget, ord(saveItem), yesTarget]
+  look = [ord(optionsItem), ord(OptionsItem.choicesItem), doneTarget, ord(saveItem), yesTarget,
+          doneTarget]
   (premierStandard, full, least) = (16, 4000.0, 100.0) ## rounded, as all wages are
 
 proc play(folder: string; words: openArray[string]; clicks: seq[int]): Played =
@@ -225,7 +226,7 @@ suite "the preferences of a player":
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
                                    ord(OptionsItem.choicesItem), fades, doneTarget,
-                                   ord(saveItem), yesTarget])
+                                   ord(saveItem), yesTarget, doneTarget])
     check second.display.preferences == {skillColors}
     check second.display.matchSpeed == threefoldSpeed
     check newGameStore(folder).preferences == {skillColors}

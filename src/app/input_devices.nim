@@ -118,7 +118,7 @@ func toCommand(number: uint8): Option[Command] =
   else: none(Command)
 
 func toPlayerEvent(devices: var InputDevices; event: GamepadButtonEvent): Option[PlayerEvent] =
-  ## Select and Start together end the program. So Select alone only counts when it comes up.
+  ## Select and Start together end the game. So Select alone only counts when it comes up.
   let (isSelect, isStart) = (event.button == uint8(GAMEPAD_BUTTON_BACK),
                              event.button == uint8(GAMEPAD_BUTTON_START))
   if isSelect: devices.holdsSelect = event.down
@@ -163,7 +163,7 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event): seq[PlayerEvent] 
   ## What the player asks for with an event, whose places are those on the picture.
   result = @[]
   case event.`type`
-  of EVENT_QUIT: result.add quitCommand.begin
+  of EVENT_QUIT: result.add PlayerEvent(kind: windowClosed)
   of EVENT_WINDOW_FOCUS_LOST:
     devices.isAway = true
     result.add PlayerEvent(kind: windowLeft)
