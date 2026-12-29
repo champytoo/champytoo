@@ -344,7 +344,29 @@ proc playUntilQuit(display: WindowDisplay) {.gcsafe.} =
   try: discard display.ask
   except PlayerQuit: discard
 
+proc rest(display: WindowDisplay) {.gcsafe.} =
+  ## A game that shows a page, and then waits longer than the screen stays on.
+  display.show(newPage(display.lettering))
+  discard display.askFor(some(initDuration(milliseconds = 600)))
+
+proc keepMoving(display: WindowDisplay) {.gcsafe.} =
+  ## A game that takes as long, but always shows something else.
+  for number in 1 .. 12:
+    var page = newPage(display.lettering)
+    page.addTextBox(area(0, 0, 100, 20), $number, style(small, silver), box(darkBlue))
+    display.show(page)
+    discard display.askFor(some(initDuration(milliseconds = 50)))
+
 suite "a window with a game":
+  test "lets the screen go dark while nothing happens, but not while the game goes on":
+    let window = new GameWindow
+    window[].open("test", readGameFonts())
+    for (game, mayDim) in [(Game(rest), true), (Game(keepMoving), false)]:
+      let session = startSession(openGameFiles(newFolder()), Random(state: 1), game)
+      check window.play(session, dimsAfter = initDuration(milliseconds = 200)).reason == exited
+      check screenSaverEnabled() == mayDim
+    window[].close
+
   test "lets the game go on after somebody quits, but not after they close the window":
     let window = new GameWindow
     window[].open("test", readGameFonts())

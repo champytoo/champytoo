@@ -14,9 +14,12 @@ type Playing = object
   hasGlow: bool ## around what the controller has selected
   use: DeviceUse
   speaker: Loudspeaker
+  lastChange: MonoTime ## when the player or the game has last done something
 
 const
   busyAfter = initDuration(milliseconds = 250) ## without waiting, the pointer says "busy"
+  dimsAfter = initDuration(minutes = 3)
+    ## Some systems do not notice a controller, so the screen stays on for a while after its use.
   mostPatience = initDuration(seconds = 5) ## for keeping the game when the player leaves
   glance = 10 ## milliseconds between two looks at a game that is being kept
 
@@ -97,6 +100,7 @@ proc showNews(playing: var Playing) =
   let news = playing.session.takeNews
   let isNew = news.page.number != playing.page.number
   playing.page = news.page
+  if isNew or news.drawings.len > 0: playing.lastChange = getMonoTime()
   playing.window[].paint(news.drawings)
   playing.window[].useCrt(news.page.crtEffects)
   if isNew or playing.session.silence == DurationZero: # else the page is an old one
@@ -113,7 +117,15 @@ proc letPass(playing: var Playing; seconds: float) =
   playing.act(playing.steering.update(seconds, playing.canRepeat))
   playing.act(playing.controller.update(playing.screen, seconds))
 
-proc goOn(playing: var Playing): Ending =
+proc watchScreen(playing: var Playing; events: seq[PlayerEvent]; dimsAfter: Duration) =
+  ## Let the screen go dark while nothing happens, to save power. A match that is played keeps it on
+  ## by what it shows. The stick of a controller that lies there can tremble, so that alone does
+  ## not count.
+  if playing.controller.isMoving or events.anyIt(it.kind != stickMoved):
+    playing.lastChange = getMonoTime()
+  playing.window[].letDim(getMonoTime() - playing.lastChange > dimsAfter)
+
+proc goOn(playing: var Playing; dimsAfter: Duration): Ending =
   ## Go on until the game ends, and return why. When the player closes the window, the game gets
   ## some time to keep what was played, unless they close it again.
   var leaveBy: Option[MonoTime]
@@ -133,6 +145,7 @@ proc goOn(playing: var Playing): Ending =
     if leaveBy.isSome and now > leaveBy.get: return Ending(reason: left)
     if playing.session.ending.isSome: break
     playing.showNews
+    playing.watchScreen(events, dimsAfter)
     playing.speaker.play(playing.session.takeSounds)
   playing.session.ending.get
 
@@ -142,13 +155,15 @@ proc letKeep(session: GameSession) =
   let ending = getMonoTime() + mostPatience
   while session.ending.isNone and getMonoTime() < ending: sleep(glance)
 
-proc play*(window: ref GameWindow; session: GameSession; hasGlow = true): Ending =
+proc play*(window: ref GameWindow; session: GameSession; hasGlow = true;
+           dimsAfter = dimsAfter): Ending =
   ## Play the game until it ends, and return why. If the window fails, such as when the graphics
   ## card is gone, that is raised, but the game is kept first.
-  var playing = Playing(window: window, session: session, mouse: restingMouse(), hasGlow: hasGlow)
+  var playing = Playing(window: window, session: session, mouse: restingMouse(), hasGlow: hasGlow,
+                        lastChange: getMonoTime())
   defer: playing.speaker.close
   session.wakeWith(wakeWindow)
-  try: playing.goOn
+  try: playing.goOn(dimsAfter)
   except SdlError:
     session.letKeep
     raise

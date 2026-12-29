@@ -240,6 +240,12 @@ nine leagues, between two and three times as long as with three.
   for comparison. They need a graphics card with Metal, Vulkan or DirectX 12. Nearly all have one of these, and the
   button is gray if yours does not.
 
+## The screen of a handheld
+
+When nothing has happened on the screen for three minutes, and you have not pressed anything, the system may dim it or
+switch it off as usual. Before that ChampyToo keeps it on, and also during a match or while you are on holiday. Nothing
+gets lost when the screen goes dark: the game waits where you were.
+
 ## Saved games
 
 ChampyToo never writes into the folder with your copy of the original. Saved games and pictures go here:

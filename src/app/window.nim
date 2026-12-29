@@ -297,6 +297,11 @@ proc toggleFullscreen*(window: GameWindow) =
   let isFull = (getWindowFlags(window.window) and WINDOW_FULLSCREEN) != 0
   ensure setWindowFullscreen(window.window, not isFull)
 
+proc letDim*(window: GameWindow; mayDim: bool) =
+  ## Let the system dim the screen and switch it off, as it does when nobody uses the computer.
+  if mayDim == screenSaverEnabled(): return
+  discard if mayDim: enableScreenSaver() else: disableScreenSaver() # not every system can
+
 proc isOnSmallScreen*(window: GameWindow): bool =
   ## Is the screen that of a handheld or the like? The picture should fill it. In a window each of
   ## the original's pixels would also take one and a bit of such a screen, and small letters would
