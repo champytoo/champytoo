@@ -65,7 +65,7 @@ proc settle(display: WindowDisplay) =
   display.exchange.finishPicture(ShownPage(
     number: display.pageCount, opening: display.opening,
     controls: display.clickables.listControls(display.openPages),
-    hasCrtLook: crtLook in display.preferences))
+    crtEffects: display.crt.effects))
 
 proc add(display: WindowDisplay; page: Page) =
   display.board.add(page.strokes)

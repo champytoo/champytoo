@@ -5,7 +5,7 @@
 import std/[math, sequtils]
 import helpers/suites
 import app/[graphics_programs, monitor, sdl]
-import ui/pictures
+import ui/[pictures, preferences]
 
 # --- Smaller pictures ---
 # A picture that is shown smaller keeps its light. Without a window, but with a graphics card.
@@ -130,7 +130,7 @@ suite "a mouse on a CRT monitor":
         check abs(pointedY - y.float - 0.5) <= 1 / scale
 
 proc show(renderer: Renderer; monitor: Monitor; window: WindowSize; page, box: uint8;
-          boxSize = 8): ptr Surface =
+          boxSize = 8; effects = classicEffects; fineness = 1.0): ptr Surface =
   ## A page of one shade of gray on the monitor, with a small box of another in its middle.
   let shown = newTexture(renderer, window.width, window.height, TEXTUREACCESS_TARGET)
   defer: destroyTexture(shown)
@@ -145,7 +145,7 @@ proc show(renderer: Renderer; monitor: Monitor; window: WindowSize; page, box: u
   ensure setRenderTarget(renderer, shown)
   ensure setRenderDrawColor(renderer, 0, 0, 0, uint8.high)
   ensure renderClear(renderer)
-  monitor.show(window)
+  monitor.show(window, effects, fineness)
   result = renderReadPixels(renderer, nil)
   ensure result != nil
   monitor.finish
@@ -245,8 +245,71 @@ suite "the picture on a CRT monitor":
         checkpoint $window & ": " & $name.middle & " and " & $label.middle
         # Two pixels in black always have less light in them than two in gray, 0.86 times as much.
         check name.middle / label.middle in 0.76 .. 0.82
-        check label.middle > 0.63 # as without the curve
-        for surface in [name, label]: destroySurface(surface)
+        var effects = classicEffects
+        effects[highlights] = noEffect
+        let plain = renderer.show(screen, window, page = button, box = letters, boxSize = stroke,
+                                  effects = effects)
+        check label.middle > 0.99 * plain.middle
+        for surface in [name, label, plain]: destroySurface(surface)
+
+  test "is as without a monitor if there is no effect":
+    if not screen.works: skip()
+    else:
+      for shade in [0'u8, 30, gray, 202, 255]:
+        let surface = renderer.show(screen, (1920, 1080), page = shade, box = 255 - shade,
+                                    effects = noEffects)
+        check abs(int(surface.greenAt(300, 200)) - int(shade)) <= 1
+        check abs(int(surface.greenAt(960, 540)) - int(255 - shade)) <= 1
+        destroySurface(surface)
+
+  test "changes more with each level of an effect":
+    const window = (width: 1920, height: 1440)
+    proc read(effect: CrtEffect; level: EffectLevel): seq[uint8] =
+      ## What is around the edge of a light box that has the size of a letter's stroke.
+      result = @[]
+      var effects = noEffects
+      effects[effect] = level
+      let surface = renderer.show(screen, window, page = 40, box = 202, boxSize = 4,
+                                  effects = effects)
+      for y in -12 ..< 12:
+        for x in -12 ..< 12: result.add surface.greenAt(window.width div 2 + x,
+                                                        window.height div 2 + y)
+      destroySurface(surface)
+    if not screen.works: skip()
+    else:
+      for effect in CrtEffect:
+        var last = 0
+        for level in lowEffect .. highEffect:
+          var change = 0
+          for (now, before) in zip(effect.read(level), effect.read(noEffect)):
+            change += abs(int(now) - int(before))
+          checkpoint $effect & " " & $level & ": " & $change
+          check change > last
+          last = change
+
+  test "has dots that can be seen, also on a finer screen":
+    proc unevenness(level: EffectLevel; fineness: float): float =
+      ## How far places are apart in light if the eye mixes what is less than a point wide.
+      var effects = noEffects
+      effects[phosphorDots] = level
+      let eye = int(fineness) + 1
+      let surface = renderer.show(screen, (1920, 1440), page = gray, box = gray,
+                                  effects = effects, fineness = fineness)
+      var lights: seq[float]
+      for y in 0 ..< 12:
+        for x in 0 ..< 12:
+          var sum = 0.0
+          for i in 0 ..< eye * eye:
+            sum += light(surface.greenAt(400 + x + i mod eye, 400 + y + i div eye))
+          lights.add sum
+      destroySurface(surface)
+      lights.max / lights.min - 1
+    if not screen.works: skip()
+    else:
+      for fineness in [1.0, 2.0]:
+        let shares = [lowEffect, mediumEffect, highEffect].mapIt(it.unevenness(fineness))
+        checkpoint $fineness & ": " & $shares
+        check shares[0] > 0.05 and shares[1] > 1.5 * shares[0] and shares[2] > 1.5 * shares[1]
 
   test "has lines, and nothing around it":
     if not screen.works: skip()

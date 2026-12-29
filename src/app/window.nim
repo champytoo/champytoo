@@ -1,7 +1,7 @@
 ## The window: it shows the picture as large as fits, always 4:3, with its glow and its fades.
 
 import std/[math, options, sequtils]
-import ../ui/[areas, controls, draw_commands, lettering, pictures]
+import ../ui/[areas, controls, draw_commands, lettering, pictures, preferences]
 import graphics_programs, input_devices, monitor, painter, pixel_canvas, player_input, sdl
 
 # --- Fading ---
@@ -104,7 +104,7 @@ type
     pixels: Texture ## what is on its screen
     showsPixels: bool ## and not what is painted
     monitor: Monitor
-    hasCrtLook: bool ## Does the player want the monitor? It shows the same pixels.
+    crtEffects: CrtEffects ## With any of them the monitor shows the same pixels.
     pointer: Option[MouseState] ## none while the game computes
     selected: Option[Area] ## what glows
     fading: Fading
@@ -196,15 +196,15 @@ proc switchPicture*(window: var GameWindow) =
   window.showsPixels = not window.showsPixels
   window.hasNews = true
 
-proc useCrtLook*(window: var GameWindow; isWanted: bool) =
+proc useCrt*(window: var GameWindow; effects: CrtEffects) =
   ## Show the picture as on a monitor of the time, if the graphics card can do that.
-  if isWanted == window.hasCrtLook: return
-  window.hasCrtLook = isWanted
+  if effects == window.crtEffects: return
+  window.crtEffects = effects
   window.hasNews = true
 
 func isOnMonitor(window: GameWindow): bool =
   ## Whoever switches to the original's own pixels sees them as they are.
-  window.hasCrtLook and window.monitor.works and not window.showsPixels
+  window.crtEffects != noEffects and window.monitor.works and not window.showsPixels
 
 proc showPointer*(window: var GameWindow; mouse: MouseState; busy: bool) =
   ## The game does not see the pointer move while it computes, so show another meanwhile.
@@ -260,7 +260,7 @@ proc draw(window: GameWindow) =
   window.monitor.finish
   window.renderer.clear
   ensure setRenderLogicalPresentation(window.renderer, 0, 0, LOGICAL_PRESENTATION_DISABLED)
-  window.monitor.show(window.size)
+  window.monitor.show(window.size, window.crtEffects, getWindowDisplayScale(window.window))
   window.renderer.fitPicture
 
 proc refresh*(window: var GameWindow) =

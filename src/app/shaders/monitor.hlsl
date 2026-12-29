@@ -11,12 +11,18 @@
 
 cbuffer Settings : register(b0, space3) {
   float scale; // how many pixels of the window show one of the picture, across and down
+
+  // How strong each effect is. At 0 there is none.
+  float lineShare; // how much darker the gaps between the lines are, up to 1
+  float dotShare;  // how much the phosphors differ, up to 1
+  float coloring;  // 1 is for the colors of a monitor, and more is for even stronger ones
+  float spreading; // how much light gray loses against white, at two thirds of the way
+  float blur;      // how far a pixel runs into the next one, of its width
+
+  float dotWidth; // how many pixels of the window three phosphors take, red, green and blue
 };
 
-static const float rows = 2;         // how many rows of the picture one line shows
-static const float lineShare = 0.13; // how much darker the gaps between the lines are, from 0 to 1
-static const float dotShare = 0.18;  // how much the phosphors differ, from 0 to 1
-static const float blur = 0.09;      // how far a pixel runs into the next one, of its width
+static const float rows = 2; // how many rows of the picture one line shows
 static const float pi = 3.14159265;
 
 // On dark parts of photos the lines and phosphors look like grain. So they are weaker where there is
@@ -44,7 +50,6 @@ static const float3x3 fromPhosphors = {
 // On a CRT, white stood out from light gray more than it does today. So colors between `middle` and
 // the brightest get a little darker, by `spreading` at two thirds of the way.
 static const float middle = 0.5;
-static const float spreading = 0.025;
 
 // A light gray only does if there is black beside it. So names in a list get darker, as they have
 // black shadows, but not the words on gray buttons, whose shadows have at least `shadowOnGray`.
@@ -62,7 +67,9 @@ float darkestAround(int2 place, float2 size) {
 
 float3 lightOf(float3 color) {
   float darkness = 1 - smoothstep(0, endOfDark, brightest(color));
-  return lerp(pow(color, gamma), toLight(color), lift * darkness);
+  float3 today = toLight(color);
+  float3 then = lerp(pow(color, gamma), today, lift * darkness);
+  return today * pow(max(then, 1e-6) / max(today, 1e-6), coloring); // black has no light
 }
 
 float3 spreadColorAt(int2 place, float2 size) {
@@ -115,23 +122,21 @@ float4 main(Place place) : SV_Target {
              (passed(x, at.x, width) - passed(x + 1, at.x, width));
     light += row * (passed(y, at.y, width) - passed(y + 1, at.y, width));
   }
-  light = max(mul(fromPhosphors, light), 0);
+  light = max(lerp(light, mul(fromPhosphors, light), coloring), 0);
 
-  // The middle of each line is bright. In a small window there is no room for lines, and less for
-  // the phosphors.
-  float lines = scale < 1.5 ? 0 : lineShare, dots = scale < 3 ? dotShare / 2 : dotShare;
+  // The middle of each line is bright. In a small window there is no room for lines.
+  float lines = scale < 1.5 ? 0 : lineShare;
   float strength = 1 - calmness * (1 - smoothstep(calm, endOfCalm, brightest(light)));
   float beam = cos(2 * pi * (at.y / rows - 0.5));
 
-  // Three phosphors beside each other, and in the next row between those. With only two pixels for
-  // all three, red and blue share one.
+  // Three phosphors beside each other, about half as high as all three are wide, and in the next row
+  // between those. If the rows were only one pixel high, the eye would see nothing but gray.
   int2 pixel = int2(at * scale);
-  int across = max(2, int(round(scale)));
-  float turn = float(pixel.x) / across + 0.5 * (pixel.y % 2);
-  float3 phosphor = across == 2 ? cos(2 * pi * (turn - float3(0, 0.5, 0)))
-                                : cos(2 * pi * (turn - float3(0, 1, 2) / 3));
+  int across = int(dotWidth), down = (across + 1) / 2;
+  float turn = float(pixel.x) / across + 0.5 * (pixel.y / down % 2);
+  float3 phosphor = cos(2 * pi * (turn - float3(0, 1, 2) / 3));
 
   float3 share = strength * (1 - saturate(light));
-  float3 bright = (1 + share * lines * beam) * (1 + share * dots * phosphor);
+  float3 bright = (1 + share * lines * beam) * (1 + share * dotShare * phosphor);
   return float4(toColor(saturate(light * bright)), 1);
 }

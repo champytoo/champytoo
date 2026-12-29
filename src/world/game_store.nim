@@ -3,7 +3,7 @@
 import std/[options, os, strutils]
 import ../io/[bytes, game_files, hall_of_fame_file, sealed_files, stored_values]
 import ../sim/managers/manager_tables
-import ../ui/[languages, menus, preferences]
+import ../ui/[display, languages, menus]
 import worlds
 
 # --- Saved games ---
@@ -94,6 +94,7 @@ type GameStore* = ref object
   choices*: set[GameChoice] ## for the next new game
   preferences*: set[Preference]
   matchSpeed*: MatchSpeed
+  crt*: CrtSettings
   soundFolder*: string ## of the copy of Championship Manager 2 whose recordings can be heard
   hasSaved*: bool ## since somebody looked here
 
@@ -106,17 +107,19 @@ const
   preferencesSignature = "ChampyToo preferences\n"
   speedFile = "match-speed"
   speedSignature = "ChampyToo match speed\n"
+  crtFile = "crt-look"
+  crtSignature = "ChampyToo look of a CRT\n"
   soundFile = "sound-folder"
   storeVersion = 1
 
-proc readKept[T: enum | set](path, signature: string; usual = default(T)): T =
+proc readKept[T: enum | set | object](path, signature: string): T =
   ## What was kept in a file. If that is missing or no good, everything is as usual.
-  if not fileExists(path): return usual
   result = default(T)
+  if not fileExists(path): return
   try: readStored(readFile(path).openSeal(signature, storeVersion), result)
-  except SealError, StoredError, IOError: result = usual
+  except SealError, StoredError, IOError: result = default(T)
 
-proc keepFile[T: enum | set](path, signature: string; value: T) =
+proc keepFile[T: enum | set | object](path, signature: string; value: T) =
   ## If the file cannot be written, they last until the program ends.
   try: replaceFile(path, seal(toStored(value), signature, storeVersion))
   except IOError, OSError: discard
@@ -129,9 +132,9 @@ proc readLine(path: string): string =
 proc newGameStore*(folder: string): GameStore =
   createDir(folder)
   GameStore(folder: folder,
-            preferences: readKept[set[Preference]](folder / preferencesFile, preferencesSignature,
-                                                   usualPreferences),
+            preferences: readKept[set[Preference]](folder / preferencesFile, preferencesSignature),
             matchSpeed: readKept[MatchSpeed](folder / speedFile, speedSignature),
+            crt: readKept[CrtSettings](folder / crtFile, crtSignature),
             soundFolder: readLine(folder / soundFile))
 
 func unusedName(slot: SlotNumber): string = tr("Unused Game #{slot}", slot = slot)
@@ -170,14 +173,23 @@ proc keepChoices*(store: GameStore; choices: set[GameChoice]) =
   store.choices = choices
   keepFile(store.folder / choicesFile, choicesSignature, choices)
 
-proc keepPreferences*(store: GameStore; preferences: set[Preference]; speed: MatchSpeed) =
-  ## Remember them if they have changed.
-  if preferences != store.preferences:
-    store.preferences = preferences
-    keepFile(store.folder / preferencesFile, preferencesSignature, preferences)
-  if speed != store.matchSpeed:
-    store.matchSpeed = speed
-    keepFile(store.folder / speedFile, speedSignature, speed)
+proc keepPreferences*(store: GameStore; display: Display) =
+  ## Remember what the player has changed on the display.
+  if display.preferences != store.preferences:
+    store.preferences = display.preferences
+    keepFile(store.folder / preferencesFile, preferencesSignature, store.preferences)
+  if display.matchSpeed != store.matchSpeed:
+    store.matchSpeed = display.matchSpeed
+    keepFile(store.folder / speedFile, speedSignature, store.matchSpeed)
+  if display.crt != store.crt:
+    store.crt = display.crt
+    keepFile(store.folder / crtFile, crtSignature, store.crt)
+
+func usePreferences*(display: Display; store: GameStore) =
+  ## Let the display be as the player wanted it the last time.
+  display.preferences = store.preferences
+  display.matchSpeed = store.matchSpeed
+  display.crt = store.crt
 
 proc keepSoundFolder*(store: GameStore; folder: string) =
   store.soundFolder = folder

@@ -174,10 +174,9 @@ func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
     for name in names: value.note name
   elif T is enum: cursor.takeChoice(stored, match, value)
   elif T is set:
-    for _ in 1 .. cursor.takeLength:
-      var item: elementType(value)
-      cursor.takeChoice(stored, match, item)
-      value.incl item
+    for _ in 1 .. cursor.takeLength: # without what the program does not have any more
+      let place = match.places[cursor.takePlace(stored.names.len)]
+      if place >= 0: value.incl low(elementType(value)).after(place)
   elif T is bool: value = cursor.takeNumber != 0
   elif T is SomeInteger | AnyId: value = T(cursor.takeNumber)
   elif T is float: value = cursor.takeFraction

@@ -1,8 +1,8 @@
-## The page of what the player can decide: about a game, before it has begun, and about the program.
+## The pages of what the player can decide: about a game, before it begins, and about the program.
 
 import std/options
 import ../sim/games
-import languages, page, page_parts, preferences
+import controls, languages, page, page_parts, preferences
 
 type OptionText = object
   name: string
@@ -12,6 +12,7 @@ type OptionText = object
 const
   firstPreferenceTarget* = 32 ## Those before are of the choices about a game.
   speedTarget* = 48
+  crtTarget* = 49
   (top, left, columnWidth, columnGap) = (56, 32, 285, 6)
   (rowHeight, rowsInColumn, choiceRows) = (92, 4, 2)
   (headHeight, lineHeight, margin) = (26, 17, 5)
@@ -43,10 +44,6 @@ func describe(preference: Preference): OptionText =
        tr"They can be heard in matches at normal speed." & " " & neededGame)
     of spokenComments:
       (tr"Spoken comments", tr"Somebody comments on matches at normal speed." & " " & neededGame)
-    of crtLook:
-      (tr"Look of a CRT",
-       tr("The picture has the lines, the glow and the colors of a monitor of 1997, if the " &
-          "graphics card can do that."))
   OptionText(name: name, explanation: explanation,
              values: [tr("Off", context = "an option"), tr("On", context = "an option")])
 
@@ -54,6 +51,11 @@ func describeSpeed(): OptionText =
   OptionText(name: tr"Speed of matches",
              explanation: tr("Matches that you watch go so fast. The space bar changes it during " &
                              "one, or Select on a controller."))
+
+func describeCrt(): OptionText =
+  OptionText(name: tr"CRT effects",
+             explanation: tr("The picture can have the lines, the glow and the colors of a " &
+                             "monitor of 1997, if the graphics card can do that."))
 
 func placeOf(row, rows: int): Area =
   ## The box of an option. The rows go down the left column first, and then down the right one.
@@ -74,7 +76,8 @@ func addOption(page: var Page; place: Area; text: OptionText; value: string; tar
                      mostRows = (inner.y + inner.height - words.y) div lineHeight)
 
 func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice];
-                      preferences: set[Preference]; speed: MatchSpeed; isFixed: bool): Page =
+                      preferences: set[Preference]; speed: MatchSpeed; look: CrtLook;
+                      isFixed: bool): Page =
   ## All options. If the choices about the game are fixed, they are only shown.
   result = newPage(lettering)
   result.addTitle(tr"Game Options")
@@ -94,5 +97,71 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
     let text = preference.describe
     result.addOption(placeOf(row, 1), text, text.values[preference in preferences],
                      some(firstPreferenceTarget + ord(preference)))
+  result.addOption(placeOf(row + 1, 1), describeCrt(), look.trName, some(crtTarget))
   result.addDone
   result.opening.start = some(if isFixed: firstPreferenceTarget else: ord(low(GameChoice)))
+
+# --- The look of a CRT ---
+# A page of its own, on which the player sees at once what each click does.
+
+const
+  firstEffectTarget = 10 ## Those before are of the looks.
+  levels = ord(high(EffectLevel)) + 1
+  lookArea = area(32, 58, 576, 42)
+  effectsArea = area(32, 108, 576, 326)
+  (textWeight, buttonsWeight) = (5, 4)
+
+func targetOf*(look: CrtLook): int = ord(look)
+
+func targetOf*(effect: CrtEffect; level: EffectLevel): int =
+  firstEffectTarget + ord(effect) * levels + ord(level)
+
+func choose*(settings: var CrtSettings; number: int) =
+  ## The player has clicked this target.
+  if number < firstEffectTarget: settings.look = CrtLook.clicked(number)
+  else:
+    let place = number - firstEffectTarget
+    settings.custom[CrtEffect.numbered(place div levels).get] =
+      EffectLevel.numbered(place mod levels).get
+
+func describe(effect: CrtEffect): string =
+  case effect
+  of scanlines: tr"Adds a grid of dark horizontal lines."
+  of phosphorDots: tr"Adds a visible mesh of red, green and blue dots."
+  of glow: tr"Lets bright things shine on what is around them."
+  of monitorColors: tr"Makes colors darker and stronger."
+  of highlights: tr"Makes the brightest colors stand out more."
+  of softness: tr"Lets pixels run into each other a little."
+
+func addRow(page: var Page; row: Area; name, explanation: string; buttons: seq[BarButton]) =
+  ## The name of a choice, its explanation if it has one, and a button for each possibility.
+  let columns = row.inside(margin).columns([textWeight, buttonsWeight])
+  let lines = columns[0].rows(if explanation == "": 1 else: 2)
+  page.writeLeft(lines[0], name, style(medium, softYellow))
+  if explanation != "": page.writeLeft(lines[1], explanation, style(small, silver))
+  page.addBar(columns[1], buttons)
+
+func crtPage*(lettering: Lettering; game: Game; settings: CrtSettings): Page =
+  ## The effects of a look are always shown, but only those of the player's own can be changed.
+  result = newPage(lettering)
+  result.addTitle(tr"CRT Effects")
+  result.addToday(game)
+  result.addShade(lookArea)
+  var looks: seq[BarButton]
+  for look in CrtLook:
+    looks.add tabButton(look.targetOf, @[look.trName], isShown = look == settings.look, small)
+  result.addRow(lookArea, tr"Preset", "", looks)
+  result.addShade(effectsArea)
+  let rows = effectsArea.rows(ord(high(CrtEffect)) + 1)
+  for effect, shown in settings.effects:
+    var buttons: seq[BarButton]
+    for level in EffectLevel:
+      var button = tabButton(effect.targetOf(level), @[level.trName], isShown = level == shown,
+                             small)
+      if settings.look != customLook:
+        button.number = none(int)
+        if level != shown: button.color = lightGray
+      buttons.add button
+    result.addRow(rows[ord(effect)], effect.trName, effect.describe, buttons)
+  result.addDone
+  result.opening.start = some(settings.look.targetOf)

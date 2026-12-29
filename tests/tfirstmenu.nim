@@ -2,13 +2,13 @@
 ##
 ## Needs nothing of the original.
 
-import std/[deques, options, os, strutils]
+import std/[deques, options, os, sequtils, strutils]
 import helpers/[invented_worlds, own_games, suites]
 import app/[exchange, photos, window_display]
 import io/[game_files, sealed_files, stored_values]
 import sim/[games, random]
 import sim/competitions/outcomes
-import ui/[display, game_options, letters, menus, page, page_parts]
+import ui/[display, game_options, lettering, letters, menus, page, page_parts]
 import world/game_store
 from helpers/folders import newFolder
 
@@ -205,6 +205,9 @@ suite "the options of a game":
     store.open(openOfficial(inventedFolder))
     check store.choices == {fullBonuses}
 
+type OldPreference {.pure.} = enum
+  screenFades, crtLook ## The look of a CRT could only be on or off once.
+
 suite "the preferences of a player":
   const (fades, colored) = (firstPreferenceTarget + ord(screenFades),
                             firstPreferenceTarget + ord(skillColors))
@@ -213,37 +216,59 @@ suite "the preferences of a player":
     let folder = newFolder()
     let first = folder.play(newGameNames, @[optionsPage, fades, colored, speedTarget, doneTarget] &
                                    @newGameClicks & @look)
-    check first.display.preferences == {screenFades, skillColors} + usualPreferences
+    check first.display.preferences == {screenFades, skillColors}
     check first.display.matchSpeed == threefoldSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
                                    ord(OptionsItem.choicesItem), fades, doneTarget,
                                    ord(saveItem), yesTarget])
-    check second.display.preferences == {skillColors} + usualPreferences
+    check second.display.preferences == {skillColors}
     check second.display.matchSpeed == threefoldSpeed
-    check newGameStore(folder).preferences == {skillColors} + usualPreferences
+    check newGameStore(folder).preferences == {skillColors}
 
-  test "tell the window at once whether it is to look like a CRT, and also after the next start":
+  test "tell the window at once how to look like a CRT, and also after the next start":
     let folder = newFolder()
-    proc hasCrtLook(clicks: varargs[int]): bool =
+    proc findEffects(clicks: varargs[int]): CrtEffects =
       ## When this was clicked, and then the window closed.
       let played = folder.playUntilClosed(newAutosave(folder / "autosave"), [], clicks,
                                           gameFolder = inventedFolder)
-      played.clicker.exchange.readPage.hasCrtLook
-    const crt = firstPreferenceTarget + ord(crtLook)
-    check hasCrtLook(optionsPage)
-    check not hasCrtLook(optionsPage, crt)
-    check not hasCrtLook(optionsPage)
-    check hasCrtLook(optionsPage, crt)
+      played.clicker.exchange.readPage.crtEffects
+    var own = classicEffects
+    (own[glow], own[softness]) = (highEffect, noEffect)
+    check findEffects(optionsPage) == classicEffects
+    check findEffects(optionsPage, crtTarget, noLook.targetOf) == noEffects
+    check findEffects(optionsPage) == noEffects
+    check findEffects(optionsPage, crtTarget, customLook.targetOf, glow.targetOf(highEffect),
+                      softness.targetOf(noEffect), doneTarget) == own
+    check findEffects(optionsPage, crtTarget, classicLook.targetOf) == classicEffects
+    check findEffects(optionsPage, crtTarget, customLook.targetOf) == own
+
+  test "only let the effects of the player's own look of a CRT be changed":
+    let lettering = readGameFonts().measure
+    for look in CrtLook:
+      let page = crtPage(lettering, Game(), CrtSettings(look: look))
+      let numbers = page.targets.mapIt(it.number)
+      check (softness.targetOf(highEffect) in numbers) == (look == customLook)
 
   test "are as usual if their file is damaged":
     let folder = newFolder()
-    newGameStore(folder).keepPreferences({screenFades}, sixfoldSpeed)
+    newGameStore(folder).keepPreferences(
+      Display(preferences: {screenFades}, matchSpeed: sixfoldSpeed, crt: CrtSettings(look: noLook)))
     check newGameStore(folder).preferences == {screenFades}
     check newGameStore(folder).matchSpeed == sixfoldSpeed
-    for name in ["preferences", "match-speed"]: writeFile(folder / name, "nothing")
-    check newGameStore(folder).preferences == usualPreferences
-    check newGameStore(folder).matchSpeed == normalSpeed
+    check newGameStore(folder).crt.look == noLook
+    for name in ["preferences", "match-speed", "crt-look"]: writeFile(folder / name, "nothing")
+    let store = newGameStore(folder)
+    check store.preferences == {}
+    check store.matchSpeed == normalSpeed
+    check store.crt == CrtSettings() and store.crt.effects == classicEffects
+
+  test "are still there if the file also has one that is gone":
+    let folder = newFolder()
+    writeFile(folder / "preferences", seal(toStored({OldPreference.screenFades,
+                                                    OldPreference.crtLook}),
+                                           "ChampyToo preferences\n", version = 1))
+    check newGameStore(folder).preferences == {screenFades}
 
   test "are still there after the version that first kept them":
     # Each kind of file began with its own words then.

@@ -1,7 +1,7 @@
 ## How the picture gets onto the screen: smaller without losing lines, or as on a CRT of 1997.
 
 import std/math
-import ../ui/pictures
+import ../ui/[pictures, preferences]
 import graphics_programs, sdl
 
 # --- Shrinking ---
@@ -46,6 +46,8 @@ proc close*(shrinker: var Shrinker) = shrinker.program.close
 # did: its beam draws lines, and dots of phosphor shine in their own colors. Then the picture is
 # added to itself, weak and blurred, as bright things shone on what was around them.
 #
+# The player can choose how strong each of these effects is.
+#
 # Lines are only even if two of them have a whole number of the window's pixels. So the picture may
 # be a little smaller than the window. With less than two pixels for each of its own, as on a Steam
 # Deck, that would cost too much room. Then it fills the window, and nobody sees that the lines
@@ -60,14 +62,22 @@ type
   WindowSize* = tuple[width, height: int] ## in the window's own pixels
   MonitorSettings = object
     ## As in `shaders/monitor.hlsl`.
-    scale: cfloat
+    scale, lineShare, dotShare, coloring, spreading, blur, dotWidth: cfloat
 
 const
   leastForEven = 2.0 ## From here on the picture may be smaller, to have even lines.
   finelyDrawn = 5.0 ## From here on nobody sees that lines are uneven.
   steps = 4.0 ## to the next scale with even lines
+  dotWidth = 4.0 ## on a screen that is not finer than usual
   glowing = 1 .. 3 ## the halves that are added, as the largest is hardly blurred
-  glowShare = 0.045 ## of each of them
+  strengths: array[CrtEffect, array[EffectLevel, float]] = [
+    scanlines: [0.0, 0.06, 0.13, 0.35],
+    phosphorDots: [0.0, 0.25, 0.5, 0.95],
+    glow: [0.0, 0.02, 0.038, 0.1], # the part of each half that is added
+    monitorColors: [0.0, 0.5, 1.0, 2.0],
+    highlights: [0.0, 0.012, 0.025, 0.08],
+    softness: [0.0, 0.04, 0.09, 0.4]]
+    ## The user chose those of the classic look by eye: the weakest dots, and else the middle ones.
 
 func fittingScale*(window: WindowSize): float =
   ## How many pixels of the window there can be for each of the picture's, across and down.
@@ -122,24 +132,31 @@ proc blur(monitor: Monitor) =
   ensure setTextureScaleMode(monitor.picture, SCALEMODE_PIXELART)
   ensure setRenderTarget(monitor.renderer, target)
 
-proc addGlow(monitor: Monitor; area: ptr FRect) =
+proc addGlow(monitor: Monitor; area: ptr FRect; share: float) =
   ## Let what is bright shine on what is around it.
   monitor.blur
   for half in monitor.halves[glowing]:
     ensure setTextureBlendMode(half, BLENDMODE_ADD)
-    ensure setTextureAlphaModFloat(half, glowShare)
+    ensure setTextureAlphaModFloat(half, cfloat(share))
     ensure renderTexture(monitor.renderer, half, nil, area)
     ensure setTextureAlphaModFloat(half, 1)
     ensure setTextureBlendMode(half, BLENDMODE_NONE)
 
-proc show*(monitor: Monitor; window: WindowSize) =
-  ## Show the picture in a window of this size, or in a texture that is drawn in now.
-  monitor.program.set MonitorSettings(scale: window.monitorScale)
+proc show*(monitor: Monitor; window: WindowSize; effects = classicEffects;
+           fineness = 1.0) =
+  ## Show the picture in a window of this size, or in a texture that is drawn in now. The `fineness`
+  ## of a screen is 2 if its pixels are half as large as usual. The dots are as large on each, as
+  ## those of a real monitor were: if they were as small as such pixels, nobody could see them.
+  func strength(effect: CrtEffect): float = strengths[effect][effects[effect]]
+  monitor.program.set MonitorSettings(
+    scale: window.monitorScale, lineShare: scanlines.strength, dotShare: phosphorDots.strength,
+    coloring: monitorColors.strength, spreading: highlights.strength, blur: softness.strength,
+    dotWidth: max(3, round(dotWidth * fineness)))
   let place = window.areaOnMonitor
   var area = FRect(x: cfloat(place.left), y: cfloat(place.top), w: cfloat(place.width),
                    h: cfloat(place.height))
   monitor.program.draw(monitor.picture, addr area)
-  monitor.addGlow(addr area)
+  if effects[glow] != noEffect: monitor.addGlow(addr area, glow.strength)
 
 proc close*(monitor: var Monitor) = monitor.program.close
   ## Before its renderer is.

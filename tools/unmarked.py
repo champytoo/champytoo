@@ -28,7 +28,7 @@ ALLOWED = {
     ('src/ui/names.nim', 'Unused'),
     # What is in files.
     *(('src/world/game_store.nim', f'ChampyToo {name}\\n') for name in (
-        'game options', 'preferences', 'match speed', 'hall of fame')),
+        'game options', 'preferences', 'match speed', 'look of a CRT', 'hall of fame')),
     ('src/world/game_store.nim', 'ChampyToo saved game\\n'),
     ('src/play/matches/match_show.nim', 'Goal for'),
     ('src/play/menus/game_shelf.nim', 'ChampyToo game in progress\\n'),

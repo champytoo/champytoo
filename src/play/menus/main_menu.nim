@@ -28,18 +28,26 @@ proc change(display: Display; store: GameStore; preference: Preference) =
       display.findSounds(store, preference):
     display.preferences[preference] = isWanted
 
+proc chooseCrtLook(display: Display; game: Game) =
+  ## Let the player choose how the picture looks. It changes with each click.
+  display.visit:
+    while true:
+      display.show(crtPage(display.lettering, game, display.crt))
+      let number = display.ask
+      if number == doneTarget: break
+      display.crt.choose(number)
+
 proc ask(display: Display; store: GameStore; game: Game; choices: set[GameChoice];
          isFixed: bool): int =
   ## Show the page until the player wants something else than to change a preference.
   while true:
     display.show(gameOptionsPage(display.lettering, game, choices, display.preferences,
-                                 display.matchSpeed, isFixed))
+                                 display.matchSpeed, display.crt.look, isFixed))
     result = display.ask
     if result < firstPreferenceTarget or result == doneTarget: return
-    if result == speedTarget:
-      display.matchSpeed = display.matchSpeed.next
-      continue
-    display.change(store, Preference.clicked(result - firstPreferenceTarget))
+    if result == speedTarget: display.matchSpeed = display.matchSpeed.next
+    elif result == crtTarget: display.chooseCrtLook(game)
+    else: display.change(store, Preference.clicked(result - firstPreferenceTarget))
 
 proc decide*(display: Display; store: GameStore): set[GameChoice] =
   ## What the player wants for new games.
@@ -94,7 +102,7 @@ proc showOptions*(menus: Menus) =
     of creditsItem: menus.display.showCredits(menus.game)
     of choicesItem:
       menus.display.showChoices(menus.store, menus.game)
-      menus.store.keepPreferences(menus.display.preferences, menus.display.matchSpeed)
+      menus.store.keepPreferences(menus.display)
     of fanClubItem:
       menus.display.tell(Message(heading: gameName, photo: creditsPhoto, text: describeFanClub(),
                                  title: tr"Official Championship Manager Fanclub"))

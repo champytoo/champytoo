@@ -154,10 +154,23 @@ as with three.
   Both are for the normal speed: when a match goes faster, only the murmur of the crowd is left. Comments never name
   players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments takes about a
   quarter longer, because the text waits for the voice.
-- **Look of a CRT.** If this is `On`, the picture looks as on a monitor of 1997: it has lines, a light glow and that
-  monitor's colors, which are a little darker and stronger. The picture can be a little smaller than the window, so that
-  all lines are even. It is `On` at first, and you can change it at any time. F9 shows the picture without it, for
-  comparison. If your graphics card cannot do it, nothing changes.
+- **CRT effects.** The picture can look as on a monitor of 1997. The button opens a page of its own, where you see at
+  once what each click does. The preset is `Classic` at first, and `Off` is for a sharp picture without any effect. With
+  `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the phosphor
+  dots at `Low`, and all others at `Medium`.
+
+  | Effect | What it does |
+  |---|---|
+  | `Scanlines` | adds a grid of dark horizontal lines |
+  | `Phosphor dots` | adds a visible mesh of red, green and blue dots, coarser than the pixels of a screen of today |
+  | `Glow` | lets bright things shine on what is around them |
+  | `Deeper colors` | makes colors darker and stronger, and white a little bluer |
+  | `Stronger highlights` | makes the brightest colors stand out more, such as the white names of the best players |
+  | `Softness` | lets pixels run into each other a little |
+
+  With any effect, the picture can be a little smaller than the window, so that all lines are even. You can change all
+  of this at any time, and your own levels stay when you try another preset. F9 shows the picture without the effects,
+  for comparison. If your graphics card cannot do them, nothing changes.
 
 ## Saved games
 
@@ -192,6 +205,6 @@ Write options after the name of the program, for example `work/bin/champytoo --n
 | `--translation=FILE` | uses a [translation](CONTRIBUTING.md#translations) that somebody is working on |
 
 `--light-mixing` only matters if the picture is not exactly two, three or more times as large as the original's. It does
-nothing with the look of a CRT.
+nothing with the CRT effects.
 
 [FIXES.md](FIXES.md) describes the mistakes that ChampyToo has fixed, and has their names.

@@ -2,6 +2,7 @@
 
 import std/options
 import ../sim/lists
+import preferences
 
 # --- Clicks ---
 # What a clicked button stands for.
@@ -34,7 +35,7 @@ type
     number*: int ## counts all pages, so that a new one is noticed
     controls*: seq[Control]
     opening*: Opening
-    hasCrtLook*: bool ## see `Preference`; the window does it
+    crtEffects*: CrtEffects ## which the window shows
 
 func middle*(control: Control): tuple[x, y: int] =
   ## The middle of a control.
