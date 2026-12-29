@@ -11,6 +11,7 @@ type
     normalSpeed = "Normal", threefoldSpeed = "3x", sixfoldSpeed = "6x", twelvefoldSpeed = "12x"
 
 const
+  soundPreferences* = {crowdSounds, spokenComments} ## They need the files of an older version.
   speedUps*: array[MatchSpeed, int] = [1, 3, 6, 12] ## so many times as fast
 
 func next*(speed: MatchSpeed): MatchSpeed =

@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import controls, languages, page, page_parts, preferences
+import controls, languages, menus, page, page_parts, preferences
 
 type OptionText = object
   name: string
@@ -22,20 +22,21 @@ func describe(choice: GameChoice): OptionText =
   case choice
   of fullBonuses: OptionText(
     name: tr"Pay rises after success",
-    values: [tr("Small", context = "pay rises"), tr("Full", context = "pay rises")],
+    values: [tr("Original", context = "pay rises"), tr("Full", context = "pay rises")],
     explanation: tr("Some contracts promise a rise for a trophy or a promotion. In the original " &
       "it is always £100 a week. Full rises follow the standard of the competition: up to " &
       "£4,000 a week for the English title, but never more than three times the wage. That " &
       "makes the game harder."))
   of allPlayers: OptionText(
-    name: tr"Players in the game",
-    values: [tr("Original", context = "players in the game"),
-             tr("All", context = "players in the game")],
+    name: tr"Player count",
+    values: [tr("Original", context = "player count"),
+             tr("All", context = "player count")],
     explanation: tr("As in the original, a new game has the players who matter most for its " &
       "leagues: 5,000 with one league, and up to 9,900 with three. With All, everybody in the " &
       "database comes, so there are more players to choose from."))
 
-func describe(preference: Preference): OptionText =
+func describe(preference: Preference; isMissing: bool): OptionText =
+  ## Sounds may be missing.
   let (name, explanation) = case preference
     of screenFades:
       (tr"Fade between photos",
@@ -44,16 +45,17 @@ func describe(preference: Preference): OptionText =
       (tr"Colors for skills",
        tr"From red for poor skills, through orange and yellow, to green for the best.")
     of crowdSounds:
-      (tr"Crowd and referee",
-       tr("Faster matches only have the murmur. Needs Championship Manager 2, for 95/96 or 96/97."))
+      (tr"Crowd and referee sounds",
+       tr"In faster matches, only the murmur of the crowd can be heard.")
     of spokenComments:
-      (tr"Spoken comments",
-       tr"Only at normal speed. This needs Championship Manager 2, for 95/96 or 96/97.")
-  OptionText(name: name, explanation: explanation,
+      (tr"Spoken commentary", tr"Somebody comments on matches that go at normal speed.")
+  let advice = tr("Needs Championship Manager 2, 95/96 or 96/97. Find it with <{button}>.",
+                  button = changeFolderItem.trName)
+  OptionText(name: name, explanation: if isMissing: advice else: explanation,
              values: [tr("Off", context = "an option"), tr("On", context = "an option")])
 
 func describeSpeed(): OptionText =
-  OptionText(name: tr"Speed of matches",
+  OptionText(name: tr"Match speed",
              explanation: tr"During a match, the space bar changes it, or Select on a controller.")
 
 func describeCrt(): OptionText =
@@ -80,9 +82,10 @@ func addOption(page: var Page; place: Area; text: OptionText; value: string; tar
                      mostRows = (inner.y + inner.height - words.y) div lineHeight)
 
 func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice];
-                      preferences: set[Preference]; speed: MatchSpeed; look: CrtLook;
+                      preferences, sounds: set[Preference]; speed: MatchSpeed; look: CrtLook;
                       isFixed: bool): Page =
-  ## All options. If the choices about the game are fixed, they are only shown.
+  ## All options. If the choices about the game are fixed, they are only shown. Of the sounds only
+  ## those can be chosen that there are.
   result = newPage(lettering)
   result.addTitle(tr"Game Options")
   result.addToday(game)
@@ -98,9 +101,11 @@ func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice]
   result.addOption(placeOf(row, 1), describeSpeed(), speed.trName, some(speedTarget))
   for preference in Preference:
     inc row
-    let text = preference.describe
-    result.addOption(placeOf(row, 1), text, text.values[preference in preferences],
-                     some(firstPreferenceTarget + ord(preference)))
+    let isMissing = preference in soundPreferences - sounds
+    let text = preference.describe(isMissing)
+    let isOn = preference in preferences and not isMissing
+    result.addOption(placeOf(row, 1), text, text.values[isOn],
+                     if isMissing: none(int) else: some(firstPreferenceTarget + ord(preference)))
   result.addOption(placeOf(row + 1, 1), describeCrt(), look.trName, some(crtTarget))
   result.addDone
   result.opening.start = some(if isFixed: firstPreferenceTarget else: ord(low(GameChoice)))

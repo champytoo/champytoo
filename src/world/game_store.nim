@@ -1,7 +1,7 @@
 ## The app's folder with the saved games, and what belongs to no single one of them.
 
 import std/[options, os, strutils]
-import ../io/[bytes, game_files, hall_of_fame_file, sealed_files, stored_values]
+import ../io/[bytes, game_files, hall_of_fame_file, sealed_files, sound_files, stored_values]
 import ../sim/managers/manager_tables
 import ../ui/[display, languages, menus]
 import worlds
@@ -195,6 +195,14 @@ proc keepSoundFolder*(store: GameStore; folder: string) =
   store.soundFolder = folder
   try: replaceFile(store.folder / soundFile, folder)
   except IOError, OSError: discard
+
+proc findSounds*(folder: string): set[Preference] =
+  ## Which sounds there are in a folder.
+  result = {}
+  if folder == "": return
+  let recordings = openRecordings(folder)
+  if recordings.hasNoises: result.incl crowdSounds
+  if recordings.hasSpeeches: result.incl spokenComments
 
 proc open*(store: GameStore; readOfficial: ReadOfficial) =
   ## Read what is there.

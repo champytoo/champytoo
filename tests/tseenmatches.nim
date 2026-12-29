@@ -3,14 +3,13 @@
 ## Needs nothing of the original.
 
 import std/[options, os, sequtils, strutils, times]
-import helpers/[invented_worlds, port_display, suites]
+import helpers/[invented_worlds, own_games, port_display, suites]
 import app/[exchange, loudspeaker, photos, player_input, window_display]
 import io/[comments_file, game_files, sound_files]
 import play/matches/[match_show, match_sounds]
-import play/menus/folder_search
 import sim/random
 import sim/matches/[contests, course]
-import ui/[comments, display, draw_commands, lettering, menus, page, page_parts, running_match,
+import ui/[comments, display, draw_commands, game_options, lettering, menus, page, running_match,
            sounds]
 import world/game_store
 from helpers/folders import newFolder
@@ -273,31 +272,36 @@ suite "the crowd and the referee":
     for kind in SoundKind: speaker.play(@[Sound(kind: kind, recording: "some noise")])
     speaker.close
 
-type Chooser = ref object of Display
-  clicks: seq[int]
-
-method show(display: Chooser; page: Page) = discard
-method ask(display: Chooser; ignored = none(int)): int =
-  result = display.clicks[0]
-  display.clicks.delete(0)
-
-proc newChooser(clicks: varargs[int]): Chooser =
-  ## Somebody who clicks all this.
-  Chooser(lettering: readGameFonts().measure, clicks: @clicks)
+proc start(folder: string; clicks: varargs[int]): Played =
+  folder.playUntilClosed(newAutosave(folder / "autosave"), [], clicks, gameFolder = inventedFolder)
 
 suite "the folder with the recordings":
-  const homePlace = 0
+  const
+    homePlace = 1 ## after the folder of the game
+    options = startTargets[StartItem.choicesItem]
+    switches = [crowdSounds, spokenComments].mapIt(firstPreferenceTarget + ord(it))
 
-  test "is looked for when the player first wants to hear something, and remembered":
+  test "is found from the first menu, and then everything can be heard":
     let folder = newFolder()
-    let store = newGameStore(folder)
     putEnv("HOME", olderGame)
-    check newChooser(homePlace, firstFolderTarget).findSounds(store, spokenComments)
+    let before = folder.start(options)
+    for switch in switches: check not before.clicker.has(switch)
+    check before.clicker.findPages("Find it with <Change Directory>").len == 1
+    let after = folder.start(startTargets[changeFolderItem], homePlace, firstFolderTarget, options)
+    for switch in switches: check after.clicker.has(switch)
+    check after.display.preferences == soundPreferences
+    check after.clicker.findPages("There are no files").len == 0
     check newGameStore(folder).soundFolder == olderGame
-    check newChooser().findSounds(store, crowdSounds)
 
-  test "stays unknown if the player gives up":
-    let store = newGameStore(newFolder())
-    putEnv("HOME", newFolder())
-    check not newChooser(homePlace, doneTarget, doneTarget).findSounds(store, crowdSounds)
-    check store.soundFolder == ""
+  test "does not turn on again what the player has turned off":
+    let folder = newFolder()
+    newGameStore(folder).keepSoundFolder(olderGame)
+    check folder.start(options, switches[0]).display.preferences == {crowdSounds}
+    check folder.start(options, switches[0]).display.preferences == {}
+    check folder.start(options).display.preferences == {}
+
+  test "can be gone, and then nothing can be turned on":
+    let folder = newFolder()
+    newGameStore(folder).keepSoundFolder(newFolder() / "gone")
+    let start = folder.start(options)
+    for switch in switches: check not start.clicker.has(switch)

@@ -154,26 +154,36 @@ proc deleteGame(display: Display; shelf: GameShelf) =
   if slot.isSome and display.confirm(warnOfLoss(deleteItem.trName, slots[slot.get])):
     shelf.store.delete(slot.get)
 
-func lookForDatabase(missing: seq[string]): Finds =
-  ## What the page of a folder says that lacks these files for a new game.
-  if missing.len > 0:
-    Finds(subtitle: tr"Choose a Folder",
-          advice: missing.describeMissing & " " & tr"Look in other folders.")
-  else:
-    Finds(subtitle: tr"Choose a Folder",
-          advice: tr"New games can use the database here, and the photos if there are any.",
-          rows: @[FolderRow(name: tr"Use This Folder", note: tr"Database", isFind: true)])
+func describeFiles(missing: seq[string]; hasSounds: bool): Finds =
+  ## What the page of a folder says that lacks these files for a new game. The sounds of matches
+  ## are in the folder of an older version.
+  result = Finds(subtitle: tr"Choose a Folder")
+  if missing.len == 0:
+    result.advice = tr"New games can use the database here, and the photos if there are any."
+    result.rows.add FolderRow(name: tr"Use This Folder", note: tr"Database", isFind: true)
+  elif hasSounds: result.advice = tr"The crowd or the commentary can be heard in matches."
+  else: result.advice = missing.describeMissing & " " & tr"Look in other folders."
+  if hasSounds:
+    result.rows.add FolderRow(name: tr"Use These Sounds", note: tr"Sounds", isFind: true)
+
+proc useSounds(display: Display; store: GameStore; folder: string) =
+  ## Whoever has looked for the sounds wants to hear them.
+  store.keepSoundFolder(folder)
+  display.preferences.incl folder.findSounds
+  store.keepPreferences(display)
 
 proc changeFolder(display: Display; shelf: GameShelf) =
-  ## Let the player say where the files of the game are.
+  ## Let the player say where the files of the game are, or the sounds of matches.
   discard display.search(FolderSearch(title: changeFolderItem.trName,
-    question: tr"Where Are the Database and Photos ?", places: shelf.listDatabasePlaces,
+    question: tr"Where Are the Database, Photos or Sounds ?", places: shelf.listDatabasePlaces,
     prompt: tr"Please enter full path name of directory",
     typed: if dirExists(shelf.folder) and shelf.folder.readable == shelf.folder: shelf.folder
            else: "",
-    look: proc (folder: string): Finds = shelf.missingFiles(folder).lookForDatabase,
+    look: proc (folder: string): Finds =
+      shelf.missingFiles(folder).describeFiles(hasSounds = folder.findSounds != {}),
     take: proc (folder: string; row: int): bool =
-      shelf.changeFolder(folder)
+      if row == 0 and shelf.missingFiles(folder).len == 0: shelf.changeFolder(folder)
+      else: display.useSounds(shelf.store, folder)
       true))
 
 proc editDatabase(display: Display; shelf: GameShelf) =

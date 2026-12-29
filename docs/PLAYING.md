@@ -97,7 +97,8 @@ Action** on the box takes it away.
 ChampyToo starts without them, and then shows a photo of its own. To begin a new game you need `TMDATA.DB1`,
 `PLAYERS.DB1` and `MGDATA.DB1`. Choose `Change Directory` on the first menu and go to the folder that they are in. There
 the list begins with `Use This Folder`. You can also type the path of the folder. ChampyToo remembers it. If the photos
-of the original are there too, ChampyToo uses those. It always has its own fonts.
+of the original are there too, ChampyToo uses those. It always has its own fonts. In the folder of an older version you
+can also choose `Use These Sounds`, see [game options](#game-options).
 
 Other databases for the same game work too, also homemade ones. They can have more teams and players than the original
 had room for. A new game only takes some of the players, unless you choose `All` in the [game options](#game-options).
@@ -142,11 +143,11 @@ nine leagues, between two and three times as long as with three.
 
 `Game Options` is on the first menu, and in a game in `Save Game & Options`. ChampyToo remembers what you choose there.
 
-- **Pay rises after success.** Some contracts promise a rise for a trophy or a promotion. With `Small` it is always £100
-  a week, as in the original. With `Full` it depends on the standard of the competition. It can be up to £8,000 a week
-  for the Champions League, but never more than three times the wage. Then success is expensive, and the game is harder.
-  You choose this for new games. When a game has begun, you can only see what was decided.
-- **Players in the game.** With `Original`, a new game has the players of the database who matter most for your leagues:
+- **Pay rises after success.** Some contracts promise a rise for a trophy or a promotion. With `Original` it is always
+  £100 a week, as in the original. With `Full` it depends on the standard of the competition. It can be up to £8,000 a
+  week for the Champions League, but never more than three times the wage. Then success is expensive, and the game is
+  harder. You choose this for new games. When a game has begun, you can only see what was decided.
+- **Player count.** With `Original`, a new game has the players of the database who matter most for your leagues:
   5,000 with one league, and up to 9,900 with three. With `All` everybody in the database comes, except
   those who have retired. Then more players look for a club, and transfers are cheaper: in a trial, the average fee was
   about a third lower after three seasons. The days take longer too. This is also only for new games.
@@ -156,11 +157,12 @@ nine leagues, between two and three times as long as with three.
 - **Colors for skills.** If this is `On`, the skills on the page of a player have colors: red up to 5, orange up to 10,
   yellow up to 15, and green above that. Injury proneness is the other way round, as less of it is better. It is `Off`
   at first. You can change it at any time.
-- **Speed of matches.** This is how fast a match goes that you watch, with its comments. The original has the first two
+- **Match speed.** This is how fast a match goes that you watch, with its comments. The original has the first two
   speeds, and begins each half with `Normal`. You can change it at any time, also during a match.
-- **Crowd and referee**, and **Spoken comments.** The version for 97/98 came without them, but the two before it had
-  both. If you have a copy of Championship Manager 2, for 95/96 or 96/97, ChampyToo can play its sounds in your matches.
-  When you choose `On` for the first time, you are asked for the folder with `CM2.EXE`. It only reads the files there.
+- **Crowd and referee sounds**, and **Spoken commentary.** The version for 97/98 came without them, but the two before
+  it had both. If you have a copy of Championship Manager 2, for 95/96 or 96/97, ChampyToo can play its sounds in your
+  matches. Until it knows where they are, you cannot turn them on. Choose `Change Directory` on the first menu, go to
+  the folder with `CM2.EXE`, and choose `Use These Sounds`. That turns both on. ChampyToo only reads the files there.
   When a match goes faster than normal, the murmur of the crowd goes on, and all else is silent. Comments never name
   players, and a few kinds are not spoken, as they were new in 97/98. A match with spoken comments takes about a
   quarter longer, because the text waits for the voice.
