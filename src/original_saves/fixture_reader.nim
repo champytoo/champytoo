@@ -5,10 +5,10 @@ import ../io/[competition_layouts, layouts, records]
 import ../sim/[calendar, clubs, lists]
 import ../sim/competitions/fixtures
 import ../sim/matches/[contests, matches]
-import original_memory
+import game_reader, original_memory
 
-# --- Match reader ---
-# The match that is in the original's memory: one that is played, or a report of one before.
+# --- The match ---
+# One that is played, or a report of one before.
 
 const
   matchAt* = 0xA42B1C'u32.listed
@@ -23,9 +23,8 @@ const
   minuteAt* = 0xA41EBC'u32.listed ## first among what the page of the match has too
   halfAt = 0xA41EBE'u32.listed
   injuryTimeAt = 0xA41EBF'u32.listed
-  roundsAt = 0x17337E'u32.listed
+  roundsAt = 0x676'u32 ## in the record of a competition
   roundSize = 7
-  competitionSize = 0x7D4
 
 type KeptMatch* = distinct string ## the match as it was
 
@@ -52,8 +51,8 @@ func readMatch*(memory: OriginalMemory): Match =
       memory.openAppearance(side, number, isWriting = false).exchange(appearance)
       memory.openLevels(side, number, isWriting = false).exchangeLevels(appearance)
   if result.competition.isSome:
-    let start = roundsAt + uint32(int(result.competition.get) * competitionSize +
-                                  result.round * roundSize)
+    let start = result.competition.get.placeOf.address + roundsAt +
+      uint32(result.round * roundSize)
     openRecord(memory.place(start, roundSize), roundSize, isWriting = false).exchange(result.rules)
   result.minute = memory.read(minuteAt, int16)
   result.period = max(0, int(memory.read(halfAt, uint8)) - 1).meaning(Period)
@@ -72,8 +71,8 @@ func keepMatch*(memory: OriginalMemory): KeptMatch =
 proc bringBack*(memory: OriginalMemory; match: KeptMatch) =
   memory.writeBytes(matchAt, string(match))
 
-# --- Fixture reader ---
-# The matches of each day of the season in the original's memory.
+# --- The season ---
+# The matches of each day.
 
 type
   FixtureRecord* {.packed.} = object
@@ -97,7 +96,6 @@ const
   mostFixtures* = 120 ## on a sheet
   dateAt* = 0x690'u32 ## in a sheet
   countAt* = 0x693'u32
-  firstYear = 1900
   reportCountAt* = 0xA3AF2E'u32.listed
   leagueDaysAt* = 0x562C60'u32.listed ## for each day, month and division
   (leagueDaySize, leagueMonthSize) = (650, 50)

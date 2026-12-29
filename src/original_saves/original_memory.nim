@@ -21,8 +21,8 @@ func listed*(address: Address): Address =
   ## Where the program really has what the listing shows at `address`.
   address + slide
 
-# --- Original memory ---
-# The block of memory that the original has for all of its game. An address is an offset into it.
+# --- Memory ---
+# An address is an offset into the block of memory.
 
 type
   OriginalMemoryBlock = object

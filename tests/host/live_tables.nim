@@ -6,6 +6,7 @@ import io/layouts
 import original_saves/[competition_reader, original_memory]
 import sim/games
 import sim/competitions/tables
+from original_saves/game_reader import placeOf
 
 export competition_reader
 
@@ -13,12 +14,12 @@ const
   groupsAt = 0x4F'u32 ## in a competition
 
 proc writeEntrants*(memory: OriginalMemory; competition: CompetitionId; teams: seq[ClubId]) =
-  let start = competition.startOf
+  let start = competition.placeOf.address
   memory.write(start + entrantCountAt, int8(teams.len))
   for i, team in teams: memory.write(start + entrantsAt + uint32(2 * i), int16(team))
 
 func countGroups*(memory: OriginalMemory; competition: CompetitionId): int =
-  int(memory.read(competition.startOf + groupsAt, int8))
+  int(memory.read(competition.placeOf.address + groupsAt, int8))
 
 proc writeTable*(memory: OriginalMemory; competition: CompetitionId; group: int;
                  table: LeagueTable) =

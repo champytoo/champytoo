@@ -7,8 +7,8 @@ import ../sim/competitions/famous_competitions
 import ../sim/transfers/transfers
 import original_memory
 
-# --- Famous competition reader ---
-# Where the original keeps the numbers of the competitions that it knows by name.
+# --- Famous competitions ---
+# Where the original keeps the numbers of those that it knows by name.
 
 const
   places: array[FamousCompetition, Address] = [
@@ -61,9 +61,7 @@ proc findFamous*(memory: OriginalMemory; codes: openArray[string]) =
     let place = code.placeOf
     if place.isSome: memory.write(place.get.listed, uint8(number))
 
-# --- Fact reader ---
-# What there is only once in the original's memory, such as the date and the places of famous
-# clubs.
+# --- Other facts ---
 
 type
   CountryPlaces = object
@@ -73,17 +71,16 @@ type
     lowerDivision: Address
 
 const
-  waysOutAt = [0xA3AF48'u32, 0xA3AF5C]
-  (retiredAt, nonLeagueAt, freeTransferAt, schoolboyAt) =
-    (0xA3AF38'u32, 0xA3AF42'u32, 0xA3AF48'u32, 0xA3AF5C'u32)
-  standInsAt = [0xA3AF38'u32, 0xA3AF40, 0xA3AF42, 0xA3AF48, 0xA3AF5C]
-  minorTeamAt = 0xA3AF40'u32
+  (retiredAt, minorTeamAt, nonLeagueAt, freeTransferAt, schoolboyAt) =
+    (0xA3AF38'u32, 0xA3AF40'u32, 0xA3AF42'u32, 0xA3AF48'u32, 0xA3AF5C'u32)
+  standInsAt = [retiredAt, minorTeamAt, nonLeagueAt, freeTransferAt, schoolboyAt]
+  unattachedAt = [minorTeamAt, nonLeagueAt]
+  waysOutAt = [freeTransferAt, schoolboyAt]
   greatRivalsAt = [@[0xA3AF4A'u32, 0xA3AF5E, 0xA3AF3C], @[0xA3AF56'u32, 0xA3AF4C],
                    @[0xA3AF3E'u32, 0xA3AF46]]
   dearestTransferAt = 0xA433A8'u32.listed
   feeRecordSize = 0x19
-  withoutLateRoundsAt = [0xA44947'u32, 0xA4494B]
-  unattachedAt = [0xA3AF40'u32, 0xA3AF42]
+  withoutLateRoundsAt = [places[europeanSuperCup], places[worldClubCup]]
   usualRatingAt = 0xA3AF78'u32
   offeredClubAt = 0xA3AF76'u32
   daysPlayedAt = 0xA3AF7A'u32
@@ -97,39 +94,40 @@ const
   closeSeasonAt = 0xA44971'u32
   settingUpAt = 0xA44965'u32
   foreignerRuleAt = 0xA4496A'u32
-  firstYear = 1900
-  friendliesAt = [0xA44944'u32, 0xA4494D]
+  friendliesAt = [places[internationalFriendlies], places[foreignFriendlies]]
   homeFriendliesAt: array[Country, Address] = [0xA44934'u32, 0xA44933, 0xA44936, 0xA4491B,
     0xA4491F, 0xA44924, 0xA4491D, 0xA44906, 0xA44904]
   specialNationsAt: array[SpecialNation, Address] = [0xA3AF70'u32, 0xA3AF74, 0xA3AF58, 0xA3AF44,
     0xA3AF52, 0xA3AF54, 0xA3AF5A]
   countries*: array[Country, CountryPlaces] = [
     CountryPlaces(isPlayed: 0xA448FB, nations: @[0xA3AF70'u32, 0xA3AF64, 0xA3AF6E, 0xA3AF66],
-                  divisions: @[0xA44943'u32, 0xA4492B, 0xA4492C, 0xA4492D],
+                  divisions: @[places[englishPremier], places[englishFirst],
+                              places[englishSecond], places[englishThird]],
                   lowerDivision: 0xA4493A),
     CountryPlaces(isPlayed: 0xA448FC, nations: @[0xA3AF74'u32],
-                  divisions: @[0xA4493C'u32, 0xA4493E, 0xA44942, 0xA44940],
+                  divisions: @[places[scottishPremier], places[scottishFirst],
+                              places[scottishSecond], places[scottishThird]],
                   lowerDivision: 0xA44938),
     CountryPlaces(isPlayed: 0xA448FE, nations: @[0xA3AF6C'u32],
-                  divisions: @[0xA44931'u32, 0xA44932],
+                  divisions: @[places[germanFirst], places[germanSecond]],
                   lowerDivision: 0xA4493D),
     CountryPlaces(isPlayed: 0xA448FF, nations: @[0xA3AF68'u32],
-                  divisions: @[0xA4492E'u32, 0xA4492F],
+                  divisions: @[places[frenchFirst], places[frenchSecond]],
                   lowerDivision: 0xA44928),
     CountryPlaces(isPlayed: 0xA448FD, nations: @[0xA3AF4E'u32],
-                  divisions: @[0xA44917'u32, 0xA44918],
+                  divisions: @[places[italianFirst], places[italianSecond]],
                   lowerDivision: 0xA44919),
     CountryPlaces(isPlayed: 0xA44900, nations: @[0xA3AF72'u32],
-                  divisions: @[0xA44920'u32, 0xA44922],
+                  divisions: @[places[spanishFirst], places[spanishSecond]],
                   lowerDivision: 0xA44927),
     CountryPlaces(isPlayed: 0xA44901, nations: @[0xA3AF62'u32],
-                  divisions: @[0xA44913'u32, 0xA44914],
+                  divisions: @[places[dutchFirst], places[dutchSecond]],
                   lowerDivision: 0xA44929),
     CountryPlaces(isPlayed: 0xA44902, nations: @[0xA3AF60'u32],
-                  divisions: @[0xA4490E'u32, 0xA4490F],
+                  divisions: @[places[belgianFirst], places[belgianSecond]],
                   lowerDivision: 0xA44908),
     CountryPlaces(isPlayed: 0xA44903, nations: @[0xA3AF58'u32],
-                  divisions: @[0xA4490A'u32, 0xA4490C],
+                  divisions: @[places[portugueseFirst], places[portugueseSecond]],
                   lowerDivision: 0xA44907)]
 
 func readByte*(memory: OriginalMemory; listing: Address): int =

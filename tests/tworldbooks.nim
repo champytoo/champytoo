@@ -2,10 +2,10 @@
 
 import std/[algorithm, options, os, sequtils]
 import host/[best_managers, computer, processor, stand_ins]
-import io/season_layouts
+import io/[bytes, season_layouts]
 import play/doors
 import play/days/season_end
-import original_saves/[game_reader, history_reader, original_memory]
+import original_saves/[game_reader, original_memory]
 import sim/teams
 import sim/competitions/european_cups
 import sim/managers/manager_tables

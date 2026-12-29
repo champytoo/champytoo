@@ -11,8 +11,8 @@ import older_games, original_memory, sentences, stored_games, world_reader
 import ../sim/games except Table
 from ../sim/managers/boards import mendTrials
 
-# --- Slot names ---
-# The names of the slots, in the file where the original keeps them all.
+# --- Names of the slots ---
+# They are in the file where the original keeps them all.
 
 const slotNameSize* = 0x50
 
@@ -23,10 +23,9 @@ func slotNameIn(index: string; slot: int): string =
   let name = index[start ..< start + slotNameSize]
   name[0 ..< max(0, name.find('\0'))]
 
-# --- Missing facts ---
-# What version 2.81 of the original does not know yet, for a game that it has saved.
-#
-# Nobody who plays is likely to notice.
+# --- Facts that are missing ---
+# Version 2.81 of the original does not know them yet. For a game that it has saved they are made
+# up here, and nobody who plays is likely to notice.
 
 func namePeoples(game: var Game; entries: seq[TeamEntry]) =
   ## What the people of a country are called, such as "Italian", as in the database of the port.
@@ -48,9 +47,8 @@ func addMissingFacts(game: var Game; entries: seq[TeamEntry]) =
   game.namePeoples(entries)
   game.limitWages
 
-# --- Imported games ---
-# A game that the original has saved, made into one of the port's. Nothing of the original runs for
-# it.
+# --- Importing a game ---
+# Nothing of the original runs for it.
 
 proc importGame*(read: FileReader; commentary: string; random: Random;
                  mixesUpClubs = false; keepsWrongYears = false): World =
@@ -72,9 +70,8 @@ proc importGame*(read: FileReader; commentary: string; random: Random;
   result.lastSave = result.game.today
   result.forgetGuests # they are gone when the game is saved, but not their numbers
 
-# --- Original folder ---
-# The games that the original has saved in a folder of the player's. Nothing is ever written there,
-# and any file can be damaged or something else altogether.
+# --- Games in a folder ---
+# Nothing is ever written there, and any file can be damaged or something else altogether.
 
 type OriginalGame* = object
   ## A game that one of the original's programs has saved.
@@ -92,6 +89,9 @@ proc fail(text: string) {.noreturn.} = raise newException(SavedGameError, text)
 
 proc failAsDamaged() {.noreturn.} = fail tr"This saved game is damaged."
 
+proc failAsUnreadable(file: string) {.noreturn.} =
+  fail tr("The file {file} cannot be read.", file = file.toUpperAscii)
+
 proc readWhole(files: GameFiles; name: string): string =
   ## The contents of a file.
   let path = files.findPath(name)
@@ -101,7 +101,16 @@ proc readWhole(files: GameFiles; name: string): string =
   try:
     if getFileSize(path.get) > mostBytes: failAsDamaged()
     result = readFile(path.get)
-  except OSError, IOError: fail tr("The file {file} cannot be read.", file = name.toUpperAscii)
+  except OSError, IOError: failAsUnreadable(name)
+
+proc readCommentary(official: ReadOfficial): string =
+  try: official(commentaryFile)
+  except IOError: failAsUnreadable(commentaryFile)
+
+proc readTeams(official: ReadOfficial): seq[TeamEntry] =
+  ## The teams of the port's own database.
+  try: official(teamFile).readAnyDatabase.readTeams
+  except IOError, DatabaseError: failAsUnreadable(teamFile)
 
 proc readSlotName(files: GameFiles; game: OriginalGame): string =
   ## What the player called a game, if the file with the names is there.
@@ -138,9 +147,9 @@ proc readOriginalGame*(folder: string; game: OriginalGame; official: ReadOfficia
     result = importGame(proc (file: string): string =
                           files.readWhole(file.nameIn(game.slot, game.program))
                             .toLatest(file, format),
-                        official(commentaryFile), random)
+                        official.readCommentary, random)
     if format.version == version281:
-      result.game.addMissingFacts(official("tmdata.db1").readDatabase.readTeams)
+      result.game.addMissingFacts(official.readTeams)
   except SavedGameError: raise
   except CatchableError, Defect: failAsDamaged() # Some number in it is one that cannot be.
   if result.findFault != "": failAsDamaged()

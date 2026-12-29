@@ -13,8 +13,8 @@ import ../sim/transfers/transfers
 import ../ui/names
 import fixture_reader, game_reader, original_memory, stored_games
 
-# --- Award reader ---
-# The awards of seasons and months in the original's memory.
+# --- Awards ---
+# Those of seasons and of months.
 
 const
   awardsAt = 0xA3B62C'u32.listed ## those of this season
@@ -22,15 +22,14 @@ const
   pastSeasonCount* = 14 ## that there is room for, here and in what is kept about clubs
   monthlyAwardsAt* = 0x10E070'u32.listed
   nobody = -1
-  firstYear* = 1900
 
-func readName(memory: OriginalMemory; place: Address): string =
-  ## Only the lower half of the number means something, as in `match_names.nim`.
+func readNameAt(memory: OriginalMemory; place: Address): string =
+  ## The name whose number is at a place. Only the lower half of the number means something.
   memory.readText(memory.readNameText(int(memory.read(place, uint16)))).decode
 
 func readWinner(memory: OriginalMemory; start: Address; place: WinnerPlace): Winner =
-  Winner(firstName: memory.readName(start + uint32(place.firstName)),
-         secondName: memory.readName(start + uint32(place.secondName)),
+  Winner(firstName: memory.readNameAt(start + uint32(place.firstName)),
+         secondName: memory.readNameAt(start + uint32(place.secondName)),
          club: ClubId(memory.read(start + uint32(place.club), int32)))
 
 func readAwards(memory: OriginalMemory; start: Address; country: Country;
@@ -72,8 +71,8 @@ func readMonthlyAwards*(memory: OriginalMemory; game: Game): MonthlyAwards =
           else: some(MonthlyAward(manager: ManagerId(manager),
                                   club: ClubId(memory.read(place + 2, int16)))))
 
-# --- Career note reader ---
-# What the original has noted about a manager. Names in a note are numbers in its book of names.
+# --- Notes about managers ---
+# Names in a note are numbers in the original's book of names.
 #
 # Each manager has room for the same number of notes, the latest first. A note is about a team, and
 # what its numbers mean depends on its kind.
@@ -124,8 +123,8 @@ func readNotes*(memory: OriginalMemory; career: string): seq[CareerNote] =
     if career.read(start + seasonAt, uint8) != 0:
       result.add memory.readNote(career[start ..< start + noteSize])
 
-# --- Season reader ---
-# What matches leave in the original's memory: the seasons of clubs, and where players may play.
+# --- What matches leave ---
+# The seasons of clubs, and where players may play.
 
 const
   eligibilitiesAt = 0x8D'u32 ## in a player's record, a byte for each competition
@@ -157,7 +156,6 @@ func readExpectedPlace*(memory: OriginalMemory; club: ClubId; competition: Compe
   int(memory.read(club.placeOf.address + expectedPlacesAt + uint32(competition), int8))
 
 # --- Match reports ---
-# A match as its report tells of it, out of the original's memory.
 
 func readName(memory: OriginalMemory; number: int32): string =
   ## A name by its number, of which only the lower half counts.
@@ -195,8 +193,8 @@ func readReport*(memory: OriginalMemory): MatchReport =
           memory.readReportedName(side, shirt, appearance.wearer)
   result.occasion = memory.nameOccasion(result.match)
 
-# --- History reader ---
-# The past of everybody and the reports of matches, all of them out of the original's files.
+# --- Files with the past ---
+# That of everybody, and the reports of matches.
 
 const careerSeasonSize = 24
 

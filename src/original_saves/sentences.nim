@@ -6,8 +6,8 @@ import ../sim/[games, name_book]
 import ../world/worlds
 import original_memory
 
-# --- Stored name book ---
-# The book of names in the original's memory. Its records are in the order of the alphabet, and a
+# --- Book of names ---
+# Its records are in the order of the alphabet, and a
 # second table tells for the number of each name where it is.
 
 type StoredBook = object
@@ -73,8 +73,8 @@ func find*(live: StoredBook; text: string; holder: NameHolder; owner = 0): Addre
   live.textOf(live.book.numberOf(text, holder, owner).get)
 
 # --- Sentences ---
-# The sentences for the matches, which the original keeps in its book of names, and that book
-# without them.
+# The original keeps those for the matches among the names. Here they are put there, and the names
+# are read without them.
 
 const
   sentencesAt = 0x1516F8'u32.listed ## the addresses of their texts

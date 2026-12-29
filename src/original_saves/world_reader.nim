@@ -10,8 +10,8 @@ import competition_reader, fixture_reader, game_reader, history_reader, original
 
 export JobAnswer
 
-# --- Job reader ---
-# What the original keeps about the jobs of managers besides the records of teams and people.
+# --- Jobs of managers ---
+# What the original keeps about them besides the records of teams and people.
 
 const
   answersAt = 2'u32 ## in the record of a person: two bytes for each team
@@ -25,8 +25,8 @@ func listPeople*(memory: OriginalMemory; team: ClubId; answer: JobAnswer): seq[H
   for id in memory.listHumans:
     if memory.read(id.placeOf(team, answer), uint8) != 0: result.add id
 
-# --- Random reader ---
-# The original's generator of random numbers, from which the comparisons with it draw too.
+# --- Random numbers ---
+# The comparisons with the original draw from its generator too.
 
 const stateAt* = 0xF6ED8'u32.listed
 
@@ -34,8 +34,7 @@ func readRandom*(memory: OriginalMemory): Random =
   ## The generator as it is now.
   Random(state: memory.read(stateAt, uint32))
 
-# --- World reader ---
-# All of a game, read out of the original's memory and the files with the past.
+# --- The whole game ---
 
 const
   pointsAt = 0x81'u32 ## in a club: what it won in Europe this year, and then in those before

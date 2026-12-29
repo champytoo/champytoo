@@ -6,8 +6,8 @@ import ../sim/[games, lists]
 import ../sim/competitions/[cup_draws, european_cups, rounds, tables]
 import game_reader, original_memory
 
-# --- Draw reader ---
-# The draws of cups in the original's memory. Leagues have one too, for the order of their teams.
+# --- Draws ---
+# Those of cups. Leagues have one too, for the order of their teams.
 
 type DrawColumn* = enum
   ## What is kept of a pair in a draw, or of a team that waits to be drawn.
@@ -60,8 +60,8 @@ func readLosers*(memory: OriginalMemory; cup: CompetitionId): array[2, ClubId] =
   for i, offset in losersAt:
     result[i] = ClubId(memory.read(cup.placeOf.address + offset, int16))
 
-# --- Winner reader ---
-# What a competition has for its winners, and who they were in the last years.
+# --- Winners ---
+# What a competition has for them, and who they were in the last years.
 
 const
   photoAt = 0x10'u32 ## the name of a file
@@ -70,7 +70,6 @@ const
   mostFinals* = 20
   finalSize = 8
   (hostAt*, winnerAt*, runnerUpAt*, isSharedAt*) = (1'u32, 3'u32, 5'u32, 7'u32)
-  firstYear = 1900
 
 type Rewards = object
   ## What a competition has for those who do well.
@@ -100,8 +99,8 @@ func readFinals*(memory: OriginalMemory; id: CompetitionId): seq[PastFinal] =
     if memory.read(start, uint8) == 0: return
     result.add memory.readFinal(start)
 
-# --- League table reader ---
-# The tables of competitions and who takes part in them, in the original's memory.
+# --- League tables ---
+# With who takes part in a competition.
 
 const
   tablesAt* = 0x152698'u32.listed
@@ -109,17 +108,12 @@ const
   lineSize* = 0x42
   linesAt = 8
   tableTeamCountAt = 2'u32
-  competitionsAt* = 0x172D08'u32.listed
-  competitionSize* = 0x7D4
   (firstTableAt*, pointsPerWinAt) = (0x51'u32, 0x52'u32)
   (entrantsAt*, entrantCountAt*) = (0x58'u32, 0x148'u32)
 
-func startOf*(id: CompetitionId): Address =
-  competitionsAt + uint32(int(id) * competitionSize)
-
 func readEntrants*(memory: OriginalMemory; competition: CompetitionId): seq[ClubId] =
   ## The teams that take part in a competition.
-  let start = competition.startOf
+  let start = competition.placeOf.address
   result = @[]
   for i in 0 ..< int(memory.read(start + entrantCountAt, int8)):
     result.add ClubId(memory.read(start + entrantsAt + uint32(2 * i), int16))
@@ -133,7 +127,7 @@ func openLine*(memory: OriginalMemory; table, line: int; isWriting: bool): Recor
 
 func findTable*(memory: OriginalMemory; competition: CompetitionId; group: int): int =
   ## Where a table of a competition is among all.
-  int(memory.read(competition.startOf + firstTableAt, int8)) + group
+  int(memory.read(competition.placeOf.address + firstTableAt, int8)) + group
 
 func readTable*(memory: OriginalMemory; competition: CompetitionId; group = 0): LeagueTable =
   ## A table of a competition. Those with groups have more than one.
@@ -143,10 +137,10 @@ func readTable*(memory: OriginalMemory; competition: CompetitionId; group = 0): 
   result.lines.setLen(int(memory.read(start + tableTeamCountAt, int8)))
   for i, line in result.lines.mpairs:
     memory.openLine(number, i, isWriting = false).exchange(line)
-  result.pointsPerWin = int(memory.read(competition.startOf + pointsPerWinAt, int8))
+  result.pointsPerWin = int(memory.read(competition.placeOf.address + pointsPerWinAt, int8))
 
-# --- European points reader ---
-# What clubs and countries have done in Europe, in the memory of the original.
+# --- Points in Europe ---
+# Those of clubs and countries.
 
 const
   pointsAt* = 0x75'u32 ## of a club, a byte for each season
@@ -181,7 +175,7 @@ func readSeasons*(memory: OriginalMemory; club: ClubId): History[EuropeanSeason]
     season.matches = int(memory.read(start + matchesAt + uint32(year), int8))
 
 # --- Host grounds ---
-# The grounds of a great competition of countries, in the original's memory.
+# Those of a great competition of countries.
 
 const listAt* = 0x97F690'u32.listed
 

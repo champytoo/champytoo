@@ -40,9 +40,6 @@ type
     innerTexts*: seq[int] ## where it has a text itself, which is saved once more in front of it
   StoredFile = tuple[name: string, parts: seq[StoredPart]]
   Names = Table[string, Address] ## where the text of each is in memory
-  Reader = object
-    data: string
-    at: int
 
 func bytes(start: Address; size: int): StoredPart =
   StoredPart(start: start.listed, size: size)
@@ -57,7 +54,6 @@ const
     ## The form that is read here. See `older_games.nim` for the others.
   factsSizes: array[GameVersion, int] = [462, 471]
   dayAt = 3 ## in the first file that is read of a game, and then the month and the year
-  firstYear = 1900
   factsFile* = "gndata" ## which every saved game has
   namesFile*: StoredFile = ("nmdata", @[
     StoredPart(start: nameRecords, size: sizeof(NameRecord), count: nameCount, countSize: 4,
@@ -95,18 +91,11 @@ func item*(contents: string; file: HistoryFile; number: int): string =
   if contents.len < (number + 1) * size: raise newException(DamagedGameError, $file & " is cut off")
   contents[number * size ..< (number + 1) * size]
 
-func take(reader: var Reader; size: int): string =
-  if size < 0 or size > reader.data.len - reader.at:
-    raise newException(DamagedGameError, "a file is cut off")
-  result = reader.data[reader.at ..< reader.at + size]
-  reader.at += size
+func takeText(cursor: var Cursor): string = cursor.takeBytes(int(cursor.takeNumber(uint16)))
 
-func takeText(reader: var Reader): string =
-  reader.take(int(reader.take(sizeof(int16)).read(0, int16)))
-
-func takeCount(reader: var Reader; part: StoredPart): string =
+func takeCount(cursor: var Cursor; part: StoredPart): string =
   ## The number of records in a table, as it is kept in memory.
-  result = reader.take(part.countSize)
+  result = cursor.takeBytes(part.countSize)
   let count = if part.countSize == sizeof(uint32): int(result.read(0, uint32))
               else: int(result.read(0, uint16))
   if count > part.most: raise newException(DamagedGameError, "there are too many records")
@@ -124,24 +113,24 @@ proc put(memory: OriginalMemory; newTexts: seq[(Address, string)]) =
 
 proc restore(memory: OriginalMemory; file: StoredFile; contents: string; names = Names()) =
   ## Put the parts of a file where they belong. Texts that are among the names are there already.
-  var reader = Reader(data: contents)
+  var cursor = Cursor(data: contents)
   var newTexts: seq[(Address, string)]
   for part in file.parts:
     var start = part.start
     var count = 1
     if part.countSize > 0:
-      memory.writeBytes(part.count, reader.takeCount(part))
+      memory.writeBytes(part.count, cursor.takeCount(part))
       count = int(memory.read(part.count, uint16))
     for _ in 1 .. count:
-      let texts = collect(for _ in part.texts: reader.takeText)
-      for _ in part.innerTexts: discard reader.takeText
-      memory.writeBytes(start, reader.take(part.size))
+      let texts = collect(for _ in part.texts: cursor.takeText)
+      for _ in part.innerTexts: discard cursor.takeText
+      memory.writeBytes(start, cursor.takeBytes(part.size))
       for i, offset in part.texts:
         let asker = start + Address(offset)
         if texts[i] in names: memory.write(asker, names[texts[i]])
         else: newTexts.add (asker, texts[i])
       start += Address(part.size)
-  if reader.at < reader.data.len: raise newException(DamagedGameError, "there is more in a file")
+  if cursor.left > 0: raise newException(DamagedGameError, "there is more in a file")
   memory.put(newTexts)
 
 proc findFamous(memory: OriginalMemory) =

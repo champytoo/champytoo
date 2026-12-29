@@ -44,9 +44,8 @@ func count*(memory: OriginalMemory; table: RecordTable): int =
   if table == humanTable: int(memory.read(table.count.listed, uint8))
   else: int(memory.read(table.count.listed, int16))
 
-# --- Club reader ---
-# The clubs in the original's memory and those who lead them, as `game_reader.nim` has the
-# players.
+# --- Clubs ---
+# With those who lead them.
 
 const
   clubsByNameAt = 0x1E8EC0'u32
@@ -110,8 +109,7 @@ func readClubsByName*(memory: OriginalMemory): seq[ClubId] =
   for i in 0 ..< memory.count(clubTable):
     result.add ClubId(memory.read(clubsByNameAt.listed + Address(2 * i), int16))
 
-# --- Player reader ---
-# The players in the original's memory.
+# --- Players ---
 
 const
   mostPlayers* = 10_000 ## with those who are made up
@@ -144,8 +142,7 @@ func nameAddresses*(memory: OriginalMemory; id: PlayerId | ManagerId):
 func readHabits*(memory: OriginalMemory; id: PlayerId): Habits =
   memory.open(playerTable, int(id), isWriting = false).exchange(result)
 
-# --- Deal reader ---
-# The deals about players in the original's memory.
+# --- Deals about players ---
 
 type Row* = object
   ## Records of the same kind one behind the other.
@@ -171,8 +168,7 @@ func readDeals*(memory: OriginalMemory): seq[Deal] =
   result = @[]
   for number in 0 ..< memory.countDeals: result.add memory.readDeal(number)
 
-# --- Game reader ---
-# The game in the original's memory, as `sim/` knows it.
+# --- The whole game ---
 
 func placeOf*(id: CompetitionId): tuple[address: Address; size: int] =
   competitionTable.placeOf(int(id))
