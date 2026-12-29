@@ -131,12 +131,13 @@ through types with methods: `Display`, `Stage`, and `FootballYear` in `src/play/
   tests that let the original's days go by. The files, folders and types have names for what they do now, and
   `docs/CONTRIBUTING.md` explains to a newcomer how a game runs.
 - **Tests with the invented game** (`tests/invented/`, written by `tests/invent.nim`), which has nothing of the
-  original: those with the line `## Needs nothing of the original.` run without a copy of it. Most tests that only
-  read the game's files, or run the port alone, have moved over. The original can play the invented game too, and
-  recordings of that replace it: a season (`tests/tinventedseason.nim`) and single rules
-  (`tests/tinventedrules.nim`). Six are recorded: levels, injuries, what a player without facts gets, wages and
-  prices with what players and clubs say to a move, the moves themselves, and boards with their managers. National
-  call-ups and bans would fit too. When the generator changes, its files do, and these tests ask for new recordings.
+  original: those with the line `## Needs nothing of the original.` run without a copy of it. Most tests that only read
+  the game's files, or run the port alone, have moved over. The original can play the invented game too, and recordings
+  of that replace it: a season (`tests/tinventedseason.nim`) and single rules (`tests/tinventedrules.nim`). Six are
+  recorded: levels, injuries, what a player without facts gets, wages and prices with what players and clubs say to a
+  move, the moves themselves, and boards with their managers. Bans and national call-ups need no recording of their
+  own, as they change on many days of the season. When the generator changes, its files do, and these tests ask for new
+  recordings.
 - **For contributors**: `docs/CONTRIBUTING.md` is their guide, and `tools/format.py` formats their code.
   `.github/workflows/check.yml` checks what needs no original, for pull requests and when somebody starts it.
 

@@ -33,8 +33,9 @@ method isUnattended(shown: ShownWorld): bool =
   not game.isBeingSetUp and not shown.isInMenu and not game.hasLeader
 
 method openClub(shown: ShownWorld; club: ClubId): bool =
-  shown.doors.openSquad(club)
-  true
+  ## What stands for a club, such as `Free Transfer`, has no page, and neither has a former one.
+  result = shown.world.game.isReal(club)
+  if result: shown.doors.openSquad(club)
 
 method openPlayer(shown: ShownWorld; player: PlayerId) = shown.doors.openPlayer(player)
 

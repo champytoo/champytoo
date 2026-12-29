@@ -4,7 +4,7 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, sequtils, strutils]
-import app/[exchange, photos, window_display]
+import app/[exchange, photos, shown_game, window_display]
 import io/game_files
 import play/[doors, person_doors, shown_world]
 import play/teams/team_pages
@@ -78,6 +78,15 @@ suite "a world on the display":
     check window.says(0, window.world.game.clubs[team].longName)
     check window.says(1, player.secondName)
     check window.says(2, window.world.game.clubs[team].longName)
+
+  test "opens no page for what only stands for a club":
+    let window = openWindow(newSharedWorld())
+    let game = window.display.game
+    for standIn in window.world.game.standIns: check not game.openClub(standIn)
+    check window.clicker.texts.len == 0
+    window.click(doneTarget)
+    check game.openClub(window.world.findLedTeam)
+    check window.clicker.texts.len == 1
 
   test "sends away whoever filled up a team":
     let window = openWindow(newSharedWorld())
