@@ -3,7 +3,7 @@
 import std/[options, sequtils, strutils, times]
 import ../../io/[comments_file, game_files]
 import ../../sim/matches/[contests, course, matches]
-import ../../ui/[comments, display, languages, running_match]
+import ../../ui/[comments, display, languages, page_parts, running_match]
 import ../../world/worlds
 import ../teams/team_pages
 import match_report, match_sounds, tactics
@@ -81,11 +81,11 @@ proc drawAll(show: MatchShow; isKickOff = false) =
   show.pages.ratePlayers
   let report = show.pages.readReport
   template lettering: untyped = show.display.lettering
-  show.display.show(runningPage(lettering, game, report, show.pressure, isKickOff,
-                                show.leavesTraces))
+  let page = runningPage(lettering, game, report, show.pressure, isKickOff, show.leavesTraces)
+  show.display.show(page)
   show.noteEnds = none(Duration)
   if isKickOff:
-    discard show.display.ask
+    while show.display.ask != doneTarget: show.display.show(page) # after the page of a player
     show.display.change(playPage(lettering, game, report.match))
   show.display.finish
 

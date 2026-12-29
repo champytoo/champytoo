@@ -104,7 +104,9 @@ func runningPage*(lettering: Lettering; game: Game; report: MatchReport; pressur
   let widest = if leavesTraces: innerReportArea else: reportArea
   result.keep(widest.rowsArea.inside(-2), commentPart)
   result.addPressure(match, pressure)
-  if isKickOff: result.addBar(bottomBar, [barButton(some(doneTarget), @[tr"Kick Off"], large)])
+  if isKickOff:
+    result.addBar(bottomBar, [barButton(some(doneTarget), @[tr"Kick Off"], large)])
+    result.opening.start = some(doneTarget)
   else: result.addGround(game, match)
 
 func playPage*(lettering: Lettering; game: Game; match: Match): Page =

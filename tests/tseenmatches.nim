@@ -2,14 +2,14 @@
 ##
 ## Needs nothing of the original.
 
-import std/[algorithm, math, options, os, sequtils, strutils, times]
+import std/[algorithm, deques, math, options, os, sequtils, strutils, times]
 import helpers/[invented_worlds, own_games, port_display, suites]
 import app/[exchange, loudspeaker, photos, player_input, window_display]
 import io/[bytes, comments_file, game_files, sound_files]
 import play/matches/[match_show, match_sounds]
 import sim/random
 import sim/matches/[contests, course]
-import ui/[comments, display, draw_commands, game_options, lettering, menus, page, page_parts,
+import ui/[comments, controls, display, draw_commands, game_options, lettering, menus, page, page_parts,
            running_match, sounds]
 import world/game_store
 from helpers/folders import newFolder
@@ -324,7 +324,38 @@ proc hearFirstMatch(): seq[SoundKind] =
   check game.clicker.findPages("Full Time").len > 0
   heard
 
+proc openAtKickOff(): seq[ShownPage] =
+  ## A kick-off page that names somebody, his own page, and what comes after that.
+  let folder = newFolder()
+  let (seen, leader) = (new seq[ShownPage], Leader())
+  func findNamed(page: ShownPage): seq[Control] =
+    if page.controls.anyIt(it.number == doneTarget): page.controls.filterIt(it.isEntry) else: @[]
+  proc prepare(clicker: Clicker; world: World) =
+    (clicker.numbers, clicker.words) = (newGameClicks.toDeque, newGameNames.toDeque)
+    clicker.watchesFast = true
+    clicker.decide = proc (clicker: Clicker) =
+      let page = clicker.exchange.readPage
+      let isKickOff = "Kick Off" in clicker.texts[^1] and page.findNamed.len > 0
+      if seen[].len == 0 and not isKickOff:
+        leader.lead(clicker, world)
+        return
+      seen[].add page
+      case seen[].len
+      of 1: clicker.click(page.findNamed[0].number)
+      of 2: clicker.click(doneTarget)
+      else: clicker.leave
+  discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
+                          gameFolder = inventedFolder)
+  seen[]
+
 suite "a match of a whole game":
+  test "waits for the kick-off again after the page of a player":
+    let pages = openAtKickOff()
+    require pages.len == 3
+    check pages[0].opening.start == some(doneTarget)
+    check pages[1].controls != pages[0].controls
+    check pages[2].controls == pages[0].controls
+
   test "is heard while somebody plays, also with the extra comments":
     let heard = hearFirstMatch()
     check noiseBegins in heard and speechBegins in heard
