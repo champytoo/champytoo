@@ -177,10 +177,11 @@ nine leagues, between two and three times as long as with three.
   £100 a week, as in the original. With `Full` it depends on the standard of the competition. It can be up to £8,000 a
   week for the Champions League, but never more than three times the wage. Then success is expensive, and the game is
   harder. You choose this for new games. When a game has begun, you can only see what was decided.
-- **Player count.** With `Original`, a new game has the players of the database who matter most for your leagues:
-  5,000 with one league, and up to 9,900 with three. With `All` everybody in the database comes, except
-  those who have retired. Then more players look for a club, and transfers are cheaper: in a trial, the average fee was
-  about a third lower after three seasons. The days take longer too. This is also only for new games.
+- **Player count.** With `Original`, a new game has the players of the database who matter most for your leagues: up to
+  5,000 with one league, 7,400 with two, 9,900 with three, 14,800 with five, and 16,600 with all nine. England counts as
+  two leagues here, so there are fewer players without it. With `All` everybody in the database comes, except those who
+  have retired. Then more players look for a club, and transfers are cheaper: in a trial, the average fee was about a
+  third lower after three seasons. The days take longer too. This is also only for new games.
 - **Background photos.** The button opens a page where you choose which photos are behind the pages, if you have
   imported more than one collection. There you can also turn on `Fade between photos`: then the screen goes dark for a
   moment when another photo comes, as in the original. It is `Off` at first, because pages come sooner without it. You

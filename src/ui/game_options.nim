@@ -32,9 +32,9 @@ func describe(choice: GameChoice): OptionText =
     name: tr"Player count",
     values: [tr("Original", context = "player count"),
              tr("All", context = "player count")],
-    explanation: tr("As in the original, a new game has the players who matter most for its " &
-      "leagues: 5,000 with one league, and up to 9,900 with three. With All, everybody in the " &
-      "database comes, so there are more players to choose from."))
+    explanation: tr("Original: up to 5,000 with one league, 7,400 with two, 9,900 with three, " &
+      "14,800 with five, and 16,600 with all nine. With All, every player in the database makes " &
+      "it into the game."))
 
 func describe(preference: Preference; isMissing: bool): OptionText =
   ## Sounds may be missing.
