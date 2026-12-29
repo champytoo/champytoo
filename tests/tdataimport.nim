@@ -174,8 +174,9 @@ suite "importing game data":
     discard folder.playAlone([inventedFolder, noName & "Mine"], importData, typed, everything,
                              doneTarget)
     let again = folder.playAlone([inventedFolder], importData, typed)
-    for words in ["Database already", "Photos already", "Commentary text already"]:
-      check again.clicker.findPages(words & " imported").len == 1
+    for words in ["Database already imported: Mine", "Photos already imported: Mine",
+                  "Commentary text already imported"]:
+      check again.clicker.findPages(words).len == 1
     check again.clicker.findPages("ready to import").len == 0
     check not again.clicker.has(everything)
     let source = newFolder()
@@ -203,7 +204,7 @@ suite "importing game data":
       DatabaseSeason(first: 2026, inFiles: 2002)
     # It is known again, although some clubs were moved.
     let again = folder.playAlone([source], importData, typed, doneTarget)
-    check again.clicker.findPages("Database already imported").len == 1
+    check again.clicker.findPages("Database already imported: 26/27").len == 1
 
   test "says so if a database is damaged, and brings the rest":
     let (folder, source) = (newFolder(), newFolder())

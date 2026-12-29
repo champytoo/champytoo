@@ -1,6 +1,6 @@
 ## A database that the player changes, before it is saved.
 
-import std/[algorithm, sequtils, sets, strutils, unicode]
+import std/[algorithm, options, sequtils, sets, strutils, unicode]
 import ../io/[database_fields, databases, game_files, official_databases]
 import ../sim/start/[entries, team_intake]
 import game_library
@@ -120,9 +120,9 @@ func listFiles(draft: DatabaseDraft): seq[DataFile] =
   result = @[]
   for kind, file in fileNames: result.add (file, draft.files[kind].contents)
 
-proc hasDatabase*(library: Library; draft: DatabaseDraft): bool =
-  ## Was it brought in before, and has not been changed since?
-  library.hasDatabase(draft.listFiles)
+proc findDatabase*(library: Library; draft: DatabaseDraft): Option[string] =
+  ## What it is called, if it was brought in before and has not been changed since.
+  library.findDatabase(draft.listFiles)
 
 proc keep*(library: Library; name: string; draft: DatabaseDraft; readOfficial: ReadOfficial;
            season: DatabaseSeason) =

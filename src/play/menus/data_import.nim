@@ -86,6 +86,7 @@ type
     shelf: GameShelf
     found: FoundData ## in the folder whose page is shown
     wanted: set[DataKind] ## what of it is new
+    names: array[DataKind, string] ## such as `1996-97`, or "" for what has none
   NewDatabase = object
     ## One that has been read, before it is copied.
     draft: DatabaseDraft
@@ -103,18 +104,27 @@ func describe(kind: DataKind; isNew: bool): string =
     if isNew: tr"Commentary text ready to import" else: tr"Commentary text already imported"
   of soundData: (if isNew: tr"Sounds ready to import" else: tr"Sounds already imported")
 
-proc isImported(library: Library; kind: DataKind; source: string): bool =
-  ## Would an import change nothing? A database is mended first, as when it is imported.
+func shortenSeason(name: string): string =
+  ## `96/97` for `1996-97`, whatever follows, and all other names as they are.
+  let season = name.split(' ')[0]
+  if season.len == 7 and season[4] == '-' and
+      allCharsInSet(season[0 .. 3] & season[5 .. 6], Digits):
+    name[2 .. 3] & "/" & name[5 .. ^1]
+  else: name
+
+proc findImported(library: Library; kind: DataKind; source: string): Option[string] =
+  ## The name of what an import would only write again, or "" for what has none; none if it is new.
+  ## A database is mended first, as when it is imported.
   case kind
   of databaseData:
     try:
       let draft = openDraft(openOfficial(source))
       discard draft.moveClubs
-      library.hasDatabase(draft)
-    except DatabaseError: false
-  of photoData: library.hasPhotos(source)
-  of commentData: library.hasComments(source)
-  of soundData: library.hasSounds(source)
+      library.findDatabase(draft)
+    except DatabaseError: none(string)
+  of photoData: library.findCollection(source)
+  of commentData: (if library.hasComments(source): some("") else: none(string))
+  of soundData: (if library.hasSounds(source): some("") else: none(string))
 
 func joinKinds(kinds: set[DataKind]): string = toSeq(kinds).mapIt(it.trName).joinNames
 
@@ -129,7 +139,9 @@ proc describe(task: DataImport; folder: string): Finds =
   for kinds in [task.wanted, task.found.kindsIn - task.wanted]:
     for kind in kinds:
       let isNew = kind in task.wanted
-      result.rows.add PickRow(name: kind.describe(isNew), isMarked: isNew, isFixed: true)
+      var text = kind.describe(isNew)
+      if task.names[kind] != "": text.add ": " & task.names[kind].shortenSeason
+      result.rows.add PickRow(name: text, isMarked: isNew, isFixed: true)
   let missing = openGameFiles(folder).missingFiles
   result.advice =
     if result.canAct:
@@ -145,7 +157,12 @@ proc look(task: DataImport; folder: string): Finds =
   task.wanted = {}
   for kind in task.found.kindsIn:
     let source = task.found[kind]
-    if not library.isImported(kind, source): task.wanted.incl kind
+    let imported = library.findImported(kind, source)
+    if imported.isNone: task.wanted.incl kind
+    task.names[kind] =
+      if imported.isSome: imported.get
+      elif kind in {databaseData, photoData}: task.found.findKnownName({kind}).get("")
+      else: ""
   task.describe(folder)
 
 proc readDatabase(task: DataImport): Option[NewDatabase] =

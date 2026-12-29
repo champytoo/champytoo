@@ -186,11 +186,13 @@ proc keepDatabase*(library: Library; name: string; files: openArray[DataFile]) =
   library.bring(library.folderOf(databaseData, name), folder):
     for (file, contents) in files: writeFile(folder / file.toUpperAscii, contents)
 
-proc hasDatabase*(library: Library; files: openArray[DataFile]): bool =
-  ## Was a database with exactly these files brought in, whatever it is called?
+proc findDatabase*(library: Library; files: openArray[DataFile]): Option[string] =
+  ## What the database with exactly these files is called, if it was brought in.
   let files = @files
-  library.folderOf(databaseData).listFolders.anyIt(
-    (let there = openOfficial(it); files.allIt(there(it.name) == it.contents)))
+  for folder in library.folderOf(databaseData).listFolders:
+    let there = openOfficial(folder)
+    if files.allIt(there(it.name) == it.contents): return some(folder.lastPathPart)
+  none(string)
 
 proc findPhotoFiles(folder: string): seq[string] =
   ## All photos of a folder, and the picture of the pitch.
@@ -203,12 +205,15 @@ proc bringPhotos*(library: Library; name, source: string) =
   library.bring(library.folderOf(photoData, name), folder):
     for path in source.findPhotoFiles: copyFile(path, folder / path.extractFilename.toLowerAscii)
 
-proc hasPhotos*(library: Library; source: string): bool =
-  ## Are they all in a collection that was brought in? The same name and size is enough.
+proc findCollection*(library: Library; source: string): Option[string] =
+  ## What the collection with exactly these photos is called, if it was brought in. It is enough if
+  ## their names and sizes are the same.
   proc measure(folder: string): seq[(string, BiggestInt)] =
     folder.findPhotoFiles.mapIt((it.extractFilename.toLowerAscii, it.getFileSize)).sorted
   let wanted = source.measure
-  library.folderOf(photoData).listFolders.anyIt(it.measure == wanted)
+  for folder in library.folderOf(photoData).listFolders:
+    if folder.measure == wanted: return some(folder.lastPathPart)
+  none(string)
 
 proc bringComments*(library: Library; source: string) =
   let contents = openOfficial(source)(commentaryFile)

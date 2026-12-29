@@ -98,6 +98,7 @@ ChampyToo starts without any files of the original, and then shows a photo of it
 database. Choose `Import Game Data` on the first menu. The page begins in your home folder. Go to another folder from
 there, or type its path with `Type a folder`. ChampyToo also looks into the folders within it. When it finds something
 new, `Import` copies all of that at once. The list says what is new, and what you have already.
+It also names the databases and photos that it knows, such as `96/97`.
 
 This can be imported:
 
