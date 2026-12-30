@@ -37,6 +37,15 @@ proc pushChange*(kind: EventType) =
   event.window.windowID = onlyWindow()
   discard pushEvent(event)
 
+proc pushTouch*(kind: EventType; x, y: float; finger = 1) =
+  ## A finger, at a place of the usual window.
+  var event: Event
+  event.`type` = kind
+  (event.tfinger.touchID, event.tfinger.fingerID) = (TouchID(1), FingerID(finger))
+  event.tfinger.windowID = onlyWindow()
+  (event.tfinger.x, event.tfinger.y) = (x / usualPlace.width.float, y / usualPlace.height.float)
+  discard pushEvent(event)
+
 proc pushButton*(kind: EventType; button: uint8; x, y: float) =
   var event: Event
   event.`type` = kind

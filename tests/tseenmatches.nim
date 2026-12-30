@@ -67,6 +67,18 @@ suite "the speed of a match":
       check abs(watcher.playMinute - usualMinute div speedUps[speed]) <= tolerance
       check name notin watcher.texts
 
+  test "goes up and down with + and -, but not from one end to the other":
+    let watcher = newWatcher(fasterSpeed)
+    watcher.show.beginPlay(Match())
+    const (fastest, normal) = ((fastestSpeed, "Fastest (8x)"), (normalSpeed, "Normal speed"))
+    for (key, expected) in {'+': fastest, '+': fastest, '-': (fasterSpeed, "Faster (4x)"),
+                            '-': (fastSpeed, "Fast (2x)"), '-': normal, '-': normal}:
+      watcher.script.press(key.code)
+      discard watcher.playMinute
+      check watcher.show.display.settings.matchSpeed == expected[0]
+      check expected[1] in watcher.texts
+      discard watcher.playPassages(0 ..< 4 * passagesInMinute)
+
   test "leaves nothing of its note behind":
     let lettering = readGameFonts().measure
     let (note, after) = (lettering.speedPage(fastSpeed, isOverOther = false),

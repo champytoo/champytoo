@@ -28,12 +28,12 @@ public class ChampyTooActivity extends SDLActivity {
       Os.setenv("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight", true);
       // The device's own button for that goes back in the game, and does not end it.
       Os.setenv("SDL_ANDROID_TRAP_BACK_BUTTON", "1", true);
-      // The controller types, and a keyboard on the screen would cover half of the page.
-      Os.setenv("SDL_ENABLE_SCREEN_KEYBOARD", "0", true);
     } catch (ErrnoException error) {
       throw new IllegalStateException(error);
     }
     super.onCreate(state);
+    // With a keyboard, Android would draw a frame around the whole game.
+    if (mSurface != null) mSurface.setDefaultFocusHighlightEnabled(false);
   }
 
   /** The program can only begin once, so nothing of it may stay when it has ended. */

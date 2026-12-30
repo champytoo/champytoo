@@ -1,8 +1,8 @@
-## Playing with the keyboard alone, and which device the player uses now.
+## Playing with the keyboard alone, or with a finger, and which device the player uses now.
 
-import std/options
+import std/[options, sequtils]
 import ../ui/controls
-import controller, player_input
+import controller, navigation, player_input
 
 # --- Device use ---
 # Whether the player uses the mouse now, or the controller or the keys that stand for it.
@@ -12,6 +12,7 @@ import controller, player_input
 
 type DeviceUse* = object
   isController*: bool
+  isFinger*: bool ## on a touch screen
   left: Option[MouseState]
     ## where the controller had the pointer, if the mouse was moved since, but has clicked nothing
 
@@ -20,7 +21,7 @@ func beginController(use: var DeviceUse) = use = DeviceUse(isController: true)
 func noteMouse(use: var DeviceUse; mouse, pointer: MouseState) =
   if mouse.buttons != {}: use.left = none(MouseState)
   elif use.isController: use.left = some(MouseState(x: pointer.x, y: pointer.y))
-  use.isController = false
+  (use.isController, use.isFinger) = (false, false)
 
 func follow*(use: var DeviceUse; events: seq[PlayerEvent]; pointer: MouseState): seq[PlayerEvent] =
   ## Learn from the events what is used after them. The `pointer` is where it was before them. What
@@ -35,6 +36,7 @@ func follow*(use: var DeviceUse; events: seq[PlayerEvent]; pointer: MouseState):
     of stickMoved:
       if event.stick.isPushed: use.beginController
     of mouseEvent: use.noteMouse(event.mouse, pointer)
+    of touchEvent: use = DeviceUse(isFinger: true)
     of gamepadRemoved: use = DeviceUse()
     of windowLeft:
       if use.left.isSome:
@@ -143,3 +145,83 @@ func update*(steering: var Steering; seconds: float; canRepeat: bool): seq[Playe
   steering.tapped = none(SteeringKey)
   steering.acting = some(ctrlSteers)
   @[actionCommand.begin]
+
+# --- Finger ---
+# What a finger on a touch screen does. For the game it is a mouse, but it has no second button and
+# can do some things that a mouse cannot.
+#
+# So when a finger comes down, that is no click yet. It is one with the left button when the finger
+# is lifted, and with the right one when it rests for a moment. When it moves to a side, it turns
+# the pages like those of a book, or changes the speed of a match. What can be dragged follows it,
+# and a button that counts again and again begins to count at once. A swipe from the edge of the
+# screen is for the system: with it Android shows its bars, or goes back.
+
+type
+  FingerState = enum
+    isUp
+    isUndecided ## It can still become any of these.
+    isMouse ## It holds a button of a mouse down.
+    isDone ## It means nothing more until it is lifted.
+  Fingertip* = object
+    state: FingerState
+    button: MouseButton ## that it holds down as a mouse
+    start: Touch ## where it came down
+    page: int ## the number of the page there
+    drags: bool ## Can be dragged what is there?
+    hasMoved: bool ## further than a finger that only rests
+    restedFor: float ## seconds
+
+const
+  swipeLength = 60 ## of the picture's pixels
+  restReach = 15 ## A finger is never quite still.
+  restTime = 0.5 ## seconds
+
+func toMouse(finger: Fingertip; touch: Touch): PlayerEvent =
+  ## A mouse in the place of the finger.
+  toMouse(MouseState(x: touch.x, y: touch.y, buttons: if touch.isDown: {finger.button} else: {}))
+
+func hold(finger: var Fingertip; button: MouseButton): PlayerEvent =
+  ## From now on it is a mouse, whose button went down where the finger did.
+  (finger.state, finger.button) = (isMouse, button)
+  finger.toMouse(finger.start)
+
+func meaningOfSwipe(page: ShownPage; isToRight: bool): Command =
+  ## Only during a match there are no pages to turn.
+  if page.controls.anyIt(it.turnings != {}):
+    if isToRight: previousPageCommand else: nextPageCommand
+  elif isToRight: fasterCommand
+  else: slowerCommand
+
+func decide(finger: var Fingertip; touch: Touch; page: ShownPage): seq[PlayerEvent] =
+  ## What it means that a finger is there now, after it came down somewhere.
+  let (aside, along) = (touch.x - finger.start.x, touch.y - finger.start.y)
+  if max(abs(aside), abs(along)) > restReach: finger.hasMoved = true
+  if not finger.hasMoved:
+    let place = MouseState(x: finger.start.x, y: finger.start.y)
+    return if touch.isDown or touch.isTaken: @[] else: place.click(leftButton)
+  if finger.drags: return @[finger.hold(leftButton), finger.toMouse(touch)]
+  if touch.isAtEdge or abs(aside) < swipeLength or abs(aside) <= 2 * abs(along): return @[]
+  finger.state = isDone
+  @[page.meaningOfSwipe(isToRight = aside > 0).begin]
+
+func move*(finger: var Fingertip; touch: Touch; page: ShownPage): seq[PlayerEvent] =
+  ## What it means that a finger comes down on a page, moves there, or is lifted.
+  if finger.state == isUp and touch.isDown:
+    let touched = page.controls.findAt(touch.x, touch.y).get(Control())
+    finger = Fingertip(state: if touched.repeats: isMouse else: isUndecided, start: touch,
+                       page: page.number, drags: touched.isDraggable)
+  if finger.state == isUndecided and page.number != finger.page: finger.state = isDone
+  result = case finger.state
+    of isMouse: @[finger.toMouse(touch)]
+    of isUndecided: finger.decide(touch, page)
+    of isUp, isDone: @[]
+  if not touch.isDown: finger.state = isUp
+
+func isWaiting*(finger: Fingertip): bool = finger.state == isUndecided and not finger.hasMoved
+  ## Does time decide what it means?
+
+func update*(finger: var Fingertip; seconds: float; page: ShownPage): seq[PlayerEvent] =
+  ## What happens by itself when `seconds` have gone by.
+  finger.restedFor += seconds
+  if not finger.isWaiting or finger.restedFor < restTime or page.number != finger.page: @[]
+  else: @[finger.hold(rightButton)]

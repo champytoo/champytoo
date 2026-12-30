@@ -4,6 +4,8 @@
     package="io.github.champytoo.champytoo">
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
   <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+  <!-- SDL hears of the gesture to go back as a key, and since Android 16 that needs
+       `enableOnBackInvokedCallback`. -->
   <!-- To import databases, photos, sounds and saved games from wherever the player has them. -->
   <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
@@ -14,6 +16,7 @@
       android:allowBackup="true"
       android:extractNativeLibs="false"
       android:hardwareAccelerated="true"
+      android:enableOnBackInvokedCallback="false"
       android:requestLegacyExternalStorage="true"
       android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
     <!-- All these changes are for SDL to follow: Android must not start the program anew for them. -->

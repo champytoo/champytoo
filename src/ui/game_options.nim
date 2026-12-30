@@ -61,8 +61,8 @@ const
     controlsSection: {}, dataSection: {}]
   optionsArea = area(32, 101, 576, 337)
   optionsGap = 6
-  mostHeight = 120 ## of an option
-  (headHeight, lineHeight, margin) = (28, 19, 8)
+  mostHeight = 126 ## of an option
+  (headHeight, textGap, lineHeight, margin) = (28, 8, 19, 8)
   valueWidth = 130
   besideValue = 8 ## at least, between the text of a button and its sides
 
@@ -147,7 +147,7 @@ func addOption(page: var Page; place: Area; text: OptionText; target: int) =
   page.addButton(area(inner.x + inner.width - width, inner.y, width, headHeight), [text.value],
                  if text.isFixed: none(int) else: some(target), style(medium, silver),
                  box(if text.isFixed: gray else: darkBlue))
-  let words = area(inner.x, inner.y + headHeight + 2, inner.width, lineHeight)
+  let words = area(inner.x, inner.y + headHeight + textGap, inner.width, lineHeight)
   let room = (place.y + place.height - words.y) div lineHeight
   if page.addParagraphs(words, text.explanation, style(medium, silver), room) > room and
       not isTranslated():

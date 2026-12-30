@@ -401,7 +401,8 @@ suite "the page about the controls":
       (goal(toPreviousPage), goal(toNextPage))
     check turnings(mouseDevice) == (displaySection.targetOf, ord(keyboardDevice))
     check turnings(keyboardDevice) == (ord(mouseDevice), ord(controllerDevice))
-    check turnings(controllerDevice) == (ord(keyboardDevice), dataSection.targetOf)
+    check turnings(controllerDevice) == (ord(keyboardDevice), ord(touchDevice))
+    check turnings(touchDevice) == (ord(controllerDevice), dataSection.targetOf)
 
   test "swaps the buttons of a controller for now and for later":
     let folder = newFolder()

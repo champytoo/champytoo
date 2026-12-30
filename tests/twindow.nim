@@ -147,6 +147,20 @@ suite "the window":
       window[].letType(isTyping)
       check takesTexts() == (isTyping and not usesGamepad)
 
+  test "a keyboard on the screen that was sent away comes back with a touch":
+    window[].letType(true)
+    var count: cint
+    let windows = getWindows(count)
+    defer: sdlFree(windows)
+    discard stopTextInput(windows[0]) # as SDL does when the player sends it away
+    for comesBack in [false, true]:
+      if comesBack:
+        for change in [EVENT_FINGER_DOWN, EVENT_FINGER_UP]: pushTouch(change, 5, 5)
+      discard window[].nextEvents
+      window[].letType(true)
+      check textInputActive(windows[0]) == comesBack
+    window[].letType(false)
+
   test "remembers its place, but not the one that it has while it fills the screen":
     window[].fillScreen(false)
     check window[].settings == WindowSettings(place: usualPlace)
@@ -182,6 +196,8 @@ suite "the window":
           pushButton(change, BUTTON_RIGHT, 5, 5)
       of keyboardDevice: pushKey(SDLK_UP)
       of controllerDevice: pushGamepadButton(GAMEPAD_BUTTON_DPAD_UP, isDown = true)
+      of touchDevice:
+        for change in [EVENT_FINGER_DOWN, EVENT_FINGER_UP]: pushTouch(change, 5, 5)
       discard window[].nextEvents
       check window[].state.device == device
 
@@ -191,13 +207,35 @@ suite "the window":
     pushKey(SDLK_UP, isDown = false)
     pushKey(SDLK_LCTRL)
     pushKey(SDLK_DELETE)
-    pushKey(SDLK_AC_BACK) # a button of Android devices
     let events = window[].nextEvents
     check events.mapIt(it.kind) == [steeringPressed, steeringPressed, steeringReleased,
-                                     steeringPressed, steeringPressed, steeringPressed]
-    check events.mapIt(it.key) == [upSteers, upSteers, upSteers, ctrlSteers, deleteSteers,
-                                   deleteSteers]
-    check events.mapIt(it.isRepeated) == [false, true, false, false, false, false]
+                                     steeringPressed, steeringPressed]
+    check events.mapIt(it.key) == [upSteers, upSteers, upSteers, ctrlSteers, deleteSteers]
+    check events.mapIt(it.isRepeated) == [false, true, false, false, false]
+
+  test "the first finger on a touch screen is followed, with its place on the picture":
+    pushTouch(EVENT_FINGER_DOWN, 480, 360)
+    pushTouch(EVENT_FINGER_DOWN, 100, 100, finger = 2)
+    pushTouch(EVENT_FINGER_MOTION, 960, 360)
+    pushTouch(EVENT_FINGER_UP, 100, 100, finger = 2)
+    pushTouch(EVENT_FINGER_CANCELED, 960, 360)
+    pushTouch(EVENT_FINGER_DOWN, 9, 360)
+    pushTouch(EVENT_FINGER_UP, 9, 360)
+    let touches = window[].nextEvents.mapIt(it.touch)
+    check touches.mapIt((it.x, it.y)) == [(320, 240), (639, 240), (639, 240), (6, 240), (6, 240)]
+    check touches.mapIt(it.isDown) == [true, true, false, true, false]
+    check touches.mapIt(it.isTaken) == [false, false, true, false, false]
+    check touches.mapIt(it.isAtEdge) == [false, false, false, true, true]
+
+  test "the button of Android devices to go back does only that, whatever the player uses":
+    for change in [EVENT_FINGER_DOWN, EVENT_FINGER_UP]: pushTouch(change, 5, 5)
+    discard window[].nextEvents
+    pushKey(SDLK_AC_BACK)
+    pushKey(SDLK_AC_BACK, isRepeated = true)
+    pushKey(SDLK_AC_BACK, isDown = false)
+    let events = window[].nextEvents
+    check events.len == 1 and events[0].kind == keyEvent and events[0].code == backKey.code
+    check window[].state.device == touchDevice
 
   test "Select changes the speed when it comes up, unless it was held with Start to quit":
     pushGamepadButton(GAMEPAD_BUTTON_BACK, isDown = true)

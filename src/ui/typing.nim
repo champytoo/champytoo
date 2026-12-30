@@ -12,6 +12,7 @@ type Typing* = object
 const
   fieldsArea = area(20, 80, 601, 341)
   field = fieldsArea.rows(5)[2] ## in the middle
+  typedArea* = field
   promptArea = area(20, 184, 601, 24)
   helpArea = area(20, 292, 601, 44)
   (cursorGap, cursorWidth, cursorHeight) = (3, 2, 22)

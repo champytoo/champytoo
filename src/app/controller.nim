@@ -156,7 +156,7 @@ func pointAt(screen: Screen; control: Control): MouseState =
   let (x, y) = control.middle
   MouseState(x: x, y: y, buttons: screen.mouse.buttons)
 
-func click(mouse: MouseState; button: MouseButton): seq[PlayerEvent] =
+func click*(mouse: MouseState; button: MouseButton): seq[PlayerEvent] =
   ## Press and release a button there.
   @[toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons + {button})),
     toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons - {button}))]
@@ -328,6 +328,8 @@ func press*(controller: var Controller; screen: Screen; command: Command): seq[P
   of alternateCommand: (if onlyTypes: @[] else: controller.choose(screen, rightButton))
   of doneCommand: controller.finish(screen)
   of speedCommand: @[toKey(' ')]
+  of fasterCommand, slowerCommand:
+    if isTyping: @[] else: @[toKey(if command == fasterCommand: '+' else: '-')]
   of previousPageCommand: controller.turnPage(screen, toPreviousPage)
   of nextPageCommand: controller.turnPage(screen, toNextPage)
   of topCommand: controller.goToEnd(screen, up)

@@ -16,10 +16,12 @@ type
     trust: MouseTrust
     restsAt: tuple[x, y: float] ## the place in case it may be knocked
     isAway: bool ## Does the player use another window?
-    device*: InputDevice ## which the player has used last; a touch screen counts as a mouse
+    device*: InputDevice ## which the player has used last
     controller*: ControllerKind ## that is connected, or was used last
     swapsButtons*: bool ## as in a `ControllerLayout`
     swapped: set[uint8] ## the buttons that are held and went down while that was so
+    finger: Option[(TouchID, FingerID)] ## that is on a touch screen; any others do not count
+    isAtEdge: bool ## Did it come down there?
     stick: StickPosition
     holdsSelect, holdsStart: bool
     isSelectAlone: bool ## Has Start not been held since Select went down?
@@ -29,8 +31,10 @@ type
 const
   (pulledFrom, releasedFrom) = (0.5, 0.3) ## so that one that trembles counts once
   leastMove = 8.0 ## of the mouse, when it may be knocked
+  edge = 0.04 ## of a touch screen, on both sides: there Android has the gesture to go back
   windowChanges = [EVENT_WINDOW_FOCUS_GAINED, EVENT_WINDOW_RESIZED, EVENT_WINDOW_PIXEL_SIZE_CHANGED,
                    EVENT_WINDOW_ENTER_FULLSCREEN, EVENT_WINDOW_LEAVE_FULLSCREEN]
+  fingerChanges* = [EVENT_FINGER_DOWN, EVENT_FINGER_MOTION, EVENT_FINGER_UP, EVENT_FINGER_CANCELED]
 
 proc moveMouse(devices: var InputDevices; x, y: float) =
   ## Remember where the mouse is, on the picture.
@@ -70,7 +74,7 @@ func toSteeringKey(code: uint32): Option[SteeringKey] =
   of SDLK_PAGEDOWN: some(pageDownSteers)
   of SDLK_HOME: some(homeSteers)
   of SDLK_END: some(endSteers)
-  of SDLK_DELETE, SDLK_AC_BACK: some(deleteSteers) # the second is a button of Android devices
+  of SDLK_DELETE: some(deleteSteers)
   of SDLK_LCTRL, SDLK_RCTRL: some(ctrlSteers)
   of SDLK_LALT, SDLK_RALT: some(altSteers)
   of SDLK_LSHIFT, SDLK_RSHIFT: some(shiftSteers)
@@ -87,6 +91,8 @@ proc toCharacter(event: KeyboardEvent): Option[PlayerEvent] =
 proc toPlayerEvent(event: KeyboardEvent; writes: bool): Option[PlayerEvent] =
   ## What a key asks for. Those that write something only count if the key `writes`, as else the
   ## system sends the text.
+  if event.key == SDLK_AC_BACK: # a button or a gesture of Android devices
+    return if event.down and not event.repeat: some(toKey(backKey)) else: none(PlayerEvent)
   let key = event.key.toSteeringKey
   let withAlt = (event.`mod` and KMOD_ALT) != 0
   if not event.down:
@@ -204,17 +210,50 @@ proc findKind(gamepad: Gamepad): ControllerKind =
     nintendoController
   else: otherController
 
+proc isFromScreen(event: Event): bool =
+  ## Is it no real keyboard that sends this, but one on a touch screen, or the gesture to go back?
+  event.`type` == EVENT_KEY_DOWN and event.key.key == SDLK_AC_BACK or
+    screenKeyboardShown(getKeyboardFocus())
+
 proc noteDevice(devices: var InputDevices; event: Event) =
   ## Remember what the player uses. A stick does not count, as it often trembles.
   case event.`type`
   of EVENT_GAMEPAD_BUTTON_DOWN:
     devices.device = controllerDevice
     devices.controller = getGamepadFromID(event.gbutton.which).findKind
-  of EVENT_KEY_DOWN, EVENT_TEXT_INPUT: devices.device = keyboardDevice
+  of EVENT_KEY_DOWN, EVENT_TEXT_INPUT:
+    if not event.isFromScreen: devices.device = keyboardDevice
   of EVENT_GAMEPAD_REMOVED, EVENT_MOUSE_BUTTON_DOWN: devices.device = mouseDevice
   else: discard
 
 func usesGamepad*(devices: InputDevices): bool = devices.device == controllerDevice
+
+func usesFinger*(devices: InputDevices): bool = devices.device == touchDevice
+
+proc isOnScreen(finger: TouchFingerEvent): bool =
+  ## Not on a trackpad, and no mouse or pen either: SDL also reports those as what they are.
+  finger.touchID notin [MOUSE_TOUCHID, PEN_TOUCHID] and getTouchDeviceType(finger.touchID) notin
+    [TOUCH_DEVICE_INDIRECT_ABSOLUTE, TOUCH_DEVICE_INDIRECT_RELATIVE]
+
+proc beginsTouch*(devices: var InputDevices; event: Event): bool =
+  ## Does a finger come down on a touch screen? Then it is followed. Its place here is still the one
+  ## on the screen, from 0 to 1.
+  if event.`type` != EVENT_FINGER_DOWN or devices.finger.isSome or not event.tfinger.isOnScreen:
+    return false
+  devices.finger = some((event.tfinger.touchID, event.tfinger.fingerID))
+  devices.isAtEdge = event.tfinger.x < edge or event.tfinger.x > 1 - edge
+  devices.device = touchDevice
+  true
+
+func followFinger(devices: var InputDevices; event: Event): Option[PlayerEvent] =
+  ## What the finger does that came down first.
+  let finger = event.tfinger
+  if devices.finger != some((finger.touchID, finger.fingerID)): return none(PlayerEvent)
+  let isDown = event.`type` in [EVENT_FINGER_DOWN, EVENT_FINGER_MOTION]
+  if not isDown: devices.finger = none((TouchID, FingerID))
+  some(PlayerEvent(kind: touchEvent, touch: Touch(
+    x: int(clamp(finger.x, 0, pictureWidth - 1)), y: int(clamp(finger.y, 0, pictureHeight - 1)),
+    isDown: isDown, isAtEdge: devices.isAtEdge, isTaken: event.`type` == EVENT_FINGER_CANCELED)))
 
 proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false): seq[PlayerEvent] =
   ## What the player asks for with an event, whose places are those on the picture. `keysWrite`
@@ -225,6 +264,7 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false)
   of EVENT_QUIT: result.add PlayerEvent(kind: windowClosed)
   of EVENT_WINDOW_FOCUS_LOST:
     devices.isAway = true
+    devices.finger = none((TouchID, FingerID))
     result.add PlayerEvent(kind: windowLeft)
   of windowChanges:
     if event.`type` == EVENT_WINDOW_FOCUS_GAINED: devices.isAway = false
@@ -232,12 +272,14 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false)
   of EVENT_KEY_DOWN, EVENT_KEY_UP: result = event.key.toPlayerEvent(keysWrite).toSeq
   of EVENT_TEXT_INPUT: result = toPlayerEvents($event.text.text)
   of EVENT_MOUSE_MOTION:
-    if devices.followMouse(event.motion.x, event.motion.y): result.add toMouse(devices.mouse)
+    if devices.followMouse(event.motion.x, event.motion.y):
+      result.add toMouse(devices.mouse)
   of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP:
     devices.moveMouse(event.button.x, event.button.y)
     devices.trust = isMoved
     devices.changeButton(event.button, isDown = event.`type` == EVENT_MOUSE_BUTTON_DOWN)
     result.add toMouse(devices.mouse)
+  of fingerChanges: result = devices.followFinger(event).toSeq
   of EVENT_GAMEPAD_ADDED:
     devices.controller = openGamepad(event.gdevice.which).findKind # opened, or it reports nothing
     inc devices.gamepads

@@ -1,7 +1,7 @@
 ## The window: it shows the picture as large as fits, always 4:3, with its glow and its fades.
 
 import std/[math, monotimes, options, os, sequtils, times]
-import ../ui/[areas, controls, draw_commands, lettering, pictures, preferences]
+import ../ui/[areas, controls, draw_commands, lettering, pictures, preferences, typing]
 import graphics_programs, input_devices, monitor, painter, pixel_canvas, player_input, problems, sdl
 
 # --- Fading ---
@@ -112,6 +112,7 @@ type
     fading: Fading
     place: Area ## on the desktop, when it last did not fill the screen
     fillsScreen: bool
+    asksForTexts: bool ## Is the system to send what the player types?
     hasNews: bool ## since the window was last drawn
     settlesAt: MonoTime ## until when it is drawn again and again
 
@@ -181,6 +182,7 @@ proc openRenderer(window: var GameWindow; title: string; kept: Option[Area]) =
   introduce()
   # Else SDL looks at a controller a thousand times a second while it waits.
   discard setHint(HINT_AUTO_UPDATE_JOYSTICKS, "0")
+  discard setHint(HINT_TOUCH_MOUSE_EVENTS, "0") # a finger can do more than a mouse
   ensure init(INIT_VIDEO or INIT_GAMEPAD)
   window.place = placeWindow(kept, listScreens(), getDisplayContentScale(getPrimaryDisplay()))
   let shape = when defined(android): WINDOW_FULLSCREEN else: WINDOW_RESIZABLE or WINDOW_HIDDEN
@@ -415,7 +417,7 @@ proc savePicture*(window: var GameWindow; path: string) =
   ensure savePNG(surface, cstring(path))
 
 proc findPlace(window: GameWindow; event: var Event) =
-  ## Give an event of the mouse its place on the picture.
+  ## Give an event of the mouse or a finger its place on the picture.
   discard convertEventToRenderCoordinates(window.renderer, event)
   if not window.isOnMonitor: return
   template toMonitor(place: untyped) =
@@ -424,14 +426,32 @@ proc findPlace(window: GameWindow; event: var Event) =
   case event.`type`
   of EVENT_MOUSE_MOTION: toMonitor(event.motion)
   of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP: toMonitor(event.button)
+  of fingerChanges: toMonitor(event.tfinger)
   else: discard
 
-proc letType*(window: GameWindow; isTyping: bool) =
+proc askForTexts(window: GameWindow) =
+  ## Let the system send texts from now on. When it shows a keyboard on the screen, it moves the
+  ## picture up so that this does not cover what is typed.
+  when defined(android): # Other systems know themselves when there is no other keyboard.
+    discard setHint(HINT_ENABLE_SCREEN_KEYBOARD, if window.devices.usesFinger: cstring"1"
+                                                  else: cstring"0")
+  var left, top, right, bottom: cfloat
+  discard renderCoordinatesToWindow(window.renderer, cfloat(typedArea.x), cfloat(typedArea.y),
+                                    left, top)
+  discard renderCoordinatesToWindow(window.renderer, cfloat(typedArea.x + typedArea.width),
+                                    cfloat(typedArea.y + typedArea.height), right, bottom)
+  var place = Rect(x: cint(left), y: cint(top), w: cint(right - left), h: cint(bottom - top))
+  discard setTextInputArea(window.window, addr place, 0)
+  ensure startTextInput(window.window)
+
+proc letType*(window: var GameWindow; isTyping: bool) =
   ## Ask the system for texts only while the player types one. It may show a keyboard on the screen
-  ## then, which nobody needs who chooses the letters with a controller.
+  ## then, which nobody needs who chooses the letters with a controller. The player can send it
+  ## away, and a touch brings it back.
   let needsTexts = isTyping and not window.devices.usesGamepad
-  if needsTexts == textInputActive(window.window): return
-  ensure if needsTexts: startTextInput(window.window) else: stopTextInput(window.window)
+  if needsTexts == window.asksForTexts: return
+  if needsTexts: window.askForTexts else: ensure stopTextInput(window.window)
+  window.asksForTexts = needsTexts
 
 proc wakeWindow*() {.nimcall, gcsafe, raises: [].} =
   ## End its waiting. Any thread can do that.
@@ -465,6 +485,8 @@ proc nextEvents*(window: var GameWindow; pace = moves): seq[PlayerEvent] =
   result = @[]
   while isThere:
     if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST: window.follow(event)
+    if window.devices.beginsTouch(event):
+      window.asksForTexts = textInputActive(window.window)
     window.findPlace(event)
     let events = window.devices.toPlayerEvents(event, keysWrite)
     if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels

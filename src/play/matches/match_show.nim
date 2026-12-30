@@ -112,22 +112,37 @@ proc endNote(show: MatchShow) =
   show.display.change(withoutSpeed(show.display.lettering))
   show.noteEnds = none(Duration)
 
-proc take(show: MatchShow; key: Option[char]) =
-  ## The space bar changes the speed, and any other key stops the match.
-  if key.isNone: return
-  if key != some(' '):
-    show.isInterrupted = true
-    return
+func findSpeed(show: MatchShow; key: char): Option[MatchSpeed] =
+  ## How fast the match is to go after a key, if that is what the key is for.
+  let speed = show.display.settings.matchSpeed
   if show.hasOldSpeeds:
-    show.display.settings.matchSpeed =
-      if show.display.settings.matchSpeed == normalSpeed: fastSpeed else: normalSpeed
-    return
-  show.display.settings.matchSpeed = show.display.settings.matchSpeed.next
+    return if key != ' ': none(MatchSpeed)
+           else: some(if speed == normalSpeed: fastSpeed else: normalSpeed)
+  case key
+  of ' ': some(speed.next)
+  of '+': some(speed.faster)
+  of '-': some(speed.slower)
+  else: none(MatchSpeed)
+
+proc change(show: MatchShow; speed: MatchSpeed) =
+  ## Let the match go as fast as that from now on.
+  if speed == show.display.settings.matchSpeed: return
+  show.display.settings.matchSpeed = speed
+  if show.hasOldSpeeds: return
   # If the match goes slower now, it does not have to wait for the passages that are over.
   show.minuteBegun = min(show.minuteBegun,
                          show.display.time - show.hurry(show.passage * passageTime))
   show.sounds.endSpeech
-  show.noteSpeed
+
+proc take(show: MatchShow; key: Option[char]) =
+  ## Some keys change the speed, and any other one stops the match.
+  if key.isNone: return
+  let speed = show.findSpeed(key.get)
+  if speed.isNone:
+    show.isInterrupted = true
+    return
+  show.change(speed.get)
+  if not show.hasOldSpeeds: show.noteSpeed
 
 proc letPass(show: MatchShow; time: Duration) =
   ## Let some time of the match go by. If its speed changes, the rest of it goes at the new one.

@@ -67,7 +67,8 @@ type
     backCommand, mainMenuCommand ## go back by one step, or all the way
     previousPageCommand, nextPageCommand
     topCommand, bottomCommand ## of a column
-    speedCommand ## of a match: the next one
+    speedCommand ## of a match: the next one, and after the fastest the first again
+    fasterCommand, slowerCommand
     quitCommand ## goes to the first menu, and from there out of the program
     fullScreenCommand ## or a window
     pictureCommand ## the sharper picture, or the original's own pixels
@@ -78,14 +79,21 @@ type
     pageUpSteers, pageDownSteers, homeSteers, endSteers, deleteSteers,
     ctrlSteers, altSteers, shiftSteers
   StickPosition* = tuple[x, y: float] ## -1 to 1 each
+  Touch* = object
+    ## A finger on a touch screen.
+    x*, y*: int
+    isDown*: bool
+    isAtEdge*: bool ## It came down at a side of the screen.
+    isTaken*: bool ## The system has made a gesture of its own of it.
   PlayerEventKind* = enum
-    mouseEvent, keyEvent, commandBegun, commandEnded, stickMoved, gamepadRemoved,
+    mouseEvent, touchEvent, keyEvent, commandBegun, commandEnded, stickMoved, gamepadRemoved,
     steeringPressed, steeringReleased,
     windowLeft ## for another one
     windowClosed
   PlayerEvent* = object
     case kind*: PlayerEventKind
     of mouseEvent: mouse*: MouseState
+    of touchEvent: touch*: Touch
     of keyEvent: code*: KeyCode
     of commandBegun, commandEnded: command*: Command
     of stickMoved: stick*: StickPosition

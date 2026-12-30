@@ -1,4 +1,4 @@
-## Playing with the keyboard, and where the keys and buttons for going back lead.
+## Playing with the keyboard or with a finger, and where the keys and buttons for going back lead.
 ##
 ## Needs nothing of the original.
 
@@ -150,6 +150,84 @@ suite "the keys that stand for a controller":
             if leftButton in screen.mouse.buttons: clicked.add controller.findSelected(screen)
     check clicked == [some(controls[1])]
     check screen.mouse.buttons == {}
+
+# --- A finger ---
+# What a finger does on a touch screen.
+
+const
+  (nextNumber, nameNumber, moreNumber, shirtNumber) = (1, 2, 3, 4)
+  list = ShownPage(number: 5, controls: @[
+    Control(number: nextNumber, x: 500, y: 440, width: 100, height: 30, turnings: {toNextPage}),
+    Control(number: nameNumber, x: 20, y: 100, width: 600, height: 20),
+    Control(number: moreNumber, x: 20, y: 200, width: 600, height: 20, repeats: true),
+    Control(number: shirtNumber, x: 20, y: 300, width: 600, height: 20, isDraggable: true)])
+  (onName, onMore, onShirt) = (110, 210, 310) ## how far down these are
+
+func touch(x, y: int; isDown = true): Touch = Touch(x: x, y: y, isDown: isDown)
+
+func describe(events: seq[PlayerEvent]): seq[string] =
+  result = @[]
+  for event in events:
+    result.add(if event.kind == commandBegun: $event.command
+               elif event.mouse.buttons == {}: "up at " & $event.mouse.x
+               else: "down at " & $event.mouse.x)
+
+func moveAll(places: openArray[Touch]; page = list): seq[string] =
+  ## What a finger does that comes down, moves and is lifted at these places.
+  result = @[]
+  var finger = Fingertip()
+  for place in places: result.add finger.move(place, page).describe
+
+suite "a finger on a touch screen":
+  test "clicks where it came down, when it is lifted":
+    for y in [onName, onShirt]:
+      check moveAll([touch(300, y)]).len == 0
+      check moveAll([touch(300, y), touch(306, y + 4), touch(306, y, false)]) ==
+        ["down at 300", "up at 300"]
+
+  test "turns the page when it moves to a side, and clicks nothing":
+    for (goal, command) in [(200, nextPageCommand), (400, previousPageCommand)]:
+      check moveAll([touch(300, onName), touch(goal, onName + 20), touch(10, onName),
+                     touch(10, onName, false)]) == [$command]
+      check moveAll([touch(300, onName), touch(goal, onName, false)]) == [$command]
+    # Up or down, or not far enough, it means nothing.
+    for (x, y) in [(300, onName + 90), (220, onName + 90), (260, onName)]:
+      check moveAll([touch(300, onName), touch(x, y), touch(x, y, false)]).len == 0
+
+  test "means nothing when it is the system that makes something of it":
+    let start = Touch(x: 300, y: onName, isDown: true, isAtEdge: true)
+    check moveAll([start, Touch(x: 400, y: onName, isDown: true, isAtEdge: true)]).len == 0
+    check moveAll([start, Touch(x: 300, y: onName, isTaken: true)]).len == 0
+    check moveAll([start, Touch(x: 300, y: onName)]).len == 2 # but it can click there
+
+  test "changes the speed of a match, where there are no pages to turn":
+    for (goal, command) in [(400, fasterCommand), (200, slowerCommand)]:
+      check moveAll([touch(300, onName), touch(goal, onName)], ShownPage(number: 1)) == [$command]
+
+  test "drags what can be dragged, from where it came down":
+    check moveAll([touch(300, onShirt), touch(305, onShirt), touch(200, onShirt),
+                   touch(200, onShirt, false)]) == ["down at 300", "down at 200", "up at 200"]
+
+  test "is a mouse at once on a button that counts again and again":
+    check moveAll([touch(300, onMore), touch(200, onMore), touch(200, onMore, false)]) ==
+      ["down at 300", "down at 200", "up at 200"]
+
+  test "is the right button once it has rested, but not on another page":
+    for (page, isSame) in [(list, true), (ShownPage(number: 6), false)]:
+      var finger = Fingertip()
+      discard finger.move(touch(300, onShirt), list)
+      check finger.isWaiting and finger.update(0.4, page).len == 0
+      let pressed = finger.update(0.15, page)
+      check finger.update(1.0, page).len == 0
+      let after = pressed & finger.move(touch(100, onShirt), page) &
+        finger.move(touch(100, onShirt, false), page)
+      check after.mapIt((it.mouse.x, it.mouse.buttons)) == (
+        if isSame: @[(300, {rightButton}), (100, {rightButton}), (100, {})] else: @[])
+
+  test "does not count as resting once it has moved":
+    var finger = Fingertip()
+    for x in [300, 330]: discard finger.move(touch(x, onName), list)
+    check not finger.isWaiting and finger.update(1.0, list).len == 0
 
 # --- Going back ---
 # Where the Escape key leads, and B on a controller.

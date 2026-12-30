@@ -10,6 +10,7 @@ type Playing = object
   page: ShownPage ## which the player sees
   controller: Controller
   steering: Steering
+  finger: Fingertip
   mouse: MouseState
   hasGlow: bool ## around what the controller has selected
   use: DeviceUse
@@ -29,7 +30,7 @@ proc screen(playing: Playing): Screen =
 
 proc pace(playing: Playing): Pace =
   ## How soon something can happen that does not wake the window.
-  if playing.controller.isMoving or playing.steering.isWaiting: moves
+  if playing.controller.isMoving or playing.steering.isWaiting or playing.finger.isWaiting: moves
   elif playing.session.silence > DurationZero: computes
   else: asleep
 
@@ -42,7 +43,9 @@ proc interpret(playing: var Playing; events: seq[PlayerEvent]): seq[PlayerEvent]
       result.add quitCommand.begin
       continue
     let meant = playing.steering.steer(event, isTyping, playing.use.isController)
-    result.add playing.use.follow(meant, playing.mouse)
+    for followed in playing.use.follow(meant, playing.mouse):
+      if followed.kind != touchEvent: result.add followed
+      else: result.add playing.finger.move(followed.touch, playing.page)
 
 proc savePicture(window: var GameWindow) =
   ## Save what the window shows, beside the saved games.
@@ -75,7 +78,8 @@ proc act(playing: var Playing; events: seq[PlayerEvent]) =
     of gamepadRemoved: playing.act(playing.controller.letGo(playing.screen))
     of windowLeft: discard
     of windowClosed: playing.session.leave
-    of steeringPressed, steeringReleased: discard # `steering.nim` has put others in their place
+    of steeringPressed, steeringReleased, touchEvent: discard
+      # `steering.nim` has put others in their place
 
 func selected(playing: Playing): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
@@ -86,8 +90,10 @@ func selected(playing: Playing): Option[Area] =
   else: some(area(control.get.x, control.get.y, control.get.width, control.get.height))
 
 func hasPointer(playing: Playing): bool =
-  ## Is the pointer shown? Nobody needs it who goes from one control to the next, and sees the glow.
-  not (playing.hasGlow and playing.use.isController) or playing.controller.needsPointer
+  ## Is the pointer shown? Nobody needs it who goes from one control to the next, and sees the glow,
+  ## or who has a finger there.
+  not (playing.use.isFinger or playing.hasGlow and playing.use.isController) or
+    playing.controller.needsPointer
 
 func atEnd(area: Area): MouseState =
   ## A place for the football, where it covers as little as possible of a button's text.
@@ -102,6 +108,7 @@ proc showWhatIsNext(playing: var Playing) =
   playing.window[].select(if isBusy: none(Area) else: selected)
   let pointer = if playing.hasPointer: some(playing.mouse)
                 elif isBusy and selected.isSome: some(selected.get.atEnd)
+                elif isBusy: some(playing.mouse)
                 else: none(MouseState)
   playing.window[].showPointer(pointer, isBusy)
 
@@ -135,6 +142,7 @@ proc letPass(playing: var Playing; seconds: float) =
   ## Go on with what happens by itself.
   playing.window[].letPass(seconds)
   playing.act(playing.steering.update(seconds, playing.canRepeat))
+  playing.act(playing.finger.update(seconds, playing.page))
   playing.act(playing.controller.update(playing.screen, seconds))
 
 proc watchScreen(playing: var Playing; events: seq[PlayerEvent]; dimsAfter: Duration) =

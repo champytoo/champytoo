@@ -25,6 +25,12 @@ func next*(speed: MatchSpeed): MatchSpeed =
   ## The next one up. After the fastest comes the first again.
   if speed == high(MatchSpeed): low(MatchSpeed) else: succ(speed)
 
+func faster*(speed: MatchSpeed): MatchSpeed =
+  if speed == high(MatchSpeed): speed else: succ(speed)
+
+func slower*(speed: MatchSpeed): MatchSpeed =
+  if speed == low(MatchSpeed): speed else: pred(speed)
+
 func change*(preferences: var set[Preference]; preference: Preference;
              sounds: set[Preference]) =
   ## Turn something on or off. Comments can also have what is extra, if that is one of the sounds.

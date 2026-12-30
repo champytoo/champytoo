@@ -25,6 +25,7 @@ type
     turnings*: set[Turning]
     sideways*: set[Turning] ## the same for who goes left or right from the end of a row of the list
     isEntry*: bool ## of a list, and not a button
+    isDraggable*: bool
     repeats*: bool ## as long as the button is held
     hasTwoWays*: bool ## A click on its left half goes back, and one on its right half forward.
     landing*: Option[Area] ## where that will be which is dropped on it, if not on all of it
@@ -70,7 +71,7 @@ func restingMouse*(): MouseState = MouseState(x: 320, y: 240)
 
 type
   InputDevice* = enum
-    mouseDevice, keyboardDevice, controllerDevice
+    mouseDevice, keyboardDevice, controllerDevice, touchDevice
   ControllerKind* = enum
     ## The buttons of controllers have different names in the same places.
     otherController, xboxController, playStationController, nintendoController, steamController

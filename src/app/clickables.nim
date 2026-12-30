@@ -92,8 +92,8 @@ func listControls*(clickables: Clickables; open: OpenPages): seq[Control] =
     result.add Control(number: target.number, x: area.x, y: area.y, width: area.width,
                        height: area.height, turnings: target.turnings,
                        sideways: target.sideways, isEntry: target.isEntry,
-                       repeats: target.repeats, hasTwoWays: target.hasTwoWays,
-                       landing: target.landing)
+                       isDraggable: target.isDraggable, repeats: target.repeats,
+                       hasTwoWays: target.hasTwoWays, landing: target.landing)
 
 func pages*(target: Target): set[PageKind] =
   ## Which pages belong to the names on a target.

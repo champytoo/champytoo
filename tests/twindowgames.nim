@@ -6,7 +6,7 @@ import app/[game_session, playing, sdl, window, window_display]
 import io/game_files
 import play/menus/menus as text_typing
 import sim/random
-import ui/[areas, controls, display, lettering, page, pictures]
+import ui/[areas, controls, display, lettering, page, page_parts, pictures]
 from helpers/folders import newFolder
 
 var wasKept: Atomic[bool]
@@ -65,7 +65,33 @@ proc typeOneText(display: WindowDisplay) {.gcsafe.} =
   discard display.askForText(TextRequest(title: "Title", mostLetters: 9))
   helpSeen.store(display.typingHelp)
 
+var touched: array[2, Atomic[int]] ## what a tap and a swipe on a touch screen have clicked
+
+proc touchList(display: WindowDisplay) {.gcsafe.} =
+  ## A game whose player touches the middle of a page, twice: the second time to turn it.
+  const (row, previousTarget, nextTarget) = (3, 1, 2)
+  for i, goal in [480.0, 300.0]:
+    var page = newPage(display.lettering)
+    page.addTextBox(area(0, 220, 640, 40), "A name", style(small, silver), box(darkBlue))
+    page.targets.add Target(number: row, area: area(0, 220, 640, 40))
+    page.addBottom(previousTarget, nextTarget)
+    display.show(page)
+    discard display.askFor(some(initDuration(milliseconds = 100))) # until it can be seen
+    {.cast(gcsafe).}:
+      pushTouch(EVENT_FINGER_DOWN, 480, 360)
+      pushTouch(EVENT_FINGER_MOTION, goal, 360)
+      pushTouch(EVENT_FINGER_UP, goal, 360)
+    touched[i].store(display.askFor(some(initDuration(seconds = 5))).get(-1))
+
 suite "a window with a game":
+  test "lets a finger click on a page, and turn it":
+    let window = new GameWindow
+    window.openUsual
+    let session = startSession(openGameFiles(newFolder()), Random(state: 1), touchList)
+    check window.play(session).reason == exited
+    check [touched[0].load, touched[1].load] == [3, 2]
+    window[].close
+
   test "fills the screen when the game asks for it":
     let window = new GameWindow
     window.openUsual

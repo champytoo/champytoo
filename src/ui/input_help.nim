@@ -15,8 +15,8 @@ type
     leftTrigger, rightTrigger, selectButton, startButton
 
 const
-  (devicesBar, tableArea) = (area(32, 97, 300, 21), area(32, 123, 576, 299))
-  swapArea = area(345, 97, 263, 21)
+  (devicesBar, tableArea) = (area(32, 97, 340, 21), area(32, 123, 576, 299))
+  swapArea = area(378, 97, 230, 21)
   swapTarget* = 10
   mostRows = 14
   noteArea = area(32, 425, 576, 16)
@@ -60,6 +60,21 @@ func listMouseRows(): seq[HelpRow] =
     (tr"Click an empty shirt box", tr"Give the player the lowest free number"),
     (tr"Right click on an empty box", tr"The same, but from 12 on"),
     (tr"Right click on a shirt number", tr"Take it away")]
+
+func listTouchRows(): seq[HelpRow] =
+  @[(tr"Tap a name", tr"See the page of a player or a team"),
+    (tr"Hold - or +", tr"Go on counting"),
+    (tr"Tap a button with arrows", tr"Right half: the next one. Left half: the one before"),
+    (tr"Swipe left or right", tr"Turn the pages"),
+    (tr"Android's back gesture", tr"Go back"),
+    (tr"Tap during a match", tr"Stop the match"),
+    (tr"Swipe during a match", tr"To the right: faster. To the left: slower"),
+    (tr"Drag a player on the pitch", tr"Give him another place"),
+    (tr"Hold him first, then drag", tr"Show him where to run"),
+    (tr"Drag a shirt number", tr"Give it to another player"),
+    (tr"Tap an empty shirt box", tr"Give the player the lowest free number"),
+    (tr"Hold an empty shirt box", tr"The same, but from 12 on"),
+    (tr"Hold a shirt number", tr"Take it away")]
 
 func listKeyboardRows(isMac: bool): seq[HelpRow] =
   @[(tr"Arrows", tr"Go from button to button"),
@@ -106,6 +121,7 @@ func describe(help: InputHelp): string =
   of controllerDevice:
     if help.controller.kind != otherController: ""
     else: tr"Select is the small button left of the middle, and Start the one right of it."
+  of touchDevice: tr"To hold something, let your finger rest on it for half a second."
 
 func describeSwap(controller: ControllerLayout): string =
   ## What the button says that swaps those of a controller.
@@ -124,7 +140,8 @@ func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;
   let device = ord(help.device)
   result.addTabs(devicesBar, [(ord(mouseDevice), @[tr"Mouse"]),
                               (ord(keyboardDevice), @[tr"Keyboard"]),
-                              (ord(controllerDevice), @[tr"Controller"])], device)
+                              (ord(controllerDevice), @[tr"Controller"]),
+                              (ord(touchDevice), @[tr"Touchscreen"])], device)
   result.addSections(sections,
                      previousPage = if device > 0: some(device - 1) else: none(int),
                      nextPage = if device < ord(high(InputDevice)): some(device + 1)
@@ -136,6 +153,7 @@ func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;
              of mouseDevice: listMouseRows()
              of keyboardDevice: listKeyboardRows(help.isMac)
              of controllerDevice: listControllerRows(help.controller)
+             of touchDevice: listTouchRows()
   let places = tableArea.rows(mostRows)
   result.addShade(area(tableArea.x, tableArea.y, tableArea.width, rows.len * places[0].height))
   for i, row in rows:
