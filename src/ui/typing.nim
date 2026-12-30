@@ -14,6 +14,8 @@ const
   field = fieldsArea.rows(5)[2] ## in the middle
   typedArea* = field
   promptArea = area(20, 184, 601, 24)
+  noteBottom = promptArea.y - 8
+  (noteWidth, noteLine, noteMargin) = (561, 18, 8)
   helpArea = area(20, 292, 601, 44)
   (cursorGap, cursorWidth, cursorHeight) = (3, 2, 22)
   cursorRoom = 2 * (cursorGap + cursorWidth) ## on both sides, so that the text is in the middle
@@ -50,6 +52,14 @@ func writeHelp(page: var Page; help: TypingHelp) =
            back = help.controller.nameOf(rightHandButton))]
   for i, row in helpArea.rows(rows.len): page.writeCentered(row, [rows[i]], style(small, white))
 
+func writeNote(page: var Page; note: string) =
+  ## Above the prompt, where an on-screen keyboard does not hide it.
+  let height = page.lettering.countRows(note, medium, noteWidth) * noteLine + 2 * noteMargin
+  let box = area(field.x, noteBottom - height, field.width, height)
+  page.addShade(box)
+  page.addParagraphs(area(box.x + (box.width - noteWidth) div 2, box.y + noteMargin, noteWidth,
+                          noteLine), note, style(medium, silver))
+
 func addButtons(page: var Page; isEnough: bool) =
   ## `Done` is gray as long as the text is not enough.
   var done = doneButton
@@ -66,6 +76,7 @@ func typingPage*(lettering: Lettering; game: Game; request: TextRequest; help: T
   if help == noHelp: result.addBar(bottomBar, [barButton(none(int), @[request.prompt], medium)])
   else:
     result.writeCentered(promptArea, [request.prompt], style(medium, white))
+    if request.note != "": result.writeNote(request.note)
     result.keep(helpArea, emptyHelp)
     result.writeHelp(help)
     result.addButtons(request.isEnough(request.text))

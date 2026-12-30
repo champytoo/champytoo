@@ -201,12 +201,12 @@ proc mayReplace(display: Display; library: Library; title, name: string;
       text: tr("<{name}> will be lost forever. Proceed ?", name = name)))
 
 proc askForName*(display: Display; library: Library; title, suggested: string;
-                 kinds: set[DataKind]; before = ""): Option[string] =
+                 kinds: set[DataKind]; before = ""; note = ""): Option[string] =
   ## What a database or photos are to be called in the library; none if the player gives up. If they
   ## have had a name `before`, nothing is lost when that is only written in another way.
   const mostLetters = 30
   let typed = display.askForText(TextRequest(title: title, mostLetters: mostLetters,
-    prompt: tr"Please enter a name for it", text: suggested, needsText: true))
+    prompt: tr"Please enter a name for it", note: note, text: suggested, needsText: true))
   let name = typed.get("").toFolderName
   if name == "": none(string)
   elif cmpIgnoreCase(name, before) == 0 or display.mayReplace(library, title, name, kinds):

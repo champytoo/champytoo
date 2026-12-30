@@ -95,7 +95,7 @@ func change*(draft: DatabaseDraft; kind: DatabaseKind; row: int; field, text: st
   let before = draft.files[kind].show(row, field)
   draft.files[kind].fill(row, field, text)
   draft.isChanged = true
-  if kind == teamRecords and field in ["UK Long Name", "Long Name", "UK Short Name", "Short Name"]:
+  if kind == teamRecords and field in teamNameFields:
     draft.renameTeam(before, text, draft.isCountry(row))
 
 func add*(draft: DatabaseDraft; kind: DatabaseKind; name: string): int =

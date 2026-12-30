@@ -86,7 +86,7 @@ func describe(choice: GameChoice; view: OptionsView): OptionText =
              else: tr("Original", context = "player count"),
       explanation: tr("Original: up to 5,000 with one league, 7,400 with two, 9,900 with " &
         "three, 14,800 with five, and 16,600 with all nine. With All, every player in the " &
-        "database makes it into the game."))
+        "database makes it into the game. Then transfers are cheaper, and the days take longer."))
   result.isFixed = view.isInGame
   result.explanation.add " "
   result.explanation.add (if view.isInGame: tr"This was decided before the game began."

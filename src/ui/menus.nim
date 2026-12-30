@@ -82,6 +82,8 @@ const
   mostOfFolder = 600 ## of its path; the original's was never that long
   leaguesArea = area(156, 160, 327, 221)
   leaguesMargin = 2
+  leaguesNoteArea = area(20, 390, 601, 20)
+  autosaveNoteArea = area(20, 400, 601, 20)
   leaguesInOrder* = [england, italy, spain, germany, france, scotland, netherlands, portugal,
                      belgium].complete ## of their buttons
   titleOrder = [england, scotland, italy, germany, france, spain, netherlands, belgium,
@@ -142,7 +144,8 @@ func startPage*(lettering: Lettering; folder: string; additions: set[StartItem];
 
 func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string;
                   version = ""): Page =
-  ## The leagues that a new game can have. The target of each is its place in the list.
+  ## The leagues that a new game can have. The target of each is its place in the list. Without a
+  ## `version` it is the original's page, which does not tell what more leagues mean.
   result = newPage(lettering)
   result.addTitle(gameName)
   result.addSubtitle(tr"Choose Leagues to Run")
@@ -152,6 +155,10 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string;
     let country = leaguesInOrder[number]
     result.addButton(row, tabButton(number, @[country.nameLeague], isShown = country in chosen,
                                     size = medium))
+  if version != "":
+    result.writeCentered(leaguesNoteArea,
+                         [tr"More leagues bring more players, and the days take longer."],
+                         style(small, white))
   result.addDone
   result.opening.start = some(0) # as at least one has to be chosen
   result.back = some(escapeTarget)
@@ -192,6 +199,10 @@ func slotsPage*(lettering: Lettering; title: string; slots: Slots; choices: seq[
   result = menuPage(lettering, Game(), menu, bottom = cancelButton,
                     turners = if pages.count > 1: some((previousSlots, nextSlots))
                               else: none((int, int)))
+  if autosave.isSome:
+    result.writeCentered(autosaveNoteArea,
+                         [tr"The autosave is kept every five minutes, and when you quit."],
+                         style(small, white))
   result.back = some(doneTarget)
 
 # --- Picking ---

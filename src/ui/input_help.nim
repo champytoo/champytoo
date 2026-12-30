@@ -119,7 +119,7 @@ func describe(help: InputHelp): string =
   of mouseDevice: tr"You can also play with the keyboard or a controller alone."
   of keyboardDevice: tr("Pictures are saved in {folder}", folder = help.pictureFolder)
   of controllerDevice:
-    if help.controller.kind != otherController: ""
+    if help.controller.kind != otherController: tr"<Mouse> tells what a right click does."
     else: tr"Select is the small button left of the middle, and Start the one right of it."
   of touchDevice: tr"To hold something, let your finger rest on it for half a second."
 

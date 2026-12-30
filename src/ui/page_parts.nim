@@ -289,6 +289,10 @@ func breakRows(lettering: Lettering; text: string; size: TextSize; width: int): 
   result = @[]
   for paragraph in text.splitParagraphs: result.add lettering.breakRows(paragraph, size, width)
 
+func countRows*(lettering: Lettering; text: string; size: TextSize; width: int): int =
+  ## How many rows a text needs.
+  lettering.breakRows(text, size, width).len
+
 func addParagraphs*(page: var Page; area: Area; text: string; style: Style;
                     mostRows = int.high): int {.discardable.} =
   ## Write a text whose paragraphs begin with `>`. The height of the area is that of one row.

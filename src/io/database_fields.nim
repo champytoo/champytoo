@@ -19,19 +19,22 @@ type
     else: discard
 
 const
-  notSet* = -1 ## a number that is not known; for a level, that of somebody with great promise
+  notSet* = -1 ## a number that is not known; for a potential, that of a great talent
   (abilityField*, potentialField*) = ("Ability", "Potential") ## of a player
+  (bigOccasionField*, ageField*) = ("Big-Occasion", "Age")
+  teamNameFields* = ["UK Long Name", "Long Name", "UK Short Name", "Short Name"]
+  drawnOfManager = ["Ability", "Motivating Abil", "Judgement", "Reputation"]
   skills* = 0 .. 20
-  levels = notSet .. 200
-  fits = 0 .. 2
-  answers = 0 .. 1
+  levels = 0 .. 200
+  fits* = 0 .. 2 ## not at all, or he can play there, or it is his own place
+  answers* = 0 .. 1
   numberFields = {
     "Developed": 0 .. 3, "EEC Member": answers, "Under 21": answers, "B team ?": answers,
     "Essential": answers, "Playing ?": answers, "Playing": answers, "Following": 0 .. 128,
     "Blend": skills, "League Std": skills, "Standard": skills, "Board Conf.": 0 .. 100,
     "Goalkeeper": fits, "Sweeper": fits, "Defence": fits, "Anchor": fits, "Midfield": fits,
     "Support": fits, "Attack": fits, "Right Sided": fits, "Left Sided": fits, "Central": fits,
-    "Ability": levels, "Potential": levels, "Motivating Abil": levels, "Judgement": levels,
+    "Ability": levels, "Potential": notSet .. 200, "Motivating Abil": levels, "Judgement": levels,
     "Adaptability": skills, "Aggression": skills, "Big-Occasion": skills, "Character": skills,
     "Consistency": skills, "Creativity": skills, "Determination": skills, "Dirtyness": skills,
     "Dribbling": skills, "Flair": skills, "Heading": skills, "Influence": skills,
@@ -71,6 +74,15 @@ func ruleOf*(database: Database; kind: DatabaseKind; field: string): FieldRule =
     let most = database.mostNumber(field)
     let numbers = numberFields.getOrDefault(field, 0 .. most)
     FieldRule(kind: wholeNumber, numbers: numbers.a .. min(numbers.b, most))
+
+func canBeUnknown*(database: Database; kind: DatabaseKind; field: string): bool =
+  ## Does a new game make up a number if there is a 0?
+  case kind
+  of teamRecords: false
+  of playerRecords:
+    let rule = database.ruleOf(kind, field)
+    field in [abilityField, potentialField] or rule.kind == wholeNumber and rule.numbers == skills
+  of managerRecords: field in drawnOfManager
 
 func isValid*(rule: FieldRule; text: string): bool =
   ## Can this be typed into a field with such a rule? Nothing always can.

@@ -43,6 +43,7 @@ type
   TextRequest* = object
     ## Something for the player to type.
     title*, prompt*: string
+    note*: string ## what is good to know about it, if the prompt does not say enough
     mostLetters*: int
     text*: string ## that is there already
     needsText*: bool ## Nothing, or nothing but spaces, is no answer.

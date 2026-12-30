@@ -15,6 +15,7 @@ const
   edit = startTargets[editItem]
   (teams, players) = (ord(teamRecords), ord(playerRecords))
   firstRow = firstRowTarget
+  potentialRow = firstRow + 21 ## of a player
   yes = 1
 
 proc openInvented(): DatabaseDraft = openDraft(openOfficial(inventedFolder))
@@ -75,7 +76,8 @@ suite "the records of a database":
   test "only take what a field can have":
     let database = openOfficial(inventedFolder)(playerFile).readDatabase
     proc allows(field, text: string): bool = database.ruleOf(playerRecords, field).isValid(text)
-    check allows("Ability", "200") and allows("Ability", "-1") and not allows("Ability", "201")
+    check allows("Ability", "200") and not allows("Ability", "201") and not allows("Ability", "-1")
+    check allows("Potential", "0") and allows("Potential", "-1")
     check allows("Pace", "20") and not allows("Pace", "21") and not allows("Pace", "fast")
     check allows("Date of Birth", "13.8.70") and not allows("Date of Birth", "31.13.70")
     check allows("Contract Ends", "6.99") and not allows("Contract Ends", "99")
@@ -195,3 +197,16 @@ suite "the database editor":
     let played = folder.change(["", "\b\b\b900", "\b\b\b120", ""], edit, players, firstRow,
                                firstRow + 22 - 1, doneTarget, doneTarget, doneTarget, doneTarget)
     check played.clicker.findPages("<900> cannot be here.").len == 1
+
+  test "tells what numbers mean that stand for something else":
+    let draft = openInvented()
+    for (field, text) in [("Ability", "0"), ("Potential", "-1"), ("Defence", "2")]:
+      draft.change(playerRecords, 0, field, text)
+    let library = openLibrary(newFolder())
+    library.keep("Mine", draft, openOfficial(inventedFolder), usualSeason)
+    let clicker = newFolder().playUntilClosed(newAutosave(newFolder() / "autosave"), ["", ""],
+      @[edit, players, firstRow, potentialRow, doneTarget, doneTarget, doneTarget],
+      gameFolder = library.listDatabases[0].folder).clicker
+    for text in ["0: unknown", "-1: great talent", "2: best there"]:
+      check clicker.findPages(text).len > 0
+    check clicker.findPages("-1 stands for a great talent.").len == 1

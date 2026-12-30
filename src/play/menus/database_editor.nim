@@ -95,15 +95,56 @@ func whatToType(rule: FieldRule): string =
     tr("A number from {least} to {most}", least = rule.numbers.a, most = rule.numbers.b)
   else: tr"Any text"
 
-proc typeValue(editor: Editor; database: Database; field, before: string;
+func explain(draft: DatabaseDraft; kind: DatabaseKind; field: string): string =
+  ## What a new game makes of what is in a field, if the player could not know that.
+  if kind == teamRecords:
+    return if field in teamNameFields:
+             tr"If you change the name, all players and managers stay with their team."
+           else: ""
+  if kind == playerRecords:
+    case field
+    of abilityField:
+      return tr("How good he is now. If it is 0, each new game works it out from his potential " &
+                "and his age.")
+    of potentialField:
+      return tr("How good he can become. If it is 0, each new game draws one that fits his club " &
+                "and his country. -1 stands for a great talent. In each new game, every third " &
+                "player gets another potential than here.")
+    of bigOccasionField:
+      return tr"If it is 0, each new game draws one. Every other player gets another one than here."
+    of ageField: return tr"It only counts if there is no date of birth."
+    else: discard
+  if not draft.files[kind].canBeUnknown(kind, field): return ""
+  tr"If it is 0, each new game makes one up."
+
+func describeValue(draft: DatabaseDraft; kind: DatabaseKind; field, value: string): string =
+  ## A value, and what it means if it is a number that stands for something else.
+  template database: untyped = draft.files[kind]
+  let rule = database.ruleOf(kind, field)
+  let meaning =
+    if rule.kind != wholeNumber: ""
+    elif value == "0" and database.canBeUnknown(kind, field): tr("unknown", context = "a number")
+    elif value == $notSet and field == potentialField: tr"great talent"
+    elif rule.numbers == answers: (if value == "0": tr"no" else: tr"yes")
+    elif rule.numbers == fits:
+      case value
+      of "0": tr"no"
+      of "1": tr"can play there"
+      else: tr"best there"
+    else: ""
+  if meaning == "": value else: value & ": " & meaning
+
+proc typeValue(editor: Editor; kind: DatabaseKind; field, before: string;
                rule: FieldRule): Option[string] =
   ## A text or a number that the field can have; none if the player gives up.
+  template database: untyped = editor.draft.files[kind]
   let most = if database.isText(field): min(database.mostLetters(field), mostNameLetters)
              else: ($database.mostNumber(field)).len
   var text = before
   result = none(string)
   while true:
     let typed = editor.display.askForText(TextRequest(title: field, prompt: rule.whatToType,
+                                                      note: editor.draft.explain(kind, field),
                                                       mostLetters: most, text: text))
     if typed.isNone: return
     text = typed.get.strip
@@ -122,9 +163,9 @@ proc askForValue(editor: Editor; kind: DatabaseKind; row: int; field: string): O
   of anyClub: editor.chooseClub
   of oneOf, anyDivision, anyCountry, countryOrContinent:
     editor.chooseWord(field, editor.draft.listWords(rule))
-  of freeText, date, month: editor.typeValue(database, field, before, rule)
+  of freeText, date, month: editor.typeValue(kind, field, before, rule)
   of wholeNumber:
-    if rule.numbers.len > 4: editor.typeValue(database, field, before, rule)
+    if rule.numbers.len > 4: editor.typeValue(kind, field, before, rule)
     else:
       let next = before.parseInt + 1
       some($(if next in rule.numbers: next else: rule.numbers.a))
@@ -150,7 +191,8 @@ proc editRecord(editor: Editor; kind: DatabaseKind; row: int) =
     var rows: seq[FieldRow]
     for field in shown:
       let value = database.show(row, field)
-      rows.add FieldRow(name: field, value: value, color: if field in colorFields: value.colorOf
+      rows.add FieldRow(name: field, value: editor.draft.describeValue(kind, field, value),
+                        color: if field in colorFields: value.colorOf
                                                           else: none(PaletteColor))
     editor.display.show(recordPage(editor.display.lettering, kind.trName,
                                    editor.draft.describe(kind, row).name, rows, pages))
@@ -169,7 +211,7 @@ proc addRecord(editor: Editor; kind: DatabaseKind) =
   ## Begin with a name, and let the player fill in the rest.
   let rule = FieldRule(kind: freeText)
   let field = if kind == teamRecords: "UK Long Name" else: "Second Name"
-  let name = editor.typeValue(editor.draft.files[kind], field, "", rule).get("")
+  let name = editor.typeValue(kind, field, "", rule).get("")
   if name != "": editor.editRecord(kind, editor.draft.add(kind, name))
 
 proc editRecords(editor: Editor; kind: DatabaseKind) =
@@ -221,8 +263,8 @@ func countAbilities(draft: DatabaseDraft): StatisticsTable =
   result.rows.add row(tr("{number} or more", number = mostAbility), mostAbility .. int.high)
   for numbers in abilityRanges:
     result.rows.add row(tr("{least} to {most}", least = numbers.a, most = numbers.b), numbers)
-  result.rows.add row(tr"0: the game finds one", 0 .. 0)
-  result.rows.add row(tr"-1: young, with much promise", notSet .. notSet)
+  result.rows.add row(tr"0: unknown", 0 .. 0)
+  result.rows.add row(tr"-1: great talent", notSet .. notSet)
 
 func countSkills(draft: DatabaseDraft): StatisticsTable =
   ## How good players are at each thing.
@@ -272,7 +314,9 @@ proc save(editor: Editor; library: Library; before: Collection) =
   let files = openOfficial(before.folder)
   while editor.draft.isChanged:
     let name = editor.display.askForName(library, tr"Keep the Changes", before.name.suggestName,
-                                         {databaseData})
+                                         {databaseData}, note = tr(
+        "The database that you began with stays as it is, unless you give the same name. Your " &
+        "saved games stay as they are."))
     if name.isSome:
       try: library.keep(name.get, editor.draft, files, files.readSeason)
       except IOError, OSError:

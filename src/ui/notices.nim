@@ -29,7 +29,8 @@ func tellReport*(file, folder: string; wasStuck: bool): Message =
     else: tr("ChampyToo stopped because of an error. Please report it, so that it can be repaired.")
   let advice = tr("Go to {page}, say what you did last, and send along the file {file}. It says " &
                   "where in the program that was. It also has your autosave, which often leads " &
-                  "back to the error. >It is in this folder: >{folder}",
+                  "back to the error. Everybody can see what you send, also the names of your " &
+                  "managers. >It is in this folder: >{folder}",
                   page = reportsPage, file = file, folder = folder)
   Message(heading: gameName, title: tr"Something Went Wrong", text: start & " >" & advice)
 
