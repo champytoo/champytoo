@@ -1,6 +1,6 @@
 ## Values of any type as bytes, with what they look like in front for later versions.
 
-import std/[enumutils, options, typetraits]
+import std/[enumutils, options, strbasics, typetraits]
 import ../sim/[lists, name_book]
 import bytes, records
 
@@ -35,7 +35,7 @@ type
   Stored*[T] = object
     ## A value as the bytes that a file has of it. That takes far less room, for things of which
     ## there are thousands and at which somebody looks now and then. Nobody changes the bytes, so
-    ## copies of a world share them.
+    ## copies of a world share them, and so does whoever writes them to a file.
     bytes: ref string
   StoredRow*[T] = object
     ## The same for many values, one after the other. More can be added, but none changes. They take
@@ -101,39 +101,87 @@ func match*(stored, own: Shape): Match =
       result.places.add place
       result.parts.add(if place < 0: Match() else: match(stored.parts[i], own.parts[place]))
 
+# --- Pieces ---
+# What is stored can come in pieces: others may have some of them too, and memory for many large
+# ones of the same size is easier to find again than for one that is larger each time.
+
+type StoredData* = object
+  pieces: seq[ref string]
+  last: ByteWriter ## what comes after them
+
+const
+  leastShared = 1000 ## bytes; it is quicker to copy less
+  usualSize = 1_000_000 ## of a piece
+  pieceRoom = usualSize + usualSize div 20 ## as it only ends behind a whole value
+
+func addPiece(data: var StoredData; bytes: sink string) =
+  let piece = new string
+  piece[] = bytes
+  data.pieces.add piece
+
+func closePiece(data: var StoredData) =
+  if data.last.len > 0: data.addPiece(data.last.takeData)
+
+func share(data: var StoredData; piece: ref string) =
+  if piece[].len < leastShared: data.last.putBytes piece[]
+  else:
+    data.closePiece
+    data.pieces.add piece
+
+iterator inParts*(data: StoredData; size: Positive): string =
+  ## All of it from the beginning to the end, so many bytes at a time.
+  var part = newStringOfCap(size)
+  for piece in data.pieces:
+    var start = 0
+    while start < piece[].len:
+      let next = min(start + size - part.len, piece[].len)
+      part.add piece[].toOpenArray(start, next - 1)
+      start = next
+      if part.len == size:
+        yield part
+        part.setLen(0)
+  if part.len > 0: yield part
+
+func len*(data: StoredData): int =
+  result = 0
+  for piece in data.pieces: result += piece[].len
+
+func join(data: StoredData): string =
+  result = newStringOfCap(data.len)
+  for piece in data.pieces: result.add piece[]
+
 # --- Values ---
 
 const
   mostMemory = 1 shl 31 ## in bytes, for all that is in a file
   deepest = 40 ## so many things can be within each other
 
-func put[T](data: var string; value: T) =
+func put[T](data: var StoredData; value: T) =
   when T is NameBook: data.put value.names
-  elif T is enum: data.putCount ord(value) - ord(low(T))
+  elif T is enum: data.last.putCount ord(value) - ord(low(T))
   elif T is set:
-    data.putCount value.card
+    data.last.putCount value.card
     for item in value: data.put item
   elif T is SomeInteger | bool | AnyId:
     let number = int(value)
-    data.putCount(if number < 0: 2 * -(number + 1) + 1 else: 2 * number)
-  elif T is float:
-    let start = data.len
-    data.setLen(start + sizeof(value))
-    data.write(start, value)
+    data.last.putCount(if number < 0: 2 * -(number + 1) + 1 else: 2 * number)
+  elif T is float: data.last.putNumber value
   elif T is string:
-    data.putCount value.len
-    data.add value
+    data.last.putCount value.len
+    data.last.putBytes value
   elif T is Option:
     data.put value.isSome
     if value.isSome: data.put value.get
-  elif T is Stored: data.add value.bytes[]
+  elif T is Stored: data.share(value.bytes)
   elif T is StoredRow:
-    data.putCount value.places.len
-    for piece in value.full: data.add piece[]
-    data.add value.last
+    data.last.putCount value.places.len
+    for piece in value.full: data.share(piece)
+    data.last.putBytes value.last
   elif T is seq | array:
-    when not isByEnum(T): data.putCount value.len
-    for item in value: data.put item
+    when not isByEnum(T): data.last.putCount value.len
+    for item in value:
+      data.put item
+      if data.last.len >= usualSize: data.closePiece
   else:
     for field in fields(value): data.put field
 
@@ -154,10 +202,10 @@ func takeText(cursor: var Cursor): string = cursor.takeBytes(cursor.takeCount)
 
 func takeFraction(cursor: var Cursor): float = cursor.takeBytes(sizeof(result)).read(0, float)
 
-func putShape(data: var string; shape: Shape) =
+func putShape(data: var StoredData; shape: Shape) =
   data.put shape.kind
   data.put shape.names
-  data.putCount shape.parts.len
+  data.last.putCount shape.parts.len
   for part in shape.parts: data.putShape part
 
 func takePlace(cursor: var Cursor; count: int): int =
@@ -266,12 +314,18 @@ func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
   elif T is seq | array: cursor.takeRow(stored, match, value)
   else: cursor.takeGroup(stored, match, value)
 
-func toStored*[T](value: T): string =
+func toPieces*[T](value: T): StoredData =
   ## What a value looks like, and then the value.
+  result.last = newByteWriter(pieceRoom)
   result.putShape shapeOf(value)
   result.put value
+  result.closePiece
+  reset result.last # which had room for more
 
-func readStored*[T](data: string; value: var T) =
+func toStored*[T](value: T): string = value.toPieces.join
+  ## The same in one piece.
+
+func readStored*[T](data: sink string; value: var T) =
   ## The same back. What the data do not have stays as it is.
   var cursor = Cursor(data: data)
   let shape = cursor.takeShape
@@ -284,8 +338,10 @@ func `==`*[T](one, other: Stored[T]): bool =
   one.bytes == other.bytes or one.bytes[] == other.bytes[]
 
 func bytesOf[T](value: T): string =
-  result = ""
-  result.put value
+  var data = StoredData()
+  data.put value
+  data.closePiece
+  data.join # which has no room for more
 
 func inBytes*[T](value: T): Stored[T] =
   ## The value as it can be kept with little room.

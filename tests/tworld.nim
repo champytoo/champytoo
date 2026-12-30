@@ -8,7 +8,7 @@ import io/season_layouts
 import original_saves/[game_reader, history_reader, original_memory]
 import sim/[games, lists]
 import sim/competitions/rounds
-import world/[bookkeeping, player_facts, soundness, worlds]
+import world/[bookkeeping, game_store, player_facts, soundness, worlds]
 
 # --- A world ---
 # The state of a game without the original.
@@ -169,6 +169,22 @@ suite "the reports of a world":
     check nameIn(1).secondName == "Lovelace" and nameIn(1).player.isNone
     check nameIn(2).player == some(PlayerId(4))
     check nameIn(3).player == some(PlayerId(3))
+
+  test "stay as they are for a copy of the world, and are not there twice":
+    let world = newInventedWorld(luck = Random(state: 7))
+    proc findRoomOfCopy(): int =
+      let used = getOccupiedMem()
+      let copy = world.copy("")
+      result = getOccupiedMem() - used
+      doAssert copy.toFile.len > 0 # so that it is still there
+    let room = findRoomOfCopy()
+    for _ in 1 .. 1000: world.addReport(PlayerId(3))
+    check findRoomOfCopy() - room < 1000 * 200 # of the thousand or more bytes of each
+    let before = readSavedGame(world.toSavedGame("before"))
+    let copy = world.copy("before")
+    world.letGo(@[PlayerId(3)])
+    check findDifference(readSavedGame(copy.toFile.join), before) == ""
+    check findDifference(readSavedGame(world.toSavedGame("after")), before) != ""
 
 suite "a sound world":
   let world = newInventedWorld(luck = Random(state: 7))

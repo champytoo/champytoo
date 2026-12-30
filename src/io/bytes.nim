@@ -44,6 +44,55 @@ func putCount*(data: var string; count: Natural) =
     rest = rest div base
   data.add char(rest)
 
+type ByteWriter* = object
+  ## Data that grow by one number after another.
+  room: int ## for so many bytes from the start, so that they need not move as they grow
+  data: string ## longer than what is used of it, as it takes time to make it longer
+  used: int
+
+const mostDigits = 10 ## bytes for a count
+
+func newByteWriter*(room: int): ByteWriter = ByteWriter(room: room)
+
+func len*(writer: ByteWriter): int = writer.used
+
+func makeRoom(writer: var ByteWriter; count: int) =
+  const more = 1000
+  if writer.used + count <= writer.data.len: return
+  if writer.data.len == 0: writer.data = newStringOfCap(writer.room)
+  writer.data.setLen(writer.used + count + more)
+
+func putCount*(writer: var ByteWriter; count: Natural) =
+  writer.makeRoom(mostDigits)
+  var rest = count
+  while rest >= base:
+    writer.data[writer.used] = char(rest mod base + base)
+    inc writer.used
+    rest = rest div base
+  writer.data[writer.used] = char(rest)
+  inc writer.used
+
+func putNumber*(writer: var ByteWriter; value: Number) =
+  ## As wide as its type.
+  writer.makeRoom(sizeof(value))
+  writer.data.write(writer.used, value)
+  writer.used += sizeof(value)
+
+func putBytes*(writer: var ByteWriter; bytes: string) =
+  if bytes.len == 0: return
+  writer.makeRoom(bytes.len)
+  copyMem(addr writer.data[writer.used], addr bytes[0], bytes.len)
+  writer.used += bytes.len
+
+func takeData*(writer: var ByteWriter): string =
+  ## All that was written. Then it is empty again. If that is little, the room stays for the next
+  ## data.
+  if 2 * writer.used < writer.data.capacity: result = writer.data[0 ..< writer.used]
+  else:
+    writer.data.setLen(writer.used)
+    result = move writer.data
+  writer.used = 0
+
 func left*(cursor: Cursor): int = cursor.data.len - cursor.at
   ## How many bytes are not read yet.
 

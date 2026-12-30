@@ -31,6 +31,12 @@ func unpack*(data: string): string =
   try: result.inflate(cast[ptr UncheckedArray[uint8]](addr data[0]), data.len, headSize)
   except ZippyError as error: raise newException(StoredError, error.msg)
 
+func takeUnpacked*(cursor: var Cursor; length: int): string =
+  ## What was packed in parts, each with its size in front, and has this length in all.
+  if length > mostUnpacked: raise newException(StoredError, "too much is packed in it")
+  result = newStringOfCap(length)
+  while result.len < length: result.add unpack(cursor.takeBytes(cursor.takeCount))
+
 # --- Seals ---
 # They say what kind of file it is, of which version, and whether all of it is there.
 
@@ -43,20 +49,45 @@ type
 
 const unfinished = ".new" ## behind the name of a file that is still being written
 
-func checksum*(data: string): uint64 =
+const firstChecksum = 0xCBF29CE484222325'u64
+
+func addTo(checksum: var uint64; data: string) =
+  const factor = 0x100000001B3'u64
+  for letter in data: checksum = (checksum xor uint64(ord(letter))) * factor
+
+func checksum*(parts: varargs[string]): uint64 =
   ## A number that is another one if anything in the data is (FNV-1a).
-  const (start, factor) = (0xCBF29CE484222325'u64, 0x100000001B3'u64)
-  result = start
-  for letter in data: result = (result xor uint64(ord(letter))) * factor
+  result = firstChecksum
+  for part in parts: result.addTo(part)
+
+proc checksumOfFile*(path: string): uint64 =
+  ## The same for what is in a file, of which only a part at a time takes memory.
+  result = firstChecksum
+  let file = open(path)
+  defer: file.close
+  var part = newString(100_000)
+  while (let count = file.readChars(part); count > 0):
+    part.setLen(count)
+    result.addTo(part)
+
+func seal*(parts: sink seq[string]; signature: string; version: int): seq[string] =
+  ## Put in front of the contents of a file what is needed to know them again. Large ones come in
+  ## parts, and stay so: together they would need the same room once more.
+  var head = signature
+  head.putCount version
+  let start = head.len
+  head.setLen(start + sizeof(uint64))
+  head.write(start, checksum(parts))
+  result = move parts
+  result.insert(head)
 
 func seal*(contents, signature: string; version: int): string =
-  ## Put in front of the contents what is needed to know them again.
-  result = signature
-  result.putCount version
-  let start = result.len
-  result.setLen(start + sizeof(uint64))
-  result.write(start, checksum(contents))
-  result.add contents
+  @[contents].seal(signature, version).join
+
+func sealedVersion*(data, signature: string): int =
+  ## Of which version a file is that can be opened.
+  var cursor = Cursor(data: data[signature.len ..< min(signature.len + sizeof(uint64), data.len)])
+  cursor.takeCount
 
 func fail(problem: SealProblem) {.noreturn.} =
   raise (ref SealError)(msg: "a file is no good: " & $problem, problem: problem)
@@ -85,7 +116,10 @@ proc readStart*(path: string; size: int): string =
   result = newString(size)
   result.setLen(file.readChars(result))
 
-proc replaceFile*(path, data: string) =
+proc replaceFile*(path: string; parts: varargs[string]) =
   ## Write a file. What was there stays until all of it is written.
-  writeFile(path & unfinished, data)
+  block:
+    let file = open(path & unfinished, fmWrite)
+    defer: file.close
+    for part in parts: file.write part
   moveFile(path & unfinished, path)

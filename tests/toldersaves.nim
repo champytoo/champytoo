@@ -62,13 +62,15 @@ suite "values in a file":
   test "have to be of the right kind":
     expect StoredError: discard reread(boot, SizedInWords())
   test "can be kept as bytes, which makes no difference in the file":
-    let long = Boot(size: 7, colors: @["red".repeat(1000)])
+    let long = Boot(size: 7, colors: @["red".repeat(1000)]) # others get this one without a copy
     let shelf = Shelf(boots: @[boot, long, boot], label: "old")
     let full = FullShelf(boots: shelf.boots.mapIt(it.inBytes), label: "old")
     check full.boots.mapIt(it.value) == shelf.boots
     check toStored(full) == toStored(shelf)
     check reread(full, Shelf()) == shelf
     check reread(shelf, FullShelf()) == full
+    for size in [1, 100, 1_000_000]:
+      check toSeq(full.toPieces.inParts(size)).join == toStored(shelf)
   test "can be kept one after the other, and copies share the first ones":
     let long = Boot(size: 7, colors: @["red".repeat(1000)])
     var all: seq[Boot]
@@ -171,6 +173,7 @@ suite "saved games of earlier versions":
 
 const
   signature = "ChampyToo saved game\n"
+  present = 2 ## the version of saved games
   damaged = "This saved game is damaged."
   (rounds, mostChanges, mostZeros) = (20, 20, 300_000_000)
 
@@ -186,16 +189,16 @@ type
 func nest(depth: int): string = (char(ord(row)) & "\0\1").repeat(depth)
   ## The beginning of rows within rows.
 
-func sealed(title, values: string): string =
-  var contents: string
-  contents.putCount title.len
-  contents.add title & pack(values)
-  seal(contents, signature, version = 1)
+func sealed(title, values: string; version = present): string =
+  var contents = title.withLength
+  if version == present: contents.putCount values.len
+  contents.add(if version == present: pack(values).withLength else: pack(values))
+  seal(contents, signature, version)
 
 func takeApart(savedGame: string): tuple[title, values: string] =
-  var contents = Cursor(data: savedGame.openSeal(signature, version = 1))
-  result.title = contents.takeBytes(contents.takeCount)
-  result.values = unpack(contents.takeBytes(contents.left))
+  var contents = Cursor(data: savedGame.openSeal(signature, present))
+  result.title = contents.takePart
+  result.values = contents.takeUnpacked(contents.takeCount)
 
 proc refusal(savedGame: string): string =
   ## What a player hears about a file, or "" if it can be opened.
@@ -214,8 +217,8 @@ suite "a file that somebody has made up":
   let world = newInventedWorld()
   let (title, values) = world.toSavedGame("My game").takeApart
 
-  test "can be a good one":
-    check sealed(title, values).refusal == ""
+  test "can be a good one, also of the first version, which packed all at once":
+    for version in 1 .. present: check sealed(title, values, version).refusal == ""
 
   test "is refused or opened, whatever was changed in it":
     var luck = initRand(1997)
@@ -241,6 +244,8 @@ suite "a file that somebody has made up":
     check crumbs.isRefused(seq[Loaf])
     check crumbs.isRefused(seq[Stored[Loaf]]) and crumbs.isRefused(StoredRow[Loaf])
     expect StoredError: discard unpack(pack("\0".repeat(mostZeros)))
+    var parts = Cursor(data: pack("").withLength)
+    expect StoredError: discard parts.takeUnpacked(high(int))
 
   test "is still shown, so that it can be deleted":
     let folder = newFolder()

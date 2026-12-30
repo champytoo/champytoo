@@ -35,7 +35,7 @@ type
     pause, interval: Duration
     copiedAt, writtenAt: MonoTime
     kept: Kept
-    world*: World ## as it was then; none before there is a game
+    world*: Option[WorldCopy] ## as it was then; none before there is a game
   Opened = tuple[kept: Kept; rest: Cursor] ## The rest is the same as the file of a saved game.
 
 const
@@ -48,28 +48,29 @@ proc newAutosave*(path: string; pause = initDuration(seconds = 2);
   ## two files an interval.
   Autosave(path: path, pause: pause, interval: interval, writtenAt: getMonoTime())
 
+func toFile(kept: Kept; world: WorldCopy): seq[string] =
+  ## The contents of the file, in parts.
+  result = world.toFile
+  result.insert(toStored(kept).withLength)
+  result = seal(move result, signature, version)
+
 proc write*(autosave: Autosave; store: GameStore) =
   ## Write the file, if there is a game.
-  if autosave.world == nil: return
+  if autosave.world.isNone: return
   autosave.writtenAt = getMonoTime() # also if it fails: the next try is after the interval
-  autosave.kept.saved = store.markOfSaved(store.slot.get)
+  autosave.kept.saved = markOfFile(store.pathOf(store.slot.get))
   autosave.kept.isSaved = store.hasSaved
-  let head = toStored(autosave.kept)
-  var contents: string
-  contents.putCount head.len
-  contents.add head
-  contents.add autosave.world.toSavedGame(autosave.kept.name)
-  replaceFile(autosave.path, seal(contents, signature, version))
+  replaceFile(autosave.path, autosave.kept.toFile(autosave.world.get))
   store.hasSaved = false
 
 proc isCopyDue*(autosave: Autosave): bool =
-  autosave.world == nil or getMonoTime() - autosave.copiedAt >= autosave.pause
+  autosave.world.isNone or getMonoTime() - autosave.copiedAt >= autosave.pause
 
 proc copy*(autosave: Autosave; world: World; store: GameStore; step: DayStep) =
   ## Remember a quiet moment, and write the file if it is time to or if the player has just saved.
-  if autosave.world == nil: autosave.world = World()
-  autosave.world[] = world[]
   let slot = store.slot.get
+  autosave.world = none(WorldCopy) # so that there are never two of them
+  autosave.world = some(world.copy(store.nameOf(slot)))
   autosave.kept = Kept(slot: slot, name: store.nameOf(slot), today: world.game.today.get,
                        step: step)
   autosave.copiedAt = getMonoTime()
@@ -79,9 +80,9 @@ proc copy*(autosave: Autosave; world: World; store: GameStore; step: DayStep) =
 
 proc open(autosave: Autosave): Opened =
   result.rest = Cursor(data: readFile(autosave.path).openSeal(signature, version))
-  readStored(result.rest.takeBytes(result.rest.takeCount), result.kept)
+  readStored(result.rest.takePart, result.kept)
 
-proc forget*(autosave: Autosave) = autosave.world = nil
+proc forget*(autosave: Autosave) = autosave.world = none(WorldCopy)
   ## The game is over. The file stays, and there is nothing to write until the next game.
 
 proc find*(autosave: Autosave; store: GameStore): Option[Opened] =
@@ -91,7 +92,7 @@ proc find*(autosave: Autosave; store: GameStore): Option[Opened] =
   try:
     let opened = autosave.open
     if opened.kept.slot in SlotNumber.low .. SlotNumber.high and
-        store.markOfSaved(SlotNumber(opened.kept.slot)) == opened.kept.saved:
+        markOfFile(store.pathOf(SlotNumber(opened.kept.slot))) == opened.kept.saved:
       result = some(opened)
   except SealError, StoredError, IOError, OSError: discard
 

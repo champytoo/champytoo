@@ -232,9 +232,18 @@ slowly to keep the player in the game. It is measured in processor time over rec
 ## Memory
 
 **What a world has thousands of is kept as bytes.** With all leagues and all players, the program once took 2.1 GB after
-ten seasons. Most of that were the reports of matches, 13 KB for each, although hardly anybody looks at one again. They
-are kept as the bytes that a saved game has of them, which are a sixth as many (`StoredRow` in
-`src/io/stored_values.nim`). Players and clubs stay plain objects, as the rules look at them all the time.
+ten seasons, and now it takes a quarter of a GB. Most of that were the reports of matches, 13 KB for each, although
+hardly anybody looks at one again. They are kept as the bytes that a saved game has of them, which are a sixth as many
+(`StoredRow` in `src/io/stored_values.nim`). Players and clubs stay plain objects, as the rules look at them all the
+time.
+
+**The autosave has a copy in the form of a file**, instead of a second world. It takes 20 MB in the largest game. The
+reports are not in it a second time, because nobody changes their bytes. To make the copy takes no longer than to copy
+the world did: 45 ms in the largest game.
+
+**Nim's own allocator stays**, although it never gives memory back to the system. The system's own (`-d:useMalloc`) took
+more memory, and a third more time. So it matters how much is needed at once, and not only what is left in the end. That
+is why files are packed in parts, and why a page never copies the whole game.
 
 ## Libraries
 

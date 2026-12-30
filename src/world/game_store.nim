@@ -22,10 +22,16 @@ type
     name*: string ## as the player calls it
     date*: Option[Date] ## the day in the game
     leagues*: set[Country] ## that are played
+  WorldCopy* = object
+    ## A world as it was at one moment, for a file. It takes far less room than the world.
+    title: SaveTitle
+    values: StoredData
 
 const
   gameSignature = "ChampyToo saved game\n"
-  gameVersion = 1
+  gameVersion = 2
+  inOnePiece = 1 ## the version that packed the whole world at once
+  partSize = 1_000_000 ## bytes that are packed at once, so that this needs little memory
   startSize = 4096 ## bytes from the start of a file that are more than enough for its title
   complaints: array[SealProblem, Text] = [english"This is not a saved game.",
     english"This game was saved by a later version of the program.",
@@ -36,14 +42,27 @@ func titleOf(world: World; name: string): SaveTitle =
   for country, league in world.game.leagues:
     if league.isPlayed: result.leagues.incl country
 
-func toSavedGame*(world: World; name: string): string =
-  ## A world as the contents of a file.
-  let title = toStored(world.titleOf(name))
-  var contents: string
-  contents.putCount title.len
-  contents.add title
-  contents.add pack(toStored(world[]))
-  seal(contents, gameSignature, gameVersion)
+func copy*(world: World; name: string): WorldCopy =
+  world.needGame
+  WorldCopy(title: world.titleOf(name), values: world[].toPieces)
+
+func withLength*(part: string): string =
+  ## A part of a file, for `takePart`.
+  result.putCount part.len
+  result.add part
+
+func takePart*(contents: var Cursor): string = contents.takeBytes(contents.takeCount)
+
+func toFile*(copy: WorldCopy): seq[string] =
+  ## A world as the contents of a file, in parts.
+  var length: string
+  length.putCount copy.values.len
+  result = @[toStored(copy.title).withLength, length]
+  for part in copy.values.inParts(partSize): result.add pack(part).withLength
+  result = seal(move result, gameSignature, gameVersion)
+
+func toSavedGame*(world: World; name: string): string = world.copy(name).toFile.join
+  ## The same in one piece.
 
 template explain(body: untyped) =
   ## Tell the player in plain words if the data are no good. The error that they do not hear of says
@@ -58,24 +77,27 @@ func readTitle*(data: string): SaveTitle =
   result = SaveTitle()
   explain:
     var contents = data.openStart(gameSignature, gameVersion).contents
-    readStored(contents.takeBytes(contents.takeCount), result)
+    readStored(contents.takePart, result)
+
+func unpackValues(data: string): string =
+  ## What a saved game has behind its title.
+  var contents = Cursor(data: data.openSeal(gameSignature, gameVersion))
+  discard contents.takePart
+  if data.sealedVersion(gameSignature) == inOnePiece: unpack(contents.takeBytes(contents.left))
+  else: contents.takeUnpacked(contents.takeCount)
 
 func readSavedGame*(data: string): World =
   ## The world in a saved game. Everything that something in it points to is there.
   result = World()
   explain:
-    var contents = Cursor(data: data.openSeal(gameSignature, gameVersion))
-    discard contents.takeBytes(contents.takeCount)
-    readStored(unpack(contents.takeBytes(contents.left)), result[])
+    readStored(data.unpackValues, result[])
     let fault = result.findFault
     if fault != "": raise newException(StoredError, fault)
 
 proc save*(world: World; name, path: string) =
   ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was
   ## there before is still there.
-  world.needGame
-  let data = world.toSavedGame(name)
-  try: replaceFile(path, data)
+  try: replaceFile(path, world.copy(name).toFile)
   except IOError, OSError:
     raise newException(SavedGameError,
                        tr("The game could not be saved. Perhaps the disk is full, or nobody may " &
@@ -141,7 +163,7 @@ proc newGameStore*(folder: string; copy = ""): GameStore =
 
 func unusedName(slot: SlotNumber): string = tr("Unused Game #{slot}", slot = slot)
 
-func pathOf(store: GameStore; slot: SlotNumber): string =
+func pathOf*(store: GameStore; slot: SlotNumber): string =
   store.folder / "game-" & $slot & ".save"
 
 proc isUsed*(store: GameStore; slot: SlotNumber): bool = fileExists(store.pathOf(slot))
@@ -220,13 +242,15 @@ proc save*(store: GameStore; world: World) =
   store.titles[slot] = world.titleOf(store.nameOf(slot))
   store.hasSaved = true
 
-func markOf*(savedGame: string): int = int(checksum(savedGame) shr 2)
-  ## A number that is another one if anything in the file is. Half of a whole number is the most
-  ## that can be stored.
+func toMark(checksum: uint64): int = int(checksum shr 2)
+  ## Half of a whole number is the most that can be stored.
 
-proc markOfSaved*(store: GameStore; slot: SlotNumber): Option[int] =
-  ## The same for the game in a slot; none if there is none.
-  if store.isUsed(slot): some(readFile(store.pathOf(slot)).markOf) else: none(int)
+func markOf*(savedGame: string): int = checksum(savedGame).toMark
+  ## A number that is another one if anything in the file is.
+
+proc markOfFile*(path: string): Option[int] =
+  ## The same for a saved game in a file; none if there is no such file.
+  if fileExists(path): some(checksumOfFile(path).toMark) else: none(int)
 
 proc keepOther*(store: GameStore; slot: SlotNumber; name: string; world: World) =
   ## Keep a game that comes from elsewhere.

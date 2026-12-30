@@ -7,6 +7,7 @@ import play/menus/game_shelf
 import sim/[calendar, football_year, teams]
 import ui/[controls, letters, menus, page_parts, squad]
 from folders import gameFolder, newFolder
+from world/game_store import readSavedGame, toFile
 
 # --- Directions ---
 # Whether somebody with a controller finds their way on a page: each direction has to lead there,
@@ -171,10 +172,10 @@ proc compare(kept, found: World) =
 
 proc checkAutosave(roamer: Roamer; autosave: Autosave) =
   ## The file has to have the world of the last quiet moment.
-  if autosave.world == nil: return
+  if autosave.world.isNone: return
   roamer.kept = World()
   let step = autosave.restore(roamer.kept, newGameStore(roamer.folder))
-  autosave.world.compare(roamer.kept)
+  readSavedGame(autosave.world.get.toFile.join).compare(roamer.kept)
   if step != menuOpens: roamer.kept = nil # the day goes on before anybody can look
 
 proc checkStart(roamer: Roamer) =
