@@ -18,5 +18,6 @@ if [ ! -e "$folder/key" ]; then
     -keyalg RSA -keysize 4096 -validity 20000 -dname CN=ChampyToo
 fi
 docker build --platform linux/amd64 -f tools/packages/android.Dockerfile --output work/release \
+  --build-arg "CHAMPYTOO_BUILD=$(sh tools/packages/name_build.sh)" \
   --secret "id=key,src=$folder/key" --secret "id=password,src=$folder/password" .
 ls -l work/release/*.apk

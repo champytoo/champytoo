@@ -112,18 +112,40 @@ certified. The user would have to [register](https://developer.android.com/devel
 
 ## When a player reports an error
 
-`problem.txt` has a line such as `IndexDefect at 0x5B20 0x10C8 ...`. These are places in the program of that release.
-Take the program out of the package, and ask for the names of the routines:
+The player sends a file such as `problem-20261230-111503.zip`, with a report and usually their autosave. The report
+looks like this:
 
-```sh
-atos -o ChampyToo.app/Contents/MacOS/ChampyToo -arch arm64 --offset 0x5B20 0x10C8   # x86_64 for an Intel Mac
-llvm-symbolizer --relative-address --obj=ChampyToo.exe 0x5B20 0x10C8                # Windows
-eu-addr2line -f -e squashfs-root/usr/bin/champytoo 0x5B20 0x10C8                    # Linux
-eu-addr2line -f -e lib/arm64-v8a/libchampytoo.so 0x5B20 0x10C8                      # Android
+```
+ChampyToo 0.9.0, 1d26041
+2026-12-30 11:15:03, after 754 seconds
+System: macOS 26.6.2, arm64
+Window: 1920x1440, gpu, metal, Apple M2
+Page: Arsenal/Squad
+Day in the game: 9.8.97
+SIGSEGV at 0x50724, called from 0x50B9C 0x38F68 libsystem_pthread.dylib+0x6C58
 ```
 
-The first three names belong to the report itself. `./ChampyToo-....AppImage --appimage-extract` writes
-`squashfs-root`.
+- **The first line** has the version, and the commit that the program was made from. With `changed` there was more in it
+  than that commit.
+- **The last line** says what happened. `SIGSEGV` and `SIGBUS` are a wrong access to memory or a full stack. In the
+  second case the same few numbers come again and again. `SIGABRT` is a library that gave up, or no memory left. Windows
+  has numbers for these: `0xC0000005` for memory, and `0xC00000FD` for the stack. An exception has its message in the
+  line above. `Still computing after 80 seconds` means that the player closed a game that did not answer.
+- **The numbers** are places in the program. Take the program of the same version and system out of its package, and ask
+  for the names:
+
+  ```sh
+  python3 tools/read_report.py problem-20261230-111503.zip ChampyToo.app/Contents/MacOS/ChampyToo
+  ```
+
+  The program for Windows is `ChampyToo.exe` in its `.zip`, and that for Android is `lib/arm64-v8a/libchampytoo.so` in
+  the `.apk`. For Linux, `./ChampyToo-....AppImage --appimage-extract` writes `squashfs-root/usr/bin/champytoo`. After
+  an exception the first three or four names belong to the report itself. The compiler puts small routines into larger
+  ones, so a name can be that of the routine around the one that failed.
+
+To see what the player saw, add the name of a new file to that command. The autosave becomes a saved game there. Call it
+`game-1.save`, put it into a folder `port` of saved games, and choose it in `Restore Game`. Set aside a game of your own
+that is there before.
 
 ## Flathub
 

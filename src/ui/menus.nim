@@ -243,7 +243,7 @@ func pickPage*(lettering: Lettering; view: PickView): Page =
                      style(tiny, if view.canAct: white else: gray),
                      box(if view.canAct: darkBlue else: darkGray))
     if view.canAct: result.opening.start = some(actionTarget)
-  result.opening.screen = view.title & view.path
+  result.opening.screen = view.title & " " & view.path # one for each folder
   result.writeLeft(aboveList, view.advice, style(small, white))
   if view.target != "":
     let folder = lettering.endOf(view.target, tiny, pathRoom)

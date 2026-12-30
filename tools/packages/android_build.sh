@@ -17,7 +17,7 @@ mkdir -p "$folder/lib/arm64-v8a" "$folder/assets" work/android/java \
 tools/bin/nim c --os:android --cpu:arm64 --cc:clang --clang.exe:$compiler --clang.linkerexe:$compiler \
   -d:packaged --app:lib --noMain -o:"$folder/lib/arm64-v8a/libchampytoo.so" src/champytoo.nim
 cp work/sdl/android/lib/libSDL3.so "$folder/lib/arm64-v8a/"
-llvm-strip --strip-debug "$folder"/lib/arm64-v8a/*.so # the names of routines stay, see `src/app/problems.nim`
+llvm-strip --strip-debug "$folder"/lib/arm64-v8a/*.so # the names of routines stay, see `docs/RELEASING.md`
 sh tools/packages/licenses.sh "$folder/assets/licenses" work/sdl/android
 
 javac -nowarn --release 17 -cp /opt/android/platform/android.jar -d work/android/java \

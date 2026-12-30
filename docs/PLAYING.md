@@ -286,10 +286,6 @@ ChampyToo never writes into the folder with your copy of the original. Saved gam
 | Windows | `%APPDATA%\champytoo` |
 | Linux | `~/.local/share/champytoo` |
 
-If ChampyToo ever stops with an error, it writes a file `problem.txt` there. Please send that along when you
-[report the error](https://github.com/champytoo/champytoo/issues). It says which version you have, on what kind of
-system, and where in the program it happened.
-
 - **Later versions** of ChampyToo can open all games that you have saved with version 0.9 or a later one. An older
   version may not be able to open those of a newer one.
 - **Restore Game** shows the name of each game and the day that it has reached.
@@ -308,6 +304,26 @@ system, and where in the program it happened.
 - **What only 95/96 had** ends when you import a game from there: the Anglo-Italian Cup, and the playoff for the last
   place at a European Championship. If countries still have to play for places at a tournament, those with the better
   results in their groups go there.
+
+### If something goes wrong
+
+If ChampyToo ever stops with an error, it tells you so when you start it the next time. It also names a file in the
+folder above, such as `problem-20261230-111503.zip`. Please attach that file when you
+[report the error](https://github.com/champytoo/champytoo/issues), and say what you did last. It has two parts:
+
+- **A report** of a few lines, which you can read. It says which version you have, on what system and with what graphics
+  card, which page was open, and where in the program it happened. It leaves out the names of your managers, and where
+  your files are.
+- **Your autosave**, because a few steps from there often lead to the same error. It has the names that you gave to your
+  managers, and everybody can see what is attached there. If you do not want that, open the `.zip` file and attach only
+  the report.
+
+If ChampyToo is busy and does not seem to finish, close its window. The program ends after five seconds at the latest.
+If it was busy for more than ten seconds by then, it writes such a file too, which says what it was doing. Only the last
+five files are kept.
+
+On Android the file is in `Android/data/io.github.champytoo.champytoo/files`. Connect the device to a computer to get
+there, as Android hides that folder from most programs on the device itself.
 
 ## Options
 

@@ -10,7 +10,7 @@ import io/game_files
 import play/[doors, shown_world, whole_game]
 import play/teams/team_pages
 import sim/[clubs, lists, random, teams]
-import ui/[lettering, letters, page_parts, squad]
+import ui/[lettering, letters, names, page_parts, squad]
 import world/player_facts
 from play/days/everybody import newPeople
 
@@ -67,6 +67,13 @@ proc photosDuringMatch(window: Window; ground: string): seq[string] =
   seen[]
 
 suite "a world on the display":
+  test "tells which names the players have typed, so that no report of a problem has them":
+    let world = newSharedWorld()
+    let first = world.game.managers[world.game.humans[HumanId(0)].manager].fullName
+    let names = world.newShownWorld(newDoors()).typedNames
+    check names.len == world.game.humans.len
+    check first in names
+
   test "opens the page of a player from that of the team, and goes back":
     let window = openWindow(newSharedWorld())
     let team = window.world.findLedTeam

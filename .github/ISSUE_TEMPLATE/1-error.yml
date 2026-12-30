@@ -48,15 +48,18 @@ body:
     attributes:
       label: Report
       description: |
-        When ChampyToo stops with an error, it writes a report. Drag it into this box. It is a file whose name begins with `problem`, in this folder:
+        When ChampyToo stops with an error, it writes a report. The next time you start it, it names the file to send. Drag that file into this box. Its name begins with `problem` and ends with `.zip`, and it is in this folder:
         - Mac: `~/Library/Application Support/champytoo`. In the Finder choose Go, Go to Folder, and paste this.
         - Windows: `%APPDATA%\champytoo`. Paste this into the address bar of the Explorer.
         - Linux: `~/.local/share/champytoo`
+        - Android: `Android/data/io.github.champytoo.champytoo/files`, which you see on a computer that is connected.
+
+        It has a copy of your autosave too, with the names of its managers.
   - type: textarea
     id: game
     attributes:
       label: Autosave or saved game
       description: |
-        With it we can go to the same place in your game. You need not do this if the report is a `.zip`, because the autosave is in there already. Otherwise it is the file `autosave` in the folder `port`, beside the report. Your own saved games are there too.
+        With it we can go to the same place in your game. You need not do this if you send a report, because the autosave is in there already. Otherwise it is the file `autosave` in the folder `port`, which is in the folder above. Your own saved games are there too.
 
         GitHub only takes it as a `.zip`, so compress it first, and then drag that into this box. Do it before you play on, because the next autosave replaces the last.

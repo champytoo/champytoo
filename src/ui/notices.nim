@@ -19,6 +19,20 @@ func tellSaving*(name: string): Message =
   Message(heading: tr"Accessing Hard Disk", isLine: true,
           text: tr("Saving <{name}> data", name = name))
 
+const reportsPage = "https://github.com/champytoo/champytoo/issues"
+
+func tellReport*(file, folder: string; wasStuck: bool): Message =
+  ## Something went wrong the last time, and there is a file about it.
+  let start =
+    if wasStuck: tr("ChampyToo was still busy when you closed it the last time. If it was stuck, " &
+                    "please report that.")
+    else: tr("ChampyToo stopped because of an error. Please report it, so that it can be repaired.")
+  let advice = tr("Go to {page}, say what you did last, and send along the file {file}. It says " &
+                  "where in the program that was. It also has your autosave, which often leads " &
+                  "back to the error. >It is in this folder: >{folder}",
+                  page = reportsPage, file = file, folder = folder)
+  Message(heading: gameName, title: tr"Something Went Wrong", text: start & " >" & advice)
+
 # --- Senders ---
 # Who a message is from: the team or the competition that it is about gives its page a heading and
 # colors.

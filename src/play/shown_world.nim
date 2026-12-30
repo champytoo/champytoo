@@ -5,7 +5,7 @@ import std/options
 import ../app/[photos, shown_game, window_display]
 import ../sim/[games, teams]
 import ../sim/matches/matches
-import ../ui/[display, letters, notices, page]
+import ../ui/[display, letters, names, notices, page]
 import teams/[opened_pages, team_pages]
 import doors
 from ../world/worlds import World
@@ -27,6 +27,11 @@ method address(shown: ShownWorld; message: Message; answers: Answers): Letter =
   (result.weekday, result.today) = (game.weekday, game.today)
 
 method today(shown: ShownWorld): Option[Date] = shown.world.game.today
+
+method typedNames(shown: ShownWorld): seq[string] =
+  result = @[]
+  let game {.cursor.} = shown.world.game
+  for human in game.humans.items: result.add game.managers[human.manager].fullName
 
 method isUnattended(shown: ShownWorld): bool =
   let game {.cursor.} = shown.world.game

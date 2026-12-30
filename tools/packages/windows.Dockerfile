@@ -42,6 +42,7 @@ FROM scratch AS tests
 COPY --from=compile-tests /build/work/release/free_tests.exe /
 
 FROM setup AS build
+ARG CHAMPYTOO_BUILD
 RUN sh tools/packages/windows_build.sh
 
 FROM scratch

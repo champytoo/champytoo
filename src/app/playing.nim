@@ -163,7 +163,9 @@ proc play*(window: ref GameWindow; session: GameSession; hasGlow = true;
                         lastChange: getMonoTime())
   defer: playing.speaker.close
   session.wakeWith(wakeWindow)
-  try: playing.goOn(dimsAfter)
-  except SdlError:
-    session.letKeep
-    raise
+  result =
+    try: playing.goOn(dimsAfter)
+    except Exception:
+      session.letKeep
+      raise
+  if session.ending.isNone: session.reportIfStuck

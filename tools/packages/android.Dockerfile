@@ -38,6 +38,7 @@ RUN sh tools/packages/build_sdl.sh work/sdl/android -DSDL_SHARED=ON -DSDL_STATIC
     -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DSDL_ANDROID_JAR=OFF
 ENV PKG_CONFIG_LIBDIR=/build/work/sdl/android/lib/pkgconfig
 COPY . .
+ARG CHAMPYTOO_BUILD
 RUN sh tools/packages/android_build.sh
 
 # The package has to be signed, and always with the same key. That stays outside of all containers.

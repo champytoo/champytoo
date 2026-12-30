@@ -185,6 +185,20 @@ or event would need a `case` whose other branch raises an error. Reading a wrong
 build. `AnyEnumConv` is on: no number becomes a named value without a word for what happens. `src/sim/lists.nim` says
 which there are.
 
+**Reports of problems are our own, and nothing is sent.** A player gets a small file, and decides who sees it. A service
+that collects crashes would need a server, an account and everybody's trust. Libraries such as Breakpad write a picture
+of the memory, which can have names in it, and which only special tools can read. Our file is a text of eight lines
+that a player can check. The reasons for how it is made:
+
+- **The system still ends the program in its own way** after a crash. So a debugger, a core dump and the system's own
+  report work as before.
+- **The game tells of it at the next start.** At the moment of a crash no code of the game can be relied on, and the
+  Steam Deck shows no message box while it is a console. If there is still a window, a box says the same at once.
+- **The autosave comes along** in one `.zip` file with the report. From an address alone, few errors can be found; from
+  the day before, most can be repeated. It is copied at the next start, because the game soon writes a new one.
+- **Places are numbers, not names.** The names are in the program that the player has. To look them up while the game
+  runs would make it slower, or need code that has to work in the middle of a crash.
+
 ## Speed
 
 **At least 90% of the changes of screen take less than 2 seconds, with several leagues.** Otherwise the days go by too

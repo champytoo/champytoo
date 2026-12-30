@@ -27,6 +27,16 @@ proc savedGamesFolder*(): string =
   let named = namedFolder().normalizedPath.lastPathPart
   saveFolder() / (if named in ["", gameName]: "port" else: "port-" & named)
 
+proc autosavePath*(): string = savedGamesFolder() / "autosave"
+
+proc reportFolder*(): string =
+  ## Where the reports of problems go. On Android a player cannot reach the app's own folder, so
+  ## they go where a computer that is connected can see them.
+  when defined(android):
+    let shared = getAndroidExternalStoragePath()
+    if shared != nil: return $shared
+  saveFolder()
+
 proc hasGame(folder: string): bool = playerFile notin openGameFiles(folder).missingFiles
   ## Every copy of the game has the players.
 

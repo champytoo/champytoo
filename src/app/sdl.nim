@@ -29,7 +29,10 @@ func findVersion(): string =
   for line in description.splitLines:
     if line.startsWith("version"): result = line.split('"')[1]
 
-const version* = findVersion()
+const
+  version* = findVersion()
+  build* = staticExec("sh ../../tools/packages/name_build.sh")
+    ## what it was made from, such as "1d26041" or "1d26041 changed"
 
 proc introduce*() = ensure setAppMetadata(programName, version, identifier)
   ## Tell SDL which program this is, before anything else. The desktops of Linux find the icon of a

@@ -2,7 +2,7 @@
 
 import std/[math, monotimes, options, sequtils, times]
 import ../ui/[areas, controls, draw_commands, lettering, pictures, preferences]
-import graphics_programs, input_devices, monitor, painter, pixel_canvas, player_input, sdl
+import graphics_programs, input_devices, monitor, painter, pixel_canvas, player_input, problems, sdl
 
 # --- Fading ---
 # The way from one picture to the next through a dark screen.
@@ -157,6 +157,19 @@ proc size(window: GameWindow): WindowSize =
   ensure getRenderOutputSize(window.renderer, width, height)
   (width.int, height.int)
 
+proc noteShape(window: GameWindow) =
+  ## Let reports of problems say what is drawn with, and how large the window is.
+  let (width, height) = window.size
+  var shape = $width & "x" & $height & ", " & $getRendererName(window.renderer)
+  let device = getGPURendererDevice(window.renderer)
+  if device != nil:
+    let properties = getGPUDeviceProperties(device)
+    for name in [PROP_GPU_DEVICE_DRIVER_NAME_STRING, PROP_GPU_DEVICE_NAME_STRING,
+                 PROP_GPU_DEVICE_DRIVER_INFO_STRING, PROP_GPU_DEVICE_DRIVER_VERSION_STRING]:
+      let value = $getStringProperty(properties, cstring(name), "")
+      if value != "": shape.add ", " & value
+  noteFact(windowFact, shape)
+
 func canShowCrt*(window: GameWindow): bool = window.monitor.works
   ## Does the graphics card support the effects?
 
@@ -190,6 +203,7 @@ proc bestScale(window: GameWindow): int =
 proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing: Strength = 1) =
   ## Show the window, with nothing in it yet.
   window.openRenderer(title)
+  window.noteShape
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
   window.shrinker = newShrinker(window.renderer, lightMixing)
   window.monitor = newMonitor(window.renderer)
@@ -391,12 +405,9 @@ proc nextEvents*(window: var GameWindow; pace = moves): seq[PlayerEvent] =
     if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST:
       # When somebody comes back to the game on Android, nothing can be drawn at once.
       window.settlesAt = getMonoTime() + initDuration(seconds = 1)
+      if event.`type` == EVENT_WINDOW_PIXEL_SIZE_CHANGED: window.noteShape
     window.findPlace(event)
     let events = window.devices.toPlayerEvents(event, keysWrite)
     if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels
     result.add events
     isThere = pollEvent(event)
-
-proc showProblem*(title, message: string) =
-  ## Tell the player what is wrong when there is no window to do it in.
-  discard showSimpleMessageBox(MESSAGEBOX_ERROR, cstring(title), cstring(message), nil)

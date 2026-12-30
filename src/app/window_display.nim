@@ -3,10 +3,10 @@
 ## It runs on the thread of the game, and `exchange.nim` says what that shares with the window. A
 ## page is drawn as a whole first, and handed over when the game begins to wait for the player.
 
-import std/[options, times]
+import std/[options, strutils, times]
 import ../io/game_files
-import ../ui/[areas, controls, display, letters, page, page_parts, sounds, typing]
-import clickables, drawing_board, exchange, hands, photos, player_input, shown_game
+import ../ui/[areas, controls, display, letters, page, page_parts, sounds, typing, wording]
+import clickables, drawing_board, exchange, hands, photos, player_input, problems, shown_game
 
 when defined(android): import android
 
@@ -82,6 +82,11 @@ proc add(display: WindowDisplay; page: Page) =
     display.clickables.add(target)
     display.opened.incl target.pages
 
+proc noteDay(display: WindowDisplay) =
+  ## Let reports of problems say which day it is in the game.
+  let today = display.game.today
+  noteFact(dayFact, if today.isSome: today.get.shortDate else: "none")
+
 proc begin(display: WindowDisplay; photo: Photo) =
   ## Begin a page on which nothing can be clicked yet.
   if display.shownAt.isSome: display.hands.letPassUntil(display.shownAt.get + display.leastTime)
@@ -91,9 +96,18 @@ proc begin(display: WindowDisplay; photo: Photo) =
   display.opening = Opening()
   (display.grip, display.repeating) = (none(Grip), none(Target))
   (display.shownAt, display.leastTime) = (none(Duration), DurationZero)
+  display.noteDay
+
+proc notePage(display: WindowDisplay; page: Page) =
+  ## Let reports of problems say which page is open, but nothing about the player. The name of a
+  ## page can be about a manager or a folder.
+  var name = page.opening.screen
+  for typed in display.game.typedNames: name = name.replace(typed, "(a manager)")
+  noteFact(pageFact, name.withoutPaths)
 
 method show(display: WindowDisplay; page: Page) =
   ## A button that is still held from the page before counts no more, or it would click here too.
+  display.notePage(page)
   display.begin(page.photo)
   display.hands.letGo
   (display.opening, display.ways) = (page.findOpening, page.findWays(display.ways.canJump))
@@ -103,6 +117,7 @@ method change(display: WindowDisplay; page: Page) = display.add(page)
 
 method addNote(display: WindowDisplay; page: Page; area: Area) =
   ## The game goes on computing, so the note has to be seen before it waits again.
+  display.noteDay
   display.board.add(page.strokes)
   display.board.finish
   display.exchange.finishPicture

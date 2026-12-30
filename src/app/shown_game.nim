@@ -17,6 +17,9 @@ method address*(shown: ShownGame; message: Message; answers: Answers): Letter {.
 method today*(shown: ShownGame): Option[Date] {.base, gcsafe.} = none(Date)
   ## None before the game has begun.
 
+method typedNames*(shown: ShownGame): seq[string] {.base, gcsafe.} = @[]
+  ## What the players call their managers, which can be their own names.
+
 method isUnattended*(shown: ShownGame): bool {.base, gcsafe.} = false
   ## Does the game go on by itself, as nobody leads a team or all who do are on holiday? Then each
   ## page is left after a moment.

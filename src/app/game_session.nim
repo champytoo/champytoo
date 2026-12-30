@@ -5,7 +5,7 @@ import std/[options, times]
 import ../io/game_files
 import ../sim/random
 import ../ui/[controls, display, lettering, sounds, typing]
-import exchange, photos, player_input, problems, window_display
+import crashes, exchange, photos, player_input, problems, window_display
 
 export display, News
 
@@ -35,6 +35,7 @@ proc playToEnd(session: GameSession): EndReason =
 
 proc play(session: GameSession) {.thread.} =
   ## The game's thread. Whatever happens in it, the window hears of the end.
+  coverThread()
   session.endings.send(
     try: Ending(reason: session.playToEnd)
     except Exception as problem:
@@ -84,6 +85,12 @@ proc typing*(session: GameSession): Typing = session.exchange.readTyping
 
 proc silence*(session: GameSession): Duration = session.exchange.silence
   ## For how long the game has been computing without waiting for the player.
+
+proc reportIfStuck*(session: GameSession; patience = initDuration(seconds = 10)) =
+  ## The player has given up waiting for the game. If it has been computing for longer than that,
+  ## there may be something wrong with it.
+  let time = session.silence
+  if time > patience: keepStuck(time, session.thread.lookInto)
 
 proc ending*(session: GameSession): Option[Ending] =
   ## Why the game has ended, if it has.

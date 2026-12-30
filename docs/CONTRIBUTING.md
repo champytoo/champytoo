@@ -175,6 +175,10 @@ Here is one click from its beginning to its end. You are on the page of Arsenal'
 If you want a new button on that page, you need three things: a name in `SquadButton`, a place for it in `squadPage`,
 and a line in `follow`. The compiler reminds you of the last one.
 
+**If the program fails, it leaves a report** (`src/app/problems.nim`), also when the system ends it at once
+(`src/app/crashes.nim`). An exception is enough for that: do not catch one only to tell the player. If you start a new
+thread, call `coverThread()` at its beginning. Otherwise there is no report when its stack is full.
+
 ## Make a change
 
 1. Look at [what is welcome](#what-is-welcome).
@@ -400,6 +404,7 @@ python3 tools/lengths.py                             # routines and modules that
 python3 tools/copies.py                              # after a check: what copies the whole game, and what to do
 python3 tools/lent.py                                # after a check: what may be gone before it is used
 python3 tools/unused.py                              # after a check: what nobody uses
+python3 tools/read_report.py REPORT PROGRAM          # what a player has sent, see RELEASING.md
 sh tools/compile_shaders.sh                          # after a change in src/app/shaders/*.hlsl; needs Docker
 ```
 

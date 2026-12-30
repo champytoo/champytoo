@@ -47,4 +47,4 @@ still open:
 - There is no package for Android yet.
 
 If something does not work, please [tell us](https://github.com/champytoo/champytoo/issues). When ChampyToo stops with
-an error it writes a report, and [this page](PLAYING.md#saved-games) says where that is.
+an error it writes a report, and [this page](PLAYING.md#if-something-goes-wrong) says where that is.

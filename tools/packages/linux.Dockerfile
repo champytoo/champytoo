@@ -36,6 +36,7 @@ ENV SDL_VIDEO_DRIVER=dummy
 RUN sh tools/check.sh 3
 
 FROM setup AS build
+ARG CHAMPYTOO_BUILD
 RUN sh tools/packages/appimage.sh
 
 FROM scratch

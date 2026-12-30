@@ -15,7 +15,7 @@ switch("passC", joining) # one module's small routines within another: half the 
 switch("passL", joining)
 when defined(macosx): # it keeps what it worked out, as most is the same the next time
   switch("passL", "-Wl,-cache_path_lto," & thisDir() & "/work/lto")
-when defined(android): # its own report of a crash says more than Nim's
+when defined(android) or defined(windows): # else Nim ends the program before `src/app/crashes.nim`
   switch("define", "noSignalHandler")
 switch("passC", "-ffp-contract=off") # else a Mac rounds sums of products differently from a PC
 
