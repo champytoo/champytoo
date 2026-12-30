@@ -202,6 +202,22 @@ suite "a game of many seasons":
     check display.seen.mapIt(it.targets.anyIt(it.number == earlierSeasons)) ==
       [false, true, true, false]
 
+  test "keeps the managers of the month, also those who have retired":
+    let world = newOldWorld()
+    let (id, club) = (ManagerId(1), world.clubsOf(englishPremier)[0])
+    let name = world.game.managers[id].secondName
+    world.game.today = some(Date(year: world.game.season + 1, month: 7, day: 1))
+    world.trophies.months[8][england][0] = some(MonthlyAward(manager: id, club: club))
+    world.prepareSeason
+    check world.trophies.months[8][england][0].isNone
+    let kept = readSavedGame(world.toSavedGame("long"))
+    for isHere in [true, false]:
+      if not isHere: kept.game.managers[id].secondName = "Newcomer"
+      let display = newReader([earlierSeasons, laterSeasons, doneTarget])
+      display.showMonthlyAwards(kept.game, kept.listSeasonMonths)
+      check display.seen.mapIt(it.says(name & "/")) == [false, true, false]
+      check display.seen[1].targets.anyIt(it.manager == some(id)) == isHere
+
   test "has no buttons to turn pages as long as one is enough":
     let world = newInventedWorld({england})
     let display = newReader([ord(competitionTopic), doneTarget])

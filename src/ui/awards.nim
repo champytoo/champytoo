@@ -207,33 +207,43 @@ const
   seasonMonths = [8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6] ## of a season
   monthsArea = area(20, 120, 601, 301)
 
-func yearOf(game: Game; month: int): int = game.season + (if month < seasonMonths[0]: 1 else: 0)
-
-func addWinner(page: var Page; game: Game; award: MonthlyAward; column: Area; number: int;
+func addWinner(page: var Page; game: Game; award: PastMonthlyAward; column: Area; number: int;
                isLatest: bool) =
-  page.targets.add Target(number: number, area: column, manager: some(award.manager))
-  page.writeCentered(column, [game.managers[award.manager].secondName & "/" &
-                              game.clubs[award.club].englishShortName],
+  let manager = game.findManager(award)
+  if manager.isSome: page.targets.add Target(number: number, area: column, manager: manager)
+  page.writeCentered(column, [award.secondName & "/" & game.clubs[award.club].englishShortName],
                      style(tiny, if isLatest: lightCyan else: silver))
 
-func monthlyAwardsPage*(lettering: Lettering; game: Game; awards: MonthlyAwards; country: Country;
-                        next: Option[Country]): Page =
-  ## The best managers of each month in the divisions of a country.
+func addMonths(page: var Page; game: Game; season: SeasonMonths; country: Country) =
+  ## A row for each month, with a column for each division.
+  let lines = monthsArea.inside(listMargin).rows(seasonMonths.len + 1)
+  page.addDivisionNames(game, country, lines[0])
+  for i, month in seasonMonths:
+    let columns = lines[i + 1].divisionColumns(game, country)
+    let year = season.season + (if month < seasonMonths[0]: 1 else: 0)
+    page.addNumber(columns[0], shortenMonth(month, year))
+    for division, award in season.awards[month][country]:
+      if award.isSome:
+        page.addWinner(game, award.get, columns[division + 1],
+                       firstWinnerTarget + mostDivisions * (i + 1) + division,
+                       isLatest = month == game.today.get.month and season.season == game.season)
+
+func monthlyAwardsPage*(lettering: Lettering; game: Game; season: SeasonMonths; country: Country;
+                        next: Option[Country]; hasOthers = false): Page =
+  ## The best managers of each month in the divisions of a country, with buttons to other seasons if
+  ## there are some.
   result = newPage(lettering, managersPhoto)
   result.addTitle(tr"Managers Of The Month",
                   game.competitions[game.leagues[country].divisions[0]].colors)
-  result.addSubtitle(tr("Season {season}", season = describeSeason(game.season)))
+  result.addSubtitle(tr("Season {season}", season = describeSeason(season.season)))
   result.addToday(game)
   result.addShade(monthsArea)
-  let lines = monthsArea.inside(listMargin).rows(seasonMonths.len + 1)
-  result.addDivisionNames(game, country, lines[0])
-  for i, month in seasonMonths:
-    let columns = lines[i + 1].divisionColumns(game, country)
-    result.addNumber(columns[0], shortenMonth(month, game.yearOf(month)))
-    for division, award in awards[month][country]:
-      if award.isSome:
-        result.addWinner(game, award.get, columns[division + 1],
-                         firstWinnerTarget + mostDivisions * (i + 1) + division,
-                         isLatest = month == game.today.get.month)
-  let (buttons, weights) = countryBar(next)
+  result.addMonths(game, season, country)
+  var (buttons, weights) = countryBar(next)
+  if hasOthers:
+    buttons = @[barButton(some(earlierSeasons), @(tr"Previous Season".splitRows), tiny), buttons[0],
+                barButton(some(laterSeasons), @(tr"Next Season".splitRows), tiny)] &
+      buttons[1 .. ^1]
+    weights = bottomWithPages[0 .. buttons.high]
   result.addBar(bottomBar, buttons, weights)
+  result.letTurn(earlierSeasons, laterSeasons)

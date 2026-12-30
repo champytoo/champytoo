@@ -157,8 +157,10 @@ proc shareMorePlaces(hosted, own: World) =
     for number in mostInOriginal ..< mostCompetitions: annals.eligibilities[number] = others[number]
 
 proc shareForgotten(hosted, own: World) =
-  ## The original forgets what clubs did and who won awards after fifteen seasons.
+  ## The original forgets the managers of the month when a season ends, and what clubs did and who
+  ## won awards after fifteen seasons.
   const (seasonsOfClubs, seasonsOfAwards) = (14, 13)
+  hosted.pastMonths = own.pastMonths
   for id, annals in hosted.clubAnnals.items.mpairs:
     if id >= own.clubAnnals.len or annals.past.len < seasonsOfClubs: continue
     template others: untyped = own.clubAnnals.items[id].past

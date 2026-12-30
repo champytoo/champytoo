@@ -108,7 +108,8 @@ func markAll(world: World): seq[Mark] =
         var start = place
         marks.mix(start, world.readRecorded(number))
       place += countInReport
-    elif name == "reportsBefore": # `readRecorded` has reckoned with it
+    elif name in ["reportsBefore", "pastMonths"]:
+      # `readRecorded` has reckoned with the first, and the original does not have the other.
       place += countPlaces(typeof(field))
     else: marks.mix(place, field)
   result = @[]

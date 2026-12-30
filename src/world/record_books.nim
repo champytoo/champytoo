@@ -127,6 +127,10 @@ func listSeasonAwards*(world: World): seq[AnnualAwards] =
       if given.season == some(world.game.season - yearsAgo): awards = given
     result.add awards
 
+func listSeasonMonths*(world: World): seq[SeasonMonths] =
+  ## The managers of the month of all seasons, the latest first.
+  @[world.game.remember(world.trophies.months)] & world.pastMonths
+
 # --- European ratings ---
 # How good the clubs of each country are in Europe, season after season.
 
@@ -152,6 +156,7 @@ func closeEuropeanSeason*(world: World) =
 proc clearCalendar(world: World) =
   ## Forget what was planned and reported in the last season.
   template game: untyped = world.game
+  world.pastMonths.insert game.remember(world.trophies.months)
   game.season = game.today.get.year
   game.isCloseSeason = false
   game.daysPlayed = 0

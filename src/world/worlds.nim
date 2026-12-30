@@ -252,6 +252,7 @@ type
     deals*: seq[deals.Deal] ## the talks about players that are going on
     transfers*: seq[Transfer] ## of the last twelve months, as they came
     trophies*: Trophies
+    pastMonths*: seq[SeasonMonths] ## the managers of the month before this season, the latest first
     desks*: List[HumanId, Desk]
     names*: NameBook
     europeanRanking*: seq[RankedCountry] ## of this season, the best first

@@ -83,7 +83,7 @@ proc showCompetitions*(menus: Menus) =
     if number == doneTarget: return
     let topic = CompetitionTopic.clicked(number)
     case topic
-    of monthlyAwards: display.showMonthlyAwards(world.game, world.trophies.months)
+    of monthlyAwards: display.showMonthlyAwards(world.game, world.listSeasonMonths)
     of annualAwards: display.showAnnualAwards(world.game, world.listSeasonAwards)
     of internationalTopic .. portugueseTopic: menus.open(findMenu(topic))
 

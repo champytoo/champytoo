@@ -36,20 +36,26 @@ proc showAnnualAwards*(display: Display; game: Game; years: seq[AnnualAwards]) =
       view = AwardsView.clicked(number)
       pages.shown = 1
 
-proc showMonthlyAwards*(display: Display; game: Game; awards: MonthlyAwards) =
-  ## Show the managers of the month, first of a country that has one this month.
-  let latest = awards[game.today.get.month]
+proc showMonthlyAwards*(display: Display; game: Game; seasons: seq[SeasonMonths]) =
+  ## Show the managers of the month, first of a country that has one this month. The seasons go back
+  ## from this one.
+  let latest = seasons[0].awards[game.today.get.month]
   var withWinner: set[Country]
   for country, winners in latest:
     if winners.len > 0 and winners[0].isSome: withWinner.incl country
   var country = game.chooseFirst(withWinner)
   if country.isNone: return
+  var pages = Pages(shown: 1, count: seasons.len)
   while true:
     let next = game.nextCountry(country.get)
-    display.show(monthlyAwardsPage(display.lettering, game, awards, country.get, next))
+    display.show(monthlyAwardsPage(display.lettering, game, seasons[pages.shown - 1], country.get,
+                                   next, hasOthers = pages.count > 1))
     let number = display.ask
     if number == doneTarget: return
     elif number == nextCountryTarget: country = next
+    elif number in [laterSeasons, earlierSeasons]:
+      pages.shown = display.turnPage(pages.shown, pages.count,
+                                     if number == earlierSeasons: 1 else: -1)
 
 # --- Giving awards ---
 # Choose who gets them, tell the people whom it concerns, and show them all.
@@ -207,4 +213,4 @@ proc showAnnualAwards*(people: People) =
   people.display.showAnnualAwards(people.game, people.world.listSeasonAwards)
 
 proc showMonthlyAwards*(people: People) =
-  people.display.showMonthlyAwards(people.game, people.world.trophies.months)
+  people.display.showMonthlyAwards(people.game, people.world.listSeasonMonths)

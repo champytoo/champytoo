@@ -34,11 +34,40 @@ type
     club*: ClubId
   MonthlyAwards* = array[1 .. 12, array[Country, seq[Option[MonthlyAward]]]]
     ## The last ones of each month of the year, for each division of a country.
+  PastMonthlyAward* = object
+    ## The same, which still says who it was when he has long been gone.
+    manager*: ManagerId
+    firstName*, secondName*: string
+    club*: ClubId
+  SeasonMonths* = object
+    ## The managers of the month of a season.
+    season*: int
+    awards*: array[1 .. 12, array[Country, seq[Option[PastMonthlyAward]]]]
 
 const awardOrder* = [england, italy, scotland, germany, france, spain, netherlands, belgium,
                      portugal].complete ## in which countries follow each other for awards
 
 func isGiven*(awards: AnnualAwards): bool = awards.season.isSome
+
+func remember(game: Game; award: Option[MonthlyAward]): Option[PastMonthlyAward] =
+  if award.isNone: return none(PastMonthlyAward)
+  template manager: untyped = game.managers[award.get.manager]
+  some(PastMonthlyAward(manager: award.get.manager, firstName: manager.firstName,
+                        secondName: manager.secondName, club: award.get.club))
+
+func remember*(game: Game; months: MonthlyAwards): SeasonMonths =
+  ## The awards of this season with all that is only known as long as the managers are in the game.
+  result.season = game.season
+  for month, countries in months:
+    for country, awards in countries:
+      for award in awards: result.awards[month][country].add game.remember(award)
+
+func findManager*(game: Game; award: PastMonthlyAward): Option[ManagerId] =
+  ## The one who won it, if he is still in the game. Else somebody with another name has his number.
+  template manager: untyped = game.managers[award.manager]
+  if (manager.firstName, manager.secondName) == (award.firstName, award.secondName):
+    some(award.manager)
+  else: none(ManagerId)
 
 func listPlayed*(game: Game): seq[Country] =
   ## The countries whose leagues are played.
