@@ -11,7 +11,7 @@ import play/[doors, shown_world, whole_game]
 import play/teams/team_pages
 import sim/[clubs, lists, random, teams]
 import ui/[lettering, letters, names, page_parts, squad]
-import world/player_facts
+import world/[bookkeeping, player_facts]
 from play/days/everybody import newPeople
 from play/teams/squad as squad_play import listMembers
 
@@ -112,7 +112,7 @@ suite "a world on the display":
     ShownWorld(window.display.game).isInMenu = true # or no page would wait, as nobody plays
     let (team, last) = world.findReportedTeam
     let before = world.current
-    let report = world.reports[last - 1]
+    let report = world.readReport(last)
     window.click(ord(lastMatchButton), doneTarget, doneTarget)
     window.doors.openSquad(team)
     for side in report.match.teams:

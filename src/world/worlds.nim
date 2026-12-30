@@ -1,6 +1,7 @@
 ## The one place that owns the state of a game: its clubs and people, matches, tables and past.
 
 import std/options
+from ../io/stored_values import Stored, StoredRow, `==`, `[]`, add, inBytes, items, len, value
 import ../sim/[calendar, clubs, football_year, games, lists, name_book, random]
 import ../sim/clubs/club_records
 import ../sim/competitions/[awards, cup_draws, european_cups, fixtures, rounds, standings, tables]
@@ -16,6 +17,9 @@ export awards, games, matches, name_book, random
 export career_notes except Deal
 export deals, transfers
 export football_year.DayPlan
+export stored_values.Stored, stored_values.StoredRow, stored_values.`==`, stored_values.`[]`
+export stored_values.add, stored_values.inBytes, stored_values.items, stored_values.len
+export stored_values.value
 
 # --- Campaigns ---
 # How a competition stands: who takes part, the tables or the draw, and who has won it before.
@@ -142,7 +146,7 @@ type
     ## together.
     season*: SeasonPage ## so far
     best*: SeasonPage ## of all seasons
-    past*: seq[SeasonPage] ## the seasons before this one, the latest first
+    past*: seq[Stored[SeasonPage]] ## the seasons before this one, the latest first
     expectedPlaces*: array[mostCompetitions, int] ## what the board wants, in each division
     europeanPoints*: array[1 .. pointYears, int] ## a fifth of those of so many years ago
     europeanSeasons*: History[EuropeanSeason] ## what it has done against teams of other countries
@@ -242,7 +246,6 @@ type
     formerGuests*: seq[Guest]
       ## those who are gone, until others get their numbers: reports still lead to them
     filledTeams*: seq[ClubId] ## those that the guests are for, or that needed none
-    reports*: seq[MatchReport] ## A fixture has the number of its own, from 1.
     campaigns*: List[CompetitionId, Campaign]
     clubAnnals*: List[ClubId, ClubAnnals]
     playerAnnals*: List[PlayerId, PlayerAnnals]
@@ -256,6 +259,10 @@ type
     hostGrounds*: seq[ClubId] ## where the next great competition of countries is played
     lastSave*: Option[Date] ## for reminding the player of the next one
     lateEntrants*: int ## how many clubs enter the English League Cup late, as they play in Europe
+    reportsBefore*: List[PlayerId, int]
+      ## how many reports there were when somebody left the game, and others got his number
+    reports*: StoredRow[MatchReport]
+      ## A fixture has the number of its own, from 1. `readReport` reads them.
 
 # While the rules of a match or of the market work, they have the game, see `lendGame` in
 # bookkeeping.nim. Then the world has an empty one. An index into that fails at once, but its

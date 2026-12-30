@@ -305,6 +305,9 @@ need to learn them by heart.
 - Use plain objects with named fields, and enums instead of small numbers.
 - `object` is for data. `ref object` is only for the few things with an identity, such as the computer and its memory.
 - Use `Option` instead of a special number for "none".
+- If a world has thousands of something, and somebody looks at it only now and then, keep it as `Stored` or in a
+  `StoredRow` (`src/io/stored_values.nim`), as the reports of matches are. These hold the bytes that a saved game has of
+  it, which take a sixth of the room.
 - Do not write `Color(number)`, because it says nothing about what happens. Use `after`, `turned`, `numbered` and
   `random.pick`, `clicked` for a button, and `meaning` for a number in a file.
 - Range, index and overflow checks stay on in every build.

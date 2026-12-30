@@ -276,6 +276,7 @@ proc noteFirstLosers(days: WorldDays; hosted: World) =
 proc findDifference*(days: WorldDays): string =
   ## What is not the same in the two games now. The first is that of the hosted game.
   if days.pages.isAlone:
+    days.world.settleReports
     days.world.putInOrder
     days.world.note
     return ""

@@ -1069,6 +1069,8 @@
 .playerAnnals: group
 .random.state: wholeNumber
 .random: group
+.reportsBefore.items[]: wholeNumber
+.reportsBefore: group
 .reports[].match: group
 .reports[].names: group
 .reports[].occasion: words

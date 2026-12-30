@@ -3,7 +3,7 @@
 ##
 ## Needs nothing of the original.
 
-import std/[options, os, random, strutils]
+import std/[options, os, random, sequtils, strutils]
 import helpers/[invented_worlds, own_games, saved_names, suites]
 import io/[bytes, sealed_files, stored_values]
 import sim/[calendar, games, lists]
@@ -36,6 +36,12 @@ type
     boots: array[Foot, Boot]
     numbers: array[2 .. 4, int]
     feet: set[Foot]
+  Shelf = object
+    boots: seq[Boot]
+    label: string
+  FullShelf = object ## the same with less room for each boot
+    boots: seq[Stored[Boot]]
+    label: string
 
 const boot = Boot(size: -43, foot: right, owner: some("Bergkamp"), colors: @["red", "", "white"],
                   price: 59.95)
@@ -55,6 +61,25 @@ suite "values in a file":
     check later == LaterBoot(price: 59.95, studs: 6, foot: LaterFoot.right, size: -43)
   test "have to be of the right kind":
     expect StoredError: discard reread(boot, SizedInWords())
+  test "can be kept as bytes, which makes no difference in the file":
+    let long = Boot(size: 7, colors: @["red".repeat(1000)])
+    let shelf = Shelf(boots: @[boot, long, boot], label: "old")
+    let full = FullShelf(boots: shelf.boots.mapIt(it.inBytes), label: "old")
+    check full.boots.mapIt(it.value) == shelf.boots
+    check toStored(full) == toStored(shelf)
+    check reread(full, Shelf()) == shelf
+    check reread(shelf, FullShelf()) == full
+  test "can be kept one after the other, and copies share the first ones":
+    let long = Boot(size: 7, colors: @["red".repeat(1000)])
+    var all: seq[Boot]
+    var row, copy: StoredRow[Boot]
+    for number in 1 .. 100: # more than one piece has
+      if number == 90: copy = row
+      all.add (if number mod 2 == 0: boot else: long)
+      row.add all[^1]
+    check toSeq(row.items) == all and toSeq(copy.items) == all[0 ..< 89]
+    check toStored(row) == toStored(all) and toStored(copy) == toStored(all[0 ..< 89])
+    check reread(all, StoredRow[Boot]()) == row and reread(row, newSeq[Boot]()) == all
   test "take less room if they repeat themselves":
     let song = "one-nil to the Arsenal, ".repeat(1000)
     check pack(song).len < song.len div 100
@@ -212,7 +237,9 @@ suite "a file that somebody has made up":
     check nest(100_000).isRefused(seq[Crumb])
 
   test "is refused if it needs more memory than any computer has":
-    check toStored(newSeq[Crumb](10_000)).isRefused(seq[Loaf])
+    let crumbs = toStored(newSeq[Crumb](10_000))
+    check crumbs.isRefused(seq[Loaf])
+    check crumbs.isRefused(seq[Stored[Loaf]]) and crumbs.isRefused(StoredRow[Loaf])
     expect StoredError: discard unpack(pack("\0".repeat(mostZeros)))
 
   test "is still shown, so that it can be deleted":

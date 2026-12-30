@@ -8,7 +8,7 @@ import play/doors
 import play/days/football_year
 import sim/[lists, name_book]
 import ui/lettering
-import world/[creation, guests, worlds]
+import world/[bookkeeping, creation, guests, worlds]
 
 # --- Marks ---
 # Small numbers that stand for all that is in a world: one for each kind of value, such as the
@@ -56,12 +56,13 @@ func mix[T](marks: var seq[uint64]; place: var int; value: T) =
   ## Change the marks for a value, from this place on, and go to the place behind them. It goes
   ## through the value in the same order as `addPlaces` through its shape.
   when T is NameBook: marks.mix(place, value.names)
-  elif isByEnum(T) or T is (object and not (List | Option)) or T is tuple:
+  elif isByEnum(T) or T is (object and not (List | Option | Stored)) or T is tuple:
     when T is array:
       for item in value: marks.mix(place, item)
     else:
       for field in fields(value): marks.mix(place, field)
   elif T is List: marks.mix(place, value.items)
+  elif T is Stored: marks.mix(place, value.value)
   elif T is Option:
     mix(marks[place], uint64(value.isSome))
     inc place
@@ -86,12 +87,28 @@ func mix[T](marks: var seq[uint64]; place: var int; value: T) =
     else: mix(marks[place], cast[uint64](int64(value)))
     inc place
 
-func markAll*(world: World): seq[Mark] =
+func readRecorded(world: World; number: int): MatchReport =
+  ## A report as if it led neither to those who have left, nor to those who were made up for its
+  ## match. When the first recordings were made, none did.
+  result = world.readReport(number)
+  for names in result.names.mitems:
+    for name in names.mitems:
+      if name.player.isSome and world.isGuest(name.player.get): name.player = none(PlayerId)
+
+func markAll(world: World): seq[Mark] =
   ## The marks of a world, in the order of `listPlaces`.
-  const count = countPlaces(typeof(World()[]))
+  const (count, countInReport) = (countPlaces(typeof(World()[])), countPlaces(MatchReport))
   var marks = newSeq[uint64](count)
   var place = 0
-  marks.mix(place, world[])
+  for field in fields(world[]):
+    when field is StoredRow:
+      mix(marks[place], uint64(field.len))
+      inc place
+      for number in 1 .. field.len:
+        var start = place
+        marks.mix(start, world.readRecorded(number))
+      place += countInReport
+    else: marks.mix(place, field)
   result = @[]
   for mark in marks: result.add Mark(mark shr 56)
 
@@ -136,23 +153,9 @@ func marksAtEnd(recording: Recording): seq[Mark] =
   result.setLen(recording.places.len)
   for day in recording.days: result.apply(day)
 
-func markRecorded(world: World): seq[Mark] =
-  ## The marks of a world, as if no report led to those who were made up for its match. When the
-  ## first recordings were made, none did.
-  var links: seq[tuple[report: int; side: MatchSide; shirt: int; player: PlayerId]]
-  for number, report in world.reports:
-    for side, names in report.names:
-      for shirt, name in names:
-        if name.player.isSome and world.isGuest(name.player.get):
-          links.add (number, side, int(shirt), name.player.get)
-  for link in links: world.reports[link.report].names[link.side][link.shirt].player = none(PlayerId)
-  result = world.markAll
-  for link in links:
-    world.reports[link.report].names[link.side][link.shirt].player = some(link.player)
-
 func add*(recording: var Recording; world: World) =
   ## Record what a world is like today.
-  let (before, now) = (recording.marksAtEnd, world.markRecorded)
+  let (before, now) = (recording.marksAtEnd, world.markAll)
   var day = RecordedDay(date: world.game.today.get)
   for i, mark in now: day.changes.add int(mark xor before[i])
   recording.days.add day
@@ -201,7 +204,7 @@ func findDifferences*(reading: var Reading; world: World): seq[string] =
   inc reading.day
   reading.marks.apply(day)
   if world.game.today.get != day.date: return @["the day"]
-  let (places, now) = (listPlaces(), world.markRecorded)
+  let (places, now) = (listPlaces(), world.markAll)
   result = @[]
   for i, mark in now:
     let place = reading.known[i]

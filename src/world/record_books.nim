@@ -78,7 +78,7 @@ func noteBest*(world: World; id: ClubId; news: News) =
 func closeSeason*(world: World; id: ClubId) =
   ## Put this season before the others of a club, and begin a new one.
   template annals: untyped = world.clubAnnals[id]
-  annals.past.insert world.readSeason(id).toPage
+  annals.past.insert world.readSeason(id).toPage.inBytes
   if annals.past.len > mostPastSeasons: annals.past.setLen(mostPastSeasons)
   annals.season = emptyPage()
   template club: untyped = world.game.clubs[id]
@@ -165,7 +165,8 @@ proc clearCalendar(world: World) =
   game.isCloseSeason = false
   game.daysPlayed = 0
   world.calendar = Calendar()
-  world.reports.setLen(0)
+  reset world.reports
+  world.reportsBefore.items = @[]
   for month in world.trophies.months.mitems:
     for awards in month.mitems:
       for award in awards.mitems: reset award

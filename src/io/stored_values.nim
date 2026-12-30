@@ -32,6 +32,18 @@ type
     places*: seq[int] ## of each name; below 0 if it is not known any more
     parts*: seq[Match]
 
+  Stored*[T] = object
+    ## A value as the bytes that a file has of it. That takes far less room, for things of which
+    ## there are thousands and at which somebody looks now and then. Nobody changes the bytes, so
+    ## copies of a world share them.
+    bytes: ref string
+  StoredRow*[T] = object
+    ## The same for many values, one after the other. More can be added, but none changes. They take
+    ## less room together, as the program gets memory for each large thing in whole pages.
+    places: seq[tuple[piece, start, size: int32]] ## where each of them is
+    full: seq[ref string] ## pieces to which nothing is added any more, so copies share them
+    last: string
+
 func namesOf[T: enum](kind: typedesc[T]): seq[string] =
   result = @[]
   for value in kind: result.add value.symbolName
@@ -49,6 +61,8 @@ func shapeOf*[T](sample: T): Shape =
   elif T is float: result = Shape(kind: fraction)
   elif T is string: result = Shape(kind: words)
   elif T is Option: result = Shape(kind: maybe, parts: @[shapeOf(default(typeof(sample.get)))])
+  elif T is Stored: result = shapeOf(default(T.T))
+  elif T is StoredRow: result = Shape(kind: row, parts: @[shapeOf(default(T.T))])
   elif isByEnum(T):
     result = Shape(kind: group, names: namesOf(typeof(low(T))))
     for item in sample: result.parts.add shapeOf(item)
@@ -112,6 +126,11 @@ func put[T](data: var string; value: T) =
   elif T is Option:
     data.put value.isSome
     if value.isSome: data.put value.get
+  elif T is Stored: data.add value.bytes[]
+  elif T is StoredRow:
+    data.putCount value.places.len
+    for piece in value.full: data.add piece[]
+    data.add value.last
   elif T is seq | array:
     when not isByEnum(T): data.putCount value.len
     for item in value: data.put item
@@ -189,6 +208,8 @@ func takeWhole[T: SomeInteger | AnyId](cursor: var Cursor; value: var T) =
   value = T(number)
 
 func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T)
+func inBytes*[T](value: T): Stored[T]
+func add*[T](row: var StoredRow[T]; value: T)
 
 func takeGroup[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
   ## Each part goes where its name is now. What has no name in the file stays as it is.
@@ -201,7 +222,9 @@ func takeGroup[T](cursor: var Cursor; stored: Shape; match: Match; value: var T)
       inc place
 
 func takeRow[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
-  let count = cursor.takeLength(when T is seq: sizeof(elementType(value)) else: 0)
+  let count = cursor.takeLength(when T is seq[Stored]: sizeof(elementType(value).T)
+                                elif T is seq: sizeof(elementType(value))
+                                else: 0)
   when T is seq: value.setLen(count)
   for i in 0 ..< count:
     if i < value.len: cursor.take(stored.parts[0], match.parts[0], value[low(value) + i])
@@ -226,6 +249,16 @@ func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
     var item: typeof(value.get)
     cursor.take(stored.parts[0], match.parts[0], item)
     value = some(item)
+  elif T is Stored:
+    var item: T.T
+    cursor.take(stored, match, item)
+    value = item.inBytes
+  elif T is StoredRow:
+    value = default(T)
+    for _ in 1 .. cursor.takeLength(sizeof(T.T)):
+      var item: T.T
+      cursor.take(stored.parts[0], match.parts[0], item)
+      value.add item
   elif isByEnum(T):
     for i, part in stored.parts:
       if match.places[i] < 0: cursor.skip(part)
@@ -244,3 +277,53 @@ func readStored*[T](data: string; value: var T) =
   let shape = cursor.takeShape
   cursor.take(shape, match(shape, shapeOf(value)), value)
   if cursor.left > 0: raise newException(StoredError, "there is more than there should be")
+
+# --- Values kept as bytes ---
+
+func `==`*[T](one, other: Stored[T]): bool =
+  one.bytes == other.bytes or one.bytes[] == other.bytes[]
+
+func bytesOf[T](value: T): string =
+  result = ""
+  result.put value
+
+func inBytes*[T](value: T): Stored[T] =
+  ## The value as it can be kept with little room.
+  result.bytes = new string
+  result.bytes[] = value.bytesOf
+
+func readBytes[T](bytes: sink string; value: var T) =
+  const
+    shape = shapeOf(default(T))
+    match = match(shape, shape)
+  var cursor = Cursor(data: bytes)
+  cursor.take(shape, match, value)
+
+func value*[T](stored: Stored[T]): T =
+  ## The value as it was.
+  result = default(T)
+  stored.bytes[].readBytes(result)
+
+func len*[T](row: StoredRow[T]): int = row.places.len
+
+func add*[T](row: var StoredRow[T]; value: T) =
+  const pieceSize = 1 shl 16
+  let bytes = value.bytesOf
+  if row.last.len > 0 and row.last.len + bytes.len > pieceSize:
+    row.full.add new string
+    row.full[^1][] = row.last
+    row.last.setLen(0)
+  if row.last.len == 0: row.last = newStringOfCap(pieceSize)
+  row.places.add (int32(row.full.len), int32(row.last.len), int32(bytes.len))
+  row.last.add bytes
+
+func `[]`*[T](row: StoredRow[T]; number: int): T =
+  let (piece, start, size) = row.places[number]
+  let part = int(start) ..< int(start) + int(size)
+  result = default(T)
+  readBytes(if piece < row.full.len: row.full[piece][][part] else: row.last[part], result)
+
+iterator items*[T](row: StoredRow[T]): T =
+  for number in 0 ..< row.len: yield row[number]
+
+func `==`*[T](one, other: StoredRow[T]): bool = one.bytesOf == other.bytesOf

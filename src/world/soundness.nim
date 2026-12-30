@@ -85,6 +85,9 @@ func findFault[T](thing: T; world: World): string =
     if thing.isSome: examine("", thing.get)
   elif T is List: examine("", thing.items)
   elif T is NameBook: examine(".names", thing.names) # it finds them by numbers of its own
+  elif T is Stored: examine("", thing.value)
+  elif T is StoredRow:
+    for place in 0 ..< thing.len: examine("[" & $place & "]", thing[place])
   elif T is seq | array:
     for place in low(thing) .. high(thing): examine("[" & $place & "]", thing[place])
   elif T is object | tuple:

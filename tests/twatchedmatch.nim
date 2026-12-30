@@ -165,7 +165,8 @@ proc playAlone(watched: Watched; isWatched: bool; kept: set[Bug] = {};
     matchesArePlayed)
   check fixture.isPlayed
   fixture.isToBeShown = false
-  world.reports[fixture.report.get - 1].match.showing = notShown
+  world.changeReports(proc (number: int; report: var MatchReport) =
+    if fixture.report == some(number): report.match.showing = notShown)
 
 suite "a match that somebody watches":
   comparedTest "goes as in the original, with a stop, a change of speed, an injury and all breaks":
@@ -220,7 +221,8 @@ proc compareDays(month: string; daysOfMonth: Slice[int]; rule = none(AfterDraw))
     days.prepareNotes
     days.compareStep("the matches of $1-$2".format(month, day), playMatchesAt,
                      proc () = own.perform(matchesArePlayed))
-  result = days.world.reports[before .. ^1].countIt(it.match.teams[homeSide].score.shootout >= 0)
+  result = countIt(before ..< days.world.reports.len,
+                   days.world.reports[it].match.teams[homeSide].score.shootout >= 0)
   days.close
 
 proc playFinal(kept: set[Bug]): World =

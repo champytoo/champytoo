@@ -27,8 +27,6 @@ LENDERS = ('src/play/', 'src/world/')   # rules get all they need, and the app o
 ALLOWED = {
     'src/play/menus/game_shelf.nim: write -> src/io/sealed_files.nim: replaceFile (string)',
     'src/play/whole_game.nim: start -> src/play/menus/game_shelf.nim: newShelf (seq)',
-    # The page of a report takes a copy of the match before it shows anything.
-    'src/play/matches/fixtures.nim: openReport -> openReport (seq_)',
     # It only asks whether a player is injured.
     'src/world/guests.nim: colonanonymous_ -> canPlay_1 (seq_)',
 }

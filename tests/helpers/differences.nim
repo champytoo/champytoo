@@ -25,6 +25,12 @@ func findDifference*[T](one, other: T): string =
     for place, item in mine: compare("[" & $place & "]", item, others[place])
   when T is NameBook: compare(".names", one.names, other.names)
   elif T is List: compareItems(one.items, other.items)
+  elif T is Stored:
+    if one != other: compare("", one.value, other.value)
+  elif T is StoredRow:
+    if one.len != other.len: return describe(one.len, other.len)
+    if one != other:
+      for place in 0 ..< one.len: compare("[" & $place & "]", one[place], other[place])
   elif T is Option:
     if one.isSome != other.isSome: return describe(one.isSome, other.isSome)
     if one.isSome: compare("", one.get, other.get)
@@ -67,6 +73,21 @@ template isSpelledOtherwise(one, other: untyped): bool =
     one.firstName.toCapitals == other.firstName.toCapitals and
     one.secondName.toCapitals == other.secondName.toCapitals
 
+func changeReports*(world: World; change: proc (number: int; report: var MatchReport) {.
+    noSideEffect.}) =
+  ## Change all of them, with their numbers.
+  var changed: StoredRow[MatchReport]
+  for number in 1 .. world.reports.len:
+    var report = world.readReport(number)
+    change(number, report)
+    changed.add report
+  world.reports = changed
+
+proc settleReports*(world: World) =
+  ## Let the reports themselves have no players who have left, as those of the original do.
+  world.changeReports(proc (number: int; report: var MatchReport) = discard)
+  world.reportsBefore.items = @[]
+
 proc shareSpellings(hosted, own: World) =
   ## The original writes a name into a report, or into the notes about a manager, as whoever had it
   ## first, with or without capitals. In a report it then does not know its owner again.
@@ -76,13 +97,15 @@ proc shareSpellings(hosted, own: World) =
       if notes[number].deal.isSpelledOtherwise(other):
         notes[number].deal.firstName = other.firstName
         notes[number].deal.secondName = other.secondName
-  for number in 0 ..< min(hosted.reports.len, own.reports.len):
-    for side, names in hosted.reports[number].names.mpairs:
-      for shirt, name in names.mpairs:
-        let other {.cursor.} = own.reports[number].names[side][shirt]
-        if name.isSpelledOtherwise(other): name = other
-        elif other.player.isNone and own.isNamesake(name):
-          name.player = none(PlayerId)
+
+proc shareNames(hosted: var MatchReport; own: MatchReport; world: World) =
+  ## The same for those in a report.
+  for side, names in hosted.names.mpairs:
+    for shirt, name in names.mpairs:
+      let other {.cursor.} = own.names[side][shirt]
+      if name.isSpelledOtherwise(other): name = other
+      elif other.player.isNone and world.isNamesake(name):
+        name.player = none(PlayerId)
 
 func keepAsOriginal(incidents: seq[Incident]): seq[Incident] =
   ## The original has room for 40. After that it goes on with the second one again.
@@ -92,11 +115,15 @@ func keepAsOriginal(incidents: seq[Incident]): seq[Incident] =
     if result.len == room: result.setLen(1)
     result.add incident
 
-proc shareIncidents(hosted, own: World) =
-  ## The port keeps all of a match with a very long shootout.
-  for number in 0 ..< min(hosted.reports.len, own.reports.len):
-    template incidents(world: World): untyped = world.reports[number].match.incidents
-    if hosted.incidents == own.incidents.keepAsOriginal: hosted.incidents = own.incidents
+proc shareReports(hosted, own: World) =
+  ## The port keeps all incidents of a match with a very long shootout.
+  if hosted.reports == own.reports: return
+  hosted.changeReports(proc (number: int; report: var MatchReport) =
+    if number > own.reports.len: return
+    let other = own.reports[number - 1]
+    report.shareNames(other, own)
+    if report.match.incidents == other.match.incidents.keepAsOriginal:
+      report.match.incidents = other.match.incidents)
 
 proc shareUnplannedRounds(hosted, own: World) =
   ## The original alone does not note where the rounds of a new competition end, nor that young
@@ -129,9 +156,10 @@ proc shareMorePlaces(hosted, own: World) =
 
 proc shareExpected*(hosted, own: World) =
   ## All of that.
+  settleReports(own)
   forgetOldContracts(hosted.deals, own.deals)
   shareSpellings(hosted, own)
-  shareIncidents(hosted, own)
+  shareReports(hosted, own)
   shareUnplannedRounds(hosted, own)
   shareUnusedFlags(hosted, own)
   shareMorePlaces(hosted, own)

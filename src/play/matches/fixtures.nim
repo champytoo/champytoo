@@ -4,6 +4,7 @@ import std/[options, sets]
 import ../../sim/[calendar, teams]
 import ../../sim/competitions/[competition_ranks, friendlies, match_days]
 import ../../ui/[display, fixtures, languages, list_pages, names, page_parts, wording]
+import ../../world/bookkeeping
 import arranging
 
 # --- Day fixtures ---
@@ -91,7 +92,7 @@ proc findDay*(planner: MatchPlanner; competition: CompetitionId; direction: Sear
 
 proc openReport*(planner: MatchPlanner; fixture: Fixture) =
   ## Show how a match went, if anybody wrote it down.
-  if fixture.report.isSome: planner.doors.openReport(planner.world.reports[fixture.report.get - 1])
+  if fixture.report.isSome: planner.doors.openReport(planner.world.readReport(fixture.report.get))
   else: planner.display.tell(Message(competition: some(fixture.competition),
                                      text: tr"No stats available for this match", isLine: true))
 

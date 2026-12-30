@@ -70,7 +70,7 @@ func readCampaign(memory: OriginalMemory; id: CompetitionId; competition: Compet
 
 func readClubAnnals(memory: OriginalMemory; id: ClubId; past: seq[SeasonBook]): ClubAnnals =
   result = ClubAnnals(season: memory.readSeason(id).toPage, best: memory.readBest(id).toPage)
-  for book in past: result.past.add book.toPage
+  for book in past: result.past.add book.toPage.inBytes
   result.leaveToClub
   for division in 0 ..< mostInOriginal:
     result.expectedPlaces[division] = memory.readExpectedPlace(id, CompetitionId(division))
@@ -134,10 +134,11 @@ func readFormerGuests(memory: OriginalMemory; count: int): seq[Guest] =
 proc readWorld*(memory: OriginalMemory; histories: Histories): World =
   ## The game as it is now. A match that goes on is no part of it.
   result = World(game: memory.readGame, random: memory.readRandom, calendar: memory.readCalendar,
-                 reports: memory.readReports(histories), deals: memory.readDeals,
-                 transfers: memory.readTransfers, hostGrounds: memory.listHostGrounds,
-                 lastSave: memory.readLastSave, filledTeams: memory.listClubsWithMadeUp,
+                 deals: memory.readDeals, transfers: memory.readTransfers,
+                 hostGrounds: memory.listHostGrounds, lastSave: memory.readLastSave,
+                 filledTeams: memory.listClubsWithMadeUp,
                  lateEntrants: int(memory.read(lateEntrantsAt, uint8)))
+  for report in memory.readReports(histories): result.reports.add report
   for competition in result.game.competitions.items.mitems:
     if competition.host == some(nobody): competition.host = none(ClubId)
   result.guests = memory.readGuests(result)

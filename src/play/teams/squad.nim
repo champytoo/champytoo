@@ -5,7 +5,7 @@ import ../../sim/[bugs, games, lists, teams]
 import ../../sim/matches/matches
 import ../../sim/teams/[availability, lineups, squads]
 import ../../ui/[display, languages, notices, page_parts, pictures, squad]
-import ../../world/[player_facts, worlds]
+import ../../world/[bookkeeping, player_facts, worlds]
 import ../managers/manager_pages
 import ../matches/tactics
 import ../transfers/transfers
@@ -125,9 +125,7 @@ func findReport(world: World; team: ClubId; opponent: Option[ClubId]): Option[in
 proc showReport(pages: TeamPages; team: ClubId; opponent: Option[ClubId]; missing: string) =
   ## Show the report of an earlier match, or say what is missing.
   let report = pages.world.findReport(team, opponent)
-  if report.isSome:
-    let shown = pages.world.reports[report.get - 1]
-    pages.doors.openReport(shown)
+  if report.isSome: pages.doors.openReport(pages.world.readReport(report.get))
   else: pages.display.tell(Message(team: team, text: missing, isLine: true))
 
 proc showTables(pages: TeamPages; team: ClubId) =

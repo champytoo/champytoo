@@ -120,7 +120,7 @@ func findWrongReport(world: World): string =
     for day in month:
       for fixture in day.fixtures:
         if fixture.report.isNone: continue
-        for side, team in world.reports[fixture.report.get - 1].match.teams:
+        for side, team in world.readReport(fixture.report.get).match.teams:
           if team.club != some(fixture.teams[side]): return $fixture
   ""
 
@@ -193,7 +193,7 @@ proc lookThrough(pages: Pair; where: string) =
 proc openReport(visit: TeamVisit; number: int) =
   ## The original reads a report into the place of the current match.
   let (days, doors, where) = (visit.days, visit.parts.doors, "report " & $number)
-  let report = visit.world.reports[number - 1]
+  let report = visit.world.readReport(number)
   days.walkStep(where,
     proc () =
       let (computer, memory) = (days.hosted, days.hosted.memory)
@@ -209,7 +209,8 @@ func pickReports(world: World): seq[int] =
   ## Some of all, so that everything that can happen is in one of them, and some with penalties.
   result = @[]
   var (kinds, shootouts) = (default(set[IncidentKind]), 0)
-  for i, report in world.reports:
+  for i in 0 ..< world.reports.len:
+    let report = world.reports[i]
     var isNew = false
     for incident in report.match.incidents:
       if incident.kind notin kinds: isNew = true

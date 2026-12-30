@@ -132,7 +132,7 @@ proc giveLongPast*(days: WorldDays; club: ClubId) =
     let book = if ago == quietSeason: emptyPage().toBook
                else: dice.makeBook(game, club, game.season - ago)
     past.add book.toBytes
-  days.world.clubAnnals[club].past = past.mapIt(it.toPage)
+  days.world.clubAnnals[club].past = past.mapIt(it.toPage.inBytes)
   if isAlone(): return
   let disk = days.hosted.disk
   let name = clubHistories.nameIn(days.hosted.memory.readSlot)

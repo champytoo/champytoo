@@ -153,6 +153,23 @@ func findSquad(game: Game): ClubId =
     if club.manager.isSome and club.squadSize > 0: return id
   raise newException(KeyError, "there is no such club")
 
+suite "the reports of a world":
+  func addReport(world: World; player: PlayerId) =
+    var report = MatchReport()
+    report.names[homeSide][1] = ReportedName(firstName: "Ada", secondName: "Lovelace",
+                                             player: some(player))
+    world.reports.add report
+
+  test "keep the names of players who have left, but do not lead to whoever has their numbers":
+    let world = World()
+    for player in 3 .. 4: world.addReport(PlayerId(player))
+    world.letGo(@[PlayerId(3)])
+    world.addReport(PlayerId(3)) # somebody else by now
+    template nameIn(number: int): ReportedName = world.readReport(number).names[homeSide][1]
+    check nameIn(1).secondName == "Lovelace" and nameIn(1).player.isNone
+    check nameIn(2).player == some(PlayerId(4))
+    check nameIn(3).player == some(PlayerId(3))
+
 suite "a sound world":
   let world = newInventedWorld(luck = Random(state: 7))
   let division = world.game.leagues[england].divisions[0]
@@ -203,7 +220,8 @@ suite "a sound world":
     let gone = PlayerId(world.game.players.len + 5)
     var report: MatchReport
     report.names[homeSide][1].player = some(gone)
-    check faultWith(world.reports, @[report]) == ""
+    world.reports.add report
+    check world.findFault == ""
     check faultWith(world.formerGuests, @[Guest(id: gone)]) == ""
 
 # --- From the original's memory ---

@@ -84,7 +84,7 @@ proc showPlayer*(pages: TeamPages; player: PlayerId) =
 
 func readHistory(world: World; club: ClubId): ClubHistory =
   result = ClubHistory(seasons: @[world.readSeason(club)], best: world.readBestSoFar(club))
-  for page in world.clubAnnals[club].past: result.seasons.add page.toBook
+  for page in world.clubAnnals[club].past: result.seasons.add page.value.toBook
   while result.seasons.len < shownSeasons: # the page has a line for each, if there was one or not
     result.seasons.add emptyPage().toBook
   for id, campaign in world.campaigns:

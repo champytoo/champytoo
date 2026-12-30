@@ -229,6 +229,13 @@ that a player can check. The reasons for how it is made:
 **At least 90% of the changes of screen take less than 2 seconds, with several leagues.** Otherwise the days go by too
 slowly to keep the player in the game. It is measured in processor time over recorded seasons, not on a feeling.
 
+## Memory
+
+**What a world has thousands of is kept as bytes.** With all leagues and all players, the program once took 2.1 GB after
+ten seasons. Most of that were the reports of matches, 13 KB for each, although hardly anybody looks at one again. They
+are kept as the bytes that a saved game has of them, which are a sixth as many (`StoredRow` in
+`src/io/stored_values.nim`). Players and clubs stay plain objects, as the rules look at them all the time.
+
 ## Libraries
 
 **Small code of our own, unless the task has nothing to do with football and somebody else does it clearly better.**

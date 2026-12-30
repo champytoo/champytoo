@@ -125,7 +125,10 @@ func renumberNames*(world: World; numbers: seq[int]) =
   for annals in world.clubAnnals.items.mitems:
     annals.season.renumber(numbers)
     annals.best.renumber(numbers)
-    for page in annals.past.mitems: page.renumber(numbers)
+    for kept in annals.past.mitems:
+      var page = kept.value
+      page.renumber(numbers)
+      kept = page.inBytes
 
 func isFormerSentence(name: SharedName): bool =
   ## Is it one of those for the matches of 96/97? They begin with a number, such as `0001A`.

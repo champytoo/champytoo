@@ -12,7 +12,7 @@ import play/days/football_year
 import sim/[bugs, games, random, teams]
 import sim/matches/[contests, matches]
 import ui/names
-import world/game_store
+import world/[bookkeeping, game_store]
 import world/worlds except Player
 from ui/menus import SlotNumber
 from player import gameFolder
@@ -153,7 +153,7 @@ proc playLed*(month: string; day: int; teams: seq[ClubId]; luck = 1;
   result.seen = leader.seen
   for fixture in days.world.calendar.fixturesOn(days.world.game.today.get):
     if fixture.report.isSome and (fixture.isToBeShown or fixture.teams.anyIt(it in teams)):
-      result.matches.add days.world.reports[fixture.report.get - 1].match
+      result.matches.add days.world.readReport(fixture.report.get).match
   days.close
 
 func has*(led: Led; kind: IncidentKind): bool =
