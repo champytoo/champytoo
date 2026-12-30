@@ -1,4 +1,4 @@
-## What the original gets wrong about the squads of clubs and countries, and the port does not.
+## What the original gets wrong about the squads of clubs and countries, and ChampyToo does not.
 ## There is no original behind these games.
 
 import std/[options, sequtils]

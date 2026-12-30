@@ -19,7 +19,7 @@ const
   putOnPageAt* = 0x1B180'u32
   readTimeAt* = 0x1E404'u32 ## in milliseconds
   printAt* = 0xBE168'u32 ## notes for its makers, on the console
-  programTitleAt* = 0x8BC9A0'u32.listed ## which pages have as their heading; here it is the port's
+  programTitleAt* = 0x8BC9A0'u32.listed ## which pages have as their heading; here it is ChampyToo's
 
   # Names and chance
   drawNumberAt* = 0x1E3C8'u32 ## by chance, below `eax`

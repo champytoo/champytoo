@@ -15,7 +15,7 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.sports-games</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
-  <key>NSHumanReadableCopyright</key><string>GNU General Public License, version 3 or later. A port that needs your own copy of Championship Manager 97/98. Not made or endorsed by Sports Interactive.</string>
+  <key>NSHumanReadableCopyright</key><string>GNU General Public License, version 3 or later. A reimplementation of Championship Manager 97/98. Not made or endorsed by Sports Interactive.</string>
   <key>NSDesktopFolderUsageDescription</key><string>ChampyToo looks here for your copy of Championship Manager 97/98.</string>
   <key>NSDocumentsFolderUsageDescription</key><string>ChampyToo looks here for your copy of Championship Manager 97/98.</string>
   <key>NSDownloadsFolderUsageDescription</key><string>ChampyToo looks here for your copy of Championship Manager 97/98.</string>

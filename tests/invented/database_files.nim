@@ -4,7 +4,7 @@ import std/[sequtils, strutils]
 import io/[bytes, texts]
 
 # --- Database layouts ---
-# The fields of the three databases, in their order. The port finds a field by its name, but the
+# The fields of the three databases, in their order. ChampyToo finds a field by its name, but the
 # original by its place.
 
 const

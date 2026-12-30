@@ -257,7 +257,7 @@ suite "importing game data":
     defer: source.allow
     check not source.mayLookInto
     let start = newFolder().playAlone([source], importData, typed, doneTarget)
-    check start.clicker.findPages("ChampyToo may not look into this folder.").len == 1
+    check start.clicker.findPages("ChampyToo is not allowed to open this folder.").len == 1
     check start.clicker.findPages("Look for a folder with a database").len == 1 # before it
     check start.clicker.findPages("Privacy & Security").len == (if defined(macosx): 1 else: 0)
 

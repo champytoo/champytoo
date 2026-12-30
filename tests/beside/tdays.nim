@@ -9,7 +9,7 @@ import play/days/football_year except Player
 import sim/games except Player
 
 # --- Days ---
-# Days that pass without a human manager, by the port's rules and by the original's: the same has
+# Days that pass without a human manager, by ChampyToo's rules and by the original's: the same has
 # to happen in all of the game.
 
 const
@@ -17,7 +17,7 @@ const
   busyMonths = ["1997-08", "1997-10", "1998-03"] ## as recorded by `season`
 
 proc drawPointerAnew(player: Player) =
-  ## The original looks after the pointer whenever it asks how good a club is, and the port does
+  ## The original looks after the pointer whenever it asks how good a club is, and ChampyToo does
   ## not. Do it now in both, so that the same part of the screen was drawn on last.
   let computer = player.computer
   player.perform(proc () =
@@ -30,7 +30,7 @@ suite "days without a human manager":
       if fileExists(path):
         let pair = newPair(path)
         pair.clearUnknowns
-        for player in [pair.original, pair.port]:
+        for player in [pair.original, pair.ours]:
           player.playDays(dayCount)
           player.drawPointerAnew
         pair.compareEverything(scratch = timesOfDay)
@@ -54,7 +54,7 @@ suite "the course of the days":
     let pair = newPair(seasonFolder / "1997-09", proc (memory: OriginalMemory) =
       memory.write(todayAt[0], 30'u8)
       memory.appoint(chelsea, 0))
-    let pages = [pair.original.notePages, pair.port.notePages]
+    let pages = [pair.original.notePages, pair.ours.notePages]
     pair.goThroughDays(clicks = 12)
     check pages[0][].len > 0 and pages[0][] == pages[1][]
     pair.compareEverything(timesOfDay & awardScratch)

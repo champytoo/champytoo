@@ -49,7 +49,7 @@ func ask*(game: Game; id: PlayerId; chance: var Random): Question =
            isDesperate: chance.isOneIn(3), countsSettled: chance.isOneIn(3))
 
 func answer*(market: var Market; question: Question; random: var Random): Answers =
-  ## What the port says to all of it.
+  ## What ChampyToo says to all of it.
   result = Answers()
   let (id, club) = (question.player, question.club)
   result.worth = market.estimateWorth(id, question.worth, some(club), random)
@@ -109,7 +109,7 @@ func carryOut*(market: var Market; plan: PlannedMove; books: Books; random: var 
 
 # --- Invented rules ---
 # Rules that everybody in the invented game is put to, after a change by chance. What the original
-# does then was recorded, so nothing of it is needed to compare the port with it once more.
+# does then was recorded, so nothing of it is needed to compare ChampyToo with it once more.
 # `rules_beside.nim` writes the recordings.
 
 type
@@ -226,7 +226,7 @@ func note*(club: var Club; security, demands: int) =
   (club.confidence, club.trust) = (security, demands)
 
 proc performMarket(world: World; rule: InventedRule; part: int) =
-  ## Let the port ask about these players, or move them.
+  ## Let ChampyToo ask about these players, or move them.
   let books = world.openBooks(marksExchanges = true, tell = proc (market: var Market;
     news: MoveNews; random: var Random) = discard)
   world.withMarket(market):
@@ -262,7 +262,7 @@ proc exchangeManagers(world: World; part: int) =
   for post in game.newPosts(part): world.fill(post)
 
 proc perform*(world: World; rule: InventedRule; part: int) =
-  ## Let the port do it with these players.
+  ## Let ChampyToo do it with these players.
   case rule
   of answers, moves:
     world.performMarket(rule, part)

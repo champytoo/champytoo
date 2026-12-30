@@ -1,4 +1,4 @@
-## Whole games of the port alone, with no original behind them.
+## Whole games of ChampyToo alone, with no original behind them.
 
 import std/[deques, options, os, sequtils, strutils]
 import helpers/[displays, invented_worlds, own_games, roaming, suites]
@@ -15,7 +15,7 @@ from ui/player import PlayerAction
 from helpers/folders import allow, forbid, newFolder, writing
 
 # --- A game ---
-# A whole game of the port alone, with no original behind it, as far as there is one.
+# A whole game of ChampyToo alone, with no original behind it, as far as there is one.
 
 const
   (englishLeague, slot, first) = (0, 1, 0) ## places in lists
@@ -56,7 +56,7 @@ proc playInvented(folder: string; words: openArray[string]; clicks: varargs[int]
   folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, leaves = false,
                          skipsNews = true, gameFolder = inventedFolder).clicker
 
-suite "a game of the port alone":
+suite "a game of ChampyToo alone":
   test "is created, looked at, saved and restored":
     let (folder, (place, club)) = (newFolder(), newInventedWorld().findChoice)
     let game = folder.playInvented(names, @[
@@ -107,7 +107,7 @@ suite "a game of the port alone":
     check readFile(folder.saveOf(slot)) == before
 
 # --- Led matches ---
-# The first matches of a team that a person leads in a game of the port alone. From the same world
+# The first matches of a team that a person leads in a game of ChampyToo alone. From the same world
 # a match has to go the same way again, whatever the program has done before.
 
 const
@@ -129,7 +129,7 @@ proc injureAllBut(game: var Game; club: ClubId; count: int) =
     template player: untyped = game.players[game.clubs[club].squad[i].get]
     (player.injury, player.daysInjured) = (high(Injury), longInjury)
 
-suite "matches of the port alone":
+suite "matches of ChampyToo alone":
   test "go the same way again from the same world":
     let before = World()
     let first = newFolder().playFirst(newGameNames, newGameClicks, before, hasPlayedTwice,
@@ -169,7 +169,7 @@ suite "matches of the port alone":
     check game.clicker.findPages("You have not selected any.").len == 0
 
 # --- Watched matches ---
-# Matches of others that somebody watches in the middle of a season, in a game of the port alone.
+# Matches of others that somebody watches in the middle of a season, in a game of ChampyToo alone.
 
 const
   seenMatches = 4
@@ -179,7 +179,7 @@ func countSeen(world: World): int = world.reports.countIt(it.match.showing == wh
 
 func hasSeen(world: World): bool = world.countSeen >= seenMatches
 
-suite "watched matches of the port alone":
+suite "watched matches of ChampyToo alone":
   test "go the same way again from the same world":
     let (world, before, folder) = (newWorldOn(october), World(), newFolder())
     world.letJoin(world.clubsOf(englishPremier)[0])
@@ -188,7 +188,7 @@ suite "watched matches of the port alone":
     first.compare(before.playAgain(hasSeen, isWatching = true, inventedFolder), before)
 
 # --- Clicking anything ---
-# Clicking anything in games of the port alone, with the window closed now and then. Nothing may
+# Clicking anything in games of ChampyToo alone, with the window closed now and then. Nothing may
 # crash or lead nowhere, and nothing may be lost.
 #
 # `ROAM=20-40` in the environment takes these seeds, and more clicks for each.
@@ -209,7 +209,7 @@ proc tell(roamer: Roamer; seed: int) =
   ## Say how far somebody came. There is no game if they stopped at the first menu.
   if existsEnv("ROAM"): echo seed, ": ", roamer.world.game.today
 
-suite "walks through a game of the port alone":
+suite "walks through a game of ChampyToo alone":
   test "lead to no crash and to no page without a way out in new games":
     for (seed, clicks) in seeds():
       let leagues = allLeagues[seed mod allLeagues.len]

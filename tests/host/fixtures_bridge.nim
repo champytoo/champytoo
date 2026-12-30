@@ -62,7 +62,7 @@ func newFixtureReader*(partial: PartialGame; memory: OriginalMemory; needsTeams:
     result = memory.readFixtures(date, club)
     if needsTeams:
       for fixture in result:
-        {.cast(noSideEffect).}: # the game stays the same, only the port's copy changes
+        {.cast(noSideEffect).}: # the game stays the same, only ChampyToo's copy changes
           for club in fixture.teams: partial.refreshLedClub(club)
 
 func readDaySearch(memory: OriginalMemory; registers: Registers): FixtureSearch =

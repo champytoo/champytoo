@@ -1,4 +1,4 @@
-## A whole folder of files for the port to play with that has nothing of the original.
+## A whole folder of files for ChampyToo to play with that has nothing of the original.
 
 import std/[os, sequtils, strutils, tables]
 import made_up_names, made_up_people, made_up_teams
@@ -209,12 +209,12 @@ func makeHall*(maker: var NameMaker; teams: TeamList): string =
   best.toFile
 
 # --- Invented game ---
-# A whole folder of files for the port to play with that has nothing of the original: its clubs and
+# A whole folder of files for ChampyToo to play with that has nothing of the original: its clubs and
 # people are made up, all from one number.
 
 const
   letterSizes = [(2, 9), (3, 10), (4, 12), (5, 14), (6, 17), (9, 17), (9, 17)]
-    ## The room above the capitals and their height, as the port expects them.
+    ## The room above the capitals and their height, as ChampyToo expects them.
   photos = {1 .. 48} - {43}
     ## The game takes any, and does without one that is missing.
   summerPhotos = 49 ## for the months of a tournament

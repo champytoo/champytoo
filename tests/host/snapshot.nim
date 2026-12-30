@@ -51,7 +51,7 @@ proc describe(computer: Computer; program: Program): Header =
   result.pageCounts = computer.memory.readPageCounts
 
 proc saveSnapshot*(computer: Computer; program: Program; path: string) =
-  ## Save the computer to `path`, with the files the program has written. The port must not have a
+  ## Save the computer to `path`, with the files the program has written. ChampyToo must not have a
   ## page open, as only the original can go on in the middle of its work.
   var header = computer.describe(program)
   var written: seq[string]

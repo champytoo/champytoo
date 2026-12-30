@@ -135,7 +135,7 @@ proc refusalOf(folder, file: string; change: proc (contents: var string)): strin
   writeFile(path, before)
 
 proc newShelf(folder: string): GameShelf =
-  ## The saved games of the port in a folder.
+  ## The saved games of ChampyToo in a folder.
   let world = World(random: Random(state: 7))
   result = world.newShelf(newGameStore(folder, gameFolder), newAutosave(""))
   result.store.open
@@ -162,7 +162,7 @@ suite "a saved game of the original":
       else: check findChangedCareers(snapshot) == changed
 
 suite "the files of the original":
-  test "are known by their name when they are brought into the port":
+  test "are known by their name when they are brought into ChampyToo":
     let found = gameFolder.findData
     for kinds in [{databaseData}, {photoData}, {databaseData, photoData}]:
       check found.findKnownName(kinds) == some("1997-98")
@@ -176,7 +176,7 @@ suite "the files of the original":
     check newGameStore(folder).library.listDatabases.mapIt(it.name) == @["1997-98"]
 
 suite "a late season":
-  test "is the same after the port has saved it":
+  test "is the same after ChampyToo has saved it":
     if not fileExists(seasonFolder / "1998-05"): skip()
     else:
       let player = restoreFrom(seasonFolder / "1998-05")
@@ -260,7 +260,7 @@ suite "the folder of the original":
           check said in ["", damaged]
 
 # --- Restoring them ---
-# Saved games of the original, as it restores them itself and as the port imports them.
+# Saved games of the original, as it restores them itself and as ChampyToo imports them.
 
 const
   savedSlot = 1

@@ -1,4 +1,4 @@
-## The PC that the original believes it runs on, and how the port does something in its place.
+## The PC that the original believes it runs on, and how ChampyToo does something in its place.
 
 import std/[options, strutils, tables]
 import addresses, devices, processor
@@ -12,7 +12,7 @@ export display
 
 type
   Recalled* = object of CatchableError
-    ## Raised where the port waits for a routine, when the player has gone back to an earlier page.
+    ## Raised where ChampyToo waits for a routine, when the player has gone back to an earlier page.
   Step* = proc (computer: Computer) {.gcsafe.}
     ## What to do when the program gets to a place.
   Watch* = proc (computer: Computer; display: Display): Display {.gcsafe.}
@@ -39,9 +39,9 @@ type
     isRecalled: bool ## and now it leaves all that it was doing there
     onAnswered: proc () {.gcsafe.} ## see `whenAnswered`
     turns*: int
-      ## Goes up whenever the program has done something, so that what the port knew of the memory
+      ## Goes up whenever the program has done something, so that what ChampyToo knew of the memory
       ## may be old.
-    watch*: Watch ## what the port shows, if somebody wants to
+    watch*: Watch ## what ChampyToo shows, if somebody wants to
     onEvent*: proc (text: string) {.gcsafe.} ## called with each notable event, for a log
 
 proc newComputer*(disk: Disk; clock: Clock): Computer =
@@ -131,7 +131,7 @@ proc addStep*(computer: Computer; listing: Address; step: Step) =
     if earlier != nil: earlier(computer))
 
 proc pass*(computer: Computer; listing: Address) =
-  ## Do the step of an address that the port gets to in its own way.
+  ## Do the step of an address that ChampyToo gets to in its own way.
   if listing.listed in computer.steps: computer.steps[listing.listed](computer)
 
 proc forgetSteps*(computer: Computer) =
@@ -170,7 +170,7 @@ proc call*(computer: Computer; listing: Address; registers: openArray[(Register,
   computer.processor.writeRegisters(before)
 
 proc recall*(computer: Computer) =
-  ## Leave all that goes on at once, up to where the port said `untilRecalled`, if it did.
+  ## Leave all that goes on at once, up to where ChampyToo said `untilRecalled`, if it did.
   if not computer.canRecall: return
   computer.isRecalled = true
   computer.processor.stop
@@ -212,7 +212,7 @@ proc callForFraction*(computer: Computer; listing: Address;
   computer.memory.read(numberPlace, float64)
 
 # --- Stand ins ---
-# Routines of the original that the port does itself.
+# Routines of the original that ChampyToo does itself.
 
 type StandIn* = proc (computer: Computer; registers: Registers): int32 {.gcsafe.}
   ## Does the work of a routine that got these registers, and returns its result.

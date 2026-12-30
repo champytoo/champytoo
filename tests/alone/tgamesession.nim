@@ -1,7 +1,7 @@
-## A game of the port's own beside the window, and what the app does around it.
+## A game of ChampyToo's own beside the window, and what the app does around it.
 
 import std/[atomics, monotimes, options, os, sequtils, strutils, times]
-import helpers/[invented_worlds, port_display, suites]
+import helpers/[invented_worlds, own_display, suites]
 import app/[controller, exchange, game_session, photos, player_input, problems, sdl,
             window, window_display]
 import io/game_files
@@ -10,7 +10,7 @@ import ui/[areas, colors, controls, display, draw_commands, lettering, page, pag
 import play/menus/menus as text_typing
 
 # --- Games beside the window ---
-# A game of the port's own beside the window, but without one: what goes from one thread to the
+# A game of ChampyToo's own beside the window, but without one: what goes from one thread to the
 # other.
 
 const
@@ -93,7 +93,7 @@ proc typeByController(session: GameSession): Option[char] =
     session.typing.lastLetter
   else: none(char)
 
-suite "a game of the port's own":
+suite "a game of ChampyToo's own":
   test "takes clicks and ends when the player quits":
     let session = start()
     session.press(doneTarget)

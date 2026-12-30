@@ -22,13 +22,13 @@ type
     abandoned: bool
   OriginalOptions* = object
     arguments*: string ## the command line
-    keptBugs*: set[Bug] ## that the port's pages and rules are to have, for comparing
+    keptBugs*: set[Bug] ## that ChampyToo's pages and rules are to have, for comparing
     takesShortcuts* = true ## through the slowest loops, which gives the same results
-    showsOwnPages* = true ## the port's instead of the original's
+    showsOwnPages* = true ## ChampyToo's instead of the original's
     watch*: Watch ## what is on them
     format* = latest
       ## of the program to run, and of its saved games. All others run as they are, only to compare
-      ## their games: nothing of the port fits them.
+      ## their games: nothing of ChampyToo fits them.
   Abandoned = object of CatchableError
     ## Raised on the original's thread to end it.
 
@@ -144,7 +144,7 @@ proc newOriginal*(disk: Disk; clock: Clock; options = OriginalOptions()): Origin
   computer.prepareProgram(result.program, options.arguments)
   computer.processor[eip] = result.program.entry
   computer.addHooks(options.format)
-  computer.watch = options.watch # before the port's pages, which it sees
+  computer.watch = options.watch # before ChampyToo's pages, which it sees
   if isLatest:
     computer.keepNames
     if options.takesShortcuts: computer.takeShortcuts

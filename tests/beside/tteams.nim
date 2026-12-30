@@ -136,9 +136,9 @@ proc pressWithoutYoungTeam() =
   let countries = toSeq(game.clubs.ids).filterIt(game.isNational(it) and
     not game.clubs[it].isUnder21 and game.findUnder21(it).isNone)
   visit.openSquad(countries[0], "no younger team", proc (pages: Pair) =
-    let open = pages.port.countOpen
+    let open = pages.ours.countOpen
     pages.press(ord(relatedButton), "no younger team, the button")
-    check pages.port.showsTeam(open)
+    check pages.ours.showsTeam(open)
     pages.press(doneControl, "no younger team, done"))
   visit.close
 
@@ -234,10 +234,10 @@ proc compareSquads(path: string; starts: openArray[Date]; areManyInjured = false
 proc choose(pages: Pair; action: int; where: string) =
   ## Do something on the page of a player, if it is offered. The last button answers every question
   ## with yes.
-  if action notin pages.port.controlNumbers: return
+  if action notin pages.ours.controlNumbers: return
   pages.press(action, where)
-  while pages.port.controlNumbers.len < buttonsOfPage:
-    pages.press(pages.port.controlNumbers[^1], where)
+  while pages.ours.controlNumbers.len < buttonsOfPage:
+    pages.press(pages.ours.controlNumbers[^1], where)
 
 proc callUp(days: WorldDays; people: People; player: PlayerId; where: string) =
   ## Click all that the page of a player offers.

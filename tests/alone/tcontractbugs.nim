@@ -1,4 +1,4 @@
-## What the original gets wrong about contracts, wages and the prices of players, and the port does
+## What the original gets wrong about contracts, wages and the prices of players, and ChampyToo does
 ## not.
 
 import std/[math, options, sequtils]
@@ -15,7 +15,7 @@ import ui/[bids, lettering, page_parts]
 import world/[bookkeeping, creation, worlds]
 
 # --- Contracts ---
-# What the original gets wrong about contracts and the prices of players, and the port does not.
+# What the original gets wrong about contracts and the prices of players, and ChampyToo does not.
 # There is no original behind these games.
 
 const
@@ -289,7 +289,7 @@ suite "players who keep quiet about their price":
     check moods.countIt(it != inGoodMood) > angry.len div 4
 
 # --- Demands ---
-# What the original gets wrong about what players ask for, and the port does not. There is no
+# What the original gets wrong about what players ask for, and ChampyToo does not. There is no
 # original behind this game.
 
 const nobody = Player(reputation: -1, level: 20, potential: 60, settled: 0)
@@ -323,7 +323,7 @@ suite "bugs of what players ask for":
     check kept.countYears(player, forLong, extraYears = 3) > 1
 
 # --- How good players seem ---
-# How good players seem to the port where the original gets it wrong. `tquestions.nim` compares
+# How good players seem to ChampyToo where the original gets it wrong. `tquestions.nim` compares
 # the rest with the original's answers.
 
 func rateAt(age: int; keeps = false; isGoalkeeper = false): int =
@@ -335,7 +335,7 @@ func rateAt(age: int; keeps = false; isGoalkeeper = false): int =
   player.positions[if isGoalkeeper: goalkeeper else: midfielder] = 2
   game.seemingLevel(player, if keeps: {noPrime} else: {})
 
-suite "how good players seem in the port alone":
+suite "how good players seem in ChampyToo alone":
   test "gets less in the best years, and not all at once":
     for (isGoalkeeper, first, last) in [(false, 26, 31), (true, 28, 32)]:
       for age in first ..< last:

@@ -156,11 +156,11 @@ proc compareGrounds(computer: Computer) =
       photo = memory.readText(currentPhotoAt)
     expect photos[0] == photos[1], photos[1] & ", not " & photos[0]
 
-proc doApart(month: string; original, port: proc (computer: Computer) {.nimcall, gcsafe.}) =
-  ## Let the original's routines and the port change the same game, and compare all memory.
+proc doApart(month: string; original, ours: proc (computer: Computer) {.nimcall, gcsafe.}) =
+  ## Let the original's routines and ChampyToo change the same game, and compare all memory.
   let pair = newPair(findState(month))
   pair.original.perform(proc () = original(pair.original.computer))
-  pair.port.perform(proc () = port(pair.port.computer))
+  pair.ours.perform(proc () = ours(pair.ours.computer))
   pair.compareEverything
 
 iterator eachSeason(computer: Computer): (PlayerId, ClubId) =
@@ -200,7 +200,7 @@ suite "small changes":
           for player, club in computer.eachSeason:
             computer.call(countSeasonAt, {eax: int(player), edx: int(club),
                                           ebx: everyCompetition}),
-        port = proc (computer: Computer) =
+        ours = proc (computer: Computer) =
           for player, club in computer.eachSeason: computer.memory.countSeason(player, club))
 
   test "take players out of national squads":
@@ -215,14 +215,14 @@ suite "small changes":
               computer.call(leaveSquadAt, {eax: int(player), edx: int(team)})
             let place = clubTable.start.listed + Address(int(team) * clubTable.size + sentHomeAt)
             computer.memory.write(place, computer.memory.read(place, uint8) + 1),
-        port = proc (computer: Computer) =
+        ours = proc (computer: Computer) =
           for player, team, takesShirt in computer.memory.eachNational:
             var club = computer.memory.readClub(team)
             club.withdraw(player, takesShirt)
             computer.memory.writeClub(team, club))
 
 # --- Questions about clubs ---
-# Small questions about clubs that the original asks of the port, against its own answers.
+# Small questions about clubs that the original asks of ChampyToo, against its own answers.
 
 const
   isOnHoliday = 0x18CDC2'u32.listed
@@ -247,8 +247,8 @@ suite "small questions about clubs":
     pair.compareEverything
 
 # --- How good players seem ---
-# How good players seem to the port, against the original's answers.
-# `tcontractbugs.nim` has what the port does better.
+# How good players seem to ChampyToo, against the original's answers.
+# `tcontractbugs.nim` has what ChampyToo does better.
 
 const
   days = [(20, 7), (15, 7), (16, 7), (3, 2), (30, 6), (1, 12)] ## with their months

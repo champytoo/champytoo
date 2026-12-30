@@ -14,7 +14,7 @@ import world/game_store
 from helpers/folders import newFolder
 
 # --- The first menu ---
-# The first menu of the port, before there is any game and with no copy of the original.
+# The first menu of ChampyToo, before there is any game and with no copy of the original.
 
 from sim/random as luck import nil
 
@@ -63,7 +63,7 @@ proc countEnters(most: int): int =
                          gameFolder = inventedFolder)
   count[]
 
-suite "the first menu of the port":
+suite "the first menu of ChampyToo":
   test "leads out of the program":
     let start = newFolder().playFrom([], startTargets[restoreItem], doneTarget, doneTarget)
     check start.findPages("No saved games exist").len == 1

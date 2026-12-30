@@ -1,5 +1,5 @@
 #!/bin/sh
-# Put what the port needs into work/, and nothing anywhere else: the Unicorn library from Python's
+# Put what ChampyToo needs into work/, and nothing anywhere else: the Unicorn library from Python's
 # `unicorn` package, the Nim compiler and the libraries that are written in Nim. The first is only for
 # tests that run the original, and is left out if Python does not have it.
 #     pip3 install --user unicorn && sh tools/setup.sh

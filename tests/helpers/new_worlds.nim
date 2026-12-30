@@ -111,10 +111,10 @@ proc shareInvented(memory: OriginalMemory; own: World) =
   if own.game.dearestTransfer.date.isNone: memory.writeDearestTransfer(FeeRecord())
 
 proc forgetUnread*(memory: OriginalMemory; own: World) =
-  ## The original leaves some things at 0 that mean something else to the port, but nobody reads
+  ## The original leaves some things at 0 that mean something else to ChampyToo, but nobody reads
   ## them: the rounds of a competition that is not planned yet, and its host if it has none; who
   ## comes after the last one in a squad; how a club without a country plays; and the club that
-  ## borrows a player who is not on loan. Let it have what the port has there.
+  ## borrows a player who is not on loan. Let it have what ChampyToo has there.
   if gameFolder.isInvented: memory.shareInvented(own)
   let hosted = memory.readGame
   for id, competition in hosted.competitions:

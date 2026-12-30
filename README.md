@@ -7,11 +7,11 @@ extensible by the fans.
 
 ## Highlights
 
-- Runs natively on macOS, Windows, Linux, and Android (download it
+- Runs natively on Windows, macOS, Linux, and Android (download it
   [here](https://github.com/champytoo/champytoo/releases)).
 - About 100x faster than the original in DOSBox at full speed.
 - Faithfully reproduces the original game, ensured with thorough automated testing against the original.
-- 100+ bugs and balance issues of the original have been fixed (see [FIXES.md](docs/FIXES.md)).
+- Almost 100 bugs and balance issues of the original have been fixed (see [FIXES.md](docs/FIXES.md)).
 - Classic CRT look and crisp visuals on any device (including non-integer scaled resolutions) thanks to a bespoke CRT
   shader and customized fonts.
 - Deeply integrated support for controller, keyboard, and touch input.
@@ -34,6 +34,8 @@ Get the latest version from the [Releases page](https://github.com/champytoo/cha
 
 For the full experience, you'll need the original files from one of the CM2 games. They are considered abandonware, so
 you can find them by searching online for "cm9798 abandonware" or "championship manager 2 abandonware".
+
+To add the original files, choose `Import Game Data` in the first menu, and then the folder that has them.
 
 You can play the game without any files from the original, using community-made database files. It will then play with
 the one background photo distributed with the game.

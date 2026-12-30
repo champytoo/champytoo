@@ -1,4 +1,4 @@
-## Let the original's own page and the port's go the same way, and compare them and all of the
+## Let the original's own page and ChampyToo's go the same way, and compare them and all of the
 ## memory.
 
 import std/[options, sequtils, strutils]
@@ -68,17 +68,17 @@ proc firstDifference*(one, other: Player; scratch: seq[Part] = @[]; wholeStack =
   ""
 
 # --- Pairs ---
-# Let the original's own page and the port's go the same way, and compare them.
+# Let the original's own page and ChampyToo's go the same way, and compare them.
 #
 # A pair is two players in the same state: the first sees the original's pages. After each step the
 # pages, the targets and the state of the random numbers have to be equal, in the end all memory.
-# In a `comparedTest` the port can be alone: then it takes both places.
+# In a `comparedTest` ChampyToo can be alone: then it takes both places.
 
 type
   Pair* = object
-    original*, port*: Player ## the same one if the port is alone
+    original*, ours*: Player ## the same one if ChampyToo is alone
     ignoresAnswers*: bool ## the routine returns nothing, and leaves any number where answers are
-    pagesAhead*: ref int ## see `compareDraws`; without it the port may never be ahead
+    pagesAhead*: ref int ## see `compareDraws`; without it ChampyToo may never be ahead
   Mismatch* = object of CatchableError
   Note* = object
     ## What a routine left.
@@ -96,7 +96,7 @@ const
 
   # Where the original keeps a line of a table while two change places. Nothing else reads it.
   swappedLine: seq[Part] = @[(0xA3AEE2'u32, 0x42)]
-  # What differs because the port does not use it: the original's notes on its last box or grid, a
+  # What differs because ChampyToo does not use it: the original's notes on its last box or grid, a
   # text for the printer and whether a page adds to it, the ring of texts being put together, what
   # its C library remembers of the last file that it closed, the host's places for texts and for
   # where a day goes on, the choices of the search for players with its list of who was found, the
@@ -117,8 +117,8 @@ const
     (0x9FAD40'u32, 0xA9EC), (0x18B470'u32, 0x708), (0xF41E4'u32, 2),
     (0xA06028'u32, 0x34)] # registers that the main loop keeps for a jump back to it
   awardScratch*: seq[Part] = @[(0xA3AFA4'u32, 0x685)]
-    ## Where the original's page of annual awards puts each season, which the port does not need.
-  # What is left when the original saves by itself, and the port in its own way: whether a light
+    ## Where the original's page of annual awards puts each season, which ChampyToo does not need.
+  # What is left when the original saves by itself, and ChampyToo in its own way: whether a light
   # blinks, the free places of its C library, what the graphics card was told last, the part of the
   # picture in its window, and what is behind the arrow, which turns meanwhile. It also turns while
   # clubs think. The whole picture was compared on each page. And into how many parts the bar on a
@@ -126,8 +126,8 @@ const
   savingScratch: seq[Part] = @[(0xF41E0'u32, 2), (0xF6EE0'u32, 8), (0xA47684'u32, 0x4C),
     (0xA06EE8'u32, 4), (videoWindow.toListed, 0x10000), (0xADFEE5'u32, 0x81)]
 
-  # The pointer and what is below it. Some tests need this: the port is done before the mouse button
-  # is let go, when the original draws it anew.
+  # The pointer and what is below it. Some tests need this: ChampyToo is done before the mouse
+  # button is let go, when the original draws it anew.
   pointerScratch*: seq[Part] = @[(videoWindow.toListed, 0x10000), (0xADFE58'u32, 0x110)]
 
 proc expect(isRight: bool; words: varargs[string, `$`]) =
@@ -136,12 +136,12 @@ proc expect(isRight: bool; words: varargs[string, `$`]) =
 func isSame*(pair: Pair; address: Address; size: int): bool =
   ## Do the two agree on a stretch of memory?
   equalMem(pair.original.computer.memory.place(address, size),
-           pair.port.computer.memory.place(address, size), size)
+           pair.ours.computer.memory.place(address, size), size)
 
 func findPixel(pair: Pair): string =
   ## The first place where the pages differ.
   let one = pair.original.computer.memory.view(pagePixelsAt, sizeof(Picture), uint8)
-  let other = pair.port.computer.memory.view(pagePixelsAt, sizeof(Picture), uint8)
+  let other = pair.ours.computer.memory.view(pagePixelsAt, sizeof(Picture), uint8)
   for i in 0 ..< sizeof(Picture):
     if one[i] != other[i]: return $(i mod pictureWidth) & "," & $(i div pictureWidth)
   ""
@@ -154,8 +154,8 @@ func hasSameControl(pair: Pair; number: int): bool =
     player.computer.memory.read(start + widthAt, int16) == 0
   func opensNoClub(player: Player): bool =
     player.computer.memory.read(start + clubAt, int16) < 0
-  pair.isSame(start, controlSize) or pair.original.isEmpty and pair.port.isEmpty or
-    pair.original.opensNoClub and pair.port.opensNoClub and pair.isSame(start, clubAt) and
+  pair.isSame(start, controlSize) or pair.original.isEmpty and pair.ours.isEmpty or
+    pair.original.opensNoClub and pair.ours.opensNoClub and pair.isSame(start, clubAt) and
       pair.isSame(start + clubAt + 2, controlSize - clubAt - 2)
 
 func readPlayer*(pair: Pair; number: int): PlayerId =
@@ -163,11 +163,11 @@ func readPlayer*(pair: Pair; number: int): PlayerId =
   let start = controlsAt + uint32(number * controlSize)
   PlayerId(pair.original.computer.memory.read(start + playerAt, int16))
 
-func isAlone*(pair: Pair): bool = pair.original == pair.port
+func isAlone*(pair: Pair): bool = pair.original == pair.ours
 
 func players*(pair: Pair): seq[Player] =
-  ## Both, or the port if it is alone.
-  if pair.isAlone: @[pair.port] else: @[pair.original, pair.port]
+  ## Both, or ChampyToo if it is alone.
+  if pair.isAlone: @[pair.ours] else: @[pair.original, pair.ours]
 
 proc openInstead*(pair: Pair; number: int; player: PlayerId) =
   ## Let a control that opens the page of a player open that of another one.
@@ -181,37 +181,37 @@ proc comparePages*(pair: Pair; where: string) =
       pair.findPixel)
   for number in 0 ..< controlCount:
     expect(pair.hasSameControl(number), where, ": another control ", number)
-  let memory = pair.port.computer.memory
+  let memory = pair.ours.computer.memory
   memory.note(pagePixelsAt, sizeof(Picture))
   memory.note(controlsAt, controlCount * controlSize)
 
 const
   originalOnly* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
-  portToCompare* = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: allBugs)
+  oursToCompare* = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: allBugs)
 
 proc noteMemory*(player: Player) =
   ## Note all of its memory, as something that is compared.
   let memory = player.computer.memory
   memory.note(0, int(memory.heapTop))
 
-proc restorePair*(snapshot: string; port = portToCompare; original = originalOnly;
+proc restorePair*(snapshot: string; ours = oursToCompare; original = originalOnly;
                   mayBeAhead = false): Pair =
-  ## Both in the state of a snapshot, or only the port if it is alone. The port `mayBeAhead` for as
-  ## long as `compareDraws` says.
-  result.port = restoreFrom(snapshot, port)
-  result.original = if isAlone(): result.port else: restoreFrom(snapshot, original)
+  ## Both in the state of a snapshot, or only ChampyToo if it is alone. ChampyToo `mayBeAhead` for
+  ## as long as `compareDraws` says.
+  result.ours = restoreFrom(snapshot, ours)
+  result.original = if isAlone(): result.ours else: restoreFrom(snapshot, original)
   if mayBeAhead: result.pagesAhead = new int
 
 proc newPair*(snapshot: string; prepare: proc (memory: OriginalMemory) = nil;
               readsHistories = false): Pair =
-  ## The original and the port in the state of a snapshot, such as one of a recorded season, which
-  ## `prepare` may change. The port keeps the bugs of its pages. If the original does not read and
+  ## The original and ChampyToo in the state of a snapshot, such as one of a recorded season, which
+  ## `prepare` may change. ChampyToo keeps the bugs of its pages. If the original does not read and
   ## write the histories itself, which `tslots` compares, its C library leaves nothing behind.
   result = restorePair(snapshot)
   if not readsHistories and not result.isAlone: result.original.computer.keepHistories
   if prepare != nil:
     for player in result.players: prepare(player.computer.memory)
-  result.port.noteMemory
+  result.ours.noteMemory
 
 proc newPair*(state: State; prepare: proc (memory: OriginalMemory) = nil): Pair =
   newPair(state.makePath, prepare)
@@ -237,7 +237,7 @@ proc compareAnswers(pair: Pair; answers: seq[Answer]; where: string): Answer =
   else:
     pair.comparePages(where)
     pair.compareDraws(where)
-    pair.port.computer.memory.note(randomAt, 4)
+    pair.ours.computer.memory.note(randomAt, 4)
   first
 
 proc begin(player: Player; listing: Address; registers: seq[(Register, int)];
@@ -306,7 +306,7 @@ proc inComputer*(player: Player; work: proc (computer: Computer) {.nimcall, gcsa
 
 func listPrinted(pair: Pair): seq[Part] =
   ## What the original prints for those who made it, such as the winner of a cup or a player without
-  ## a first name. It goes nowhere, and the port leaves it out.
+  ## a first name. It goes nowhere, and ChampyToo leaves it out.
   const
     outputPart = (0xF6C66'u32, 26) # what its C library knows of the output
     bufferAt = 0xF6C6E'u32.listed # where the text is until it is written
@@ -332,7 +332,7 @@ proc compareEverything*(pair: Pair; scratch: seq[Part] = @[]) =
     player.computer.memory.clearUnusedFlags
     player.computer.memory.clearMarks
   let meaningless = pageScratch & savingScratch & swappedLine & pair.listPrinted & scratch
-  let difference = firstDifference(pair.original, pair.port, meaningless, wholeStack = true)
-  pair.port.noteMemory
+  let difference = firstDifference(pair.original, pair.ours, meaningless, wholeStack = true)
+  pair.ours.noteMemory
   pair.close
   expect(difference == "", "the memory differs at ", difference)

@@ -15,7 +15,7 @@ import sim/matches/contests except Player
 import world/worlds except Player
 
 # --- Little room ---
-# What the original has too little room for, so that the port knows better.
+# What the original has too little room for, so that ChampyToo knows better.
 
 proc squeeze*(world: World) =
   ## Forget what the original cannot keep, before a world is compared with one of the original.
@@ -35,7 +35,7 @@ const
 func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
 
 proc newFaithfulYear*(world: World; display: Display; doors: Doors): WorldYear =
-  ## A year in which the port makes all mistakes that the original makes.
+  ## A year in which ChampyToo makes all mistakes that the original makes.
   doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
   let host = world.newTeamPages(display, doors, allBugs).newMatchHost
   newPeople(world, display, allBugs).newWorldYear(doors, host)

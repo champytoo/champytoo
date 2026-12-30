@@ -1,4 +1,4 @@
-## The port's own display: it tells the window what to paint, and finds out what is clicked.
+## ChampyToo's own display: it tells the window what to paint, and finds out what is clicked.
 ##
 ## It runs on the thread of the game, and `exchange.nim` says what that shares with the window. A
 ## page is drawn as a whole first, and handed over when the game begins to wait for the player.

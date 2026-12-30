@@ -1,4 +1,4 @@
-## What the original draws, drawn again by the port and compared pixel by pixel.
+## What the original draws, drawn again by ChampyToo and compared pixel by pixel.
 
 import std/[options, random, sequtils, tables]
 import helpers/[display_twins, match_days, menu_days, pairs, player, states, suites, watched_days,
@@ -77,7 +77,7 @@ proc follow(follower: Follower; days: WorldDays) =
   follower.canvas = newPlainCanvas(days.screen.disk.game.readOriginalFonts)
 
 proc followWorld*(state: State): Follower =
-  ## The same in the main menu of a world in this state, whose pages the port's own display draws.
+  ## The same in the main menu of a world in this state, whose pages ChampyToo's own display draws.
   ## It begins with the next page.
   result = Follower(whim: initRand(wanderSeed))
   let menus = newMenuDays(state.makePath, watch = result.watch)
@@ -92,11 +92,11 @@ proc followMatchDay*(): Follower =
   days.goTo(firstMatchDay)
   days.vary(healArsenal)
   let own = days.newMatchYear
-  let port = new Option[Player]
+  let ours = new Option[Player]
   days.walkStep("the matches", proc () = discard days.hosted.call(playMatchesAt, []),
                 proc () = own.perform(matchesArePlayed),
-                proc (pages: Pair) = port[] = some(pages.port))
-  result.player = port[].get
+                proc (pages: Pair) = ours[] = some(pages.ours))
+  result.player = ours[].get
 
 proc close*(follower: Follower) =
   if follower.twin == nil: follower.player.close else: follower.days.close
@@ -339,7 +339,7 @@ suite "the painter":
   test "paints as the original draws, from the choice of a team":
     paintWalk(follow(matchDay))
 
-  test "paints what the port's own display shows":
+  test "paints what ChampyToo's own display shows":
     paintWalk(followWorld(mainMenu))
 
   test "smooths photos":
@@ -364,7 +364,7 @@ suite "the painter":
     check studio.findDifference(studio.look, withPhoto = true) == ""
 
 # --- The display ---
-# The port's own display against the original's screen: the same pages have to have the same
+# ChampyToo's own display against the original's screen: the same pages have to have the same
 # pixels, and the same clicks the same answers. `display_twins.nim` compares them whenever
 # something happens.
 #

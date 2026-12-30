@@ -1,4 +1,4 @@
-## What the original did in whole seasons, day by day, and playing them again by the port alone.
+## What the original did in whole seasons, day by day, and playing them again by ChampyToo alone.
 
 import std/[options, os, strutils]
 import displays, lone_days
@@ -214,7 +214,7 @@ func findDifferences*(reading: var Reading; world: World): seq[string] =
     if place >= 0 and reading.marks[place] != mark: result.add places[i]
 
 # --- Replays ---
-# Seasons that were recorded beside the original, played again by the port alone.
+# Seasons that were recorded beside the original, played again by ChampyToo alone.
 
 const mostShown = 12 ## of what is not the same
 

@@ -119,7 +119,7 @@ suite "the main menu of a world":
       for number in 0 .. 2:
         pages.press(ord(boardItem), "whose board")
         pages.press(number, "the board of team " & $number)
-        if pages.port.controlNumbers == mainMenuControls: inc silentCount
+        if pages.ours.controlNumbers == mainMenuControls: inc silentCount
         else: pages.press(doneControl, "the board of team " & $number & ", done")
       pages.goOn)
     check silentCount == 1
@@ -152,7 +152,7 @@ suite "the main menu of a world":
       for path in [@[], @[1], @[1, 2, 0], @[2, 0], @[3, 0], @[4, 2], @[6, 1]]:
         for number in path: pages.press(number, "to a page of " & $path)
         pages.typeKey(escapeKey.toBios, "Escape after " & $path)
-        check pages.port.controlNumbers == mainMenuControls
+        check pages.ours.controlNumbers == mainMenuControls
       pages.goOn)
     menus.close
 
@@ -186,10 +186,10 @@ suite "the menus of competitions of a world":
       menus.days.vary(proc (memory: OriginalMemory) = memory.offerOnly(country))
       menus.walk("country " & $country, competitionsAt, showCompetitions, proc (pages: Pair) =
         for topic in englishTopic .. portugueseTopic:
-          if not pages.port.has(ord(topic)): continue
+          if not pages.ours.has(ord(topic)): continue
           pages.press(ord(topic), $topic)
           for number in allButtons:
-            if pages.port.has(number) and (topic, number) != (englishTopic, minorItem):
+            if pages.ours.has(number) and (topic, number) != (englishTopic, minorItem):
               pages.press(number, $topic & ", button " & $number)
           pages.press(doneControl, $topic & ", done")
         pages.pressLast(doneControl, "leaving"))
@@ -224,14 +224,14 @@ suite "the menu of options of a world":
 
 # --- The start ---
 # The way from the start of the program to a game, in a world and in the original. The original also
-# shows in which folder it is. The port does not, and chooses folders on pages of its own, which
+# shows in which folder it is. ChampyToo does not, and chooses folders on pages of its own, which
 # `tpages.nim` tests.
 
 const
   (logosBegin, logosEnd) = (0x44D2A'u32, 0x44D98'u32)
   (drawFolderAt, folderNameAt) = (0x1539C'u32, 0x8BC578'u32)
   oldName = "msgid \"Import Game Data\"\nmsgstr \"Change Directory\"\n"
-    ## This button of the port does more than the original's.
+    ## This button of ChampyToo does more than the original's.
   slotFiles = ["gndata", "pldata"] ## two of those that a saved game has
   slot = 5
   neighbours = [[0, 5, 1], [1, 3, 4], [4, 2, 6], [6, 8, 7]] ## in the title of a game
@@ -243,7 +243,7 @@ type Start = object
   saved: array[2, ref bool] ## whether the game is one that was saved, as each of them says
 
 proc newStart(luck = 7'u32): Start =
-  ## Both before the first page. What the original prints on the console nobody sees, and the port
+  ## Both before the first page. What the original prints on the console nobody sees, and ChampyToo
   ## has no logos.
   let random = Random(state: luck)
   let days = newWorldDays(starting.makePath, proc (memory: OriginalMemory) =
@@ -299,7 +299,7 @@ proc saveGame(start: Start) =
   start.menus.store.keepOther(slot, "Unused Game #" & $slot, world)
 
 func forgetUnsaved(hosted, own: World) =
-  ## The original does not keep its random numbers in a saved game. In the port nobody has offered
+  ## The original does not keep its random numbers in a saved game. In ChampyToo nobody has offered
   ## the player a team then.
   hosted.random = own.random
   hosted.game.offeredClub = none(ClubId)

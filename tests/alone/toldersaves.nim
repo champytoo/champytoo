@@ -1,4 +1,4 @@
-## How saved games are written: values with names, games of earlier versions of the port, and files
+## How saved games are written: values with names, games of earlier versions of ChampyToo, and files
 ## that somebody has made up.
 
 import std/[options, os, random, sequtils, strutils]

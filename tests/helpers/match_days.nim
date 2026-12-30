@@ -14,8 +14,8 @@ import sim/games except Player
 
 const
   timesOfDay* = @[(0x46C'u32.toListed, 4), (0xA06060'u32, 4)]
-    ## Times that a computer notes. The original looks at the clock in every match, the port only if
-    ## somebody watches.
+    ## Times that a computer notes. The original looks at the clock in every match, ChampyToo only
+    ## if somebody watches.
 
   timeRead = 0x1E3C2'u32 ## the end of a routine that tells the time of day
   sameTime = 40000'u32
@@ -33,7 +33,7 @@ const
   roundSize = 7'u32
   competitionSize = 0x7D4'u32
 
-  # The original reads some of its notes before it has written them. They are given what the port
+  # The original reads some of its notes before it has written them. They are given what ChampyToo
   # takes, at places in the stack that count from a register.
   courseBegun = 0x54240'u32
   startNote = 0x66 ## the zone that the ball comes from
@@ -84,7 +84,7 @@ proc noteLeader(computer: Computer) =
 proc skipNobody(computer: Computer) =
   ## Where nobody wears a shirt, as when a country has too few players, the original takes the bytes
   ## before its list of players for one, and draws how well he can play. Nothing uses the
-  ## result, whatever it is, but the random numbers after it are others: the port leaves it out.
+  ## result, whatever it is, but the random numbers after it are others: ChampyToo leaves it out.
   if (computer.processor[esi] and nobody) != nobody: return
   computer.processor[ebx] = computer.processor[ebx] + 1 # the number of the shirt
   computer.processor[eip] = nextShirt.listed
@@ -107,7 +107,7 @@ proc stopTime*(player: Player) =
     computer.processor[eax] = sameTime)
 
 func lostDistance(row, column: int): Option[int16] =
-  ## What the port takes, if it is one of these distances.
+  ## What ChampyToo takes, if it is one of these distances.
   if row == lostRow and column in 9 .. 16: some(int16(distance(Zone(23), Zone(column))))
   else: none(int16)
 
@@ -128,7 +128,7 @@ proc noteTackleDistance(computer: Computer) =
   computer.processor[eip] = tackleKnown.listed
 
 proc holdClockAside(computer: Computer) =
-  ## The original looks at the clock in every match, and the port only in those that are shown. So
+  ## The original looks at the clock in every match, and ChampyToo only in those that are shown. So
   ## no time is to pass in a match that is played while another one is shown.
   var time: Option[string]
   computer.onReaching(asideBegun, proc (computer: Computer) = time = some($computer.clock))
@@ -138,8 +138,8 @@ proc holdClockAside(computer: Computer) =
     time.reset)
 
 proc clearUnknowns*(pair: Pair) =
-  ## Where the original reads what it does not know, let it know what the port takes. The matches in
-  ## both computers are played by the original itself.
+  ## Where the original reads what it does not know, let it know what ChampyToo takes. The matches
+  ## in both computers are played by the original itself.
   for player in pair.players:
     let computer = player.computer
     player.stopTime
@@ -167,7 +167,7 @@ iterator matchesOf*(memory: OriginalMemory; day: int): int =
 
 proc lengthenDash*(memory: OriginalMemory) =
   ## Whoever loses a shirt gets a shorter dash in its place than the others in the original's list
-  ## of the squad. The port always writes the same.
+  ## of the squad. ChampyToo always writes the same.
   memory.write(dashesAt + 2, uint8('-'))
 
 proc setWatched*(memory: OriginalMemory; day, match: int) =

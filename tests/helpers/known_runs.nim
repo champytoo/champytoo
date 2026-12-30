@@ -1,11 +1,11 @@
-## What the port did when a test held it against the original, so that the original has to play only
-## when the port does something else than it did then.
+## What ChampyToo did when a test held it against the original, so that the original has to play
+## only when ChampyToo does something else than it did then.
 ##
-## A `comparedTest` runs with the port alone first. All that would be compared with the
+## A `comparedTest` runs with ChampyToo alone first. All that would be compared with the
 ## original, from the memory at the start to that at the end, goes into one number. If a run with
 ## that number was held against the original before, and was the same, this one is right too. If
 ## not, the test runs again beside the original, which decides, and the number is kept if both are
-## the same. So whatever changes in the port is compared, and nothing has to be recorded by hand.
+## the same. So whatever changes in ChampyToo is compared, and nothing has to be recorded by hand.
 ##
 ## The numbers are in `work/compared/`. With `COMPARE_ALL=1` the original always plays.
 
@@ -23,7 +23,7 @@ type
     path: string ## of the numbers that are known
     source: string ## of the test, and its name
     stage: Stage
-    sumAlone: string ## or "" if the port did not get to the end
+    sumAlone: string ## or "" if ChampyToo did not get to the end
   UnknownRun* = object of CatchableError
 
 const
@@ -39,7 +39,7 @@ var
   runsAlone: bool
 
 proc isAlone*(): bool = runsAlone
-  ## Does the port run without the original now?
+  ## Does ChampyToo run without the original now?
 
 func mix(sum: var RunSum; word: uint64) =
   for i, half in sum.mpairs:
@@ -85,7 +85,7 @@ proc begin(comparison: Comparison) =
 
 proc newComparison*(name, source, test: string): Comparison =
   ## For a test in the file with this name and this text. Two tests of a file have different numbers
-  ## in any case. If not, a port that forgets what makes the second one special would be right.
+  ## in any case. If not, one that forgets what makes the second one special would be right.
   result = Comparison(path: comparedFolder / name & ".txt", source: source & test,
                       stage: if existsEnv("COMPARE_ALL"): besideOriginal else: alone)
   result.begin
@@ -107,18 +107,18 @@ proc finish*(comparison: var Comparison; isRight: bool) =
     return
   if comparison.stage == besideOriginal and isRight:
     if comparison.sumAlone notin ["", readSum()]:
-      raise newException(UnknownRun, "alone the port does something else than beside the original")
+      raise newException(UnknownRun, "alone ChampyToo does something else than beside the original")
     if not isKnown: keepSum(comparison.path)
   comparison.stage = over
   runsAlone = false
 
 proc canFail*(comparison: var Comparison): bool =
-  ## Something was raised. If the port is alone, the original is to show what is wrong.
+  ## Something was raised. If ChampyToo is alone, the original is to show what is wrong.
   result = comparison.stage != alone
   if not result: comparison.goBesideOriginal
 
 template comparedTest*(what: string; body: untyped) =
-  ## A test in which the port is held against the original, unless exactly the same was before.
+  ## A test in which ChampyToo is held against the original, unless exactly the same was before.
   bind finish, getProgramResult, goesOn, newComparison, splitFile
   const
     (file, _, _) = instantiationInfo(fullPaths = true)

@@ -1,4 +1,4 @@
-## Clicking through the pages for deals, on the port's pages and the original's.
+## Clicking through the pages for deals, on ChampyToo's pages and the original's.
 
 import std/[options, sequtils]
 import pairs, player

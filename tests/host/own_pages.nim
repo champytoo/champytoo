@@ -1,4 +1,4 @@
-## All that the port does itself while the original does the rest.
+## All that ChampyToo does itself while the original does the rest.
 
 import club_bridges, computer, fixtures_bridge, live_market, original_year, page_display,
        player_bridges, slots
@@ -6,8 +6,8 @@ import sim/bugs
 from sim/transfers/worth import misjudgements
 
 proc standInForAll*(computer: Computer; keptBugs: set[Bug]) =
-  ## Show the port's pages instead of the original's from now on, but with the bugs to be kept, and
-  ## follow the port's rules.
+  ## Show ChampyToo's pages instead of the original's from now on, but with the bugs to be kept, and
+  ## follow ChampyToo's rules.
   let display = computer.newHostDisplay
   computer.runYears(display)
   computer.answerAboutClubs

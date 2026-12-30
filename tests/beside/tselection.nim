@@ -112,7 +112,7 @@ proc changeInMatch(computer: Computer): seq[Note] =
                       i mod wishCount)
 
 proc compareChoices(pair: Pair; work: proc (computer: Computer): seq[Note] {.nimcall, gcsafe.}) =
-  ## Let the original and the port choose the same teams, and compare each, and then all memory.
+  ## Let the original and ChampyToo choose the same teams, and compare each, and then all memory.
   pair.doBoth(work)
   pair.compareEverything
 

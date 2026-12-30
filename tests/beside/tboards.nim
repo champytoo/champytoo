@@ -1,4 +1,4 @@
-## What boards think and say, and what a career leaves behind, by the port's rules against the
+## What boards think and say, and what a career leaves behind, by ChampyToo's rules against the
 ## original's.
 
 import std/[options, os, random]
@@ -12,7 +12,7 @@ import sim/games except Player
 import world/worlds except Player
 
 # --- Boards ---
-# What boards think of managers, and how managers come and go, by the port's rules against the
+# What boards think of managers, and how managers come and go, by ChampyToo's rules against the
 # original's.
 
 const
@@ -69,7 +69,7 @@ proc tellAll(prepare: proc (memory: OriginalMemory; turn: int); team: proc (game
   pair.ignoresAnswers = true
   let id = pair.original.computer.memory.readGame.team
   for turn in 0 ..< count:
-    for player in [pair.original, pair.port]: prepare(player.computer.memory, turn)
+    for player in [pair.original, pair.ours]: prepare(player.computer.memory, turn)
     pair.begin(tellOpinionAt, {eax: int(id)}, "opinion " & $turn)
     pair.press(doneControl, "after opinion " & $turn)
   pair.close
@@ -123,7 +123,7 @@ suite "the boards of clubs and countries":
             findCountry, moods.len)
 
 # --- What boards say ---
-# What a board tells its manager, by the port's rules against the original's.
+# What a board tells its manager, by ChampyToo's rules against the original's.
 
 type Comment = tuple[listing: Address, number: int, words: string, rest: seq[int]]
   ## A routine that comments something, and what it is told.
@@ -178,7 +178,7 @@ suite "what boards say":
     check comments.compare(@[arsenal, chelsea]) == 2 + 6
 
 # --- Careers of players ---
-# How the port writes down the season of a player, against the original's way.
+# How ChampyToo writes down the season of a player, against the original's way.
 
 const
   careerSize = 720

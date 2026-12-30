@@ -25,7 +25,7 @@ proc waitForPlayer*(memory: OriginalMemory) = memory.write(settingUpAt, 1'u8)
   ## Let pages stay open though nobody plays.
 
 proc leaveOutFanClub(memory: OriginalMemory) =
-  ## The port has no button for it. Those of the original are in one text, which ends before it
+  ## ChampyToo has no button for it. Those of the original are in one text, which ends before it
   ## here.
   const fanClubAt = 0xE27FF'u32.listed ## where "|CM Fan Club" begins
   memory.write(fanClubAt, 0'u8)
@@ -62,11 +62,11 @@ proc walk*(menus: MenuDays; where: string; listing: Address;
 
 proc openMainMenu*(menus: MenuDays): Player =
   ## Open it in both. Returns whoever sits before that of the world.
-  let port = new Option[Player]
+  let ours = new Option[Player]
   menus.days.walkStep("the main menu", proc () = discard menus.days.hosted.call(mainMenuAt, []),
                       proc () = menus.parts.menus.showMainMenu,
-                      proc (pages: Pair) = port[] = some(pages.port))
-  port[].get
+                      proc (pages: Pair) = ours[] = some(pages.ours))
+  ours[].get
 
 proc close*(menus: MenuDays) = menus.days.close
 
@@ -78,7 +78,7 @@ proc pressLast*(pages: Pair; number: int; where: string) =
 proc visit*(pages: Pair; numbers: Slice[int]; where: string; skipped: seq[int] = @[]) =
   ## Press each of these buttons that the menu has, and leave the page that it opens.
   for number in numbers:
-    if number in skipped or not pages.port.has(number): continue
+    if number in skipped or not pages.ours.has(number): continue
     pages.press(number, where & ", button " & $number)
     pages.press(doneControl, where & ", button " & $number & ", done")
 

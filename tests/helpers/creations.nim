@@ -1,4 +1,4 @@
-## Compare games that were created in different ways: the port puts names at other places, and
+## Compare games that were created in different ways: ChampyToo puts names at other places, and
 ## leaves out what nobody reads.
 
 import std/[algorithm, sequtils, strutils, tables]
@@ -38,7 +38,7 @@ const
   dearestAt = [0x434, 0x44D]
   dearestNames = [0xA433AB'u32, 0xA433AF] ## as numbers
 
-  # What the original leaves at 0 until the game begins, where the port already says that there is
+  # What the original leaves at 0 until the game begins, where ChampyToo already says that there is
   # nobody: the shirts of a team and its shortlist, and the last teams of a manager.
   laterInClub: seq[Unused] = @[(0x125, 64), (0x179, 80)]
   laterInManager: seq[Unused] = @[(0x10, 4)]
@@ -51,7 +51,7 @@ const
   # in which letters something was drawn last, such as how far the loading was.
   page: seq[Part] = @[(0xA47684'u32, 0x4C), (0xA47702'u32, 640 * 480), (0xADFE58'u32, 14),
                       (0xF41E0'u32, 6), (0xA06EE8'u32, 4)]
-  # When the last page was opened. Where nobody plays, the port looks at the time once more.
+  # When the last page was opened. Where nobody plays, ChampyToo looks at the time once more.
   pageOpened: seq[Part] = @[(0xA06060'u32, 4)]
   # How the original reads a file: the fields of a database, and what its C library knows of files
   # and of the memory that it shares out.
@@ -98,7 +98,7 @@ func forgetPlayOfNobody(view: var View) =
     if view.read(place + nationAt, int16) == -1: view.clear(place + playAt, 2)
 
 func roundWageLimits(view: var View) =
-  ## To pence, as the original's processor reckons with more digits than the port.
+  ## To pence, as the original's processor reckons with more digits than ChampyToo.
   for place in view.items(clubRecords):
     let limit = view.read(place + wageLimitAt, float64)
     view.write(place + wageLimitAt, int32(limit * 100))
@@ -158,9 +158,9 @@ func sortCompetitionNames(view: var View) =
       view.write(place + 4 * i, int32(newNumbers[number]))
 
 func completeCompetitions(view: var View) =
-  ## What the original leaves at 0, but for the port has a meaning: a mark for the end of the rounds
-  ## of a competition that has none yet, and that it is held at no certain place. The first club,
-  ## which has the number 0, is no real one.
+  ## What the original leaves at 0, but for ChampyToo has a meaning: a mark for the end of the
+  ## rounds of a competition that has none yet, and that it is held at no certain place. The first
+  ## club, which has the number 0, is no real one.
   for place in view.items(competitionRecords):
     if view.read(place + hostAt, int16) == 0: view.write(place + hostAt, -1'i16)
     let first = place + roundsAt
@@ -215,10 +215,10 @@ proc note(view: View) =
   for number in view.order: note(number)
 
 proc findDifference*(pair: Pair; hasBegun = true; isRestored = false): string =
-  ## What is not the same for the original and the port, or "". Before the game has begun some of it
-  ## means nothing yet. The port sorts new names better than the original, but those of a saved game
-  ## keep their order.
-  let other = pair.port.look(hasBegun, isRestored)
+  ## What is not the same for the original and ChampyToo, or "". Before the game has begun some of
+  ## it means nothing yet. ChampyToo sorts new names better than the original, but those of a saved
+  ## game keep their order.
+  let other = pair.ours.look(hasBegun, isRestored)
   let one = if pair.isAlone: other else: pair.original.look(hasBegun, isRestored)
   note(other)
   if (if isRestored: one.order == other.order else: other.isSorted): findDifference(one, other)

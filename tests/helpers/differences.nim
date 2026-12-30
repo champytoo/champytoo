@@ -48,7 +48,7 @@ func findDifference*[T](one, other: T): string =
   ""
 
 # --- Expected differences ---
-# What differs between a world of the original and one of the port in the same state, and is meant
+# What differs between a world of the original and one of ChampyToo in the same state, and is meant
 # to. Before the two are compared, the first gets it from the second.
 
 proc forgetOldContracts(hosted, own: var seq[Deal]) =
@@ -117,7 +117,7 @@ func keepAsOriginal(incidents: seq[Incident]): seq[Incident] =
     result.add incident
 
 proc shareReports(hosted, own: World) =
-  ## The port keeps all incidents of a match with a very long shootout.
+  ## ChampyToo keeps all incidents of a match with a very long shootout.
   if hosted.reports == own.reports: return
   hosted.changeReports(proc (number: int; report: var MatchReport) =
     if number > own.reports.len: return

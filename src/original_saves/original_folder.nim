@@ -1,4 +1,4 @@
-## The games that the original has saved in a folder of the player's, made into the port's own.
+## The games that the original has saved in a folder of the player's, made into ChampyToo's own.
 
 import std/[algorithm, options, os, sequtils, strutils, sugar, tables]
 import ../io/[databases, game_files, official_databases, texts]
@@ -31,7 +31,7 @@ func slotNameIn(index: string; slot: int): string =
 # game that one of them has saved they are made up here, or found out from others.
 
 func namePeoples(game: var Game; entries: seq[TeamEntry]) =
-  ## What the people of a country are called, such as "Italian", as in the database of the port.
+  ## What the people of a country are called, such as "Italian", as in the database of ChampyToo.
   ## Clubs have their own name there.
   const otherNames = {"Netherlands": "Holland", "FYR Macedonia": "Macedonia",
                       "Gambia": "The Gambia", "Bosnia-Herzegovina": "Bosnia"}
@@ -220,7 +220,7 @@ proc readCommentary(official: ReadOfficial): string =
   except IOError: failAsUnreadable(commentaryFile)
 
 proc readTeams(official: ReadOfficial): seq[TeamEntry] =
-  ## The teams of the port's own database.
+  ## The teams of ChampyToo's own database.
   try: official(teamFile).readAnyDatabase.readTeams
   except IOError, DatabaseError: failAsUnreadable(teamFile)
 
@@ -249,7 +249,7 @@ proc listOriginalGames*(folder: string): seq[OriginalGame] =
 proc readOriginalGame*(folder: string; game: OriginalGame; official: ReadOfficial;
                        random: Random): World =
   ## One of these games, which goes on with these random numbers. `official` gives the files that
-  ## the port comes with. Raises a `SavedGameError` if the game is no good.
+  ## ChampyToo comes with. Raises a `SavedGameError` if the game is no good.
   let files = openGameFiles(folder)
   let version = files.readWhole(factsFile.nameIn(game.slot, game.program)).findVersion(game.program)
   if version.isNone:

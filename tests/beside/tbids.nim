@@ -234,7 +234,7 @@ suite "the answers to bids in a world":
         pages.press(factfile, $action & ", the player")
         pages.press(ord(PlayerAction.callUp), $action & ", what can be done")
         for number in [ord(action), answer]: pages.press(number, $action)
-        while pages.port.controlNumbers.sorted != @[factfile, doneTarget]:
+        while pages.ours.controlNumbers.sorted != @[factfile, doneTarget]:
           pages.press(doneTarget, $action & ", back")
       pages.press(doneTarget, "read"))
     dealing.finish("the country")
@@ -250,16 +250,16 @@ proc decide(dealing: Dealing; id: PlayerId; option: OwnPlayerOption; saysYes: bo
   ## Choose something for a player if it is offered, answer the question and leave.
   let where = "player " & $id & ", " & $option
   dealing.decideAboutOwn(id, where, proc (pages: Pair) =
-    if pages.port.has(ord(option)): pages.press(ord(option), where)
-    while pages.port.answer[].isNone:
-      let isAsked = not pages.port.has(doneControl)
+    if pages.ours.has(ord(option)): pages.press(ord(option), where)
+    while pages.ours.answer[].isNone:
+      let isAsked = not pages.ours.has(doneControl)
       pages.press((if not isAsked: doneControl elif saysYes: yesControl else: noControl), where))
 
 proc choosePrice(dealing: Dealing; id: PlayerId) =
   ## Every button for the asking price.
   let where = "price of " & $id
   dealing.decideAboutOwn(id, where, proc (pages: Pair) =
-    let endings = if pages.port.has(ord(setAskingPrice)): @[4, 5, doneControl] else: @[]
+    let endings = if pages.ours.has(ord(setAskingPrice)): @[4, 5, doneControl] else: @[]
     for ending in endings:
       pages.press(ord(setAskingPrice), where)
       for button in [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 1, 3, 1]:
@@ -279,7 +279,7 @@ proc offerContract(dealing: Dealing; id: PlayerId) =
       for (part, first) in [(41, 20), (42, 30)]:
         pages.press(part, where & ", part " & $part)
         for item in first .. first + 4:
-          if pages.port.has(item):
+          if pages.ours.has(item):
             pages.press(item, where & ", item " & $item)
             if item != 34: pages.press(doneControl, where & ", item read")
       pages.press(40, where & ", back")

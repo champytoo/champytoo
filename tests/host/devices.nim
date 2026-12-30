@@ -408,7 +408,7 @@ func isDraggable*(memory: OriginalMemory; number: int): bool =
 func indexOf[Id](id: Option[Id]): int = (if id.isSome: int(id.get) else: none)
 
 proc addControl*(memory: OriginalMemory; target: Target) =
-  ## Let an area of a page of the port be clicked.
+  ## Let an area of a page of ChampyToo be clicked.
   let color = if target.box.isNone: none
               elif target.box.get.isGlass: glassColor
               else: target.box.get.color

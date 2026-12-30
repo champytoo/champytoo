@@ -46,7 +46,7 @@ ALLOWED = {
     # The names of people and clubs.
     ('src/ui/researchers.nim', None),
     *(('src/play/competitions/organizer.nim', club) for club in ('Juventus', 'Dortmund', 'Borussia MGB')),
-    # The versions of the original and of the port, a page on the web, and marks that tell a screen from others.
+    # The versions of the original and of ChampyToo, a page on the web, and marks that tell a screen from others.
     ('src/ui/menus.nim', '9798 v2.93 GBR'),
     ('src/ui/menus.nim', 'ChampyToo '),
     ('src/ui/credits.nim', 'https://github.com/champytoo/champytoo'),

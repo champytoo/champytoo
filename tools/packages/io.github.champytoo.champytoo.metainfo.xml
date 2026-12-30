@@ -10,13 +10,13 @@
   </developer>
   <description>
     <p>
-      ChampyToo is a port of the football management game Championship Manager 97/98 to modern computers. You choose the
+      ChampyToo is a modern reimplementation of the football management game Championship Manager 97/98. You choose the
       team, buy and sell players, and follow the matches by their comments.
     </p>
     <p>
-      You need your own copy of Championship Manager 97/98 with its last official patch, v2.93. ChampyToo has none of
-      its files, and asks you for the folder. It was not made by Sports Interactive or Eidos Interactive, and is not
-      endorsed by them.
+      You need the database of your own copy of Championship Manager 2, or one that its community has made. ChampyToo has
+      none of these files, and asks you for the folder. It was not made by Sports Interactive or Eidos Interactive, and
+      is not endorsed by them.
     </p>
     <ul>
       <li>Plays by the rules of the original, with its clear mistakes fixed</li>

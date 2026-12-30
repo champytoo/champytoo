@@ -97,7 +97,7 @@ func readSavedGame*(data: string): World =
 
 func cannotSave(): ref SavedGameError =
   newException(SavedGameError, tr("The game could not be saved. Perhaps the disk is full, or " &
-                                  "nobody may write to the folder of the saved games."))
+                                  "the folder of the saved games is read-only."))
 
 proc save*(world: World; name, path: string) =
   ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was

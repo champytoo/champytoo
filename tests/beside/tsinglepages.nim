@@ -1,4 +1,4 @@
-## Single pages of the port against the original's.
+## Single pages of ChampyToo against the original's.
 
 import std/[options, sequtils, strutils]
 import helpers/[pairs, player, prepared_teams, states, suites, walks]
@@ -44,7 +44,7 @@ proc compare(state: State; listing: Address; title, text: string; answers: int) 
   pair.compareEverything
 
 suite "messages":
-  test "of the original are told on the port's page":
+  test "of the original are told on ChampyToo's page":
     for answers in allAnswers:
       compare(mainMenu, messageAt, "Title", longText, answers)
       compare(mainMenu, messageAt, "", longText, answers)
@@ -52,7 +52,7 @@ suite "messages":
       compare(created, lineAt, "", "A line", answers)
 
 # --- Typing ---
-# Typing a text on the port's page against the original's.
+# Typing a text on ChampyToo's page against the original's.
 
 const
   places = [messagePlace, messagePlace + 0x100, messagePlace + 0x200]
@@ -90,7 +90,7 @@ proc readText(player: Player): string =
 
 proc check(pair: Pair; text: string) =
   ## Both have returned this text.
-  for player in [pair.original, pair.port]: check player.readText == text
+  for player in [pair.original, pair.ours]: check player.readText == text
   pair.compareEverything
 
 suite "typing":
@@ -170,7 +170,7 @@ suite "money":
       check roundDown(amount) == rounded[i]
 
 # --- Choosing a team ---
-# The port's page for choosing a team against the original's.
+# ChampyToo's page for choosing a team against the original's.
 
 const
   kindAt = 0x4F00000'u32 ## where the original has nothing
@@ -190,7 +190,7 @@ const
   holidayAt = 0x18CDC2'u32.listed
 
 proc ask(pair: Pair; kind: uint8; only, excluded: int; where: string): Answer =
-  for player in [pair.original, pair.port]: player.computer.memory.write(kindAt, kind)
+  for player in [pair.original, pair.ours]: player.computer.memory.write(kindAt, kind)
   result = pair.begin(chooseTeamAt, {eax: int(kindAt), edx: only, ebx: excluded}, where)
   if result.isSome: require pair.isSame(kindAt, 1)
 
@@ -249,7 +249,7 @@ suite "the choice of a team":
     leading.close
 
 # --- Careers of managers ---
-# The port's page of a manager's career against the original's.
+# ChampyToo's page of a manager's career against the original's.
 
 type Fact = tuple[event: int; numbers: seq[float]]
 

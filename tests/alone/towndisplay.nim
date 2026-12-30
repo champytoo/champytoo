@@ -1,8 +1,8 @@
-## The port's display without the original: what a script does has to give the right answers, at the
-## right time.
+## ChampyToo's display without the original: what a script does has to give the right answers, at
+## the right time.
 
 import std/[options, sequtils, strutils, times]
-import helpers/[invented_worlds, port_display, suites]
+import helpers/[invented_worlds, own_display, suites]
 import app/[photos, player_input, shown_game, window_display]
 import play/menus/menus
 import sim/[calendar, games, lists]
@@ -53,7 +53,7 @@ proc askBelowClubs(studio: Studio; names: seq[Target]): seq[int] =
       answers.add studio.display.ask))
   answers
 
-suite "the port's display":
+suite "ChampyToo's display":
   test "answers with what is clicked, by which button and on which half":
     let studio = newStudio()
     studio.show(button(4, one), button(5, other))

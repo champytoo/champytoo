@@ -68,7 +68,7 @@ All other folders:
 |---|---|
 | `assets/` | the fonts, the icon, and a photo and comments for when others are missing; see [ASSETS.md](ASSETS.md) |
 | `tests/alone/` | tests that need nothing of the original |
-| `tests/beside/` | tests that compare the port with the original; they need a copy of it |
+| `tests/beside/` | tests that compare ChampyToo with the original; they need a copy of it |
 | `tests/record/` | no tests, but programs that make what the tests need, such as recordings of the original |
 | `tests/recordings/`, `tests/saves/` | what they made: seasons of the original, and saved games of earlier versions |
 | `tests/helpers/` | what the tests share |

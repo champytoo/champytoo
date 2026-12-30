@@ -1,4 +1,4 @@
-## What the original gets wrong about competitions and new games, and the port does not.
+## What the original gets wrong about competitions and new games, and ChampyToo does not.
 
 import std/[options, sequtils]
 import helpers/[displays, invented_worlds, lone_days, suites]
@@ -73,7 +73,7 @@ suite "the bugs of the original about competitions":
                           Pages(shown: 1, count: 1)))
 
 # --- Preparing a season ---
-# What the original gets wrong when it prepares the competitions of a season, and the port does
+# What the original gets wrong when it prepares the competitions of a season, and ChampyToo does
 # not. There is no original behind these games.
 
 const
@@ -131,7 +131,7 @@ suite "the plans for a season":
       check line.points == points
 
 # --- New games ---
-# What the original does wrongly when it creates a game, and the port does not.
+# What the original does wrongly when it creates a game, and ChampyToo does not.
 
 const
   lastYear = 1996 ## of a career before the game

@@ -2,7 +2,7 @@
 
 # --- Numbers as wide as their type ---
 # The lowest byte comes first. The files of the original have it like that, and so do all computers
-# that the port runs on, so nothing has to be turned around.
+# that ChampyToo runs on, so nothing has to be turned around.
 
 type Number* = SomeInteger | SomeFloat
 

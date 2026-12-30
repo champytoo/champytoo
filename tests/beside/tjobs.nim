@@ -185,7 +185,7 @@ const
   hasLeftAt = 0x51678'u32
   (beginsChoice, luckAt) = (0x50E6B'u32, 0x14'u32)
     ## The original begins to choose a manager with the luck that is left on the stack from
-    ## something else, until somebody can be asked. The port begins without any.
+    ## something else, until somebody can be asked. ChampyToo begins without any.
   springDay = Date(year: 1998, month: 2, day: 10)
   lastOfMonth = Date(year: 1998, month: 2, day: 28)
   person = HumanId(0)
@@ -253,8 +253,8 @@ proc leads(jobs: Jobs; name: string): bool =
   game.isLedByHuman(game.findTeam(name))
 
 proc askAboutPast(computer: Computer): seq[tuple[expected, found: bool]] =
-  ## Has a dismissed manager left two teams lately, for the original and for the port? However known
-  ## he is, and however many seasons later.
+  ## Has a dismissed manager left two teams lately, for the original and for ChampyToo? However
+  ## known he is, and however many seasons later.
   let memory = computer.memory
   let id = memory.readClub(arsenal).manager.get
   computer.noteEnd(arsenal, hasResigned = false)

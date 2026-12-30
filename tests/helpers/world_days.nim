@@ -39,7 +39,7 @@ type LuckyDisplay* = ref object of Display
   shown: Display
 
 const oldQuestion = "Quit and return to DOS/Windows ?"
-  ## The port goes back to the first menu instead, and says so.
+  ## ChampyToo goes back to the first menu instead, and says so.
 
 proc turnBack*(clock: var Clock) =
   ## Let the program have run for only a minute. The original's clock begins anew after twelve
@@ -175,19 +175,19 @@ proc newWorldDays*(path: string; prepare: proc (memory: OriginalMemory) = nil;
                    created: World = nil; hosted = originalOnly): WorldDays =
   ## Both in the state of a snapshot, which `prepare` may change. The world is read from there too,
   ## if there is none that was `created` in the same state. The `hosted` game is the original alone,
-  ## as a mistake in what both take from the port would not show.
+  ## as a mistake in what both take from ChampyToo would not show.
   let pages = restorePair(path, original = hosted, mayBeAhead = true)
   if prepare != nil:
     for player in pages.players: prepare(player.computer.memory)
   pages.prepareOriginal
-  let screen = pages.port.computer
+  let screen = pages.ours.computer
   let world = if created == nil: screen.readWorld else: created
   world.note
   WorldDays(pages: pages, world: world, display: screen.newLuckyDisplay(world))
 
 proc openBy*(days: WorldDays; doors: Doors) =
   ## Let a click on a name in the world open its page through these doors.
-  let screen = days.pages.port.computer
+  let screen = days.pages.ours.computer
   proc open(routine: Address; kind: EventKind; door: proc (number: int) {.gcsafe.}) =
     screen.standInFor(routine, proc (computer: Computer; registers: Registers) =
       days.display.log.note(kind, registers.readShort(eax))
@@ -203,7 +203,7 @@ proc save*(days: WorldDays; path: string) = days.pages.original.save(path)
 
 proc hosted*(days: WorldDays): Computer = days.pages.original.computer
 
-proc screen*(days: WorldDays): Computer = days.pages.port.computer
+proc screen*(days: WorldDays): Computer = days.pages.ours.computer
   ## Where the world shows its pages.
 
 proc newPhotoDoors*(days: WorldDays): Doors =
@@ -298,9 +298,9 @@ proc compareWorlds*(days: WorldDays; where: string) =
 
 proc beginStep(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.}): Answer =
   ## Let both do a step, up to where it waits or is over.
-  let port = days.pages.port
+  let ours = days.pages.ours
   days.pages.act(where, proc (player: Player) =
-    if player != port: player.begin(hosted)
+    if player != ours: player.begin(hosted)
     else:
       let start = getMonoTime()
       player.begin(own)
@@ -332,7 +332,7 @@ proc doStep*(days: WorldDays; where: string; hosted, own: proc () {.gcsafe.};
   result = 0
   while answer.isNone and result < mostPages:
     inc result
-    answer = days.pages.press((if days.pages.port.has(doneControl): doneControl else: result mod 2),
+    answer = days.pages.press((if days.pages.ours.has(doneControl): doneControl else: result mod 2),
                               where & ", page " & $result)
   if answer.isNone: raise newException(Mismatch, where & ": too many pages")
 
@@ -374,7 +374,7 @@ proc prepare(days: WorldDays): Beside =
   days.hosted.keepHistories
   for listing in [printAt, showProgressAt]:
     days.hosted.standInFor(listing, proc (computer: Computer; registers: Registers): int32 = 0)
-  # The port sends the guests of a match that could not be held home at once. Those of the next
+  # ChampyToo sends the guests of a match that could not be held home at once. Those of the next
   # matches would else get other numbers.
   days.hosted.addStep(holdMatchAt, proc (computer: Computer) = days.sendGuestsAway)
   Beside(days: days, own: newFaithfulYear(days.world, days.display, days.newPhotoDoors),

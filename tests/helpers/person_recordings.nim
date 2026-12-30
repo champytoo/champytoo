@@ -1,5 +1,5 @@
-## Weeks that persons have played beside the original, recorded so that the port alone can play them
-## again: what they did, and the marks of the world after each day.
+## Weeks that persons have played beside the original, recorded so that ChampyToo alone can play
+## them again: what they did, and the marks of the world after each day.
 ## `tests/record/persons_beside.nim` writes them.
 
 import std/[options, os, strutils, tables]

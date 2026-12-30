@@ -150,7 +150,7 @@ proc listNewNames*(computer: Computer) =
     computer.restartRandom)
 
 # --- Live permits ---
-# Whether players are there for a match, by the port's rules and the memory of the original.
+# Whether players are there for a match, by ChampyToo's rules and the memory of the original.
 
 type Permits* = ref object
   memory: OriginalMemory

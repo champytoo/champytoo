@@ -56,9 +56,9 @@ proc askForSeason(display: Display; draft: DatabaseDraft): Option[DatabaseSeason
     let typed = display.askForText(TextRequest(title: title(), mostLetters: 4, text: year,
       prompt: tr("The files seem to be for {year}. In which year does the first season begin ?",
                  year = inFiles),
-      note: tr("Some databases say another year than the one that they are made for. If you " &
-               "change it, all birthdays and contracts move along. Leagues and cups always have " &
-               "the rules of 1997/98.")))
+      note: tr("Some databases give a different year from the one they were made for. If you " &
+               "change it, all birthdays and contracts move with it. Leagues and cups always " &
+               "have the rules of 1997/98.")))
     if typed.isNone: return none(DatabaseSeason)
     year = typed.get.strip
     let first = try: year.parseInt except ValueError: 0
@@ -168,7 +168,7 @@ func describe(task: DataImport): Finds =
     elif count > 0:
       trCount(count, "There is no file {files} here.", "There are no files {files} here.",
               files = files)
-    elif result.rows.len > 0: tr"All that is here is in ChampyToo already."
+    elif result.rows.len > 0: tr"Everything here has already been imported."
     else: tr"Look for a folder with a database, photos or sounds of CM2."
 
 proc look(task: DataImport; folder: string): Finds =
@@ -384,7 +384,7 @@ proc showEntry(display: Display; store: GameStore; entry: LibraryEntry) =
         else: true
     except OSError:
       display.tell(Message(heading: dataTitle(), title: tr"Not Possible",
-        text: tr"The files are used by another program, or nobody may change them."))
+        text: tr"The files are used by another program, or they are read-only."))
       isDone = true
 
 proc showImported*(display: Display; store: GameStore; title: string; sections: Sections;

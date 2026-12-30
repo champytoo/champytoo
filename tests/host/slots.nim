@@ -197,7 +197,7 @@ proc showManagers*(computer: Computer; display: Display; keptBugs: set[Bug]) =
     computer.memory.countPage(-1))
 
 # --- Hosted world ---
-# All of the game that the original has in progress, to compare it with one of the port's.
+# All of the game that the original has in progress, to compare it with one of ChampyToo's.
 
 proc readWorld*(computer: Computer): World =
   ## The game as it is now.

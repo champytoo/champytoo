@@ -7,7 +7,7 @@ import sim/competitions/famous_competitions
 
 # --- World map ---
 # The countries of the invented game, and how their leagues are made up. The countries are the
-# real ones, as the port asks for them by name; how good they are is made up.
+# real ones, as ChampyToo asks for them by name; how good they are is made up.
 
 type
   CountryNames* = object
@@ -150,8 +150,8 @@ type
 
 const
   standIns = ["Minor Team", "Retired", "Non League", "Free Transfer", "Schoolboy"]
-    ## What players belong to who are at no real club. The port asks for them by name, and takes the
-    ## first team of all where it finds none.
+    ## What players belong to who are at no real club. ChampyToo asks for them by name, and takes
+    ## the first team of all where it finds none.
   clubsAbroad = 6 ## in a country without leagues
   clubsOverseas = 2 ## outside of Europe
   colors = ["RED", "BLU", "GRN", "YEL", "WHI", "BLA", "ORA", "PUR", "CYA", "WIN"]
@@ -165,10 +165,10 @@ const
   wellOffFrom = 8 ## the level of a country
   realNames = {"Portugal": @["Sporting Lanterns", "Sporting Lisbon"], "England": @["Leicester"],
     "Belgium": @["Anderlecht"]}
-    ## Those that the port or the original asks for. The port looks for the second one by its name,
-    ## and the original by the start of that. The original gives up when it does not find the third
-    ## one, who had won the League Cup in 1997, while England is not played. The last one is banned
-    ## from Europe for a year.
+    ## Those that ChampyToo or the original asks for. ChampyToo looks for the second one by its
+    ## name, and the original by the start of that. The original gives up when it does not find the
+    ## third one, who had won the League Cup in 1997, while England is not played. The last one is
+    ## banned from Europe for a year.
 
 func limit(level: int): int = clamp(level, levels.a, levels.b)
 

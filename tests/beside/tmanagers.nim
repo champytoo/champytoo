@@ -79,7 +79,7 @@ proc sign(pages: Pair; menus: MenuDays; team: ClubId; firstName, secondName: str
 proc join(pages: Pair; menus: MenuDays; team: ClubId; firstName, secondName: string) =
   ## Let somebody lead a team from now on, and read the news about that.
   pages.sign(menus, team, firstName, secondName)
-  while pages.port.controlNumbers == @[doneControl]: pages.press(doneControl, "news, " & secondName)
+  while pages.ours.controlNumbers == @[doneControl]: pages.press(doneControl, "news, " & secondName)
 
 proc letPeopleJoin(menus: MenuDays; go: proc (pages: Pair; menus: MenuDays)) =
   menus.walk("people join", addingManagersAt, addManagers, proc (pages: Pair) =
@@ -215,10 +215,10 @@ suite "the menu of managers of a world":
         pages.press("nobody retires", ord(retireItem), doneControl)
         pages.press("changing one's mind", ord(retireItem), retired, no)
         pages.press("retiring", ord(retireItem), retired, yes)
-        if pages.port.controlNumbers == @[doneControl]: pages.press(doneControl, "resigned")
+        if pages.ours.controlNumbers == @[doneControl]: pages.press(doneControl, "resigned")
         pages.press("those who are left", ord(retireItem), doneControl)
         pages.press(ord(holidayItem), "a holiday")
-        if pages.port.has(doneControl): pages.press(0, "choosing a team")
+        if pages.ours.has(doneControl): pages.press(0, "choosing a team")
         pages.press(yes, "a holiday, yes"))
       menus.close
 
@@ -282,7 +282,7 @@ proc unsettle(memory: OriginalMemory) =
 proc turnPages(pages: Pair; item: ManagersItem; back = pagesToSee) =
   ## Turn the pages of a table a few times forward and then back, past both ends of a short one.
   pages.press(ord(item), $item)
-  if not pages.port.has(nextPage): # there is only a message
+  if not pages.ours.has(nextPage): # there is only a message
     pages.press(doneControl, $item & ", done")
     return
   for (direction, count) in [(nextPage, pagesToSee), (previousPage, back)]:
@@ -310,7 +310,7 @@ suite "the tables of managers of a world":
         pages.press(ord(item), $item)
         for first in [firstManager, firstClub]:
           var number = first
-          while not pages.port.has(number): inc number # not each row has both
+          while not pages.ours.has(number): inc number # not each row has both
           pages.press(number, "to number " & $number)
           pages.press(doneControl, "back from number " & $number)
         pages.press(doneControl, $item & ", done"))
@@ -319,7 +319,7 @@ suite "the tables of managers of a world":
     visit(severalManagers.makePath, givePoints, proc (pages: Pair) =
       for item in tables: pages.turnPages(item)
       pages.press(ord(pointsItem), "points")
-      check pages.port.controlNumbers.len > 3
+      check pages.ours.controlNumbers.len > 3
       pages.press(doneControl, "points, done"))
 
   comparedTest "are the original's for all kinds of reputations and boards":

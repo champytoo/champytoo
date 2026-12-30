@@ -64,7 +64,7 @@ proc lookInto(search: FolderSearch; folder: string): Finds =
   ## say that. A Mac asks the player only once, and then they have to know where it can be changed.
   result = search.look(folder)
   if folder.mayLookInto: return
-  result.advice = tr"ChampyToo may not look into this folder."
+  result.advice = tr"ChampyToo is not allowed to open this folder."
   if defined(macosx):
     result.rows.add PickRow(isFixed: true,
       name: tr"Allow it in System Settings, Privacy & Security, Files and Folders.")
@@ -90,7 +90,7 @@ proc search*(display: Display; search: FolderSearch): bool =
     else: folder = ways[row.get - finds.rows.len].folder
 
 # --- Game import ---
-# Let the player find a game that the original has saved, keep it among the port's own, and go on
+# Let the player find a game that the original has saved, keep it among ChampyToo's own, and go on
 # with it.
 
 func title(): string = importItem.trName
@@ -98,9 +98,7 @@ func title(): string = importItem.trName
 func describeLoss(version: GameVersion): string =
   ## What the player should know about a game that another version has saved.
   case version
-  of version281: tr("It was saved by version 2.81, which did not know the most that each club " &
-                    "pays a player. That begins anew. All else is as you left it.")
-  of version293: ""
+  of version281, version293: "" # Version 2.81 only lacks what boards pay at most.
   of version9697: tr("It was saved by CM2 96/97, which knew less about clubs and managers. What " &
                      "is missing was made up. The cups of this season go on as they began, and " &
                      "have the rounds of 97/98 from the next season on.")

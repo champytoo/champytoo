@@ -187,7 +187,7 @@ proc openStore(days: WorldDays): GameStore =
   openStore(slot, days.hosted.memory.readSlotName(slot), gameFolder)
 
 proc openParts*(days: WorldDays): GameParts =
-  ## All that the port has for a game, in the world and with the bugs of the original.
+  ## All that ChampyToo has for a game, in the world and with the bugs of the original.
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
   result = days.world.newGameParts(days.display, days.newPhotoDoors, days.openStore, lines,
                                    kept = allBugs)

@@ -1,4 +1,4 @@
-## What the original needs to be compared with a world while no part of the port helps it.
+## What the original needs to be compared with a world while no part of ChampyToo helps it.
 
 import std/options
 import pairs
@@ -13,7 +13,7 @@ from match_days import clearUnknowns
 
 # --- Forgotten ---
 # Bytes that the original uses without having set them. There is then whatever was left on the
-# stack, which the port cannot know. So that both can be compared, let there be what mostly is.
+# stack, which ChampyToo cannot know. So that both can be compared, let there be what mostly is.
 
 const
   levelBegun = 0x8A9A9'u32 ## where it works out how good a player is for a buyer
@@ -48,20 +48,20 @@ proc compareTeams(computer: Computer) =
   let isNamed = (computer.processor[eax] and 0xFF) != 0
   if not isNamed: computer.processor[eip] = comparisonBegins.listed
 
-proc setForgotten*(port: Player) =
-  ## From now on. The port needs less of it, as it has its own way to make up what is not known.
-  port.computer.onReaching(levelBegun, setLevelGrowth)
+proc setForgotten*(ours: Player) =
+  ## From now on. ChampyToo needs less of it, as it has its own way to make up what is not known.
+  ours.computer.onReaching(levelBegun, setLevelGrowth)
 
 proc setForgottenOfOriginal*(original: Player) =
   ## The same for the original alone, which needs more of it.
   original.setForgotten
   original.computer.onReaching(choiceBegun, setFirstLuck)
-  original.computer.onReaching(completeAt, setCompletion) # the port does this itself
+  original.computer.onReaching(completeAt, setCompletion) # ChampyToo does this itself
   for place in tooFewFound: original.computer.onReaching(place, compareTeams)
 
 proc setForgotten*(pair: Pair) =
   ## In both.
-  pair.port.setForgotten
+  pair.ours.setForgotten
   if not pair.isAlone: pair.original.setForgottenOfOriginal
 
 # --- Unused luck ---
@@ -94,7 +94,7 @@ template withClearSpareRecord*(memory: OriginalMemory; isWanted: bool; action: u
   if isWanted: memory.writeBytes(place, before)
 
 # --- Original alone ---
-# What the original needs to be compared with a world while no part of the port helps it: it uses
+# What the original needs to be compared with a world while no part of ChampyToo helps it: it uses
 # bytes that it has never set, and takes new luck from the clock.
 
 const
@@ -148,7 +148,7 @@ proc chooseHostGrounds(computer: Computer) =
       CompetitionId(registers[eax] and 0xFF))))
 
 proc prepareOriginal*(pages: Pair) =
-  ## Let the original go the same way as the port, wherever it goes by what it cannot know.
+  ## Let the original go the same way as ChampyToo, wherever it goes by what it cannot know.
   if pages.isAlone: return
   let computer = pages.original.computer
   pages.clearUnknowns

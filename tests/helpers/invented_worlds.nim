@@ -44,7 +44,7 @@ func repeatRecords*(data: string; count: int): string =
     result.add data[record ..< record + size]
 
 # --- Invented worlds ---
-# Worlds of the invented game that tests begin with. The port makes them alone, so these tests need
+# Worlds of the invented game that tests begin with. ChampyToo makes them alone, so these tests need
 # nothing of the original.
 
 const

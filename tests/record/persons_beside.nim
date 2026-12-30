@@ -97,7 +97,7 @@ proc recall(year: LedYear; folder: string) =
   for line in lines(folder / triedButtons):
     let parts = line.split('=')
     year.tried[parts[0]] = parseInt(parts[1])
-  year.days.hosted.memory.write(lastSearch, 0'u8) # the port has none either
+  year.days.hosted.memory.write(lastSearch, 0'u8) # ChampyToo has none either
 
 func findTeams(options: seq[string]): seq[string] =
   result = usualTeams

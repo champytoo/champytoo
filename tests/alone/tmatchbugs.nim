@@ -1,4 +1,4 @@
-## What the original gets wrong in matches, and the port does not.
+## What the original gets wrong in matches, and ChampyToo does not.
 
 import std/[math, options, sequtils]
 import helpers/[invented_worlds, suites]
@@ -9,7 +9,7 @@ import sim/teams/[formations, team_sheets]
 import sim/matches/contests
 
 # --- Balance ---
-# What the original gets wrong about the balance of matches, and the port does not. There is no
+# What the original gets wrong about the balance of matches, and ChampyToo does not. There is no
 # original behind these games.
 
 const

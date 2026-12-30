@@ -1,4 +1,4 @@
-## The port's display without a window, and a script of what the player does in front of it.
+## ChampyToo's display without a window, and a script of what the player does in front of it.
 
 import std/[deques, options, times]
 import app/[exchange, photos, pixel_canvas, player_input, shown_game, window_display]
@@ -49,8 +49,8 @@ method next*(script: Script; patience: Option[Duration]): Option[PlayerInput] =
   script.now += patience.get
   none(PlayerInput)
 
-# --- Port display ---
-# The port's display without the original: a script does what the player does, and all that is
+# --- Own display ---
+# ChampyToo's display without the original: a script does what the player does, and all that is
 # painted goes to a canvas.
 
 type Studio* = object

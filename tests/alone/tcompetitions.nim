@@ -16,7 +16,7 @@ import world/[creation, worlds]
 
 # --- In a game ---
 # Competitions in a game that was created without the original: what no season beside the original
-# shows, or what the port does better there.
+# shows, or what ChampyToo does better there.
 
 proc newDisplay(): Display = newQuietDisplay(readGameFonts().measure)
 
@@ -133,7 +133,7 @@ suite "friendly matches without the original":
     let clubs = world.clubsOf(englishPremier)
     let teams = [clubs[0], clubs[1]]
     let competition = game.findFriendlyCompetition(teams)
-    # A game that is read has a round without a name there, one that the port made has none.
+    # A game that is read has a round without a name there, one that ChampyToo made has none.
     for round in [0, game.competitions[competition].rounds.len]:
       let match = Fixture(competition: competition, round: round, teams: teams)
       var played = match

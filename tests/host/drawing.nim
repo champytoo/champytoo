@@ -9,7 +9,7 @@ import ui/[areas, draw_commands, lettering]
 export draw_commands
 
 # --- Original fonts ---
-# The original's own fonts: Windows bitmap fonts, in its `.FNT` files. The port has others, so only
+# The original's own fonts: Windows bitmap fonts, in its `.FNT` files. ChampyToo has others, so only
 # tests that compare pages with those of the original need these.
 
 const

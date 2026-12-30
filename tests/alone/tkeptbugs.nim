@@ -1,4 +1,4 @@
-## Bugs of the original in the port alone: they are gone, unless a player wants to keep them.
+## Bugs of the original in ChampyToo alone: they are gone, unless a player wants to keep them.
 
 import std/[deques, options, os, sequtils, strutils]
 import helpers/[invented_worlds, own_games, suites]
@@ -54,7 +54,7 @@ proc countPasts(kept: set[Bug]): int =
   for step in LoadingStep: shelf.load(step)
   world.playerAnnals.items.toSeq.countIt(it.career.len > 0)
 
-suite "the bugs of the original in the port alone":
+suite "the bugs of the original in ChampyToo alone":
   test "about a new game stay only if somebody keeps them":
     let world = newSharedWorld()
     const clicks = [startTargets[newGameItem], english, doneTarget, slot, noTarget]

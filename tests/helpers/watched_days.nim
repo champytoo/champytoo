@@ -14,7 +14,7 @@ from io/club_layouts import mostSeasons
 from sim/name_book import familyNames, toCapitals
 
 # --- Mended slips ---
-# Slips of the original that the port does not have and that no setting brings back. Without them
+# Slips of the original that ChampyToo does not have and that no setting brings back. Without them
 # the original can be compared with it as a whole.
 
 const
@@ -27,7 +27,7 @@ const
 
 proc shareFamilyNames*(memory: OriginalMemory) =
   ## The original has some family names twice in its list, and takes players with the one and the
-  ## other for no namesakes. The port knows better: let there be only one of each. That goes for
+  ## other for no namesakes. ChampyToo knows better: let there be only one of each. That goes for
   ## players who are made up later too. It also writes a name in club records as whoever had it
   ## first, such as `de Sousa` for `De Sousa`, so there is one for all of these too.
   var first: Table[string, Address]
@@ -36,7 +36,7 @@ proc shareFamilyNames*(memory: OriginalMemory) =
     let text = memory.read(place, Address) + space
     let name = memory.readText(text)
     memory.write(place, first.mgetOrPut(name.toCapitals, text) - space)
-  # By number, as in the port: the table itself is in the order of the alphabet.
+  # By number, as in ChampyToo: the table itself is in the order of the alphabet.
   for number in 0 ..< int(memory.read(nameCount, uint32)):
     let place = memory.placeOfName(number)
     if memory.view(place, 1, NameRecord)[0].kind == uint8(ord(familyNames)): share(place, space = 1)
@@ -71,7 +71,7 @@ proc tellNamesakesApart*(hosted: Computer) =
     var inUse = (1 .. memory.countShirtsInUse(club)).mapIt(shirts[it].wearer).filterIt(it.isSome)
     if memory.read(club.placeOf.address + isPlayingAt, uint8) != 0:
       let withoutShirt = memory.listAppearing(club).filterIt(it.isSome and it notin inUse)
-      inUse.add withoutShirt # but whoever has two shirts for a while counts twice, as in the port
+      inUse.add withoutShirt # but whoever has two shirts for a while counts twice, as in ChampyToo
     let sharers = inUse.countIt(it.get.nameOf == id.nameOf)
     let own = if some(id) in inUse: 1 else: 0
     computer.processor[eax] = uint32(sharers > own)

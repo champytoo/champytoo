@@ -328,7 +328,7 @@ proc useButtons(isInDeal: bool) =
   visit.close
 
 proc listWrongTexts(): seq[string] =
-  ## For which times and players the port has other words than the original.
+  ## For which times and players ChampyToo has other words than the original.
   let player = restoreFrom(mainMenu.makePath, originalOnly)
   let memory = player.computer.memory
   memory.makeUpPlayers

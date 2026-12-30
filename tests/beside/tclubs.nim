@@ -110,7 +110,7 @@ suite "deadlines for transfers":
 # The pages about what clubs and countries have done, from a world against the original's.
 #
 # When a person opens them, the original writes the news of new records over a page that is half
-# finished. The port has a page for each, so both read that news first here.
+# finished. ChampyToo has a page for each, so both read that news first here.
 
 const
   clubInfoAt = 0x79174'u32
@@ -124,7 +124,7 @@ proc lookAround(pages: Pair; where: string) =
   for topic in [competitionTopic, attendanceTopic, resultTopic, playerTopic, transferTopic,
                 recordsAndFinances]:
     pages.press(ord(topic), where & ", " & $topic)
-    for number in pages.port.controlNumbers:
+    for number in pages.ours.controlNumbers:
       if number in firstChoiceTarget ..< managerTarget:
         pages.press(number, where & ", " & $topic & ", " & $number)
 

@@ -1,4 +1,4 @@
-## Playing a whole game of the port alone, by a list of clicks or by leading a team.
+## Playing a whole game of ChampyToo alone, by a list of clicks or by leading a team.
 
 import std/[deques, options, os, random, sequtils, strutils, times]
 import app/[exchange, photos, player_input, window_display]
@@ -160,7 +160,7 @@ method next(clicker: Clicker; patience: Option[Duration]): Option[PlayerInput] =
   some(clicker.inputs.popFirst)
 
 # --- Own games ---
-# Playing a whole game of the port alone, by a list of clicks.
+# Playing a whole game of ChampyToo alone, by a list of clicks.
 
 type Played* = object
   ## What was seen of a game, and what became of it.
@@ -237,7 +237,7 @@ proc listAble*(world: World; team: ClubId): seq[PlayerId] =
       result.add id
 
 # --- Own leaders ---
-# Somebody at the window who leads a team of the port's own game: goes on from day to day, names
+# Somebody at the window who leads a team of ChampyToo's own game: goes on from day to day, names
 # the team, and watches its matches and stops them now and then.
 
 from sim/random as luck import nil

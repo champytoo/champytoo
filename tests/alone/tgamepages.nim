@@ -1,4 +1,4 @@
-## The port's display with a world behind it: the pages that open each other, and the photos behind
+## ChampyToo's display with a world behind it: the pages that open each other, and the photos behind
 ## them. `tworldmenus.nim` compares with the original who sends a message.
 
 import std/[deques, options, sequtils, strutils]
@@ -136,7 +136,7 @@ suite "a world on the display":
     window.doors.openSquad(team)
     check world.desks.items.mapIt(it.applications.len) == [0, 1, 0]
 
-  test "says what the port cannot show yet":
+  test "says what ChampyToo cannot show yet":
     let window = openWindow(newSharedWorld())
     window.click(ord(generalButton))
     expect MissingPart: window.doors.openSquad(window.world.findLedTeam)

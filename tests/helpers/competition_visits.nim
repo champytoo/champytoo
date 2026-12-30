@@ -142,22 +142,22 @@ template game*(visit: Visit): untyped = visit.days.world.game
 proc turnPages(pages: Pair; where: string) =
   ## Look at each page of what is open, and leave it.
   for number in 1 .. mostPages:
-    if not pages.port.has(nextPage): break
-    let before = pages.port.pictureChecksum
+    if not pages.ours.has(nextPage): break
+    let before = pages.ours.pictureChecksum
     pages.press(nextPage, where & ", after page " & $number)
-    if pages.port.pictureChecksum == before: break
-  if pages.port.has(previousPage): pages.press(previousPage, where & ", back")
+    if pages.ours.pictureChecksum == before: break
+  if pages.ours.has(previousPage): pages.press(previousPage, where & ", back")
   pages.press(doneControl, where & ", the end")
 
 func pick(pages: Pair; first, count: int): seq[int] =
   ## The controls of a kind that are there.
-  pages.port.controlNumbers.filterIt(it in first ..< first + count)
+  pages.ours.controlNumbers.filterIt(it in first ..< first + count)
 
 proc lookAtDays*(pages: Pair; where: string) =
   ## Go to earlier and later days than the one that is open, and to a table.
   const (viewTable, earlierDate, laterDate) = (2, 3, 4)
   for button in [earlierDate, earlierDate, laterDate, viewTable]:
-    if not pages.port.has(button): continue
+    if not pages.ours.has(button): continue
     pages.press(button, where & ", " & $button)
     if button == viewTable: pages.press(doneControl, where & ", the table")
   pages.turnPages(where)
@@ -165,7 +165,7 @@ proc lookAtDays*(pages: Pair; where: string) =
 proc lookAt(pages: Pair; topic: CompetitionTopic; where: string) =
   ## Look at a page that the one of a competition leads to.
   pages.press(ord(topic), where)
-  if pages.port.controlNumbers == @[doneControl]: pages.press(doneControl, where & ", nothing")
+  if pages.ours.controlNumbers == @[doneControl]: pages.press(doneControl, where & ", nothing")
   elif topic == playerTables:
     for table in 0 .. 1:
       pages.press(table, where & ", " & $table)
@@ -185,7 +185,7 @@ proc readAbout*(visit: Visit; id: CompetitionId): set[CompetitionTopic] =
   var seen = new set[CompetitionTopic]
   visit.days.comparePage(where, competitionPageAt, proc () = doors.openCompetition(id),
                          @[(eax, int(id))], proc (pages: Pair) =
-    let numbers = pages.port.controlNumbers
+    let numbers = pages.ours.controlNumbers
     for topic in CompetitionTopic:
       if ord(topic) notin numbers: continue
       seen[].incl topic
@@ -214,12 +214,12 @@ proc walkTables(pages: Pair; where: string) =
     (record, previousTable, nextTable, otherPart, firstPlace) = (1, 2, 3, 4, 10)
     (recordKinds, mostTables) = (3, 9)
   for i in 1 .. recordKinds: pages.press(record, where & ", record " & $i)
-  pages.press(firstPlace + pages.port.controlNumbers.len mod 7, where & ", the way of a team")
+  pages.press(firstPlace + pages.ours.controlNumbers.len mod 7, where & ", the way of a team")
   pages.press(doneControl, where & ", back")
   for button in [otherPart, otherPart, previousTable, nextTable, nextTable]:
-    if pages.port.has(button): pages.press(button, where & ", " & $button)
+    if pages.ours.has(button): pages.press(button, where & ", " & $button)
   for i in 1 .. mostTables:
-    if pages.port.has(nextTable): pages.press(nextTable, where & ", table " & $i)
+    if pages.ours.has(nextTable): pages.press(nextTable, where & ", table " & $i)
 
 proc openTable*(visit: Visit; competition: CompetitionId; team: Option[ClubId]) =
   let (doors, name) = (visit.doors, visit.game.competitions[competition].name)
@@ -285,7 +285,7 @@ proc arrange*(pages: Pair; chance: var Random; number: int): bool =
   let days = pages.pick(offeredMatch, daysOnPage)
   if days.len == 0: return false
   pages.press(days[chance.below(days.len)], where & ", offered")
-  while not pages.port.has(seasonButton):
+  while not pages.ours.has(seasonButton):
     pages.press((if chance.below(4) > 0: yesButton else: noButton), where & ", answered")
   true
 
@@ -299,8 +299,8 @@ proc callOff*(pages: Pair; chance: var Random; number: int) =
   let named = pages.pick(opponentName, daysOnPage)
   if named.len == 0: return
   pages.press(named[chance.below(named.len)], where & ", chosen")
-  while not pages.port.has(seasonButton):
-    pages.press((if pages.port.has(yesButton): yesButton else: doneControl), where & ", sure")
+  while not pages.ours.has(seasonButton):
+    pages.press((if pages.ours.has(yesButton): yesButton else: doneControl), where & ", sure")
 
 proc forgetAnnouncements*(memory: OriginalMemory) =
   ## Let nobody have heard yet when any match is.

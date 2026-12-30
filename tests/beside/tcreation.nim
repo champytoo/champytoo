@@ -11,7 +11,7 @@ import sim/players/injuries
 from helpers/player import close, computer
 
 # --- A whole game ---
-# A new game as the port creates it from the official files, against one that the original has
+# A new game as ChampyToo creates it from the official files, against one that the original has
 # created by itself.
 
 const newGames = [
@@ -39,7 +39,7 @@ suite "the creation of a game":
     test "is the original's with " & $game.leagues: check findDifference(game) == ""
 
 # --- How players begin ---
-# How players come into the game and get hurt by the port's rules, against the original's.
+# How players come into the game and get hurt by ChampyToo's rules, against the original's.
 
 const
   chance = -1
@@ -132,7 +132,7 @@ suite "how players get hurt":
       pair.compareEverything
 
 # --- What is not known of a player ---
-# How the port makes up what is not known of a player, against the original's way.
+# How ChampyToo makes up what is not known of a player, against the original's way.
 
 const
   attributesAt = 0xEA'u32

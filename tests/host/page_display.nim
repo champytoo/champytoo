@@ -1,4 +1,4 @@
-## Show the port's own pages through the original, as long as it is there.
+## Show ChampyToo's own pages through the original, as long as it is there.
 
 import std/[options, sequtils, strutils, times]
 import addresses, computer, devices, drawing, processor
@@ -73,7 +73,7 @@ func date(memory: OriginalMemory; letter: Letter): Letter =
   (result.weekday, result.today) = (game.weekday, game.today)
 
 func address*(memory: OriginalMemory; message: Message; answers: Answers): Letter =
-  ## A message of the port with the name and the colors of the team or competition behind it.
+  ## A message of ChampyToo with the name and the colors of the team or competition behind it.
   let sender = if not message.hasSender: none(Sender)
                elif message.competition.isSome:
                  some(memory.readCompetition(message.competition.get).senderOf)
@@ -131,7 +131,7 @@ proc askForKey*(computer: Computer; typed: string): TypedKey =
     elif key >= ' ': return TypedKey(kind: addsLetter, letter: ($key).decode)
 
 # --- Page display ---
-# Show the port's own pages through the original, as long as it is there.
+# Show ChampyToo's own pages through the original, as long as it is there.
 #
 # The original's routines draw them. So its memory holds the same page as if it were its own, and
 # all that builds on it goes on working: the pointer, the next page, the original's pixels.
@@ -216,7 +216,7 @@ proc add(computer: Computer; page: Page) =
 
 func withPrintButton*(page: Page): Page =
   ## The page as the original has it: a squad, the matches of a team and a table can be printed
-  ## there, which the port leaves out.
+  ## there, which ChampyToo leaves out.
   func has(target: int; word: string): bool =
     ## A button with this number, and one that says this.
     page.targets.anyIt(it.number == target) and
@@ -381,7 +381,7 @@ proc showMessages*(computer: Computer; display: Display) =
 # --- Typing bridge ---
 # The page to type a text on, in the place of the original's.
 #
-# The port's pages do not come through here, but a saved game can be in the middle of one of the
+# ChampyToo's pages do not come through here, but a saved game can be in the middle of one of the
 # original's that asks for a name.
 
 const typingAt* = 0x1482C'u32 ## title, prompt, most letters, and on the stack what is there

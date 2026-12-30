@@ -1,7 +1,7 @@
-## Two displays for the same game: the original's own, and the port's, which has to look the same.
+## Two displays for the same game: the original's own, and ChampyToo's, which has to look the same.
 
 import std/[deques, importutils, options, sequtils, strutils, times]
-import port_display
+import own_display
 import ../host/[addresses, computer, devices, drawing, processor]
 import app/[clickables, exchange, hands, photos, pixel_canvas, player_input, shown_game,
             window_display]
@@ -39,7 +39,7 @@ func corners*(places: seq[(int, int)]): array[4, int] =
   [xs.min, ys.min, xs.max, ys.max]
 
 # --- Shown original ---
-# What the port's display has to know of the game, from the original's memory. Pages that a click
+# What ChampyToo's display has to know of the game, from the original's memory. Pages that a click
 # on a name opens are not opened here: for tests the host's display has done that already.
 
 type ShownOriginal* = ref object of ShownGame
@@ -94,7 +94,7 @@ privateAccess(Photos) # for the picture that it has loaded
 privateAccess(WindowDisplay) # for what it has not looked at yet
 
 proc expect*(isRight: bool; words: varargs[string, `$`]) =
-  if not isRight: raise newException(DifferentDisplay, "the port's display: " & words.join)
+  if not isRight: raise newException(DifferentDisplay, "ChampyToo's display: " & words.join)
 
 func isOnRim(control: Control; x, y: int): bool =
   ## Is it one of the pixels that make a box look raised?
@@ -110,7 +110,7 @@ proc findControl*(twin: Twin; number: Option[int]): Option[Control] =
   none(Control)
 
 proc catchUp(twin: Twin) =
-  ## Paint what the port's display has drawn.
+  ## Paint what ChampyToo's display has drawn.
   twin.window.finish
   for command in twin.exchange.takeDrawings:
     twin.canvas.carryOut(command)
@@ -141,7 +141,7 @@ proc comparePage*(twin: Twin; where: string; pressed = none(Control)) =
            twin.canvas.palette[i], ", not ", color)
 
 proc handOn*(twin: Twin) =
-  ## Let the port's display know of every step of the mouse and each key that the original gets.
+  ## Let ChampyToo's display know of every step of the mouse and each key that the original gets.
   template input: untyped = twin.computer.input
   if input.mouse != twin.lastMouse:
     twin.lastMouse = input.mouse
@@ -172,7 +172,7 @@ proc dropInput*(twin: Twin) =
   while twin.window.hands.hasMoved: twin.window.hands.moveOn
 
 proc knowState*(twin: Twin) =
-  ## Tell the port's display what the game would tell it.
+  ## Tell ChampyToo's display what the game would tell it.
   let memory = twin.computer.memory
   let counts = memory.readPageCounts
   twin.window.openPages = [clubPages: int(counts[3]), playerPages: int(counts[2]),
@@ -183,7 +183,7 @@ proc knowState*(twin: Twin) =
 
 proc takePhoto*(twin: Twin) =
   ## The original begins a photo with the pixels that it had left of the last one, so that all of it
-  ## is moved to the right. The port does not. So that the pages can be compared, it gets the photo
+  ## is moved to the right. ChampyToo does not. So that the pages can be compared, it gets the photo
   ## of the original, if that is right but for this.
   let photos = twin.window.photos
   let chosen = photos.current
@@ -198,7 +198,7 @@ proc takePhoto*(twin: Twin) =
 
 # --- Display twins ---
 # Two displays for the same game: the host's, on which the original draws and finds what is
-# clicked, and the port's own. Both get the same pages and the same input, and have to show the
+# clicked, and ChampyToo's own. Both get the same pages and the same input, and have to show the
 # same picture and give the same answers.
 
 const photoSeed = 5'u32
@@ -212,13 +212,13 @@ proc askAgain(twin: Twin): Option[int] =
 
 proc lostEnter(twin: Twin; answer: Option[int]): bool =
   ## The original looks for the Enter key when it begins to ask, and throws all keys away when it
-  ## ends: one that comes between is lost. The port hears of each.
+  ## ends: one that comes between is lost. ChampyToo hears of each.
   result = twin.enterCount > 0 and answer != some(doneTarget) and
     twin.questions[^1].answer == some(doneTarget)
   if result: dec twin.enterCount
 
 proc askToo(twin: Twin) =
-  ## Ask the port's display what the original's is being asked, if it was not yet.
+  ## Ask ChampyToo's display what the original's is being asked, if it was not yet.
   if twin.questions.len == 0 or twin.questions[^1].isAsked: return
   twin.questions[^1].isAsked = true
   twin.handOn
@@ -226,7 +226,7 @@ proc askToo(twin: Twin) =
   twin.questions[^1].answer = answer
 
 template answerBoth(twin: Twin; question: Question; asking: untyped): untyped =
-  ## Ask the original, and compare with what the port's display answers.
+  ## Ask the original, and compare with what ChampyToo's display answers.
   twin.knowState
   twin.questions.add question
   twin.enterCount = 0
@@ -258,19 +258,19 @@ template showBoth(twin: Twin; shown: Photo; hostShow, windowShow: untyped) =
          twin.window.photos.current, ", not ", photo)
 
 proc askInVain(twin: Twin) =
-  ## Let the port's display do what it can while a button is still held.
+  ## Let ChampyToo's display do what it can while a button is still held.
   twin.handOn
   try: expect(false, "answers ", twin.window.ask, " before the button is let go")
   except ScriptOver: discard
 
 proc compareHeld*(twin: Twin) =
-  ## Compare how a button looks that is held now. After this the port's display is of no more use.
+  ## Compare how a button looks that is held now. After this ChampyToo's display is of no more use.
   twin.askInVain
   twin.comparePage("a button that is held")
 
 proc compareDragged*(twin: Twin) =
   ## Compare the outline of what is dragged now. Its dashes move by chance, but between the same
-  ## corners. After this the port's display is of no more use.
+  ## corners. After this ChampyToo's display is of no more use.
   twin.askInVain
   twin.window.finish
   for command in twin.exchange.takeDrawings: twin.canvas.carryOut(command)
@@ -357,7 +357,7 @@ method waitForRelease(twin: Twin) =
   twin.window.waitForRelease
 
 method isPressed(twin: Twin): bool =
-  ## The original only looks at this moment. The port also hears of a click that is over already.
+  ## The original only looks at this moment. ChampyToo also hears of a click that is over already.
   result = twin.host.isPressed
   twin.handOn
   if result: expect(twin.window.isPressed, "is not pressed")
@@ -366,7 +366,7 @@ method isPressed(twin: Twin): bool =
   elif twin.computer.input.mouse.buttons == {}: twin.dropInput
 
 method pressedKey(twin: Twin): Option[char] =
-  ## A test can press a key when the original has just found none. The port hears of it next time.
+  ## A test can press a key when the original has just found none. ChampyToo hears of it next time.
   result = twin.host.pressedKey
   if result.isSome: twin.handOn
   let other = twin.window.pressedKey
@@ -399,7 +399,7 @@ proc newTwin(computer: Computer; host: Display): Twin =
   result.window.settings = host.settings
 
 proc watchWithTwin*(prepare: proc (twin: Twin) {.gcsafe.} = nil): Watch =
-  ## For the options of a computer: a second display for all that the port shows on it.
+  ## For the options of a computer: a second display for all that ChampyToo shows on it.
   let twin = new Twin
   result = proc (computer: Computer; display: Display): Display =
     if twin.computer == nil:

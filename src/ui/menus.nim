@@ -149,7 +149,7 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; version = ""): Pag
                                     size = medium))
   if version != "":
     result.writeCentered(leaguesNoteArea,
-                         [tr"More leagues bring more players, and the days take longer."],
+                         [tr"More leagues bring more players into the game."],
                          style(small, white))
   result.addDone
   result.opening.start = some(0) # as at least one has to be chosen

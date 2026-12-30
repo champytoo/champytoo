@@ -20,7 +20,7 @@ is for looking things up.
 git clone https://github.com/champytoo/champytoo.git
 cd champytoo
 brew install sdl3 pkg-config         # the window, and what finds it
-sh tools/setup.sh                    # the Nim compiler and two libraries
+sh tools/setup.sh                    # the Nim compiler and four libraries
 ```
 
 The setup puts everything into `work/`, and nothing anywhere else. It may say "without unicorn: no test can run the
@@ -123,7 +123,7 @@ The end of their output names what was skipped. If the change is about `src/app/
 
 ## What is welcome
 
-- **A rule that differs from the original** is a bug of the port, unless it is one of the exceptions in
+- **A rule that differs from the original** is a bug of ChampyToo, unless it is one of the exceptions in
   [FIXES.md](FIXES.md). Say what you did and what happened; a saved game helps.
 - **A bug from the original** should be fixed if it was clearly a bug. If the makers may have meant something, it stays,
   even if it is odd. See [how to fix a bug](#fix-a-bug-of-the-original).
@@ -159,12 +159,13 @@ which has all leagues at once.
 ### Fix a bug of the original
 
 Match the original first, then add the fix as a setting with a name in `src/sim/bugs.nim`. The fix is on for the player.
-It is off when a test compares the port with the original, because the test would find a difference otherwise.
+It is off when a test compares ChampyToo with the original, because the test would find a difference otherwise.
 
-[FIXES.md](FIXES.md) gets a short entry for every fix, also if it only changes how a page looks. The entry says what the
+[FIXES.md](FIXES.md) gets a short entry for every fix that changes the game or what a page says about it. If a fix only
+changes how a page looks, or something small in the menus before a game begins, it needs none. The entry says what the
 player sees now, what the original did, why it changed, and the setting that brings the bug back, if there is one. Dots
 in front of it show how much the bug mattered. What they mean is said above the entries, and so is the number of fixes:
-raise it by one.
+raise it by one. The worst bugs come first in each section.
 
 ### Add a key or an option
 
@@ -303,7 +304,7 @@ a moment before it goes on. Keep as many parts as the English comment has, becau
 - Each file of tests has one subject, and its name begins with `t`. What several of them need is in `tests/helpers/`.
   They use `suites.nim` from there, which is `std/unittest` with a choice of suites. Write a suite's name as plain text
   at the start of a line, because `tools/check.sh` looks for it.
-- If you test what the port alone does, put the test into `tests/alone/`. The checks run these tests without the game
+- If you test what ChampyToo alone does, put the test into `tests/alone/`. The checks run these tests without the game
   and the emulator, on GitHub too. `tests/helpers/invented_worlds.nim` has files for them, and makes a world to begin
   with: a new game, one that persons play, or one on a later day.
 - When a test shows a page on which two buttons have the same number, it stops with an error, because only the last one
@@ -315,10 +316,10 @@ a moment before it goes on. Keep as many parts as the English comment has, becau
 
 ## Working with the original
 
-The original, v2.93, decides every rule. You can look up what it does, and compare the port with it. Put your copy, with
-the official patch v2.93, into `cm9798/`. The port and the tools only read it, and Git leaves it out. Then install the
-emulator, which only the tests use, with `pip3 install --user unicorn && sh tools/setup.sh`. To read the original's code
-you also need Ghidra (`brew install ghidra`).
+The original, v2.93, decides every rule. You can look up what it does, and compare ChampyToo with it. Put your copy,
+with the official patch v2.93, into `cm9798/`. ChampyToo and the tools only read it, and Git leaves it out. Then install
+the emulator, which only the tests use, with `pip3 install --user unicorn && sh tools/setup.sh`. To read the original's
+code you also need Ghidra (`brew install ghidra`).
 
 ### Looking something up
 
@@ -335,13 +336,13 @@ callers. All addresses are Ghidra's, in hex. The emulator in `tests/host/` runs 
 - `src/original_saves/` must only read. Code that changes the original's memory goes into `tests/host/live_*.nim`.
 - Run both from the same snapshot, and compare the result, all memory that was written, and the random draws in order.
   Try each comparison once with a deliberate mistake. If it does not fail, it is wrong.
-- Write a `comparedTest` for that. The original then only plays if the port does something new: what it did before is
+- Write a `comparedTest` for that. The original then only plays if ChampyToo does something new: what it did before is
   noted in `work/compared/`. If the test compares something by itself, without `pairs.nim` or `world_days.nim`, it has
   to `note` it.
-- `tests/recordings/` has whole seasons of the original, day by day. `tests/beside/trecordings.nim` holds the port
+- `tests/recordings/` has whole seasons of the original, day by day. `tests/beside/trecordings.nim` holds ChampyToo
   against them without the emulator.
 - `tests/recordings/rules/` has what the original does when a single rule is asked about every player of the invented
-  game. To add a rule, say in `tests/helpers/invented_rules.nim` what is changed before and what the port does, and in
+  game. To add a rule, say in `tests/helpers/invented_rules.nim` what is changed before and what ChampyToo does, and in
   `tests/record/rules_beside.nim` which routine the original calls.
 
 ## Releasing
@@ -467,7 +468,7 @@ These need a copy of the original:
 ```sh
 tools/bin/nim c -r tests/beside/toriginal.nim               # does the original run? a minute the first time
 COMPARE_ALL=1 sh tools/check.sh                             # after changes in tests/host/: the original always plays
-tools/bin/nim c -r tests/beside/trecordings.nim             # the port alone against recorded seasons, one minute
+tools/bin/nim c -r tests/beside/trecordings.nim             # ChampyToo alone against recorded seasons, one minute
 tools/bin/nim c -r tests/record/world_beside.nim england 31 # record more of them, beside the original
 tools/bin/nim c -r tests/record/season.nim                  # record a season without a player, about 15 minutes
 

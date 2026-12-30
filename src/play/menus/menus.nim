@@ -143,9 +143,8 @@ proc isSavingMeant*(display: Display; occasion: SaveOccasion): bool =
     result = display.confirm(about(tr"It is now four weeks since you last saved the game data." &
       " >" & tr"Save game now ?"))
   of beforeStatistics:
-    result = display.confirm(about(tr("The computer is now going to update some in-game " &
-      "stats. This may take a few minutes depending on the speed of your computer.") & " >" &
-      tr"Save game now ?"))
+    result = display.confirm(about(tr"The computer is now going to update some in-game stats." &
+      " >" & tr"Save game now ?"))
   of afterStatistics:
     display.tell(about(tr("The in-game stats have now been updated. The computer is now going " &
       "to save the game data.")))

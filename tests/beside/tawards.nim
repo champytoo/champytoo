@@ -25,15 +25,15 @@ const
 
 proc readTable(pages: Pair; where: string): int =
   ## Go to the last page of the table that is open, and leave it. Returns how many pages there are.
-  if pages.port.controlNumbers.len == 1: # there is no table
+  if pages.ours.controlNumbers.len == 1: # there is no table
     pages.press(doneControl, where & ", no table")
     return 0
   result = 1
   pages.press(previousPage, where & ", before the first page")
   while true:
-    let before = pages.port.pictureChecksum
+    let before = pages.ours.pictureChecksum
     pages.press(nextPage, where & ", after page " & $result)
-    if pages.port.pictureChecksum == before: break
+    if pages.ours.pictureChecksum == before: break
     inc result
   if result > 1: pages.press(previousPage, where & ", back")
   pages.press(doneControl, where & ", the end")

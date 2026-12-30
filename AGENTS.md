@@ -1,7 +1,7 @@
 # AGENTS.md
 
-ChampyToo is a port of Championship Manager 97/98, written in Nim. This page only has what an agent needs beyond what
-every contributor does. Read these first:
+ChampyToo is a reimplementation of Championship Manager 97/98, written in Nim. This page only has what an agent needs
+beyond what every contributor does. Read these first:
 
 1. `docs/CONTRIBUTING.md` has the guidelines for the code and the tests, how to fix a bug of the original, how to
    compare with it, how to write a commit message, and the commands. Follow every rule there, also where no check looks.

@@ -11,7 +11,7 @@ import sim/players/reports
 import ui/[languages, lettering, names, page, page_parts, player_news, wording]
 
 # --- Letters ---
-# The letters of the original's files, and those that only the port knows.
+# The letters of the original's files, and those that only ChampyToo knows.
 
 suite "the texts of the original's files":
   test "come out as they went in":

@@ -179,7 +179,7 @@ proc beginDay*(memory: OriginalMemory; date: Date) =
   memory.write(daysPlayedAt, memory.read(daysPlayedAt, int16) + 1)
 
 # --- Live random ---
-# The random numbers of the running original. The rules of the port draw from them too, as long as
+# The random numbers of the running original. The rules of ChampyToo draw from them too, as long as
 # both decide what happens in the game.
 
 proc writeRandom*(memory: OriginalMemory; random: Random) = memory.write(stateAt, random.state)

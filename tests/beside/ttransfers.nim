@@ -53,7 +53,7 @@ proc varyTransfers(memory: OriginalMemory) =
 
 proc turnPages(pages: Pair; previous, next: int; where: string) =
   ## To the last page of a list and further, and back.
-  if not pages.port.has(firstPlayer): return
+  if not pages.ours.has(firstPlayer): return
   for i in 1 .. mostListedPages: pages.press(next, where & ", next " & $i)
   for i in 1 .. mostListedPages: pages.press(previous, where & ", previous " & $i)
 
@@ -61,9 +61,9 @@ proc lookAtMenu(menus: MenuDays) =
   ## Each list from the menu, the page of a player, and the buttons that need a manager.
   menus.walk("the menu", transfersAt, showTransferMenu, proc (pages: Pair) =
     for page in TransferPage:
-      if not pages.port.has(ord(page)): continue
+      if not pages.ours.has(ord(page)): continue
       pages.press(ord(page), $page)
-      if page >= latestTransfers and pages.port.has(firstPlayer):
+      if page >= latestTransfers and pages.ours.has(firstPlayer):
         pages.press(firstPlayer, $page & ", player")
         pages.press(doneControl, $page & ", player, done")
       pages.press(doneControl, $page & ", done")

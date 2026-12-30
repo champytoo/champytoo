@@ -140,7 +140,7 @@ proc comparePages(watched: Watched) =
 
 proc playAlone(watched: Watched; isWatched: bool; kept: set[Bug] = {};
                drawsNumbers = false; key = none(char)): tuple[world: World, watcher: QuickWatcher] =
-  ## Play a match as the port does, without the original. Returns how the world is afterwards, but
+  ## Play a match as ChampyToo does, without the original. Returns how the world is afterwards, but
   ## not whether the match was watched. Something on the pages of the teams, which come first, can
   ## draw numbers, and a key can be pressed.
   let (month, day, match, rule) = watched

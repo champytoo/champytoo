@@ -11,7 +11,7 @@ const
   (nameAt, clubAt, pointsAt) = (0, textSize, 2 * textSize)
 
 func readText(data: string; start: int): string =
-  ## Written by the original, or by the port, which keeps letters that the original does not have.
+  ## Written by the original, or by ChampyToo, which keeps letters that the original does not have.
   let text = data[start ..< start + textSize].split('\0', maxsplit = 1)[0]
   if text.validateUtf8 < 0: text else: text.decode
 

@@ -56,7 +56,7 @@ func judgeTeam*(contest: Contest; side: MatchSide; saysTooLate = true;
     result.canPlay = false
 
 # --- World stage ---
-# A match of the port while it is played: the page about it, and what the world knows about those
+# A match of ChampyToo while it is played: the page about it, and what the world knows about those
 # who play.
 #
 # The match has borrowed the game of the world. Whatever looks at the world or changes it, such as

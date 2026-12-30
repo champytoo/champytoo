@@ -424,7 +424,7 @@ proc outbid(walk: PersonWalk; pages: Pair; choice: int) =
   if wanted.len > 0: pages.openInstead(choice, walk.luck.sample(wanted))
 
 proc click(walk: PersonWalk; pages: Pair; where: string) =
-  if pages.port.computer.readTyping.isTyping:
+  if pages.ours.computer.readTyping.isTyping:
     let word = walk.luck.sample(words)
     walk.trail.add '"' & word & '"'
     pages.act(where & ", " & word, proc (player: player.Player) = player.typeText(word))

@@ -13,7 +13,7 @@ from helpers/player import close, doneControl, gameFolder, newFolder, pictureChe
 
 # --- Other programs ---
 # Games that the other programs of the original have saved: the latest one, which opens them after
-# their conversion, has to show the same as they do. The port has only a part in the conversion.
+# their conversion, has to show the same as they do. ChampyToo has only a part in the conversion.
 
 const
   small = SaveFormat(program: eightMegabytes, version: version293)
@@ -94,7 +94,7 @@ proc read(folder: string; game: OriginalGame): World =
   readOriginalGame(folder, game, openOfficial(gameFolder), Random(state: 7))
 
 proc findFaultInImport(format: SaveFormat; folder: string): string =
-  ## What is wrong with the game in the port.
+  ## What is wrong with the game in ChampyToo.
   let games = listOriginalGames(folder)
   if games.mapIt((it.program, it.slot)) != @[(format.program, slot)]: return "other games"
   let world = folder.read(games[0])
@@ -142,7 +142,7 @@ suite "a game of another program":
 
 # --- Deals of v2.81 ---
 # Deals about players that version 2.81 of the original has saved. Players are rarely given in
-# exchange, so one is written into a saved game: what the port reads of it has to be what version
+# exchange, so one is written into a saved game: what ChampyToo reads of it has to be what version
 # 2.81 makes of it on the next day.
 
 const

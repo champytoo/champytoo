@@ -1,4 +1,4 @@
-## What the original gets wrong about clubs, their boards and their money, and the port does not.
+## What the original gets wrong about clubs, their boards and their money, and ChampyToo does not.
 
 import std/[options, sequtils]
 import helpers/[displays, invented_worlds, suites]
@@ -17,7 +17,7 @@ import ui/lettering
 import world/[creation, game_store, jobs, match_traces, worlds]
 
 # --- Choosing each other ---
-# What the original gets wrong when players, managers and clubs choose each other, and the port
+# What the original gets wrong when players, managers and clubs choose each other, and ChampyToo
 # does not. There is no original behind these games.
 
 proc countLeftOut(suitors: int; kept: set[Bug]): int =
@@ -163,7 +163,7 @@ suite "the balance between clubs and people":
     check forgetsAbroad({forgottenManagers})
 
 # --- Boards ---
-# What the original does wrongly about boards, and the port does not. There is no original behind
+# What the original does wrongly about boards, and ChampyToo does not. There is no original behind
 # these games.
 
 const
@@ -232,7 +232,7 @@ suite "bugs of boards":
     check not keepsManager({overflowingTrust})
 
 # --- Money ---
-# What the original pays to the wrong clubs, or not at all, and the port does not. There is no
+# What the original pays to the wrong clubs, or not at all, and ChampyToo does not. There is no
 # original behind these games.
 
 type

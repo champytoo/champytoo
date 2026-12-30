@@ -13,8 +13,8 @@ have to focus too much on ceremony.
 ## Portable
 
 In this day and age there is no reason why a game like this shouldn't be portable to every system out there. The
-language and its toolchain should make that easy. An ahead-of-time compiled language with no runtime would be a good
-fit.
+language and its toolchain should make that easy. An ahead-of-time compiled language with no runtime to ship would
+be a good fit.
 
 ## Performant
 
@@ -36,8 +36,8 @@ to such games and has good gamedev mindshare. But since we don't have those, Odi
 unnecessarily verbose code.
 
 For a similar reason, I think **Rust** is not the best fit. Since we don't need strict latency, safety, and memory
-guarantees, that language imposes a lot of ceremony on the programmer of this type of game (with a lot of global mutable
-state) without much benefit.
+guarantees, that language imposes a lot of ceremony on the programmer of this type of game (with one large state
+that nearly every rule changes) without much benefit.
 
 **Go** has automatic memory management, but the language and type system fall quite short in the expressiveness
 department. For this type of game the code would be verbose and it would be harder to maintain correctness.

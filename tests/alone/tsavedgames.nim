@@ -1,4 +1,4 @@
-## Saved games of the port's own, and going on from one or from the last quiet moment.
+## Saved games of ChampyToo's own, and going on from one or from the last quiet moment.
 
 import std/[deques, options, os, sequtils, strutils, times]
 import helpers/[differences, invented_worlds, own_games, suites]
@@ -12,7 +12,7 @@ import world/[creation, game_store, soundness, worlds]
 from helpers/folders import allow, forbid, newFolder, reading
 
 # --- Saved games ---
-# The port's own saved games: nothing gets lost, later versions can open them, and a file that
+# ChampyToo's own saved games: nothing gets lost, later versions can open them, and a file that
 # is no whole saved game is refused in plain words.
 
 proc refusal(data: string): string =
@@ -32,7 +32,7 @@ func findOtherNumbers(one, other: NameBook): seq[SharedName] =
         other.numberOf(name.text, name.holder, name.owner):
       result.add name
 
-suite "a saved game of the port":
+suite "a saved game of ChampyToo":
   let world = newGame()
   world.desks.add Desk(applications: @[ClubId(4)])
   let saved = world.toSavedGame("My game")
@@ -122,7 +122,7 @@ proc checkSamePage(again, first: Played; earlier = 0) =
   ## many texts were from earlier.
   check again.clicker.texts[^1].endsWith(first.clicker.texts[^1][earlier .. ^1])
 
-suite "the autosave of the port alone":
+suite "the autosave of ChampyToo alone":
   test "goes on in the main menu as it was left there":
     let folder = newFolderWith(newDealing(3))
     var days = 0
@@ -246,7 +246,7 @@ suite "the autosave of the port alone":
           clicker.decide = proc (clicker: Clicker) = raise newException(ValueError, "broken"),
         gameFolder = inventedFolder)
     except ValueError as problem: said = problem.msg
-    check said.startsWith("broken\n\nThe game could not be kept for the next time")
+    check said.startsWith("broken\n\nThe autosave could not be written")
 
 # --- Quitting ---
 # Going back to the first menu, and from there on with any game.
@@ -292,7 +292,7 @@ suite "quitting a game":
     check world.game.seasonsBegun == 1
 
 # --- Questions about saving ---
-# What the port alone asks about saving the game, and how it goes on in the next season.
+# What ChampyToo alone asks about saving the game, and how it goes on in the next season.
 
 type
   Evening = object
@@ -341,7 +341,7 @@ proc goOn(world: World; lastSave: Date; clicks: varargs[int]): Evening =
   Evening(pages: played.clicker.joined,
           isSaved: newGameStore(folder).restore(slot).lastSave.isSome)
 
-suite "saving a game of the port alone":
+suite "saving a game of ChampyToo alone":
   test "is offered after four weeks without it":
     let today = newSharedWorld().game.today.get
     const question = "It is now four weeks since you last saved"
@@ -377,7 +377,7 @@ proc goOnFrom(world: World; folder: string): Played =
         else: clicker.click(if canLeave: doneTarget else: goOnOrNo),
     gameFolder = inventedFolder)
 
-suite "the end of a season of the port alone":
+suite "the end of a season of ChampyToo alone":
   test "leads to the next season in 2026 too":
     let played = newMorning(Date(year: 2026, month: 7, day: 15)).goOnFrom(newFolder())
     check played.wasClosed
@@ -421,7 +421,7 @@ func listUsed(slots: Slots): seq[int] =
   for number, slot in slots:
     if slot.isUsed: result.add number
 
-suite "the shelf of the port":
+suite "the shelf of ChampyToo":
   test "keeps a game and what it is called":
     let folder = newFolder()
     let one = newSetting(folder)

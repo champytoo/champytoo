@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find routines of the port that copy the whole game, or rules that copy a player or a club.
+"""Find routines of ChampyToo that copy the whole game, or rules that copy a player or a club.
 
     python3 tools/checks/copies.py [PROGRAM]     # one that was compiled before; all_tests if none is named
 

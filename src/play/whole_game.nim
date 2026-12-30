@@ -181,7 +181,7 @@ proc keepForNextTime(game: WholeGame) =
   try: game.autosave.write(game.store)
   except IOError, OSError:
     raise newException(IOError,
-      tr("The game could not be kept for the next time, so all since the last save is lost.") &
+      tr("The autosave could not be written, so everything since your last save is lost.") &
       "\n\n" & getCurrentExceptionMsg())
 
 proc leave(game: WholeGame) =

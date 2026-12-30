@@ -1,7 +1,7 @@
-## Pages that the port shows by itself: players, shirts, searches and lists.
+## Pages that ChampyToo shows by itself: players, shirts, searches and lists.
 
 import std/[algorithm, deques, options, os, sequtils, sets, strutils, times]
-import helpers/[displays, invented_worlds, own_games, port_display, suites]
+import helpers/[displays, invented_worlds, own_games, own_display, suites]
 import app/[clickables, controller, exchange, navigation, photos, player_input, window_display]
 import io/[game_files, texts]
 import play/days/everybody
@@ -24,7 +24,7 @@ from sim/transfers/player_choices import listForLoan, offerContract
 from ui/tactics as tactics_page import Tactics, tacticsPage
 
 # --- The page of a player ---
-# The page of a player: bugs of the original that the port does not have, and colors for skills.
+# The page of a player: bugs of the original that ChampyToo does not have, and colors for skills.
 
 const oneSeason = CareerSeason(year: 1997, club: some(ClubId(592)))
 
@@ -350,7 +350,7 @@ suite "the search for players":
       check oldest in ages and youngest + 1 in ages
 
 # --- Lists of transfers ---
-# What a list of transfers shows, by the port alone. `tworldtransfers.nim` compares the lists
+# What a list of transfers shows, by ChampyToo alone. `tworldtransfers.nim` compares the lists
 # with the original's.
 
 const

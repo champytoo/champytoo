@@ -286,7 +286,7 @@ proc movePlayers(computer: Computer): seq[Note] =
     result.add Note(what: what, result: memory.readMarket)
 
 proc finish(pair: Pair) =
-  for player in [pair.original, pair.port]:
+  for player in [pair.original, pair.ours]:
     for (start, size) in shownLast: zeroMem(player.computer.memory.place(start, size), size)
   pair.compareEverything
 
@@ -357,7 +357,7 @@ proc tellHuman(day, month, year: int) =
   for number in 1 .. count:
     let (id, club, terms) = game.inventMove(own, number, random)
     if game.players[id].club == some(club): continue
-    for player in [pair.original, pair.port]:
+    for player in [pair.original, pair.ours]:
       let memory = player.computer.memory
       memory.setDate(day, month, year)
       memory.setRecords(club)
@@ -370,7 +370,7 @@ proc tellHuman(day, month, year: int) =
     while answer.isNone:
       inc pages
       answer = pair.press(pair.original.controls[^1].number, where & ", page " & $pages)
-    if pair.original.computer.memory.readMarket != pair.port.computer.memory.readMarket:
+    if pair.original.computer.memory.readMarket != pair.ours.computer.memory.readMarket:
       raise newException(Mismatch, where & ": the market differs")
   if pages < fewestPages: raise newException(Mismatch, $pages & " pages")
   pair.finish
@@ -404,7 +404,7 @@ suite "players who change clubs":
     check not marksExchange({})
 
 # --- When players may move ---
-# Until when players may change clubs, by the port's rules and the original's.
+# Until when players may change clubs, by ChampyToo's rules and the original's.
 
 const
   countBidIntervalAt = 0x81A5C'u32

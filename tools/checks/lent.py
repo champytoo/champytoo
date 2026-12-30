@@ -6,7 +6,7 @@
 Nim does not copy what it hands to a routine: `display.browse(View(title: club.name))` lends the name, and
 `showTransfers(world.transfers)` the list. If the club or the list changes before the routine has ended, as on
 a page that leads to others, what was lent is gone, and any other text may stand in its place. A `func` cannot
-change the world, so this names only calls of a `proc` or a `method` of the port. It reads the C code that the
+change the world, so this names only calls of a `proc` or a `method` of ChampyToo. It reads the C code that the
 compiler makes, where a copy shows.
 
 It does not see what a routine lends to itself, such as `for item in world.items` with a loop that changes the
@@ -97,7 +97,7 @@ def read_signatures(path):
 
 
 def lends(called, number):
-    """Does a routine of the port that can change the world only borrow this argument?"""
+    """Does a routine of ChampyToo that can change the world only borrow this argument?"""
     path, _, name = called.partition(': ')
     return any(number >= len(is_own) or not is_own[number] for is_own in read_signatures(path)[name])
 

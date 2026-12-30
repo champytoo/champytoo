@@ -1,4 +1,4 @@
-## How a player finds a saved game of the original, and how it goes on in the port.
+## How a player finds a saved game of the original, and how it goes on in ChampyToo.
 
 import std/[deques, options, os, sequtils, strutils, times]
 import helpers/[creations, other_programs, own_games, states, suites, world_days]
@@ -26,7 +26,7 @@ const
   no = 0
   firstRow = firstPickTarget
   chosenSlot = 3
-  inOldGame = "the most that each club pays"
+  inOlderGame = "What is missing was made up"
 
 proc play(own: string; places: seq[string]; words: openArray[string];
           clicks: varargs[int]): Played =
@@ -73,7 +73,7 @@ suite "the import of a game":
     let own = newFolder()
     let played = own.play(folder.placeOf, [], begin, firstRow, chosenSlot,
                           ord(squadsItem))
-    check not played.says(inOldGame)
+    check not played.says(inOlderGame)
     check date.isSome and newGameStore(own).restore(chosenSlot).dayOf == date
     check played.world.dayOf == date
 
@@ -157,18 +157,17 @@ suite "the import of a game":
       discard own.play(folder.placeOf, [], begin, firstRow, slot, ord(squadsItem))
       check newGameStore(own).isUsed(slot)
 
-  test "tells once what a game of version 2.81 lacks":
+  test "asks nothing about a game of version 2.81, which lacks little":
     if not oldSmall.isThere: skip()
     else:
       let own = newFolder()
-      let first = own.play(saveGame(oldSmall).placeOf, [], begin, firstRow, chosenSlot,
-                           doneTarget, ord(squadsItem))
-      check first.says(inOldGame)
-      let later = own.play(@[], [], startTargets[restoreItem], chosenSlot, ord(squadsItem))
-      check not later.says(inOldGame)
+      let played = own.play(saveGame(oldSmall).placeOf, [], begin, firstRow, chosenSlot,
+                            ord(squadsItem))
+      check not played.says(inOlderGame)
+      check newGameStore(own).isUsed(chosenSlot)
 
 # --- Going on with it ---
-# A saved game of the original that goes on in the port, day by day, against the original that has
+# A saved game of the original that goes on in ChampyToo, day by day, against the original that has
 # restored the same slot.
 
 const
@@ -203,7 +202,7 @@ proc restoreByOriginal(folder: string): string =
   program.player.close
 
 proc restoreByPort(folder: string): World =
-  ## The game as it comes out of a slot of the port, with the clubs that the original mixes up.
+  ## The game as it comes out of a slot of ChampyToo, with the clubs that the original mixes up.
   let store = newGameStore(newFolder())
   store.keepOther(5, "Small", importGame(
     proc (file: string): string = readFile(folder / file.nameIn(slot)),

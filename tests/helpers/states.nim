@@ -28,7 +28,7 @@ type State* = enum
 
 const
   originalPages = OriginalOptions(showsOwnPages: false)
-    ## The port has nothing to go on from in the middle of its own pages.
+    ## ChampyToo has nothing to go on from in the middle of its own pages.
   stateFolder* = currentSourcePath.parentDir.parentDir.parentDir / "work" / "states" / "nim"
   mainMenuControls* = [0, 1, 2, 3, 4, 5, 6]
   goOnControl* = 0
@@ -99,7 +99,7 @@ proc make(state: State): Player =
     result = restore(mainMenu, originalPages)
     result.goToTeam
   of inMatch:
-    # By the original's own rules: with the port's a saved match begins again.
+    # By the original's own rules: with ChampyToo's a saved match begins again.
     result = restore(matchDay, originalPages)
     result.kickOff
   of unattended:

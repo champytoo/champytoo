@@ -1,4 +1,4 @@
-## Going through days, months and the end of a season, in the original and the port.
+## Going through days, months and the end of a season, in the original and ChampyToo.
 
 import std/options
 import match_days, pairs, player, states, walks
@@ -30,7 +30,7 @@ proc goOn(pair: Pair; number: int) =
 
 proc getReady(pair: Pair) =
   pair.clearUnknowns
-  for player in [pair.original, pair.port]:
+  for player in [pair.original, pair.ours]:
     player.closeFewCareers(player.countCareers)
     player.computer.clearLeftovers
 

@@ -1,4 +1,4 @@
-## The transfer market in the place of the original's, kept up to date for the port's rules.
+## The transfer market in the place of the original's, kept up to date for ChampyToo's rules.
 
 import std/[options, sequtils, strutils]
 import addresses, computer, live_competitions, live_game, page_display, partial_game, processor,
@@ -177,7 +177,7 @@ func openBooks*(computer: Computer): Books =
         random = memory.readRandom)
 
 # --- Live market ---
-# The transfer market, kept up to date for the port's rules, which ask and change it all day long.
+# The transfer market, kept up to date for ChampyToo's rules, which ask and change it all day long.
 
 const
   neverSeen = -1
@@ -245,7 +245,7 @@ proc open*(live: LiveMarket) =
   live.seenAt = turn
 
 proc lookAgain*(live: LiveMarket) =
-  ## The port has changed something in the game's memory without the program.
+  ## ChampyToo has changed something in the game's memory without the program.
   live.seenAt = neverSeen
 
 proc openLiveMarket*(computer: Computer): LiveMarket =
@@ -255,7 +255,7 @@ proc openLiveMarket*(computer: Computer): LiveMarket =
 
 proc callOriginal(live: LiveMarket; market: var Market; random: var Random; listing: Address;
                   registers: openArray[(Register, int)]) =
-  ## Let the original do something in the middle of the port's rules.
+  ## Let the original do something in the middle of ChampyToo's rules.
   live.store(market, random)
   live.computer.call(listing, registers)
   live.open
@@ -297,7 +297,7 @@ proc change*(live: LiveMarket; rule: proc (market: var Market; random: var Rando
 # Players who sign, come or go because of something that is no deal between clubs: a new manager
 # who still plays, a career that ends, a contract that is over.
 #
-# Other parts of the port ask for this in the middle of their own work, and may have changed the
+# Other parts of ChampyToo ask for this in the middle of their own work, and may have changed the
 # game's memory just before. So everybody is looked at again each time.
 
 proc changeNow(live: LiveMarket;

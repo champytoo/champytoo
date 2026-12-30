@@ -1,4 +1,4 @@
-## Playing the port alone in ways that nobody planned, and once more from the same world.
+## Playing ChampyToo alone in ways that nobody planned, and once more from the same world.
 
 import std/[algorithm, deques, options, os, random, sequtils, strutils, times]
 import differences, own_games, suites
@@ -68,7 +68,7 @@ proc findLost*(page: ShownPage): seq[string] =
     if control notin reached: result.add "nothing leads to " & control.describe
 
 # --- Repeated matches ---
-# Playing matches of the port alone, and once more from the same world: they have to go the same
+# Playing matches of ChampyToo alone, and once more from the same world: they have to go the same
 # way again, whatever the program has done before.
 
 const
@@ -120,7 +120,7 @@ proc compare*(first, again: Played; before: World) =
   check findDifference(first.world[], again.world[]) == ""
 
 # --- Roaming ---
-# Somebody who plays the port alone, clicks anything, and closes the window and opens it again.
+# Somebody who plays ChampyToo alone, clicks anything, and closes the window and opens it again.
 #
 # All of it follows from one number, so that whatever goes wrong can be done again.
 

@@ -1,5 +1,5 @@
 ## Lets the original do in the invented game what `invented_rules.nim` asks for, and records it for
-## `tinventedgame.nim` once the port does the same.
+## `tinventedgame.nim` once ChampyToo does the same.
 ##
 ##     CM9798=work/invented tools/bin/nim c -r tests/record/rules_beside.nim [RULE ...]
 ##
@@ -26,7 +26,7 @@ proc injure(computer: Computer; id: PlayerId; accident: Accident) =
   computer.call(injureAt, {eax: int(id), edx: area, ebx: injury, ecx: more})
 
 proc ask(computer: Computer; question: Question): Answers =
-  ## What the original says, in the order in which the port is asked.
+  ## What the original says, in the order in which ChampyToo is asked.
   let (id, club) = (int(question.player), int(question.club))
   result = Answers()
   result.worth = computer.callForFraction(worthAt, {eax: id, edx: ord(question.worth), ebx: club})

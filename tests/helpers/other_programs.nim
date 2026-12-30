@@ -1,7 +1,7 @@
 ## The other programs of the original: the one for 8 megabytes, and version 2.81 of both. They run
-## as they are, to save games that the port has to read. The addresses are those of each program.
+## as they are, to save games that ChampyToo has to read. The addresses are those of each program.
 ##
-## Version 2.81 is not the one that the port is made from: it is only there if `CM9798_V281` or
+## Version 2.81 is not the one that ChampyToo is made from: it is only there if `CM9798_V281` or
 ## `work/cm9798-v281` is a folder with it.
 
 import std/[os, sequtils, strutils, times]

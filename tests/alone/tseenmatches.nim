@@ -1,7 +1,7 @@
 ## A match as somebody sees and hears it: its speed, its comments and its sounds.
 
 import std/[algorithm, deques, math, options, os, sequtils, strutils, times]
-import helpers/[invented_worlds, own_games, port_display, suites]
+import helpers/[invented_worlds, own_games, own_display, suites]
 import app/[exchange, loudspeaker, photos, player_input, window_display]
 import io/[bytes, comments_file, game_files, sound_files]
 import play/matches/[match_show, match_sounds]
@@ -125,7 +125,7 @@ suite "the speed of a match":
     check watcher.playPassages(half .. half) <= 150 * 2 + tolerance
 
 # --- Comments ---
-# How the comments on a match are chosen, by the port alone.
+# How the comments on a match are chosen, by ChampyToo alone.
 
 func countDraws(first, last: Random): int =
   ## How many numbers were drawn between these.

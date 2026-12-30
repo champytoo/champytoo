@@ -25,7 +25,7 @@ const
   doneControl* = 99
 
 let comparesDisplays = existsEnv("COMPARE_DISPLAYS")
-  ## Let the port's own display show each page of the port too, and compare it with the host's.
+  ## Let ChampyToo's own display show each page of ChampyToo too, and compare it with the host's.
 
 proc actOnRequest(player: Player) =
   ## Do the next step of the script, or let the test go on once the original has nothing left to do.

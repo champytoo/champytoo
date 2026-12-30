@@ -42,7 +42,7 @@ proc shopForDays(path: string) =
       var answer = pair.begin(routine, noRegisters, what & $day)
       while answer.isNone:
         answer = pair.press(pair.original.controls[^1].number, "a page of " & what & $day)
-      let market = pair.port.computer.memory.readMarket
+      let market = pair.ours.computer.memory.readMarket
       note(market)
       if pair.original.computer.memory.readMarket != market:
         raise newException(Mismatch, what & $day)
@@ -61,7 +61,7 @@ proc shopAlone(computer: Computer): seq[Note] =
 proc planAll(computer: Computer): seq[Note] =
   ## Let all clubs think before a season about whom to sell and to buy.
   computer.call(planAllSquadsAt, noRegisters)
-  # The port names only one busy club in twenty, so that another one is shown last.
+  # ChampyToo names only one busy club in twenty, so that another one is shown last.
   computer.memory.clearPage
   @[Note(what: "all plans", result: computer.memory.readMarket)]
 
@@ -207,9 +207,9 @@ proc compareHindrances(computer: Computer) =
       note($found & $view)
 
 proc checkRules(snapshot: string) =
-  ## Ask about the talks that have begun after some days. If the port is alone, it takes the place
+  ## Ask about the talks that have begun after some days. If ChampyToo is alone, it takes the place
   ## of the original there too.
-  let player = restoreFrom(snapshot, if isAlone(): portToCompare else: originalOnly)
+  let player = restoreFrom(snapshot, if isAlone(): oursToCompare else: originalOnly)
   complicate(player.computer.memory)
   let computer = player.computer
   player.perform(proc () =

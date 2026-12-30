@@ -1,4 +1,4 @@
-## Files of the port's own: what kind they are, whether they are whole, packing them, and writing
+## Files of ChampyToo's own: what kind they are, whether they are whole, packing them, and writing
 ## them while the game goes on.
 
 import std/[os, strutils, tables, typedthreads]

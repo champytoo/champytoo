@@ -1,4 +1,4 @@
-## The bugs of the original that the port does not have, unless a player wants them back.
+## The bugs of the original that ChampyToo does not have, unless a player wants them back.
 
 import std/[math, strutils]
 

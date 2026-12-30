@@ -140,11 +140,12 @@ func explain(draft: DatabaseDraft; kind: DatabaseKind; field: string): string =
       return tr("How good he is now. If it is 0, each new game works it out from his potential " &
                 "and his age.")
     of potentialField:
-      return tr("How good he can become. If it is 0, each new game draws one that fits his club " &
+      return tr("How good he can become. If it is 0, each new game picks one that fits his club " &
                 "and his country. -1 stands for a great talent. In each new game, every third " &
                 "player gets another potential than here.")
     of bigOccasionField:
-      return tr"If it is 0, each new game draws one. Every other player gets another one than here."
+      return tr("If it is 0, each new game picks one at random. Every other player gets another " &
+                "one than here.")
     of ageField: return tr"It only counts if there is no date of birth."
     else: discard
   if not draft.files[kind].canBeUnknown(kind, field): return ""

@@ -1,4 +1,4 @@
-## Weeks that persons have played beside the original, played again by the port alone.
+## Weeks that persons have played beside the original, played again by ChampyToo alone.
 
 import std/os
 import helpers/[person_recordings, suites]
