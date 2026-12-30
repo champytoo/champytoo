@@ -21,7 +21,6 @@ const
 type PlayerDays = ref object
   people: People
   doors: Doors
-  help: HealthHelp
   daysToMatch: Table[ClubId, Option[int]] ## of each team, as it is asked for again and again
 
 template game(days: PlayerDays): untyped = days.people.market.game
@@ -103,16 +102,16 @@ proc settle(days: PlayerDays; id: PlayerId; step: PlayerStep; outcome: Outcome) 
       discard days.tell(id, step, outcome.report.get)
   days.follow(id, outcome.aftermath)
 
-proc live(days: PlayerDays; id: PlayerId; misjudged: set[Misjudgement]) =
+proc live(days: PlayerDays; id: PlayerId; help: HealthHelp; misjudged: set[Misjudgement]) =
   ## Let a player live his day. What is `misjudged` stays wrong.
   let people = days.people
   for step in PlayerStep:
     if people.market.player(id).isIdle(step): continue
-    days.settle(id, step, people.market.takeStep(id, step, days.help, misjudged, people.random))
+    days.settle(id, step, people.market.takeStep(id, step, help, misjudged, people.random))
 
-proc swapAbilities(days: PlayerDays) =
+proc swapAbilities(days: PlayerDays; others: Others) =
   ## At the end of the day.
-  let pair = days.game.drawSwap(days.help.others, days.people.random)
+  let pair = days.game.drawSwap(others, days.people.random)
   if pair.isNone: return
   let (one, other) = (pair.get[0], pair.get[1])
   swap(days.game.players[one].ability, days.game.players[other].ability)
@@ -120,10 +119,10 @@ proc swapAbilities(days: PlayerDays) =
 proc letPlayersLive*(people: People; doors: Doors) =
   ## Let everybody live today.
   let days = PlayerDays(people: people, doors: doors)
-  days.help = days.openHelp
+  let help = days.openHelp # which knows the days, so they must not have it: nobody would free both
   people.onNewMarket:
     let today = people.market.today
     if (today.month, today.day) == europeanSpring: days.letIn
-    for number in 0 ..< days.help.others.count: # not those who are made up for a while
-      days.live(PlayerId(number), people.misjudged)
-    days.swapAbilities
+    for number in 0 ..< help.others.count: # not those who are made up for a while
+      days.live(PlayerId(number), help, people.misjudged)
+    days.swapAbilities(help.others)

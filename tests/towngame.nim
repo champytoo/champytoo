@@ -3,10 +3,12 @@
 ## Needs nothing of the original.
 
 import std/[deques, options, os, sequtils, strutils]
-import helpers/[invented_worlds, own_games, roaming, suites]
+import helpers/[displays, invented_worlds, own_games, roaming, suites]
+import play/doors
+import play/days/[everybody, player_days]
 import sim/managers/manager_years
 import sim/teams/team_kinds
-import ui/[bids, letters, menus, national_squads, page_parts, squad, wording]
+import ui/[bids, lettering, letters, menus, national_squads, page_parts, squad, wording]
 import world/player_facts
 import sim/random as luck
 import ui/menus as front_menu
@@ -234,6 +236,15 @@ proc playDays(world: World): seq[int] =
   used
 
 suite "a long game":
+  test "frees all that the players need for a day":
+    const (mostRest, days) = (10_000, 10) # bytes; it was twice as much on each day
+    let world = newWorldOn(october)
+    let (people, doors) = (world.newPeople(newQuietDisplay(readGameFonts().measure)), newDoors())
+    people.letPlayersLive(doors)
+    let before = world.measureRest
+    for _ in 1 .. days: people.letPlayersLive(doors)
+    check world.measureRest - before < mostRest
+
   test "takes no more memory for what is over":
     let world = newWorldOn(october)
     world.letJoin(world.clubsOf(englishPremier)[0])
