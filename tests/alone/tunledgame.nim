@@ -7,7 +7,7 @@ import play/menus/game_shelf
 import sim/[calendar, random, teams]
 import ui/[letters, menus, page_parts]
 import world/game_store
-from helpers/folders import newFolder
+from helpers/folders import allow, forbid, newFolder, writing
 
 type
   Vacancy = ref object
@@ -22,7 +22,6 @@ const
   slot = 1
   restoreGame = startTargets[restoreItem]
   (rarely, always) = (initDuration(minutes = 5), DurationZero)
-  (readOnly, usual) = ({fpUserRead, fpUserExec}, {fpUserRead, fpUserWrite, fpUserExec})
 
 proc newVacancy(world: World): Vacancy =
   result = Vacancy(folder: newFolder())
@@ -87,14 +86,12 @@ suite "a game in which nobody leads a team":
         clicker.leave)
 
   test "says when it cannot be written, and is written when it can":
-    if defined(windows): skip() # where nobody can forbid writing to a folder as easily
-    else:
-      let game = newVacancy(world)
-      let played = game.letGoOn(always, proc (clicker: Clicker; world: World; game: Vacancy) =
-        if game.menus.len == 2: game.folder.setFilePermissions(readOnly)
-        elif game.menus.len == 5:
-          game.folder.setFilePermissions(usual)
-          clicker.leave)
-      check played.clicker.texts.anyIt(
-        "could not be saved" in it.deduplicate(isSorted = true).join(" ")) # words are drawn twice
-      check game.savedDay == game.menus[3]
+    let game = newVacancy(world)
+    let played = game.letGoOn(always, proc (clicker: Clicker; world: World; game: Vacancy) =
+      if game.menus.len == 2: game.folder.forbid(writing)
+      elif game.menus.len == 5:
+        game.folder.allow
+        clicker.leave)
+    check played.clicker.texts.anyIt(
+      "could not be saved" in it.deduplicate(isSorted = true).join(" ")) # words are drawn twice
+    check game.savedDay == game.menus[3]

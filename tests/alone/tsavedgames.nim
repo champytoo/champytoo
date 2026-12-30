@@ -9,7 +9,7 @@ import sim/managers/manager_tables
 import sim/transfers/deals
 import ui/[bids, letters, menus, page_parts]
 import world/[creation, game_store, soundness, worlds]
-from helpers/folders import newFolder
+from helpers/folders import allow, forbid, newFolder, reading
 
 # --- Saved games ---
 # The port's own saved games: nothing gets lost, later versions can open them, and a file that
@@ -227,14 +227,14 @@ suite "the autosave of the port alone":
     folder.putGame(newDealing(5), slot, inventedFolder)
     check not folder.offers
 
-  when not defined(windows): # where nobody can forbid reading a file as easily
-    test "is not offered when its file cannot be read":
-      let folder = newFolderWith(newDealing(3))
-      let path = folder / "autosave"
-      discard folder.start(restoreGame)
-      check folder.offers
-      setFilePermissions(path, {})
-      check not folder.offers
+  test "is not offered when its file cannot be read":
+    let folder = newFolderWith(newDealing(3))
+    let path = folder / "autosave"
+    discard folder.start(restoreGame)
+    check folder.offers
+    path.forbid(reading)
+    check not folder.offers
+    path.allow
 
   test "does not hide what went wrong before, if it cannot be written then":
     let folder = newFolderWith(newDealing(3))
@@ -453,8 +453,8 @@ suite "the shelf of the port":
     let folder = newFolder()
     let path = folder / "game-2.save"
     writeFile(path, "a game")
-    setFilePermissions(path, {})
-    defer: setFilePermissions(path, {fpUserRead, fpUserWrite})
+    path.forbid(reading)
+    defer: path.allow
     let shelf = newSetting(folder).shelf
     check shelf.readSlots[2] == Slot(name: "Damaged Game #2", isUsed: true)
     expect SavedGameError: shelf.restore(2)

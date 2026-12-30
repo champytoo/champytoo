@@ -252,15 +252,14 @@ suite "importing game data":
       check newGameStore(folder).library.listPhotos.len == 1
 
   test "says so if a folder is hidden from the program, and not that it is empty":
-    when defined(posix):
-      let source = newFolder()
-      setFilePermissions(source, {})
-      defer: setFilePermissions(source, {fpUserRead, fpUserWrite, fpUserExec})
-      check not source.mayLookInto
-      let start = newFolder().playAlone([source], importData, typed, doneTarget)
-      check start.clicker.findPages("ChampyToo may not look into this folder.").len == 1
-      check start.clicker.findPages("Look for a folder with a database").len == 1 # before it
-      check start.clicker.findPages("Privacy & Security").len == (if defined(macosx): 1 else: 0)
+    let source = newFolder()
+    source.forbid(reading)
+    defer: source.allow
+    check not source.mayLookInto
+    let start = newFolder().playAlone([source], importData, typed, doneTarget)
+    check start.clicker.findPages("ChampyToo may not look into this folder.").len == 1
+    check start.clicker.findPages("Look for a folder with a database").len == 1 # before it
+    check start.clicker.findPages("Privacy & Security").len == (if defined(macosx): 1 else: 0)
 
   test "begins where the player has their own folders":
     let start = newFolder().playAlone([], importData, doneTarget)

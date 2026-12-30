@@ -35,6 +35,28 @@ proc newFolder*(): string =
   addExitProc(proc () = removeDir(folder)) # which keeps the name: by then global variables are gone
   folder
 
+type Access* = enum
+  reading, writing
+
+when defined(windows):
+  proc changeAccess(path, change: string) =
+    ## Windows has no such switch for a folder, but a tool that changes who may do what.
+    doAssert execShellCmd("icacls " & quoteShell(path) & " " & change & " > nul") == 0, path
+
+proc forbid*(path: string; access: Access) =
+  ## From now on nobody may read a file or see what is in a folder, or nobody may write there. Use
+  ## `allow` afterwards, or the folder cannot be removed.
+  when defined(windows):
+    const rights: array[Access, string] = ["(RD)", "(WD,AD)"] # to read, or to write and to add
+    path.changeAccess("/deny *S-1-1-0:" & rights[access]) # that number is everybody
+  else:
+    path.setFilePermissions(if access == reading: {} else: {fpUserRead, fpUserExec})
+
+proc allow*(path: string) =
+  ## Everything is allowed again.
+  when defined(windows): path.changeAccess("/remove:d *S-1-1-0")
+  else: path.setFilePermissions({fpUserRead, fpUserWrite, fpUserExec})
+
 proc putUnreadable*(path: string) =
   ## Put a file somewhere that cannot be read. On Windows few people may make a link without an aim,
   ## so there it is one with nothing in it.

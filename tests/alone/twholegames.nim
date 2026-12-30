@@ -12,7 +12,7 @@ import world/player_facts
 import sim/random as luck
 import ui/menus as front_menu
 from ui/player import PlayerAction
-from helpers/folders import newFolder
+from helpers/folders import allow, forbid, newFolder, writing
 
 # --- A game ---
 # A whole game of the port alone, with no original behind it, as far as there is one.
@@ -36,17 +36,17 @@ func findOpponent(world: World): string =
   let teams = world.findNextMatch(club, world.game.today.get).get.teams
   world.game.clubs[if teams[homeSide] == club: teams[awaySide] else: teams[homeSide]].longName
 
-proc saveInVain(folder: string): Played {.used.} =
+proc saveInVain(folder: string): Played =
   ## Go on with the saved game, and try to save it when nobody may write to the folder. Go on again,
   ## and leave when they may.
   folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
     proc (clicker: Clicker; world: World) =
       clicker.numbers = [startTargets[restoreItem], ord(optionsItem)].toDeque
       clicker.decide = proc (clicker: Clicker) =
-        folder.setFilePermissions({fpUserRead, fpUserExec})
+        folder.forbid(writing)
         clicker.numbers = [ord(saveItem), doneTarget, noTarget, doneTarget, ord(goOnItem)].toDeque
         clicker.decide = proc (clicker: Clicker) =
-          folder.setFilePermissions({fpUserRead, fpUserWrite, fpUserExec})
+          folder.allow
           clicker.leave
         clicker.click(clicker.numbers.popFirst),
     gameFolder = inventedFolder)
@@ -97,15 +97,14 @@ suite "a game of the port alone":
     let after = newGameStore(folder).restore(slot).game
     check after.clubs[england].squadSize == world.game.clubs[england].squadSize - 1
 
-  when not defined(windows): # where nobody can forbid writing to a folder as easily
-    test "goes on when it cannot be saved, and says so":
-      let folder = newFolder()
-      folder.putGame(newSharedWorld(), slot, inventedFolder)
-      let before = readFile(folder.saveOf(slot))
-      let played = folder.saveInVain
-      check played.clicker.findPages("The game could not be saved.").len == 1
-      check played.wasClosed
-      check readFile(folder.saveOf(slot)) == before
+  test "goes on when it cannot be saved, and says so":
+    let folder = newFolder()
+    folder.putGame(newSharedWorld(), slot, inventedFolder)
+    let before = readFile(folder.saveOf(slot))
+    let played = folder.saveInVain
+    check played.clicker.findPages("The game could not be saved.").len == 1
+    check played.wasClosed
+    check readFile(folder.saveOf(slot)) == before
 
 # --- Led matches ---
 # The first matches of a team that a person leads in a game of the port alone. From the same world
