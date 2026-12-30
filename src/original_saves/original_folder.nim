@@ -262,6 +262,7 @@ proc readOriginalGame*(folder: string; game: OriginalGame; official: ReadOfficia
                             .toLatest(file, format),
                         official.readCommentary, random)
     result.addMissingFacts(format.version, official.readTeams)
+    result.plan.waitsForPlayer = true # on the main menu, where they saved it
   except SavedGameError: raise
   except CatchableError, Defect: failAsDamaged() # Some number in it is one that cannot be.
   if result.findFault != "": failAsDamaged()

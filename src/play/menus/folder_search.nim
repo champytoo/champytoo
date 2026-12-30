@@ -106,6 +106,8 @@ proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame
   if slot.isNone: return false
   let old = slots[slot.get]
   if old.isUsed and not display.confirm(warnOfLoss(title(), old)): return false
+  if not display.mayReplaceAutosave(shelf, title(), if old.isUsed: slot else: none(SlotNumber)):
+    return false
   display.showBusy(Message(heading: title(), isLine: true,
                            text: tr("Importing <{name}> data", name = game.name)), noticeableTime)
   try: shelf.importGame(folder, game, slot.get)

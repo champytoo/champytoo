@@ -73,12 +73,14 @@ proc load(display: Display; shelf: GameShelf; name: string) =
 
 proc prepare(display: Display; shelf: GameShelf; rules: NewGameRules;
              slot: SlotNumber): Option[string] =
-  ## The name of the new game, if the player gives up what is in the slot and gives one.
+  ## The name of the new game, if the player gives up what it replaces and gives one.
   let before = shelf.readSlots[slot]
-  if not before.isUsed or display.confirm(warnOfLoss(title(), before, isLine = true)):
-    return display.askForName(slot)
-  if rules.warnsOfSpace: display.tell(noSpace())
-  none(string)
+  if before.isUsed and not display.confirm(warnOfLoss(title(), before, isLine = true)):
+    if rules.warnsOfSpace: display.tell(noSpace())
+    return none(string)
+  let givenUp = if before.isUsed: some(slot) else: none(SlotNumber)
+  if display.mayReplaceAutosave(shelf, title(), givenUp): display.askForName(slot)
+  else: none(string)
 
 func askForDatabase(): Message =
   ## How to add the clubs and players, which do not come with the program.
@@ -131,10 +133,12 @@ proc chooseStart(display: Display; shelf: GameShelf): Option[StartItem] =
 
 proc restoreGame(display: Display; shelf: GameShelf): bool =
   ## Go on with a saved game, if the player chooses one.
-  let game = display.chooseGame(shelf.readSlots, restoreItem.trName, shelf.findAutosave)
+  let heading = restoreItem.trName
+  let game = display.chooseGame(shelf.readSlots, heading, shelf.findAutosave)
   result = false
-  if game.isNone: shelf.store.slot = none(SlotNumber)
-  else: result = display.openGame(shelf, game.get, restoreItem.trName)
+  if game.isSome and (game.get.slot.isNone or display.mayReplaceAutosave(shelf, heading)):
+    result = display.openGame(shelf, game.get, heading)
+  else: shelf.store.slot = none(SlotNumber)
 
 proc deleteGame(display: Display; shelf: GameShelf) =
   ## Delete a saved game, if the player is sure.

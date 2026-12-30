@@ -209,6 +209,37 @@ suite "the autosave of the port alone":
     check "Restore" in folder.start().clicker.texts[^1] # the first menu, without being asked
     check folder.offers
     check readFile(folder.saveOf(slot)) == before
+    check folder.start(restoreGame, slot, yesTarget).clicker.hasMenu
+
+  test "gives way to another game only if the player wants that":
+    const question = "<Autosave of From the original> will be lost forever. Proceed ?"
+    func countQuestions(played: Played): int = played.clicker.findPages(question).len
+    let newGame = @newGameClicks[0 .. 2]
+    let folder = newFolderWith(newDealing(3))
+    discard folder.start(restoreGame, ord(goOnItem))
+    check folder.start(restoreGame, slot, noTarget).countQuestions == 1
+    check folder.start(newGame & @[slot + 1, noTarget]).countQuestions == 1
+    check folder.start(newGame & @[slot, yesTarget]).countQuestions == 0 # That game goes anyway.
+    check folder.offers
+
+  test "gives way without a question if the player has saved the game":
+    let folder = newFolderWith(newDealing(3))
+    discard folder.start(restoreGame, ord(squadsItem)) # Only looking changes nothing.
+    for clicks in [@saveAndQuit, @[ord(optionsItem), ord(saveItem), noTarget, doneTarget]]:
+      discard folder.start(@[restoreGame, slot] & clicks)
+      check folder.start(restoreGame, slot).clicker.hasMenu
+
+  test "gives way without a question if it is from before the player's own save":
+    let folder = newFolderWith(newDealing(3))
+    let (store, autosave) = (newGameStore(folder), newAutosave(folder / "autosave"))
+    store.open
+    store.slot = some(SlotNumber(slot))
+    let world = store.restore(slot)
+    autosave.copy(world, store, menuOpens)
+    world.game.clubs[ClubId(0)].cash += 1
+    store.save(world)
+    autosave.write(store)
+    check folder.offers
     check folder.start(restoreGame, slot).clicker.hasMenu
 
   test "is there after quitting too":

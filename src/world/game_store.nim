@@ -245,10 +245,13 @@ proc save*(store: GameStore; world: World) =
   store.titles[slot] = world.titleOf(store.nameOf(slot))
   store.hasSaved = true
 
+func markOf*(savedGame: string): int = int(checksum(savedGame) shr 2)
+  ## A number that is another one if anything in the file is. Half of a whole number is the most
+  ## that can be stored.
+
 proc markOfSaved*(store: GameStore; slot: SlotNumber): Option[int] =
-  ## A number that is another one if anything else is saved in the slot; none if nothing is. Half of
-  ## a whole number is the most that can be stored.
-  if store.isUsed(slot): some(int(checksum(readFile(store.pathOf(slot))) shr 2)) else: none(int)
+  ## The same for the game in a slot; none if there is none.
+  if store.isUsed(slot): some(readFile(store.pathOf(slot)).markOf) else: none(int)
 
 proc keepOther*(store: GameStore; slot: SlotNumber; name: string; world: World) =
   ## Keep a game that comes from elsewhere.

@@ -22,19 +22,21 @@ export SavedGameError, team_intake, menus
 # offered, as saving it would replace that.
 
 type
-  Kept = object
+  Kept* = object
     ## Where the game is, as far as its world does not say so.
     slot: int ## a `SlotNumber`
     name: string ## of the slot
     today*: Date
     step: DayStep ## that comes next
     saved: Option[int] ## the mark of the player's own save
+    isSaved: bool ## The player has saved the game since then, or right before.
   Autosave* = ref object
     path: string
     pause, interval: Duration
     copiedAt, writtenAt: MonoTime
     kept: Kept
     world*: World ## as it was then; none before there is a game
+  Opened = tuple[kept: Kept; rest: Cursor] ## The rest is the same as the file of a saved game.
 
 const
   signature = "ChampyToo game in progress\n"
@@ -51,6 +53,7 @@ proc write*(autosave: Autosave; store: GameStore) =
   if autosave.world == nil: return
   autosave.writtenAt = getMonoTime() # also if it fails: the next try is after the interval
   autosave.kept.saved = store.markOfSaved(store.slot.get)
+  autosave.kept.isSaved = store.hasSaved
   let head = toStored(autosave.kept)
   var contents: string
   contents.putCount head.len
@@ -74,19 +77,28 @@ proc copy*(autosave: Autosave; world: World; store: GameStore; step: DayStep) =
   try: autosave.write(store)
   except IOError, OSError: discard
 
-proc open(autosave: Autosave): tuple[kept: Kept; rest: Cursor] =
+proc open(autosave: Autosave): Opened =
   result.rest = Cursor(data: readFile(autosave.path).openSeal(signature, version))
   readStored(result.rest.takeBytes(result.rest.takeCount), result.kept)
 
 proc forget*(autosave: Autosave) = autosave.world = nil
   ## The game is over. The file stays, and there is nothing to write until the next game.
 
-proc find*(autosave: Autosave; store: GameStore): Option[Kept] =
+proc find*(autosave: Autosave; store: GameStore): Option[Opened] =
   ## What the file has, if there is one that can be read and fits the player's own save.
+  result = none(Opened)
   if not fileExists(autosave.path): return
-  let kept = try: autosave.open.kept
-             except SealError, StoredError, IOError, OSError: return
-  if store.markOfSaved(SlotNumber(kept.slot)) == kept.saved: some(kept) else: none(Kept)
+  try:
+    let opened = autosave.open
+    if opened.kept.slot in SlotNumber.low .. SlotNumber.high and
+        store.markOfSaved(SlotNumber(opened.kept.slot)) == opened.kept.saved:
+      result = some(opened)
+  except SealError, StoredError, IOError, OSError: discard
+
+func isAhead(opened: sink Opened): bool =
+  ## Has the game gone on since the player's own save?
+  if opened.kept.isSaved: return false
+  opened.kept.saved != some(opened.rest.takeBytes(opened.rest.left).markOf)
 
 proc restore*(autosave: Autosave; world: World; store: GameStore): DayStep =
   ## Go on from the file, and return the step that comes next. Raises a `SavedGameError` if it is
@@ -158,7 +170,7 @@ func describe(kept: Kept): Slot = Slot(name: kept.name, date: some(kept.today), 
 
 proc findAutosave*(shelf: GameShelf): Option[Slot] =
   ## What the player can go on with beside the saved games, if there is anything.
-  shelf.autosave.find(shelf.store).map(kept => kept.describe)
+  shelf.autosave.find(shelf.store).map(opened => opened.kept.describe)
 
 proc findTeams(shelf: GameShelf) =
   ## Look again for the clubs that the rules know: another program may have mixed them up.
@@ -212,6 +224,16 @@ func warnOfLoss*(heading: string; slot: Slot; isLine = false): Message =
   ## Is the player sure to lose what is in this slot?
   Message(heading: heading, isLine: isLine,
           text: tr("<{name}> will be lost forever. Proceed ?", name = slot.name))
+
+proc mayReplaceAutosave*(display: Display; shelf: GameShelf; heading: string;
+                         givenUp = none(SlotNumber)): bool =
+  ## Another game would take the place of the autosave. If that is ahead of the player's own save,
+  ## they are asked, unless they have just given up the game in its slot.
+  let found = shelf.autosave.find(shelf.store)
+  if found.isNone or givenUp == some(SlotNumber(found.get.kept.slot)) or not found.get.isAhead:
+    return true
+  let name = tr("Autosave of {game}", game = found.get.kept.name)
+  display.confirm(warnOfLoss(heading, Slot(name: name)))
 
 proc ask(display: Display; slots: Slots; title: string; onlyUsed: bool;
          autosave = none(Slot)): Option[int] =

@@ -294,7 +294,8 @@ system, and where in the program it happened.
 - **Autosave.** The game is also kept every five minutes, after each save, and when you quit or close the window.
   `Restore Game` offers this copy beside your own saves, unless you have saved something else in its slot since then.
   You go on from the last main menu or the last step of a day. So if you were in the middle of a match, you play it
-  again. There is only one autosave: when you go on with another game, that takes its place.
+  again. There is only one autosave: when you go on with another game, that takes its place. If the autosave is ahead of
+  your own save, ChampyToo asks you first.
 - **Games of the original.** Choose `Import Saved Game` on the first menu to go on with a game that you saved in version
   2.81 or 2.93 of the original, or in its predecessors CM2 96/97 and 95/96. Go to the folder with your saved games, or
   type its path. They appear by name at the top of the list: choose one, and then a slot to keep it in. ChampyToo only

@@ -1,6 +1,6 @@
 ## How a player finds a saved game of the original, and how it goes on in the port.
 
-import std/[deques, options, os, sequtils, strutils]
+import std/[deques, options, os, sequtils, strutils, times]
 import helpers/[creations, other_programs, own_games, states, suites, world_days]
 import host/[addresses, computer, devices, live_game, original, original_year, page_display,
              processor, slots]
@@ -139,6 +139,23 @@ suite "the import of a game":
     discard own.play(folder.placeOf, [], begin, firstRow, chosenSlot, yesTarget,
                      ord(squadsItem))
     check readFile(own.saveOf(chosenSlot)).len == kept.len
+
+  test "replaces an autosave only if the player wants that":
+    const other = chosenSlot + 1
+    let own = newFolder()
+    discard own.playUntilClosed(newAutosave(own / "autosave", pause = DurationZero), [],
+      [begin, firstRow, chosenSlot, ord(goOnItem)], places = folder.placeOf)
+    let refused = own.play(folder.placeOf, [], begin, firstRow, other, no, doneTarget)
+    check refused.says("<Autosave of") # as its game has gone on
+    check not newGameStore(own).isUsed(other)
+    discard own.play(folder.placeOf, [], begin, firstRow, other, yesTarget, ord(squadsItem))
+    check newGameStore(own).isUsed(other)
+
+  test "takes the place of a game that has not gone on without a question":
+    let own = newFolder()
+    for slot in [chosenSlot, chosenSlot + 1]:
+      discard own.play(folder.placeOf, [], begin, firstRow, slot, ord(squadsItem))
+      check newGameStore(own).isUsed(slot)
 
   test "tells once what a game of version 2.81 lacks":
     if not oldSmall.isThere: skip()
