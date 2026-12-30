@@ -1,6 +1,6 @@
 # Fixes
 
-**96 issues of the original are fixed so far.**
+**97 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -37,8 +37,6 @@ a fix would change the balance of the game too much.
   and on how their season was. Only a very bad injury changes it at once.
 - **A shortlist is more than a list.** A player on it gets restless, and does not retire. That is why it has only
   sixteen places: a longer one would be an advantage.
-- **If you list a player for loan, big clubs cannot use his clause.** Clubs then only ask whether they may borrow him,
-  so a `Big-Club Release Clause` does not help them.
 - **Several people can help each other.** A second person can take over a club, put its best players on the transfer
   list and retire. Then the first one can buy them. That is a part of playing together in one game.
 - **You can go back when something went wrong.** Leave without saving, and restore your last saved game.
@@ -160,6 +158,11 @@ a fix would change the balance of the game too much.
 - ●●○ **The clause for big clubs waits for a year.** With a `Big-Club Release Clause` a player may go to a much
   bigger club. The game says that this does not apply during the first year of the contract, but in the original
   it did. `--keep-bug=early-release` restores it.
+
+- ●●○ **A big club can use his clause also when a player is listed for loan.** Then the clubs of the computer only asked
+  in the original whether they could borrow him. So nobody could take your best player away if you put him on the list
+  for loans. Now a club buys him if his `Big-Club Release Clause` lets him go there. `--keep-bug=loan-blocks-clause`
+  restores it.
 
 - ●●○ **A price that you have set does not stay for ever.** You can choose the asking price of a player
   yourself, or let it follow what he is worth. When you went back to `Automatic`, the original said that the

@@ -82,6 +82,7 @@ type Bug* = enum
   unnoticedEmptyGoal = "unnoticed-empty-goal"
   inheritedBids = "inherited-bids"
   noLateRecall = "no-late-recall"
+  loanBlocksClause = "loan-blocks-clause"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 

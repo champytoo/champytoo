@@ -117,6 +117,24 @@ proc bidForVeteran(kept: set[Bug]): tuple[bids: int; isTold: bool] =
   newPeople(world, display, kept).endSeason
   (world.deals.mapIt(it.bids.len).sum, display.hasRead(veteran))
 
+proc bidOfBigClub(kept: set[Bug]): TransferKind =
+  ## A much bigger club wants somebody whom his own one would only lend, but whose contract lets him
+  ## go there. What does it ask for?
+  let world = newWorld(england)
+  let club = world.player.club.get
+  for (id, reputation) in [(club, 1), (buyer, 20)]:
+    (world.game.clubs[id].reputation, world.game.clubs[id].squadQuality) = (reputation,
+                                                                            reputation * 10)
+  (world.game.clubs[buyer].cash, world.player.clauses) = (1e8, {bigClubRelease})
+  world.player.joined = some(world.game.today.get.daysLater(-1000))
+  (world.player.isContractOver, world.player.transferStatus) = (false, forLoan)
+  world.deals.setLen(0)
+  let people = newPeople(world, newQuietDisplay(readGameFonts().measure), kept)
+  people.onNewMarket:
+    discard people.market.makeBid(buyer, ShortlistPlace(player: some(someone)),
+      proc (market: var Market; place: BidPlace; random: var Random) = discard, people.random)
+    result = people.market.deals[0].bids[0].kind
+
 proc canRecall(isLate: bool; kept: set[Bug]): bool =
   ## May a club call back somebody whom it has lent out, before the transfer deadline or after it?
   let world = newWorld(england)
@@ -133,6 +151,10 @@ suite "contracts and prices":
   test "end the talks about a player who retires, and tell who wanted him":
     check bidForVeteran({}) == (0, true)
     check bidForVeteran({inheritedBids}) == (2, false)
+
+  test "let a big club buy whom his contract lets go there, also if he is listed for loan":
+    check bidOfBigClub({}) == unlisted
+    check bidOfBigClub({loanBlocksClause}) == onLoan
 
   test "let players leave when their club loses the playoffs, but not when it wins them":
     let (now, before) = (endPlayoffs({}), endPlayoffs({forgottenClauses}))

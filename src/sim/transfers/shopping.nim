@@ -47,22 +47,22 @@ func shopsToday(market: Market; id: ClubId; random: var Random): bool =
   market.game.daysPlayed mod days == club.personality mod days or random.below(dice) > interval or
     market[id].isPlayed and club.squadSize < tooFewPlayers
 
-func isTurnOf(player: Player; round: Round; month: int): bool =
-  ## Is a player looked at in a round? Nobody is lent out in summer.
+func isTurnOf(market: Market; player: Player; club: ClubId; round: Round): bool =
+  ## Does a club look at a player in a round? Nobody is lent out in summer.
   const summer = 5 .. 7
+  let isForLoan = market.asksForLoan(player, club)
   case round
   of whoIsOffered: player.transferStatus in {forSale, wantsToGo, released}
-  of whoIsNot: player.transferStatus in {undecided, keptByClub}
-  of whoIsForLoan: player.transferStatus == forLoan and month notin summer
+  of whoIsNot: player.transferStatus in {undecided, keptByClub, forLoan} and not isForLoan
+  of whoIsForLoan: isForLoan and market.today.month notin summer
 
 func canGet(market: var Market; id: PlayerId; club: ClubId; random: var Random): bool =
   ## Would both clubs, the player and the authorities agree?
-  let status = market.player(id).transferStatus
-  let isLoan = status == forLoan
+  let isLoan = market.asksForLoan(market.player(id), club)
   if market.findRefusal(Enquiry(player: id, buyer: club, isLoan: isLoan), random).isSome or
       market.findReluctance(Invitation(player: id, buyer: club, isLoan: isLoan)).isSome:
     return false
-  let price = if status in {forLoan, released}: 0.0
+  let price = if isLoan or market.player(id).transferStatus == released: 0.0
               else: market.estimateWorth(id, market.player(id).whatToPay, some(club), random)
   market.askBoards(id, club, price) == agreed
 
@@ -70,7 +70,7 @@ func tryToGet(market: var Market; club: ClubId; wish: ShortlistPlace; expected: 
               decide: DecideBid; random: var Random): bool =
   ## Make a bid for somebody if that is possible. `expected` says whether others have made one.
   let id = wish.player.get
-  let isLoan = market.player(id).transferStatus == forLoan
+  let isLoan = market.asksForLoan(market.player(id), club)
   market.canGet(id, club, random) and
     market.findHindrance(Approach(player: id, buyer: club, replaces: wish.insteadOf,
                                   isLoan: isLoan)) == expected and
@@ -82,7 +82,7 @@ func goShopping(market: var Market; club: ClubId; outside: Outside; random: var 
     for number in 0 ..< mostWishes:
       let wish = market.club(club).shortlist[number]
       if wish.player.isSome and
-          market.player(wish.player.get).isTurnOf(round, market.today.month) and
+          market.isTurnOf(market.player(wish.player.get), club, round) and
           market.tryToGet(club, wish, nothingHinders, outside.decide, random): return
   if market.game.countTalks(market.deals, club) == 0:
     market.planSquad(club, everything, outside.release, random)
@@ -106,7 +106,7 @@ func shopAround*(market: var Market; outside: Outside; random: var Random) =
   while number < market.deals.len:
     for club in market.game.clubs.ids:
       template deal: untyped = market.deals[number]
-      if deal.stage != clubDecides or deal.bids.len >= mostBids or
-          market.player(deal.player).transferStatus == forLoan: break
-      if market.canShop(club): market.joinTalks(number, club, outside.decide, random)
+      if deal.stage != clubDecides or deal.bids.len >= mostBids: break
+      if not market.asksForLoan(market.player(deal.player), club) and market.canShop(club):
+        market.joinTalks(number, club, outside.decide, random)
     inc number

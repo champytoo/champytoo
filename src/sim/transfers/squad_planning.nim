@@ -221,7 +221,7 @@ func isOutOfReach(market: var Market; club: ClubId; id: PlayerId; budget: float;
   if market.isSeldomSeen(club, id) or owner == club or
       market.club(owner).reserves == some(club) or player.suitors > mostSuitors:
     return true
-  let isLoan = player.transferStatus == forLoan
+  let isLoan = market.asksForLoan(player, club)
   if not isLoan and player.transferStatus != released:
     if market.estimateWorth(id, player.whatToPay, some(club), random) > budget: return true
   if market.findRefusal(Enquiry(player: id, buyer: club, isLoan: isLoan), random).isSome:
@@ -362,7 +362,7 @@ func findTalent(market: Market; search: Search): Option[PlayerId] =
   for candidate in search.candidates:
     let id = candidate.id
     template player: untyped = market.game.players[id]
-    if player.transferStatus == forLoan or market.age(player) >= grownUp: continue
+    if market.asksForLoan(player, search.club) or market.age(player) >= grownUp: continue
     let promise = market.judgeLevel(search.club, player) + player.potential
     if result.isSome and promise <= best: continue
     for scout in 0 ..< scoutCount:

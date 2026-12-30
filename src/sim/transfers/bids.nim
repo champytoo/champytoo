@@ -244,7 +244,9 @@ func makeBid*(market: var Market; club: ClubId; wish: ShortlistPlace; decide: De
   result = false
   if number.isSome and market.deals[number.get].stage == clubDecides and
       market.deals[number.get].bids.len < mostBids:
-    let kind = kindOfOffer[market.player(id).transferStatus]
+    let status = market.player(id).transferStatus
+    let kind = if status == forLoan and not market.asksForLoan(market.player(id), club): unlisted
+               else: kindOfOffer[status]
     let place = BidPlace(deal: number.get, bid: market.deals[number.get].bids.len)
     market.deals[number.get].bids.add Bid(club: club, date: market.today, kind: kind,
                                           replaces: wish.insteadOf, eleven: wish.importance)

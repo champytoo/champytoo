@@ -120,6 +120,12 @@ func isReleasedFor*(market: Market; player: Player; buyer: ClubId): bool =
   let (one, other) = (market[buyer], market[player.club.get])
   (one.tier + 1 < other.tier or one.tier == 0) and one.standing - other.standing >= muchBetter
 
+func asksForLoan*(market: Market; player: Player; buyer: ClubId): bool =
+  ## Would a computer's club only borrow him, as his own one wants to lend him out? If his contract
+  ## lets him go there, it buys him. The original forgets that.
+  player.transferStatus == forLoan and
+    (loanBlocksClause in market.kept or not market.isReleasedFor(player, buyer))
+
 func countKeepers*(market: Market; club: ClubId): int =
   ## How many true goalkeepers a club has.
   template team: untyped = market.game.clubs[club]
