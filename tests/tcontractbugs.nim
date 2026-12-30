@@ -117,6 +117,19 @@ proc bidForVeteran(kept: set[Bug]): tuple[bids: int; isTold: bool] =
   newPeople(world, display, kept).endSeason
   (world.deals.mapIt(it.bids.len).sum, display.hasRead(veteran))
 
+proc keepsOnShortlist(kept: set[Bug]): tuple[plays, isTold: bool] =
+  ## Does somebody who should stop play on because a person has him on the shortlist? If not, does
+  ## the person hear of it?
+  let world = newWorld(england)
+  let club = world.clubsOf(englishPremier).filterIt(some(it) != world.player.club)[0]
+  world.letJoin(club)
+  world.player.endsCareer = true
+  (world.player.ability, world.player.secondName) = (1, veteran)
+  world.game.putOnShortlist(club, 0, ShortlistPlace(player: some(someone)), world.random)
+  let display = newQuickWatcher()
+  newPeople(world, display, kept).endSeason
+  (world.player.secondName == veteran, display.hasRead(veteran))
+
 proc bidOfBigClub(kept: set[Bug]): TransferKind =
   ## A much bigger club wants somebody whom his own one would only lend, but whose contract lets him
   ## go there. What does it ask for?
@@ -151,6 +164,10 @@ suite "contracts and prices":
   test "end the talks about a player who retires, and tell who wanted him":
     check bidForVeteran({}) == (0, true)
     check bidForVeteran({inheritedBids}) == (2, false)
+
+  test "do not go on for ever because a person has a player on the shortlist":
+    check keepsOnShortlist({}) == (false, true)
+    check keepsOnShortlist({endlessCareers}) == (true, false)
 
   test "let a big club buy whom his contract lets go there, also if he is listed for loan":
     check bidOfBigClub({}) == unlisted

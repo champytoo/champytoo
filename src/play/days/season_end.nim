@@ -83,23 +83,26 @@ proc announce(ending: YearEnd; id: PlayerId; team: ClubId) =
   ## Tell the manager of a team that a player stops.
   ending.tell(describeRetirement(ending.game.players[id], team, ending.people.market.today))
 
-proc endTalks(ending: YearEnd; id: PlayerId; told: Option[ClubId]) =
-  ## Drop all bids for a player who stops, and tell the people who have made one. In the original
-  ## they were for the young player who came in his place.
+proc loseHope(ending: YearEnd; id: PlayerId; told: Option[ClubId]) =
+  ## No club can have a player any more who stops. Tell the people who wanted him, and drop all bids
+  ## for him. In the original they were for the young player who came in his place.
+  let keepsBids = inheritedBids in ending.people.kept
+  let hearsOfWanted = endlessCareers notin ending.people.kept
   template deals: untyped = ending.people.market.deals
-  if inheritedBids in ending.people.kept: return
-  for club in deals.listBidders(id):
-    if some(club) != told and ending.game.isLedByHuman(club): ending.announce(id, club)
-  deals.dropRetired(id)
+  let bidders = if keepsBids: @[] else: deals.listBidders(id)
+  for club in ending.game.clubs.ids:
+    let isWanted = ending.game.isOnShortlist(id, club)
+    if (isWanted and hearsOfWanted or club in bidders) and some(club) != told and
+        ending.game.isLedByHuman(club):
+      ending.announce(id, club)
+    if isWanted: ending.game.dropFromShortlist(club, id)
+  if not keepsBids: deals.dropRetired(id)
 
 proc retire(ending: YearEnd; id: PlayerId) =
-  ## Tell the person whom it concerns about a player who stops, and put another one in his place. No
-  ## club wants him any more.
+  ## Tell the person whom it concerns about a player who stops, and put another one in his place.
   let team = ending.game.teamToTell(id)
   if team.isSome: ending.announce(id, team.get)
-  ending.endTalks(id, told = team)
-  for club in ending.game.clubs.ids:
-    if ending.game.isOnShortlist(id, club): ending.game.dropFromShortlist(club, id)
+  ending.loseHope(id, told = team)
   ending.world.closeTransfers(ending.game, id, ending.people.kept)
   ending.replace(id)
 
@@ -114,7 +117,8 @@ proc develop(ending: YearEnd; id: PlayerId; rank: int) =
   var player = ending.game.players[id]
   let age = player.age(ending.people.market.today)
   let development = player.develop(age, rank, ending.game.players.len, ending.random)
-  let reason = ending.game.decideRetirement(player, development, ending.random)
+  let reason = ending.game.decideRetirement(player, development, ending.people.kept,
+                                            ending.random)
   player.isMarked = true
   ending.game.players[id] = player
   if reason != staysInGame: ending.retire(id)

@@ -1,7 +1,7 @@
 ## What a season was like for all players, and what a year does to each of them.
 
 import std/[algorithm, options]
-import ../[games, players, random, teams]
+import ../[bugs, games, players, random, teams]
 import ../start/profiles
 import ../transfers/shortlists
 import health, skills
@@ -130,12 +130,15 @@ func findReason(game: Game; player: Player; age: int; development: Development;
   elif player.club == game.schoolboy: neverFoundFirstClub
   else: staysInGame
 
-func decideRetirement*(game: Game; player: Player; development: Development;
+func decideRetirement*(game: Game; player: Player; development: Development; kept: set[Bug];
                        random: var Random): RetirementReason =
-  ## Whether he stops, and why. Nobody does whom a club wants, or who is still good and healthy.
+  ## Whether he stops, and why. Nobody does who is still good and healthy, or whom his club has just
+  ## got. In the original nobody does either who is on the shortlist of a person. Those of the
+  ## computer's clubs are empty by now.
   result = game.findReason(player, player.age(game.today.get), development, random)
   let isGood = development.talent >= safeTalent and not player.endsCareer
-  if isGood or player.suitors != 0 or player.transferStatus == keptByClub:
+  let isWanted = player.suitors != 0 and endlessCareers in kept
+  if isGood or isWanted or player.transferStatus == keptByClub:
     result = staysInGame
 
 func isGivenUp*(game: Game; player: Player; development: Development): bool =

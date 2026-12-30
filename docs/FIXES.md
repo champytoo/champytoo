@@ -1,6 +1,6 @@
 # Fixes
 
-**97 issues of the original are fixed so far.**
+**98 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -35,8 +35,6 @@ a fix would change the balance of the game too much.
   matter in a match, but prices and wages leave them out.
 - **Training does not make anybody better.** What players can do changes once a year, in summer. It depends on their age
   and on how their season was. Only a very bad injury changes it at once.
-- **A shortlist is more than a list.** A player on it gets restless, and does not retire. That is why it has only
-  sixteen places: a longer one would be an advantage.
 - **Several people can help each other.** A second person can take over a club, put its best players on the transfer
   list and retire. Then the first one can buy them. That is a part of playing together in one game.
 - **You can go back when something went wrong.** Leave without saving, and restore your last saved game.
@@ -90,6 +88,10 @@ a fix would change the balance of the game too much.
   So stamina never counted, and pace hardly ever did. For midfielders, passing, tackling, creativity and
   positioning did not count either. Now David Beckham seems better than before, and Claudio Reyna seems worse.
   `--keep-bug=ignored-skills` restores it.
+
+- ●●○ **A player retires also when he is on your shortlist.** In the original nobody retired as long as a person had him
+  there. So you could keep old stars in the game for ever. Now they stop like all others, and you hear of it.
+  `--keep-bug=endless-careers` restores it.
 
 - ●●○ **When a player becomes a manager, his own qualities count.** When a manager retires, the game puts a new
   one in his place. Sometimes that is an older player from the same country. How well he judges and motivates
