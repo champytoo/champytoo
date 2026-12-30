@@ -103,9 +103,16 @@ proc readSeason*(readOfficial: ReadOfficial): DatabaseSeason =
 # --- Folders of the computer ---
 # The player chooses one of them.
 
+proc mayLookInto*(folder: string): bool =
+  ## Does the system let the program see what is in a folder?
+  try:
+    for _ in walkDir(folder, checkDir = true): break
+    true
+  except OSError: false
+
 proc listFolders*(folder: string): seq[string] =
   ## The paths of the folders in one, by name, but for hidden ones. There are none in a folder that
-  ## the player must not read.
+  ## the program may not look into.
   for kind, path in walkDir(folder):
     if kind in {pcDir, pcLinkToDir} and not path.extractFilename.startsWith('.'): result.add path
   result.sort(cmpIgnoreCase)

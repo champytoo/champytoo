@@ -82,9 +82,11 @@ type
     ## What a click on the list led to: a team, another kind of teams, or neither.
     team: Option[ClubId]
     kind: Option[TeamKind]
+    isGoingBack: bool
   TeamChoice = object
     team*: Option[ClubId] ## none if the player left
     kind*: TeamKind ## the kind shown last
+    isGoingBack*: bool ## They left with a key for that, where it is not the same as `Done`.
 
 proc chooseFrom(display: Display; game: Game; request: TeamRequest; teams: seq[ClubId]): Chosen =
   ## Show the list until something else than another page of it is chosen.
@@ -93,6 +95,7 @@ proc chooseFrom(display: Display; game: Game; request: TeamRequest; teams: seq[C
     display.show(teamChoicePage(display.lettering, game, request, teams, shown))
     let number = display.ask(ignored = some(firstPageTarget + shown - 1))
     if number == doneTarget: break
+    elif number == escapeTarget: return Chosen(isGoingBack: true)
     elif number >= firstKindTarget:
       let kind = representedTeams.after(number - firstKindTarget)
       return Chosen(kind: some(kind))
@@ -107,6 +110,7 @@ proc chooseTeam*(display: Display; game: Game; wanted: TeamRequest): TeamChoice 
   if request.kind == representedTeams and request.limit == onlyNational:
     request.kind = nationalTeams
   var team = none(ClubId)
+  var isGoingBack = false
   while true:
     let teams = game.listTeams(request)
     if game.offeredClub.isSome and game.offeredClub.get in teams: team = game.offeredClub
@@ -114,6 +118,7 @@ proc chooseTeam*(display: Display; game: Game; wanted: TeamRequest): TeamChoice 
     if team.isSome: break
     let chosen = display.chooseFrom(game, request, teams)
     team = chosen.team
+    isGoingBack = chosen.isGoingBack
     if chosen.kind.isNone: break
     request.kind = chosen.kind.get
-  TeamChoice(team: team, kind: request.kind)
+  TeamChoice(team: team, kind: request.kind, isGoingBack: isGoingBack)

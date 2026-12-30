@@ -17,6 +17,7 @@ type Menus* = ref object
   doors*: Doors
   beforeMenu*: proc () {.gcsafe.} ## done each time that the main menu opens, also after a page
   hasNewItems*: bool ## Do the menus offer what the original did not have?
+  version*: string ## of the program, or "" if they are to say what the original's do
   kept*: set[Bug] ## of the original that stay
 
 proc newMenus*(world: World; store: GameStore; display: Display; doors: Doors;
@@ -38,6 +39,12 @@ proc save*(menus: Menus; isSilent: bool) =
   try: menus.store.save(menus.world)
   except SavedGameError as error:
     menus.display.tell(Message(heading: gameName, title: tr"Save Game", text: error.msg))
+
+proc quitUnsaved*(menus: Menus) =
+  ## Leave the game without saving it, if the player is sure.
+  if menus.display.confirm(Message(heading: gameName, title: quitItem.trName, isLine: true,
+      text: tr"Quit without saving and return to the first menu?")):
+    menus.doors.quitGame()
 
 # --- Page turning ---
 

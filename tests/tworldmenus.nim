@@ -271,7 +271,7 @@ proc newStart(luck = 7'u32): Start =
 
 proc walk(start: Start; go: proc (pages: Pair)) =
   ## Go from the first menu to a game.
-  let rules = NewGameRules(warnsOfSpace: true, runsTitleTogether: true)
+  let rules = NewGameRules(warnsOfSpace: true, runsTitleTogether: true, forgetsLeagues: true)
   inOriginalsFolder:
     start.days.walkStep("the start",
       hosted = proc () =

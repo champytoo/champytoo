@@ -58,7 +58,7 @@ func address*(message: Message; answers: Answers; sender = none(Sender)): Letter
   ## All that the page of a message shows but the date.
   result = Letter(heading: message.heading, colors: message.colors.get(titleColors),
                   title: message.title, text: message.text, isLine: message.isLine,
-                  answers: answers)
+                  answers: answers, expectsYes: message.expectsYes)
   if sender.isSome:
     (result.heading, result.colors) = (sender.get.name, sender.get.colors)
 

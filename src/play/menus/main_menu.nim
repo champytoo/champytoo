@@ -27,24 +27,19 @@ proc saveAndOffer(menus: Menus) =
                                    text: tr"Quit and return to the first menu?")):
     menus.doors.quitGame()
 
-proc quitUnsaved(menus: Menus) =
-  ## Leave the game without saving it, if the player is sure.
-  if menus.display.confirm(Message(heading: gameName, title: quitItem.trName, isLine: true,
-      text: tr"Quit without saving and return to the first menu?")):
-    menus.doors.quitGame()
-
-proc showCredits(display: Display; game: Game) =
+proc showCredits(menus: Menus) =
   ## Let the player read who made the game.
+  let display = menus.display
   var shown = 1
   while true:
-    display.show(creditsPage(display.lettering, game, gameName, shown))
+    display.show(creditsPage(display.lettering, menus.game, gameName, shown, menus.version))
     let number = display.ask
     if number == doneTarget: return
     if number notin [backTarget, nextTarget]: continue
     # A controller goes back from the first page too, which has only one of these buttons.
     let isForward = display.turning.get(if number == nextTarget: toNextPage else: toPreviousPage) ==
       toNextPage
-    shown = display.turnPage(shown, creditsPageCount, if isForward: 1 else: -1)
+    shown = display.turnPage(shown, countCreditsPages(menus.version), if isForward: 1 else: -1)
 
 proc showOptions*(menus: Menus) =
   ## Show the menu until the player leaves it.
@@ -55,8 +50,8 @@ proc showOptions*(menus: Menus) =
     if number == doneTarget: return
     case OptionsItem.clicked(number)
     of saveItem: menus.saveAndOffer
-    of creditsItem: menus.display.showCredits(menus.game)
-    of choicesItem: menus.display.showGameOptions(menus.store, some(menus.game))
+    of creditsItem: menus.showCredits
+    of choicesItem: menus.display.showGameOptions(menus.store, menus.game, isInGame = true)
     of quitItem: menus.quitUnsaved
 
 # --- Competition menus ---

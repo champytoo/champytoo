@@ -59,6 +59,16 @@ proc askForAccess(display: Display; title: string) =
                button = title))):
     display.openFileSettings
 
+proc lookInto(search: FolderSearch; folder: string): Finds =
+  ## What there is in a folder. One that is hidden from the program would look like an empty one, so
+  ## say that. A Mac asks the player only once, and then they have to know where it can be changed.
+  result = search.look(folder)
+  if folder.mayLookInto: return
+  result.advice = tr"ChampyToo may not look into this folder."
+  if defined(macosx):
+    result.rows.add PickRow(isFixed: true,
+      name: tr"Allow it in System Settings, Privacy & Security, Files and Folders.")
+
 proc search*(display: Display; search: FolderSearch): bool =
   ## Let the player go from folder to folder. False if they leave without a find.
   if not display.mayReadFiles:
@@ -67,7 +77,7 @@ proc search*(display: Display; search: FolderSearch): bool =
   var folder = search.start.normalizedPath
   result = false
   while not result:
-    let (finds, ways) = (search.look(folder), folder.listWays)
+    let (finds, ways) = (search.lookInto(folder), folder.listWays)
     let row = display.pick(PickView(title: search.title, subtitle: finds.subtitle,
       advice: finds.advice, path: folder.readable,
       heads: [tr("Name", context = "the head of a column"), search.noteHead],

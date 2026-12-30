@@ -61,7 +61,7 @@ suite "a game with more leagues than the original can have":
   test "has a place for each country in the menus, and any page can be opened":
     let folder = newFolder()
     let withoutLeague = @[startTargets[newGameItem], doneTarget, doneTarget]
-    let withAll = @[startTargets[newGameItem]] & toSeq(0 ..< leaguesInOrder.len) & doneTarget
+    let withAll = toSeq(0 ..< leaguesInOrder.len) & doneTarget
     let played = folder.playUntilClosed(newAutosave(folder / "autosave"), newGameNames,
       withoutLeague & withAll & @[slot, someClub, yesTarget, doneTarget, ord(competitionsItem),
                                   ord(portugueseTopic)],

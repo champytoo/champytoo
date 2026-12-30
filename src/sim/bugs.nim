@@ -70,8 +70,9 @@ type Bug* = enum
   forgottenManagers = "forgotten-managers"
   limitOfRelegated = "limit-of-relegated"
   lostTransfers = "lost-transfers"
+  forgottenLeagues = "forgotten-leagues"
 
-const pageBugs* = {keptCancelledOffers .. lostTransfers} ## of what the port does itself
+const pageBugs* = {keptCancelledOffers .. forgottenLeagues} ## of what the port does itself
 
 # What a number becomes that does not fit where the original keeps it.
 

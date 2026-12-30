@@ -86,6 +86,7 @@ type
     shelf: GameShelf
     found: FoundData ## in the folder whose page is shown
     wanted: set[DataKind] ## what of it is new
+    missing: seq[string] ## files of a database that is only there in part
     names: array[DataKind, string] ## such as `1996-97`, or "" for what has none
   NewDatabase = object
     ## One that has been read, before it is copied.
@@ -140,12 +141,10 @@ proc nameNew(found: FoundData; kind: DataKind): string =
 
 func joinKinds(kinds: set[DataKind]): string = toSeq(kinds).mapIt(it.trName).joinNames
 
-func describeMissing*(files: seq[string]): string =
-  ## Which files a folder lacks for a new game.
-  trCount(files.len, "There is no file {files} here.", "There are no files {files} here.",
-          files = files.mapIt(it.toUpperAscii).joinNames)
+func listFiles*(files: openArray[string]): string = files.mapIt(it.toUpperAscii).joinNames
+  ## Their names, as the player sees them in a folder.
 
-proc describe(task: DataImport; folder: string): Finds =
+func describe(task: DataImport): Finds =
   ## What the page of a folder says: what can be imported, all at once, and what has been before.
   result = Finds(subtitle: tr"Choose a Folder", canAct: task.wanted != {})
   for kinds in [task.wanted, task.found.kindsIn - task.wanted]:
@@ -154,25 +153,32 @@ proc describe(task: DataImport; folder: string): Finds =
       var text = kind.describe(isNew)
       if task.names[kind] != "": text.add ": " & task.names[kind].shortenSeason
       result.rows.add PickRow(name: text, isMarked: isNew, isFixed: true)
-  let missing = openGameFiles(folder).missingFiles
+  let (count, files) = (task.missing.len, task.missing.listFiles)
+  if result.canAct and count > 0:
+    result.rows.add PickRow(isFixed: true,
+      name: trCount(count, "Database not complete: {files} is missing",
+                    "Database not complete: {files} are missing", files = files))
   result.advice =
     if result.canAct:
       tr"<Import> copies the files into ChampyToo. Your original files are preserved."
+    elif count > 0:
+      trCount(count, "There is no file {files} here.", "There are no files {files} here.",
+              files = files)
     elif result.rows.len > 0: tr"All that is here is in ChampyToo already."
-    elif missing.len < databaseFiles.len: missing.describeMissing
     else: tr"Look for a folder with a database, photos or sounds of CM2."
 
 proc look(task: DataImport; folder: string): Finds =
   ## See what there is in a folder, and what of it is new.
   let library = task.shelf.store.library
   task.found = folder.findData
+  task.missing = if task.found[databaseData] == "": folder.findMissing else: @[]
   task.wanted = {}
   for kind in task.found.kindsIn:
     let source = task.found[kind]
     let imported = library.findImported(kind, source)
     if imported.isNone: task.wanted.incl kind
     task.names[kind] = if imported.isSome: imported.get else: task.found.nameNew(kind)
-  task.describe(folder)
+  task.describe
 
 proc readDatabase(task: DataImport): Option[NewDatabase] =
   ## Read a database, mend it, and ask when it begins. None if the player gives up. Raises a
@@ -243,6 +249,15 @@ proc use(task: DataImport; kinds: set[DataKind]; name: string) =
   store.keepSettings(task.display.settings)
   task.shelf.lookAgain
 
+func describeRest(task: DataImport; kinds: set[DataKind]): string =
+  ## What has come without a database, and why there was none.
+  result = tr("This is in ChampyToo now: {files}.", files = kinds.joinKinds)
+  if task.missing.len > 0:
+    result.add " >" & trCount(task.missing.len,
+      "The database was not imported, as the file {files} is missing.",
+      "The database was not imported, as the files {files} are missing.",
+      files = task.missing.listFiles)
+
 proc bring(task: DataImport): bool =
   ## Copy all that is new into the program. False if nothing comes of it.
   result = false
@@ -272,7 +287,7 @@ proc bring(task: DataImport): bool =
   if database.isSome: display.tellMoves(database.get.draft, database.get.moves)
   display.tell(Message(heading: title(), title: tr"Ready",
     text: if database.isSome: tr("New games can use the database <{name}> now.", name = name)
-          else: tr("This is in ChampyToo now: {files}.", files = kinds.joinKinds)))
+          else: task.describeRest(kinds)))
 
 proc importData*(display: Display; shelf: GameShelf) =
   ## Let the player look for files that the program can use, and copy them.

@@ -6,7 +6,7 @@ import std/[deques, options, os, sequtils, strutils]
 import helpers/[invented_worlds, own_games, roaming, suites]
 import sim/managers/manager_years
 import sim/teams/team_kinds
-import ui/[letters, menus, national_squads, page_parts, squad, wording]
+import ui/[bids, letters, menus, national_squads, page_parts, squad, wording]
 import world/player_facts
 import sim/random as luck
 import ui/menus as front_menu
@@ -120,6 +120,18 @@ suite "matches of the port alone":
     let first = newFolder().playFirst(newGameNames, newGameClicks, before, hasPlayedTwice,
                                       gameFolder = inventedFolder)
     first.compare(before.playAgain(hasPlayedTwice, gameFolder = inventedFolder), before)
+
+  test "begin with a word on how to select a player for whoever has selected nobody":
+    let folder = newFolder()
+    let game = folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
+      proc (clicker: Clicker; world: World) =
+        (clicker.numbers, clicker.words) = (newGameClicks.toDeque, newGameNames.toDeque)
+        clicker.decide = proc (clicker: Clicker) =
+          if clicker.findPages("You have not selected any.").len > 0: clicker.leave
+          elif clicker.isAtMenu: clicker.click(ord(goOnItem))
+          else: clicker.click([doneTarget, acceptTarget, noTarget].filterIt(clicker.has(it))[0]),
+      gameFolder = inventedFolder)
+    check game.clicker.findPages("You have not selected any. To select a player,").len == 1
 
 # --- Watched matches ---
 # Matches of others that somebody watches in the middle of a season, in a game of the port alone.

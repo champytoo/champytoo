@@ -1,7 +1,7 @@
 ## From the start of the program to a game that can be played, a new one or a saved one.
 
-import std/[options, setutils, times]
-import ../../io/texts
+import std/[options, setutils, strutils, times]
+import ../../io/[game_files, texts]
 import ../../sim/games
 import ../../ui/[database_pages, display, languages, menus, notices, page_parts]
 import ../../world/[creation, game_store]
@@ -16,6 +16,7 @@ type NewGameRules* = object
   ## Mistakes of the original:
   warnsOfSpace*: bool ## that the disk is full, when the player only wants to keep an old game
   runsTitleTogether*: bool ## as in `EnglishGame`
+  forgetsLeagues*: bool ## Whoever has chosen none has to begin anew at the first menu.
 
 const stepTime = initDuration(milliseconds = 400) ## that the player is at least told of a step
 
@@ -31,12 +32,13 @@ func noLeagues(): Message =
   Message(heading: gameName, title: tr"Error",
           text: tr("{game} must have at least one league selected to run.", game = gameName))
 
-proc chooseLeagues*(display: Display; folder: string): Option[set[Country]] =
-  ## The leagues that are played match by match, as many as the player likes; none if there is not
-  ## even one, or if the player goes back.
+proc chooseLeagues*(display: Display; folder: string; version = "";
+                    rules = NewGameRules()): Option[set[Country]] =
+  ## The leagues that are played match by match, as many as the player likes; none if the player
+  ## goes back.
   var chosen: set[Country]
   while true:
-    display.show(leaguesPage(display.lettering, chosen, folder))
+    display.show(leaguesPage(display.lettering, chosen, folder, version))
     let number = display.ask
     if number == escapeTarget: break
     elif number != doneTarget:
@@ -45,7 +47,7 @@ proc chooseLeagues*(display: Display; folder: string): Option[set[Country]] =
     elif chosen != {}: return some(chosen)
     else:
       display.tell(noLeagues())
-      break
+      if rules.forgetsLeagues: break
   none(set[Country])
 
 proc askForSlot(display: Display; shelf: GameShelf; leagues: set[Country];
@@ -83,26 +85,33 @@ proc prepare(display: Display; shelf: GameShelf; rules: NewGameRules;
   else: none(string)
 
 func askForDatabase(): Message =
-  ## How to add the clubs and players, which do not come with the program.
+  ## Whether to add the clubs and players, which do not come with the program.
   let need = tr("A new game needs a database with clubs and players, such as that of your copy " &
                 "of Championship Manager 97/98.")
-  let advice = tr("Choose <{button}> on the page before, and then the folder with your copy.",
-                  button = importDataItem.trName)
-  Message(heading: title(), title: tr"Files Are Missing", text: need & " >" & advice)
+  let files = tr("These are the files {files}. They are in the folder where the game is " &
+                 "installed, which is usually called CM9798.",
+                 files = databaseFiles.listFiles)
+  Message(heading: title(), title: tr"Files Are Missing", expectsYes: true,
+          text: [need, files, tr"Import them now ?"].join(" >"))
+
+proc findDatabase(display: Display; shelf: GameShelf): Option[Collection] =
+  ## The database for a new game. If there is none yet, the player can bring one first.
+  let library = shelf.store.library
+  if library.listDatabases.len == 0:
+    if not display.confirm(askForDatabase()): return none(Collection)
+    display.visit(display.importData(shelf))
+  display.pickDatabase(library, title())
 
 proc beginNewGame(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   ## Create a game as the player wants it. False if they have changed their mind, or if there are
   ## no clubs and players.
   let display = menus.display
-  let library = shelf.store.library
-  let database = display.pickDatabase(library, title())
-  if database.isNone:
-    if library.listDatabases.len == 0: display.tell(askForDatabase())
-    return false
+  let (database, version) = (display.findDatabase(shelf), menus.version)
+  if database.isNone: return false
   let folder = database.get.folder
   shelf.useDatabase(folder)
   while true:
-    let leagues = display.chooseLeagues(library.mainFolder)
+    let leagues = display.chooseLeagues(shelf.store.library.mainFolder, version, rules)
     if leagues.isNone: return false
     let faults = shelf.findFaults(leagues.get)
     if faults.len > 0:
@@ -122,9 +131,11 @@ proc beginNewGame(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
 # --- Start ---
 # From the start of the program to a game that can be played.
 
-proc chooseStart(display: Display; shelf: GameShelf): Option[StartItem] =
+proc chooseStart(menus: Menus; shelf: GameShelf): Option[StartItem] =
   ## What to begin with; none to leave the program.
-  display.show(startPage(display.lettering, shelf.store.library.mainFolder, shelf.additions))
+  let (display, library) = (menus.display, shelf.store.library)
+  display.show(startPage(display.lettering, library.mainFolder, shelf.additions, menus.version,
+                         lacksDatabase = library.listDatabases.len == 0))
   let number = try: display.ask
                except PlayerQuit: return none(StartItem)
   for item, target in startTargets:
@@ -167,7 +178,7 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   var isReady = false
   result = false
   while not isReady:
-    let item = display.chooseStart(shelf)
+    let item = menus.chooseStart(shelf)
     if item.isNone:
       menus.doors.quitProgram()
       return
@@ -180,7 +191,8 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
     of importDataItem: display.visit(display.importData(shelf))
     of bestManagersItem: display.visit(menus.showHallOfFame)
     of choicesItem:
-      display.showGameOptions(shelf.store, importMore = proc () = display.importData(shelf))
+      display.showGameOptions(shelf.store, menus.game, isInGame = false,
+                              importMore = proc () = display.importData(shelf))
     of editItem: display.visit(display.editDatabase(shelf))
     of importItem:
       display.visit: result = display.importGame(shelf)

@@ -232,6 +232,28 @@ suite "importing game data":
     let start = newFolder().playAlone([source], importData, typed, doneTarget)
     check start.clicker.findPages("There are no files PLAYERS.DB1 and MGDATA.DB1 here.").len == 1
 
+  test "says which files of a database are missing also if there is something else":
+    let source = newFolder() / folderName
+    source.writeGame(openInvented())
+    removeFile(source / "PLAYERS.DB1")
+    for place in [source, source.parentDir]: # also if it is in a folder within that
+      let folder = newFolder()
+      let start = folder.playAlone([place, "Grounds"], importData, typed, everything, doneTarget)
+      check start.clicker.findPages("Database not complete: PLAYERS.DB1 is missing").len == 1
+      check start.clicker.findPages("not imported, as the file PLAYERS.DB1 is missing").len == 1
+      check newGameStore(folder).library.listPhotos.len == 1
+
+  test "says so if a folder is hidden from the program, and not that it is empty":
+    when defined(posix):
+      let source = newFolder()
+      setFilePermissions(source, {})
+      defer: setFilePermissions(source, {fpUserRead, fpUserWrite, fpUserExec})
+      check not source.mayLookInto
+      let start = newFolder().playAlone([source], importData, typed, doneTarget)
+      check start.clicker.findPages("ChampyToo may not look into this folder.").len == 1
+      check start.clicker.findPages("Look for a folder with a database").len == 1 # before it
+      check start.clicker.findPages("Privacy & Security").len == (if defined(macosx): 1 else: 0)
+
   test "begins where the player has their own folders":
     let start = newFolder().playAlone([], importData, doneTarget)
     check start.clicker.findPages("Parent folder").len == 1

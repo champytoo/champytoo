@@ -39,15 +39,16 @@ func countForeigners(contest: Contest; side: MatchSide): int =
   for _, player in contest.wearers(side):
     if contest.game.isForeigner(contest.game.players[player], team): inc result
 
-func judgeTeam*(contest: Contest; side: MatchSide;
-                saysTooLate = true): tuple[canPlay: bool; faults: seq[Message]] =
-  ## The original says of whoever was signed too late that he is cup tied.
+func judgeTeam*(contest: Contest; side: MatchSide; saysTooLate = true;
+                saysHow = false): tuple[canPlay: bool; faults: seq[Message]] =
+  ## The original says of whoever was signed too late that he is cup tied. It does not say how to
+  ## name a team either.
   let competition {.cursor.} = contest.game.competitions[contest.match.competition.get]
   result.faults = contest.describeObstacles(side, saysTooLate)
   result.canPlay = result.faults.len == 0
   let named = contest.countNamed(side)
   if named < contest.lastShirt:
-    result.faults.add contest.describeCount(side, named)
+    result.faults.add contest.describeCount(side, named, saysHow)
     if named < fewestPlayers: result.canPlay = false
   let foreigners = contest.countForeigners(side)
   if foreigners > competition.foreigners:
@@ -169,6 +170,7 @@ type
     stage: WorldStage
     show: MatchShow
     before: Table[PlayerId, Standing] ## of everybody in the squads of today
+    saysHow*: bool ## Does whoever names nobody hear how that is done?
   Standing = object
     ## What a player was in the team before the matches of the day.
     isUnavailable: bool
@@ -273,7 +275,7 @@ proc isContent(host: MatchHost; contest: var Contest; side: MatchSide): bool =
   ## Tell a person what is wrong with their team. If it can play, ask whether it shall.
   let team = contest.team(side).club.get
   let (canPlay, faults) = contest.judgeTeam(side,
-    saysTooLate = lateSigningsCupTied notin host.pages.kept)
+    saysTooLate = lateSigningsCupTied notin host.pages.kept, saysHow = host.saysHow)
   host.share(contest):
     for fault in faults: host.display.tell(fault)
   if not canPlay: return false

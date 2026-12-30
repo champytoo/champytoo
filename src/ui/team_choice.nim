@@ -121,4 +121,5 @@ func teamChoicePage*(lettering: Lettering; game: Game; request: TeamRequest; tea
   if request.kind notin {vacantTeams, humanTeams} and request.limit != onlyNational:
     result.addKinds(request) # which L1 and R1 then go through instead of the parts
   result.opening.start = some(0) # in the list, as one has to be chosen
+  if request.newManager == some(1): result.back = some(escapeTarget) # `Done` needs somebody
   result.addList(game, teams, shown, request.kind)

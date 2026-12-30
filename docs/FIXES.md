@@ -1,6 +1,6 @@
 # Fixes
 
-**79 issues of the original are fixed so far.**
+**80 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -153,6 +153,10 @@ the controller and the options. [PLAYING.md](PLAYING.md) describes that.
   game makes it up. If the result is too poor, it raises all his skills. The original forgot the last one on its
   list, technique. So the technique of these players stayed very low. You only see this in a new game, and in
   new players. `--keep-bug=low-technique` restores it.
+
+- ●○○ **You stay on the choice of leagues when you have not chosen any.** The game says that it needs at least one, and
+  then shows the leagues again. The original went back to the first menu, so you had to begin anew.
+  `--keep-bug=forgotten-leagues` restores it.
 
 - ●○○ **Every manager and every game has a name.** The original also took an empty text for it, so there was a blank
   where the name should be. Now `Done` is gray until you have typed something. One of the two names is enough for a

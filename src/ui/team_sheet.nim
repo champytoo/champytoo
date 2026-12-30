@@ -79,15 +79,18 @@ func describeObstacle*(contest: Contest; side: MatchSide; shirt: int; obstacle: 
                else: " " & tr("You have selected him at No. {shirt}.", shirt = shirt)
   Message(team: team, title: contest.titleObstacle(player, known), text: text & ending)
 
-func describeCount*(contest: Contest; side: MatchSide; count: int): Message =
-  ## That not every shirt has a wearer.
+func describeCount*(contest: Contest; side: MatchSide; count: int; saysHow = false): Message =
+  ## That not every shirt has a wearer. If nobody has one, it can also say how to give them out,
+  ## which the original did not.
   let team = contest.team(side).club.get
   let allowed = tr("You are allowed to select {number} players in the match day squad for " &
                    "{competition} matches.", number = contest.playersWanted,
                    competition = contest.competitionName) & " "
   if count == 0:
     Message(team: team, title: tr"No Players Selected",
-            text: allowed & tr"You have not selected any.")
+            text: allowed & tr"You have not selected any." & (if saysHow: " >" & tr(
+              "To select a player, choose the box in front of his name. Then he gets the " &
+              "lowest free number.") else: ""))
   else:
     Message(team: team, title: tr"Too Few Players",
             text: allowed & tr("You have selected only {number}.", number = spell(count)))

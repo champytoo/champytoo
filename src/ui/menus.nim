@@ -74,7 +74,7 @@ const
   autosaveTarget* = 0 ## beside the slots
   startTargets*: array[StartItem, int] = [0, 4, 5, 6, 7, 8, 9, 10]
   newItems* = {importItem .. editItem}
-  version = "9798 v2.93 GBR"
+  originalVersion = "9798 v2.93 GBR"
   (versionLeft, versionTop) = (5, 0)
   (folderRight, folderTop) = (635, 57)
   mostOfFolder = 600 ## of its path; the original's was never that long
@@ -112,13 +112,18 @@ func addFolder(page: var Page; path: string; room: int) =
   ## Which folder it is about. Of a long path the end says more.
   page.addNote(folderRight, folderTop, page.lettering.endOf(path, tiny, room), toLeft = true)
 
-func addNotes(page: var Page; folder: string) =
-  ## Which version of the game this is, and where it keeps its files.
+func addNotes(page: var Page; folder, version: string) =
+  ## Which version of the program this is, and where it keeps its files. Without a `version` it is
+  ## the original's page.
   page.addFolder(folder.readable, mostOfFolder)
-  page.addNote(versionLeft, versionTop, version)
+  page.addNote(versionLeft, versionTop,
+               if version == "": originalVersion else: "ChampyToo " & version)
 
-func startPage*(lettering: Lettering; folder: string; additions: set[StartItem]): Page =
-  ## What to begin with. The `additions` are items that the original did not have.
+func startPage*(lettering: Lettering; folder: string; additions: set[StartItem];
+                version = ""; lacksDatabase = false): Page =
+  ## What to begin with. The `additions` are items that the original did not have. Who
+  ## `lacksDatabase` begins with bringing one. The page counts as another one when it is there, as
+  ## then they begin with a new game.
   var menu = Menu(photo: managersPhoto, title: gameName, subtitle: tr"Options")
   for item, number in startTargets:
     if item notin newItems or item in additions:
@@ -127,14 +132,18 @@ func startPage*(lettering: Lettering; folder: string; additions: set[StartItem])
                     bottom = barButton(some(doneTarget), @[tr"Quit Program"], large))
   result.opening.isHome = true
   result.endsProgram = true
-  result.addNotes(folder)
+  if lacksDatabase:
+    result.opening.start = some(startTargets[importDataItem])
+    result.opening.screen.add "/no database"
+  result.addNotes(folder, version)
 
-func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string): Page =
+func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string;
+                  version = ""): Page =
   ## The leagues that a new game can have. The target of each is its place in the list.
   result = newPage(lettering)
   result.addTitle(gameName)
   result.addSubtitle(tr"Choose Leagues to Run")
-  result.addNotes(folder)
+  result.addNotes(folder, version)
   result.addShade(leaguesArea)
   for number, row in leaguesArea.inside(leaguesMargin).rows(leaguesInOrder.len):
     let country = leaguesInOrder[number]

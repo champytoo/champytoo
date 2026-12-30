@@ -33,19 +33,33 @@ proc isAboveHome(folder: string): bool =
   let home = getHomeDir().normalizedPath
   home == folder.normalizedPath or home.isRelativeTo(folder.normalizedPath)
 
-proc findData*(folder: string): FoundData =
-  ## What there is in a folder, or else in the folders within it. Those nearest to it count.
-  result = default(FoundData)
+iterator walkNear(folder: string): string =
+  ## A folder and those within it, the nearest first.
   var (folders, depths, next) = (@[folder], @[0], 0)
   while next < min(folders.len, mostFolders):
     let (current, depth) = (folders[next], depths[next])
     inc next
-    for kind, found in result.mpairs:
-      if found == "" and current.has(kind): found = current
-    if result.allIt(it != "") or depth == mostDepth or folder.isAboveHome: continue
+    yield current
+    if depth == mostDepth or folder.isAboveHome: continue
     for inner in current.listFolders:
       folders.add inner
       depths.add depth + 1
+
+proc findData*(folder: string): FoundData =
+  ## What there is in a folder, or else in the folders within it. Those nearest to it count.
+  result = default(FoundData)
+  for current in folder.walkNear:
+    for kind, found in result.mpairs:
+      if found == "" and current.has(kind): found = current
+    if result.allIt(it != ""): return
+
+proc findMissing*(folder: string): seq[string] =
+  ## The files that are missing for a database of which only a part is there, in a folder or in
+  ## those within it.
+  result = @[]
+  for current in folder.walkNear:
+    let missing = openGameFiles(current).missingFiles
+    if missing.len in 1 ..< databaseFiles.len: return missing
 
 # --- Known files ---
 # The files of Championship Manager itself, so that nobody has to give them a name.

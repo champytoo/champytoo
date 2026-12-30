@@ -19,6 +19,7 @@ type
     title*, text*: string
     isLine*: bool ## show the text as a single line in larger letters
     answers*: Answers
+    expectsYes*: bool ## or else a question begins at the answer that changes nothing
 
 const
   noTarget* = 0
@@ -66,7 +67,7 @@ func messagePage*(lettering: Lettering; photo: Photo; letter: Letter): Page =
   if letter.today.isSome: result.addDate(letter.weekday, letter.today.get)
   result.addText(letter)
   result.addAnswers(letter.answers)
-  # Each message is a page of its own. A question begins at the answer that changes nothing.
+  # Each message is a page of its own.
   if letter.answers == yesOrNo:
-    result.opening.start = some(noTarget)
+    result.opening.start = some(if letter.expectsYes: yesTarget else: noTarget)
     result.back = some(noTarget)

@@ -80,21 +80,20 @@ proc showControls(display: Display) =
     if number == doneTarget: return
     help.device = InputDevice.clicked(number)
 
-proc showGameOptions*(display: Display; store: GameStore; game = none(Game);
+proc showGameOptions*(display: Display; store: GameStore; game: Game; isInGame: bool;
                       importMore: proc () {.gcsafe.} = nil) =
   ## Let the player decide how the program is to be, and how the next new game is, or see what was
-  ## decided about the `game` that they play. More data can only be imported before there is one.
-  let shown = game.get(Game())
+  ## decided about the one that they play. More data can only be imported before there is one.
   display.visit:
     while true:
-      display.show(menuPage(display.lettering, shown, gameOptionsMenu(isInGame = game.isSome)))
+      display.show(menuPage(display.lettering, game, gameOptionsMenu(isInGame)))
       let number = display.ask
       if number == doneTarget: break
       let section = OptionsSection.clicked(number)
       display.visit:
         case section
         of newGamesSection, matchesSection, displaySection:
-          display.showSection(store, shown, section, isInGame = game.isSome)
+          display.showSection(store, game, section, isInGame)
         of controlsSection: display.showControls
         of dataSection: display.showImported(store, importMore)
       store.keepSettings(display.settings)

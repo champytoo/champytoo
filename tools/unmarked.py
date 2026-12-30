@@ -47,9 +47,12 @@ ALLOWED = {
     ('src/ui/researchers.nim', None),
     *((f'src/play/competitions/{name}.nim', club) for name in ('match_results', 'season_outcomes')
       for club in ('Juventus', 'Dortmund', 'Borussia MGB')),
-    # The version of the original, and a mark that tells a screen from others.
+    # The versions of the original and of the port, a page on the web, and marks that tell a screen from others.
     ('src/ui/menus.nim', '9798 v2.93 GBR'),
+    ('src/ui/menus.nim', 'ChampyToo '),
+    ('src/ui/credits.nim', 'https://github.com/champytoo/champytoo'),
     ('src/ui/credits.nim', 'Credits'),
+    ('src/ui/menus.nim', '/no database'),
     # The original's title that lacks a space, which only tests show.
     ('src/ui/menus.nim', 'Game'),
     # What only programmers read, if a part of the program is missing or wrong.

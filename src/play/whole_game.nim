@@ -3,6 +3,7 @@
 
 import std/options
 import ../app/window_display
+from ../app/sdl import version
 import ../io/comments_file
 import ../sim/random
 import ../ui/[display, languages]
@@ -136,6 +137,8 @@ proc putTogether(game: WholeGame) =
   let lines = game.store.library.openUsual.readLines
   game.parts = game.world.newGameParts(game.display, newDoors(), game.store, lines, game.kept,
                                        beforeMenu = proc () = game.keepPlace)
+  game.parts.menus.version = version
+  game.parts.matchHost.saysHow = true
   game.display.game = game.parts.shownWorld
   let doors = game.parts.doors
   doors.connect(game.display, game.parts.teamPages)
@@ -164,7 +167,8 @@ proc start(game: WholeGame) =
   let shelf = game.world.newShelf(game.store, game.autosave, game.places, game.kept,
                                   proc () = game.useFiles)
   let rules = NewGameRules(warnsOfSpace: wrongSpaceMessage in game.kept,
-                           runsTitleTogether: joinedGameTitle in game.kept)
+                           runsTitleTogether: joinedGameTitle in game.kept,
+                           forgetsLeagues: forgottenLeagues in game.kept)
   var isSaved = false
   game.parts.whileInMenu: isSaved = game.parts.menus.showStart(shelf, rules)
   if shelf.nextStep.isSome: game.parts.year.resume(shelf.nextStep.get)

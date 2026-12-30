@@ -39,6 +39,7 @@ type
     squad*: Option[ClubId] ## or the players of this team
     isLine*: bool ## show the text as a single line in larger letters
     photo*: Photo
+    expectsYes*: bool ## The answer to this question is `Yes` for nearly everybody.
   TextRequest* = object
     ## Something for the player to type.
     title*, prompt*: string

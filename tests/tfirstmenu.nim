@@ -2,14 +2,16 @@
 ##
 ## Needs nothing of the original.
 
-import std/[deques, options, os, sequtils, strutils]
+import std/[deques, options, os, sequtils]
+from std/strutils import contains, endsWith, join, startsWith
 import helpers/[invented_worlds, own_games, suites]
 import app/exchange
+from app/sdl import version
 import io/[sealed_files, stored_values]
 import sim/[games, random]
 import sim/competitions/outcomes
-import ui/[areas, controls, display, game_options, input_help, languages, lettering, letters, menus,
-           page, page_parts]
+import ui/[areas, controls, credits, display, game_options, input_help, languages, lettering, letters,
+           list_pages, menus, notices, page, page_parts]
 import world/game_store
 from helpers/folders import newFolder
 
@@ -38,7 +40,7 @@ proc playWithout(clicks: seq[int]; words: seq[string] = @[];
 proc playAdding(folder, source: string): Played =
   ## Hear that there are no files in a folder, put those of another one there, and begin a game.
   proc prepare(clicker: Clicker; world: World) =
-    clicker.numbers = [startTargets[newGameItem], doneTarget].toDeque
+    clicker.numbers = [startTargets[newGameItem], noTarget].toDeque
     clicker.words = newGameNames.toDeque
     clicker.decide = proc (clicker: Clicker) =
       if fileExists(folder / "PLAYERS.DB1"): clicker.leave
@@ -71,16 +73,88 @@ suite "the first menu of the port":
   test "stays there when Enter is pressed":
     check countEnters(most = 2) == 2
 
+  test "says which version of ChampyToo it is, and the original's says which that was":
+    let start = newFolder().playFrom([], doneTarget)
+    check start.findPages("ChampyToo " & version).len == 1
+    check start.findPages("9798 v2.93 GBR").len == 0
+    let original = startPage(readGameFonts().measure, "folder", {})
+    check original.strokes.anyIt(it.kind == textStroke and it.text == "9798 v2.93 GBR")
+
+  test "returns to the choice of leagues when none was chosen, with nothing lost":
+    let folder = newFolder()
+    let start = folder.playUntilClosed(newAutosave(folder / "autosave"), newGameNames,
+      @[startTargets[newGameItem], doneTarget, doneTarget] & newGameClicks[1 .. ^1],
+      gameFolder = inventedFolder)
+    check start.clicker.findPages("must have at least one league").len == 1
+    check start.world.game.humans.len == 1
+    proc prepare(clicker: Clicker; world: World) =
+      clicker.numbers = [startTargets[newGameItem], doneTarget, doneTarget, doneTarget].toDeque
+    let original = newFolder().playWith(newAutosave(""), luck.Random(state: 1), prepare,
+                                        kept = {forgottenLeagues}, gameFolder = inventedFolder)
+    check not original.wasClosed # as the last click was on `Quit Program`
+
+suite "the choice of the first team":
+  test "can be left for the first menu, after a question":
+    for (key, answer) in {escape: yesTarget, stepBack: yesTarget}:
+      let folder = newFolder()
+      let start = folder.playFrom([""], newGameClicks[0 .. 3] & @[key, noTarget, key, answer,
+                                                                  doneTarget])
+      check start.findPages("Quit without saving").len == 2
+      check start.findPages("Restore").len == 2 # the first menu, before and after
+      check not fileExists(folder.saveOf(slot))
+
+  test "still needs somebody to join when it is done":
+    let start = newFolder().playFrom([""], newGameClicks[0 .. 3] &
+      @[doneTarget, doneTarget, escape, yesTarget, doneTarget])
+    check start.findPages("Select Team").len == 2
+    check start.findPages("Quit without saving").len == 1
+
+suite "the credits":
+  func texts(page: Page): string =
+    page.strokes.filterIt(it.kind == textStroke).mapIt(it.text).deduplicate(
+      isSorted = true).join(" ") # each is drawn twice, as it has a shadow
+
+  proc show(shown: int; version = ""): string =
+    creditsPage(readGameFonts().measure, Game(), gameName, shown, version).texts
+
+  test "begin with ChampyToo, and then are the original's":
+    let own = show(1, version)
+    for words in ["version " & version, "GNU General Public License",
+                  "https://github.com/champytoo/champytoo"]: check words in own
+    check countCreditsPages(version) == countCreditsPages("") + 1
+    for page in 2 .. countCreditsPages(""): # The first one has a way back now.
+      check show(page + 1, version) == show(page)
+
 suite "without a copy of the game":
   test "all of the first menu can be opened, and a new game says what it needs":
     var clicks: seq[int]
     for item in [newGameItem, restoreItem, deleteItem, importDataItem, bestManagersItem,
                  importItem]:
-      clicks.add @[startTargets[item], doneTarget]
+      clicks.add @[startTargets[item], if item == newGameItem: noTarget else: doneTarget]
     let start = playWithout(clicks).clicker
     check start.findPages("A new game needs a database").len == 1
-    check start.findPages("Choose <Import Game Data>").len == 1
+    check start.findPages("TMDATA.DB1, PLAYERS.DB1 and MGDATA.DB1").len == 1
     check start.findPages("No saved games exist").len == 2
+
+  test "a new game leads to the import, and goes on from there":
+    let start = playWithout(@[startTargets[newGameItem], yesTarget, cornerTarget, actionTarget,
+                              doneTarget] & newGameClicks[1 .. ^1],
+                            @[inventedFolder, ""] & @newGameNames)
+    check start.clicker.findPages("Import them now ?").len == 1
+    check start.clicker.findPages("New games can use the database").len == 1
+    check start.world.game.humans.len == 1
+
+  test "a new game begins nothing if nothing was imported":
+    let start = playWithout(@[startTargets[newGameItem], yesTarget, doneTarget, doneTarget])
+    check start.clicker.findPages("Choose Leagues to Run").len == 0
+
+  test "the import is selected first, and a new game once there is something":
+    let lettering = readGameFonts().measure
+    let (without, with) = (startPage(lettering, "", {importDataItem}, lacksDatabase = true),
+                           startPage(lettering, "", {importDataItem}))
+    check without.opening.start == some(startTargets[importDataItem])
+    check with.opening.start == some(startTargets[newGameItem])
+    check with.opening.screen != without.opening.screen
 
   test "files that the player adds meanwhile are found":
     let folder = newFolder()

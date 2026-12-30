@@ -11,13 +11,27 @@ const
   nextTarget* = 2
   developerPages = 2
   rows = 16 ## of researchers on a page
-  creditsPageCount* = developerPages + everyResearcher.len div rows
+  originalPages = developerPages + everyResearcher.len div rows
+  address = "https://github.com/champytoo/champytoo"
 
   boxArea = area(20, 120, 601, 301)
   textRow = area(30, 130, 580, 23)
   boxMargin = 2
   columnWeights = [1, 5] ## places and names
   buttonWeights = [1, 3, 1]
+
+func countCreditsPages*(version: string): int =
+  ## The original's, and before them one about ChampyToo if it has a `version`.
+  if version == "": originalPages else: originalPages + 1
+
+func describeProgram(version: string): string =
+  ## What ChampyToo is, and where to report what is wrong with it.
+  [tr("This is version {version} of ChampyToo, a modern reimplementation of Championship " &
+      "Manager 97/98.", version = version),
+   tr("ChampyToo is free software. You can use, change and share it under the GNU General " &
+      "Public License, version 3 or any later version."),
+   tr("If something goes wrong, please report it here:"), address,
+   tr("The next pages name those who made the original game.")].join(" > >")
 
 func thankDevelopers(page: range[1 .. developerPages]; gameName: string): string =
   let paragraphs = case page
@@ -55,25 +69,31 @@ func addResearchers(page: var Page; game: Game; number: int) =
                    style(small, white).onBox(darkBlue))
     page.writeLeft(columns[1], "   " & group.names.joinNames, style(small, white))
 
-func addButtons(page: var Page; shown: int) =
+func addButtons(page: var Page; shown, count: int) =
   ## The button to leave, and those to the pages before and after.
   let back = barButton(some(backTarget), @[tr("<< Back", context = "to the page before")], medium)
   let next = barButton(some(nextTarget), @[tr("Next >>", context = "to the page after")], medium)
   if shown == 1: page.addBar(bottomBar, [doneButton, next], buttonWeights[1 .. 2])
-  elif shown == creditsPageCount: page.addBar(bottomBar, [back, doneButton], buttonWeights[0 .. 1])
+  elif shown == count: page.addBar(bottomBar, [back, doneButton], buttonWeights[0 .. 1])
   else: page.addBar(bottomBar, [back, doneButton, next], buttonWeights)
   page.letTurn(previous = if shown == 1: nextTarget else: backTarget,
-               next = if shown == creditsPageCount: backTarget else: nextTarget)
+               next = if shown == count: backTarget else: nextTarget)
   page.opening.screen = "Credits"
 
-func creditsPage*(lettering: Lettering; game: Game; gameName: string; shown: int): Page =
+func creditsPage*(lettering: Lettering; game: Game; gameName: string; shown: int;
+                  version = ""): Page =
   ## The page with the number `shown`, from 1.
   result = newPage(lettering, creditsPhoto)
-  let isAboutDevelopers = shown <= developerPages
+  let count = countCreditsPages(version)
+  let number = shown - (count - originalPages) ## of the original's, or 0
+  let words = if number == 0: version.describeProgram
+              elif number <= developerPages: number.thankDevelopers(gameName)
+              else: ""
   result.addTitle(gameName)
-  result.addSubtitle(if isAboutDevelopers: tr"Development Team" else: tr"Other Researchers")
+  result.addSubtitle(if number == 0: tr"About ChampyToo"
+                     elif words != "": tr"Development Team"
+                     else: tr"Other Researchers")
   result.addShade(boxArea)
-  if isAboutDevelopers:
-    result.addParagraphs(textRow, shown.thankDevelopers(gameName), style(large, silver))
-  else: result.addResearchers(game, shown - developerPages - 1)
-  result.addButtons(shown)
+  if words != "": result.addParagraphs(textRow, words, style(large, silver))
+  else: result.addResearchers(game, number - developerPages - 1)
+  result.addButtons(shown, count)

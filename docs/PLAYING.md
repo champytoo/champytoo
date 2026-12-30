@@ -76,6 +76,7 @@ The page says for a moment which one it is. The next match begins with the speed
 **Back** leads back from every page that you have opened yourself, such as from the page of a player to his team, and
 from there to the main menu. It cancels where a page has `Cancel`, and answers a question with `No`. On the main menu,
 and on pages that the game shows by itself, such as results and news, it does nothing. There you go on with `Done`.
+Before the first person of a new game has a team, it leads to the first menu, after a question.
 
 **Main Menu** leads back there at once from any page that you have opened from it. It also cancels what you do on that
 page. Elsewhere, such as in the first menus or after a match, it does the same as **Back**.
@@ -99,7 +100,8 @@ If you use the directions, something fitting is selected when a new screen comes
   number;
 - in other lists of players to choose from, such as those of a search, the first name, and in the options the first one;
 - where you have to choose something, such as the leagues or your team, the first entry;
-- in a menu its first button, which is `Done` in the main menu on a new day;
+- in a menu its first button, which is `Done` in the main menu on a new day, and on the first menu `Import Game Data`
+  while there is no database;
 - on all other screens with a `Done` that button;
 - where you decide about something, what changes nothing, such as `No`;
 - in other lists the first entry.
@@ -155,10 +157,15 @@ from box to box, and during a match they lead from a shirt to those that it can 
 ## Importing game data
 
 ChampyToo starts without any files of the original, and then shows a photo of its own. To begin a new game you need a
-database. Choose `Import Game Data` on the first menu. The page begins in your home folder. Go to another folder from
-there, or type its path with `Type a folder`. ChampyToo also looks into the folders within it. When it finds something
-new, `Import` copies all of that at once. The list says what is new, and what you have already.
-It also names the databases and photos that it knows, such as `96/97`.
+database. Choose `Import Game Data` on the first menu. If you choose `New Game` while there is no database, ChampyToo
+offers to import one first, and then goes on with the new game. The page begins in your home folder. Go to another
+folder from there, or type its path with `Type a folder`. ChampyToo also looks into the folders within it. When it finds
+something new, `Import` copies all of that at once. The list says what is new, and what you have already.
+It also names the databases and photos that it knows, such as `96/97`. If only a part of a database is there, it says
+which files are missing.
+
+If the page says that ChampyToo may not look into a folder, the system keeps it hidden. On a Mac you can allow it in the
+System Settings, under `Privacy & Security` and `Files and Folders`. You can also copy the files to another folder.
 
 This can be imported:
 
