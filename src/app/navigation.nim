@@ -115,11 +115,23 @@ func findNext*(controls: seq[Control]; start: Control; direction: Direction;
   if row.len > 0: return row.findClosest(start, direction, lean)
   beyond.filterIt(it.isMoreAhead(start, direction)).findClosest(start, direction, lean)
 
+func findOtherEnd(row: seq[Control]; start: Control; direction: Direction): Control =
+  ## The first in a row for who goes to the right, and the last for who goes to the left.
+  result = start
+  for control in row:
+    let isFurther = if direction == toLeft: control.middle.x > result.middle.x
+                    else: control.middle.x < result.middle.x
+    if isFurther: result = control
+
 func findAcross*(controls: seq[Control]; start: Control; direction: Direction;
                  lean = none(Direction)): Option[Control] =
-  ## Where the screen begins again below its last row or above its first one: in the row at the
-  ## other end, what is closest. None to the left and the right.
-  if direction notin {up, down} or controls.len == 0: return none(Control)
+  ## Where one comes in again who leaves the screen, as nothing is there any more: at the other end
+  ## of the same row, or below the last row and above the first one in the row at the other end,
+  ## where it is closest.
+  if controls.len == 0: return none(Control)
+  if direction in {toLeft, toRight}:
+    let otherEnd = controls.filterIt(it.isBeside(start)).findOtherEnd(start, direction)
+    return if otherEnd == start: none(Control) else: some(otherEnd)
   var last = controls[0]
   for control in controls:
     let isFurther = if direction == down: control.y < last.y
@@ -181,14 +193,6 @@ func findOutside(controls: seq[Control]; start: Control; direction: Direction;
     control.middle.y in top ..< bottom and (isNextColumn or control.isMoreAhead(start, direction))
   controls.filterIt(it.isBeyond(start, direction) and it.isOutside)
     .findClosest(start, direction, lean)
-
-func findOtherEnd(row: seq[Control]; start: Control; direction: Direction): Control =
-  ## The first in a row for who goes to the right, and the last for who goes to the left.
-  result = start
-  for control in row:
-    let isFurther = if direction == toLeft: control.middle.x > result.middle.x
-                    else: control.middle.x < result.middle.x
-    if isFurther: result = control
 
 func findOnNextPage*(controls: seq[Control]; before: Control;
                      direction: Direction): Option[Control] =

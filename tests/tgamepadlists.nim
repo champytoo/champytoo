@@ -183,10 +183,13 @@ suite "the directions in a list":
   test "lead to the next column also from a row that it does not have":
     check screen.walk(12, rightCommand) == [21]
 
-  test "lead from the last row of the screen to the first, but not from one side to the other":
+  test "lead from one edge of the screen to the other":
     check screen.walk(4, downCommand, upCommand) == [2, 4]
     check screen.walk(1, upCommand, downCommand) == [3, 1]
-    check screen.walk(2, rightCommand) == [2]
+    check screen.walk(2, rightCommand, leftCommand) == [1, 2]
+    check screen.walk(3, leftCommand, rightCommand) == [4, 3]
+    let single = Screen(page: ShownPage(controls: @[button(1, 0, 10), button(2, 0, 100)]))
+    check single.walk(1, rightCommand, leftCommand) == [1, 1] # there is only one in the row
 
   test "lead to the side where the player went before, if two are as close as each other":
     # Four boxes above three, each of which begins below the middle of one.
@@ -282,13 +285,14 @@ suite "what a controller selects":
     for (number, _) in tour: expected.add number
     check selected == expected
 
-  test "goes along the buttons above a squad, and not down to the players":
+  test "goes round along the buttons above and below a squad, and not to the players":
     let squad = pages[2]
-    let buttons = squad.controls.filterIt(it.y == squad.controls.find(ord(topicButton)).get.y)
-    check buttons.len >= 4
-    for i, button in buttons:
-      check squad.press(button, rightCommand) == buttons[min(i + 1, buttons.high)]
-      check squad.press(button, leftCommand) == buttons[max(i - 1, 0)]
+    for number in [topicButton, tablesButton]:
+      let buttons = squad.controls.filterIt(it.y == squad.controls.find(ord(number)).get.y)
+      check buttons.len >= 4
+      for i, button in buttons:
+        check squad.press(button, rightCommand) == buttons[(i + 1) mod buttons.len]
+        check squad.press(button, leftCommand) == buttons[(i + buttons.high) mod buttons.len]
 
   test "can go forward and back on the button for the topic of a squad, and on no other there":
     check pages[2].controls.filterIt(it.hasTwoWays).mapIt(it.number) == [ord(topicButton)]
