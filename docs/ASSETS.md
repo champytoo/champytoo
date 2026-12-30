@@ -67,8 +67,8 @@ of `medium.bdf` is straight, as the original's looked wavy. The "C", "G", "O", "
 rounder than the original's too, and its "s" has no thin points at its ends, of which the upper one is round. Its "c"
 is as open as its "C". Its "G" has a stroke that goes inward, as in the smaller fonts, which the original's does not
 have. Its stem is one pixel thinner below that. Its "t" has the stem in the middle of the stroke across it, as in the
-original. In the letters of `title.bdf` with a stem and a curve, such as "m" and "p", there was a hole of one pixel at
-the top or the bottom, which is filled now.
+original. The nub of its "1" is three pixels high, and two in the original. In the letters of `title.bdf` with a stem
+and a curve, such as "m" and "p", there was a hole of one pixel at the top or the bottom, which is filled now.
 
 **In four of the fonts the program puts one more pixel between some letters**, such as the "y" and "w" of "Haywood",
 because their slanted strokes would touch. The original does not do that. `lettersWithGaps` in `src/io/fonts.nim` has
