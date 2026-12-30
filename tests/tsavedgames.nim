@@ -421,6 +421,7 @@ suite "the shelf of the port":
     let other = newSetting(folder)
     check other.shelf.readSlots.listUsed == @[3]
     check other.shelf.readSlots[3].name == "Up the Gunners"
+    check other.shelf.readSlots[3].date == one.world.game.today
     other.shelf.restore(3)
     check findDifference(one.world, other.world) == ""
     other.store.delete(3)

@@ -131,7 +131,7 @@ proc chooseStart(display: Display; shelf: GameShelf): Option[StartItem] =
 
 proc restoreGame(display: Display; shelf: GameShelf): bool =
   ## Go on with a saved game, if the player chooses one.
-  let game = display.chooseGame(shelf.readSlots, restoreItem.trName, shelf.describeAutosave)
+  let game = display.chooseGame(shelf.readSlots, restoreItem.trName, shelf.findAutosave)
   result = false
   if game.isNone: shelf.store.slot = none(SlotNumber)
   else: result = display.openGame(shelf, game.get, restoreItem.trName)

@@ -90,7 +90,7 @@ proc restore*(path: string): World =
 
 type GameStore* = ref object
   folder: string
-  names: array[SlotNumber, string] ## which the player gives the slots
+  titles: array[SlotNumber, SaveTitle] ## of the games in the slots
   slot*: Option[SlotNumber] ## where the game is that is played
   bestManagers*: seq[BestManager] ## of all games, the best first
   choices*: set[GameChoice] ## for the next new game
@@ -148,16 +148,19 @@ func pathOf(store: GameStore; slot: SlotNumber): string =
 
 proc isUsed*(store: GameStore; slot: SlotNumber): bool = fileExists(store.pathOf(slot))
 
-func nameOf*(store: GameStore; slot: SlotNumber): string = store.names[slot]
+func nameOf*(store: GameStore; slot: SlotNumber): string = store.titles[slot].name
 
-proc name*(store: GameStore; slot: SlotNumber; name: string) = store.names[slot] = name
+func dateOf*(store: GameStore; slot: SlotNumber): Option[Date] = store.titles[slot].date
+  ## The day in the game that is saved in a slot.
+
+proc name*(store: GameStore; slot: SlotNumber; name: string) = store.titles[slot].name = name
   ## Let a slot be called so from the next save on.
 
-proc readName(store: GameStore; slot: SlotNumber): string =
+proc readTitle(store: GameStore; slot: SlotNumber): SaveTitle =
   ## One that cannot be read still has to be shown, so that it can be deleted.
-  if not store.isUsed(slot): return slot.unusedName
-  try: readFile(store.pathOf(slot)).readTitle.name
-  except SavedGameError, IOError: tr("Damaged Game #{slot}", slot = slot)
+  if not store.isUsed(slot): return SaveTitle(name: slot.unusedName)
+  try: readFile(store.pathOf(slot)).readTitle
+  except SavedGameError, IOError: SaveTitle(name: tr("Damaged Game #{slot}", slot = slot))
 
 proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
   ## At first there are those who came with the game, and so again if the file is no good.
@@ -215,7 +218,7 @@ proc findSounds*(store: GameStore): set[Preference] =
 
 proc open*(store: GameStore) =
   ## Read what is there.
-  for slot in SlotNumber.low .. SlotNumber.high: store.names[slot] = store.readName(slot)
+  for slot in SlotNumber.low .. SlotNumber.high: store.titles[slot] = store.readTitle(slot)
   store.bestManagers = store.readHall(store.library.openUsual)
   store.choices = readKept[set[GameChoice]](store.folder / choicesFile, choicesSignature)
 
@@ -239,6 +242,7 @@ proc save*(store: GameStore; world: World) =
   except SavedGameError:
     world.lastSave = before
     raise
+  store.titles[slot] = world.titleOf(store.nameOf(slot))
   store.hasSaved = true
 
 proc markOfSaved*(store: GameStore; slot: SlotNumber): Option[int] =
@@ -249,7 +253,7 @@ proc markOfSaved*(store: GameStore; slot: SlotNumber): Option[int] =
 proc keepOther*(store: GameStore; slot: SlotNumber; name: string; world: World) =
   ## Keep a game that comes from elsewhere.
   world.save(name, store.pathOf(slot))
-  store.names[slot] = name
+  store.titles[slot] = world.titleOf(name)
 
 proc restore*(store: GameStore; slot: SlotNumber): World = restore(store.pathOf(slot))
   ## The game in a slot. Raises a `SavedGameError` if that is not possible.
@@ -257,4 +261,4 @@ proc restore*(store: GameStore; slot: SlotNumber): World = restore(store.pathOf(
 proc delete*(store: GameStore; slot: SlotNumber) =
   ## Delete the game in a slot for good.
   removeFile(store.pathOf(slot))
-  store.names[slot] = slot.unusedName
+  store.titles[slot] = SaveTitle(name: slot.unusedName)

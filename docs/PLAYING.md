@@ -290,6 +290,7 @@ If ChampyToo ever stops with an error, it writes a file `problem.txt` there. Ple
 [report the error](https://github.com/champytoo/champytoo/issues). It says which version you have, on what kind of
 system, and where in the program it happened.
 
+- **Restore Game** shows the name of each game and the day that it has reached.
 - **Autosave.** The game is also kept every five minutes, after each save, and when you quit or close the window.
   `Restore Game` offers this copy beside your own saves, unless you have saved something else in its slot since then.
   You go on from the last main menu or the last step of a day. So if you were in the middle of a match, you play it

@@ -266,6 +266,7 @@ proc newStart(luck = 7'u32): Start =
                                   days.newPhotoDoors, {wrongPlaceEndings})
   let shelf = days.world.newShelf(menus.store, newAutosave(""), kept = {Bug.low .. Bug.high})
   shelf.additions = {}
+  shelf.showsDates = false
   days.display.game = days.world.newShownWorld(newDoors())
   speak(oldName.readTranslations)
   Start(days: days, menus: menus, shelf: shelf, saved: [new bool, new bool])

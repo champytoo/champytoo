@@ -193,7 +193,7 @@ suite "the folder of the original":
       check folder.listContents == before
       check shelf.readSlots[5].name == name
       let later = newShelf(own)
-      check later.readSlots[5] == Slot(name: name, isUsed: true)
+      check later.readSlots[5] == Slot(name: name, date: games[0].date, isUsed: true)
       let world = newGameStore(own).restore(5)
       check games[0].date.isSome and games[0].date == world.game.today
       check findDifference(world, folder.readGame) == ""

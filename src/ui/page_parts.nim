@@ -115,6 +115,7 @@ func addBottom*(page: var Page; previous, next: int; leave = doneButton) =
 type
   MenuItem* = object
     text*: string
+    notes*: seq[string] ## in rows of their own below the text
     number*: int ## of its target
   Menu* = object
     photo*: Photo
@@ -155,7 +156,7 @@ func addLargeButtons*(page: var Page; items: seq[MenuItem]) =
       let item = items[shown]
       page.addButton(area(left + column * (buttonWidth + buttonGap),
                           top + row * (height + buttonGap), buttonWidth, height),
-                     item.text.inRows, some(item.number), style(large, silver), glass)
+                     item.text.inRows & item.notes, some(item.number), style(large, silver), glass)
       inc shown
 
 func menuPage*(lettering: Lettering; game: Game; menu: Menu; bottom = doneButton): Page =

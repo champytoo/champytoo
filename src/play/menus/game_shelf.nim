@@ -5,7 +5,7 @@ import ../../io/[bytes, game_files, sealed_files, stored_values]
 import ../../original_saves/original_folder
 import ../../sim/[calendar, football_year]
 import ../../sim/start/team_intake
-import ../../ui/[display, languages, menus, page_parts, wording]
+import ../../ui/[display, languages, menus, page_parts]
 import ../../world/[creation, game_store, landmarks, new_people, worlds]
 import ../matches/match_host
 
@@ -114,6 +114,7 @@ type
     places: seq[string]
     kept: set[Bug]
     additions*: set[StartItem] ## what the first menu offers beyond what the original did
+    showsDates*: bool ## of the saved games, which the original did not
     useFiles: proc () {.gcsafe.}
 
 proc newShelf*(world: World; store: GameStore; autosave: Autosave;
@@ -124,7 +125,7 @@ proc newShelf*(world: World; store: GameStore; autosave: Autosave;
   ## `useFiles` lets everybody else know that there may be other photos and comments now.
   GameShelf(world: world, store: store, autosave: autosave, places: places,
             wanted: NewWorld(kept: kept), kept: kept, additions: newItems,
-            useFiles: useFiles)
+            showsDates: true, useFiles: useFiles)
 
 proc beginStart*(shelf: GameShelf) = shelf.world.game.isBeingSetUp = true
   ## The program begins, and there is no game yet.
@@ -151,11 +152,13 @@ proc readSlots*(shelf: GameShelf): Slots =
   result = default(Slots)
   for number, slot in result.mpairs:
     slot = Slot(name: shelf.store.nameOf(number), isUsed: shelf.store.isUsed(number))
+    if shelf.showsDates: slot.date = shelf.store.dateOf(number)
 
-proc describeAutosave*(shelf: GameShelf): Option[string] =
+func describe(kept: Kept): Slot = Slot(name: kept.name, date: some(kept.today), isUsed: true)
+
+proc findAutosave*(shelf: GameShelf): Option[Slot] =
   ## What the player can go on with beside the saved games, if there is anything.
-  let kept = shelf.autosave.find(shelf.store)
-  if kept.isSome: some(tr("Autosave {day}", day = kept.get.today.shortDate)) else: none(string)
+  shelf.autosave.find(shelf.store).map(kept => kept.describe)
 
 proc findTeams(shelf: GameShelf) =
   ## Look again for the clubs that the rules know: another program may have mixed them up.
@@ -211,7 +214,7 @@ func warnOfLoss*(heading: string; slot: Slot; isLine = false): Message =
           text: tr("<{name}> will be lost forever. Proceed ?", name = slot.name))
 
 proc ask(display: Display; slots: Slots; title: string; onlyUsed: bool;
-         autosave = none(string)): Option[int] =
+         autosave = none(Slot)): Option[int] =
   ## The target of what the player chooses, if they do. If there is only one it is taken without
   ## asking.
   let slotCount = slots.countIt(it.isUsed or not onlyUsed)
@@ -231,7 +234,7 @@ proc chooseSlot*(display: Display; slots: Slots; title: string;
   display.ask(slots, title, onlyUsed).map(number => SlotNumber(number))
 
 proc chooseGame*(display: Display; slots: Slots; title: string;
-                 autosave: Option[string]): Option[SavedGame] =
+                 autosave: Option[Slot]): Option[SavedGame] =
   ## A game to go on with, or none.
   let number = display.ask(slots, title, onlyUsed = true, autosave)
   if number.isNone: none(SavedGame)

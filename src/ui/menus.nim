@@ -65,6 +65,7 @@ type
   Slot* = object
     ## A place for a saved game.
     name*: string
+    date*: Option[Date] ## the day in the game, if that is known
     isUsed*: bool
   Slots* = array[SlotNumber, Slot]
 
@@ -154,13 +155,16 @@ func describeGame*(leagues: set[Country]; hasSpace: bool): string =
   if hasSpace: tr("{leagues} Game", leagues = joinNames(names)) else: joinNames(names) & "Game"
 
 func slotsPage*(lettering: Lettering; title: string; slots: Slots; onlyUsed: bool;
-                autosave = none(string)): Page =
-  ## The places for saved games, after the autosave if it has something to say. The target of each
-  ## is its number.
+                autosave = none(Slot)): Page =
+  ## The places for saved games, after the autosave if there is one. The target of each is its
+  ## number.
   var menu = Menu(photo: anyPhoto, title: gameName, subtitle: title)
-  if autosave.isSome: menu.items.add MenuItem(text: autosave.get, number: autosaveTarget)
+  func add(slot: Slot; number: int; notes: seq[string]) =
+    let day = if slot.date.isSome: @[slot.date.get.shortDate] else: @[]
+    menu.items.add MenuItem(text: slot.name, notes: notes & day, number: number)
+  if autosave.isSome: autosave.get.add(autosaveTarget, @[tr"Autosave"])
   for number, slot in slots:
-    if slot.isUsed or not onlyUsed: menu.items.add MenuItem(text: slot.name, number: number)
+    if slot.isUsed or not onlyUsed: slot.add(number, @[])
   result = menuPage(lettering, Game(), menu, bottom = cancelButton)
   result.back = some(doneTarget)
 
