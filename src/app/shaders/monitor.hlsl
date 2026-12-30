@@ -1,4 +1,4 @@
-// The look of a monitor of 1997, on the game's own pixels.
+// The look of a monitor of 1997. The picture has as many pixels here as in the window.
 //
 // A real one drew a line for each of the 480 rows. Those are too fine to be seen on the screens of
 // today, so one line here shows two rows. The game adds the glow afterwards (`monitor.nim`).
@@ -10,19 +10,18 @@
 #include "light.hlsl"
 
 cbuffer Settings : register(b0, space3) {
-  float scale; // how many pixels of the window show one of the picture, across and down
+  float scale; // how many pixels stand for one of the original's, across and down
 
   // How strong each effect is. At 0 there is none.
   float lineShare; // how much darker the gaps between the lines are, up to 1
   float dotShare;  // how much the phosphors differ, up to 1
   float coloring;  // 1 is for the colors of a monitor, and more is for even stronger ones
   float spreading; // how much light gray loses against white, at two thirds of the way
-  float blur;      // how far a pixel runs into the next one, of its width
-
-  float dotWidth; // how many pixels of the window three phosphors take, red, green and blue
+  float edge;      // how wide the way from one pixel to the next one is, of a pixel's width
+  float dotWidth;  // how many pixels three phosphors take, red, green and blue
 };
 
-static const float rows = 2; // how many rows of the picture one line shows
+static const float rows = 2; // how many of the original's rows one line shows
 static const float pi = 3.14159265;
 
 // On dark parts of photos the lines and phosphors look like grain. So they are weaker where there is
@@ -63,11 +62,16 @@ static const float black = 0.14, shadowOnGray = 0.18;
 
 float brightest(float3 color) { return max(max(color.r, color.g), color.b); }
 
+// The color that many of the original's pixels away.
+float3 colorBeside(int2 place, int x, int y, float2 size) {
+  return colorAt(place + int2(round(float2(x, y) * scale)), size);
+}
+
 float darkestAround(int2 place, float2 size) {
   float darkest = 1;
   for (int y = -2; y <= 2; y += 2)
     for (int x = -2; x <= 2; x += 2)
-      darkest = min(darkest, brightest(colorAt(place + int2(x, y), size)));
+      darkest = min(darkest, brightest(colorBeside(place, x, y, size)));
   return darkest;
 }
 
@@ -81,8 +85,7 @@ float3 lightOf(float3 color) {
   return toLight(color) * pow(lerp(kept, 1, lift * darkness), coloring);
 }
 
-float3 spreadColorAt(int2 place, float2 size) {
-  float3 color = colorAt(place, size);
+float3 spread(float3 color, int2 place, float2 size) {
   float most = brightest(color);
   if (most <= middle || most == 1) return color;
   float over = (most - middle) / (1 - middle);
@@ -92,11 +95,11 @@ float3 spreadColorAt(int2 place, float2 size) {
   return color * (1 - less * max(strength, besideBlack) / most);
 }
 
-// The light of a pixel. A dark area gets darker as a whole, by what the usual color of its pixels
+// The light of a color at a place. A dark area gets darker as a whole, by what the usual color of its pixels
 // loses. If each pixel got darker by itself, light and dark ones would be further apart than in the
 // photo, and it would look grainy. Only colors near that of the pixel belong to its area.
-float3 lightAt(int2 place, float2 size) {
-  float3 color = spreadColorAt(place, size);
+float3 lightAt(float3 color, int2 place, float2 size) {
+  color = spread(color, place, size);
   float3 own = lightOf(color);
   float darkness = 1 - smoothstep(0.35, 0.5, brightest(color));
   if (darkness == 0) return own;
@@ -104,7 +107,7 @@ float3 lightAt(int2 place, float2 size) {
   float count = 0;
   for (int y = -2; y <= 2; y++)
     for (int x = -2; x <= 2; x++) {
-      float3 other = colorAt(place + int2(x, y), size);
+      float3 other = colorBeside(place, x, y, size);
       float belongs = 1 - smoothstep(0.08, 0.16, brightest(abs(other - color)));
       sum += belongs * other;
       count += belongs;
@@ -113,39 +116,38 @@ float3 lightAt(int2 place, float2 size) {
   return lerp(own, toLight(color) * lightOf(usual) / toLight(usual), darkness);
 }
 
-// How much of what lies at `edge` is on the left of `at`. The way from none to all is `width` long.
-float passed(float edge, float at, float width) {
-  return smoothstep(-width / 2, width / 2, at - edge);
+// How much a pixel shows of the ones beside it, on each side: 0 if edges are as wide as a pixel.
+float shareOfNext() { return 1 - smoothstep(-edge / 2, edge / 2, 0.5); }
+
+// The color of a pixel, into which those around it run a little. They are mixed as light.
+float3 softColorAt(int2 place, float2 size) {
+  float share = shareOfNext();
+  float3 light = 0;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      float part = (x == 0 ? 1 - 2 * share : share) * (y == 0 ? 1 - 2 * share : share);
+      if (part > 0) light += part * toLight(colorAt(place + int2(x, y), size));
+    }
+  return toColor(light);
 }
 
 float4 main(Place place) : SV_Target {
   float2 size = sizeOfPicture();
-  float2 at = place.inPicture * size;
-  float width = 1 / scale + blur;
-  int2 first = int2(floor(at - width / 2)), last = int2(floor(at + width / 2));
-  float3 light = 0;
-  for (int y = first.y; y <= last.y; y++) {
-    float3 row = 0;
-    for (int x = first.x; x <= last.x; x++)
-      row += lightAt(int2(x, y), size) *
-             (passed(x, at.x, width) - passed(x + 1, at.x, width));
-    light += row * (passed(y, at.y, width) - passed(y + 1, at.y, width));
-  }
+  int2 pixel = int2(place.inPicture * size);
+  float3 light = lightAt(softColorAt(pixel, size), pixel, size);
   light = max(lerp(light, mul(fromPhosphors, light), coloring), 0);
 
-  // The middle of each line is bright. In a small window there is no room for lines.
-  float lines = scale < 1.5 ? 0 : lineShare;
+  // The middle of each line is bright.
   float strength = 1 - calmness * (1 - smoothstep(calm, endOfCalm, brightest(light)));
-  float beam = cos(2 * pi * (at.y / rows - 0.5));
+  float beam = cos(2 * pi * ((pixel.y + 0.5) / scale / rows - 0.5));
 
   // Three phosphors beside each other, about half as high as all three are wide, and in the next row
   // between those. If the rows were only one pixel high, the eye would see nothing but gray.
-  int2 pixel = int2(at * scale);
   int across = int(dotWidth), down = (across + 1) / 2;
   float turn = float(pixel.x) / across + 0.5 * (pixel.y / down % 2);
   float3 phosphor = cos(2 * pi * (turn - float3(0, 1, 2) / 3));
 
   float3 share = strength * (1 - saturate(light));
-  float3 bright = (1 + share * lines * beam) * (1 + share * dotShare * phosphor);
+  float3 bright = (1 + share * lineShare * beam) * (1 + share * dotShare * phosphor);
   return float4(toColor(saturate(light * bright)), 1);
 }

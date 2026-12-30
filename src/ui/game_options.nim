@@ -187,7 +187,7 @@ func addRow(page: var Page; row: Area; name, explanation: string; buttons: seq[B
   if explanation != "": page.writeLeft(lines[1], explanation, style(small, silver))
   page.addBar(columns[1], buttons)
 
-func crtPage*(lettering: Lettering; game: Game; settings: CrtSettings): Page =
+func crtPage*(lettering: Lettering; game: Game; settings: CrtSettings; isSoftScreen: bool): Page =
   ## The effects of a look are always shown, but only those of the player's own can be changed.
   result = newPage(lettering)
   result.addTitle(tr"CRT Effects")
@@ -199,7 +199,7 @@ func crtPage*(lettering: Lettering; game: Game; settings: CrtSettings): Page =
   result.addRow(lookArea, tr"Preset", "", looks)
   result.addShade(effectsArea)
   let rows = effectsArea.rows(ord(high(CrtEffect)) + 1)
-  for effect, shown in settings.effects:
+  for effect, shown in settings.effects(isSoftScreen):
     var buttons: seq[BarButton]
     for level in EffectLevel:
       var button = tabButton(effect.targetOf(level), @[level.trName], isShown = level == shown,

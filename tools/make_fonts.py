@@ -68,7 +68,12 @@ NOTICES[LARGER_HELVETICA], NOTICES[BOLD_LUCIDA] = NOTICES[HELVETICA], NOTICES[LU
 
 # In the two smallest fonts of Wine the "6" and the "9" have a straight slanted stroke. In the original it is a hook.
 # In the larger one of them the round capitals are narrow or square, the legs of the "R" begin low, and the curve of
-# the "2" is square.
+# the "2" is square. The two upper lines of its "a" are close together, also in the original.
+# In `medium.bdf` the strokes of the "a" and the "e" are higher than in the original, so they have little room at the
+# top, and the corners of the round capitals and the "c" are those of an octagon. The "r" is as narrow as in the
+# original, and so are the "r" and the "t" of `small.bdf`. The user found them too thin. The tail of the "a" only
+# touched the letter at a corner in both fonts, as in the original. The leg of the "R" is wavy there, and the shoulders
+# of the "h", "m", "n" and "u" of `large.bdf` were square. The "u" of `small.bdf` has a step at the bottom there.
 TINY_DRAWINGS = {'6': '''
 .###.
 #...#
@@ -96,7 +101,44 @@ TINY_DRAWINGS = {'6': '''
 ..#..
 .#...
 #....'''}
-SMALL_DRAWINGS = {'2': '''
+SMALL_DRAWINGS = {'u': '''
+#...#
+#...#
+#...#
+#...#
+#...#
+#...#
+.####''', 'r': '''
+#.##
+##..
+#...
+#...
+#...
+#...
+#...''', 't': '''
+.#..
+.#..
+####
+.#..
+.#..
+.#..
+.#..
+.#..
+..##''', 'a': '''
+.####..
+#....#.
+.....#.
+.#####.
+#....#.
+#...##.
+.###.##''', 'æ': '''
+.####.####.
+#....#....#
+.....#....#
+.##########
+#....#.....
+#....#....#
+.####.####.''', '2': '''
 .###.
 #...#
 #...#
@@ -190,6 +232,147 @@ SMALL_DRAWINGS = {'2': '''
 
 # Characters of the smaller Helvetica, drawn anew for ChampyToo. Its own "a", "e" and "s" look like blocks, its
 # signs are thin, and the others have slanted strokes that are steep, thin or uneven.
+SMALL_DRAWINGS['а'] = SMALL_DRAWINGS['a']  # the Cyrillic one
+MEDIUM_DRAWINGS = {'a': '''
+..####..
+.#....#.
+......#.
+......#.
+.######.
+#.....#.
+#.....#.
+#....##.
+.####.##''', 'c': '''
+..####.
+.#....#
+#......
+#......
+#......
+#......
+#......
+.#....#
+..####.''', 'e': '''
+..###..
+.#...#.
+#.....#
+#.....#
+#######
+#......
+#......
+.#....#
+..####.''', 'h': '''
+#......
+#......
+#......
+#.####.
+##....#
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#''', 'n': '''
+#.####.
+##....#
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#''', 'r': '''
+#.###
+##...
+#....
+#....
+#....
+#....
+#....
+#....
+#....''', 'æ': '''
+.#####..###..
+#.....##...#.
+......#.....#
+......#.....#
+.############
+#.....#......
+#.....#......
+#.....##....#
+.#####..####.''', 'œ': '''
+..###...###..
+.#...#.#...#.
+#.....#.....#
+#.....#.....#
+#.....#######
+#.....#......
+#.....#......
+.#...#.#....#
+..###...####.''', 'C': '''
+...#####..
+..#.....#.
+.#.......#
+.#........
+#.........
+#.........
+#.........
+#.........
+.#........
+.#.......#
+..#.....#.
+...#####..''', 'R': '''
+######...
+#.....#..
+#......#.
+#......#.
+#......#.
+#.....#..
+######...
+#.....#..
+#......#.
+#......#.
+#......#.
+#......#.''', 'G': '''
+...####....
+..#....#...
+.#......#..
+.#.......#.
+#..........
+#..........
+#.....####.
+#........#.
+.#.......#.
+.#......##.
+..#....#.#.
+...####..#.''', 'O': '''
+...####...
+..#....#..
+.#......#.
+.#......#.
+#........#
+#........#
+#........#
+#........#
+.#......#.
+.#......#.
+..#....#..
+...####...''', 'Q': '''
+...####...
+..#....#..
+.#......#.
+.#......#.
+#........#
+#........#
+#........#
+#........#
+.#...#..#.
+.#....#.#.
+..#....#..
+...####.#.
+.........#'''}
+for letter, alike in {'a': 'а', 'c': 'с', 'e': 'е', 'C': 'С', 'O': 'ОΟ'}.items():  # the same in Cyrillic and Greek
+    MEDIUM_DRAWINGS.update(dict.fromkeys(alike, MEDIUM_DRAWINGS[letter]))
+
 DRAWINGS = {'a': '''
 ..####...
 .######..
@@ -202,15 +385,59 @@ DRAWINGS = {'a': '''
 #########
 .####..##''', 'e': '''
 ...###...
-.#######.
+..#####..
 .##...##.
 ##.....##
 #########
 #########
 ##.......
 .##....##
-.#######.
-...###...''', 's': '''
+..######.
+...###...''', 'h': '''
+##......
+##......
+##......
+##......
+##.###..
+#######.
+###...##
+##....##
+##....##
+##....##
+##....##
+##....##
+##....##
+##....##''', 'm': '''
+##.###...###..
+#############.
+###...###...##
+##....##....##
+##....##....##
+##....##....##
+##....##....##
+##....##....##
+##....##....##
+##....##....##''', 'n': '''
+##.###..
+#######.
+###...##
+##....##
+##....##
+##....##
+##....##
+##....##
+##....##
+##....##''', 'u': '''
+##....##
+##....##
+##....##
+##....##
+##....##
+##....##
+##....##
+##...###
+.#######
+..###.##''', 's': '''
 ..####..
 .######.
 ##....##
@@ -758,7 +985,92 @@ SUBTITLE_DRAWINGS = {'4': '''
 ...###
 ...###
 ...###'''}
-TITLE_DRAWINGS = {'8': '''
+TITLE_DRAWINGS = {'G': '''
+......#########.
+....############
+...#############
+..######......##
+.#####..........
+.#####..........
+#####...........
+#####....#######
+#####....#######
+#####.......####
+#####.......####
+.#####......####
+.#####......####
+..######....####
+...#############
+....############
+......#########.''', 'e': '''
+....#####....
+..#########..
+.###########.
+.####...####.
+#####...#####
+#############
+#############
+#############
+#####........
+.#####....##.
+.###########.
+..#########..
+....#####....''', 'c': '''
+....#######.
+..##########
+.###########
+.#####.....#
+#####.......
+####........
+####........
+####........
+#####.......
+.#####.....#
+.###########
+..##########
+....######..''', 't': '''
+...####..
+..#####..
+..#####..
+#########
+#########
+#########
+..#####..
+..#####..
+..#####..
+..#####..
+..#####..
+..#####..
+..#####..
+..#######
+...######
+....#####''', 's': '''
+..########..
+.##########.
+##########..
+#####.......
+#####.......
+########....
+..########..
+....########
+.......#####
+.......#####
+.###########
+.##########.
+.########...''', 'm': '''
+#####..####....#####.
+############..#######
+#####################
+#####################
+######..######..#####
+#####...#####...#####
+#####...#####...#####
+#####...#####...#####
+#####...#####...#####
+#####...#####...#####
+#####...#####...#####
+#####...#####...#####
+#####...#####...#####''', '8': '''
 ....######....
 ..##########..
 .############.
@@ -930,14 +1242,18 @@ def widen_edges(font):
 
 
 def lighten(pixels, sides):
-    """Take the ends of the curves away, in the first and last row of a small letter without its stem."""
-    result = set(pixels)
+    """Take the ends of the curves away, in the first and last two rows of a small letter without its stem."""
+    result, sides_of_all = set(pixels), across(pixels)
     for row in (-10, -1):
         curve = next(({(x, row) for x in range(start, start + length)} for length in (5, 4) for start in range(12)
                       if {(x, row) for x in range(start, start + length)} <= pixels), set())
         if curve:
             left, right = across(curve)
             result -= {(end, row) for side, end in (('left', left), ('right', right)) if side in sides}
+    for row in (-9, -2):
+        left, right = across({(x, y) for x, y in pixels if y == row})
+        result -= {(end, row) for side, end in (('left', left), ('right', right))
+                   if side in sides and end not in sides_of_all}  # That is the open end of a "c".
     return result
 
 
@@ -946,6 +1262,24 @@ def thin_corners(pixels, sides):
     left, right = across(pixels)
     inner = {x for side, x in (('left', left + 2), ('right', right - 2)) if side in sides}
     return {(x, y) for x, y in pixels if not (x in inner and y in (-10, -5))}
+
+
+def round_corners(font, letters, steps=(6, 4, 3, 2, 1, 1, 0)):
+    """Let round capitals get wider in these steps, from the top and from the bottom, also with accents."""
+    result = dict(font)
+    for letter in letters:
+        pixels = font[ord(letter)][1]
+        top, bottom = (end(y for _, y in pixels) for end in (min, max))
+        if letter == 'Q':  # whose tail is below the line that the others stand on
+            bottom = max(y for _, y in font[ord('O')][1])
+        left, right = across({(x, y) for x, y in pixels if y == top + 8})
+        is_open = letter == 'C'  # on the right
+        corners = {(x, y) for x, y in pixels for row in (min(y - top, bottom - y),) if row in range(len(steps))
+                   if x < left + steps[row] or not is_open and x > right - steps[row]}
+        for number, (width, all_pixels) in font.items():
+            if unicodedata.normalize('NFD', chr(number))[0] == letter:
+                result[number] = width, all_pixels - corners
+    return result
 
 
 def redraw(font, drawings, lighter=(), thinner=()):
@@ -971,10 +1305,21 @@ def redraw(font, drawings, lighter=(), thinner=()):
     return result
 
 
-def give_room(font, letter):
-    """Make a letter one pixel wider, also below accents, as its new drawing begins one pixel further left."""
+def close_joints(font, letters):
+    """Fill the holes, one pixel wide, between a stem and the thick start of its curve, also below accents."""
+    result = dict(font)
+    for number, (width, pixels) in font.items():
+        if unicodedata.normalize('NFD', chr(number))[0] in letters:
+            holes = {(x + 1, y) for x, y in pixels if (x + 1, y) not in pixels and (x + 2, y) in pixels
+                     and all({(x + across, y - 1), (x + across, y + 1)} & pixels for across in (0, 1, 2))}
+            result[number] = width, pixels | holes
+    return result
+
+
+def give_room(font, letters):
+    """Make letters one pixel wider, also below accents, as their new drawings begin one pixel further left."""
     return {number: (width + 1, {(x + 1, y) for x, y in pixels})
-            if unicodedata.normalize('NFD', chr(number))[0] == letter else (width, pixels)
+            if unicodedata.normalize('NFD', chr(number))[0] in letters else (width, pixels)
             for number, (width, pixels) in font.items()}
 
 
@@ -1092,9 +1437,10 @@ def write_both(name, font, source, others, other_source=LIBERATION):
 
 def main():
     sources, original = Path(sys.argv[1]), Path(sys.argv[2])
-    for name, height, size, drawings in (('tiny', 13, 12, TINY_DRAWINGS), ('small', 16, 14, SMALL_DRAWINGS),
-                                         ('medium', 20, 16, {})):
-        font = redraw(read_wine(height), drawings)
+    for name, height, size, wider, drawings in (('tiny', 13, 12, '', TINY_DRAWINGS),
+                                                ('small', 16, 14, 'rt', SMALL_DRAWINGS),
+                                                ('medium', 20, 16, 'r', MEDIUM_DRAWINGS)):
+        font = redraw(give_room(read_wine(height), wider), drawings)
         if name == 'tiny':
             font = mend(give_room(font, 'y'), {'\u00ff': '\u00fc'}, '')
         write_both(name, font, WINE, widen_edges(draw(sources / LIBERATION, size)))
@@ -1109,7 +1455,8 @@ def main():
     subtitle = redraw(read_bdf(TARGET / LUCIDA), SUBTITLE_DRAWINGS)
     write_both('subtitle', space(subtitle, read_original(original, 6), SUBTITLE_NUDGES, (3, 4)), LUCIDA,
                widen_edges(draw(sources / NOTO, 24)), NOTO)
-    title = redraw(read_bdf(TARGET / BOLD_LUCIDA), TITLE_DRAWINGS)
+    title = redraw(round_corners(read_bdf(TARGET / BOLD_LUCIDA), 'COQ'), TITLE_DRAWINGS)
+    title = close_joints(title, 'bdghmnpqu')
     write_both('title', space(title, read_original(original, 7), TITLE_NUDGES, (3, 3)), BOLD_LUCIDA,
                widen_edges(draw(sources / DEJAVU, 23)), DEJAVU)
 

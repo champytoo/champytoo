@@ -199,6 +199,13 @@ suite "the preferences of a player":
     check findEffects(optionsPage, crtTarget, classicLook.targetOf) == classicEffects
     check findEffects(optionsPage, crtTarget, customLook.targetOf) == own
 
+  test "make nothing softer in the classic look of a CRT if the screen does that already":
+    for look in CrtLook:
+      let settings = CrtSettings(look: look)
+      var expected = settings.effects(isSoftScreen = false)
+      if look == classicLook: expected[softness] = noEffect
+      check settings.effects(isSoftScreen = true) == expected
+
   test "do not offer to look like a CRT if the graphics card cannot do it":
     let lettering = readGameFonts().measure
     for look in [some(classicLook), none(CrtLook)]:
@@ -208,7 +215,7 @@ suite "the preferences of a player":
   test "only let the effects of the player's own look of a CRT be changed":
     let lettering = readGameFonts().measure
     for look in CrtLook:
-      let page = crtPage(lettering, Game(), CrtSettings(look: look))
+      let page = crtPage(lettering, Game(), CrtSettings(look: look), isSoftScreen = false)
       let numbers = page.targets.mapIt(it.number)
       check (softness.targetOf(highEffect) in numbers) == (look == customLook)
 
@@ -223,7 +230,7 @@ suite "the preferences of a player":
     let store = newGameStore(folder)
     check store.preferences == {}
     check store.matchSpeed == normalSpeed
-    check store.crt == CrtSettings() and store.crt.effects == classicEffects
+    check store.crt == CrtSettings() and store.crt.effects(isSoftScreen = false) == classicEffects
 
   test "are still there if the file also has one that is gone":
     let folder = newFolder()

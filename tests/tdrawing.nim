@@ -223,6 +223,7 @@ type
     ## Somebody who plays, and a painter who paints what they get to see.
     renderer: Renderer
     painter: Painter
+    painted: seq[DrawCommand]
     scale: int
     follower: Follower
     uncertain: seq[Area] ## where the painter means to differ
@@ -246,7 +247,7 @@ proc newStudio(state: State; scale: int): Studio = newStudio(follow(state), scal
 
 proc useScale(studio: var Studio; scale: int) =
   studio.scale = scale
-  studio.painter.useScale(scale)
+  studio.painter.useScale(scale, studio.painted)
 
 proc uncertainArea(line: DrawCommand): Area =
   ## Around a slanted line, whose edges the painter makes smooth.
@@ -265,6 +266,7 @@ proc paintNews(studio: var Studio) =
     of pointerCommand: studio.uncertain.add command.picture.area # which the window draws
     else: discard
   studio.painter.paint(studio.follower.commands)
+  studio.painted.add studio.follower.commands
   studio.follower.commands.setLen(0)
 
 proc look(studio: Studio): Look =

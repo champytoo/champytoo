@@ -144,21 +144,6 @@ proc newPainter*(renderer: Renderer; fonts: GameFonts; scale: int): Painter =
     canvas = newCanvas(renderer, scale * pictureWidth, scale * pictureHeight)
   ensure setRenderTarget(renderer, nil)
 
-proc resize(painter: Painter; texture: var Texture; width, height: int) =
-  ## Paint a texture again in the painter's scale. Without smoothing, all that has edges keeps them.
-  let old = texture
-  texture = newCanvas(painter.renderer, painter.scale * width, painter.scale * height)
-  ensure renderTexture(painter.renderer, old, nil, nil)
-  destroyTexture(old)
-
-proc useScale*(painter: var Painter; scale: int) =
-  ## Paint with so many pixels for each of the original's from now on, also what is there already.
-  if scale == painter.scale: return
-  painter.scale = scale
-  for canvas in painter.canvases.mitems: painter.resize(canvas, pictureWidth, pictureHeight)
-  for part in painter.kept.mvalues: painter.resize(part.texture, part.width, part.height)
-  ensure setRenderTarget(painter.renderer, nil)
-
 proc paintBox(painter: Painter; command: DrawCommand) =
   let color = painter.palette[command.color]
   let box = command.box.toRect(painter.scale)
@@ -187,6 +172,8 @@ proc keep(painter: var Painter; command: DrawCommand) =
   ensure renderTexture(painter.renderer, painter.canvases[command.canvas], addr source, nil)
 
 proc putBack(painter: Painter; command: DrawCommand) =
+  ## The part is not known if it was kept before the page that was painted again.
+  if command.place notin painter.kept: return
   let target = command.part.toRect(painter.scale)
   ensure renderTexture(painter.renderer, painter.kept[command.place].texture, nil, addr target)
 
@@ -251,6 +238,17 @@ proc paint*(painter: var Painter; commands: seq[DrawCommand]) =
   ensure setRenderDrawBlendMode(painter.renderer, BLENDMODE_NONE)
   for command in commands: painter.paint(command)
   ensure setRenderTarget(painter.renderer, nil)
+
+proc useScale*(painter: var Painter; scale: int; page: seq[DrawCommand]) =
+  ## Paint with so many pixels for each of the original's from now on, and begin with this page.
+  if scale == painter.scale: return
+  painter.scale = scale
+  for canvas in painter.canvases.mitems:
+    destroyTexture(canvas)
+    canvas = newCanvas(painter.renderer, scale * pictureWidth, scale * pictureHeight)
+  for part in painter.kept.values: destroyTexture(part.texture)
+  painter.kept.clear
+  painter.paint(page)
 
 proc screen*(painter: Painter): Texture = painter.canvases[shownScreen]
   ## The finished picture.

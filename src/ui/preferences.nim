@@ -55,16 +55,17 @@ const
     var effects = noEffects
     for level in effects.mitems: level = mediumEffect
     # More of these changes the picture a lot.
-    for effect in [scanlines, phosphorDots]: effects[effect] = lowEffect
+    for effect in [scanlines, phosphorDots, softness]: effects[effect] = lowEffect
     effects
 
 type CrtSettings* = object
   look*: CrtLook = classicLook
   custom*: CrtEffects = classicEffects ## This stays when the player tries another look.
 
-func effects*(settings: CrtSettings): CrtEffects =
-  ## What can be seen.
-  case settings.look
-  of noLook: noEffects
-  of classicLook: classicEffects
-  of customLook: settings.custom
+func effects*(settings: CrtSettings; isSoftScreen: bool): CrtEffects =
+  ## What can be seen. The classic look adds no softness where the picture is soft already.
+  result = case settings.look
+    of noLook: noEffects
+    of classicLook: classicEffects
+    of customLook: settings.custom
+  if isSoftScreen and settings.look == classicLook: result[softness] = noEffect

@@ -44,7 +44,7 @@ proc interpret(playing: var Playing; events: seq[PlayerEvent]): seq[PlayerEvent]
     let meant = playing.steering.steer(event, isTyping, playing.use.isController)
     result.add playing.use.follow(meant, playing.mouse)
 
-proc savePicture(window: GameWindow) =
+proc savePicture(window: var GameWindow) =
   ## Save what the window shows, beside the saved games.
   window.savePicture(saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
 

@@ -25,7 +25,7 @@ proc chooseCrtLook(display: Display; game: Game) =
   ## Let the player choose how the picture looks. It changes with each click.
   display.visit:
     while true:
-      display.show(crtPage(display.lettering, game, display.crt))
+      display.show(crtPage(display.lettering, game, display.crt, display.isSoftScreen))
       let number = display.ask
       if number == doneTarget: break
       display.crt.choose(number)

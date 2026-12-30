@@ -99,12 +99,13 @@ type
     renderer: Renderer
     devices: InputDevices
     painter: Painter
+    page: seq[DrawCommand] ## what was painted since the page began, to paint it in another size
     shrinker: Shrinker ## of what is painted, to the size of the window
     canvas: PixelCanvas ## the same pictures with the original's own pixels
     pixels: Texture ## what is on its screen
     showsPixels: bool ## and not what is painted
     monitor: Monitor
-    crtEffects: CrtEffects ## With any of them the monitor shows the same pixels.
+    crtEffects: CrtEffects ## With any of them the monitor shows the picture.
     pointer: Option[MouseState] ## none while the game computes, or if nobody needs it
     hasOtherPointer: bool ## that of the system
     selected: Option[Area] ## what glows
@@ -156,9 +157,35 @@ proc size(window: GameWindow): WindowSize =
   ensure getRenderOutputSize(window.renderer, width, height)
   (width.int, height.int)
 
+func canShowCrt*(window: GameWindow): bool = window.monitor.works
+  ## Does the graphics card support the effects?
+
+func isOnMonitor(window: GameWindow): bool =
+  ## Whoever switches to the original's own pixels sees them as they are.
+  window.crtEffects != noEffects and window.canShowCrt and not window.showsPixels
+
+func isWholePage(command: DrawCommand): bool =
+  ## Does a page begin with this? Each has a photo behind it.
+  command.kind == pictureCommand and command.isPhoto and command.canvas == hiddenPage and
+    command.picture.area == wholePage
+
+func remember(page: var seq[DrawCommand]; commands: seq[DrawCommand]) =
+  ## Add what is painted now. When a new page begins, only the colors and the pointer remain.
+  for command in commands:
+    if command.isWholePage:
+      var kept: array[DrawCommandKind, Option[DrawCommand]]
+      for before in page:
+        if before.kind in {paletteCommand, pointerShapeCommand}: kept[before.kind] = some(before)
+      page = @[]
+      for before in kept:
+        if before.isSome: page.add before.get
+    page.add command
+
 proc bestScale(window: GameWindow): int =
-  ## How many pixels to paint for each of the original's.
-  max(1, ceil(window.size.fittingScale).int)
+  ## How many pixels to paint for each of the original's. The shrinker makes the picture smaller if
+  ## there is no room for all of them.
+  let scale = if window.isOnMonitor: window.size.monitorScale else: window.size.fittingScale
+  max(1, ceil(scale).int)
 
 proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing: Strength = 1) =
   ## Show the window, with nothing in it yet.
@@ -184,6 +211,7 @@ proc paint*(window: var GameWindow; commands: seq[DrawCommand]) =
   ## the original is not needed.
   let commands = window.fading.takeReady(commands)
   if commands.len == 0: return
+  window.page.remember(commands)
   window.painter.paint(commands)
   for command in commands:
     if command.kind != pointerCommand: window.canvas.carryOut(command)
@@ -212,13 +240,6 @@ proc useCrt*(window: var GameWindow; effects: CrtEffects) =
   if effects == window.crtEffects: return
   window.crtEffects = effects
   window.hasNews = true
-
-func canShowCrt*(window: GameWindow): bool = window.monitor.works
-  ## Does the graphics card support the effects?
-
-func isOnMonitor(window: GameWindow): bool =
-  ## Whoever switches to the original's own pixels sees them as they are.
-  window.crtEffects != noEffects and window.canShowCrt and not window.showsPixels
 
 proc showPointer*(window: var GameWindow; mouse: Option[MouseState]; busy: bool) =
   ## Show the pointer there, or none at all. The game does not see it move while it computes, so
@@ -252,9 +273,9 @@ proc clear(renderer: Renderer) =
   ensure renderClear(renderer)
 
 proc drawPicture(window: GameWindow) =
-  ## Draw the picture with all that lies on it. On the monitor the pointer has whole pixels too.
+  ## Draw the picture with all that lies on it.
   window.renderer.clear
-  if window.showsPixels or window.isOnMonitor:
+  if window.showsPixels:
     window.fillPixels
     ensure renderTexture(window.renderer, window.pixels, nil, nil)
   else:
@@ -263,16 +284,16 @@ proc drawPicture(window: GameWindow) =
     window.renderer.paintGlow(window.selected.get)
   if window.pointer.isSome:
     let (x, y) = window.devices.exactPlace(window.pointer.get)
-    if window.isOnMonitor: window.painter.drawPointer(floor(x), floor(y))
-    else: window.painter.drawPointer(x, y)
+    window.painter.drawPointer(x, y)
   window.renderer.darken(window.fading.darkness)
 
-proc draw(window: GameWindow) =
+proc draw(window: var GameWindow) =
   ## Draw what the window shows, behind the scenes.
+  window.painter.useScale(window.bestScale, window.page)
   if not window.isOnMonitor:
     window.drawPicture
     return
-  window.monitor.begin
+  window.monitor.begin(window.size)
   window.drawPicture
   window.monitor.finish
   window.renderer.clear
@@ -284,7 +305,6 @@ proc refresh*(window: var GameWindow) =
   ## Show what is new, if anything is.
   if not window.hasNews and getMonoTime() >= window.settlesAt: return
   window.hasNews = false
-  window.painter.useScale(window.bestScale)
   window.draw
   ensure renderPresent(window.renderer)
 
@@ -302,14 +322,26 @@ proc letDim*(window: GameWindow; mayDim: bool) =
   if mayDim == screenSaverEnabled(): return
   discard if mayDim: enableScreenSaver() else: disableScreenSaver() # not every system can
 
+proc screenSize(window: GameWindow): Option[WindowSize] =
+  ## In its own pixels, if the system knows it.
+  let mode = getDesktopDisplayMode(getDisplayForWindow(window.window))
+  if mode == nil: return none(WindowSize)
+  func toPixels(length: cint): int = int(round(length.float * mode.pixel_density))
+  some((toPixels(mode.w), toPixels(mode.h)))
+
+proc isOnSoftScreen*(window: GameWindow): bool =
+  ## Is the picture soft on this screen, even without the effects of a CRT?
+  let screen = window.screenSize
+  screen.isSome and screen.get.isSoft
+
 proc isOnSmallScreen*(window: GameWindow): bool =
   ## Is the screen that of a handheld or the like? The picture should fill it. In a window each of
   ## the original's pixels would also take one and a bit of such a screen, and small letters would
   ## get gray edges.
-  let mode = getDesktopDisplayMode(getDisplayForWindow(window.window))
-  mode != nil and min(mode.w, mode.h).float * mode.pixel_density <= smallScreen
+  let screen = window.screenSize
+  screen.isSome and min(screen.get.width, screen.get.height) <= smallScreen
 
-proc savePicture*(window: GameWindow; path: string) =
+proc savePicture*(window: var GameWindow; path: string) =
   ## Save what the window shows as a PNG file.
   window.draw
   let surface = renderReadPixels(window.renderer, nil)

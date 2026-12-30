@@ -249,9 +249,10 @@ nine leagues, between two and three times as long as with three.
   When you choose `Extra`, you also hear 172 comments that were recorded for those versions, but that they never play:
   about headers, free kicks into the wall, penalties, injured players, or a dull spell.
 - **CRT effects.** The picture can look as on a monitor of 1997. The button opens a page of its own, where you see at
-  once what each click does. The preset is `Classic` at first, and `Off` is for a sharp picture without any effect. With
-  `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the scanlines
-  and the phosphor dots at `Low`, and all others at `Medium`.
+  once what each click does. The preset is `Classic` at first, and `Off` is for a sharp picture without any effect.
+  With `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the
+  scanlines, the phosphor dots and the softness at `Low`, and all others at `Medium`. On a screen such as the Steam
+  Deck's it leaves the softness off, because the picture is a little soft there anyway.
 
   | Effect | What it does |
   |---|---|
@@ -313,7 +314,6 @@ Write options after the name of the program, for example `work/bin/champytoo --n
 | `--keep-bug=NAME` | brings back a mistake of the original; you can give it several times |
 | `--translation=FILE` | uses a [translation](CONTRIBUTING.md#translations) that somebody is working on |
 
-`--light-mixing` only matters if the picture is not exactly two, three or more times as large as the original's. It does
-nothing with the CRT effects.
+`--light-mixing` only matters if the picture is not exactly two, three or more times as large as the original's.
 
 [FIXES.md](FIXES.md) describes the mistakes that ChampyToo has fixed, and has their names.

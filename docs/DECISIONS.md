@@ -88,10 +88,11 @@ keep their pixels.
 **The look of a CRT comes from a program of our own.** Those of dosbox-staging were the model. Ours is made for 640x480
 only. It counts light, so that lines and phosphors do not make the picture darker. The user chose from pictures how
 strong all of it is, which is the look `Classic`, and wants that by default (2026-12-29). With `Custom` a player chooses
-each of six effects in three strengths, where `Medium` is that of `Classic`. Only the scanlines and the phosphor dots
-are at `Low` there. The dots were first as small as the pixels of a fine screen, and the user saw no difference even at
-the highest strength. They have a fixed size now, whatever the screen. That the lines and dots are weaker on dark colors
-is no effect of its own, as photos would only look grainy without it.
+each of six effects in three strengths, where `Medium` is that of `Classic`. Only the scanlines, the phosphor dots and
+the softness are at `Low` there. The dots were first as small as the pixels of a fine screen, and the user saw no
+difference even at the highest strength. They have a fixed size now, whatever the screen. The softness of the classic
+look is the least that can be seen, so nothing is between it and `Off`. That the lines and dots are weaker on dark
+colors is no effect of its own, as photos would only look grainy without it.
 
 - One line shows two rows of the picture, although a real monitor drew one for each. Those were too fine to be seen on a
   screen with 4K, also when they were strong. Players know the wider ones from older games and other emulators.
@@ -108,6 +109,15 @@ is no effect of its own, as photos would only look grainy without it.
   same gray, but the user did not want those darker. So the shader looks for black beside light gray: names have black
   shadows, and words on gray buttons do not. The pages know nothing of this, as the user wanted. A halo around white
   letters was tried too, and looked wrong.
+- The effects are laid over the page as it is drawn without them, so each only adds what it is for. They first began
+  with the original's own pixels, and then photos were not smoothed. The user saw that at once on a Retroid Pocket
+  Nova: with any effect, bright edges in photos looked blown out.
+- A Steam Deck has only 5 pixels for 3 of the original's. The page is painted with 6 there and made smaller, so
+  letters have slightly soft edges, but all look even. With the effects, letters were first drawn with whole pixels of
+  the screen: by the shader, and then by a part of the painter that scaled each letter as a whole. Both were sharper,
+  but the user found them pixelated and unevenly placed, and the scaling without effects ideal. So now it is the same
+  with them. That is softer than `Low` is on a Retroid Pocket Nova, so the classic look adds no softness on such
+  screens, as the user wanted. What the screen is like is only asked at the start.
 - The glow gives back about as much light. When its light was taken from the letters instead, they were dull.
 - Darker corners, a curved screen, stronger dots and a bluer white were left out: they make text harder to read, or
   change the colors of the game too much.

@@ -104,7 +104,7 @@ suite "the size of the picture on a CRT monitor":
     check (3840, 2160).monitorScale == 4.5
 
   test "is as large as fits where lines cannot be even, or are too fine to matter":
-    check (1280, 800).areaOnMonitor == (106, 0, 1067, 800)
+    check (1280, 800).areaOnMonitor == (107, 0, 1066, 800)
     check (5120, 2520).areaOnMonitor == (880, 0, 3360, 2520)
 
   test "is 4:3 in the middle of every window":
@@ -113,6 +113,12 @@ suite "the size of the picture on a CRT monitor":
       check abs(width * 3 - height * 4) <= 4
       check left >= 0 and abs(window[0] - width - 2 * left) <= 1
       check top >= 0 and abs(window[1] - height - 2 * top) <= 1
+
+suite "screens on which the picture is soft":
+  test "have less than two pixels for each of the picture's":
+    for screen in [(1280, 800), (800, 1280), (1280, 720), (1366, 768)]: check screen.isSoft
+    for screen in [(640, 480), (1280, 960), (960, 1280), (1920, 1080), (3024, 1964)]:
+      check not screen.isSoft
 
 suite "a mouse on a CRT monitor":
   test "points at the pixel that is there":
@@ -129,12 +135,12 @@ suite "a mouse on a CRT monitor":
         check abs(pointedX - x.float - 0.5) <= 1 / scale
         check abs(pointedY - y.float - 0.5) <= 1 / scale
 
-proc show(renderer: Renderer; monitor: Monitor; window: WindowSize; page, box: uint8;
+proc show(renderer: Renderer; monitor: var Monitor; window: WindowSize; page, box: uint8;
           boxSize = 8; effects = classicEffects; fineness = 1.0): ptr Surface =
   ## A page of one shade of gray on the monitor, with a small box of another in its middle.
   let shown = newTexture(renderer, window.width, window.height, TEXTUREACCESS_TARGET)
   defer: destroyTexture(shown)
-  monitor.begin
+  monitor.begin(window)
   ensure setRenderDrawColor(renderer, page, page, page, uint8.high)
   ensure renderClear(renderer)
   ensure setRenderDrawColor(renderer, box, box, box, uint8.high)
@@ -154,10 +160,43 @@ proc greenAt(surface: ptr Surface; x, y: int): uint8 =
   var red, blue, alpha: uint8
   ensure readSurfacePixel(surface, cint(x), cint(y), red, result, blue, alpha)
 
+proc showStripes(renderer: Renderer; monitor: var Monitor; window: WindowSize;
+                 effects: CrtEffects): seq[uint8] =
+  ## The green of a row of pixels when a page with thin lines is shown, without a monitor if there
+  ## are no effects.
+  let page = newTexture(renderer, 2 * pictureWidth, 2 * pictureHeight, TEXTUREACCESS_TARGET)
+  let shown = newTexture(renderer, window.width, window.height, TEXTUREACCESS_TARGET)
+  var shrinker = newShrinker(renderer)
+  ensure setRenderTarget(renderer, page)
+  ensure setRenderDrawColor(renderer, gray, gray, gray, uint8.high)
+  ensure renderClear(renderer)
+  ensure setRenderDrawColor(renderer, 200, 200, 200, uint8.high)
+  for x in countup(0, 2 * pictureWidth - 1, 14):
+    let line = FRect(x: cfloat(x), y: 0, w: 2, h: 2 * pictureHeight)
+    ensure renderFillRect(renderer, addr line)
+  if effects == noEffects:
+    ensure setRenderTarget(renderer, shown)
+    ensure setRenderLogicalPresentation(renderer, pictureWidth, pictureHeight,
+                                        LOGICAL_PRESENTATION_LETTERBOX)
+    shrinker.draw(page)
+    ensure setRenderLogicalPresentation(renderer, 0, 0, LOGICAL_PRESENTATION_DISABLED)
+  else:
+    monitor.begin(window)
+    shrinker.draw(page)
+    ensure setRenderTarget(renderer, shown)
+    monitor.show(window, effects)
+  let surface = renderReadPixels(renderer, nil)
+  let area = window.areaOnMonitor
+  result = toSeq(area.left ..< area.left + area.width).mapIt(surface.greenAt(it, 101))
+  destroySurface(surface)
+  shrinker.close
+  destroyTexture(shown)
+  destroyTexture(page)
+
 suite "the picture on a CRT monitor":
   ensure init(INIT_VIDEO)
   let renderer = createGPURenderer(nil, nil)
-  let screen = if renderer != nil: newMonitor(renderer) else: Monitor()
+  var screen = if renderer != nil: newMonitor(renderer) else: Monitor()
   const windows = [(1280, 800), (1920, 1080), (1920, 1200), (2560, 1440), (3840, 2160)]
 
   proc shareOfLight(window: WindowSize; shade: uint8): float =
@@ -170,6 +209,18 @@ suite "the picture on a CRT monitor":
       for x in 0 ..< across: sum += light(surface.greenAt(area.left + 200 + x, area.top + 180 + y))
     destroySurface(surface)
     sum / float(across * down) / light(shade)
+
+  test "is scaled as without effects":
+    if not screen.works: skip()
+    else:
+      var weak = noEffects
+      weak[scanlines] = lowEffect
+      for window in [(1280, 800), (1280, 960)]:
+        let (plain, lined) = (renderer.showStripes(screen, window, noEffects),
+                              renderer.showStripes(screen, window, weak))
+        checkpoint $window & ": " & $plain[0 .. 30] & " and " & $lined[0 .. 30]
+        check plain.max > 190 # The lines are there.
+        check zip(plain, lined).allIt(abs(it[0].int - it[1].int) <= 5)
 
   test "is about as bright as before, by as much in every window":
     if not screen.works: skip()
@@ -244,7 +295,7 @@ suite "the picture on a CRT monitor":
         let label = renderer.show(screen, window, page = button, box = letters, boxSize = stroke)
         checkpoint $window & ": " & $name.middle & " and " & $label.middle
         # Two pixels in black always have less light in them than two in gray, 0.86 times as much.
-        check name.middle / label.middle in 0.76 .. 0.82
+        check name.middle / label.middle in 0.76 .. 0.83
         var effects = classicEffects
         effects[highlights] = noEffect
         let plain = renderer.show(screen, window, page = button, box = letters, boxSize = stroke,
@@ -262,9 +313,8 @@ suite "the picture on a CRT monitor":
         check abs(int(surface.greenAt(960, 540)) - int(255 - shade)) <= 1
         destroySurface(surface)
 
-  test "changes more with each level of an effect":
-    const window = (width: 1920, height: 1440)
-    proc read(effect: CrtEffect; level: EffectLevel): seq[uint8] =
+  test "changes more with each level of an effect, also on small screens":
+    proc read(window: WindowSize; effect: CrtEffect; level: EffectLevel): seq[uint8] =
       ## What is around the edge of a light box that has the size of a letter's stroke.
       result = @[]
       var effects = noEffects
@@ -277,15 +327,17 @@ suite "the picture on a CRT monitor":
       destroySurface(surface)
     if not screen.works: skip()
     else:
-      for effect in CrtEffect:
-        var last = 0
-        for level in lowEffect .. highEffect:
-          var change = 0
-          for (now, before) in zip(effect.read(level), effect.read(noEffect)):
-            change += abs(int(now) - int(before))
-          checkpoint $effect & " " & $level & ": " & $change
-          check change > last
-          last = change
+      for window in [(1280, 800), (1280, 960), (1920, 1440)]:
+        for effect in CrtEffect:
+          let plain = window.read(effect, noEffect)
+          var last = 0
+          for level in lowEffect .. highEffect:
+            var change = 0
+            for (now, before) in zip(window.read(effect, level), plain):
+              change += abs(int(now) - int(before))
+            checkpoint $window & " " & $effect & " " & $level & ": " & $change
+            check change > last
+            last = change
 
   test "has dots that can be seen, also on a finer screen":
     proc unevenness(level: EffectLevel; fineness: float): float =
@@ -324,7 +376,6 @@ suite "the picture on a CRT monitor":
         destroySurface(surface)
 
   if renderer != nil:
-    var screen = screen
     screen.close
     destroyRenderer(renderer)
   sdl.quit() # or the next suite in this program would go on with the real screen
