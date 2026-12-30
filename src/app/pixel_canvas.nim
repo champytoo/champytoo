@@ -94,5 +94,5 @@ proc carryOut*(canvas: PixelCanvas; command: DrawCommand) =
   of pictureCommand, pointerCommand:
     canvas.show(command.canvas, command.picture.area, command.picture.pixels)
   of showCommand: canvas.pictures[shownScreen][] = canvas.pictures[hiddenPage][]
-  of paletteCommand: canvas.palette = command.palette
+  of paletteCommand: canvas.palette = command.palette[]
   of pointerShapeCommand, fadeCommand: discard

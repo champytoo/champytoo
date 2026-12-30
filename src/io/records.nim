@@ -66,6 +66,9 @@ func number*(record: Record; offset: int; T: typedesc[SomeInteger]; value: var i
   ## A whole number that is stored as a `T`.
   record.move(value, int(record.load(offset, T)), record.store(offset, T(value)))
 
+func number*(record: Record; offset: int; value: var int8) =
+  record.move(value, record.load(offset, int8), record.store(offset, value))
+
 func overflowing*(record: Record; offset: int; value: var int) =
   ## A whole number of which the original keeps only what fits into 8 bits: 130 comes back as -126.
   record.move(value, int(record.load(offset, int8)), record.store(offset, cast[int8](value)))

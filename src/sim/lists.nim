@@ -41,6 +41,15 @@ func len*[Id, T](list: List[Id, T]): int = list.items.len
 
 func add*[Id, T](list: var List[Id, T]; item: sink T) = list.items.add item
 
+func grow*[Id, T](list: var List[Id, T]; count, room: int) =
+  ## Make a long list longer. If it has to move for that, it gets `room` for so many more: a `seq`
+  ## alone would take half as much again.
+  if list.items.capacity < count:
+    var items = newSeqOfCap[T](count + room)
+    for item in list.items.mitems: items.add move(item)
+    list.items = items
+  list.items.setLen(count)
+
 iterator ids*[Id, T](list: List[Id, T]): Id =
   ## The number of each item, in order.
   for i in 0 ..< list.items.len: yield Id(i)

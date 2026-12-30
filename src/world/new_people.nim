@@ -5,7 +5,7 @@ import ../io/[databases, game_files, official_databases, official_texts]
 import ../sim/teams
 import ../sim/start/[entries, first_day, manager_intake, player_intake, team_intake]
 import ../ui/database_pages
-import landmarks, worlds
+import bookkeeping, landmarks, worlds
 
 proc findFaults*(readOfficial: ReadOfficial; leagues: set[Country]): seq[DatabaseFault] =
   ## Why no game with these leagues can be made from the files.
@@ -27,6 +27,8 @@ proc addTeams*(world: World; readOfficial: ReadOfficial; mixesUpClubs: bool) =
   let entries = readOfficial(teamFile).readAnyDatabase.readTeams.withoutStrangers.withStandIns
   let divisions = world.names.index(competitions)
   entries.drawForNothing(world.random)
+  game.clubs.items = newSeqOfCap[Club](entries.len)
+  world.clubAnnals.items = newSeqOfCap[ClubAnnals](entries.len)
   for number, entry in entries:
     game.clubs.add entry.takeIn(ClubId(number), game, divisions, world.names)
   world.names.addOtherNames
@@ -77,13 +79,15 @@ proc addPlayers*(world: World; readOfficial: ReadOfficial) =
   template game: untyped = world.game
   let (nationsByName, clubsByName) = (world.names.index(nations), world.names.index(clubs))
   let season = readOfficial.readSeason
-  var entries = readOfficial(playerFile).readAnyDatabase.readPlayers(season).filterIt(
-    nationsByName.findTeam(it.country).isSome)
+  var entries = readOfficial(playerFile).readAnyDatabase.readPlayers(season)
+  entries.keepItIf(nationsByName.findTeam(it.country).isSome)
   let newcomers = entries.choosePlayers(game, nationsByName, clubsByName,
                                         clubsByName.findUnknownClub, world.random)
   for entry in entries.mitems:
     world.names.shareNames(entry.player, nationsByName.findNation(entry.country))
   for _ in 1 .. 2: discard world.random.below(6) # the original draws these for nothing
+  game.players.items = newSeqOfCap[Player](newcomers.len + guestRoom)
+  world.playerAnnals.items = newSeqOfCap[PlayerAnnals](newcomers.len)
   for newcomer in newcomers:
     let id = PlayerId(game.players.len)
     game.players.add entries[newcomer.place].takeIn(newcomer, world.random)

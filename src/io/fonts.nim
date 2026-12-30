@@ -4,7 +4,7 @@ import std/[hashes, strutils, tables]
 from std/unicode import Rune, fastRuneAt, `==`
 
 type
-  Pixel* = tuple[x, y: int]
+  Pixel* = tuple[x, y: int8] ## as there are many
   Character* = object
     width*: int
     pixels*: seq[Pixel] ## those that are set, from its top left corner; `y` can be below 0
@@ -50,7 +50,8 @@ func toCharacter(rows: seq[string]; box: Box; advance, baseline: int): Character
   for row, digits in rows:
     for column in 0 ..< box.width:
       let bits = fromHex[int]($digits[column div 4])
-      if (bits and (8 shr (column mod 4))) != 0: result.pixels.add (left + column, top + row)
+      if (bits and (8 shr (column mod 4))) != 0:
+        result.pixels.add (int8(left + column), int8(top + row))
 
 func readBdf*(data: string; baseline: int): Font =
   ## The font in the contents of a file. Its letters stand on the bottom of row `baseline - 1`.

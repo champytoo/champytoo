@@ -67,7 +67,7 @@ func exchangeHealth(record: Record; player: var Player) =
 func exchange(record: Record; offset: int; places: var array[placeCount, PastPlace]) =
   ## Where he played in his last matches.
   for i, place in places.mpairs:
-    record.number offset + 2 * i, int8, place.line
+    record.number offset + 2 * i, place.line
     record.choice offset + 2 * i + 1, place.column
 
 func exchangeTerms(record: Record; start: int; bonuses: var set[Bonus];

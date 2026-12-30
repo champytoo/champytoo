@@ -42,7 +42,7 @@ type
     onLeft, inMiddle, onRight
   PastPlace* = object
     ## Where somebody played in a match.
-    line*: int ## 0 is the goal, and 6 the attack
+    line*: int8 ## 0 is the goal, and 6 the attack
     column*: Column
   LoanUse* = enum
     ## How well the club that has lent out a player could use him itself.

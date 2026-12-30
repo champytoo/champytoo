@@ -135,7 +135,7 @@ func guessSeason*(players: Database): int =
 
 func readTeams*(database: Database): seq[TeamEntry] =
   ## All clubs and countries of `TMDATA.DB1`.
-  result = @[]
+  result = newSeqOfCap[TeamEntry](database.len) # as they take much room
   for row in 0 ..< database.len:
     var entry = TeamEntry(country: database.text(row, "Nation"),
                           division: database.text(row, "Division"),
@@ -171,7 +171,7 @@ func readPlayer(player: var Player; database: Database; row: int; season: Databa
 
 func readPlayers*(database: Database; season = usualSeason): seq[PlayerEntry] =
   ## All of `PLAYERS.DB1`.
-  result = @[]
+  result = newSeqOfCap[PlayerEntry](database.len) # as they take much room
   for row in 0 ..< database.len:
     var entry = PlayerEntry(country: database.text(row, "Nation"),
                             club: database.text(row, "Current Club"),

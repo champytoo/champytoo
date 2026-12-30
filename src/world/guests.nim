@@ -8,9 +8,7 @@ import bookkeeping, worlds
 
 export bookkeeping
 
-const
-  mostGuests = 40 ## of one team
-  lowPrice = 1.0
+const lowPrice = 1.0
 
 type CanPlay = proc (game: Game; player: PlayerId): bool {.noSideEffect, gcsafe.}
   ## Can somebody play in the match that a team is filled up for?
@@ -96,7 +94,7 @@ func fillUpTeam*(world: World; id: ClubId; canPlay: CanPlay = canPlayAny) =
     homes: game.listHomes, playerCount: count,
     spell: proc (place: int): string = world.names.names[place].text)
   var filling = Filling(club: id, spareIds: world.findSpareIds)
-  game.players.items.setLen(int(filling.spareIds[^1]) + 1)
+  game.players.grow(int(filling.spareIds[^1]) + 1, guestRoom)
   game.fillSquad(filling, surroundings)
   game.fillTeam(filling, proc (player: PlayerId): bool = game.canPlay(player), surroundings)
   world.forgetFormer(filling.newPlayers.mapIt(it.id))

@@ -25,7 +25,7 @@ func readPixels(data: string; start, width, height: int): seq[Pixel] =
   for y in 0 ..< height:
     for x in 0 ..< width:
       let row = data.read(start + x div columnWidth * height + y, uint8)
-      if (row and (0x80'u8 shr (x mod columnWidth))) != 0: result.add (x, y)
+      if (row and (0x80'u8 shr (x mod columnWidth))) != 0: result.add (int8(x), int8(y))
 
 func readFont(data: string): Font =
   ## The font in the contents of a file.
@@ -139,7 +139,7 @@ proc reportPalette(reporter: DrawingReporter; computer: Computer) =
   copyMem(addr levels, computer.memory.place(levelsAt, sizeof(levels)), sizeof(levels))
   if levels == reporter.levels: return
   reporter.levels = levels
-  reporter.report DrawCommand(kind: paletteCommand, palette: levels.toPalette)
+  reporter.report levels.toPalette.toCommand
 
 proc reportPointerShape(reporter: DrawingReporter; computer: Computer) =
   ## Tell what the pointer alone looks like, if that has changed.

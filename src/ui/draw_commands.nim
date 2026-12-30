@@ -43,7 +43,7 @@ type
       isPhoto*: bool ## and not what was drawn before anybody followed
     of showCommand, fadeCommand: discard
     of paletteCommand:
-      palette*: Palette
+      palette*: ref Palette ## Nobody changes it. There are too many commands for each to have one.
     of pointerShapeCommand:
       shapes*: array[PointerLook, string]
         ## `pointerSize` rows of places in the palette each; 0 lets the picture through
@@ -53,3 +53,8 @@ const
   pointerSize* = 11 ## pixels, across and down
   wholeLine* = 0xFFFF'u16 ## the pattern of a line without gaps
   shadeStep* = 64'u8 ## between each color of a photo and the same one in a shade
+
+func toCommand*(palette: Palette): DrawCommand =
+  ## Have these colors from now on.
+  result = DrawCommand(kind: paletteCommand, palette: new Palette)
+  result.palette[] = palette

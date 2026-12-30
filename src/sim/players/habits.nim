@@ -29,7 +29,7 @@ func noteRating*(habits: var Habits; player: var Player; team: TeamSort; rating:
 
 func toPastPlace(place: Place): PastPlace =
   if place == goalPlace: return PastPlace(line: 0, column: inMiddle)
-  result.line = place.lineOf
+  result.line = int8(place.lineOf)
   result.column = case place.columnOf
     of 0: onLeft
     of lineWidth - 1: onRight

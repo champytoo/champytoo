@@ -246,7 +246,7 @@ suite "the window":
 
   test "what is painted, the pointer and each single pixel are shown":
     const middle = (480, 360) # of the window; a pixel of the original is one and a half of it
-    window[].paint(@[DrawCommand(kind: paletteCommand, palette: colors),
+    window[].paint(@[colors.toCommand,
                      DrawCommand(kind: pointerShapeCommand, shapes: pointers),
                      DrawCommand(kind: fillCommand, color: red, box: area(0, 0, 640, 480)),
                      DrawCommand(kind: showCommand, canvas: shownScreen)])

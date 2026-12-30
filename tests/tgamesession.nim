@@ -208,8 +208,9 @@ suite "what waits to be painted":
 # --- Fading ---
 # Going from one photo to the next through a dark screen.
 
-const
-  halfTime = fadeTime / 2
+const halfTime = fadeTime / 2
+
+let
   fade = DrawCommand(kind: fadeCommand)
   dot = DrawCommand(kind: fillCommand, box: area(0, 0, 1, 1), color: uint8(white))
 

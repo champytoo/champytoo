@@ -12,9 +12,13 @@ import worlds
 # look for everybody in the list of its players, also for the guests of `guests.nim`, who are not
 # there. These get a seat behind the others for as long as that takes.
 
+const
+  mostGuests* = 40 ## of one team
+  guestRoom* = 2 * mostGuests ## for both teams of a match
+
 func seat*(game: var Game; guest: Guest) =
   ## Put a guest behind all others in the list of a game.
-  if game.players.len <= int(guest.id): game.players.items.setLen(int(guest.id) + 1)
+  if game.players.len <= int(guest.id): game.players.grow(int(guest.id) + 1, guestRoom)
   game.players[guest.id] = guest.player
 
 func seatGuests(world: World; game: var Game) =

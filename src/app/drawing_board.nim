@@ -126,7 +126,7 @@ proc beginPage*(board: var DrawingBoard; photo: Photo; today: Option[Date]; fade
   board.shownPhoto = board.photos.current
   if shown.palette != board.palette:
     board.palette = shown.palette
-    board.draw DrawCommand(kind: paletteCommand, palette: shown.palette)
+    board.draw shown.palette.toCommand
   board.draw DrawCommand(kind: pictureCommand, picture: shown.picture, isPhoto: true)
   board.kept.clear
 

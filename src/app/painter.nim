@@ -226,7 +226,7 @@ proc paint(painter: var Painter; command: DrawCommand) =
   of showCommand:
     ensure renderTexture(painter.renderer, painter.canvases[hiddenPage], nil, nil)
   of paletteCommand:
-    painter.palette = command.palette
+    painter.palette = command.palette[]
     painter.updatePointers
   of pointerShapeCommand:
     painter.pointerShapes = command.shapes
