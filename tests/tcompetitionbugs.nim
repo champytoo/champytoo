@@ -119,6 +119,11 @@ suite "the plans for a season":
         check toSeq(world.game.clubs.ids).countIt(
           world.game.clubs[it].division == some(below)) >= clubsDown # who take their places
 
+  test "have matches on New Year's Day":
+    const newYear = Date(year: 1998, month: 1, day: 1) # a Thursday
+    for (kept, isPlayed) in {set[Bug]({}): true, {noNewYearsDay}: false}:
+      check (beginSeason(kept, england).calendar.fixturesOn(newYear).len > 0) == isPlayed
+
   test "begin with the points that the Czech Republic has won":
     for (kept, points) in {set[Bug]({}): win + draw, {extraCzechPoints}: 2 * win + draw}:
       let world = beginSeason(kept)

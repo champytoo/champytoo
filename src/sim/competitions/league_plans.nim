@@ -131,19 +131,20 @@ func planFor*(division: FamousCompetition; season: int; kept: set[Bug]): LeagueP
 type IsFree = proc (date: Date): bool {.noSideEffect.}
   ## Can a league play on a day?
 
-func isFor(date: Date; isMidweek, onSundays: bool): bool =
+func isFor(date: Date; isMidweek, onSundays: bool; kept: set[Bug]): bool =
   ## Leagues play on Saturdays and on holidays, or on Sundays, and on Wednesdays if these are too
   ## few.
   if isMidweek: date.weekday == wednesday
   elif onSundays: date.weekday == sunday
-  else: date.weekday == saturday or date.isHoliday
+  else: date.weekday == saturday or date.isHoliday(forgetsNewYear = noNewYearsDay in kept)
 
-func findRounds*(first, last: Date; wanted: int; onSundays: bool; isFree: IsFree): seq[Date] =
+func findRounds*(first, last: Date; wanted: int; onSundays: bool; kept: set[Bug];
+                 isFree: IsFree): seq[Date] =
   ## So many days for a league, in order. The day after each one is not free any more.
   for isMidweek in [false, true]:
     var date = first
     while result.len < wanted and date <= last:
-      if not date.isChristmas and date.isFor(isMidweek, onSundays) and isFree(date) and
+      if not date.isChristmas and date.isFor(isMidweek, onSundays, kept) and isFree(date) and
           date.dayBefore notin result: result.add date
       date = date.dayAfter
   if result.len < wanted: raise newException(ValueError, "there are too few days for a league")

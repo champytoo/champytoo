@@ -1,6 +1,6 @@
 # Fixes
 
-**86 issues of the original are fixed so far.**
+**87 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -355,6 +355,9 @@ the controller and the options.
 - ●●○ **Four clubs go down from the second divisions of Germany and Spain.** That is how it was in 1997/98. In the
   original only the last one went down, although four went down from the second divisions of France and Italy.
   `--keep-bug=few-relegated` restores it.
+
+- ●○○ **There are league matches on New Year's Day.** England and Scotland play on holidays. The original knew the
+  Monday after a New Year's Day on a weekend, but it forgot the day itself. `--keep-bug=no-new-years-day` restores it.
 
 - ●●○ **France's second division has a break in winter.** Nobody should play there from 20 December to 8
   January. The original kept these days free for the first division twice, so the second one played on. In a

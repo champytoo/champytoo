@@ -112,14 +112,18 @@ func isEasterMonday(date: Date): bool =
 func isChristmas*(date: Date): bool = date.month == 12 and date.day in 24 .. 25
   ## Is it one of the days on which nobody plays?
 
-func isHoliday*(date: Date): bool =
-  ## Do leagues play on such a day even if it is not a Saturday?
+func isHoliday*(date: Date; forgetsNewYear = false): bool =
+  ## Do leagues play on such a day even if it is not a Saturday? The original knows the Monday after
+  ## a New Year's Day on a weekend, but forgot New Year's Day itself.
   let weekday = date.weekday
   case date.month
   of 12: date.day == 26 or date.day == 27 and date.dayBefore.dayBefore.weekday in {sunday, saturday}
   of 1:
     let newYear = Date(year: date.year, month: 1, day: 1).weekday
-    date.day == 2 and newYear == sunday or date.day == 3 and newYear == saturday
+    case newYear
+    of saturday: date.day == 3
+    of sunday: date.day == 2
+    else: date.day == 1 and not forgetsNewYear
   of 4: date.isEasterMonday
   of 5: weekday == monday and date.day <= 7
   else: false

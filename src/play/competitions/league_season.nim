@@ -39,8 +39,8 @@ proc planRounds(organizer: Organizer; plan: LeaguePlan; division: CompetitionId;
   let (first, last) = (plan.first.dateFor(season), plan.last.dateFor(season))
   organizer.pause(plan, season)
   let onSundays = organizer.game.competitions[division].playsOnSundays
-  let days = findRounds(first, last, count, onSundays, proc (date: Date): bool =
-    organizer.isOpen(date, division))
+  let days = findRounds(first, last, count, onSundays, organizer.kept,
+                        proc (date: Date): bool = organizer.isOpen(date, division))
   for day in days: organizer.reserveDay(day.dayAfter, division, isPause = false)
   template competition: untyped = organizer.game.competitions[division]
   (competition.starts, competition.ends) = (some(first), some(last))
