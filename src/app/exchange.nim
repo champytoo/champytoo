@@ -56,7 +56,7 @@ proc take*(queue: var DrawingQueue; unfinished = false): seq[DrawCommand] =
 # - what can be clicked, which the controller needs, goes with the picture that shows it, so that
 #   the window never has the one without the other;
 # - what is to be heard goes through another channel;
-# - whether a text is typed is copied here under a lock;
+# - whether a text is typed is copied here under a lock, and so is what the window is like;
 # - when the game last began to compute is one number.
 #
 # The game waits in the channel. So whatever the player does wakes it, also closing the window. The
@@ -72,9 +72,11 @@ type
     sounds: Channel[Sound]
     drawings: DrawingQueue
     busySince: Atomic[int64] ## 0 while the game waits for the player
-    turn: Lock ## held to look at the two below or change them
+    turn: Lock ## held to look at what is below or change it
     page: ShownPage
     typing: Typing
+    window: WindowState
+    screenWish: Option[bool] ## whether to fill the screen, until the window has heard of it
     wake: Wake
     began: MonoTime
   Wake* = proc () {.nimcall, gcsafe, raises: [].} ## wakes the window
@@ -123,6 +125,16 @@ proc readPage*(exchange: Exchange): ShownPage =
 proc readTyping*(exchange: Exchange): Typing =
   withLock exchange.turn: result = exchange.typing
 
+proc takeScreenWish*(exchange: Exchange): Option[bool] =
+  ## Whether the game wants the window to fill the screen, if that is new.
+  withLock exchange.turn: result = move exchange.screenWish
+
+proc tell*(exchange: Exchange; window: WindowState) =
+  ## What the window is like now. A wish that it has not heard of yet is as good as fulfilled.
+  withLock exchange.turn:
+    exchange.window = window
+    if exchange.screenWish.isSome: exchange.window.fillsScreen = exchange.screenWish.get
+
 proc silence*(exchange: Exchange): Duration =
   ## For how long the game has been computing.
   let since = exchange.busySince.load
@@ -156,6 +168,14 @@ proc finishPicture*(exchange: Exchange; page: sink ShownPage) =
 
 proc tellTyping*(exchange: Exchange; typing: Typing) =
   withLock exchange.turn: exchange.typing = typing
+
+proc readWindow*(exchange: Exchange): WindowState =
+  withLock exchange.turn: result = exchange.window
+
+proc fillScreen*(exchange: Exchange; fills: bool) =
+  ## Ask the window to fill the screen, or not to do so any more.
+  withLock exchange.turn: (exchange.screenWish, exchange.window.fillsScreen) = (some(fills), fills)
+  exchange.wakeWindow
 
 proc noteWaiting*(exchange: Exchange; isWaiting: bool) =
   ## The game begins to wait for the player, or goes on.

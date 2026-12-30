@@ -7,24 +7,37 @@
 ## between whole steps. The names of bugs are in `sim/bugs.nim`. With `--translation` the game
 ## speaks the language of a file that somebody is working on, see `tools/texts.nim`.
 
-import std/times
+import std/[options, sugar, times]
 import app/[arguments, folders, game_session, playing, problems, sdl, window, window_display]
 import io/[game_files, translations]
 import play/whole_game
 import play/menus/game_shelf
 import sim/random
 import ui/[display, languages, lettering]
+import world/game_store
 
-proc play(window: ref GameWindow; gameFolder: string; arguments: Arguments): Ending =
+proc open(window: ref GameWindow; kept: Option[WindowSettings]; lightMixing: float) =
+  ## Show the window as the player left it. At first it fills the screen of a handheld.
+  window[].open(programName, readGameFonts(), lightMixing, kept.map(it => it.place))
+  let fills = if kept.isSome: kept.get.fillsScreen else: window[].isOnSmallScreen
+  if fills or not canLeaveScreen(): window[].fillScreen(true)
+
+proc keep(window: ref GameWindow; folder: string) =
+  ## Remember how the window is. The game has ended, and does not write to the file any more.
+  var settings = readSettings(folder)
+  settings.window = some(window[].settings)
+  folder.keepSettings(settings)
+
+proc play(window: ref GameWindow; gameFolder, folder: string; arguments: Arguments): Ending =
   ## Play, with what the player has brought and with the copy of the original in a folder, if any.
-  let (folder, autosave) = (savedGamesFolder(), autosavePath())
   let places = if gameFolder == "": @[] else: @[gameFolder]
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let (canShowCrt, isSoftScreen) = (window[].canShowCrt, window[].isOnSoftScreen)
   let session = startSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
     display.canShowCrt = canShowCrt
     display.isSoftScreen = isSoftScreen
-    let game = display.newWholeGame(gameFolder, folder, luck, newAutosave(autosave), places,
+    display.canLeaveScreen = canLeaveScreen()
+    let game = display.newWholeGame(gameFolder, folder, luck, newAutosave(autosavePath()), places,
                                     arguments.keptBugs)
     display.tellReports
     game.play)
@@ -37,12 +50,13 @@ proc prepare(words: seq[string]): tuple[arguments: Arguments; gameFolder: string
   if file != "": speak(readFile(file).readTranslations)
 
 proc main(arguments: Arguments; gameFolder: string): int =
+  let folder = savedGamesFolder()
   result = QuitSuccess
   let window = new GameWindow
-  window[].open(programName, readGameFonts(), arguments.lightMixing)
-  if window[].isOnSmallScreen: window[].fillScreen
-  let ending = window.play(gameFolder, arguments)
+  window.open(readSettings(folder).window, arguments.lightMixing)
+  let ending = window.play(gameFolder, folder, arguments)
   if ending.reason == failed: keepReport(ending.message, ending.origin) # before all else
+  if canLeaveScreen(): window.keep(folder)
   window[].close
   if ending.reason == failed:
     tellProblem(ending.message, packReports())

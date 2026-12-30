@@ -166,9 +166,9 @@ while it is played. To find all of those, each rule would have to be written dow
 lock out honest games. zippy knows no limit, so `sealed_files.nim` includes its routine for unpacking with one. A
 routine of our own would be longer.
 
-**All settings are in one file** (2026-12-30). Before the first release there was a file for each kind, and each of
-them needed a constant, a field and some lines in three routines. A new setting only needs a field in `Settings` now.
-The old files are still read when there is no new one.
+**All settings are in one file** (2026-12-30), also the place of the window. Before the first release there was a file for
+each kind, and each of them needed a constant, a field and some lines in three routines. A new setting only needs a
+field in `Settings` now. The old files are still read when there is no new one.
 
 **The game options are a menu with a page for each part of the program** (2026-12-30). They were on one page with two
 columns, which was full, and the user also wanted pages about the controls and the imported data. Fewer things on a page

@@ -71,8 +71,10 @@ another one. `Quit Game` in `Save Game & Options` leads there too, and so does t
 original, all of these ended the program. ChampyToo keeps your place as an [autosave](#saved-games), so you can still go
 back to it. When you close the window, the program ends.
 
-On a screen that is no higher than 960 pixels, such as that of a handheld, the game fills the screen when it opens.
-Small letters look best there: in a window they can get gray edges on such a screen.
+The window opens where it was, as large as it was, and fills the screen if it did so the last time. You can also change
+that with `Full screen` in the [game options](#game-options). The first time, the game fills a screen that is no higher
+than 960 pixels, such as that of a handheld. Small letters look best there: in a window they can get gray edges on such
+a screen. On Android, and in the Gaming Mode of a Steam Deck, the game always fills the screen.
 
 When you select something without the mouse, it glows until you move the mouse. It still glows when you come back from
 another window.
@@ -255,6 +257,8 @@ The options are on three pages.
 
 `Display`:
 
+- **Full screen.** The game fills the screen, or has a window. F11 does the same at any time. The button is gray where
+  there are no windows: on Android, and in the Gaming Mode of a Steam Deck.
 - **Background photos.** The button opens a page where you choose which photos are behind the pages, if you have
   imported more than one collection. There you can also turn on `Fade between photos`: then the screen goes dark for a
   moment when another photo comes, as in the original. It is `Off` at first, because pages come sooner without it. You

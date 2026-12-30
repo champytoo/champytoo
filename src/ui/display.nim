@@ -57,6 +57,7 @@ type
     settings*: Settings
     canShowCrt*: bool = true ## Does the graphics card support these effects?
     isSoftScreen*: bool ## Is the picture soft on it, even without them?
+    canLeaveScreen*: bool = true ## Can the game have a window that does not fill the screen?
     isVisiting*: bool ## The player has opened what is shown, so that `Done` leads back from it.
   DragRanges* = object
     ## Which targets change their part while something is dragged.
@@ -90,6 +91,13 @@ method addNote*(display: Display; page: Page; area: Area) {.base, gcsafe.} =
 
 method forget*(display: Display; number: int) {.base, gcsafe.} =
   ## The area with this number needs to be remembered no longer.
+  discard
+
+method window*(display: Display): WindowState {.base, gcsafe.} = WindowState()
+  ## What the window is like now. The player can change it at any time.
+
+method fillScreen*(display: Display; fills: bool) {.base, gcsafe.} =
+  ## Let the game fill the screen, or give it back its window.
   discard
 
 method finish*(display: Display) {.base, gcsafe.} =

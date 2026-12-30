@@ -25,8 +25,8 @@ func gameOptionsMenu*(isInGame: bool): Menu =
 
 type
   GameOption* = enum
-    payRisesOption, playerCountOption, speedOption, crowdOption, commentsOption, photosOption,
-    crtOption, skillsOption
+    payRisesOption, playerCountOption, speedOption, crowdOption, commentsOption, screenOption,
+    photosOption, crtOption, skillsOption
   OptionsView* = object
     ## All that these pages tell.
     settings*: Settings
@@ -34,6 +34,8 @@ type
     isInGame*: bool ## Has the game begun, so that they cannot be changed any more?
     sounds*: set[Preference] ## Only those can be turned on that there are.
     canShowCrt*: bool ## Can the graphics card do that?
+    canLeaveScreen*: bool ## Can the game have a window?
+    fillsScreen*: bool
   OptionText = object
     name, explanation, value: string
     isFixed: bool ## It can only be read.
@@ -42,7 +44,7 @@ const
   optionsOf: array[OptionsSection, set[GameOption]] = [
     newGamesSection: {payRisesOption, playerCountOption},
     matchesSection: {speedOption, crowdOption, commentsOption},
-    displaySection: {photosOption, crtOption, skillsOption}]
+    displaySection: {screenOption, photosOption, crtOption, skillsOption}]
   optionsArea = area(32, 60, 576, 378)
   optionsGap = 6
   mostHeight = 120 ## of an option
@@ -103,6 +105,10 @@ func describe(option: GameOption; view: OptionsView): OptionText =
     tr"Spoken commentary",
     tr("Only heard at normal match speed. Extra includes commentary that was " &
        "recorded but never used in the original."), view)
+  of screenOption: OptionText(
+    name: tr"Full screen", value: onOrOff(view.fillsScreen), isFixed: not view.canLeaveScreen,
+    explanation: if view.canLeaveScreen: tr"F11 on the keyboard changes it at any time."
+                 else: tr"On this device the game always fills the screen.")
   of photosOption: OptionText(
     name: tr"Background photos", value: tr("Change", context = "a button"),
     explanation: tr"Use the photos from your preferred CM2 version.")

@@ -92,6 +92,12 @@ proc reportIfStuck*(session: GameSession; patience = initDuration(seconds = 10))
   let time = session.silence
   if time > patience: keepStuck(time, session.thread.lookInto)
 
+proc takeScreenWish*(session: GameSession): Option[bool] = session.exchange.takeScreenWish
+  ## Whether the game wants the window to fill the screen, if that is new.
+
+proc tell*(session: GameSession; window: WindowState) = session.exchange.tell(window)
+  ## What the window is like now.
+
 proc ending*(session: GameSession): Option[Ending] =
   ## Why the game has ended, if it has.
   if session.ended.isNone:

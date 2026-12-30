@@ -52,7 +52,7 @@ proc perform(playing: var Playing; command: Command) =
   ## Do what a command asks of the window. If the system does not let it, the game just goes on.
   try:
     case command
-    of fullScreenCommand: playing.window[].toggleFullscreen
+    of fullScreenCommand: playing.window[].fillScreen(not playing.window[].state.fillsScreen)
     of pictureCommand: playing.window[].switchPicture
     of screenshotCommand: playing.window[].savePicture
     of quitCommand: playing.session.quit
@@ -124,6 +124,12 @@ proc showNews(playing: var Playing) =
   playing.showWhatIsNext
   playing.window[].refresh
 
+proc agreeWithGame(playing: var Playing) =
+  ## The player can fill the screen in the options too, and pages tell what the window is like.
+  let wish = playing.session.takeScreenWish
+  if wish.isSome: playing.window[].fillScreen(wish.get)
+  playing.session.tell(playing.window[].state)
+
 proc letPass(playing: var Playing; seconds: float) =
   ## Go on with what happens by itself.
   playing.window[].letPass(seconds)
@@ -156,6 +162,7 @@ proc goOn(playing: var Playing; dimsAfter: Duration): Ending =
       if leaveBy.isSome: return Ending(reason: left)
       leaveBy = some(now + mostPatience)
     if leaveBy.isSome and now > leaveBy.get: return Ending(reason: left)
+    playing.agreeWithGame
     if playing.session.ending.isSome: break
     playing.showNews
     playing.watchScreen(events, dimsAfter)

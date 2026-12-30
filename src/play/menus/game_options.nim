@@ -1,11 +1,14 @@
 ## The game options: what the player can decide about games and about the program.
 
-import std/[options, sequtils, setutils, strutils]
+import std/[options, sequtils, setutils, strutils, times]
 import ../../sim/games
-import ../../ui/[display, page_parts]
+import ../../ui/[controls, display, page_parts]
 import ../../ui/game_options as option_pages
 import ../../world/game_store
 import menus
+
+const glance = initDuration(milliseconds = 250)
+  ## Within this time a page shows that the player has changed the window by other means.
 
 proc chooseCrtLook(display: Display; game: Game) =
   ## Let the player choose how the picture looks. It changes with each click.
@@ -44,6 +47,7 @@ proc change(display: Display; store: GameStore; game: Game; option: GameOption;
   of speedOption: settings.matchSpeed = settings.matchSpeed.next
   of crowdOption: settings.preferences.change(crowdSounds, sounds)
   of commentsOption: settings.preferences.change(spokenComments, sounds)
+  of screenOption: display.fillScreen(not display.window.fillsScreen)
   of photosOption: display.choosePhotos(store)
   of crtOption: display.chooseCrtLook(game)
   of skillsOption: settings.preferences.change(skillColors, sounds)
@@ -55,11 +59,14 @@ proc showSection(display: Display; store: GameStore; game: Game; section: Option
   while true:
     let view = OptionsView(settings: display.settings, isInGame: isInGame, sounds: sounds,
                            choices: if isInGame: game.choices else: display.settings.choices,
-                           canShowCrt: display.canShowCrt)
+                           canShowCrt: display.canShowCrt, canLeaveScreen: display.canLeaveScreen,
+                           fillsScreen: display.window.fillsScreen)
     display.show(optionsPage(display.lettering, game, section, view))
-    let number = display.ask
-    if number == doneTarget: return
-    display.change(store, game, GameOption.clicked(number), sounds)
+    var number = none(int)
+    while number.isNone and display.window.fillsScreen == view.fillsScreen:
+      number = display.askFor(some(glance))
+    if number == some(doneTarget): return
+    if number.isSome: display.change(store, game, GameOption.clicked(number.get), sounds)
 
 proc showGameOptions*(display: Display; store: GameStore; game = none(Game)) =
   ## Let the player decide how the program is to be, and how the next new game is, or see what was

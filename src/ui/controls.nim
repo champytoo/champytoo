@@ -57,3 +57,9 @@ type
 
 func restingMouse*(): MouseState = MouseState(x: 320, y: 240)
   ## Where the mouse is before anybody moves it.
+
+# --- Window ---
+# What pages tell about the window.
+
+type WindowState* = object
+  fillsScreen*: bool

@@ -1,6 +1,8 @@
 ## How the player wants the program to be. This belongs to no game, and can change at any time.
 
+import std/options
 import ../sim/games
+from areas import Area
 
 type
   Preference* = enum
@@ -75,9 +77,14 @@ func effects*(settings: CrtSettings; isSoftScreen: bool): CrtEffects =
 # --- Settings ---
 # All that the player has decided, as it is kept in one file.
 
-type Settings* = object
-  preferences*: set[Preference]
-  matchSpeed*: MatchSpeed ## which the player can also change during a match
-  crt*: CrtSettings
-  photos*: string ## the name of the collection behind the pages; another one if it is not there
-  choices*: set[GameChoice] ## for the next new game
+type
+  WindowSettings* = object
+    place*: Area ## on the desktop, in the units of the system
+    fillsScreen*: bool ## until the player wants the window back
+  Settings* = object
+    preferences*: set[Preference]
+    matchSpeed*: MatchSpeed ## which the player can also change during a match
+    crt*: CrtSettings
+    photos*: string ## the name of the collection behind the pages; another one if it is not there
+    choices*: set[GameChoice] ## for the next new game
+    window*: Option[WindowSettings] ## none before it has been closed for the first time

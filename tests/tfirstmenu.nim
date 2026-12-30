@@ -8,7 +8,8 @@ import app/exchange
 import io/[sealed_files, stored_values]
 import sim/[games, random]
 import sim/competitions/outcomes
-import ui/[display, game_options, languages, lettering, letters, menus, page, page_parts]
+import ui/[areas, controls, display, game_options, languages, lettering, letters, menus, page,
+           page_parts]
 import world/game_store
 from helpers/folders import newFolder
 
@@ -227,7 +228,8 @@ suite "the preferences of a player":
     let folder = newFolder()
     let settings = Settings(
       preferences: {screenFades}, matchSpeed: fastestSpeed, crt: CrtSettings(look: noLook),
-      photos: "Mine", choices: {fullBonuses})
+      photos: "Mine", choices: {fullBonuses},
+      window: some(WindowSettings(place: area(-1200, 40, 1280, 960), fillsScreen: true)))
     newGameStore(folder).keepSettings(settings)
     check newGameStore(folder).settings == settings
     check toSeq(walkFiles(folder / "*")).mapIt(it.extractFilename) == ["settings"]
@@ -259,6 +261,31 @@ suite "the pages of the options":
       let view = OptionsView(
         settings: Settings(preferences: if isOn: {Preference.low .. Preference.high} else: {}),
         choices: if isOn: {fullBonuses, allPlayers} else: {}, isInGame: isOn,
-        sounds: if isOn: soundPreferences else: {}, canShowCrt: isOn)
+        sounds: if isOn: soundPreferences else: {}, canShowCrt: isOn, canLeaveScreen: isOn)
       for section in [newGamesSection, matchesSection, displaySection]:
         lettering.optionsPage(Game(), section, view).refuseRepeats # or it raises an error itself
+
+  test "let nobody leave the full screen where there is no window":
+    for canLeaveScreen in [true, false]:
+      let page = lettering.optionsPage(Game(), displaySection,
+                                       OptionsView(canLeaveScreen: canLeaveScreen))
+      check page.targets.anyIt(it.number == ord(screenOption)) == canLeaveScreen
+
+  test "have a switch that fills the screen":
+    let folder = newFolder()
+    let clicker = folder.playUntilClosed(newAutosave(""), [],
+      [toOptions, ord(displaySection), ord(screenOption)], gameFolder = inventedFolder).clicker
+    check clicker.exchange.takeScreenWish == some(true)
+    check clicker.exchange.takeScreenWish.isNone # as the window has heard of it now
+    check clicker.exchange.readWindow.fillsScreen
+    check clicker.texts[^1].count("On") > clicker.texts[^2].count("On")
+
+  test "show it when the player fills the screen with a key":
+    proc prepare(clicker: Clicker; world: World) =
+      clicker.numbers = [toOptions, ord(displaySection)].toDeque
+      clicker.decide = proc (clicker: Clicker) =
+        if clicker.exchange.readWindow.fillsScreen: clicker.leave
+        else: clicker.exchange.tell(WindowState(fillsScreen: true))
+    let clicker = newFolder().playWith(newAutosave(""), luck.Random(state: 1997), prepare,
+                                       gameFolder = inventedFolder).clicker
+    check clicker.texts[^1].count("On") > clicker.texts[^2].count("On")

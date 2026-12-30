@@ -1,6 +1,6 @@
 ## The window: it shows the picture as large as fits, always 4:3, with its glow and its fades.
 
-import std/[math, monotimes, options, sequtils, times]
+import std/[math, monotimes, options, os, sequtils, times]
 import ../ui/[areas, controls, draw_commands, lettering, pictures, preferences]
 import graphics_programs, input_devices, monitor, painter, pixel_canvas, player_input, problems, sdl
 
@@ -110,12 +110,14 @@ type
     pointerLook: PointerLook
     selected: Option[Area] ## what glows
     fading: Fading
+    place: Area ## on the desktop, when it last did not fill the screen
+    fillsScreen: bool
     hasNews: bool ## since the window was last drawn
     settlesAt: MonoTime ## until when it is drawn again and again
 
 const
-  startWidth = 960
-  startHeight = 720
+  (startWidth, startHeight) = (960.0, 720.0)
+  mostOfScreen = 0.9 ## that a new window takes, so that its title bar has room too
   smallestWidth = 320
   smallestHeight = 240
   smallScreen = 960 ## pixels: a window on a screen that is no higher would waste room
@@ -134,16 +136,59 @@ proc fitPicture(renderer: Renderer) =
   ensure setRenderLogicalPresentation(renderer, pictureWidth, pictureHeight,
                                       LOGICAL_PRESENTATION_LETTERBOX)
 
-proc openRenderer(window: var GameWindow; title: string) =
+func contains(screen, place: Area): bool =
+  place.x >= screen.x and place.x + place.width <= screen.x + screen.width and
+    place.y >= screen.y and place.y + place.height <= screen.y + screen.height
+
+func placeWindow*(kept: Option[Area]; screens: seq[Area]; scale: float): Area =
+  ## Where a window opens on the desktop. It comes back to where it was, if it is still all on one
+  ## of the screens, or else to the middle of the first one. The `scale` is by how much the player
+  ## has the system enlarge everything.
+  let screen = screens[0]
+  var (width, height) = (startWidth * scale, startHeight * scale)
+  if kept.isSome:
+    if screens.anyIt(kept.get in it): return kept.get
+    (width, height) = (kept.get.width.float, kept.get.height.float)
+  let part = min([1.0, mostOfScreen * screen.width.float / width,
+                  mostOfScreen * screen.height.float / height])
+  let size = (width: int(width * part), height: int(height * part))
+  area(screen.x + (screen.width - size.width) div 2, screen.y + (screen.height - size.height) div 2,
+       size.width, size.height)
+
+proc listScreens(): seq[Area] =
+  ## The room for windows on each screen, the main one first.
+  result = @[]
+  var count: cint
+  let displays = getDisplays(count)
+  defer: sdlFree(displays)
+  for i in 0 ..< count:
+    var bounds: Rect
+    if not getDisplayUsableBounds(displays[i], bounds): continue
+    let screen = area(bounds.x, bounds.y, bounds.w, bounds.h)
+    if displays[i] == getPrimaryDisplay(): result.insert screen else: result.add screen
+  if result.len == 0: result.add area(0, 0, int(startWidth), int(startHeight))
+
+proc notePlace(window: var GameWindow) =
+  ## Remember where the window is, unless it only has the place that the system gave it.
+  const others = WINDOW_FULLSCREEN or WINDOW_MAXIMIZED or WINDOW_MINIMIZED
+  if window.fillsScreen or (getWindowFlags(window.window) and others) != 0: return
+  var x, y, width, height: cint
+  if getWindowPosition(window.window, x, y) and getWindowSize(window.window, width, height):
+    window.place = area(x, y, width, height)
+
+proc openRenderer(window: var GameWindow; title: string; kept: Option[Area]) =
   ## Show an empty window that can be drawn in.
   introduce()
   # Else SDL looks at a controller a thousand times a second while it waits.
   discard setHint(HINT_AUTO_UPDATE_JOYSTICKS, "0")
   ensure init(INIT_VIDEO or INIT_GAMEPAD)
-  let shape = when defined(android): WINDOW_FULLSCREEN else: WINDOW_RESIZABLE
-  window.window = createWindow(cstring(title), startWidth, startHeight,
+  window.place = placeWindow(kept, listScreens(), getDisplayContentScale(getPrimaryDisplay()))
+  let shape = when defined(android): WINDOW_FULLSCREEN else: WINDOW_RESIZABLE or WINDOW_HIDDEN
+  window.window = createWindow(cstring(title), cint(window.place.width), cint(window.place.height),
                                shape or WINDOW_HIGH_PIXEL_DENSITY)
   ensure window.window != nil
+  discard setWindowPosition(window.window, cint(window.place.x), cint(window.place.y))
+  discard showWindow(window.window)
   window.window.showIcon
   window.renderer = window.window.newProgramRenderer
   discard setWindowMinimumSize(window.window, smallestWidth, smallestHeight) # not on Android
@@ -199,9 +244,10 @@ proc bestScale(window: GameWindow): int =
   let scale = if window.isOnMonitor: window.size.monitorScale else: window.size.fittingScale
   max(1, ceil(scale).int)
 
-proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing: Strength = 1) =
-  ## Show the window, with nothing in it yet.
-  window.openRenderer(title)
+proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing: Strength = 1;
+           kept = none(Area)) =
+  ## Show the window, with nothing in it yet, where it was `kept` the last time.
+  window.openRenderer(title, kept)
   window.noteShape
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
   window.shrinker = newShrinker(window.renderer, lightMixing)
@@ -314,14 +360,21 @@ proc refresh*(window: var GameWindow) =
   window.draw
   ensure renderPresent(window.renderer)
 
-proc fillScreen*(window: GameWindow) =
-  ## Not every system lets it: then the game stays in its window.
-  discard setWindowFullscreen(window.window, true)
+proc canLeaveScreen*(): bool =
+  ## Can the game have a window? On Android, and in the Gaming Mode of a Steam Deck, it always fills
+  ## the screen.
+  when defined(android): false else: getEnv("XDG_CURRENT_DESKTOP") != "gamescope"
 
-proc toggleFullscreen*(window: GameWindow) =
-  ## Fill the screen, or go back to a window.
-  let isFull = (getWindowFlags(window.window) and WINDOW_FULLSCREEN) != 0
-  ensure setWindowFullscreen(window.window, not isFull)
+proc fillScreen*(window: var GameWindow; fills: bool) =
+  ## Fill the screen, or go back to a window. Not every system lets it: then all stays as it is.
+  if (fills or canLeaveScreen()) and setWindowFullscreen(window.window, fills):
+    window.fillsScreen = fills
+
+func settings*(window: GameWindow): WindowSettings =
+  ## What to open it with the next time.
+  WindowSettings(place: window.place, fillsScreen: window.fillsScreen)
+
+func state*(window: GameWindow): WindowState = WindowState(fillsScreen: window.fillsScreen)
 
 proc letDim*(window: GameWindow; mayDim: bool) =
   ## Let the system dim the screen and switch it off, as it does when nobody uses the computer.
@@ -380,6 +433,17 @@ proc wakeWindow*() {.nimcall, gcsafe, raises: [].} =
   event.`type` = EVENT_USER
   discard pushEvent(event)
 
+proc follow(window: var GameWindow; event: Event) =
+  ## Notice what the player does with the window by the means of the system.
+  # When somebody comes back to the game on Android, nothing can be drawn at once.
+  window.settlesAt = getMonoTime() + initDuration(seconds = 1)
+  case event.`type`
+  of EVENT_WINDOW_ENTER_FULLSCREEN: window.fillsScreen = true
+  of EVENT_WINDOW_LEAVE_FULLSCREEN: window.fillsScreen = false
+  of EVENT_WINDOW_MOVED, EVENT_WINDOW_RESIZED: window.notePlace
+  of EVENT_WINDOW_PIXEL_SIZE_CHANGED: window.noteShape
+  else: discard
+
 proc isChanging(window: GameWindow): bool =
   ## Does what it shows change by itself?
   window.hasNews or window.fading.isOn or getMonoTime() < window.settlesAt
@@ -394,10 +458,7 @@ proc nextEvents*(window: var GameWindow; pace = moves): seq[PlayerEvent] =
   var isThere = waitEventTimeout(event, time)
   result = @[]
   while isThere:
-    if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST:
-      # When somebody comes back to the game on Android, nothing can be drawn at once.
-      window.settlesAt = getMonoTime() + initDuration(seconds = 1)
-      if event.`type` == EVENT_WINDOW_PIXEL_SIZE_CHANGED: window.noteShape
+    if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST: window.follow(event)
     window.findPlace(event)
     let events = window.devices.toPlayerEvents(event, keysWrite)
     if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels

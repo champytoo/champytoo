@@ -7,13 +7,18 @@ import helpers/suites
 import app/[game_session, player_input, playing, sdl, window, window_display]
 import io/game_files
 import sim/random
-import ui/[areas, controls, draw_commands, lettering, page, pictures]
+import ui/[areas, controls, display, draw_commands, lettering, page, pictures]
 from helpers/folders import newFolder
 
 putEnv("SDL_VIDEO_DRIVER", "dummy")
 putEnv("SDL_RENDER_DRIVER", "software")
 # The stick of a real controller trembles, and what it says would mix with what the tests say.
 putEnv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "0x0000/0x0000")
+
+const usualPlace = area(32, 24, 960, 720) ## on a screen of 1024x768, which is no real one
+
+proc openUsual(window: ref GameWindow) =
+  window[].open("test", readGameFonts(), kept = some(usualPlace))
 
 proc onlyWindow(): uint32 =
   ## The number of the window that these events belong to.
@@ -117,9 +122,29 @@ proc letPassAll(window: var GameWindow) =
   sleep(1050)
   window.refresh
 
+suite "the place of the window":
+  const
+    laptop = area(0, 30, 1512, 850) ## below the bar at the top of the desktop
+    beside = area(1512, 0, 2560, 1440)
+
+  test "is the middle of the main screen at first, and it is as large as everything else":
+    check placeWindow(none(Area), @[laptop, beside], scale = 1) == area(276, 95, 960, 720)
+    let large = area(0, 0, 3840, 2100) # with a system that shows all twice as large
+    check placeWindow(none(Area), @[large], scale = 2) == area(960, 330, 1920, 1440)
+
+  test "has room on a small screen":
+    check placeWindow(none(Area), @[area(0, 0, 1366, 728)], scale = 1) == area(246, 36, 873, 655)
+
+  test "is where it was, but only if that is still on a screen":
+    for kept in [area(10, 60, 800, 600), area(1600, 100, 1280, 960)]:
+      check placeWindow(some(kept), @[laptop, beside], scale = 1) == kept
+    let place = placeWindow(some(area(1600, 100, 1280, 960)), @[laptop], scale = 1)
+    check place.x > 0 and place.y > laptop.y and place.y + place.height < 880
+    check abs(place.width * 3 - place.height * 4) < 4
+
 suite "the window":
   let window = new GameWindow
-  window[].open("test", readGameFonts())
+  window.openUsual
   doAssert $getCurrentVideoDriver() == "dummy", "an earlier suite has not closed the library"
   discard window[].nextEvents
 
@@ -211,6 +236,33 @@ suite "the window":
       discard window[].nextEvents
       window[].letType(isTyping)
       check takesTexts() == (isTyping and not usesGamepad)
+
+  test "remembers its place, but not the one that it has while it fills the screen":
+    window[].fillScreen(false)
+    check window[].settings == WindowSettings(place: usualPlace)
+    window[].fillScreen(true)
+    pushChange(EVENT_WINDOW_RESIZED)
+    discard window[].nextEvents
+    check window[].settings == WindowSettings(place: usualPlace, fillsScreen: true)
+    window[].fillScreen(false)
+    discard window[].nextEvents
+    check window[].settings == WindowSettings(place: usualPlace)
+
+  test "notices when the player fills the screen by the means of the system":
+    for (change, fills) in {EVENT_WINDOW_ENTER_FULLSCREEN: true,
+                            EVENT_WINDOW_LEAVE_FULLSCREEN: false}:
+      pushChange(change)
+      discard window[].nextEvents
+      check window[].state.fillsScreen == fills
+
+  test "always fills the screen where there is no desktop":
+    putEnv("XDG_CURRENT_DESKTOP", "gamescope")
+    window[].fillScreen(true)
+    window[].fillScreen(false)
+    check window[].state.fillsScreen
+    delEnv("XDG_CURRENT_DESKTOP")
+    window[].fillScreen(false)
+    check not window[].state.fillsScreen
 
   test "the keys that stand for a controller are known when they go down and come up":
     pushKey(SDLK_UP)
@@ -362,6 +414,17 @@ proc keepMoving(display: WindowDisplay) {.gcsafe.} =
     display.show(page)
     discard display.askFor(some(initDuration(milliseconds = 50)))
 
+var hasSeenWindow: Atomic[bool]
+
+proc fillTheScreen(display: WindowDisplay) {.gcsafe.} =
+  ## A game with a switch for that.
+  display.show(newPage(display.lettering))
+  let before = display.window.fillsScreen
+  display.fillScreen(true)
+  let after = display.window.fillsScreen # at once, for the next page
+  discard display.askFor(some(initDuration(milliseconds = 200)))
+  hasSeenWindow.store(not before and after and display.window.fillsScreen)
+
 const someButton = area(100, 200, 200, 40)
 
 proc computeAfterClick(display: WindowDisplay) {.gcsafe.} =
@@ -374,9 +437,17 @@ proc computeAfterClick(display: WindowDisplay) {.gcsafe.} =
   sleep(600)
 
 suite "a window with a game":
+  test "fills the screen when the game asks for it":
+    let window = new GameWindow
+    window.openUsual
+    let session = startSession(openGameFiles(newFolder()), Random(state: 1), fillTheScreen)
+    check window.play(session).reason == exited
+    check window[].state.fillsScreen and hasSeenWindow.load
+    window[].close
+
   test "shows a football at the end of what was selected with the keyboard, while it computes":
     let window = new GameWindow
-    window[].open("test", readGameFonts())
+    window.openUsual
     for key in [SCANCODE_DOWN, SCANCODE_RETURN]: pushLetter(key)
     let session = startSession(openGameFiles(newFolder()), Random(state: 1), computeAfterClick)
     check window.play(session).reason == exited
@@ -387,7 +458,7 @@ suite "a window with a game":
 
   test "lets the screen go dark while nothing happens, but not while the game goes on":
     let window = new GameWindow
-    window[].open("test", readGameFonts())
+    window.openUsual
     for (game, mayDim) in [(Game(rest), true), (Game(keepMoving), false)]:
       let session = startSession(openGameFiles(newFolder()), Random(state: 1), game)
       check window.play(session, dimsAfter = initDuration(milliseconds = 200)).reason == exited
@@ -396,7 +467,7 @@ suite "a window with a game":
 
   test "lets the game go on after somebody quits, but not after they close the window":
     let window = new GameWindow
-    window[].open("test", readGameFonts())
+    window.openUsual
     for reason in [exited, left]:
       if reason == exited: pushText("*") else: pushChange(EVENT_QUIT)
       let session = startSession(openGameFiles(newFolder()), Random(state: 1), playUntilQuit)
@@ -406,7 +477,7 @@ suite "a window with a game":
 suite "a window that fails":
   test "ends the program only after the game is kept":
     let window = new GameWindow
-    window[].open("test", readGameFonts())
+    window.openUsual
     let session = startSession(openGameFiles(newFolder()), Random(state: 1), playOnePage)
     var count: cint
     let windows = getWindows(count)

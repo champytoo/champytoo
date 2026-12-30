@@ -128,6 +128,10 @@ method forget(display: WindowDisplay; number: int) = display.board.forget(number
 
 method play(display: WindowDisplay; sound: Sound) = display.exchange.play(sound)
 
+method window(display: WindowDisplay): WindowState = display.exchange.readWindow
+
+method fillScreen(display: WindowDisplay; fills: bool) = display.exchange.fillScreen(fills)
+
 when defined(android):
   method mayReadFiles(display: WindowDisplay): bool = android.mayReadFiles() != 0
 

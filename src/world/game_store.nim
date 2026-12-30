@@ -115,7 +115,7 @@ proc readKept[T: enum | set | object](path, signature: string): T =
   try: readStored(readFile(path).openSeal(signature, storeVersion), result)
   except SealError, StoredError, IOError: result = default(T)
 
-proc readSettings(folder: string): Settings =
+proc readSettings*(folder: string): Settings =
   ## What the player has decided. Before version 0.9 there was a file for each kind.
   if fileExists(folder / settingsFile):
     return readKept[Settings](folder / settingsFile, settingsSignature)
@@ -126,7 +126,7 @@ proc readSettings(folder: string): Settings =
     photos: (try: readFile(folder / "photo-collection").strip except IOError: ""),
     choices: readKept[set[GameChoice]](folder / "game-options", "ChampyToo game options\n"))
 
-proc keepSettings(folder: string; settings: sink Settings) =
+proc keepSettings*(folder: string; settings: sink Settings) =
   ## If the file cannot be written, they last until the program ends.
   try: replaceFile(folder / settingsFile, seal(toStored(settings), settingsSignature, storeVersion))
   except IOError, OSError: discard
