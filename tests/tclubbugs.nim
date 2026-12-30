@@ -16,7 +16,7 @@ import sim/players/reports
 import sim/teams/squads
 import sim/transfers/[market, squad_planning, wages]
 import ui/lettering
-import world/[creation, game_store, worlds]
+import world/[creation, game_store, match_traces, worlds]
 
 # --- Choosing each other ---
 # What the original gets wrong when players, managers and clubs choose each other, and the port
@@ -95,7 +95,20 @@ proc forgetsAbroad(kept: set[Bug]): bool =
   check fallen[false] in [0, all[false]]
   fallen[false] > 0
 
+proc countCrowds(isFriendly: bool; kept: set[Bug]): int =
+  ## How many crowds does a club remember after a match at home, when it thinks about its ground?
+  let world = newWorld()
+  var contest = newContest({})
+  if isFriendly: contest.match.competition = some(contest.game.friendlies[0])
+  world.fillGround(contest, kept)
+  world.clubAnnals[contest.match.venue].season.records.crowds.matches
+
 suite "the balance between clubs and people":
+  test "does not let friendly matches decide whether a club builds":
+    check countCrowds(isFriendly = true, {}) == 0
+    check countCrowds(isFriendly = true, {friendlyCrowds}) == 1
+    check countCrowds(isFriendly = false, {}) == 1
+
   test "makes a player whom others want less patient":
     const many = 3
     check countLeftOut(many, {}) > countLeftOut(0, {})

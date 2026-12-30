@@ -1,7 +1,7 @@
 ## The match that is played now, and what it leaves in a world.
 
 import std/options
-import ../sim/teams
+import ../sim/[bugs, teams]
 import ../sim/clubs/neighbors
 import ../sim/matches/[after_match, contests, crowds, permits, season_counts]
 import ../ui/names
@@ -64,13 +64,15 @@ func weigh*(world: World; contest: var Contest) =
       if place.isSome: table = some(campaign.tables[place.get.group])
     contest.team(side).importance = contest.findImportance(side, table)
 
-func fillGround*(world: World; contest: var Contest) =
-  ## Let the crowd come and pay.
+func fillGround*(world: World; contest: var Contest; kept: set[Bug]) =
+  ## Let the crowd come and pay. A club does not count who comes to friendly matches, as it builds
+  ## seats by that.
   contest.fillGround
   contest.takeMoney
   contest.countMatch
   let home = contest.team(homeSide).club.get
-  if contest.game.isAtHome(home, contest.match.venue):
+  if contest.game.isAtHome(home, contest.match.venue) and
+      (friendlyCrowds in kept or not contest.isFriendly):
     world.clubAnnals[home].season.records.crowds.noteCrowd(contest)
 
 func fillUpForMatch*(world: World; team: ClubId) =

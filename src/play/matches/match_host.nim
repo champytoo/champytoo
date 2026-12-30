@@ -248,7 +248,7 @@ proc forgetDay*(host: MatchHost) = host.before.clear
 proc letIn(host: MatchHost; contest: var Contest) =
   ## Let the crowd come and pay, and give both teams enough players.
   let world = host.world
-  world.fillGround(contest)
+  world.fillGround(contest, host.pages.kept)
   world.takeBack(contest)
   for team in world.current.match.teams: world.fillUpForMatch(team.club.get)
   world.lend(contest)

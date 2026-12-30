@@ -84,6 +84,7 @@ type Bug* = enum
   noLateRecall = "no-late-recall"
   loanBlocksClause = "loan-blocks-clause"
   endlessCareers = "endless-careers"
+  friendlyCrowds = "friendly-crowds"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 

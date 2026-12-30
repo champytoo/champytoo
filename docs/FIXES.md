@@ -1,6 +1,6 @@
 # Fixes
 
-**98 issues of the original are fixed so far.**
+**99 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -40,7 +40,6 @@ a fix would change the balance of the game too much.
 - **You can go back when something went wrong.** Leave without saving, and restore your last saved game.
 - **Boards are patient with famous managers.** They never dismiss one with a very high reputation because of results. A
   manager also leads only one country in his life.
-- **Friendlies count when a club thinks about a larger ground.** If few people come to them, the club does not build.
 - **A few numbers stay limited.** There can be five bids for a player, and a club can have five talks at the same time.
   With up to three leagues, 380 of the 944 managers in the database are in a new game. More of them would change how the
   game plays.
@@ -275,6 +274,11 @@ a fix would change the balance of the game too much.
   money. When a club had more than about £22 million, the original went too far, and a high price became an
   advantage. This is rare, and we saw no effect on the transfers of four seasons.
   `--keep-bug=tempting-prices` restores it.
+
+- ●●○ **Friendly matches do not keep a club from building.** At the end of a season a club looks at its crowds, and adds
+  seats if the ground was mostly full. The original counted friendly matches too, to which few people come. So your club
+  could miss a larger ground because you had arranged some. They do not count for the average crowd of a club and its
+  records any more either, as they never did for its other records. `--keep-bug=friendly-crowds` restores it.
 
 ## Managers
 
