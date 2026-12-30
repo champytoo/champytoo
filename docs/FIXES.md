@@ -241,10 +241,11 @@ the controller and the options. [PLAYING.md](PLAYING.md) describes that.
   who retired still counted, so after 19 people it said `There is no space to add any more managers`.
   `--keep-bug=no-space-for-managers` restores both limits.
 
-- ●●● **Nobody loses the job because somebody else retires.** The database has two managers for some clubs, such
-  as Neville Southall and Chris Kamara at Stoke City. Only the first one leads the team. When the other one
-  retired, the original took the job from whoever led the team by then, and wrote that they had retired from
-  football. That could even happen to you. `--keep-bug=mistaken-retirement` restores it.
+- ●●● **Nobody loses the job because somebody else goes.** The database has two managers for some clubs, such as
+  Neville Southall and Chris Kamara at Stoke City. Only the first one leads the team. When the other one retired
+  or got a job elsewhere, the original took the job from whoever led the team by then. If he retired, it wrote
+  that they had retired from football. That could even happen to you. `--keep-bug=mistaken-retirement` restores
+  it.
 
 - ●○○ **A manager's career keeps all its events.** The original had room for 500, and forgot the first ones.
 

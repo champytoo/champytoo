@@ -8,6 +8,7 @@ import helpers/[displays, invented_worlds, suites]
 import play/doors
 import play/competitions/organizer
 import play/days/[everybody, football_year, season_end]
+import play/managers/job_days
 import sim/teams
 import sim/managers/manager_years
 import ui/lettering
@@ -84,6 +85,13 @@ func findRival(game: Game): ManagerId =
     if manager.club.isSome and game.clubs[manager.club.get].manager != some(id): return id
   raise newException(KeyError, "every manager has a club of his own")
 
+func findOtherThan(game: Game; club: ClubId): ManagerId =
+  ## The manager of another club.
+  for id, manager in game.managers:
+    if manager.club.isSome and manager.club != some(club) and
+        game.clubs[manager.club.get].manager == some(id): return id
+  raise newException(KeyError, "no other club has a manager")
+
 proc letRivalRetire(kept: set[Bug]; isVacant: bool): tuple[isGone, isInCharge: bool] =
   ## Nobody else retires at the end of this season. Is he gone then, and is the one who has the job
   ## still there?
@@ -100,6 +108,20 @@ proc letRivalRetire(kept: set[Bug]; isVacant: bool): tuple[isGone, isInCharge: b
   newPeople(world, display, kept).endSeason
   (game.managers[rival].club != some(club), game.clubs[club].manager == before)
 
+proc hireRival(kept: set[Bug]; isVacant = false): tuple[isHired, isInCharge: bool] =
+  ## The one of two managers who does not have the job gets one at another club, or if `isVacant` at
+  ## his own one, which has nobody any more. Does he have it, and does the other one keep his?
+  let world = begin({england}).world
+  template game: untyped = world.game
+  let rival = game.findRival
+  let club = game.managers[rival].club.get
+  let other = game.clubs[club].manager
+  let team = if isVacant: club else: game.managers[game.findOtherThan(club)].club.get
+  world.dismiss(team)
+  let display = newQuietDisplay(readGameFonts().measure, isRead = true)
+  newPeople(world, display, kept).appoint(team, rival)
+  (game.clubs[team].manager == some(rival), game.clubs[club].manager == other)
+
 suite "a game that a world has created":
   for leagues in leaguesOfGames:
     test "goes through its first days with " & $leagues: playDays(leagues)
@@ -110,6 +132,10 @@ suite "a game that a world has created":
     check letRivalRetire({}, isVacant = true) == (true, true)
     check letRivalRetire({mistakenRetirement}, isVacant = false) == (true, false)
     check letRivalRetire({mistakenRetirement}, isVacant = true) == (true, true)
+  test "lets one of two managers go to another club without the other":
+    check hireRival({}) == (true, true)
+    check hireRival({mistakenRetirement}) == (true, false)
+    check hireRival({}, isVacant = true) == (true, false)
   test "keeps the winners of all years":
     const count = 40
     let people = begin({england})

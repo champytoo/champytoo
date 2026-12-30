@@ -110,6 +110,7 @@ func countLiking(game: Game; team: ClubId; manager: Manager; random: var Random;
   if not isNational and manager.favoriteClub == some(team): result += special
   if manager.favoriteClub == present and (present.isSome or reluctantManagers in kept):
     result -= special
+  if present == some(team): result += special # he is the second one there, and the first has gone
   if isNational and (manager.nation == some(team) or manager.human.isSome): result += special
   if present.isSome:
     result -= game.security(present.get, overflows) div securityStep - usualSecurity

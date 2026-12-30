@@ -87,11 +87,22 @@ proc isAccepted(people: People; team: ClubId; id: ManagerId): bool =
   if employer.isNone or not game.isLedByHuman(employer.get): return true
   people.askEmployer(team, id, player.get)
 
-proc appoint(people: People; team: ClubId; id: ManagerId) =
+proc findPost(people: People; id: ManagerId; team: ClubId): Option[ClubId] =
+  ## The team that needs another manager when this one goes to a new one. The database has two for
+  ## some clubs, and only one of them has the job. When the other one went, the original took it
+  ## from him.
+  template game: untyped = people.world.game
+  result = game.findPresent(id, team)
+  if result.isSome and game.clubs[result.get].manager != some(id) and
+      mistakenRetirement notin people.kept:
+    if result != some(team): game.managers[id].lastClub = result
+    result = none(ClubId)
+
+proc appoint*(people: People; team: ClubId; id: ManagerId) =
   ## A manager begins at a team, and leaves the one where he was. If he still plays, he comes as a
   ## player too.
   let world = people.world
-  let former = world.game.findPresent(id, team)
+  let former = people.findPost(id, team)
   people.display.tell(world.game.tellAppointment(team, id, former,
                                                  directorsOfCountry in people.kept))
   if former.isSome:
