@@ -8,7 +8,7 @@ import io/season_layouts
 import original_saves/[game_reader, history_reader, original_memory]
 import sim/[games, lists]
 import sim/competitions/rounds
-import world/[bookkeeping, soundness, worlds]
+import world/[bookkeeping, player_facts, soundness, worlds]
 
 # --- A world ---
 # The state of a game without the original.
@@ -116,6 +116,20 @@ suite "the books of a world":
     except ValueError: discard
     check world.game.players.len == 1
     check world.game.players[PlayerId(0)].wage == 900
+  test "say that rules have the game when somebody looks for it, or wants to borrow it too":
+    let world = World()
+    world.game.clubs.add Club()
+    world.game.players.add Player()
+    world.clubAnnals.add ClubAnnals()
+    world.playerAnnals.add PlayerAnnals()
+    world.withMarket(market):
+      expect AssertionDefect: discard world.lendGame
+      expect AssertionDefect: discard world.readPlayer(PlayerId(0))
+      check market.game.clubs.len == 1
+    check world.readPlayer(PlayerId(0)) == Player()
+    var other = Game()
+    expect AssertionDefect: world.takeBackGame(other)
+    check world.game.clubs.len == 1
   test "have the latest of a manager first, and forget nothing":
     let world = World()
     world.game.clubs.add Club()

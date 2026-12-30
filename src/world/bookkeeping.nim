@@ -6,25 +6,39 @@ import ../sim/transfers/[market, moves, wages]
 import ../ui/[display, player_news]
 import worlds
 
-# --- Guest seats ---
-# Rules that work on a game look for everybody in the list of its players, also for the guests of
-# `guests.nim`, who are not there. They get a seat behind the others for as long as that takes.
+# --- Lent game ---
+# The rules of a match and those of the market keep the game with what they work out, and it would
+# take long to copy it. So they borrow it from the world, which has none until they are done. They
+# look for everybody in the list of its players, also for the guests of `guests.nim`, who are not
+# there. These get a seat behind the others for as long as that takes.
 
 func seat*(game: var Game; guest: Guest) =
   ## Put a guest behind all others in the list of a game.
   if game.players.len <= int(guest.id): game.players.items.setLen(int(guest.id) + 1)
   game.players[guest.id] = guest.player
 
-func seatGuests*(world: World; game: var Game) =
+func seatGuests(world: World; game: var Game) =
   ## Put all there who are guests now.
   for guest in world.guests: game.seat(guest)
 
-func keepGuests*(world: World; game: var Game) =
+func keepGuests(world: World; game: var Game) =
   ## Note what has changed of the guests in the list of a game, and take them off it.
   if world.guests.len == 0: return
   for guest in world.guests.mitems:
     if int(guest.id) < game.players.len: guest.player = game.players[guest.id]
   game.players.items.setLen(world.playerAnnals.len)
+
+func lendGame*(world: World): Game =
+  ## Give rules the game, with all who are guests now. Until `takeBackGame` nobody else can borrow it.
+  world.needGame
+  result = move world.game
+  world.seatGuests(result)
+
+func takeBackGame*(world: World; game: var Game) =
+  ## Get the game back from the rules, as they have changed it.
+  doAssert world.isLent or world.clubAnnals.len == 0, "The game was taken back before."
+  world.game = move game
+  world.keepGuests(world.game)
 
 # --- Bookkeeping ---
 # What is written down when a player moves: his career, those of managers and the transfers.
@@ -55,16 +69,14 @@ func findStanding*(world: World; club: ClubId): Option[TablePlace] =
                   place: found.get.place, expected: annals.expectedPlaces[int(division.get)]))
 
 template withMarket*(world: World; market, action: untyped) =
-  ## Let rules change the `market`. They have the whole game for as long as that takes, so it is not
-  ## in its usual place. A team can have guests meanwhile.
+  ## Let rules change the `market`. It borrows the game for as long as that takes, so look for it in
+  ## `market.game`.
   block:
-    world.seatGuests(world.game)
-    var market {.inject.} = openMarket(move world.game, world.fixturesOn)
+    var market {.inject.} = openMarket(world.lendGame, world.fixturesOn)
     market.deals = move world.deals
     try: action
     finally:
-      world.game = move market.game
-      world.keepGuests(world.game)
+      world.takeBackGame(market.game)
       world.deals = move market.deals
 
 func noteInCareer*(world: World; game: Game; team: ClubId; note: CareerNote) =

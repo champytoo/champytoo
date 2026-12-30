@@ -161,6 +161,14 @@ the day waits.
 **One part reaches another through a door.** `Doors` in `doors.nim` has a routine for each thing that other parts may
 want, such as `openSquad` or `payPrize`. The part that calls it does not know who does it.
 
+**The rules borrow the game.** All clubs, players and competitions are in `world.game`. The rules of a match and those
+of the market need them inside of their own `Contest` or `Market`, and to copy them would take long. So the world lends
+its game: `withContest`, `withMarket` and `onMarket` move it there, and move it back when their block ends. Within the
+block use `contest.game` or `market.game`, because `world.game` is empty. If something in the middle needs the world,
+such as a page, put it into `share` or `offMarket`, which give the game back for as long as that takes. `lendGame` and
+`takeBackGame` in `src/world/bookkeeping.nim` do the moving. They stop with a message if somebody borrows the game
+twice. If you see `index 812 not in 0 .. -1` instead, somebody has looked into `world.game` while it was lent.
+
 Here is one click from its beginning to its end. You are on the page of Arsenal's squad and click "General Info":
 
 1. `showSquad` in `teams/squad.nim` has shown the page. `squadPage` in `src/ui/squad.nim` has said what is on it, also

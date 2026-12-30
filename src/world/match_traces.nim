@@ -8,8 +8,8 @@ import ../ui/names
 import bookkeeping, guests, player_facts, worlds
 
 # --- Match in progress ---
-# The match that is played now. Its rules get all of the game for as long as they work on it, so
-# that nothing is copied; everybody else sees it as they have left it.
+# The match that is played now. Its rules borrow the game for as long as they work on it. Everybody
+# else sees it as they have left it, once it is taken back.
 
 proc noteNames(world: World; contest: Contest) =
   ## Write down who wears each shirt, for reports that somebody reads when he is long gone. Guests
@@ -24,8 +24,7 @@ proc noteNames(world: World; contest: Contest) =
 
 proc lend*(world: World; contest: var Contest) =
   ## Give the rules of a match the game, with the guests of both teams, until it is taken back.
-  contest.game = move world.game
-  world.seatGuests(contest.game)
+  contest.game = world.lendGame
   contest.match = world.current.match
   contest.skills = world.current.skills
   contest.skilledPlaces = world.current.skilledPlaces
@@ -39,8 +38,7 @@ proc takeBack*(world: World; contest: var Contest) =
   world.current.skills = contest.skills
   world.current.skilledPlaces = contest.skilledPlaces
   world.random = contest.random
-  world.game = move contest.game
-  world.keepGuests(world.game)
+  world.takeBackGame(contest.game)
 
 template withContest*(world: World; place: Stage; misses: set[OldMistake];
                       contest, action: untyped) =

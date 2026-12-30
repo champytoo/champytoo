@@ -60,6 +60,7 @@ func nameAll(game: Game; clubs: seq[ClubId]): string =
 
 func readPlayer*(world: World; id: PlayerId): Player =
   ## Also if he is made up.
+  world.needGame
   if world.isGuest(id): world.findGuest(id).player else: world.game.players[id]
 
 func isAwayWithCountry*(world: World; game: Game; id: PlayerId): bool =

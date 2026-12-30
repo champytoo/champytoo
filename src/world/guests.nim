@@ -71,6 +71,7 @@ func canPlayAny(game: Game; player: PlayerId): bool = game.players[player].daysI
 func fillUpTeam*(world: World; id: ClubId; canPlay: CanPlay = canPlayAny) =
   ## Let guests come to a team, if it has too few players, until they are sent away.
   if id in world.filledTeams: return
+  world.needGame
   template game: untyped = world.game
   let count = game.players.len
   let surroundings = Surroundings(
@@ -95,6 +96,7 @@ func fillUpTeam*(world: World; id: ClubId; canPlay: CanPlay = canPlayAny) =
 func sendGuestsAway*(world: World; id: ClubId) =
   ## Let a team have only its own players again.
   if id notin world.filledTeams: return
+  world.needGame
   let leaving = world.game.sendGuestsAway(id, world.game.players.len)
   world.formerGuests.add world.guests.filterIt(it.id in leaving)
   world.guests.keepItIf(it.id notin leaving)

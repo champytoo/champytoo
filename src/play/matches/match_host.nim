@@ -59,8 +59,8 @@ func judgeTeam*(contest: Contest; side: MatchSide; saysTooLate = true;
 # A match of the port while it is played: the page about it, and what the world knows about those
 # who play.
 #
-# The match has the game of the world for itself. Whatever looks at the world or changes it, such
-# as the pages, gets the game back for as long as that takes.
+# The match has borrowed the game of the world. Whatever looks at the world or changes it, such as
+# the pages, needs the game back for as long as that takes, so it is in a `share`.
 
 type WorldStage = ref object of Stage
   world: World
@@ -146,16 +146,16 @@ method notePlace*(stage: WorldStage; contest: var Contest; player: PlayerId; pla
 
 method injure*(stage: WorldStage; contest: var Contest; player: PlayerId; isHead: bool) =
   ## Chance can make him change places with anybody in the world, who is looked for there.
-  let world = stage.world
-  swap(world.game, contest.game)
-  let others = Others(count: world.playerAnnals.len,
-                      look: proc (id: PlayerId): Profile = world.game.profile(id))
-  var injured = world.game.players[player]
+  let game = new Game # as `look` cannot keep a `var`
+  game[] = move contest.game
+  let others = Others(count: stage.world.playerAnnals.len,
+                      look: proc (id: PlayerId): Profile = game[].profile(id))
+  var injured = game.players[player]
   let accident = Accident(area: if isHead: upperHalf else: lowerHalf, isInMatch: true)
-  let exchange = world.game.injure(player, injured, accident, others, contest.random)
-  world.game.players[player] = injured
-  if exchange.isSome: world.game.players[exchange.get.player].ability = exchange.get.ability
-  swap(world.game, contest.game)
+  let exchange = game[].injure(player, injured, accident, others, contest.random)
+  game.players[player] = injured
+  if exchange.isSome: game.players[exchange.get.player].ability = exchange.get.ability
+  contest.game = move game[]
 
 # --- Match host ---
 # Hold a match of today: let the fans in, name both teams, let them play, show how it ended, and

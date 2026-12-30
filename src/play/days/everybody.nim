@@ -1,8 +1,8 @@
 ## Everybody in a world, while the rules of a day change them one after the other.
 ##
-## The rules need the game in the market. Everything else, such as a page, looks for it in the
-## world. So it goes to and fro, which costs nothing. What the market has worked out about each club
-## stays there, as that takes longer.
+## The market borrows the game from the world while its rules work, and everything else, such as a
+## page, looks for it in the world. So it goes to and fro, which costs nothing. What the market has
+## worked out about each club stays there, as that takes longer.
 
 import ../../sim/[bugs, random]
 import ../../sim/transfers/[market, moves, worth]
@@ -32,17 +32,15 @@ func misjudged*(people: People): set[Misjudgement] =
   people.kept.misjudgements
 
 proc enterMarket(people: People) =
-  ## Let the rules have the game. The templates below are safer.
+  ## Let the market borrow the game. The templates below also give it back.
   let world = people.world
-  world.seatGuests(world.game)
-  people.market.game = move world.game
+  people.market.game = world.lendGame
   people.market.deals = move world.deals
   people.random = world.random
 
 proc leaveMarket(people: People) =
   let world = people.world
-  world.game = move people.market.game
-  world.keepGuests(world.game)
+  world.takeBackGame(people.market.game)
   world.deals = move people.market.deals
   world.random = people.random
 

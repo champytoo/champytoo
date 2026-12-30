@@ -73,6 +73,7 @@ func readSavedGame*(data: string): World =
 proc save*(world: World; name, path: string) =
   ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was
   ## there before is still there.
+  world.needGame
   let data = world.toSavedGame(name)
   try: replaceFile(path, data)
   except IOError, OSError:
