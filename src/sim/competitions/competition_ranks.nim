@@ -32,7 +32,7 @@ const
   playoffs: CompetitionsOfCountries = [
     england: {englishPlayoffs}, scotland: {scottishPlayoffs}, germany: {}, france: {},
     italy: {italianChampionshipPlayoff, italianRelegationPlayoff}, spain: {},
-    netherlands: {dutchPlayoffs}, belgium: {}, portugal: {}]
+    netherlands: {dutchPlayoffs}, belgium: {}, portugal: {portugueseChampionshipPlayoff}]
   drawnCups: CompetitionsOfCountries = [
     england: {faCup, englishLeagueCup}, scotland: {scottishCup, scottishLeagueCup},
     germany: {germanCup}, france: {frenchCup, frenchLeagueCup},
@@ -83,21 +83,23 @@ func isFinal*(game: Game; id: CompetitionId; round: int): bool =
 func isGreatFinal*(game: Game; id: CompetitionId; round: CompetitionRound): bool =
   game.isFinal(id, round) and game.isMajor(id)
 
-func isPlayoff*(game: Game; id: CompetitionId): bool =
-  ## Does it follow from what was played before, so that nothing is drawn?
+func isPlayoff*(game: Game; id: CompetitionId; takesTitleForCup = false): bool =
+  ## Does it follow from what was played before, so that nothing is drawn? The original
+  ## `takesTitleForCup` when two clubs of Portugal play for the title.
+  if takesTitleForCup and game.isOneOf(id, {portugueseChampionshipPlayoff}): return false
   game.isOneOf(id, playoffs) or game.isOneOf(id, {worldCupPlayoffs})
 
-func isPlayoff*(game: Game; id: CompetitionId; round: int): bool =
+func isPlayoff*(game: Game; id: CompetitionId; round: int; takesTitleForCup = false): bool =
   ## Is a round of it like that?
-  game.isPlayoff(id) or game.round(id, round).stage == thirdPlacePlayoff
+  game.isPlayoff(id, takesTitleForCup) or game.round(id, round).stage == thirdPlacePlayoff
 
 func isInTable*(game: Game; id: CompetitionId; round: int): bool =
   ## Do the matches of the round count for a table?
   game.round(id, round).isInGroups and game.competitions[id].groups != 0
 
-func isGreatEvening*(game: Game; id: CompetitionId; round: int): bool =
+func isGreatEvening*(game: Game; id: CompetitionId; round: int; takesTitleForCup: bool): bool =
   ## Is it a final, or a semi-final that everybody talks about?
-  not game.isPlayoff(id, round) and (game.isFinal(id, round) or
+  not game.isPlayoff(id, round, takesTitleForCup) and (game.isFinal(id, round) or
     game.round(id, round).isSemiFinal and game.isOneOf(id, greatCups))
 
 func weighStage*(game: Game; competition: CompetitionId): int =

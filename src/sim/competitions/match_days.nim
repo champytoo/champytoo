@@ -79,6 +79,7 @@ type
     limit*: Option[Date] ## the match has to be before this day
     direction*: SearchDirection ## where to look for other days
     isPostponed*: bool ## it has been arranged before, for a day that is no longer free
+    takesTitleForCup*: bool ## as the original does in Portugal, see `isPlayoff`
   DayFound* = object
     date*: Date
     displaced*: seq[Fixture] ## less important matches that need another day now
@@ -93,7 +94,7 @@ const wantedDays = [wednesday, tuesday, monday, thursday, friday, saturday, sund
 
 func hasLeaguePause(request: DayRequest; date: Date; game: Game; leagueDays: LeagueDays): bool =
   ## Does the division of one of the teams rest then? Playoffs do not care.
-  if game.isPlayoff(request.proposal.competition, 0): return false
+  if game.isPlayoff(request.proposal.competition, 0, request.takesTitleForCup): return false
   for team in request.proposal.teams:
     if not game.isNational(team) and game.isPlayed(team) and
         leagueDays(date, game.clubs[team].division.get) == restDay: return true

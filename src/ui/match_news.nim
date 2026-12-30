@@ -77,11 +77,12 @@ func tellAboutNew(game: Game; fixture: Fixture): Option[MatchNews] =
   of secondLeg: return
   some(news)
 
-func tellAboutMatch*(game: Game; fixture: Fixture; reason: string): Option[MatchNews] =
+func tellAboutMatch*(game: Game; fixture: Fixture; reason: string;
+                     takesTitleForCup = false): Option[MatchNews] =
   ## What the player hears about a match that has got its day. A reason is only given for one that
   ## had another day before.
   if not fixture.teams.anyIt(game.concernsPlayers(it)) and
-      not game.isGreatEvening(fixture.competition, fixture.round): return
+      not game.isGreatEvening(fixture.competition, fixture.round, takesTitleForCup): return
   if reason == "": return game.tellAboutNew(fixture)
   let names = game.longNames(fixture.teams)
   let news = tr("The {round} match between {home} and {away} has been re-scheduled for {day}.",

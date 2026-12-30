@@ -27,7 +27,7 @@ func winner*(match: Match): MatchSide =
 func isLevelOnTheDay*(match: Match): bool =
   match.teams[homeSide].goals == match.teams[awaySide].goals
 
-func findConsequence*(game: Game; match: Match): Consequence =
+func findConsequence*(game: Game; match: Match; takesTitleForCup = false): Consequence =
   ## Leagues and groups have tables; in all else somebody wins, at the latest after a replay.
   const replays = {replay, extraTimeAndReplay}
   let (id, number) = (match.competition.get, match.round)
@@ -35,7 +35,7 @@ func findConsequence*(game: Game; match: Match): Consequence =
   if game.isInTable(id, number): countsInTable
   elif round.leg == firstLeg or id in game.friendlies: staysOpen
   elif match.isLevelOnTheDay and round.afterDraw in replays: needsReplay
-  elif game.isPlayoff(id, number): winsPlayoff
+  elif game.isPlayoff(id, number, takesTitleForCup): winsPlayoff
   elif game.isFinal(id, number): winsCup
   else: winsTie
 

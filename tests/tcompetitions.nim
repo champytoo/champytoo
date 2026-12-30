@@ -52,6 +52,10 @@ suite "competitions without the original":
       check fixtures.len == 1 and
         fixtures[0].teams == [table.lines[line].club, table.lines[line + 1].club]
 
+  test "know that a match for the title is no cup, also in Portugal":
+    let game = newInventedWorld({italy, portugal}).game
+    for plan in deciderPlans: check game.isPlayoff(game.famous[plan.cup])
+
   test "let Anderlecht play in Europe, unless the original's ban is kept":
     const season = 1998
     for kept in [{}, {anderlechtBan}]:

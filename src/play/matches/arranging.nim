@@ -187,8 +187,10 @@ proc arrangeOne(planner: MatchPlanner; wish: Arrangement): DayFound =
   ## Arrange one leg.
   let limit = if wish.limit.isSome: wish.limit
               else: planner.game.findLimit(wish.proposal.competition, wish.proposal.round)
+  let takesTitleForCup = portugueseTitleCup in planner.kept
   let request = DayRequest(proposal: wish.proposal, start: wish.start, limit: limit,
-                           direction: wish.direction, isPostponed: wish.reason != "")
+                           direction: wish.direction, isPostponed: wish.reason != "",
+                           takesTitleForCup: takesTitleForCup)
   let found = request.findDay(planner.game, planner.fixturesOn, planner.leagueDays)
   if found.isNone: raise newException(ValueError, "there is no day for a match")
   result = found.get
@@ -196,7 +198,8 @@ proc arrangeOne(planner: MatchPlanner; wish: Arrangement): DayFound =
   fixture.place = planner.fixturesOn(result.date, none(ClubId)).high
   var told = fixture
   told.teams = wish.proposal.teams
-  planner.tell(fixture.competition, planner.game.tellAboutMatch(told, wish.reason))
+  planner.tell(fixture.competition,
+               planner.game.tellAboutMatch(told, wish.reason, takesTitleForCup))
   fixture.isAnnounced = true
   planner.world.calendar.change(fixture)
 

@@ -209,7 +209,7 @@ proc judge(organizer: Organizer; match: Match; side: MatchSide) =
 
 proc settle*(organizer: Organizer; match: Match) =
   ## Let the result of a match count.
-  let consequence = organizer.game.findConsequence(match)
+  let consequence = organizer.game.findConsequence(match, portugueseTitleCup in organizer.kept)
   case consequence
   of countsInTable: organizer.countInTable(match)
   of staysOpen: discard

@@ -1,6 +1,6 @@
 # Fixes
 
-**88 issues of the original are fixed so far.**
+**89 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -358,6 +358,10 @@ the controller and the options.
 
 - ●○○ **There are league matches on New Year's Day.** England and Scotland play on holidays. The original knew the
   Monday after a New Year's Day on a weekend, but it forgot the day itself. `--keep-bug=no-new-years-day` restores it.
+
+- ●○○ **A match for the title is no cup, also in Portugal.** When two clubs have the same number of points there, they
+  play once more. The original took that for the final of a cup, so the winner had won a cup and a league at once, and
+  the board was delighted twice. The same match in Italy was right. `--keep-bug=portuguese-title-cup` restores it.
 
 - ●●○ **France's second division has a break in winter.** Nobody should play there from 20 December to 8
   January. The original kept these days free for the first division twice, so the second one played on. In a
