@@ -56,7 +56,9 @@ proc main(keptBugs: set[Bug]; gameFolder: string): int =
 
 proc run(arguments: seq[string]): int =
   ## Play, and return what the program ends with.
-  try: beginReports(reportFolder(), autosavePath())
+  try:
+    renameOldFolder(saveFolder())
+    beginReports(reportFolder(), autosavePath())
   except OSError: discard # Without a folder nothing is written, but the player sees what is wrong.
   let (keptBugs, gameFolder) =
     try: (readKeptBugs(arguments), findGame())

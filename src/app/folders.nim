@@ -7,6 +7,8 @@ import sdl
 const
   appName = "champytoo"
   gameName = "cm9798"
+  usualFolder = "profile" ## with the saved games, the settings and what the player has imported
+  oldFolder = "port" ## as it was called before the first release
   inRepository =
     when defined(packaged): "" # for players, who shall not see where the program was made
     else: currentSourcePath.parentDir.parentDir.parentDir / gameName
@@ -25,7 +27,12 @@ proc savedGamesFolder*(): string =
   ## Where games are saved. Those of another copy, such as an invented game, have a place of their
   ## own, so that they cannot replace the usual ones.
   let named = namedFolder().normalizedPath.lastPathPart
-  saveFolder() / (if named in ["", gameName]: "port" else: "port-" & named)
+  saveFolder() / (if named in ["", gameName]: usualFolder else: usualFolder & "-" & named)
+
+proc renameOldFolder*(parent: string) =
+  ## Let somebody who has played before the first release keep everything.
+  let (old, new) = (parent / oldFolder, parent / usualFolder)
+  if old.dirExists and not new.dirExists: moveDir(old, new)
 
 proc autosavePath*(): string = savedGamesFolder() / "autosave"
 

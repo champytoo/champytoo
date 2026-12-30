@@ -228,3 +228,14 @@ suite "the folder of the game":
     let usual = whileNamed("", savedGamesFolder())
     check whileNamed("/games/cm9798/", savedGamesFolder()) == usual
     check whileNamed("/games/invented/", savedGamesFolder()) notin [usual, ""]
+  test "gets its new name with all that is in it, but never replaces another":
+    let parent = newFolder()
+    createDir(parent / "port")
+    writeFile(parent / "port" / "game-1.save", "old")
+    renameOldFolder(parent)
+    check readFile(parent / "profile" / "game-1.save") == "old"
+    check not dirExists(parent / "port")
+    createDir(parent / "port")
+    renameOldFolder(parent)
+    check dirExists(parent / "port")
+    check readFile(parent / "profile" / "game-1.save") == "old"
