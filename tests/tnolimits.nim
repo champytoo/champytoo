@@ -9,13 +9,15 @@ import play/doors
 import play/days/[awards, everybody, football_year]
 import play/managers/manager_pages
 import play/teams/opened_pages
+import play/transfers/transfers
 import sim/[games, name_book, random, teams]
 import sim/competitions/[awards, competition_ranks]
 import sim/countries/tournaments
 import sim/managers/[manager_tables, manager_years]
 import sim/players/careers
-import ui/[awards, club_info, competition_menus, controls, display, lettering, letters, managers,
-           menus, page, page_parts, wording]
+import sim/transfers/transfers
+import ui/[awards, club_info, competition_menus, controls, display, lettering,
+           letters, managers, menus, names, page, page_parts, wording]
 import world/[bookkeeping, creation, game_store, jobs, record_books, soundness, worlds]
 from helpers/folders import newFolder
 
@@ -218,11 +220,57 @@ suite "a game of many seasons":
       check display.seen.mapIt(it.says(name & "/")) == [false, true, false]
       check display.seen[1].targets.anyIt(it.manager == some(id)) == isHere
 
+  test "keeps all transfers, also of players who have retired":
+    let world = newOldWorld()
+    let (club, other) = (world.clubsOf(englishPremier)[0], world.clubsOf(englishPremier)[1])
+    let id = PlayerId(1)
+    let name = world.game.players[id].fullName
+    let moved = Date(year: world.game.firstSeason, month: 9, day: 1)
+    world.game.today = some(moved)
+    world.transfers.add Transfer(date: moved, player: id, oldClub: other, newClub: club,
+                                 kind: listed, fee: 100_000)
+    world.closeTransfers(world.game, id, {})
+    world.game.players[id].secondName = "Newcomer"
+    check world.transfers.allIt(it.player != id) and world.pastTransfers.len == 1
+    let kept = readSavedGame(world.toSavedGame("long"))
+    check kept.listTransfers == world.listTransfers
+    kept.game.today = some(Date(year: kept.game.season, month: 9, day: 1))
+    let display = newReader([1, 2, 2, 0, doneTarget]) # to the season before, on from there, back
+    display.showTeamTransfers(kept.game, kept.listTransfers, club, isBySeason = true)
+    check display.seen.mapIt(it.says(name)) == [false, false, false, true, false]
+    # A year back, a year on, and on from the last month, which leads to the July of the first year.
+    let lists = newReader([0, 3, 2, 2, 2, doneTarget])
+    lists.showMonths(kept.game, kept.listTransfers, britishTransfers, keepsWrongYear = false)
+    check lists.seen.mapIt(it.says(name)) == [false, false, false, false, false, true]
+
   test "has no buttons to turn pages as long as one is enough":
     let world = newInventedWorld({england})
     let display = newReader([ord(competitionTopic), doneTarget])
     world.showClubInfo(display, newDoors(), world.clubsOf(englishPremier)[0], {})
     check display.seen[^1].targets.allIt(it.number != earlierSeasonsTarget)
+
+suite "the lists of transfers":
+  test "give each month its right year":
+    let months = findMonths(@[], Date(year: 1998, month: 3, day: 9))
+    check not months.hasMoreThanAYear
+    for (steps, step, month, year) in [(1, 1, 4, 1997), (9, 1, 12, 1997), (10, 1, 1, 1998),
+                                       (12, 1, 3, 1998), (2, -1, 1, 1998), (3, -1, 12, 1997),
+                                       (11, -1, 4, 1997)]:
+      var shown = months.last
+      for _ in 1 .. steps: shown = months.turn(shown, step)
+      check monthOf(shown) == CalendarMonth(year: year, month: month)
+
+  test "go back to the first transfer of the game, by years too":
+    let first = PastTransfer(transfer: moves.Transfer(date: Date(year: 1997, month: 7, day: 20)))
+    let months = findMonths(@[first], Date(year: 2003, month: 3, day: 9))
+    check months.hasMoreThanAYear
+    for (steps, step, month, year) in [(1, -12, 3, 2002), (5, -12, 3, 1998), (6, -12, 7, 1997),
+                                       (1, 12, 3, 2003), (1, 1, 7, 1997)]:
+      var shown = months.last
+      for _ in 1 .. steps: shown = months.turn(shown, step)
+      check monthOf(shown) == CalendarMonth(year: year, month: month)
+    let seasons = findSeasons(@[first], Date(year: 2003, month: 3, day: 9))
+    check seasons == Span(first: 1997, last: 2002)
 
 # --- Moved years ---
 # A world in another year than it was played to.

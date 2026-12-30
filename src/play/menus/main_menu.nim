@@ -110,7 +110,7 @@ proc showTransferMenu*(menus: Menus) =
     of playerSearch, shortlist: menus.searchForTeam(page)
     of latestTransfers: display.showLatestTransfers(world.game, world.transfers)
     of britishTransfers .. releasedPlayers:
-      display.showMonths(world.game, world.transfers, page,
+      display.showMonths(world.game, world.listTransfers, page,
                          keepsWrongYear = wrongTransferYear in menus.kept)
 
 # --- Main menu ---

@@ -83,7 +83,8 @@ proc lookAtMonths(menus: MenuDays) =
   for list in MonthlyList:
     let where = $list
     menus.days.comparePage(where, monthsAt, proc () =
-      display.showMonths(world.game, world.transfers, TransferPage(list), keepsWrongYear = true),
+      display.showMonths(world.game, world.listTransfers, TransferPage(list),
+          keepsWrongYear = true),
       @[(eax, ord(list))], proc (pages: Pair) =
         pages.turnPages(2, 3, where)
         for i in 1 .. monthCount + 1: pages.press(0, where & ", month before " & $i)
@@ -100,7 +101,7 @@ proc lookAtTeam(menus: MenuDays; team: int) =
   let (world, display) = (menus.world, menus.days.display)
   let where = "team " & $team
   menus.days.comparePage(where, teamAt, proc () =
-    display.showTeamTransfers(world.game, world.transfers, ClubId(team)),
+    display.showTeamTransfers(world.game, world.listTransfers, ClubId(team), isBySeason = false),
     @[(eax, team)], proc (pages: Pair) =
       pages.turnPages(1, 2, where)
       pages.press(0, where & ", out")

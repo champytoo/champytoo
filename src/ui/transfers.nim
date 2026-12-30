@@ -1,6 +1,6 @@
 ## The menu of transfers, and a list of them with the buttons to turn its pages.
 
-import std/strutils
+import std/[options, strutils]
 import ../sim/games
 import ../sim/players/careers
 import ../sim/transfers/transfers
@@ -16,7 +16,7 @@ type
     colors*: Colors ## of the title
     buttons*: seq[string] ## above the list; their targets have the numbers from 0
     buttonsWidth*: int ## of all together
-    transfers*: seq[Transfer]
+    transfers*: seq[PastTransfer]
     clubs*: ShownClubs
 
 const
@@ -78,13 +78,15 @@ func previousTarget*(view: TransferView): int = view.buttons.len
 
 func nextTarget*(view: TransferView): int = view.buttons.len + 1
 
-func addTransfer(page: var Page; game: Game; transfer: Transfer; clubs: ShownClubs; number: int;
+func addTransfer(page: var Page; game: Game; past: PastTransfer; clubs: ShownClubs; number: int;
                  areas: seq[Area]) =
-  ## One line of the list. A click on the name leads to the player.
+  ## One line of the list. A click on the name leads to the player, if he is still in the game.
+  template transfer: untyped = past.transfer
   let (dateArea, playerArea, clubsArea, feeArea) = (areas[0], areas[1], areas[2], areas[3])
   page.addNumber(dateArea, transfer.date.describe)
-  page.addTarget(number, playerArea, player = some(transfer.player))
-  page.writeLeft(playerArea, " " & game.players[transfer.player].fullName, style(large, silver))
+  let player = game.findPlayer(past)
+  if player.isSome: page.addTarget(number, playerArea, player = player)
+  page.writeLeft(playerArea, " " & past.fullName, style(large, silver))
   page.writeLeft(clubsArea, " " & game.describeClubs(transfer, clubs), style(medium, lightCyan))
   page.writeLeft(feeArea, " " & transfer.describeFee, style(medium, orange))
 
@@ -112,4 +114,8 @@ func transferListPage*(lettering: Lettering; game: Game; view: TransferView; sho
   result.addList(game, view, shown)
   result.addBottom(view.previousTarget, view.nextTarget)
   # A list without buttons comes by itself, and one goes on from there.
-  if view.buttons.len > 0 and view.transfers.len > 0: result.opening.start = some(firstPlayerTarget)
+  if view.buttons.len > 0:
+    for target in result.targets:
+      if target.player.isSome:
+        result.opening.start = some(target.number)
+        break

@@ -1048,6 +1048,11 @@
 .pastMonths[].awards[]: group
 .pastMonths[].season: wholeNumber
 .pastMonths[]: group
+.pastTransfers[].firstName: words
+.pastTransfers[].nation?: wholeNumber
+.pastTransfers[].secondName: words
+.pastTransfers[].transfer: group
+.pastTransfers[]: group
 .plan.endsSeason: wholeNumber
 .plan.endsYear: wholeNumber
 .plan.waitsForPlayer: wholeNumber

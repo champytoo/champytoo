@@ -1,5 +1,6 @@
 ## What is written down when a player moves, and the news that waits until the rules are done.
 
+import std/sequtils
 import ../sim/[bugs, random, teams]
 import ../sim/transfers/[market, moves, wages]
 import ../ui/[display, player_news]
@@ -132,18 +133,34 @@ func namesOf*(world: World; player: Player): PlayerNames =
   (world.names.findAny(player.firstName, firstNames).get,
    world.names.findAny(player.secondName, familyNames).get)
 
-func forgetMonth*(world: World; month: int; kept: set[Bug]) =
-  ## Take the transfers of a month off the list. The last ones come in their places. With
-  ## `lostTransfers` nobody looks whether these are of that month too.
+func forgetMonth(world: World; month: int) =
+  ## Take the transfers of a month off the list. The last ones come in their places. Like the
+  ## original, this does not look whether these are of that month too.
   var number = 0
   var left = world.transfers.len
-  while number < (if lostTransfers in kept: world.transfers.len else: left):
+  while number < world.transfers.len:
     if world.transfers[number].date.month == month:
       dec left
       world.transfers[number] = world.transfers[left]
-      if lostTransfers in kept: inc number
-    else: inc number
+    inc number
   world.transfers.setLen(left)
+
+template putAside(world: World; game: Game; isOver: untyped) =
+  ## Put the transfers for which this is so to those of the past; `it` is each of them.
+  for it {.inject.} in world.transfers:
+    if isOver: world.pastTransfers.add game.remember(it)
+  world.transfers.keepItIf(not isOver)
+
+func beginMonth*(world: World; today: Date; kept: set[Bug]) =
+  ## Put the transfers of this month a year ago aside. With `lostTransfers` they are forgotten.
+  if lostTransfers in kept: world.forgetMonth(today.month)
+  else: world.putAside(world.game, it.date.year < today.year and it.date.month <= today.month)
+
+func listTransfers*(world: World): seq[PastTransfer] =
+  ## All of the game.
+  result = @[]
+  for past in world.pastTransfers: result.add past
+  for transfer in world.transfers: result.add world.game.remember(transfer)
 
 func letGo*(world: World; players: seq[PlayerId]) =
   ## Some are not in the game any more, and their places are for others. The reports of matches keep
@@ -165,8 +182,13 @@ func readReport*(world: World; number: int): MatchReport =
       if name.player.isSome and int(name.player.get) < world.reportsBefore.len and
           number <= world.reportsBefore[name.player.get]: name.player = none(PlayerId)
 
-func forgetTransfers*(world: World; player: PlayerId) =
-  ## Take all transfers of a player off the list. The last one comes to each free place.
+func closeTransfers*(world: World; game: Game; player: PlayerId; kept: set[Bug]) =
+  ## Put all transfers of a player who leaves the game to those of the past, as others get his
+  ## number. With `lostTransfers` they are forgotten, and the last one comes to each free place. The
+  ## game may be lent, so the world does not have it.
+  if lostTransfers notin kept:
+    world.putAside(game, it.player == player)
+    return
   var number = 0
   while number < world.transfers.len:
     if world.transfers[number].player == player: world.transfers.del(number)

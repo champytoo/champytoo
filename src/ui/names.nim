@@ -6,12 +6,13 @@ import ../sim/competitions/awards
 import ../sim/managers/career_notes
 import ../sim/matches/matches
 import ../sim/teams/[formations, squads]
+import ../sim/transfers/transfers
 import languages
 
 # --- Names ---
 # How the names of people are written where there is little room.
 
-type Named* = Player | Manager | ReportedName | Winner | Deal
+type Named* = Player | Manager | ReportedName | Winner | Deal | PastTransfer
 
 func fullName*(person: Named): string =
   if person.firstName == "": person.secondName else: person.firstName & " " & person.secondName

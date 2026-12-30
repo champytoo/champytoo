@@ -206,13 +206,21 @@ suite "where a page begins":
     var game = Game()
     game.clubs.add Club(englishShortName: "Town")
     game.players.add Player(secondName: "Lovelace")
-    let transfer = moves.Transfer(date: Date(year: 1997, month: 7, day: 1))
-    for (buttons, transfers, isFirst) in [(@["Month"], @[transfer], true), (@["Month"], @[], false),
-                                          (@[], @[transfer], false)]:
+    let transfer = game.remember(moves.Transfer(date: Date(year: 1997, month: 7, day: 1)))
+    game.players.add Player()
+    var former = transfer
+    former.transfer.player = PlayerId(1) # the number has gone to somebody else
+    for (buttons, transfers, start) in [
+        (@["Month"], @[transfer], some(0)), (@["Month"], @[], none(int)),
+        (@[], @[transfer], none(int)), (@["Month"], @[former, transfer], some(1)),
+        (@["Month"], @[former], none(int))]:
       let page = transferListPage(lettering, game, TransferView(
         title: "Transfers", subtitle: "July", buttonsWidth: 141, buttons: buttons,
         transfers: transfers), 1)
-      check (page.findStart != doneTarget) == isFirst
+      let players = page.targets.filterIt(it.player.isSome).mapIt(it.number)
+      check players.len == transfers.countIt(it != former)
+      if start.isNone: check page.findStart notin players
+      else: check page.findStart == players[0]
 
   test "is the first number of the tactics during a match, and before it the first name":
     var game = Game()
@@ -373,16 +381,6 @@ method ask(reader: Reader; ignored: Option[int]): int =
   for _ in 1 .. manyTexts: reader.others.add repeat('x', club.englishLongName.len) # in the old room
   firstPlayerControl
 
-suite "the lists of transfers":
-  test "give each month its right year":
-    const today = CalendarMonth(year: 1998, month: 3)
-    for (steps, step, month, year) in [(1, 1, 4, 1997), (9, 1, 12, 1997), (10, 1, 1, 1998),
-                                       (12, 1, 3, 1998), (2, -1, 1, 1998), (3, -1, 12, 1997),
-                                       (11, -1, 4, 1997)]:
-      var shown = today
-      for _ in 1 .. steps: shown = turnMonth(today, shown, step)
-      check shown == CalendarMonth(year: year, month: month)
-
 suite "a list of transfers that stays open":
   test "keeps the name of the club while the club changes":
     let (world, game) = (newInventedWorld(), new Game)
@@ -392,7 +390,7 @@ suite "a list of transfers that stays open":
     game.clubs[team].englishLongName = name & "" # which has no more room than it needs
     let reader = Reader(lettering: readGameFonts().measure, game: game,
                         team: team)
-    reader.showTeamTransfers(game[], @[], reader.team)
+    reader.showTeamTransfers(game[], @[], reader.team, isBySeason = true)
     check reader.titles == [name].toHashSet
 
 # --- Folders ---

@@ -251,6 +251,8 @@ type
     managerNotes*: List[ManagerId, seq[CareerNote]] ## the latest first
     deals*: seq[deals.Deal] ## the talks about players that are going on
     transfers*: seq[Transfer] ## of the last twelve months, as they came
+    pastTransfers*: StoredRow[PastTransfer]
+      ## the older ones, and all those of players who are not in the game any more
     trophies*: Trophies
     pastMonths*: seq[SeasonMonths] ## the managers of the month before this season, the latest first
     desks*: List[HumanId, Desk]

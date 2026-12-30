@@ -101,15 +101,15 @@ func markAll(world: World): seq[Mark] =
   var marks = newSeq[uint64](count)
   var place = 0
   for name, field in fieldPairs(world[]):
-    when field is StoredRow:
+    when name == "reports":
       mix(marks[place], uint64(field.len))
       inc place
       for number in 1 .. field.len:
         var start = place
         marks.mix(start, world.readRecorded(number))
       place += countInReport
-    elif name in ["reportsBefore", "pastMonths"]:
-      # `readRecorded` has reckoned with the first, and the original does not have the other.
+    elif name in ["reportsBefore", "pastTransfers", "pastMonths"]:
+      # `readRecorded` has reckoned with the first, and the original does not have the others.
       place += countPlaces(typeof(field))
     else: marks.mix(place, field)
   result = @[]

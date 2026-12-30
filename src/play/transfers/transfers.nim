@@ -1,12 +1,12 @@
 ## Let the player look at the lists of transfers.
 
-import std/options
+import std/[options, sequtils]
 import ../../sim/games
 import ../../sim/transfers/transfers
 import ../../ui/[display, languages, page, page_parts, transfers, wording]
 
 const
-  monthButtonsWidth = 141
+  stepButtonWidth = 70
   directionButtonWidth = 101
 
 proc browse(display: Display; game: Game; view: TransferView): Option[int] =
@@ -34,36 +34,53 @@ proc showLatestTransfers*(display: Display; game: Game; transfers: sink seq[Tran
                                             subtitle: tr"Most Recent",
                                             transfers: game.listLatest(transfers)))
 
-proc showMonths*(display: Display; game: Game; transfers: sink seq[Transfer];
+proc showMonths*(display: Display; game: Game; transfers: sink seq[PastTransfer];
                  page: TransferPage; keepsWrongYear: bool) =
-  ## Show one of the monthly lists month by month, beginning with this one.
+  ## Show one of the monthly lists month by month, beginning with this one. There are buttons for
+  ## whole years too, once the game has lasted longer than one.
   let list = MonthlyList(page)
-  let today = CalendarMonth(year: game.today.get.year, month: game.today.get.month)
-  var month = today
+  let months = transfers.findMonths(game.today.get)
+  let isLong = months.hasMoreThanAYear and not keepsWrongYear
+  let steps = if isLong: @[-12, -1, 1, 12] else: @[-1, 1]
+  var month = monthOf(months.last)
   while true:
     let button = display.browse(game, TransferView(
       title: page.name, colors: titleColors, subtitle: month.describe,
-      buttonsWidth: monthButtonsWidth,
-      buttons: @[tr"<< Month", tr"Month >>"],
-      transfers: game.listMonth(transfers, list, month.month)))
+      buttonsWidth: steps.len * stepButtonWidth + 1,
+      buttons: if isLong: @[tr"<< Year", tr"<< Month", tr"Month >>", tr"Year >>"]
+               else: @[tr"<< Month", tr"Month >>"],
+      transfers: game.listMonth(transfers, list, month, ofAnyYear = keepsWrongYear)))
     if button.isNone: return
-    month = turnMonth(today, month, if button.get == 0: -1 else: 1, keepsWrongYear)
+    let step = steps[button.get]
+    month = if keepsWrongYear: turnMonthWrongly(monthOf(months.last), month, step)
+            else: monthOf(months.turn(count(month), step))
 
-proc showTeamTransfers*(display: Display; game: Game; transfers: sink seq[Transfer];
-                        team: ClubId) =
-  ## Show who came to a team, and at a click who left it. The pages that this one leads to can add
+proc showTeamTransfers*(display: Display; game: Game; transfers: sink seq[PastTransfer];
+                        team: ClubId; isBySeason: bool) =
+  ## Show who came to a team, and at a click who left it, in each season. The original only has the
+  ## last twelve months, which it calls this season. The pages that this one leads to can add
   ## transfers and change the club, so it has a copy (`sink`) of the list and of the name.
+  let ours = transfers.filterIt(team in [it.transfer.oldClub, it.transfer.newClub])
+  let seasons = if isBySeason: ours.findSeasons(game.today.get)
+                else: Span(first: game.season, last: game.season)
   var direction = playersIn
-  let season = describeSeason(game.season)
+  var season = seasons.last
   while true:
     let other = if direction == playersIn: playersOut else: playersIn
-    let view = TransferView(
+    let name = describeSeason(season)
+    var view = TransferView(
       title: game.clubs[team].englishLongName, colors: game.clubs[team].homeColors,
-      subtitle: if direction == playersIn: tr("Players In {season}", season = season)
-                else: tr("Players Out {season}", season = season),
+      subtitle: if direction == playersIn: tr("Players In {season}", season = name)
+                else: tr("Players Out {season}", season = name),
       buttons: @[if other == playersIn: tr"Players In" else: tr"Players Out"],
-      buttonsWidth: directionButtonWidth,
-      transfers: transfers.listTeam(team, direction),
+      transfers: ours.listTeam(team, direction).filterIt(
+        not isBySeason or it.transfer.date.seasonOf == season),
       clubs: if direction == playersIn: onlyOldClub else: onlyNewClub)
-    if display.browse(game, view).isNone: return
-    direction = other
+    if seasons.first < seasons.last: view.buttons.add [tr"<< Season", tr"Season >>"]
+    view.buttonsWidth = directionButtonWidth * view.buttons.len
+    let button = display.browse(game, view)
+    if button.isNone: return
+    case button.get
+    of 0: direction = other
+    of 1: season = seasons.turn(season, -1)
+    else: season = seasons.turn(season, 1)

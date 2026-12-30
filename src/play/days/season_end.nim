@@ -81,13 +81,13 @@ proc replace(ending: YearEnd; id: PlayerId) =
 
 proc retire(ending: YearEnd; id: PlayerId) =
   ## Tell the person whom it concerns about a player who stops, and put another one in his place. No
-  ## club wants him any more, and he is in no list of transfers.
+  ## club wants him any more.
   let team = ending.game.teamToTell(id)
   if team.isSome:
     ending.tell(describeRetirement(ending.game.players[id], team.get, ending.people.market.today))
   for club in ending.game.clubs.ids:
     if ending.game.isOnShortlist(id, club): ending.game.dropFromShortlist(club, id)
-  ending.world.forgetTransfers(id)
+  ending.world.closeTransfers(ending.game, id, ending.people.kept)
   ending.replace(id)
 
 proc release(ending: YearEnd; id: PlayerId) =

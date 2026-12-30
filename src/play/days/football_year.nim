@@ -230,6 +230,6 @@ method turnPage(year: WorldYear; today: Date) =
   world.game.today = some(tomorrow)
   world.game.weekday = tomorrow.weekday
   inc world.game.daysPlayed
-  if tomorrow.day == 1: world.forgetMonth(tomorrow.month, year.people.kept)
+  if tomorrow.day == 1: world.beginMonth(tomorrow, year.people.kept)
   let note = display.lettering.showDay(tomorrow)
   display.addNote(note.page, note.area)

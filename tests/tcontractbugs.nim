@@ -89,19 +89,21 @@ proc choosePrice(world: World; kept: set[Bug]; target: int) =
   let display = newReader([ord(setAskingPrice), target, doneTarget, doneTarget])
   display.decideAboutPlayer(newPeople(world, display, kept).newTrade, someone)
 
-proc forgetJune(kept: set[Bug]): seq[(int, int)] =
-  ## The years and months that are left when the transfers of June are forgotten. The last one is
-  ## of June too.
-  let world = World()
+proc beginJune(kept: set[Bug]): tuple[recent, past: seq[(int, int)]] =
+  ## The years and months of the transfers of the last twelve months, and of the older ones, when
+  ## June begins. The last one is of June too.
+  let world = newInventedWorld({england})
+  world.transfers = @[]
   for (year, month) in [(1998, 6), (1999, 5), (1998, 7), (1998, 6)]:
     world.transfers.add Transfer(date: Date(year: year, month: month, day: 1))
-  world.forgetMonth(6, kept)
-  world.transfers.mapIt((it.date.year, it.date.month))
+  world.beginMonth(Date(year: 1999, month: 6, day: 1), kept)
+  result.recent = world.transfers.mapIt((it.date.year, it.date.month))
+  for it in world.pastTransfers: result.past.add (it.transfer.date.year, it.transfer.date.month)
 
 suite "contracts and prices":
-  test "forget the transfers of a month and no others":
-    check forgetJune({}) == [(1998, 7), (1999, 5)]
-    check forgetJune({lostTransfers}) == [(1998, 6), (1999, 5)]
+  test "keep all transfers, also those that are more than a year old":
+    check beginJune({}) == (@[(1999, 5), (1998, 7)], @[(1998, 6), (1998, 6)])
+    check beginJune({lostTransfers}) == (@[(1998, 6), (1999, 5)], @[])
 
   test "let players leave when their club loses the playoffs, but not when it wins them":
     let (now, before) = (endPlayoffs({}), endPlayoffs({forgottenClauses}))

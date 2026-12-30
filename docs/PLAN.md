@@ -75,13 +75,16 @@ Most limits of its memory are gone. These are left:
 - **How many managers come into a new game** with up to three leagues: 380 of the 944 in the database. With more leagues
   more come. More of them in every game would change how the game plays, as would more than five bids for a player, or
   more than five deals of a club at the same time: a question for the user. All players can come, as an option.
+- **A shortlist has sixteen players.** It is no mere list: a player whom a club wants gets restless and does not retire.
+  A longer one would be an advantage, and one where only some players count would be confusing. The user wants it to
+  stay.
 
 `swap_sorting` stays: comparing with the original rests on which of two equals comes first, and a player gains nothing.
 
 **Memory grows a little with each season**, by what the pages about the past show. With one league the game takes 97 MB
 after the first season and 122 after sixteen, and with all leagues and players 156 after the first and 209 after five
 (on a Mac, without the window). It grows less each year, as players and managers retire. The past of the clubs takes
-0.4 MB more for each season in the largest game.
+0.4 MB more for each season in the largest game, and the transfers take 0.2 MB.
 
 Fifteen seasons in three worlds were played without a manager (2026-12-28). Nothing runs away: abilities, the wages in
 England and the dearest transfers stay as they begin, few clubs have debts for long, and different clubs win. Goals per

@@ -12,7 +12,7 @@ its pages look like those of the original. This is the first release.
 
 - You can play it with a game controller alone, with a keyboard alone, or with a mouse.
 - A game can have the leagues of all nine countries, where the original had room for three. It goes on after 2026, and
-  remembers all its seasons.
+  remembers all its seasons and transfers.
 - The picture fills a window of any size, always 4:3. If you like, it looks as on a monitor of 1997.
 - Clear bugs of the original are fixed. [The list of fixes](FIXES.md) says what each one changes, and how to bring many
   of the bugs back.

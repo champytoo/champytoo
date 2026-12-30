@@ -151,7 +151,8 @@ proc showRelated(pages: TeamPages; team: ClubId) =
   let under21 = world.game.findUnder21(team)
   if under21.isSome: pages.doors.openSquad(under21.get)
   elif not world.game.isNational(team):
-    pages.display.showTeamTransfers(world.game, world.transfers, team)
+    pages.display.showTeamTransfers(world.game, world.listTransfers, team,
+                                    isBySeason = lostTransfers notin pages.kept)
 
 proc follow(pages: TeamPages; squad: Squad; button: SquadButton) =
   ## Show the page that a button leads to.

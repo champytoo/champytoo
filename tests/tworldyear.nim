@@ -29,7 +29,7 @@ proc compareDays(path: string; daysOfMonth: seq[int];
   ## Compare what both years know of some days, and how they go on to the next one.
   let days = newWorldDays(path, prepare)
   let hosted = days.hosted.newOriginalYear(days.hosted.newHostDisplay)
-  let own = newPeople(days.world, days.display).newWorldYear
+  let own = newPeople(days.world, days.display, allBugs).newWorldYear
   for day in daysOfMonth:
     days.goTo(day)
     let today = days.world.game.today.get
