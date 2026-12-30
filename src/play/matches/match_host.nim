@@ -284,6 +284,7 @@ proc isContent(host: MatchHost; contest: var Contest; side: MatchSide): bool =
              else: some(captainNews(team, contest.game.players[captain.get]))
   host.share(contest):
     if news.isSome: host.display.tell(news.get)
+    host.pages.warnOfEmptyGoal(side)
     result = host.display.confirm(lastQuestion(team))
 
 proc nameByPerson(host: MatchHost; contest: var Contest; side: MatchSide) =

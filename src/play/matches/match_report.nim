@@ -1,18 +1,32 @@
 ## Show what is known of a match, played or going on, until the player leaves the page.
 
 import std/options
-import ../../sim/[games, teams]
+import ../../sim/[bugs, games, teams]
 import ../../sim/matches/matches
+import ../../sim/teams/lineups
 import ../../ui/[display, languages, match_report, names, page_parts, pictures]
 import ../../world/guests
 import ../teams/team_pages
 import ../doors
 import tactics
 
+proc warnOfEmptyGoal*(pages: TeamPages; side: MatchSide) =
+  ## Tell a person if nobody in their team is in goal. The original did not notice.
+  if unnoticedEmptyGoal in pages.kept: return
+  template game: untyped = pages.world.game
+  let match = pages.world.current.match
+  let team = match.teams[side].club.get
+  let lineup = newLineup(game.clubs[team], game.competitions[match.competition.get].substitutes,
+                         match.teams[side].appearances)
+  if not lineup.hasSomeoneAt(goalPlace):
+    pages.display.tell(Message(team: team, title: tr"Empty Goal", text: tr(
+      "Nobody in your team is in goal, so every shot on target will go in.")))
+
 proc changeTeam*(pages: TeamPages; side: MatchSide) =
   ## Let a person change their team during a match. It cannot go on without a captain.
   let team = pages.world.current.match.teams[side].club.get
   pages.showTactics(TacticsRequest(team: team, side: side))
+  pages.warnOfEmptyGoal(side)
   let captain = pages.settleChange(side)
   if captain.isSome:
     let text = tr("You have not selected a team captain, so {player} has been set as captain.",

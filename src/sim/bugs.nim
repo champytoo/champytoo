@@ -79,6 +79,7 @@ type Bug* = enum
   portugueseTitleCup = "portuguese-title-cup"
   leaderByNumber = "leader-by-number"
   headersOnTheRun = "headers-on-the-run"
+  unnoticedEmptyGoal = "unnoticed-empty-goal"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 

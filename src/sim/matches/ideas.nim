@@ -99,8 +99,7 @@ func findIdea(contest: var Contest; ball: Ball; player: Player): Idea =
   if random.below(max(4, 22 - 3 * contest.match.minute div 10) + strictness) > best:
     result = toPlayOn
 
-func isGoalEmpty(contest: Contest; ball: Ball): bool =
-  not contest.team(ball.side.other).hasGoalkeeper
+func isGoalEmpty(contest: Contest; ball: Ball): bool = contest.isGoalEmpty(ball.side.other)
 
 func dribbleTo(contest: var Contest; zone: Zone): Zone =
   ## Where somebody gets to with the ball at his feet: forward, or in the last row to the middle.

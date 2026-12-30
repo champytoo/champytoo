@@ -50,7 +50,7 @@ type
     goals*: int
     firstLegGoals*: int
     score*: Score
-    hasGoalkeeper*: bool ## or else nobody stops the ball
+    hasGoalkeeper*: bool ## in goal when the match began, or on the bench
     lineStrengths*: array[Third, int] ## how many play in each part of the pitch, 20 for each man
     standing*: int ## how good those who play are taken to be
     effort*: int ## percent

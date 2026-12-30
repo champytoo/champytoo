@@ -16,6 +16,7 @@ import sim/matches/contests
 
 const
   tries = 1000
+  midfield = 13 ## a place
   inFront = Zone(22) ## of the goal
 
 proc findCondition(age: int; mistakes: set[OldMistake]): int =
@@ -88,6 +89,18 @@ proc countHeaders(skill: int; mistakes: set[OldMistake]): int =
                                            task: receiveHighBall, restart: playOn))
     if duelist.shirt == some(target): inc result
 
+proc countGoalsPast(leavesGoal: bool; mistakes: set[OldMistake]): int =
+  ## The goals of many shots, if the goalkeeper stays where he is or plays in midfield. There is
+  ## another one on the bench.
+  var contest = newContest(mistakes)
+  let keeper = contest.findGoalkeeper(awaySide)
+  if leavesGoal: contest.clubOf(awaySide).shirts[keeper].place = midfield
+  contest.prepare(awaySide)
+  for _ in 1 .. tries:
+    discard contest.shoot(Shot(side: homeSide, shirt: lineupSize, attempt: fromAfar,
+                               zone: centerSpot, restart: playOn))
+  contest.team(homeSide).goals
+
 func countStrangers(game: Game; strangersAtHome: bool): int =
   ## How many first teams of countries think that their own players are from elsewhere?
   result = 0
@@ -129,6 +142,11 @@ suite "the balance of matches":
     check countHeaders(good, {}) > countHeaders(poor, {})
     check countHeaders(good, {OldMistake.headersOnTheRun}) ==
       countHeaders(poor, {OldMistake.headersOnTheRun})
+
+  test "notices when nobody is in goal":
+    let usual = countGoalsPast(leavesGoal = false, {})
+    check countGoalsPast(leavesGoal = true, {}) > 2 * usual
+    check countGoalsPast(leavesGoal = true, {OldMistake.unnoticedEmptyGoal}) < 2 * usual
 
   test "lets players feel at home in the team of their country":
     let contest = newContest({})

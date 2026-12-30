@@ -71,7 +71,7 @@ func findPower(contest: var Contest; shot: Shot): int =
 func findKeeping(contest: var Contest; shot: Shot; keeper: int): int =
   ## How good the goalkeeper is against it, less so if the ball comes back to him at once.
   let side = shot.side.other
-  if not contest.team(side).hasGoalkeeper: return 0
+  if contest.isGoalEmpty(side): return 0
   let share = if shot.restart == looseBall: contest.random.below(2) + 2 else: 1
   contest.random.upTo(contest.skills[side][keeper][keepGoal] div share)
 

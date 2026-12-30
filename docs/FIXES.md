@@ -1,6 +1,6 @@
 # Fixes
 
-**92 issues of the original are fixed so far.**
+**93 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -198,6 +198,12 @@ the controller and the options.
 - ●●○ **Good headers win high balls wherever they play.** Heading helps a player to get to a ball in the air. In the
   original it only did so for players with an arrow on the tactics page that sends them to another part of the pitch.
   `--keep-bug=headers-on-the-run` restores it.
+
+- ●●○ **You cannot play without a goalkeeper.** The original has rules for an empty goal: every shot on target goes in,
+  and opponents shoot from far away. But a goalkeeper on the bench counted as if he were in goal, so these rules never
+  worked. The left-back saved the shots, and you had one more player on the pitch. Such a team even got a few more
+  points than a normal one. Now it loses nearly always, and the game warns you when nobody is in goal.
+  `--keep-bug=unnoticed-empty-goal` restores it.
 
 - ●●○ **Goalkeepers are marked down when a weak shot goes in.** That was the plan in the original too, but it compared
   the shot with a number that was ten times too large. So no shot was ever weak. A goalkeeper even got better

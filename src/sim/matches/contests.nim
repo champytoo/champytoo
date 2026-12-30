@@ -109,6 +109,7 @@ type
     penaltiesByDuel ## a penalty is harder or easier by what came before the foul
     leaderByNumber ## a leader only steadies those whose shirts have higher numbers
     headersOnTheRun ## heading only helps those who run to another place to reach a high ball
+    unnoticedEmptyGoal ## a goalkeeper on the bench counts as if he were in goal
   Contest* = object
     game*: Game
     match*: Match
@@ -230,6 +231,13 @@ func isOnPitch*(contest: Contest; side: MatchSide; shirt: int): bool =
 
 func isInGoal*(contest: Contest; side: MatchSide; shirt: int): bool =
   contest.clubOf(side).shirts[shirt].place == goalPlace
+
+func isGoalEmpty*(contest: Contest; side: MatchSide): bool =
+  ## Is nobody in goal, so that every shot on target goes in?
+  if unnoticedEmptyGoal in contest.mistakes: return not contest.team(side).hasGoalkeeper
+  for shirt in contest.shirtsOnPitch(side):
+    if contest.isInGoal(side, shirt): return false
+  true
 
 func ageOf*(contest: Contest; player: Player): int = player.age(contest.game.today.get)
 
