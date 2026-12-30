@@ -95,11 +95,11 @@ func letTurnTabs*(page: var Page; tabs: openArray[int]; shown: int;
   page.letTurn(if previousPage.isSome: previousPage else: tabs.tabBeside(shown, -1),
                if nextPage.isSome: nextPage else: tabs.tabBeside(shown, 1))
 
-func addSections*(page: var Page; sections: Sections; previousPage = none(int);
-                  nextPage = none(int)) =
-  ## The tabs of these below the title, which a controller goes through too.
+func addSections*(page: var Page; sections: Sections) =
+  ## The tabs of these below the title. A controller goes through them too, but not through the tabs
+  ## or pages that a section has itself: the same buttons for both would confuse players.
   page.addTabs(sectionsBar, sections.tabs, sections.shown)
-  page.letTurnTabs(sections.tabs.mapIt(it.number), sections.shown, previousPage, nextPage)
+  page.letTurnTabs(sections.tabs.mapIt(it.number), sections.shown)
 
 func has*(sections: Sections; number: int): bool = sections.tabs.anyIt(it.number == number)
   ## Is it the number of one of their tabs?

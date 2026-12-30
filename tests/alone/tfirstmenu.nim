@@ -394,15 +394,23 @@ suite "the page about the controls":
         let page = lettering.helpPage(InputHelp(device: controllerDevice, controller: layout))
         check page.says(action) and page.says(back)
 
-  test "lets a controller go through the devices as if they were pages":
+  test "lets a controller go through the tabs at the top, and not through the devices":
     proc turnings(device: InputDevice): (int, int) =
       let page = lettering.helpPage(InputHelp(device: device))
       func goal(turning: Turning): int = page.targets.filterIt(turning in it.turnings)[0].number
       (goal(toPreviousPage), goal(toNextPage))
-    check turnings(mouseDevice) == (displaySection.targetOf, ord(keyboardDevice))
-    check turnings(keyboardDevice) == (ord(mouseDevice), ord(controllerDevice))
-    check turnings(controllerDevice) == (ord(keyboardDevice), ord(touchDevice))
-    check turnings(touchDevice) == (ord(controllerDevice), dataSection.targetOf)
+    for device in InputDevice:
+      check turnings(device) == (displaySection.targetOf, dataSection.targetOf)
+
+  test "lets a controller turn the pages of a list, unless there are tabs at the top":
+    var view = PickView(pages: Pages(shown: 2, count: 3))
+    proc turnings(turning: Turning): seq[int] =
+      lettering.pickPage(view).targets.filterIt(turning in it.turnings).mapIt(it.number)
+    check turnings(toPreviousPage) == @[list_pages.previousTarget]
+    check turnings(toNextPage) == @[list_pages.nextTarget]
+    view.sections = dataSection.optionsSections(isInGame = false)
+    check turnings(toPreviousPage) == @[controlsSection.targetOf]
+    check turnings(toNextPage) == @[OptionsSection.low.targetOf]
 
   test "swaps the buttons of a controller for now and for later":
     let folder = newFolder()

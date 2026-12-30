@@ -294,8 +294,4 @@ func pickPage*(lettering: Lettering; view: PickView): Page =
     result.writeCentered(belowList, [tr("Files are imported to {folder}", folder = folder)],
                          style(tiny, white))
   result.addRows(view)
-  if view.sections.tabs.len > 0:
-    let pages = view.pages
-    result.addSections(view.sections,
-                       previousPage = if pages.shown > 1: some(previousTarget) else: none(int),
-                       nextPage = if pages.shown < pages.count: some(nextTarget) else: none(int))
+  if view.sections.tabs.len > 0: result.addSections(view.sections)

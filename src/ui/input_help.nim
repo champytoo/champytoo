@@ -152,10 +152,7 @@ func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;
                               (ord(keyboardDevice), @[tr"Keyboard"]),
                               (ord(controllerDevice), @[tr"Controller"]),
                               (ord(touchDevice), @[tr"Touchscreen"])], device)
-  result.addSections(sections,
-                     previousPage = if device > 0: some(device - 1) else: none(int),
-                     nextPage = if device < ord(high(InputDevice)): some(device + 1)
-                                else: none(int))
+  result.addSections(sections)
   result.addSwitch(help)
   let rows = case help.device
              of mouseDevice: listMouseRows()
