@@ -149,7 +149,7 @@ proc reportPointerShape(reporter: DrawingReporter; computer: Computer) =
     pixel = char(computer.memory.read(pointerShapesAt[ord(choice != 0)] + uint32(2 * i), uint8))
   if shape == reporter.shape: return
   reporter.shape = shape
-  reporter.report DrawCommand(kind: pointerShapeCommand, shape: shape)
+  reporter.report DrawCommand(kind: pointerShapeCommand, shapes: [arrow: shape, football: ""])
 
 func isKept(reporter: DrawingReporter; memory: Address; picture: PixelPicture): bool =
   ## Does this block still hold what was once kept in it?

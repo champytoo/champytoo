@@ -106,11 +106,10 @@ type
     showsPixels: bool ## and not what is painted
     monitor: Monitor
     crtEffects: CrtEffects ## With any of them the monitor shows the picture.
-    pointer: Option[MouseState] ## none while the game computes, or if nobody needs it
-    hasOtherPointer: bool ## that of the system
+    pointer: Option[MouseState] ## none if nobody needs it
+    pointerLook: PointerLook
     selected: Option[Area] ## what glows
     fading: Fading
-    waitCursor: Cursor ## the system's, while the game computes
     hasNews: bool ## since the window was last drawn
     settlesAt: MonoTime ## until when it is drawn again and again
 
@@ -209,9 +208,7 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing:
   window.monitor = newMonitor(window.renderer)
   window.canvas = newPixelCanvas(fonts)
   window.pixels = newTexture(window.renderer, pictureWidth, pictureHeight, TEXTUREACCESS_STREAMING)
-  window.waitCursor = createSystemCursor(SYSTEM_CURSOR_WAIT)
-  discard setCursor(window.waitCursor)
-  discard hideCursor() # there is another while the game does not compute
+  discard hideCursor() # the painter has another one
 
 proc close*(window: var GameWindow) =
   window.shrinker.close
@@ -256,15 +253,10 @@ proc useCrt*(window: var GameWindow; effects: CrtEffects) =
   window.hasNews = true
 
 proc showPointer*(window: var GameWindow; mouse: Option[MouseState]; busy: bool) =
-  ## Show the pointer there, or none at all. The game does not see it move while it computes, so
-  ## show that of the system meanwhile.
-  let hasOther = busy and mouse.isSome
-  if hasOther != window.hasOtherPointer:
-    discard if hasOther: showCursor() else: hideCursor()
-    window.hasOtherPointer = hasOther
-  let pointer = if busy: none(MouseState) else: mouse
-  if pointer == window.pointer: return
-  window.pointer = pointer
+  ## Show the pointer there, or none at all. It is a football while the game computes.
+  let look = if busy: football else: arrow
+  if (mouse, look) == (window.pointer, window.pointerLook): return
+  (window.pointer, window.pointerLook) = (mouse, look)
   window.hasNews = true
 
 proc select*(window: var GameWindow; area: Option[Area]) =
@@ -298,7 +290,7 @@ proc drawPicture(window: GameWindow) =
     window.renderer.paintGlow(window.selected.get)
   if window.pointer.isSome:
     let (x, y) = window.devices.exactPlace(window.pointer.get)
-    window.painter.drawPointer(x, y)
+    window.painter.drawPointer(window.pointerLook, x, y)
   window.renderer.darken(window.fading.darkness)
 
 proc draw(window: var GameWindow) =

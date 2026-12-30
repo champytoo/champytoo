@@ -1,7 +1,7 @@
 ## The window and the game beside it, until one of them ends.
 
 import std/[monotimes, options, os, sequtils, times]
-import ../ui/[areas, controls]
+import ../ui/[areas, controls, draw_commands]
 import controller, folders, game_session, loudspeaker, player_input, sdl, steering, window
 
 type Playing = object
@@ -17,7 +17,7 @@ type Playing = object
   lastChange: MonoTime ## when the player or the game has last done something
 
 const
-  busyAfter = initDuration(milliseconds = 250) ## without waiting, the pointer says "busy"
+  busyAfter = initDuration(milliseconds = 250) ## without waiting, the pointer is a football
   dimsAfter = initDuration(minutes = 3)
     ## Some systems do not notice a controller, so the screen stays on for a while after its use.
   mostPatience = initDuration(seconds = 5) ## for keeping the game when the player leaves
@@ -77,9 +77,9 @@ proc act(playing: var Playing; events: seq[PlayerEvent]) =
     of windowClosed: playing.session.leave
     of steeringPressed, steeringReleased: discard # `steering.nim` has put others in their place
 
-func selected(playing: Playing; isBusy: bool): Option[Area] =
+func selected(playing: Playing): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
-  if not (playing.hasGlow and playing.use.isController) or isBusy: return none(Area)
+  if not (playing.hasGlow and playing.use.isController): return none(Area)
   let control = playing.controller.findSelected(playing.screen)
   if control.isNone: none(Area)
   elif control.get.landing.isSome: control.get.landing
@@ -88,6 +88,22 @@ func selected(playing: Playing; isBusy: bool): Option[Area] =
 func hasPointer(playing: Playing): bool =
   ## Is the pointer shown? Nobody needs it who goes from one control to the next, and sees the glow.
   not (playing.hasGlow and playing.use.isController) or playing.controller.needsPointer
+
+func atEnd(area: Area): MouseState =
+  ## A place for the football, where it covers as little as possible of a button's text.
+  MouseState(x: area.x + area.width - pointerSize - 4, y: area.y + (area.height -
+      pointerSize) div 2)
+
+proc showWhatIsNext(playing: var Playing) =
+  ## Show the pointer, or let the selected control glow. While the game computes, there is a
+  ## football in the place of either.
+  let isBusy = playing.session.silence > busyAfter
+  let selected = playing.selected
+  playing.window[].select(if isBusy: none(Area) else: selected)
+  let pointer = if playing.hasPointer: some(playing.mouse)
+                elif isBusy and selected.isSome: some(selected.get.atEnd)
+                else: none(MouseState)
+  playing.window[].showPointer(pointer, isBusy)
 
 func canRepeat(playing: Playing): bool =
   ## Has the player selected a button that counts again and again as long as it is held?
@@ -105,10 +121,7 @@ proc showNews(playing: var Playing) =
   playing.window[].useCrt(news.page.crtEffects)
   if isNew or playing.session.silence == DurationZero: # else the page is an old one
     playing.act(playing.controller.rest(playing.screen, playing.use.isController))
-  let isBusy = playing.session.silence > busyAfter
-  playing.window[].select(playing.selected(isBusy))
-  playing.window[].showPointer(if playing.hasPointer: some(playing.mouse) else: none(MouseState),
-                               isBusy)
+  playing.showWhatIsNext
   playing.window[].refresh
 
 proc letPass(playing: var Playing; seconds: float) =

@@ -86,17 +86,26 @@ type DrawingBoard* = object
   isOdd: bool ## the outline changes with each step
   hasNews: bool ## since the last whole picture
 
-func pointerShape(): string =
-  ## The arrow: `#` is black, `o` white, and through the rest the page can be seen.
-  const rows = ["##.........", "#oo#.......", ".#ooo#.....", ".#ooooo#...", "..#oooooo#.",
-                "..#oooooo#.", "...#ooo#...", "...#oo#o#..", "....##.#o#.", "....##..#o#",
-                ".........##"]
+const
+  arrowRows = ["kk.........", "kWWk.......", ".kWWWk.....", ".kWWWWWk...", "..kWWWWWWk.",
+               "..kWWWWWWk.", "...kWWWk...", "...kWWkWk..", "....kk.kWk.", "....kk..kWk",
+               ".........kk"]
+  footballRows = ["...dcsac...", ".dksWWWskd.", ".kkWWWWskk.", "ckaWsksWakd", "aWWakkkasWc",
+                  "sWskkkkksWd", "aWWakkkassd", "dasWssssaad", ".kkssssakk.", ".dkcaaackd.",
+                  "...dkkkd..."]
+
+func toShape(rows: openArray[string]): string =
+  ## Each letter is a color, and through the dots the page can be seen.
   result = ""
   for row in rows:
-    for dot in row:
-      result.add case dot
-        of '#': char(black)
-        of 'o': char(white)
+    for letter in row:
+      result.add case letter
+        of 'k': char(black)
+        of 'd': char(darkGray)
+        of 'c': char(gray)
+        of 'a': char(paleGray)
+        of 's': char(silver)
+        of 'W': char(white)
         else: '\0'
 
 proc draw(board: var DrawingBoard; command: sink DrawCommand) =
@@ -105,7 +114,8 @@ proc draw(board: var DrawingBoard; command: sink DrawCommand) =
 
 proc newDrawingBoard*(exchange: Exchange; photos: Photos): DrawingBoard =
   result = DrawingBoard(exchange: exchange, photos: photos)
-  result.draw DrawCommand(kind: pointerShapeCommand, shape: pointerShape())
+  result.draw DrawCommand(kind: pointerShapeCommand,
+                          shapes: [arrow: arrowRows.toShape, football: footballRows.toShape])
 
 proc beginPage*(board: var DrawingBoard; photo: Photo; today: Option[Date]; fades = false) =
   ## Begin a new page with nothing but the photo behind it. It `fades` in if that is another one.

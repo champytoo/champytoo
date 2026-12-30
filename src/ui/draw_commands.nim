@@ -19,6 +19,8 @@ type
     pointerCommand ## the pointer and what is around it
     pointerShapeCommand ## what the pointer looks like from now on
     fadeCommand ## the screen goes dark before what follows, and then comes back
+  PointerLook* = enum
+    arrow, football ## while the game waits for the player, and while it computes
   DrawCommand* = object
     canvas*: Canvas ## where it is done
     color*: uint8 ## a place in the palette
@@ -43,7 +45,8 @@ type
     of paletteCommand:
       palette*: Palette
     of pointerShapeCommand:
-      shape*: string ## `pointerSize` rows of places in the palette; 0 lets the picture through
+      shapes*: array[PointerLook, string]
+        ## `pointerSize` rows of places in the palette each; 0 lets the picture through
   Report* = proc (command: sink DrawCommand) {.gcsafe.}
 
 const

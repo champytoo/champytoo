@@ -123,8 +123,8 @@ type
     palette: Palette
     canvases: array[Canvas, Texture]
     kept: Table[int, KeptPart]
-    pointerShape: string
-    pointer: Texture ## none before the original has shown one
+    pointerShapes: array[PointerLook, string]
+    pointers: array[PointerLook, Texture] ## none before their shapes are known
 
 const
   shaded = 150'u8 ## of 255: how bright the original's darker colors are against the others
@@ -197,13 +197,14 @@ proc paintPicture(painter: Painter; command: DrawCommand) =
   ensure renderTexture(painter.renderer, texture, nil, addr target)
   destroyTexture(texture)
 
-proc updatePointer(painter: var Painter) =
-  ## Give the pointer its shape in the colors of now.
-  if painter.pointerShape.len == 0: return
-  if painter.pointer != nil: destroyTexture(painter.pointer)
-  painter.pointer = painter.newPictureTexture(painter.pointerShape, pointerSize, SCALEMODE_PIXELART,
-                                              seeThrough = true)
-  ensure setTextureBlendMode(painter.pointer, BLENDMODE_BLEND)
+proc updatePointers(painter: var Painter) =
+  ## Give the pointer its shapes in the colors of now.
+  for look, shape in painter.pointerShapes:
+    if shape.len == 0: continue
+    if painter.pointers[look] != nil: destroyTexture(painter.pointers[look])
+    painter.pointers[look] = painter.newPictureTexture(shape, pointerSize, SCALEMODE_PIXELART,
+                                                       seeThrough = true)
+    ensure setTextureBlendMode(painter.pointers[look], BLENDMODE_BLEND)
 
 proc write(painter: Painter; command: DrawCommand) =
   painter.sheets[command.size].write(painter.renderer, command.text, command.textX, command.textY,
@@ -226,10 +227,10 @@ proc paint(painter: var Painter; command: DrawCommand) =
     ensure renderTexture(painter.renderer, painter.canvases[hiddenPage], nil, nil)
   of paletteCommand:
     painter.palette = command.palette
-    painter.updatePointer
+    painter.updatePointers
   of pointerShapeCommand:
-    painter.pointerShape = command.shape
-    painter.updatePointer
+    painter.pointerShapes = command.shapes
+    painter.updatePointers
   of fadeCommand: discard # the window does it
   of pointerCommand: discard # the window knows better than the original where the pointer is
 
@@ -253,8 +254,8 @@ proc useScale*(painter: var Painter; scale: int; page: seq[DrawCommand]) =
 proc screen*(painter: Painter): Texture = painter.canvases[shownScreen]
   ## The finished picture.
 
-proc drawPointer*(painter: Painter; x, y: float) =
+proc drawPointer*(painter: Painter; look: PointerLook; x, y: float) =
   ## Draw the pointer in the window at a place of the original's picture.
-  if painter.pointer == nil: return
+  if painter.pointers[look] == nil: return
   let target = FRect(x: x, y: y, w: pointerSize, h: pointerSize)
-  ensure renderTexture(painter.renderer, painter.pointer, nil, addr target)
+  ensure renderTexture(painter.renderer, painter.pointers[look], nil, addr target)

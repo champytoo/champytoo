@@ -93,6 +93,9 @@ While a match is played nothing is selected, as **Action** only stops it.
 You do not see the pointer while you use the directions. With the left stick it comes back. It moves slowly when you
 push the stick a little, and gets faster and faster while you push it all the way.
 
+When the game needs a moment, there is a football in the place of the pointer, as in the original. If you use the
+directions, you see it at the right end of what you have selected.
+
 When two buttons are as close as each other, you go on to the side where you went before. For example, right and then
 down leads down to the right.
 

@@ -84,12 +84,15 @@ proc pushStick(axis: GamepadAxis; value: int16) =
 const
   red = 7'u8 ## places in the palette
   blue = 8'u8
+  green = 9'u8
   colors = block:
     var palette: Palette
     palette[red] = Color(red: 200, green: 30, blue: 30)
     palette[blue] = Color(red: 30, green: 30, blue: 200)
+    palette[green] = Color(red: 30, green: 200, blue: 30)
     palette
-let pointer = repeat(char(blue), pointerSize * pointerSize)
+let pointers = [arrow: repeat(char(blue), pointerSize * pointerSize),
+                football: repeat(char(green), pointerSize * pointerSize)]
 
 proc colorAt(window: var GameWindow; place: (int, int)): Color =
   ## The color of a pixel of the window, in a picture that it saves.
@@ -271,17 +274,19 @@ suite "the window":
   test "what is painted, the pointer and each single pixel are shown":
     const middle = (480, 360) # of the window; a pixel of the original is one and a half of it
     window[].paint(@[DrawCommand(kind: paletteCommand, palette: colors),
-                     DrawCommand(kind: pointerShapeCommand, shape: pointer),
+                     DrawCommand(kind: pointerShapeCommand, shapes: pointers),
                      DrawCommand(kind: fillCommand, color: red, box: area(0, 0, 640, 480)),
                      DrawCommand(kind: showCommand, canvas: shownScreen)])
     window[].showPointer(some(MouseState(x: 320, y: 240)), busy = false)
     check window[].colorAt(middle) == colors[blue]
     check window[].colorAt((middle[0] - 5, middle[1])) == colors[red]
     window[].showPointer(some(MouseState(x: 320, y: 240)), busy = true)
+    check window[].colorAt(middle) == colors[green]
+    window[].showPointer(some(MouseState(x: 100, y: 240)), busy = true)
     check window[].colorAt(middle) == colors[red]
-    check cursorVisible()
+    check window[].colorAt((150, middle[1])) == colors[green]
     window[].showPointer(none(MouseState), busy = true) # nobody needs it
-    check window[].colorAt(middle) == colors[red]
+    check window[].colorAt((150, middle[1])) == colors[red]
     check not cursorVisible()
 
     pushKey(SDLK_F9)
@@ -357,7 +362,29 @@ proc keepMoving(display: WindowDisplay) {.gcsafe.} =
     display.show(page)
     discard display.askFor(some(initDuration(milliseconds = 50)))
 
+const someButton = area(100, 200, 200, 40)
+
+proc computeAfterClick(display: WindowDisplay) {.gcsafe.} =
+  ## A game that is busy after a click, and ends without another page.
+  var page = newPage(display.lettering)
+  page.addTextBox(someButton, "", style(small, silver), box(darkBlue))
+  page.targets.add Target(number: 1, area: someButton, box: some(box(darkBlue)))
+  display.show(page)
+  discard display.ask
+  sleep(600)
+
 suite "a window with a game":
+  test "shows a football at the end of what was selected with the keyboard, while it computes":
+    let window = new GameWindow
+    window[].open("test", readGameFonts())
+    for key in [SCANCODE_DOWN, SCANCODE_RETURN]: pushLetter(key)
+    let session = startSession(openGameFiles(newFolder()), Random(state: 1), computeAfterClick)
+    check window.play(session).reason == exited
+    window[].select(none(Area)) # nothing glows any more
+    check window[].colorAt((435, 323)).red > 200 # its upper edge, which is white
+    check window[].colorAt((300, 323)).red < 50
+    window[].close
+
   test "lets the screen go dark while nothing happens, but not while the game goes on":
     let window = new GameWindow
     window[].open("test", readGameFonts())
