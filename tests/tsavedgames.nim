@@ -229,13 +229,14 @@ suite "the autosave of the port alone":
     folder.putGame(newDealing(5), slot, inventedFolder)
     check not folder.offers
 
-  test "is not offered when its file cannot be read":
-    let folder = newFolderWith(newDealing(3))
-    let path = folder / "autosave"
-    discard folder.start(restoreGame)
-    check folder.offers
-    setFilePermissions(path, {})
-    check not folder.offers
+  when not defined(windows): # where nobody can forbid reading a file as easily
+    test "is not offered when its file cannot be read":
+      let folder = newFolderWith(newDealing(3))
+      let path = folder / "autosave"
+      discard folder.start(restoreGame)
+      check folder.offers
+      setFilePermissions(path, {})
+      check not folder.offers
 
 # --- Quitting ---
 # Going back to the first menu, and from there on with any game.

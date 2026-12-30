@@ -43,7 +43,7 @@ func toListed*(address: Address): Address =
 # `tools/setup.sh` puts the library in place.
 
 const library = currentSourcePath.parentDir.parentDir.parentDir / "work" / "lib" /
-    "libunicorn.2.dylib"
+    (when defined(macosx): "libunicorn.2.dylib" else: "libunicorn.so.2")
 
 type
   Engine* = distinct pointer

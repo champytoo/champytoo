@@ -1,10 +1,13 @@
 # What can be checked without a copy of the original: the app and all tests compile, and the tests
 # that play with invented files pass. The rest runs on a computer with the original:
-# `sh tools/check.sh`.
+# `sh tools/check.sh`. See "How a change gets its full check" in `docs/CONTRIBUTING.md`.
 #
-# Not on each push: minutes on a Mac are dear.
+# Minutes on a Mac are dear while the repository is private, and cost nothing when it is public. Until
+# then only Linux checks each push, and a Mac does when somebody starts this by hand.
 name: Check without the original
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -13,7 +16,19 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  check:
+  linux:
+    runs-on: ubuntu-latest # which has SDL 3.4 since 26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libsdl3-dev pkg-config
+      - run: sh tools/setup.sh
+      - run: sh tools/check.sh 3
+        env:
+          SDL_VIDEO_DRIVER: dummy
+
+  mac:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: macos-latest
     timeout-minutes: 20
     steps:

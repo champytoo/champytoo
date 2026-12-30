@@ -128,12 +128,11 @@ suite "what is in a folder":
   test "is not searched for in all folders of the player":
     let folder = newFolder()
     copyDir(inventedFolder, folder / "games")
-    let before = getEnv("HOME")
-    putEnv("HOME", folder)
-    defer: putEnv("HOME", before)
-    when defined(posix):
-      check folder.findData == default(FoundData)
-      check folder.parentDir.findData == default(FoundData)
+    let before = getEnv(homeVariable)
+    putEnv(homeVariable, folder)
+    defer: putEnv(homeVariable, before)
+    check folder.findData == default(FoundData)
+    check folder.parentDir.findData == default(FoundData)
     check (folder / "games").findData[databaseData] == folder / "games"
 
 suite "the library":

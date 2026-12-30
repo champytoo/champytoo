@@ -7,10 +7,12 @@ set -e
 cd "$(dirname "$0")/.."
 
 mkdir -p work/lib
+library=libunicorn.so.2 # `tests/host/processor.nim` knows these names too
+if [ "$(uname -s)" = Darwin ]; then library=libunicorn.2.dylib; fi
 if folder=$(python3 -c 'import pathlib, unicorn; print(pathlib.Path(unicorn.__file__).parent / "lib")' \
-    2> /dev/null); then
-  cp "$folder"/libunicorn.2.dylib work/lib/
-  echo "work/lib/libunicorn.2.dylib is in place"
+    2> /dev/null) && [ -e "$folder/$library" ]; then
+  cp "$folder/$library" work/lib/
+  echo "work/lib/$library is in place"
 else echo "without unicorn: no test can run the original"; fi
 
 # Other systems use the Nim that is installed there, 2.2 or newer; see tools/bin/nim.

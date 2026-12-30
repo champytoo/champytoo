@@ -64,7 +64,7 @@ proc awardLastTitles(world: World) =
 # --- New competitions ---
 # The competitions of a new game.
 
-proc add(world: World; official: OfficialCompetition) =
+proc addCompetition(world: World; official: OfficialCompetition) =
   world.game.competitions.add official.competition
   let table = LeagueTable(pointsPerWin: official.competition.pointsPerWin)
   world.campaigns.add Campaign(
@@ -78,7 +78,7 @@ proc addYoungMatches*(world: World) =
   for official in officialCompetitions({}):
     if official.mark != competitionMarks[under21Matches]: continue
     for text in official.texts: discard world.names.share(text, competitions, number)
-    world.add official
+    world.addCompetition official
     world.game.famous[under21Matches] = CompetitionId(number)
 
 proc addCompetitions(world: World) =
@@ -90,7 +90,7 @@ proc addCompetitions(world: World) =
   var numbers: Table[string, CompetitionId]
   for number, official in officials:
     numbers[official.mark] = CompetitionId(number)
-    world.add official
+    world.addCompetition official
   world.game.findCompetitions(numbers)
 
 proc addPastFinals(world: World; mixesUpClubs: bool) =

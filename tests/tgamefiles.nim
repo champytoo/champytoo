@@ -14,7 +14,7 @@ import ui/[menus, page, page_parts, pictures, squad]
 import world/soundness
 import app/folders as app_folders
 import sim/start/entries except Table
-from helpers/folders import newFolder
+from helpers/folders import newFolder, putUnreadable
 from world/game_store import SavedGameError
 
 # --- Missing files ---
@@ -115,7 +115,7 @@ proc newPhotosWith(file, contents: string): Photos =
   ## The photos of a folder with nothing but this file, or with one that cannot be read if it has no
   ## contents.
   let folder = newFolder()
-  if contents == "": createSymlink(folder / "nowhere", folder / file)
+  if contents == "": putUnreadable(folder / file)
   else: writeFile(folder / file, contents)
   result = newPhotos(openGameFiles(folder), Random())
   result.choose(Photo(file: photoFile))
@@ -197,7 +197,7 @@ suite "damaged recordings":
                              "0102 1 1 GONE.RAW\n")
     writeFile(folder / "COMMENT" / "ODD.RAW", "12345")
     for path in ["COMMENT" / "GONE.RAW", "SOUNDS" / "CROWD.PCM"]:
-      createSymlink(folder / "nowhere", folder / path)
+      putUnreadable(folder / path)
     writeFile(folder / "TEAMS" / "ARSENAL.RAW", "abc")
     let recordings = openRecordings(folder)
     check recordings.noise(crowdNoise) == ""
@@ -207,7 +207,7 @@ suite "damaged recordings":
   test "are none if the list of them cannot be read":
     let folder = writeSounds("")
     removeFile(folder / "SND.LIS")
-    createSymlink(folder / "nowhere", folder / "SND.LIS")
+    putUnreadable(folder / "SND.LIS")
     check not openRecordings(folder).hasSpeeches
 
 # --- Finding the folder ---

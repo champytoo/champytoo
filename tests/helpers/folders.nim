@@ -5,7 +5,10 @@ import std/[exitprocs, os, strutils, tempfiles]
 when defined(posix):
   from std/posix import Pid, kill
 
-const folderPrefix = "champytoo-"
+const
+  folderPrefix = "champytoo-"
+  homeVariable* = when defined(windows): "USERPROFILE" else: "HOME"
+    ## What names the player's own folder in the environment.
 
 let
   root = currentSourcePath.parentDir.parentDir.parentDir
@@ -31,3 +34,9 @@ proc newFolder*(): string =
   let folder = createTempDir(folderPrefix & $getCurrentProcessId() & "-", "")
   addExitProc(proc () = removeDir(folder)) # which keeps the name: by then global variables are gone
   folder
+
+proc putUnreadable*(path: string) =
+  ## Put a file somewhere that cannot be read. On Windows few people may make a link without an aim,
+  ## so there it is one with nothing in it.
+  when defined(windows): writeFile(path, "")
+  else: createSymlink(path & " is not here", path)

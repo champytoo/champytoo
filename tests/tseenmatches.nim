@@ -12,7 +12,7 @@ import sim/matches/[contests, course]
 import ui/[comments, controls, display, draw_commands, game_options, lettering, menus, page,
            page_parts, running_match, sounds]
 import world/game_store
-from helpers/folders import newFolder
+from helpers/folders import homeVariable, newFolder
 
 # --- Speed ---
 # How fast a match goes that somebody watches, and how they change that.
@@ -383,7 +383,7 @@ suite "the folder with the recordings":
 
   test "is found from the first menu, and then everything can be heard":
     let folder = newFolder()
-    putEnv("HOME", olderGame)
+    putEnv(homeVariable, olderGame)
     let before = folder.start(options)
     for switch in switches: check not before.clicker.has(switch)
     check before.clicker.findPages("Add it with <Import Game Data>").len == 1
