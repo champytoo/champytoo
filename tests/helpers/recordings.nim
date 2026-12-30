@@ -120,8 +120,6 @@ type
 const
   recordingFolder* = currentSourcePath.parentDir.parentDir / "recordings"
   removed* = @[".game.priceLevel"] ## kinds of values that worlds had when seasons were recorded
-  renamed = [("whim", "personality"), ("clubTune", "clubAdaptation"),
-             ("nationalTune", "nationalAdaptation")] ## since then
   inventedRecordings* = recordingFolder / "invented" ## of the game that `tests/invented` writes
 
 proc newRecording*(leagues: set[Country]; luck: Random; gameFolder: string): Recording =
@@ -170,17 +168,12 @@ func cutAt*(recording: var Recording; date: Date) =
 
 proc write*(recording: Recording; path: string) = writeFile(path, pack(toStored(recording)))
 
-func currentName(name: string): string =
-  for (before, now) in renamed:
-    if name == before: return now
-  name
-
 func currentPlace(place: string): string =
   ## What a place such as `.game.players.items[].wage` is called now.
   var parts = place.split('.')
   for part in parts.mitems:
     let name = part.strip(leading = false, chars = {'[', ']', '?'})
-    part = name.currentName & part[name.len .. ^1]
+    part = name.presentName & part[name.len .. ^1]
   parts.join(".")
 
 proc readRecording*(path: string): Recording =

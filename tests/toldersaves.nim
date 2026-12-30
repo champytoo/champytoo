@@ -1,0 +1,185 @@
+## Saved games of earlier versions of the port, and files that somebody has made up.
+##
+## Needs nothing of the original.
+
+import std/[options, os, random, strutils]
+import helpers/[invented_worlds, own_games, saved_names, suites]
+import io/[bytes, sealed_files, stored_values]
+import sim/[calendar, games, lists]
+import sim/players/careers
+import ui/[letters, menus, page_parts]
+import world/[game_store, soundness]
+from helpers/folders import newFolder
+
+# --- Earlier versions ---
+# Every saved game of a release can be opened by all later ones.
+
+const
+  lost = """
+
+These lines of tests/saves/names.txt are in saved games of players, but nothing has these names
+now, or it is of another kind:
+
+$1
+
+- If you have renamed something, put its former and its present name into `formerNames` in
+  src/io/stored_values.nim. Then it is found again.
+- If it is of another kind now, give it another name too, as older games could not be read.
+- If nobody needs it any more, delete these lines."""
+  unknown = """
+
+These names are new in saved games. If they are meant to stay, note them in
+tests/saves/names.txt with `tools/bin/nim c -r tests/keep_saves.nim`:
+
+$1"""
+  slot = 1
+  savedOn = Date(year: 1997, month: 8, day: 1) ## all of `tests/keep_saves.nim`
+
+type
+  FormerMood = enum calm, whim
+  Mood = enum calm, angry, personality
+  FormerPlayer = object
+    whim: int
+    mood: FormerMood
+  LaterPlayer = object
+    mood: Mood
+    personality: int
+
+func list(lines: seq[string]): string = lines.join("\n")
+
+suite "saved games of earlier versions":
+  test "have no name that the program does not know any more":
+    let (gone, new) = (findGone(), findNew())
+    if gone.len > 0: checkpoint lost % gone.list
+    check gone.len == 0
+    if new.len > 0: checkpoint unknown % new.list
+    check new.len == 0
+
+  test "have former names that lead to those of now":
+    var player = LaterPlayer()
+    readStored(toStored(FormerPlayer(whim: 7, mood: whim)), player)
+    check player == LaterPlayer(personality: 7, mood: personality)
+
+  test "open with all that they had: version 0.9":
+    let path = savesFolder / "0.9.save"
+    let title = path.readStart(200).readTitle
+    check title.name == "A game of 0.9"
+    let world = restore(path)
+    check title.date == world.game.today and world.game.today == some(savedOn)
+    let club = world.game.clubs[ClubId(5)]
+    check club.longName == "Old Fennowwick Anchors"
+    check club.cash.toInt == 3_941_111
+    check (club.squadSize, club.personality) == (25, 205)
+    check world.game.managers[club.manager.get].secondName == "Lovelace"
+    let player = world.game.players[PlayerId(9)]
+    check player.secondName == "Dromonix"
+    check (player.born, player.wage) == (Date(year: 1968, month: 1, day: 6), 30_000.0)
+    check (player.clubAdaptation, player.nationalAdaptation) == (227, 145)
+    check player.attributes[aggression .. creativity] == [10, 6, 16, 9, 5]
+    check world.playerAnnals[PlayerId(9)].career[0].record.goals == 7
+    check world.reports[0].names[homeSide][1].secondName == "Ustitch"
+    check (world.reports.len, world.transfers.len, world.deals.len) == (68, 66, 17)
+
+  test "go on from where they were":
+    let folder = newFolder()
+    copyFile(savesFolder / "0.9.save", folder.saveOf(slot))
+    let played = folder.playLeading([], [startTargets[restoreItem], slot],
+      proc (clicker: Clicker; world: World): bool =
+        clicker.isAtMenu and world.game.today.get > savedOn.dayAfter.dayAfter,
+      gameFolder = inventedFolder)
+    check played.wasClosed
+    check played.world.findFault == ""
+
+# --- Made up files ---
+# A file can have a checksum that fits and still make no sense. It is refused then, and never ends
+# the program.
+
+const
+  signature = "ChampyToo saved game\n"
+  damaged = "This saved game is damaged."
+  (rounds, mostChanges, mostZeros) = (20, 20, 300_000_000)
+
+type
+  Crumb = object
+    size: int
+  Slice = object
+    size: range[0 .. 3]
+  Loaf = object
+    size: int
+    crumbs: array[1 shl 16, int]
+
+func nest(depth: int): string = (char(ord(row)) & "\0\1").repeat(depth)
+  ## The beginning of rows within rows.
+
+func sealed(title, values: string): string =
+  var contents: string
+  contents.putCount title.len
+  contents.add title & pack(values)
+  seal(contents, signature, version = 1)
+
+func takeApart(savedGame: string): tuple[title, values: string] =
+  var contents = Cursor(data: savedGame.openSeal(signature, version = 1))
+  result.title = contents.takeBytes(contents.takeCount)
+  result.values = unpack(contents.takeBytes(contents.left))
+
+proc refusal(savedGame: string): string =
+  ## What a player hears about a file, or "" if it can be opened.
+  try: discard readSavedGame(savedGame)
+  except SavedGameError as error: return error.msg
+  ""
+
+proc isRefused[T](data: string; kind: typedesc[T]): bool =
+  ## Is it no value of this type?
+  var value = default(T)
+  try: readStored(data, value)
+  except StoredError: return true
+  false
+
+suite "a file that somebody has made up":
+  let world = newInventedWorld()
+  let (title, values) = world.toSavedGame("My game").takeApart
+
+  test "can be a good one":
+    check sealed(title, values).refusal == ""
+
+  test "is refused or opened, whatever was changed in it":
+    var luck = initRand(1997)
+    for _ in 1 .. rounds:
+      var changed = values
+      for _ in 1 .. luck.rand(1 .. mostChanges):
+        changed[luck.rand(changed.high)] = char(luck.rand(255))
+      check sealed(title, changed).refusal in ["", damaged]
+
+  test "is refused if something in it leads nowhere":
+    let world = newInventedWorld()
+    world.game.players[PlayerId(0)].club = some(ClubId(-1))
+    check world.toSavedGame("My game").refusal == damaged
+
+  test "is refused if its values are of another kind than they say":
+    check toStored(Crumb(size: 4)).isRefused(Slice)
+    check not toStored(Crumb(size: 3)).isRefused(Slice)
+    for kind in [maybe, row, group]: check (char(ord(kind)) & "\0\0").isRefused(Crumb)
+    check nest(100_000).isRefused(seq[Crumb])
+
+  test "is refused if it needs more memory than any computer has":
+    check toStored(newSeq[Crumb](10_000)).isRefused(seq[Loaf])
+    expect StoredError: discard unpack(pack("\0".repeat(mostZeros)))
+
+  test "is still shown, so that it can be deleted":
+    let folder = newFolder()
+    for file in [folder.saveOf(slot), folder / "autosave"]:
+      writeFile(file, sealed(nest(100_000), nest(100_000)))
+    let played = folder.playUntilClosed(newAutosave(folder / "autosave"), [],
+      [startTargets[restoreItem], doneTarget, startTargets[deleteItem], yesTarget, doneTarget],
+      leaves = false, gameFolder = inventedFolder)
+    check played.clicker.findPages(damaged).len == 1
+    check not fileExists(folder.saveOf(slot))
+
+  test "is shown by its name if only the rest of it is damaged":
+    let folder = newFolder()
+    let store = newGameStore(folder)
+    writeFile(folder.saveOf(slot), sealed(title, values)[0 ..< 1000])
+    store.open
+    check store.nameOf(slot) == "My game"
+    check store.dateOf(slot) == world.game.today
+    expect SavedGameError: discard store.restore(slot)

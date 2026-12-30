@@ -7,6 +7,8 @@ import worlds
 const
   latestYear = 2200
   mostMoney = 1e15 ## far more than anybody can have
+  mostOfAnything = 1_000_000_000_000 ## Sums of larger numbers could be too large for the program.
+  mostLetters = 1000 ## in a name or another text
 
 func inspect(id: AnyId; count: int): string =
   if int(id) notin 0 ..< count: ": there is no " & $typeof(id) & " " & $id else: ""
@@ -21,6 +23,16 @@ func inspect(money: float): string =
   if money.classify in {fcNan, fcInf, fcNegInf} or abs(money) > mostMoney:
     ": it cannot be " & $money
   else: ""
+
+func inspect(number: SomeInteger): string =
+  if int(number) notin -mostOfAnything .. mostOfAnything: ": it cannot be " & $number else: ""
+
+func inspect(text: string): string =
+  if text.len > mostLetters: ": it has " & $text.len & " letters" else: ""
+
+func inspectFormer(player: Option[PlayerId]): string =
+  ## A player who was made up for a match may be long gone, and then his number leads nowhere.
+  if player.isSome and int(player.get) < 0: ": there is no PlayerId " & $player.get else: ""
 
 func inspectSelf(club: Club): string =
   ## What is wrong with the numbers of a club that say where something is.
@@ -66,12 +78,13 @@ func findFault[T](thing: T; world: World): string =
   elif T is ManagerId: result = thing.inspect(world.game.managers.len)
   elif T is HumanId: result = thing.inspect(world.game.humans.len)
   elif T is CompetitionId: result = thing.inspect(world.game.competitions.len)
-  elif T is Date | float: result = thing.inspect
-  elif T is Appearance | ReportedName: discard # A player who was made up may be long gone.
+  elif T is Date | float | string: result = thing.inspect
+  elif T is SomeInteger and T isnot bool: result = thing.inspect
   elif T is Guest: examine(".player", thing.player) # his number is behind those of all others
   elif T is Option:
     if thing.isSome: examine("", thing.get)
   elif T is List: examine("", thing.items)
+  elif T is NameBook: examine(".names", thing.names) # it finds them by numbers of its own
   elif T is seq | array:
     for place in low(thing) .. high(thing): examine("[" & $place & "]", thing[place])
   elif T is object | tuple:
@@ -81,6 +94,7 @@ func findFault[T](thing: T; world: World): string =
       when T is Club and name == "squad":
         # Behind its members are the numbers of some who left, and of players made up for a match.
         examine("." & name, part[0 ..< thing.squadSize])
+      elif T is Appearance | ReportedName and part is Option[PlayerId]: require(part.inspectFormer)
       else: examine("." & name, part)
 
 func findFault*(world: World): string =

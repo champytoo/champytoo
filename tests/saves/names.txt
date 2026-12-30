@@ -1,0 +1,1135 @@
+.autosave.isSaved: wholeNumber
+.autosave.name: words
+.autosave.saved?: wholeNumber
+.autosave.slot: wholeNumber
+.autosave.step = awardsOfMonthAreGiven
+.autosave.step = awardsOfMonthAreShown
+.autosave.step = awardsOfYearAreGiven
+.autosave.step = awardsOfYearAreShown
+.autosave.step = belgiansFinish
+.autosave.step = boardsDecide
+.autosave.step = booksAreClosed
+.autosave.step = clubsLiveOn
+.autosave.step = clubsLookForPlayers
+.autosave.step = competitionsGoOn
+.autosave.step = countriesNameSquads
+.autosave.step = dayEnds
+.autosave.step = dayIsPlanned
+.autosave.step = dutchFinish
+.autosave.step = longGameIsSaved
+.autosave.step = matchesAreMoved
+.autosave.step = matchesArePlayed
+.autosave.step = menuCloses
+.autosave.step = menuOpens
+.autosave.step = moreMatchesAreMoved
+.autosave.step = newSeasonBegins
+.autosave.step = newYearIsSaved
+.autosave.step = nextMatchesAreTold
+.autosave.step = playersLiveOn
+.autosave.step = seasonEnds
+.autosave.step = seasonIsSaved
+.autosave.step = spaniardsFinish
+.autosave.step = squadsAreChecked
+.autosave.step = tablesAreOrdered
+.autosave.step = talksGoOn
+.autosave.step: choice
+.autosave.today: group
+.autosave: group
+.calendar.days[][].fixtures[].competition: wholeNumber
+.calendar.days[][].fixtures[].date: group
+.calendar.days[][].fixtures[].decision = awayByAwayGoals
+.calendar.days[][].fixtures[].decision = awayByPenalties
+.calendar.days[][].fixtures[].decision = homeByAwayGoals
+.calendar.days[][].fixtures[].decision = homeByPenalties
+.calendar.days[][].fixtures[].decision = undecided
+.calendar.days[][].fixtures[].decision: choice
+.calendar.days[][].fixtures[].goals: group
+.calendar.days[][].fixtures[].ground: wholeNumber
+.calendar.days[][].fixtures[].isAnnounced: wholeNumber
+.calendar.days[][].fixtures[].isPlayed: wholeNumber
+.calendar.days[][].fixtures[].isToBeShown: wholeNumber
+.calendar.days[][].fixtures[].place: wholeNumber
+.calendar.days[][].fixtures[].report?: wholeNumber
+.calendar.days[][].fixtures[].round: wholeNumber
+.calendar.days[][].fixtures[].teams.awaySide: wholeNumber
+.calendar.days[][].fixtures[].teams.homeSide: wholeNumber
+.calendar.days[][].fixtures[].teams: group
+.calendar.days[][].fixtures[]: group
+.calendar.days[][].uses[] = freeDay
+.calendar.days[][].uses[] = restDay
+.calendar.days[][].uses[] = takenDay
+.calendar.days[][].uses[]: choice
+.calendar.days[][]: group
+.calendar: group
+.campaigns.items[].draw[].away: group
+.campaigns.items[].draw[].home.other?: wholeNumber
+.campaigns.items[].draw[].home.team?: wholeNumber
+.campaigns.items[].draw[].home: group
+.campaigns.items[].draw[].isArranged: wholeNumber
+.campaigns.items[].draw[]: group
+.campaigns.items[].entered: wholeNumber
+.campaigns.items[].entrants[]: wholeNumber
+.campaigns.items[].finals[].host?: wholeNumber
+.campaigns.items[].finals[].isShared: wholeNumber
+.campaigns.items[].finals[].runnerUp?: wholeNumber
+.campaigns.items[].finals[].winner?: wholeNumber
+.campaigns.items[].finals[].year: wholeNumber
+.campaigns.items[].finals[]: group
+.campaigns.items[].losers[]: wholeNumber
+.campaigns.items[].photo: words
+.campaigns.items[].pointMoney: fraction
+.campaigns.items[].seeds[].group: wholeNumber
+.campaigns.items[].seeds[].team: wholeNumber
+.campaigns.items[].seeds[]: group
+.campaigns.items[].tables[].goDown: wholeNumber
+.campaigns.items[].tables[].goUp: wholeNumber
+.campaigns.items[].tables[].lines[].away: group
+.campaigns.items[].tables[].lines[].club: wholeNumber
+.campaigns.items[].tables[].lines[].fate = cannotGoUp
+.campaigns.items[].tables[].lines[].fate = champion
+.campaigns.items[].tables[].lines[].fate = goesDown
+.campaigns.items[].tables[].lines[].fate = goesUp
+.campaigns.items[].tables[].lines[].fate = inPlayoffs
+.campaigns.items[].tables[].lines[].fate = undecidedYet
+.campaigns.items[].tables[].lines[].fate: choice
+.campaigns.items[].tables[].lines[].home.conceded: wholeNumber
+.campaigns.items[].tables[].lines[].home.drawn: wholeNumber
+.campaigns.items[].tables[].lines[].home.lost: wholeNumber
+.campaigns.items[].tables[].lines[].home.scored: wholeNumber
+.campaigns.items[].tables[].lines[].home.won: wholeNumber
+.campaigns.items[].tables[].lines[].home: group
+.campaigns.items[].tables[].lines[].mutualPoints: wholeNumber
+.campaigns.items[].tables[].lines[].played: wholeNumber
+.campaigns.items[].tables[].lines[].points: wholeNumber
+.campaigns.items[].tables[].lines[].positions[]: wholeNumber
+.campaigns.items[].tables[].lines[]: group
+.campaigns.items[].tables[].matches: wholeNumber
+.campaigns.items[].tables[].news = newOrder
+.campaigns.items[].tables[].news = newResults
+.campaigns.items[].tables[].news = nothingNew
+.campaigns.items[].tables[].news: choice
+.campaigns.items[].tables[].playToGoUp: wholeNumber
+.campaigns.items[].tables[].playToStay: wholeNumber
+.campaigns.items[].tables[].pointsPerWin: wholeNumber
+.campaigns.items[].tables[]: group
+.campaigns.items[].winnerMoney: fraction
+.campaigns.items[]: group
+.campaigns: group
+.clubAnnals.items[].best: group
+.clubAnnals.items[].europeanPoints[]: wholeNumber
+.clubAnnals.items[].europeanSeasons[].matches: wholeNumber
+.clubAnnals.items[].europeanSeasons[].points: wholeNumber
+.clubAnnals.items[].europeanSeasons[]: group
+.clubAnnals.items[].expectedPlaces[]: wholeNumber
+.clubAnnals.items[].past[]: group
+.clubAnnals.items[].season.biggestDefeat: group
+.clubAnnals.items[].season.biggestWin.goalsAgainst: wholeNumber
+.clubAnnals.items[].season.biggestWin.goalsFor: wholeNumber
+.clubAnnals.items[].season.biggestWin.ground: wholeNumber
+.clubAnnals.items[].season.biggestWin.occasion: group
+.clubAnnals.items[].season.biggestWin: group
+.clubAnnals.items[].season.cups[].competition: wholeNumber
+.clubAnnals.items[].season.cups[].ending = lastRound
+.clubAnnals.items[].season.cups[].ending = noEnding
+.clubAnnals.items[].season.cups[].ending = runnersUp
+.clubAnnals.items[].season.cups[].ending = winners
+.clubAnnals.items[].season.cups[].ending: choice
+.clubAnnals.items[].season.cups[].round: group
+.clubAnnals.items[].season.cups[].season?: wholeNumber
+.clubAnnals.items[].season.cups[]: group
+.clubAnnals.items[].season.dearestPurchase: group
+.clubAnnals.items[].season.dearestSale: group
+.clubAnnals.items[].season.league.division: wholeNumber
+.clubAnnals.items[].season.league.drawn: wholeNumber
+.clubAnnals.items[].season.league.goalsAgainst: wholeNumber
+.clubAnnals.items[].season.league.goalsFor: wholeNumber
+.clubAnnals.items[].season.league.lost: wholeNumber
+.clubAnnals.items[].season.league.played: wholeNumber
+.clubAnnals.items[].season.league.points: wholeNumber
+.clubAnnals.items[].season.league.position: wholeNumber
+.clubAnnals.items[].season.league.season?: wholeNumber
+.clubAnnals.items[].season.league.won: wholeNumber
+.clubAnnals.items[].season.league: group
+.clubAnnals.items[].season.records.bestAverage.games: wholeNumber
+.clubAnnals.items[].season.records.bestAverage.holder?: wholeNumber
+.clubAnnals.items[].season.records.bestAverage.names: group
+.clubAnnals.items[].season.records.bestAverage.ratingSum: wholeNumber
+.clubAnnals.items[].season.records.bestAverage.season: wholeNumber
+.clubAnnals.items[].season.records.bestAverage: group
+.clubAnnals.items[].season.records.crowds.biggest.crowd: wholeNumber
+.clubAnnals.items[].season.records.crowds.biggest.occasion.competition: wholeNumber
+.clubAnnals.items[].season.records.crowds.biggest.occasion.day: wholeNumber
+.clubAnnals.items[].season.records.crowds.biggest.occasion.month: wholeNumber
+.clubAnnals.items[].season.records.crowds.biggest.occasion.opponent: wholeNumber
+.clubAnnals.items[].season.records.crowds.biggest.occasion.round: wholeNumber
+.clubAnnals.items[].season.records.crowds.biggest.occasion.season: wholeNumber
+.clubAnnals.items[].season.records.crowds.biggest.occasion: group
+.clubAnnals.items[].season.records.crowds.biggest: group
+.clubAnnals.items[].season.records.crowds.matches: wholeNumber
+.clubAnnals.items[].season.records.crowds.season: wholeNumber
+.clubAnnals.items[].season.records.crowds.smallest: group
+.clubAnnals.items[].season.records.crowds.sum: wholeNumber
+.clubAnnals.items[].season.records.crowds: group
+.clubAnnals.items[].season.records.goalsInMatch.goals: wholeNumber
+.clubAnnals.items[].season.records.goalsInMatch.ground: wholeNumber
+.clubAnnals.items[].season.records.goalsInMatch.holder?: wholeNumber
+.clubAnnals.items[].season.records.goalsInMatch.names: group
+.clubAnnals.items[].season.records.goalsInMatch.occasion: group
+.clubAnnals.items[].season.records.goalsInMatch: group
+.clubAnnals.items[].season.records.seasons.mostAssists: group
+.clubAnnals.items[].season.records.seasons.mostAwards: group
+.clubAnnals.items[].season.records.seasons.mostGoals.holder?: wholeNumber
+.clubAnnals.items[].season.records.seasons.mostGoals.names.first: wholeNumber
+.clubAnnals.items[].season.records.seasons.mostGoals.names.second: wholeNumber
+.clubAnnals.items[].season.records.seasons.mostGoals.names: group
+.clubAnnals.items[].season.records.seasons.mostGoals.number: wholeNumber
+.clubAnnals.items[].season.records.seasons.mostGoals.season: wholeNumber
+.clubAnnals.items[].season.records.seasons.mostGoals: group
+.clubAnnals.items[].season.records.seasons.mostPoints: group
+.clubAnnals.items[].season.records.seasons: group
+.clubAnnals.items[].season.records: group
+.clubAnnals.items[].season: group
+.clubAnnals.items[]: group
+.clubAnnals: group
+.current.match.attendance: wholeNumber
+.current.match.bestShirt: wholeNumber
+.current.match.bestTeam?: wholeNumber
+.current.match.competition?: wholeNumber
+.current.match.decision: choice
+.current.match.incidents[].kind = dismissal
+.current.match.incidents[].kind = goal
+.current.match.incidents[].kind = goalByOpponent
+.current.match.incidents[].kind = injury
+.current.match.incidents[].kind = penaltyGoal
+.current.match.incidents[].kind = penaltyMissed
+.current.match.incidents[].kind = shootoutGoal
+.current.match.incidents[].kind = shootoutMiss
+.current.match.incidents[].kind: choice
+.current.match.incidents[].minute: wholeNumber
+.current.match.incidents[].shirt: wholeNumber
+.current.match.incidents[].side = awaySide
+.current.match.incidents[].side = homeSide
+.current.match.incidents[].side: choice
+.current.match.incidents[]: group
+.current.match.injuryTime: wholeNumber
+.current.match.minute: wholeNumber
+.current.match.period = firstExtraTime
+.current.match.period = firstHalf
+.current.match.period = secondExtraTime
+.current.match.period = secondHalf
+.current.match.period = shootout
+.current.match.period: choice
+.current.match.pressure: wholeNumber
+.current.match.round: wholeNumber
+.current.match.rules: group
+.current.match.showing = notShown
+.current.match.showing = onlyReport
+.current.match.showing = wholeMatch
+.current.match.showing: choice
+.current.match.teams.awaySide: group
+.current.match.teams.homeSide.appearances[].assists: wholeNumber
+.current.match.teams.homeSide.appearances[].condition: wholeNumber
+.current.match.teams.homeSide.appearances[].disciplinePoints: wholeNumber
+.current.match.teams.homeSide.appearances[].dribbles: wholeNumber
+.current.match.teams.homeSide.appearances[].fitness: wholeNumber
+.current.match.teams.homeSide.appearances[].fouledBy: wholeNumber
+.current.match.teams.homeSide.appearances[].foulsSinceCard: wholeNumber
+.current.match.teams.homeSide.appearances[].goals: wholeNumber
+.current.match.teams.homeSide.appearances[].level: wholeNumber
+.current.match.teams.homeSide.appearances[].minuteOff: wholeNumber
+.current.match.teams.homeSide.appearances[].minuteOn: wholeNumber
+.current.match.teams.homeSide.appearances[].ownLevel: wholeNumber
+.current.match.teams.homeSide.appearances[].rating: wholeNumber
+.current.match.teams.homeSide.appearances[].ratingPoints: wholeNumber
+.current.match.teams.homeSide.appearances[].redCard: wholeNumber
+.current.match.teams.homeSide.appearances[].status = cameOn
+.current.match.teams.homeSide.appearances[].status = carriedOff
+.current.match.teams.homeSide.appearances[].status = injured
+.current.match.teams.homeSide.appearances[].status = onBench
+.current.match.teams.homeSide.appearances[].status = playing
+.current.match.teams.homeSide.appearances[].status = replaced
+.current.match.teams.homeSide.appearances[].status = sentOff
+.current.match.teams.homeSide.appearances[].status: choice
+.current.match.teams.homeSide.appearances[].tallies.clearances: group
+.current.match.teams.homeSide.appearances[].tallies.headers: group
+.current.match.teams.homeSide.appearances[].tallies.keyClearances: group
+.current.match.teams.homeSide.appearances[].tallies.keyHeaders: group
+.current.match.teams.homeSide.appearances[].tallies.keyPasses: group
+.current.match.teams.homeSide.appearances[].tallies.keyTackles: group
+.current.match.teams.homeSide.appearances[].tallies.otherWork: group
+.current.match.teams.homeSide.appearances[].tallies.passes.done: wholeNumber
+.current.match.teams.homeSide.appearances[].tallies.passes.tried: wholeNumber
+.current.match.teams.homeSide.appearances[].tallies.passes: group
+.current.match.teams.homeSide.appearances[].tallies.saves: group
+.current.match.teams.homeSide.appearances[].tallies.shots: group
+.current.match.teams.homeSide.appearances[].tallies.tackles: group
+.current.match.teams.homeSide.appearances[].tallies: group
+.current.match.teams.homeSide.appearances[].wearer?: wholeNumber
+.current.match.teams.homeSide.appearances[].yellowCards: wholeNumber
+.current.match.teams.homeSide.appearances[]: group
+.current.match.teams.homeSide.club?: wholeNumber
+.current.match.teams.homeSide.colors: group
+.current.match.teams.homeSide.corners: wholeNumber
+.current.match.teams.homeSide.effort: wholeNumber
+.current.match.teams.homeSide.fans: wholeNumber
+.current.match.teams.homeSide.firstLegGoals: wholeNumber
+.current.match.teams.homeSide.freeKicks: wholeNumber
+.current.match.teams.homeSide.goals: wholeNumber
+.current.match.teams.homeSide.hasGoalkeeper: wholeNumber
+.current.match.teams.homeSide.importance: wholeNumber
+.current.match.teams.homeSide.lineStrengths.lastThird: wholeNumber
+.current.match.teams.homeSide.lineStrengths.middleThird: wholeNumber
+.current.match.teams.homeSide.lineStrengths.ownThird: wholeNumber
+.current.match.teams.homeSide.lineStrengths: group
+.current.match.teams.homeSide.replacedCount: wholeNumber
+.current.match.teams.homeSide.score.extraTime: wholeNumber
+.current.match.teams.homeSide.score.fullTime: wholeNumber
+.current.match.teams.homeSide.score.halfTime: wholeNumber
+.current.match.teams.homeSide.score.shootout: wholeNumber
+.current.match.teams.homeSide.score: group
+.current.match.teams.homeSide.sentOffCount: wholeNumber
+.current.match.teams.homeSide.shotsOffTarget: wholeNumber
+.current.match.teams.homeSide.shotsOnTarget: wholeNumber
+.current.match.teams.homeSide.shownCaptain: wholeNumber
+.current.match.teams.homeSide.standing: wholeNumber
+.current.match.teams.homeSide.substitutions: wholeNumber
+.current.match.teams.homeSide.zonesDefended[]: wholeNumber
+.current.match.teams.homeSide.zonesTried[]: wholeNumber
+.current.match.teams.homeSide.zonesWon[]: wholeNumber
+.current.match.teams.homeSide: group
+.current.match.teams: group
+.current.match.venue: wholeNumber
+.current.match: group
+.current.names.awaySide[]: group
+.current.names.homeSide[].firstName: words
+.current.names.homeSide[].player?: wholeNumber
+.current.names.homeSide[].secondName: words
+.current.names.homeSide[]: group
+.current.names: group
+.current.skilledPlaces.awaySide[]?: wholeNumber
+.current.skilledPlaces.homeSide[]?: wholeNumber
+.current.skilledPlaces: group
+.current.skills.awaySide[]: group
+.current.skills.homeSide[].awaitSetPiece: wholeNumber
+.current.skills.homeSide[].blockShot: wholeNumber
+.current.skills.homeSide[].clearFlickOn: wholeNumber
+.current.skills.homeSide[].clearHighBall: wholeNumber
+.current.skills.homeSide[].dribblePast: wholeNumber
+.current.skills.homeSide[].flickBallOn: wholeNumber
+.current.skills.homeSide[].followRun: wholeNumber
+.current.skills.homeSide[].followRunForHeader: wholeNumber
+.current.skills.homeSide[].giveHighBall: wholeNumber
+.current.skills.homeSide[].givePass: wholeNumber
+.current.skills.homeSide[].headAtGoal: wholeNumber
+.current.skills.homeSide[].headIntoSpace: wholeNumber
+.current.skills.homeSide[].headToFeet: wholeNumber
+.current.skills.homeSide[].interceptHeader: wholeNumber
+.current.skills.homeSide[].interceptPass: wholeNumber
+.current.skills.homeSide[].keepGoal: wholeNumber
+.current.skills.homeSide[].openUp: wholeNumber
+.current.skills.homeSide[].playIntoSpace: wholeNumber
+.current.skills.homeSide[].receiveFlickOn: wholeNumber
+.current.skills.homeSide[].receiveHeader: wholeNumber
+.current.skills.homeSide[].receiveHighBall: wholeNumber
+.current.skills.homeSide[].receivePass: wholeNumber
+.current.skills.homeSide[].runForHeader: wholeNumber
+.current.skills.homeSide[].runForPass: wholeNumber
+.current.skills.homeSide[].shoot: wholeNumber
+.current.skills.homeSide[].stopDribble: wholeNumber
+.current.skills.homeSide[].stopFlickOn: wholeNumber
+.current.skills.homeSide[].stopHeadIntoSpace: wholeNumber
+.current.skills.homeSide[].stopHeader: wholeNumber
+.current.skills.homeSide[].stopHighBall: wholeNumber
+.current.skills.homeSide[].stopPass: wholeNumber
+.current.skills.homeSide[].stopPlayIntoSpace: wholeNumber
+.current.skills.homeSide[].surprise: wholeNumber
+.current.skills.homeSide[].takeCorner: wholeNumber
+.current.skills.homeSide[].takeFreeKick: wholeNumber
+.current.skills.homeSide[].takePenalty: wholeNumber
+.current.skills.homeSide[]: group
+.current.skills: group
+.current: group
+.deals[].bids[].answer? = accepted
+.deals[].bids[].answer? = considered
+.deals[].bids[].answer? = refused
+.deals[].bids[].answer?: choice
+.deals[].bids[].club: wholeNumber
+.deals[].bids[].contract?: group
+.deals[].bids[].date: group
+.deals[].bids[].eleven: wholeNumber
+.deals[].bids[].exchanges[].contract?: group
+.deals[].bids[].exchanges[].player: wholeNumber
+.deals[].bids[].exchanges[].replaces?: wholeNumber
+.deals[].bids[].exchanges[].worth: fraction
+.deals[].bids[].exchanges[]: group
+.deals[].bids[].isForced: wholeNumber
+.deals[].bids[].kind: choice
+.deals[].bids[].replaces?: wholeNumber
+.deals[].bids[].state = active
+.deals[].bids[].state = dropped
+.deals[].bids[].state = settled
+.deals[].bids[].state = withdrawn
+.deals[].bids[].state: choice
+.deals[].bids[].value: fraction
+.deals[].bids[]: group
+.deals[].isUrgent: wholeNumber
+.deals[].player: wholeNumber
+.deals[].stage = clubDecides
+.deals[].stage = playerDecides
+.deals[].stage = playerSigns
+.deals[].stage: choice
+.deals[].waits.clubDecides: wholeNumber
+.deals[].waits.playerDecides: wholeNumber
+.deals[].waits.playerSigns: wholeNumber
+.deals[].waits: group
+.deals[]: group
+.desks.items[].applications[]: wholeNumber
+.desks.items[].refusals[]: wholeNumber
+.desks.items[]: group
+.desks: group
+.europeanRanking[].country: wholeNumber
+.europeanRanking[].places: wholeNumber
+.europeanRanking[]: group
+.filledTeams[]: wholeNumber
+.formerGuests[]: group
+.game.choices = allPlayers
+.game.choices = fullBonuses
+.game.choices: choices
+.game.clubs.items[].accounts.gateReceipts: fraction
+.game.clubs.items[].accounts.otherCosts: fraction
+.game.clubs.items[].accounts.otherIncome: fraction
+.game.clubs.items[].accounts.playerBonuses: fraction
+.game.clubs.items[].accounts.playerPurchases: fraction
+.game.clubs.items[].accounts.playerSales: fraction
+.game.clubs.items[].accounts.playerWages: fraction
+.game.clubs.items[].accounts.prizeMoney: fraction
+.game.clubs.items[].accounts.seasonTickets: fraction
+.game.clubs.items[].accounts.unusedAccount: fraction
+.game.clubs.items[].accounts: group
+.game.clubs.items[].awayColors: group
+.game.clubs.items[].awayForm[]: wholeNumber
+.game.clubs.items[].bidInterval: wholeNumber
+.game.clubs.items[].blend: wholeNumber
+.game.clubs.items[].borrowed: wholeNumber
+.game.clubs.items[].borrowedThisSeason: wholeNumber
+.game.clubs.items[].cancelledFriendlies: wholeNumber
+.game.clubs.items[].capacity: wholeNumber
+.game.clubs.items[].captain: wholeNumber
+.game.clubs.items[].cash: fraction
+.game.clubs.items[].confidence: wholeNumber
+.game.clubs.items[].continent? = africa
+.game.clubs.items[].continent? = asia
+.game.clubs.items[].continent? = defunct
+.game.clubs.items[].continent? = europe
+.game.clubs.items[].continent? = northAmerica
+.game.clubs.items[].continent? = oceania
+.game.clubs.items[].continent? = southAmerica
+.game.clubs.items[].continent?: choice
+.game.clubs.items[].corners: wholeNumber
+.game.clubs.items[].currentFormation: wholeNumber
+.game.clubs.items[].currentStyle: wholeNumber
+.game.clubs.items[].daysVacant: wholeNumber
+.game.clubs.items[].dearestPurchase.date?.day: wholeNumber
+.game.clubs.items[].dearestPurchase.date?.month: wholeNumber
+.game.clubs.items[].dearestPurchase.date?.year: wholeNumber
+.game.clubs.items[].dearestPurchase.date?: group
+.game.clubs.items[].dearestPurchase.exchanges: wholeNumber
+.game.clubs.items[].dearestPurchase.fee: fraction
+.game.clubs.items[].dearestPurchase.firstName: wholeNumber
+.game.clubs.items[].dearestPurchase.newClub?: wholeNumber
+.game.clubs.items[].dearestPurchase.otherClub?: wholeNumber
+.game.clubs.items[].dearestPurchase.secondName: wholeNumber
+.game.clubs.items[].dearestPurchase.tribunals: wholeNumber
+.game.clubs.items[].dearestPurchase: group
+.game.clubs.items[].dearestSale: group
+.game.clubs.items[].developed: wholeNumber
+.game.clubs.items[].division?: wholeNumber
+.game.clubs.items[].englishLongName: words
+.game.clubs.items[].englishShortName: words
+.game.clubs.items[].europeanPoints: wholeNumber
+.game.clubs.items[].extraReputation: wholeNumber
+.game.clubs.items[].following: wholeNumber
+.game.clubs.items[].formation: wholeNumber
+.game.clubs.items[].freeKicks: wholeNumber
+.game.clubs.items[].ground: words
+.game.clubs.items[].homeColors.background: wholeNumber
+.game.clubs.items[].homeColors.text: wholeNumber
+.game.clubs.items[].homeColors: group
+.game.clubs.items[].homeForm[]: wholeNumber
+.game.clubs.items[].isCaptainChosen: wholeNumber
+.game.clubs.items[].isInEuropeanUnion: wholeNumber
+.game.clubs.items[].isReserveTeam: wholeNumber
+.game.clubs.items[].isUnder21: wholeNumber
+.game.clubs.items[].lastDivision?: wholeNumber
+.game.clubs.items[].lastManager?: wholeNumber
+.game.clubs.items[].lastMonth: group
+.game.clubs.items[].lastPosition: wholeNumber
+.game.clubs.items[].lastSeason: group
+.game.clubs.items[].lastWish: wholeNumber
+.game.clubs.items[].leagueStandard: wholeNumber
+.game.clubs.items[].longName: words
+.game.clubs.items[].manager?: wholeNumber
+.game.clubs.items[].matchPhase = beforeMatch
+.game.clubs.items[].matchPhase = duringMatch
+.game.clubs.items[].matchPhase = noMatch
+.game.clubs.items[].matchPhase: choice
+.game.clubs.items[].matchesPlayed: wholeNumber
+.game.clubs.items[].matchesToProve: wholeNumber
+.game.clubs.items[].missing: wholeNumber
+.game.clubs.items[].monthsInCharge: wholeNumber
+.game.clubs.items[].nation?: wholeNumber
+.game.clubs.items[].nationality: words
+.game.clubs.items[].newest.division: wholeNumber
+.game.clubs.items[].newest.place: wholeNumber
+.game.clubs.items[].newest.season: wholeNumber
+.game.clubs.items[].newest: group
+.game.clubs.items[].nextPenalties[]: wholeNumber
+.game.clubs.items[].pastConfidence: wholeNumber
+.game.clubs.items[].penalties: wholeNumber
+.game.clubs.items[].personality: wholeNumber
+.game.clubs.items[].recentForm: wholeNumber
+.game.clubs.items[].region: wholeNumber
+.game.clubs.items[].reputation: wholeNumber
+.game.clubs.items[].reserves?: wholeNumber
+.game.clubs.items[].scouts[].personality: wholeNumber
+.game.clubs.items[].scouts[].skill: wholeNumber
+.game.clubs.items[].scouts[].whim: wholeNumber
+.game.clubs.items[].scouts[]: group
+.game.clubs.items[].seats: wholeNumber
+.game.clubs.items[].shirts[].place: wholeNumber
+.game.clubs.items[].shirts[].run: wholeNumber
+.game.clubs.items[].shirts[].wearer?: wholeNumber
+.game.clubs.items[].shirts[]: group
+.game.clubs.items[].shortName: words
+.game.clubs.items[].shortlist[].importance: wholeNumber
+.game.clubs.items[].shortlist[].insteadOf?: wholeNumber
+.game.clubs.items[].shortlist[].player?: wholeNumber
+.game.clubs.items[].shortlist[]: group
+.game.clubs.items[].squadQuality: wholeNumber
+.game.clubs.items[].squadSize: wholeNumber
+.game.clubs.items[].squad[]?: wholeNumber
+.game.clubs.items[].style: wholeNumber
+.game.clubs.items[].thisSeason: group
+.game.clubs.items[].ticketHolders: wholeNumber
+.game.clubs.items[].town: words
+.game.clubs.items[].transferRecord: fraction
+.game.clubs.items[].trust: wholeNumber
+.game.clubs.items[].wageLimit: fraction
+.game.clubs.items[].whim: wholeNumber
+.game.clubs.items[].x: wholeNumber
+.game.clubs.items[].y: wholeNumber
+.game.clubs.items[]: group
+.game.clubs: group
+.game.clubsByName[]: wholeNumber
+.game.competitions.items[].assimilated: wholeNumber
+.game.competitions.items[].code: words
+.game.competitions.items[].colors: group
+.game.competitions.items[].countsDifference: wholeNumber
+.game.competitions.items[].currentRound: wholeNumber
+.game.competitions.items[].divisionAbove?: wholeNumber
+.game.competitions.items[].divisionBelow: wholeNumber
+.game.competitions.items[].ends?: group
+.game.competitions.items[].foreigners: wholeNumber
+.game.competitions.items[].groupNames = byLetter
+.game.competitions.items[].groupNames = byLetterAndNumber
+.game.competitions.items[].groupNames = byNumber
+.game.competitions.items[].groupNames: choice
+.game.competitions.items[].groups: wholeNumber
+.game.competitions.items[].host?: wholeNumber
+.game.competitions.items[].importance: wholeNumber
+.game.competitions.items[].kind = domesticCup
+.game.competitions.items[].kind = european
+.game.competitions.items[].kind = international
+.game.competitions.items[].kind = league
+.game.competitions.items[].kind: choice
+.game.competitions.items[].lastMatch?: group
+.game.competitions.items[].leastSquad: wholeNumber
+.game.competitions.items[].mostSubstitutions: wholeNumber
+.game.competitions.items[].name: words
+.game.competitions.items[].otherParts[]?: wholeNumber
+.game.competitions.items[].placeMoney: fraction
+.game.competitions.items[].placePrize: fraction
+.game.competitions.items[].playsOnSundays: wholeNumber
+.game.competitions.items[].pointsPerWin: wholeNumber
+.game.competitions.items[].prize: fraction
+.game.competitions.items[].rounds[].afterDraw = awayGoalsAndExtraTime
+.game.competitions.items[].rounds[].afterDraw = awayGoalsAndPenalties
+.game.competitions.items[].rounds[].afterDraw = extraTimeAndAwayGoals
+.game.competitions.items[].rounds[].afterDraw = extraTimeAndPenalties
+.game.competitions.items[].rounds[].afterDraw = extraTimeAndReplay
+.game.competitions.items[].rounds[].afterDraw = noDecider
+.game.competitions.items[].rounds[].afterDraw = penaltyShootout
+.game.competitions.items[].rounds[].afterDraw = replay
+.game.competitions.items[].rounds[].afterDraw = suddenDeath
+.game.competitions.items[].rounds[].afterDraw: choice
+.game.competitions.items[].rounds[].date?: group
+.game.competitions.items[].rounds[].groundRule = inHostCountry
+.game.competitions.items[].rounds[].groundRule = inNationalStadium
+.game.competitions.items[].rounds[].groundRule = onFixedGround
+.game.competitions.items[].rounds[].groundRule = onNeutralGround
+.game.competitions.items[].rounds[].groundRule = onOwnGround
+.game.competitions.items[].rounds[].groundRule: choice
+.game.competitions.items[].rounds[].leg = firstLeg
+.game.competitions.items[].rounds[].leg = replayedMatch
+.game.competitions.items[].rounds[].leg = secondLeg
+.game.competitions.items[].rounds[].leg = singleMatch
+.game.competitions.items[].rounds[].leg: choice
+.game.competitions.items[].rounds[].limit: wholeNumber
+.game.competitions.items[].rounds[].stage = areaFinal
+.game.competitions.items[].rounds[].stage = areaQuarterFinal
+.game.competitions.items[].rounds[].stage = areaSemiFinal
+.game.competitions.items[].rounds[].stage = championsLeagueStage
+.game.competitions.items[].rounds[].stage = domesticFinal
+.game.competitions.items[].rounds[].stage = domesticSemiFinal
+.game.competitions.items[].rounds[].stage = fifthRound
+.game.competitions.items[].rounds[].stage = final
+.game.competitions.items[].rounds[].stage = firstPhase
+.game.competitions.items[].rounds[].stage = firstRound
+.game.competitions.items[].rounds[].stage = fourthRound
+.game.competitions.items[].rounds[].stage = friendlyMatch
+.game.competitions.items[].rounds[].stage = groupStage
+.game.competitions.items[].rounds[].stage = noStage
+.game.competitions.items[].rounds[].stage = openingMatch
+.game.competitions.items[].rounds[].stage = preliminaryRound
+.game.competitions.items[].rounds[].stage = quarterFinal
+.game.competitions.items[].rounds[].stage = secondPhase
+.game.competitions.items[].rounds[].stage = secondRound
+.game.competitions.items[].rounds[].stage = semiFinal
+.game.competitions.items[].rounds[].stage = sixthRound
+.game.competitions.items[].rounds[].stage = thirdPlacePlayoff
+.game.competitions.items[].rounds[].stage = thirdRound
+.game.competitions.items[].rounds[].stage = unusedStage
+.game.competitions.items[].rounds[].stage: choice
+.game.competitions.items[].rounds[]: group
+.game.competitions.items[].shortName: words
+.game.competitions.items[].standard: wholeNumber
+.game.competitions.items[].starts?: group
+.game.competitions.items[].substitutes: wholeNumber
+.game.competitions.items[].teamsLeft: wholeNumber
+.game.competitions.items[]: group
+.game.competitions: group
+.game.daysPlayed: wholeNumber
+.game.dearestTransfer: group
+.game.famous.belgianCup: wholeNumber
+.game.famous.belgianFirst: wholeNumber
+.game.famous.belgianPlayoffs: wholeNumber
+.game.famous.belgianSecond: wholeNumber
+.game.famous.belgianSuperCup: wholeNumber
+.game.famous.championsLeague: wholeNumber
+.game.famous.charityShield: wholeNumber
+.game.famous.cupWinnersCup: wholeNumber
+.game.famous.dutchCup: wholeNumber
+.game.famous.dutchFirst: wholeNumber
+.game.famous.dutchPlayoffs: wholeNumber
+.game.famous.dutchSecond: wholeNumber
+.game.famous.dutchSuperCup: wholeNumber
+.game.famous.englishFirst: wholeNumber
+.game.famous.englishLeagueCup: wholeNumber
+.game.famous.englishPlayoffs: wholeNumber
+.game.famous.englishPremier: wholeNumber
+.game.famous.englishSecond: wholeNumber
+.game.famous.englishThird: wholeNumber
+.game.famous.europeanChampionship: wholeNumber
+.game.famous.europeanQualifiers: wholeNumber
+.game.famous.europeanSuperCup: wholeNumber
+.game.famous.faCup: wholeNumber
+.game.famous.foreignFriendlies: wholeNumber
+.game.famous.frenchCup: wholeNumber
+.game.famous.frenchFirst: wholeNumber
+.game.famous.frenchLeagueCup: wholeNumber
+.game.famous.frenchSecond: wholeNumber
+.game.famous.germanCup: wholeNumber
+.game.famous.germanFirst: wholeNumber
+.game.famous.germanLeagueCup: wholeNumber
+.game.famous.germanSecond: wholeNumber
+.game.famous.internationalFriendlies: wholeNumber
+.game.famous.italianChampionshipPlayoff: wholeNumber
+.game.famous.italianCup: wholeNumber
+.game.famous.italianFirst: wholeNumber
+.game.famous.italianRelegationPlayoff: wholeNumber
+.game.famous.italianSecond: wholeNumber
+.game.famous.italianSuperCup: wholeNumber
+.game.famous.portugueseChampionshipPlayoff: wholeNumber
+.game.famous.portugueseCup: wholeNumber
+.game.famous.portugueseFirst: wholeNumber
+.game.famous.portugueseOther: wholeNumber
+.game.famous.portugueseSecond: wholeNumber
+.game.famous.scottishChallengeCup: wholeNumber
+.game.famous.scottishCup: wholeNumber
+.game.famous.scottishFirst: wholeNumber
+.game.famous.scottishLeagueCup: wholeNumber
+.game.famous.scottishPlayoffs: wholeNumber
+.game.famous.scottishPremier: wholeNumber
+.game.famous.scottishSecond: wholeNumber
+.game.famous.scottishThird: wholeNumber
+.game.famous.spanishCup: wholeNumber
+.game.famous.spanishFirst: wholeNumber
+.game.famous.spanishSecond: wholeNumber
+.game.famous.spanishSuperCup: wholeNumber
+.game.famous.uefaCup: wholeNumber
+.game.famous.under21Matches: wholeNumber
+.game.famous.windscreenShield: wholeNumber
+.game.famous.worldClubCup: wholeNumber
+.game.famous.worldCup: wholeNumber
+.game.famous.worldCupPlayoffs: wholeNumber
+.game.famous.worldCupQualifiers: wholeNumber
+.game.famous: group
+.game.firstSeason: wholeNumber
+.game.freeTransfer?: wholeNumber
+.game.friendlies[]: wholeNumber
+.game.greatRivals[][]: wholeNumber
+.game.hasForeignerRule: wholeNumber
+.game.humans.items[].isOnHoliday: wholeNumber
+.game.humans.items[].manager: wholeNumber
+.game.humans.items[]: group
+.game.humans: group
+.game.isBeingSetUp: wholeNumber
+.game.isCloseSeason: wholeNumber
+.game.lastTurn?: group
+.game.leagues.belgium: group
+.game.leagues.england.divisions[]: wholeNumber
+.game.leagues.england.friendlies: wholeNumber
+.game.leagues.england.isPlayed: wholeNumber
+.game.leagues.england.lowerDivision: wholeNumber
+.game.leagues.england.nations[]: wholeNumber
+.game.leagues.england: group
+.game.leagues.france: group
+.game.leagues.germany: group
+.game.leagues.italy: group
+.game.leagues.netherlands: group
+.game.leagues.portugal: group
+.game.leagues.scotland: group
+.game.leagues.spain: group
+.game.leagues: group
+.game.managers.items[].club?: wholeNumber
+.game.managers.items[].favoriteClub?: wholeNumber
+.game.managers.items[].firstName: words
+.game.managers.items[].formation: wholeNumber
+.game.managers.items[].grudges: wholeNumber
+.game.managers.items[].hasRetired: wholeNumber
+.game.managers.items[].human?: wholeNumber
+.game.managers.items[].judgement: wholeNumber
+.game.managers.items[].lastClub?: wholeNumber
+.game.managers.items[].lastNationalTeam?: wholeNumber
+.game.managers.items[].monthPoints: wholeNumber
+.game.managers.items[].motivation: wholeNumber
+.game.managers.items[].nation?: wholeNumber
+.game.managers.items[].nationalTeam?: wholeNumber
+.game.managers.items[].personality: wholeNumber
+.game.managers.items[].player?: wholeNumber
+.game.managers.items[].points: wholeNumber
+.game.managers.items[].reputation: wholeNumber
+.game.managers.items[].secondName: words
+.game.managers.items[].style: wholeNumber
+.game.managers.items[].whim: wholeNumber
+.game.managers.items[].yearsInGame: wholeNumber
+.game.managers.items[]: group
+.game.managers: group
+.game.minorTeam?: wholeNumber
+.game.nonLeague?: wholeNumber
+.game.offeredClub?: wholeNumber
+.game.players.items[].ability: wholeNumber
+.game.players.items[].aging: wholeNumber
+.game.players.items[].askingPrice: fraction
+.game.players.items[].attributes.adaptability: wholeNumber
+.game.players.items[].attributes.aggression: wholeNumber
+.game.players.items[].attributes.bigOccasion: wholeNumber
+.game.players.items[].attributes.character: wholeNumber
+.game.players.items[].attributes.consistency: wholeNumber
+.game.players.items[].attributes.creativity: wholeNumber
+.game.players.items[].attributes.determination: wholeNumber
+.game.players.items[].attributes.dirtiness: wholeNumber
+.game.players.items[].attributes.dribbling: wholeNumber
+.game.players.items[].attributes.flair: wholeNumber
+.game.players.items[].attributes.heading: wholeNumber
+.game.players.items[].attributes.influence: wholeNumber
+.game.players.items[].attributes.injuryProneness: wholeNumber
+.game.players.items[].attributes.offTheBall: wholeNumber
+.game.players.items[].attributes.pace: wholeNumber
+.game.players.items[].attributes.passing: wholeNumber
+.game.players.items[].attributes.positioning: wholeNumber
+.game.players.items[].attributes.setPieces: wholeNumber
+.game.players.items[].attributes.shooting: wholeNumber
+.game.players.items[].attributes.stamina: wholeNumber
+.game.players.items[].attributes.strength: wholeNumber
+.game.players.items[].attributes.tackling: wholeNumber
+.game.players.items[].attributes.technique: wholeNumber
+.game.players.items[].attributes: group
+.game.players.items[].bans.domesticBan.isAnnounced: wholeNumber
+.game.players.items[].bans.domesticBan.isForPoints: wholeNumber
+.game.players.items[].bans.domesticBan.isForRedCard: wholeNumber
+.game.players.items[].bans.domesticBan.isOver: wholeNumber
+.game.players.items[].bans.domesticBan.latest: wholeNumber
+.game.players.items[].bans.domesticBan.matches: wholeNumber
+.game.players.items[].bans.domesticBan.start?: group
+.game.players.items[].bans.domesticBan: group
+.game.players.items[].bans.europeanBan: group
+.game.players.items[].bans.internationalBan: group
+.game.players.items[].bans: group
+.game.players.items[].bonuses = domesticTrophyBonus
+.game.players.items[].bonuses = europeanTrophyBonus
+.game.players.items[].bonuses = goalBonus
+.game.players.items[].bonuses = promotionBonus
+.game.players.items[].bonuses = winBonus
+.game.players.items[].bonuses: choices
+.game.players.items[].born: group
+.game.players.items[].callUp = inNationalTeam
+.game.players.items[].callUp = inUnder21Team
+.game.players.items[].callUp = notCalledUp
+.game.players.items[].callUp = sentHomeInjured
+.game.players.items[].callUp: choice
+.game.players.items[].calledFor: wholeNumber
+.game.players.items[].caps: wholeNumber
+.game.players.items[].clauses = bigClubRelease
+.game.players.items[].clauses = freeOnExpiry
+.game.players.items[].clauses = managementRelease
+.game.players.items[].clauses = nonPromotionRelease
+.game.players.items[].clauses = relegationRelease
+.game.players.items[].clauses: choices
+.game.players.items[].club?: wholeNumber
+.game.players.items[].clubAdaptation: wholeNumber
+.game.players.items[].clubTune: wholeNumber
+.game.players.items[].condition: wholeNumber
+.game.players.items[].contractEnds?: group
+.game.players.items[].daysAfterLoan: wholeNumber
+.game.players.items[].daysInjured: wholeNumber
+.game.players.items[].daysOutOfContract: wholeNumber
+.game.players.items[].domesticSeason: group
+.game.players.items[].dueClauses: choices
+.game.players.items[].endsCareer: wholeNumber
+.game.players.items[].europeanSeason: group
+.game.players.items[].firstName: words
+.game.players.items[].fitness: wholeNumber
+.game.players.items[].form: wholeNumber
+.game.players.items[].goals: wholeNumber
+.game.players.items[].hasExtended: wholeNumber
+.game.players.items[].hasWorkPermit: wholeNumber
+.game.players.items[].injury = backStrain
+.game.players.items[].injury = brokenAnkle
+.game.players.items[].injury = brokenArm
+.game.players.items[].injury = brokenCheekbone
+.game.players.items[].injury = brokenCollarbone
+.game.players.items[].injury = brokenFinger
+.game.players.items[].injury = brokenFoot
+.game.players.items[].injury = brokenHand
+.game.players.items[].injury = brokenJaw
+.game.players.items[].injury = brokenNose
+.game.players.items[].injury = brokenPelvis
+.game.players.items[].injury = brokenRibs
+.game.players.items[].injury = brokenShin
+.game.players.items[].injury = brokenShoulder
+.game.players.items[].injury = brokenThigh
+.game.players.items[].injury = brokenToe
+.game.players.items[].injury = brokenWrist
+.game.players.items[].injury = bruisedHead
+.game.players.items[].injury = bruisedJaw
+.game.players.items[].injury = bruisedRibs
+.game.players.items[].injury = bruisedShin
+.game.players.items[].injury = bruisedThigh
+.game.players.items[].injury = calfStrain
+.game.players.items[].injury = chestInjury
+.game.players.items[].injury = cold
+.game.players.items[].injury = concussion
+.game.players.items[].injury = cutHand
+.game.players.items[].injury = damagedAchillesTendon
+.game.players.items[].injury = damagedCruciateLigament
+.game.players.items[].injury = damagedElbow
+.game.players.items[].injury = damagedFoot
+.game.players.items[].injury = damagedHeel
+.game.players.items[].injury = damagedKneeCap
+.game.players.items[].injury = damagedKneeCartilage
+.game.players.items[].injury = damagedNeck
+.game.players.items[].injury = damagedShoulder
+.game.players.items[].injury = damagedSpine
+.game.players.items[].injury = deadLeg
+.game.players.items[].injury = dislocatedJaw
+.game.players.items[].injury = dislocatedShoulder
+.game.players.items[].injury = facialInjury
+.game.players.items[].injury = flu
+.game.players.items[].injury = foodPoisoning
+.game.players.items[].injury = fracturedArm
+.game.players.items[].injury = fracturedCheekbone
+.game.players.items[].injury = fracturedJaw
+.game.players.items[].injury = fracturedRibs
+.game.players.items[].injury = fracturedSkull
+.game.players.items[].injury = fracturedWrist
+.game.players.items[].injury = gashedArm
+.game.players.items[].injury = gashedHead
+.game.players.items[].injury = gashedShin
+.game.players.items[].injury = gashedThigh
+.game.players.items[].injury = groinStrain
+.game.players.items[].injury = hipInjury
+.game.players.items[].injury = noInjury
+.game.players.items[].injury = pulledHamstring
+.game.players.items[].injury = shinSplints
+.game.players.items[].injury = slippedDisc
+.game.players.items[].injury = sprainedAnkle
+.game.players.items[].injury = sprainedWrist
+.game.players.items[].injury = strainedAnkleLigaments
+.game.players.items[].injury = strainedKneeLigaments
+.game.players.items[].injury = strainedNeck
+.game.players.items[].injury = strainedWrist
+.game.players.items[].injury = stubbedFinger
+.game.players.items[].injury = stubbedToe
+.game.players.items[].injury = thighStrain
+.game.players.items[].injury = tornAnkleLigaments
+.game.players.items[].injury = tornCalfMuscle
+.game.players.items[].injury = tornGroinMuscle
+.game.players.items[].injury = tornHamstring
+.game.players.items[].injury = tornKneeLigaments
+.game.players.items[].injury = twistedAnkle
+.game.players.items[].injury = twistedKnee
+.game.players.items[].injury = virus
+.game.players.items[].injury: choice
+.game.players.items[].isContractOver: wholeNumber
+.game.players.items[].isHurtInMatch: wholeNumber
+.game.players.items[].isInjuryKnown: wholeNumber
+.game.players.items[].isMadeUp: wholeNumber
+.game.players.items[].isMarked: wholeNumber
+.game.players.items[].isOnLoan: wholeNumber
+.game.players.items[].isPriceFixed: wholeNumber
+.game.players.items[].isUnavailable: wholeNumber
+.game.players.items[].joined?: group
+.game.players.items[].lastPlaces[].column = inMiddle
+.game.players.items[].lastPlaces[].column = onLeft
+.game.players.items[].lastPlaces[].column = onRight
+.game.players.items[].lastPlaces[].column: choice
+.game.players.items[].lastPlaces[].line: wholeNumber
+.game.players.items[].lastPlaces[]: group
+.game.players.items[].level: wholeNumber
+.game.players.items[].loanClub?: wholeNumber
+.game.players.items[].loanUse = onBench
+.game.players.items[].loanUse = playing
+.game.players.items[].loanUse = recalled
+.game.players.items[].loanUse = unused
+.game.players.items[].loanUse: choice
+.game.players.items[].manager?: wholeNumber
+.game.players.items[].matchShirt: wholeNumber
+.game.players.items[].morale: wholeNumber
+.game.players.items[].nation?: wholeNumber
+.game.players.items[].nationalAdaptation: wholeNumber
+.game.players.items[].nationalForm: wholeNumber
+.game.players.items[].nationalSeason: group
+.game.players.items[].nationalTune: wholeNumber
+.game.players.items[].offer?.bonuses: choices
+.game.players.items[].offer?.clauses: choices
+.game.players.items[].offer?.ends?: group
+.game.players.items[].offer?.isOver: wholeNumber
+.game.players.items[].offer?.joined?: group
+.game.players.items[].offer?.wage: fraction
+.game.players.items[].offer?: group
+.game.players.items[].positions.anchor: wholeNumber
+.game.players.items[].positions.attacker: wholeNumber
+.game.players.items[].positions.defender: wholeNumber
+.game.players.items[].positions.goalkeeper: wholeNumber
+.game.players.items[].positions.midfielder: wholeNumber
+.game.players.items[].positions.support: wholeNumber
+.game.players.items[].positions.sweeper: wholeNumber
+.game.players.items[].positions: group
+.game.players.items[].potential: wholeNumber
+.game.players.items[].refusedOffer: fraction
+.game.players.items[].reputation: wholeNumber
+.game.players.items[].schedule: wholeNumber
+.game.players.items[].season.assists: wholeNumber
+.game.players.items[].season.bestMan: wholeNumber
+.game.players.items[].season.discipline: wholeNumber
+.game.players.items[].season.games: wholeNumber
+.game.players.items[].season.goals: wholeNumber
+.game.players.items[].season.ratingSum: wholeNumber
+.game.players.items[].season.redCards: wholeNumber
+.game.players.items[].season.yellowCards: wholeNumber
+.game.players.items[].season: group
+.game.players.items[].secondName: words
+.game.players.items[].settled: wholeNumber
+.game.players.items[].sides.center: wholeNumber
+.game.players.items[].sides.leftSide: wholeNumber
+.game.players.items[].sides.rightSide: wholeNumber
+.game.players.items[].sides: group
+.game.players.items[].suitors: wholeNumber
+.game.players.items[].transferStatus = forLoan
+.game.players.items[].transferStatus = forSale
+.game.players.items[].transferStatus = keptByClub
+.game.players.items[].transferStatus = released
+.game.players.items[].transferStatus = undecided
+.game.players.items[].transferStatus = wantsToGo
+.game.players.items[].transferStatus: choice
+.game.players.items[].usualLevel: wholeNumber
+.game.players.items[].wage: fraction
+.game.players.items[].weakSpot: choice
+.game.players.items[]: group
+.game.players: group
+.game.retired?: wholeNumber
+.game.schoolboy?: wholeNumber
+.game.season: wholeNumber
+.game.seasonsBegun: wholeNumber
+.game.specialNations.theAngolans?: wholeNumber
+.game.specialNations.theBrazilians?: wholeNumber
+.game.specialNations.theEnglish?: wholeNumber
+.game.specialNations.theJamaicans?: wholeNumber
+.game.specialNations.theMozambicans?: wholeNumber
+.game.specialNations.thePortuguese?: wholeNumber
+.game.specialNations.theScots?: wholeNumber
+.game.specialNations: group
+.game.standIns[]: wholeNumber
+.game.today?: group
+.game.unattached[]: wholeNumber
+.game.usualRating: wholeNumber
+.game.waysOut[]: wholeNumber
+.game.weekday = friday
+.game.weekday = monday
+.game.weekday = saturday
+.game.weekday = sunday
+.game.weekday = thursday
+.game.weekday = tuesday
+.game.weekday = wednesday
+.game.weekday: choice
+.game.withoutLateRounds[]: wholeNumber
+.game: group
+.guests[].id: wholeNumber
+.guests[].player: group
+.guests[]: group
+.hostGrounds[]: wholeNumber
+.lastSave?: group
+.lateEntrants: wholeNumber
+.managerNotes.items[][].competition?: wholeNumber
+.managerNotes.items[][].date: group
+.managerNotes.items[][].deal.arrival: group
+.managerNotes.items[][].deal.club: wholeNumber
+.managerNotes.items[][].deal.firstName: words
+.managerNotes.items[][].deal.secondName: words
+.managerNotes.items[][].deal: group
+.managerNotes.items[][].event = dismissed
+.managerNotes.items[][].event = earnedPoints
+.managerNotes.items[][].event = finishedLeague
+.managerNotes.items[][].event = leftCup
+.managerNotes.items[][].event = managerOfTheMonth
+.managerNotes.items[][].event = managerOfTheYear
+.managerNotes.items[][].event = reachedRound
+.managerNotes.items[][].event = resigned
+.managerNotes.items[][].event = secondUnusedEvent
+.managerNotes.items[][].event = signedPlayer
+.managerNotes.items[][].event = soldPlayer
+.managerNotes.items[][].event = thirdUnusedEvent
+.managerNotes.items[][].event = tookOver
+.managerNotes.items[][].event = unusedEvent
+.managerNotes.items[][].event = wasPromoted
+.managerNotes.items[][].event = wasRelegated
+.managerNotes.items[][].event = wonCompetition
+.managerNotes.items[][].event: choice
+.managerNotes.items[][].number: wholeNumber
+.managerNotes.items[][].season: wholeNumber
+.managerNotes.items[][].team?: wholeNumber
+.managerNotes.items[][]: group
+.managerNotes: group
+.names[].holder = clubs
+.names[].holder = competitions
+.names[].holder = familyNames
+.names[].holder = firstNames
+.names[].holder = nations
+.names[].holder = places
+.names[].holder: choice
+.names[].owner: wholeNumber
+.names[].text: words
+.names[].uses: wholeNumber
+.names[]: group
+.plan.endsSeason: wholeNumber
+.plan.endsYear: wholeNumber
+.plan.waitsForPlayer: wholeNumber
+.plan: group
+.playerAnnals.items[].career[].arrival.exchanges: wholeNumber
+.playerAnnals.items[].career[].arrival.fee: fraction
+.playerAnnals.items[].career[].arrival.isByTribunal: wholeNumber
+.playerAnnals.items[].career[].arrival.isInExchange: wholeNumber
+.playerAnnals.items[].career[].arrival.kind = asPlayerManager
+.playerAnnals.items[].career[].arrival.kind = contractEnding
+.playerAnnals.items[].career[].arrival.kind = listed
+.playerAnnals.items[].career[].arrival.kind = onLoan
+.playerAnnals.items[].career[].arrival.kind = onRequest
+.playerAnnals.items[].career[].arrival.kind = unlisted
+.playerAnnals.items[].career[].arrival.kind = withoutFee
+.playerAnnals.items[].career[].arrival.kind: choice
+.playerAnnals.items[].career[].arrival: group
+.playerAnnals.items[].career[].club?: wholeNumber
+.playerAnnals.items[].career[].isArrival: wholeNumber
+.playerAnnals.items[].career[].record: group
+.playerAnnals.items[].career[].year: wholeNumber
+.playerAnnals.items[].career[]: group
+.playerAnnals.items[].eligibilities[] = hasPlayed
+.playerAnnals.items[].eligibilities[] = isFree
+.playerAnnals.items[].eligibilities[] = isOutThisSeason
+.playerAnnals.items[].eligibilities[] = waitsForNextSeason
+.playerAnnals.items[].eligibilities[] = waitsForQuarterFinal
+.playerAnnals.items[].eligibilities[]: choice
+.playerAnnals.items[].habits.places[]: group
+.playerAnnals.items[].habits.ratings.forClub[]: wholeNumber
+.playerAnnals.items[].habits.ratings.forCountry[]: wholeNumber
+.playerAnnals.items[].habits.ratings: group
+.playerAnnals.items[].habits: group
+.playerAnnals.items[]: group
+.playerAnnals: group
+.random.state: wholeNumber
+.random: group
+.reports[].match: group
+.reports[].names: group
+.reports[].occasion: words
+.reports[]: group
+.title.date?: group
+.title.leagues = belgium
+.title.leagues = england
+.title.leagues = france
+.title.leagues = germany
+.title.leagues = italy
+.title.leagues = netherlands
+.title.leagues = portugal
+.title.leagues = scotland
+.title.leagues = spain
+.title.leagues: choices
+.title.name: words
+.title: group
+.transfers[].date: group
+.transfers[].exchanges: wholeNumber
+.transfers[].fee: fraction
+.transfers[].isByTribunal: wholeNumber
+.transfers[].kind: choice
+.transfers[].newClub: wholeNumber
+.transfers[].oldClub: wholeNumber
+.transfers[].player: wholeNumber
+.transfers[]: group
+.trophies.months[].belgium[]?: group
+.trophies.months[].england[]?.club: wholeNumber
+.trophies.months[].england[]?.manager: wholeNumber
+.trophies.months[].england[]?: group
+.trophies.months[].france[]?: group
+.trophies.months[].germany[]?: group
+.trophies.months[].italy[]?: group
+.trophies.months[].netherlands[]?: group
+.trophies.months[].portugal[]?: group
+.trophies.months[].scotland[]?: group
+.trophies.months[].spain[]?: group
+.trophies.months[]: group
+.trophies.seasons[].countries.belgium: group
+.trophies.seasons[].countries.england.divisions[].goals: wholeNumber
+.trophies.seasons[].countries.england.divisions[].manager: group
+.trophies.seasons[].countries.england.divisions[].topScorer: group
+.trophies.seasons[].countries.england.divisions[]: group
+.trophies.seasons[].countries.england.fairPlay: wholeNumber
+.trophies.seasons[].countries.england.players.byPlayers: group
+.trophies.seasons[].countries.england.players.byWriters: group
+.trophies.seasons[].countries.england.players.toYoungPlayer: group
+.trophies.seasons[].countries.england.players: group
+.trophies.seasons[].countries.england: group
+.trophies.seasons[].countries.france: group
+.trophies.seasons[].countries.germany: group
+.trophies.seasons[].countries.italy: group
+.trophies.seasons[].countries.netherlands: group
+.trophies.seasons[].countries.portugal: group
+.trophies.seasons[].countries.scotland: group
+.trophies.seasons[].countries.spain: group
+.trophies.seasons[].countries: group
+.trophies.seasons[].european.club: wholeNumber
+.trophies.seasons[].european.firstName: words
+.trophies.seasons[].european.secondName: words
+.trophies.seasons[].european: group
+.trophies.seasons[].season?: wholeNumber
+.trophies.seasons[]: group
+.trophies: group

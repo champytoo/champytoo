@@ -4,20 +4,20 @@ import std/[options, os, strutils]
 import ../io/[bytes, game_files, hall_of_fame_file, sealed_files, sound_files, stored_values]
 import ../sim/managers/manager_tables
 import ../ui/[display, languages, menus]
-import game_library, worlds
+import game_library, soundness, worlds
 
 export game_library
 
 # --- Saved games ---
 # Each is one file: what it is, and then the whole world.
 #
-# The values in it have names, so a game from before a field was added or removed can still be
-# opened. Only if something gets another meaning, the format needs a new version.
+# The values in it have names, so a later version of the program can still open it, also if a field
+# was added, renamed or removed since then. `docs/CONTRIBUTING.md` says how to do that.
 
 type
   SavedGameError* = object of CatchableError
     ## A saved game cannot be opened. The text is for the player.
-  SaveTitle = object
+  SaveTitle* = object
     ## What a list of saved games shows. It is read without the rest.
     name*: string ## as the player calls it
     date*: Option[Date] ## the day in the game
@@ -26,6 +26,7 @@ type
 const
   gameSignature = "ChampyToo saved game\n"
   gameVersion = 1
+  startSize = 4096 ## bytes from the start of a file that are more than enough for its title
   complaints: array[SealProblem, Text] = [english"This is not a saved game.",
     english"This game was saved by a later version of the program.",
     english"This saved game is damaged."]
@@ -44,29 +45,30 @@ func toSavedGame*(world: World; name: string): string =
   contents.add pack(toStored(world[]))
   seal(contents, gameSignature, gameVersion)
 
-func unreadable(reason: string): ref SavedGameError =
-  newException(SavedGameError, tr("This saved game cannot be read: {reason}.", reason = reason))
-
 template explain(body: untyped) =
-  ## Tell the player in plain words if the data are no good.
+  ## Tell the player in plain words if the data are no good. The error that they do not hear of says
+  ## more to who repairs the program.
   try: body
-  except SealError as error: raise newException(SavedGameError, complaints[error.problem].tr)
-  except StoredError as error: raise unreadable(error.msg)
+  except SealError as error:
+    raise newException(SavedGameError, complaints[error.problem].tr, error)
+  except StoredError as error: raise newException(SavedGameError, complaints[damaged].tr, error)
 
 func readTitle*(data: string): SaveTitle =
-  ## What a saved game is.
+  ## What a saved game is. The start of its file is enough, so the rest can be damaged.
   result = SaveTitle()
   explain:
-    var contents = Cursor(data: data.openSeal(gameSignature, gameVersion))
+    var contents = data.openStart(gameSignature, gameVersion).contents
     readStored(contents.takeBytes(contents.takeCount), result)
 
 func readSavedGame*(data: string): World =
-  ## The world in a saved game.
+  ## The world in a saved game. Everything that something in it points to is there.
   result = World()
   explain:
     var contents = Cursor(data: data.openSeal(gameSignature, gameVersion))
     discard contents.takeBytes(contents.takeCount)
     readStored(unpack(contents.takeBytes(contents.left)), result[])
+    let fault = result.findFault
+    if fault != "": raise newException(StoredError, fault)
 
 proc save*(world: World; name, path: string) =
   ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was
@@ -81,7 +83,9 @@ proc save*(world: World; name, path: string) =
 proc restore*(path: string): World =
   ## The game in a file. Raises a `SavedGameError` if it is damaged or cannot be read.
   let data = try: readFile(path)
-             except IOError as error: raise unreadable(error.msg)
+             except IOError as error:
+               raise newException(SavedGameError, tr("This saved game cannot be read: {reason}.",
+                                                     reason = error.msg))
   readSavedGame(data)
 
 # --- Game store ---
@@ -159,7 +163,7 @@ proc name*(store: GameStore; slot: SlotNumber; name: string) = store.titles[slot
 proc readTitle(store: GameStore; slot: SlotNumber): SaveTitle =
   ## One that cannot be read still has to be shown, so that it can be deleted.
   if not store.isUsed(slot): return SaveTitle(name: slot.unusedName)
-  try: readFile(store.pathOf(slot)).readTitle
+  try: store.pathOf(slot).readStart(startSize).readTitle
   except SavedGameError, IOError: SaveTitle(name: tr("Damaged Game #{slot}", slot = slot))
 
 proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =

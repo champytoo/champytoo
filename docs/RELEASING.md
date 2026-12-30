@@ -38,16 +38,18 @@ takes the package of the system that it runs on, but none for Android.
    `<releases>` of `tools/packages/io.github.champytoo.champytoo.metainfo.xml`.
 2. Write what is new for players into [CHANGES.md](CHANGES.md), and what nobody has tried. `git log v0.9.0..` lists all
    changes since a version. `python3 tools/packages/notes.py 0.9.0` shows what will be on the page of the release.
-3. Run `sh tools/check.sh` with a copy of the original, commit and push.
-4. Try the packages first: on GitHub under Actions, "Release", "Run workflow". This makes all of them, runs the tests
+3. Keep a saved game of this version for the tests of later ones: `tools/bin/nim c -r tests/keep_saves.nim 0.9`, with
+   the version. Then let `tests/toldersaves.nim` open it too. It has made-up clubs and people.
+4. Run `sh tools/check.sh` with a copy of the original, commit and push.
+5. Try the packages first: on GitHub under Actions, "Release", "Run workflow". This makes all of them, runs the tests
    that need no original on each system, and starts each package. It publishes nothing. The packages are at the bottom
    of the page of that run, for three days.
-5. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. `.github/workflows/release.yml` does the same
+6. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. `.github/workflows/release.yml` does the same
    again. If all went well, it puts the packages on a **draft** of a release, with their checksums and what CHANGES.md
    says. Only you see the draft.
-6. Download the packages from the draft and play with each one that you can. The workflow only sees that a program
+7. Download the packages from the draft and play with each one that you can. The workflow only sees that a program
    starts, and not what it shows or how it sounds. It does not start the one for Android.
-7. Press "Publish release".
+8. Press "Publish release".
 
 If something fails after the tag is there, repair it, and use the next version. A tag that others may have seen should
 not move.

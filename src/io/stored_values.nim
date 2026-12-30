@@ -8,7 +8,13 @@ export StoredError
 
 # --- Shapes ---
 # What the values in a file look like, so that a later version of the program still understands
-# them: it finds each field, and each value of an enum, by its name.
+# them: it finds each field, and each value of an enum, by its name. So a name is a promise.
+# `docs/CONTRIBUTING.md` says how to add, rename or remove one.
+
+const formerNames = [("whim", "personality"), ("clubTune", "clubAdaptation"),
+                     ("nationalTune", "nationalAdaptation")]
+  ## What fields, and values of enums, were called in files of earlier versions, and what they are
+  ## called now. Whoever renames one again changes the present name in its old line too.
 
 type
   ShapeKind* = enum
@@ -53,6 +59,17 @@ func shapeOf*[T](sample: T): Shape =
       result.names.add name
       result.parts.add shapeOf(field)
 
+func presentName*(name: string): string =
+  ## What something is called now that had this name.
+  for (former, present) in formerNames:
+    if name == former: return present
+  name
+
+func findPlace(names: seq[string]; stored: string): int =
+  ## Where a name from a file is among those of now, or below 0 if nothing is called so any more.
+  result = names.find(stored)
+  if result < 0: result = names.find(stored.presentName)
+
 func match*(stored, own: Shape): Match =
   ## Find what was stored among what the program has now. What is not there any more is left out,
   ## but what is there has to be of the same kind.
@@ -62,15 +79,19 @@ func match*(stored, own: Shape): Match =
   case own.kind
   of wholeNumber, fraction, words: discard
   of choice, choices:
-    for name in stored.names: result.places.add own.names.find(name)
+    for name in stored.names: result.places.add own.names.findPlace(name)
   of maybe, row: result.parts.add match(stored.parts[0], own.parts[0])
   of group:
     for i, name in stored.names:
-      let place = own.names.find(name)
+      let place = own.names.findPlace(name)
       result.places.add place
       result.parts.add(if place < 0: Match() else: match(stored.parts[i], own.parts[place]))
 
 # --- Values ---
+
+const
+  mostMemory = 1 shl 31 ## in bytes, for all that is in a file
+  deepest = 40 ## so many things can be within each other
 
 func put[T](data: var string; value: T) =
   when T is NameBook: data.put value.names
@@ -102,10 +123,13 @@ func takeNumber(cursor: var Cursor): int =
   let count = cursor.takeCount
   if count mod 2 == 0: count div 2 else: -(count div 2) - 1
 
-func takeLength(cursor: var Cursor): int =
-  ## How many things follow. Each takes a byte at least.
+func takeLength(cursor: var Cursor; size = 0): int =
+  ## How many things follow. Each takes a byte at least, and needs memory of this size. A file that
+  ## was made up could ask for more than any computer has.
   result = cursor.takeCount
   if result > cursor.left: raise newException(StoredError, "the data end too soon")
+  cursor.needed += result * size
+  if cursor.needed > mostMemory: raise newException(StoredError, "there is too much of it")
 
 func takeText(cursor: var Cursor): string = cursor.takeBytes(cursor.takeCount)
 
@@ -122,10 +146,19 @@ func takePlace(cursor: var Cursor; count: int): int =
   result = cursor.takeCount
   if result >= count: raise newException(StoredError, "there is a value that cannot be")
 
-func takeShape(cursor: var Cursor): Shape =
+func isWhole(shape: Shape): bool =
+  ## Does it have what its kind needs?
+  case shape.kind
+  of wholeNumber, fraction, words, choice, choices: shape.parts.len == 0
+  of maybe, row: shape.parts.len == 1
+  of group: shape.parts.len == shape.names.len and shape.parts.len > 0
+
+func takeShape(cursor: var Cursor; depth = 0): Shape =
+  if depth > deepest: raise newException(StoredError, "too much is within something else")
   result.kind = cursor.takeCount.meaning(ShapeKind)
-  for _ in 1 .. cursor.takeLength: result.names.add cursor.takeText
-  for _ in 1 .. cursor.takeLength: result.parts.add cursor.takeShape
+  for _ in 1 .. cursor.takeLength(sizeof(string)): result.names.add cursor.takeText
+  for _ in 1 .. cursor.takeLength(sizeof(Shape)): result.parts.add cursor.takeShape(depth + 1)
+  if not result.isWhole: raise newException(StoredError, "a part is missing")
 
 func skip(cursor: var Cursor; shape: Shape) =
   ## Go past something that the program has no use for any more.
@@ -148,6 +181,13 @@ func takeChoice[T: enum](cursor: var Cursor; stored: Shape; match: Match; value:
     raise newException(StoredError, "nothing is called " & stored.names[number] & " any more")
   value = low(T).after(match.places[number])
 
+func takeWhole[T: SomeInteger | AnyId](cursor: var Cursor; value: var T) =
+  type Plain = distinctBase(T)
+  let number = cursor.takeNumber
+  if number < int(low(Plain)) or number > int(high(Plain)):
+    raise newException(StoredError, "a number cannot be " & $number)
+  value = T(number)
+
 func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T)
 
 func takeGroup[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
@@ -161,7 +201,7 @@ func takeGroup[T](cursor: var Cursor; stored: Shape; match: Match; value: var T)
       inc place
 
 func takeRow[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
-  let count = cursor.takeLength
+  let count = cursor.takeLength(when T is seq: sizeof(elementType(value)) else: 0)
   when T is seq: value.setLen(count)
   for i in 0 ..< count:
     if i < value.len: cursor.take(stored.parts[0], match.parts[0], value[low(value) + i])
@@ -178,7 +218,7 @@ func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
       let place = match.places[cursor.takePlace(stored.names.len)]
       if place >= 0: value.incl low(elementType(value)).after(place)
   elif T is bool: value = cursor.takeNumber != 0
-  elif T is SomeInteger | AnyId: value = T(cursor.takeNumber)
+  elif T is SomeInteger | AnyId: cursor.takeWhole(value)
   elif T is float: value = cursor.takeFraction
   elif T is string: value = cursor.takeText
   elif T is Option:

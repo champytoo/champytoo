@@ -32,6 +32,7 @@ type
     ## How far data are read.
     data*: string
     at*: int
+    needed*: int ## bytes of memory for what was read so far, if somebody counts them
 
 const base = 128 ## Each byte has a part of the number, and this added if more follows.
 

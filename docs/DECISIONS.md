@@ -149,7 +149,18 @@ subject share a module, with a heading for each.
 step.
 
 **The port has a saved game of its own.** The original's format is a picture of its memory, with its limits. In the
-port's, values have names, so a save can still be opened after fields were added.
+port's, values have names, so a save can still be opened after fields were added, renamed or removed. A list has their
+former names, and a test tells whoever forgets it (`docs/CONTRIBUTING.md`). The format has a version too, but only so
+that a game from a later format is refused in plain words. The program does not treat any version in its own way: a
+field that gets another meaning gets another name, which says more than a number.
+
+**A saved game is checked before it is played** (2026-12-30). People share saved games, so a file may be damaged or made
+up. It is refused if it nests too deep, needs more than 2 GB of memory, is larger than 256 MB unpacked, has a number
+that its field cannot have, or leads to something that is not there. The largest game takes a twelfth longer to open
+because of that. Somebody can still make up a game with values that make no sense for a rule, and it ends with an error
+while it is played. To find all of those, each rule would have to be written down twice, and a mistake in that could
+lock out honest games. zippy knows no limit, so `sealed_files.nim` includes its routine for unpacking with one. A
+routine of our own would be longer.
 
 **Saves of the original can be imported** (decided 2026-12-27), so that nobody has to leave a career behind: those of
 both its programs, for computers with 16 and with 8 MB. The port only reads these formats.

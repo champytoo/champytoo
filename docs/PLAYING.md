@@ -290,6 +290,8 @@ If ChampyToo ever stops with an error, it writes a file `problem.txt` there. Ple
 [report the error](https://github.com/champytoo/champytoo/issues). It says which version you have, on what kind of
 system, and where in the program it happened.
 
+- **Later versions** of ChampyToo can open all games that you have saved with version 0.9 or a later one. An older
+  version may not be able to open those of a newer one.
 - **Restore Game** shows the name of each game and the day that it has reached.
 - **Autosave.** The game is also kept every five minutes, after each save, and when you quit or close the window.
   `Restore Game` offers this copy beside your own saves, unless you have saved something else in its slot since then.

@@ -59,6 +59,7 @@ CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 | `src/io/`, `src/original_saves/` | the files of the original, and its saved games |
 | `assets/` | the fonts, the icon, and a photo and comments for when others are missing; see [ASSETS.md](ASSETS.md) |
 | `tests/` | tests, and in `helpers/` what they share; `host/` runs the original, `invented/` writes an invented game |
+| `tests/saves/` | saved games of earlier versions, and all names that saved games have |
 | `tools/` | the setup, the checks, and what looks into the original |
 | `tools/packages/` | what makes the packages for players; see [RELEASING.md](RELEASING.md) |
 | `.github/` | what GitHub does for a change and for a release, and the forms for issues |
@@ -276,6 +277,27 @@ need to learn them by heart.
   `random.pick`, `clicked` for a button, and `meaning` for a number in a file.
 - Range, index and overflow checks stay on in every build.
 
+### Saved games
+
+A saved game is the whole `World` with the names of its fields and of the values of its enums, and so are the title of a
+save and the autosave (`src/io/stored_values.nim`). Every later version finds the values by these names, so whoever
+changes one of them has to think of the games that players have saved. `tests/toldersaves.nim` tells you if you forget.
+
+- **To add a field,** just add it. In older games it is as if nobody had ever set it: 0, `false` or empty. If the rules
+  have to tell that from a real 0, make it an `Option`. Then write its name into `tests/saves/names.txt` with
+  `tools/bin/nim c -r tests/keep_saves.nim`.
+- **To rename a field or a value of an enum,** put the former and the present name into `formerNames` in
+  `stored_values.nim`, and run the same command. The former names stay in both places for good.
+- **To remove a field,** delete its lines in `names.txt`. The program passes over it in older games. Do not remove a
+  value of an enum that a game may have: such a game could not be read any more. Let its name lead to another value.
+- **If a field gets another meaning or another type,** such as a wage for a month, or `Option[int]` instead of `int`,
+  give it another name too. It is a new field then, and the old one is gone. If the old value matters, keep the old
+  field as well, and turn it into the new one in `readSavedGame` (`src/world/game_store.nim`).
+- `src/world/soundness.nim` looks through each game that is opened. If you add a number that says where something is in
+  a list, check there that it leads somewhere.
+
+`tests/saves/` has a saved game of the invented game from each release, which the test opens and plays on.
+
 ### Routines
 
 - Use `func` if a routine only computes, and `proc` if it does something. Rules in `src/sim/` are `func`s, and what they
@@ -371,6 +393,7 @@ Write a new tool only when an existing one cannot answer the question.
 tools/bin/nim c -r src/champytoo.nim                 # play
 tools/bin/nim c -r tests/tbans.nim                   # one test
 tools/bin/nim c -r tests/invent.nim work/invented    # an invented game: CM9798=work/invented plays it
+tools/bin/nim c -r tests/keep_saves.nim              # after a new or renamed field in saved games
 sh tools/check.sh                                    # every check, two to three minutes with the original
 python3 tools/format.py                              # format all files as the check wants them
 python3 tools/lengths.py                             # routines and modules that are too long

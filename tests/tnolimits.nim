@@ -145,8 +145,8 @@ suite "long careers":
       career.noteSeason(player, year)
     check career.len == years.len
     check (career[0].year, career[^1].year) == (years.b, years.a)
-    let world = World()
-    world.playerAnnals.add PlayerAnnals(career: career)
+    let world = newWorld()
+    world.playerAnnals[PlayerId(0)].career = career
     check readSavedGame(world.toSavedGame("long")).playerAnnals[PlayerId(0)].career == career
 
 # --- Moved years ---
