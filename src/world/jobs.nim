@@ -1,13 +1,18 @@
 ## How a manager comes to a team and leaves it, and what is written down about that.
 
 import std/sequtils
-import ../sim/teams
+import ../sim/[bugs, teams]
 import ../sim/managers/[boards, manager_years]
 import ../sim/transfers/[market, moves]
 import bookkeeping, record_books, worlds
 
-func dismiss*(world: World; team: ClubId) = world.game.dismiss(team)
-  ## Take the job from the manager of a team.
+func dismiss*(world: World; team: ClubId; kept: set[Bug] = {}) =
+  ## Take the job from the manager of a team. In the original the players whom a person has listed
+  ## stay for sale until somebody else has the job.
+  let manager = world.game.clubs[team].manager
+  if manager.isSome and world.game.managers[manager.get].human.isSome and leaversLists notin kept:
+    world.game.takeOffLists(team)
+  world.game.dismiss(team)
 
 func expectPlace(world: World; team: ClubId) =
   ## Let the board of a club say what place it expects of a new manager.
@@ -57,12 +62,12 @@ proc releasePlayer(world: World; id: PlayerId) =
   let books = world.openBooks(marksExchanges = false, tell = nil)
   world.withMarket(market): market.release(id, market.game.freeTransfer.get, books)
 
-proc letManagerGo*(world: World; team: ClubId) =
+proc letManagerGo*(world: World; team: ClubId; kept: set[Bug]) =
   ## The manager of a team loses the job. One who also plays there leaves as a player too.
   let manager = world.game.clubs[team].manager
   if manager.isNone: return
   let player = world.game.managers[manager.get].player
-  world.dismiss(team)
+  world.dismiss(team, kept)
   if player.isSome: world.releasePlayer(player.get)
 
 proc join*(world: World; team: ClubId; manager: Manager; news: News) =
@@ -77,10 +82,10 @@ proc join*(world: World; team: ClubId; manager: Manager; news: News) =
   world.engage(team, id)
   world.noteStart(team)
 
-func resign*(world: World; team: ClubId) =
+func resign*(world: World; team: ClubId; kept: set[Bug]) =
   ## The manager of a team has given up the job.
   world.noteEnd(team, hasResigned = true)
-  world.dismiss(team)
+  world.dismiss(team, kept)
 
 func retire*(world: World; manager: ManagerId) =
   ## Forget a person who stops playing. The last person gets the number, as in `manager_years.nim`.

@@ -104,7 +104,7 @@ proc dismiss(organizer: Organizer; club: ClubId) =
   organizer.display.tell(Message(team: club, title: tr("{manager} Sacked", manager = name),
                                  text: organizer.game.describeDismissal(club, name)))
   organizer.world.noteEnd(club, hasResigned = false)
-  organizer.world.letManagerGo(club)
+  organizer.world.letManagerGo(club, organizer.kept)
 
 proc replace(organizer: Organizer; club: ClubId; division: CompetitionId) =
   ## Let another club come into the lowest division in the place of one that went down. With

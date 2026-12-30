@@ -142,6 +142,15 @@ func forgetPlans(game: var Game; team: ClubId) =
     template status: untyped = game.players[member].transferStatus
     if status in {forSale, wantsToGo, forLoan}: status = undecided
 
+func takeOffLists*(game: var Game; team: ClubId) =
+  ## A person leaves a club: whom they have listed is no longer for sale, and prices that they have
+  ## set follow what the players are worth. Whoever asks to go still does.
+  if game.isNational(team): return
+  for member in game.clubs[team].squadPlayers:
+    template player: untyped = game.players[member]
+    if player.transferStatus in {forSale, forLoan}: player.transferStatus = undecided
+    if player.isPriceFixed: (player.isPriceFixed, player.askingPrice) = (false, 0.0)
+
 func engage*(game: var Game; team: ClubId; id: ManagerId) =
   ## Let a manager begin at a team without one.
   template club: untyped = game.clubs[team]

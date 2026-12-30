@@ -16,7 +16,7 @@ import sim/players/reports
 import sim/teams/squads
 import sim/transfers/[market, squad_planning, wages]
 import ui/lettering
-import world/[creation, game_store, match_traces, worlds]
+import world/[creation, game_store, jobs, match_traces, worlds]
 
 # --- Choosing each other ---
 # What the original gets wrong when players, managers and clubs choose each other, and the port
@@ -103,11 +103,30 @@ proc countCrowds(isFriendly: bool; kept: set[Bug]): int =
   world.fillGround(contest, kept)
   world.clubAnnals[contest.match.venue].season.records.crowds.matches
 
+proc listAndLeave(kept: set[Bug]): seq[(TransferStatus, bool)] =
+  ## A person lists one player for sale and one for loan, sets the price of a third one, and leaves
+  ## the club, which another one has asked to go away from. What do others find there then?
+  let world = newWorld()
+  let club = world.clubsOf(englishPremier)[0]
+  world.letJoin(club)
+  let members = world.game.clubs[club].squad[0 .. 3].mapIt(it.get)
+  for i, status in [forSale, forLoan, TransferStatus.undecided, wantsToGo]:
+    world.game.players[members[i]].transferStatus = status
+  world.game.players[members[2]].isPriceFixed = true
+  world.resign(club, kept)
+  members.mapIt((world.game.players[it].transferStatus, world.game.players[it].isPriceFixed))
+
 suite "the balance between clubs and people":
   test "does not let friendly matches decide whether a club builds":
     check countCrowds(isFriendly = true, {}) == 0
     check countCrowds(isFriendly = true, {friendlyCrowds}) == 1
     check countCrowds(isFriendly = false, {}) == 1
+
+  test "does not let a person leave a club for others to empty":
+    const stays = TransferStatus.undecided
+    check listAndLeave({}) == @[(stays, false), (stays, false), (stays, false), (wantsToGo, false)]
+    check listAndLeave({leaversLists}) ==
+      @[(forSale, false), (forLoan, false), (stays, true), (wantsToGo, false)]
 
   test "makes a player whom others want less patient":
     const many = 3

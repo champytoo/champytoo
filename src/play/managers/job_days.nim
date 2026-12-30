@@ -106,7 +106,7 @@ proc appoint*(people: People; team: ClubId; id: ManagerId) =
   people.display.tell(world.game.tellAppointment(team, id, former,
                                                  directorsOfCountry in people.kept))
   if former.isSome:
-    world.dismiss(former.get)
+    world.dismiss(former.get, people.kept)
     world.plan.waitsForPlayer = true
   world.engage(team, id)
   world.noteStart(team)
@@ -154,7 +154,7 @@ proc sendAway(people: People; team: ClubId; hasResigned: bool) =
   let player = world.game.managers[world.game.clubs[team].manager.get].player
   people.display.tell(world.game.tellParting(team, hasResigned))
   world.noteEnd(team, hasResigned)
-  world.dismiss(team)
+  world.dismiss(team, people.kept)
   if player.isSome:
     people.onNewMarket:
       people.market.release(player.get, people.market.game.freeTransfer.get, people.books)

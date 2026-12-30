@@ -119,7 +119,7 @@ proc resign(menus: Menus; team: ClubId; isRetiring = false) =
       text: tr("Resign from your position as manager of {team} ?", team = club.englishLongName))):
     menus.display.tell(if isRetiring: game.tellRetirement(team)
                        else: tellResignation(team, club, manager))
-    menus.world.resign(team)
+    menus.world.resign(team, menus.kept)
 
 proc offerHoliday(menus: Menus; team: ClubId) =
   ## Let the computer lead a team while its manager is away, or no longer.

@@ -1,6 +1,6 @@
 # Fixes
 
-**99 issues of the original are fixed so far.**
+**100 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -20,29 +20,33 @@ This list leaves out what is new, such as the controller and the options.
 
 ## What we do not fix
 
-Some things are odd, or are known as tricks. They stay as they were, because the makers may have meant them, or because
-a fix would change the balance of the game too much.
+Some things are odd, but we leave them as they are:
 
 - **You can begin as the manager of a country if you know the name of the one that it has.** Choose the team of England
   for a new manager and give the name Glenn Hoddle, and you lead England. With any other name you have to become known
-  at a club first. Many players know this trick.
-- **`Long Ball` is no style of its own.** A slip in the original makes it an even mix of short and long passes. When we
-  fixed it, 90% of the balls went high, and the style was worse than the others for every team that we tried. Nobody
-  would have a reason to choose it.
+  at a club first.
+
+  *Why it stays:* The original compares the names on purpose, so the makers wanted this. Many players know the trick,
+  and whoever does not want it can use another name.
+
+- **`Long Ball` is no style of its own.** A slip in the original makes it an even mix of short and long passes.
+
+  *Why it stays:* We tried the fix. Then 90% of the balls go high, and the style is worse than the others for every team
+  that we tried, also for tall players. Nobody would have a reason to choose it. To make it worth playing, we would have
+  to invent new rules for matches.
+
 - **A player's character has no effect.** It is in the database, but no rule asks for it. You only see it in the
   database editor.
-- **Some skills do not count for what a player is worth.** Technique, strength, set pieces and playing off the ball
-  matter in a match, but prices and wages leave them out.
-- **Training does not make anybody better.** What players can do changes once a year, in summer. It depends on their age
-  and on how their season was. Only a very bad injury changes it at once.
-- **Several people can help each other.** A second person can take over a club, put its best players on the transfer
-  list and retire. Then the first one can buy them. That is a part of playing together in one game.
-- **You can go back when something went wrong.** Leave without saving, and restore your last saved game.
-- **Boards are patient with famous managers.** They never dismiss one with a very high reputation because of results. A
-  manager also leads only one country in his life.
-- **A few numbers stay limited.** There can be five bids for a player, and a club can have five talks at the same time.
-  With up to three leagues, 380 of the 944 managers in the database are in a new game. More of them would change how the
-  game plays.
+
+  *Why it stays:* Nothing in the original says what it was meant to do. We would have to make up a rule, and that would
+  be a new feature and not a fix.
+
+- **Some skills do not count for how good a player seems to clubs.** They look at a list of skills for each position.
+  Technique, strength, set pieces and playing off the ball are not on it. So prices and wages leave them out, although
+  they matter in a match.
+
+  *Why it stays:* Nothing shows that the makers forgot these four. If they counted, the prices and wages of nearly all
+  players would change, and the game is balanced for the ones that it has.
 
 ## Players
 
@@ -164,6 +168,12 @@ a fix would change the balance of the game too much.
   in the original whether they could borrow him. So nobody could take your best player away if you put him on the list
   for loans. Now a club buys him if his `Big-Club Release Clause` lets him go there. `--keep-bug=loan-blocks-clause`
   restores it.
+
+- ●●● **Nobody can empty a club for somebody else.** When you listed players for transfer or for loan and left the club,
+  they stayed on the list until it had a new manager. So a second person could take over a rich club, list its stars and
+  retire, and you could buy them. You could also do that alone before you moved to another club. Now all of them go off
+  the lists when a person leaves, and prices that the person has set follow what the players are worth again.
+  `--keep-bug=leavers-lists` restores it.
 
 - ●●○ **A price that you have set does not stay for ever.** You can choose the asking price of a player
   yourself, or let it follow what he is worth. When you went back to `Automatic`, the original said that the
