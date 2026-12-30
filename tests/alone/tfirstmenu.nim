@@ -136,8 +136,8 @@ suite "without a copy of the game":
 
   test "a new game leads to the import, and goes on from there":
     let start = playWithout(@[startTargets[newGameItem], yesTarget, cornerTarget, actionTarget,
-                              doneTarget] & newGameClicks[1 .. ^1],
-                            @[inventedFolder, ""] & @newGameNames)
+                              yesTarget, doneTarget] & newGameClicks[1 .. ^1],
+                            @[inventedFolder, "", ""] & @newGameNames)
     check start.clicker.findPages("Import them now ?").len == 1
     check start.clicker.findPages("New games can use the database").len == 1
     check start.world.game.humans.len == 1

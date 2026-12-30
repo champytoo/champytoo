@@ -151,8 +151,8 @@ suite "importing game data":
   test "brings a database, photos and comments, and then a new game can begin":
     let (folder, source) = (newFolder(), newFolder() / folderName)
     copyDir(inventedFolder, source)
-    let start = folder.playAlone(@[source, ""] & @newGameNames, @[importData, typed, everything,
-                                                             doneTarget] & @newGameClicks)
+    let start = folder.playAlone(@[source, "", ""] & @newGameNames,
+      @[importData, typed, everything, yesTarget, doneTarget] & @newGameClicks)
     check start.clicker.findPages("There is no database").len == 0
     check start.world.game.players.len > 0
     check start.display.photos.has(Photo(file: "gen_3.pcx"))
@@ -168,8 +168,8 @@ suite "importing game data":
 
   test "does not offer what is there already":
     let folder = newFolder()
-    discard folder.playAlone([inventedFolder, noName & "Mine"], importData, typed, everything,
-                             doneTarget)
+    discard folder.playAlone([inventedFolder, "", noName & "Mine"], importData, typed, everything,
+                             yesTarget, doneTarget)
     let again = folder.playAlone([inventedFolder], importData, typed)
     for words in ["Database already imported: Mine", "Photos already imported: Mine",
                   "Commentary text already imported"]:
@@ -183,7 +183,16 @@ suite "importing game data":
     check other.clicker.has(everything)
     check other.clicker.findPages("Commentary text ready to import").len == 1
 
-  test "asks when the first season is if the files are for another one":
+  test "asks when the first season is, also if the files are for the usual one":
+    let folder = newFolder()
+    let start = folder.playAlone(@[inventedFolder, "\b\b\b\b2026", ""] & @newGameNames,
+      @[importData, typed, everything, yesTarget, doneTarget] & @newGameClicks)
+    check start.clicker.findPages("The files seem to be for 1997").len > 0
+    check start.world.game.season == 2026
+    let database = newGameStore(folder).library.listDatabases[0]
+    check openOfficial(database.folder).readSeason == DatabaseSeason(first: 2026, inFiles: 1997)
+
+  test "asks for it again if no game can begin then":
     let (folder, source, draft) = (newFolder(), newFolder(), openInvented())
     draft.joinIn("02")
     draft.moveTeams([(1, "England", "EPR", "ED1")])
@@ -192,7 +201,7 @@ suite "importing game data":
       @[importData, typed, everything, doneTarget, yesTarget, doneTarget, doneTarget] &
         @newGameClicks)
     check start.clicker.findPages("Database ready to import: 02/03 (modified)").len > 0
-    check start.clicker.findPages("The files say 2002").len > 0
+    check start.clicker.findPages("The files seem to be for 2002").len > 0
     check start.clicker.findPages("any year from 1997 to 2090").len == 1
     check start.clicker.findPages("Moved Clubs").len == 1
     check start.world.game.today == some(Date(year: 2026, month: 7, day: 16))
@@ -219,9 +228,10 @@ suite "importing game data":
     let (folder, source, draft) = (newFolder(), newFolder(), openInvented())
     draft.joinIn("96")
     source.writeGame(draft)
-    discard folder.playAlone([inventedFolder, noName & "Mine"], importData, typed, everything,
-                             doneTarget)
-    let start = folder.playAlone([source, noName & "Mine"], importData, typed, everything, noTarget)
+    discard folder.playAlone([inventedFolder, "", noName & "Mine"], importData, typed, everything,
+                             yesTarget, doneTarget)
+    let start = folder.playAlone([source, "", noName & "Mine"], importData, typed, everything,
+                                 yesTarget, noTarget)
     check start.clicker.findPages("<Mine> will be lost forever.").len == 1
 
   test "says which files a folder lacks":

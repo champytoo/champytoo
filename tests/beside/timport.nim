@@ -1,11 +1,12 @@
 ## Saved games of the original, imported without it, against what the original makes of them.
 
-import std/[options, os, strutils, times]
-import helpers/[creations, differences, lone_days, pairs, player, states, suites]
+import std/[options, os, sequtils, strutils, times]
+import helpers/[creations, differences, lone_days, own_games, pairs, player, states, suites]
 import host/[computer, devices, live_game, processor, slots]
 import io/game_files
 import original_saves/[original_folder, original_memory, stored_games]
 import play/menus/game_shelf
+import ui/[list_pages, menus, page_parts]
 import world/[game_store, new_people, soundness]
 import sim/games except Player
 import world/worlds except Player
@@ -165,6 +166,14 @@ suite "the files of the original":
     let found = gameFolder.findData
     for kinds in [{databaseData}, {photoData}, {databaseData, photoData}]:
       check found.findKnownName(kinds) == some("1997-98")
+
+  test "are imported without a question about the first season":
+    let folder = newFolder()
+    let clicks = [startTargets[importDataItem], cornerTarget, actionTarget, doneTarget]
+    let clicker = folder.playUntilClosed(newAutosave(folder / "autosave"), [gameFolder], clicks,
+                                         gameFolder = "").clicker
+    check clicker.findPages("In which year does the first season begin").len == 0
+    check newGameStore(folder).library.listDatabases.mapIt(it.name) == @["1997-98"]
 
 suite "a late season":
   test "is the same after the port has saved it":
