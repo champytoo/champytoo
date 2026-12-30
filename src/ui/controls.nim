@@ -45,6 +45,7 @@ type
     controls*: seq[Control]
     opening*: Opening
     crtEffects*: CrtEffects ## which the window shows
+    swapsButtons*: bool ## those of a controller
 
 func middle*(control: Control): tuple[x, y: int] =
   ## The middle of a control.
@@ -73,6 +74,11 @@ type
   ControllerKind* = enum
     ## The buttons of controllers have different names in the same places.
     otherController, xboxController, playStationController, nintendoController, steamController
+  ControllerLayout* = object
+    kind*: ControllerKind
+    isSwapped*: bool
+      ## Of the four buttons, the lower and the right one do what the other one usually does, and so
+      ## do the left and the upper one.
   WindowState* = object
     fillsScreen*: bool
     device*: InputDevice ## which the player has used last

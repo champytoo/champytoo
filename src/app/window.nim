@@ -292,6 +292,10 @@ proc switchPicture*(window: var GameWindow) =
   window.showsPixels = not window.showsPixels
   window.hasNews = true
 
+func swapButtons*(window: var GameWindow; areSwapped: bool) =
+  ## Let some buttons of a controller do what others do, or not.
+  window.devices.swapsButtons = areSwapped
+
 proc useCrt*(window: var GameWindow; effects: CrtEffects) =
   ## Show the picture as on a monitor of the time, if the graphics card can do that.
   if effects == window.crtEffects: return

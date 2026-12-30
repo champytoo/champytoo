@@ -6,7 +6,7 @@ import controls, languages, page, page_parts
 type
   InputHelp* = object
     device*: InputDevice ## which the page is about
-    controller*: ControllerKind
+    controller*: ControllerLayout
     isMac*: bool ## Its keyboard has no Delete key, and the system uses Ctrl with the arrows.
     pictureFolder*: string
   HelpRow = tuple[input, result: string]
@@ -16,6 +16,8 @@ type
 
 const
   (devicesBar, tableArea) = (area(32, 97, 300, 21), area(32, 123, 576, 299))
+  swapArea = area(345, 97, 263, 21)
+  swapTarget* = 10
   mostRows = 14
   noteArea = area(32, 425, 576, 16)
   tableWeights = [5, 8]
@@ -37,8 +39,16 @@ const
     steamController: [english"A", english"B", english"X", english"Y", english"L1", english"R1",
                       english"L2", english"R2", english"View", english"Menu"]]
 
-func nameOf*(kind: ControllerKind; button: NamedButton): string = buttonNames[kind][button].tr
-  ## What is printed on a button.
+func nameOf*(controller: ControllerLayout; button: NamedButton): string =
+  ## What is printed on the button that does what this one does if none are swapped.
+  let printed = if not controller.isSwapped: button else:
+    case button
+    of lowerButton: rightHandButton
+    of rightHandButton: lowerButton
+    of leftHandButton: upperButton
+    of upperButton: leftHandButton
+    else: button
+  buttonNames[controller.kind][printed].tr
 
 func listMouseRows(): seq[HelpRow] =
   @[(tr"Click a name", tr"See the page of a player or a team"),
@@ -69,8 +79,8 @@ func listKeyboardRows(isMac: bool): seq[HelpRow] =
     (tr"F11, or Alt and Enter", tr"Fill the screen, or go back to a window"),
     (tr"F12", tr"Save a picture of the game")]
 
-func listControllerRows(kind: ControllerKind): seq[HelpRow] =
-  func name(button: NamedButton): string = kind.nameOf(button)
+func listControllerRows(controller: ControllerLayout): seq[HelpRow] =
+  func name(button: NamedButton): string = controller.nameOf(button)
   func both(one, other: NamedButton): string = one.name & ", " & other.name
   @[(tr"Directions", tr"Go from button to button"),
     (tr"Left stick", tr"Move the pointer"),
@@ -95,8 +105,17 @@ func describe(help: InputHelp): string =
   of mouseDevice: tr"You can also play with the keyboard or a controller alone."
   of keyboardDevice: tr("Pictures are saved in {folder}", folder = help.pictureFolder)
   of controllerDevice:
-    if help.controller != otherController: ""
+    if help.controller.kind != otherController: ""
     else: tr"Select is the small button left of the middle, and Start the one right of it."
+
+func describeSwap(controller: ControllerLayout): string =
+  ## What the button says that swaps those of a controller.
+  let buttons = case controller.kind
+    of xboxController, nintendoController, steamController: tr"Swap A/B and X/Y"
+    of playStationController: tr"Swap Cross/Circle and Square/Triangle"
+    of otherController: tr"Swap lower/right and left/upper"
+  buttons & ": " & (if controller.isSwapped: tr("On", context = "an option")
+                    else: tr("Off", context = "an option"))
 
 func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;
                     help: InputHelp): Page =
@@ -112,6 +131,9 @@ func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;
                      previousPage = if device > 0: some(device - 1) else: none(int),
                      nextPage = if device < ord(high(InputDevice)): some(device + 1)
                                 else: none(int))
+  if help.device == controllerDevice:
+    result.addButton(swapArea, [help.controller.describeSwap], some(swapTarget),
+                     style(tiny, silver), box(darkBlue))
   let rows = case help.device
              of mouseDevice: listMouseRows()
              of keyboardDevice: listKeyboardRows(help.isMac)

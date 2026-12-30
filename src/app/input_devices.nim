@@ -18,6 +18,8 @@ type
     isAway: bool ## Does the player use another window?
     device*: InputDevice ## which the player has used last; a touch screen counts as a mouse
     controller*: ControllerKind ## that is connected, or was used last
+    swapsButtons*: bool ## as in a `ControllerLayout`
+    swapped: set[uint8] ## the buttons that are held and went down while that was so
     stick: StickPosition
     holdsSelect, holdsStart: bool
     isSelectAlone: bool ## Has Start not been held since Select went down?
@@ -130,6 +132,24 @@ func toCommand(number: uint8): Option[Command] =
   of uint8(GAMEPAD_BUTTON_DPAD_RIGHT): some(rightCommand)
   else: none(Command)
 
+func swap(command: Command): Command =
+  ## What a button does when it is swapped with another one.
+  case command
+  of actionCommand: backCommand
+  of backCommand: actionCommand
+  of alternateCommand: doneCommand
+  of doneCommand: alternateCommand
+  else: command
+
+func findCommand(devices: var InputDevices; event: GamepadButtonEvent): Option[Command] =
+  ## What a button does. If the player swaps the buttons with one of them, that still ends what it
+  ## has begun.
+  if event.down and devices.swapsButtons: devices.swapped.incl event.button
+  let isSwapped = event.button in devices.swapped
+  if not event.down: devices.swapped.excl event.button
+  result = event.button.toCommand
+  if result.isSome and isSwapped: result = some(result.get.swap)
+
 func toPlayerEvent(devices: var InputDevices; event: GamepadButtonEvent): Option[PlayerEvent] =
   ## Select and Start together end the game. So Select alone only counts when it comes up.
   let (isSelect, isStart) = (event.button == uint8(GAMEPAD_BUTTON_BACK),
@@ -143,7 +163,7 @@ func toPlayerEvent(devices: var InputDevices; event: GamepadButtonEvent): Option
   if isSelect and not event.down and devices.isSelectAlone:
     devices.isSelectAlone = false
     return some(speedCommand.begin)
-  let command = event.button.toCommand
+  let command = devices.findCommand(event)
   if command.isNone: none(PlayerEvent)
   elif event.down: some(command.get.begin)
   else: some(command.get.finish)
@@ -226,6 +246,7 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false)
     devices.gamepads = max(0, devices.gamepads - 1)
     (devices.holdsSelect, devices.holdsStart, devices.isSelectAlone) = (false, false, false)
     devices.pulled = {}
+    devices.swapped = {}
     devices.stick = (0.0, 0.0)
     result.add PlayerEvent(kind: gamepadRemoved)
   of EVENT_GAMEPAD_BUTTON_DOWN, EVENT_GAMEPAD_BUTTON_UP:

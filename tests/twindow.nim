@@ -235,6 +235,21 @@ suite "the window":
     check pulls.mapIt(it.kind) == [commandBegun, commandEnded]
     check pulls.allIt(it.command == bottomCommand)
 
+  test "a controller can have its buttons swapped, but what one has begun it also ends":
+    const buttons = [GAMEPAD_BUTTON_SOUTH, GAMEPAD_BUTTON_EAST, GAMEPAD_BUTTON_WEST,
+                     GAMEPAD_BUTTON_NORTH]
+    const (usual, swapped) = ([actionCommand, backCommand, alternateCommand, doneCommand],
+                              [backCommand, actionCommand, doneCommand, alternateCommand])
+    for (areSwapped, commands) in [(true, swapped), (false, usual)]:
+      window[].swapButtons(areSwapped)
+      for i, button in buttons:
+        pushGamepadButton(button, isDown = true)
+        check window[].nextEvents.mapIt((it.kind, it.command)) == [(commandBegun, commands[i])]
+        window[].swapButtons(not areSwapped)
+        pushGamepadButton(button, isDown = false)
+        check window[].nextEvents.mapIt((it.kind, it.command)) == [(commandEnded, commands[i])]
+        window[].swapButtons(areSwapped)
+
   test "a controller that is gone holds nothing any more":
     for axis in [GAMEPAD_AXIS_RIGHT_TRIGGER, GAMEPAD_AXIS_LEFTX]: pushStick(axis, int16.high)
     pushChange(EVENT_GAMEPAD_REMOVED)

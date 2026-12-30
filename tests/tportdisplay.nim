@@ -257,7 +257,8 @@ suite "the port's display":
       studio.script.press('a'.code)
       expect ScriptOver:
         discard studio.display.askForText(TextRequest(title: "Title", mostLetters: 8))
-      let help = if device == controllerDevice: controllerHelp(otherController) else: keyboardHelp
+      let help = if device == controllerDevice: controllerHelp(ControllerLayout())
+                 else: keyboardHelp
       check studio.display.typingHelp == help
       looks.add studio.paint
     check looks[0][] == looks[2][]
@@ -265,7 +266,8 @@ suite "the port's display":
 
   test "calls the buttons of a controller what is printed on them":
     for (kind, name) in [(xboxController, "<A>"), (playStationController, "<Cross>")]:
-      let page = readGameFonts().measure.typingPage(Game(), TextRequest(), controllerHelp(kind))
+      let page = readGameFonts().measure.typingPage(Game(), TextRequest(), controllerHelp(
+          ControllerLayout(kind: kind)))
       check page.strokes.anyIt(it.kind == textStroke and name & " is Done" in it.text)
 
   test "asks questions":

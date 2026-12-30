@@ -71,7 +71,8 @@ proc settle(display: WindowDisplay) =
   display.exchange.finishPicture(ShownPage(
     number: display.pageCount, opening: display.opening,
     controls: display.clickables.listControls(display.openPages),
-    crtEffects: display.settings.crt.effects(display.isSoftScreen)))
+    crtEffects: display.settings.crt.effects(display.isSoftScreen),
+    swapsButtons: swappedButtons in display.settings.preferences))
 
 proc add(display: WindowDisplay; page: Page) =
   when defined(testing): page.refuseRepeats
@@ -320,7 +321,7 @@ method address(display: WindowDisplay; message: Message; answers: Answers): Lett
 
 method typingHelp(display: WindowDisplay): TypingHelp =
   if display.hands.device != controllerDevice: keyboardHelp
-  else: controllerHelp(display.window.controller)
+  else: controllerHelp(display.controllerLayout)
 
 proc findPressed(display: WindowDisplay): Option[TypedKey] =
   ## The key that a click on a button of the page stands for.

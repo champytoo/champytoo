@@ -7,7 +7,9 @@ The [README](../README.md) says how to start the game. This page has what the ma
 `Controls` in the [game options](#game-options) shows all of this too. It begins with what you are using, and calls the
 buttons of a controller what they are called on yours. Here they have the names of an Xbox controller, but `L1` stands
 for `LB`, `Select` for `View` and `Start` for `Menu`. What counts is the place of a button: **Action** is always the
-lowest of the four, also on a controller from Nintendo, where that is `B`.
+lowest of the four, also on a controller from Nintendo, where that is `B`. If you prefer it the other way round, press
+`Swap A/B and X/Y` on the tab for controllers. Then **Action** and **Back** change places, and so do **Done** and
+**Alternate Action**.
 
 | Command | Keyboard | Controller |
 |---|---|---|

@@ -119,6 +119,7 @@ proc showNews(playing: var Playing) =
   if isNew or news.drawings.len > 0: playing.lastChange = getMonoTime()
   playing.window[].paint(news.drawings)
   playing.window[].useCrt(news.page.crtEffects)
+  playing.window[].swapButtons(news.page.swapsButtons)
   if isNew or playing.session.silence == DurationZero: # else the page is an old one
     playing.act(playing.controller.rest(playing.screen, playing.use.isController))
   playing.showWhatIsNext

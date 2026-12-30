@@ -374,18 +374,25 @@ suite "the page about the controls":
   test "has all of its texts as a whole for every device":
     for device in InputDevice:
       for controller in ControllerKind:
-        let page = lettering.helpPage(InputHelp(device: device, controller: controller))
+        let layout = ControllerLayout(kind: controller, isSwapped: true)
+        let page = lettering.helpPage(InputHelp(device: device, controller: layout))
         for stroke in page.strokes: # A text without room ends with a dot, and no row has one.
           if stroke.kind == textStroke and stroke.size == medium:
             check not stroke.text.endsWith(".")
-        check page.targets.len == InputDevice.toSeq.len + OptionsSection.toSeq.len + 1 # with Done
+        var others = [doneTarget].toSeq
+        if device == controllerDevice: others.add swapTarget
+        check page.targets.len == InputDevice.toSeq.len + OptionsSection.toSeq.len + others.len
 
   test "calls the buttons of a controller what they are called there":
-    for (controller, action, back) in [(xboxController, "A", "B"), (nintendoController, "B", "A"),
-                                       (playStationController, "Cross", "Circle"),
-                                       (otherController, "Lower button", "Right button")]:
-      let page = lettering.helpPage(InputHelp(device: controllerDevice, controller: controller))
-      check page.says(action) and page.says(back)
+    for (kind, action, back) in [(xboxController, "A", "B"), (nintendoController, "B", "A"),
+                                 (playStationController, "Cross", "Circle"),
+                                 (otherController, "Lower button", "Right button")]:
+      for isSwapped in [false, true]:
+        let layout = ControllerLayout(kind: kind, isSwapped: isSwapped)
+        check layout.nameOf(lowerButton) == (if isSwapped: back else: action)
+        check layout.nameOf(rightHandButton) == (if isSwapped: action else: back)
+        let page = lettering.helpPage(InputHelp(device: controllerDevice, controller: layout))
+        check page.says(action) and page.says(back)
 
   test "lets a controller go through the devices as if they were pages":
     proc turnings(device: InputDevice): (int, int) =
@@ -395,6 +402,15 @@ suite "the page about the controls":
     check turnings(mouseDevice) == (displaySection.targetOf, ord(keyboardDevice))
     check turnings(keyboardDevice) == (ord(mouseDevice), ord(controllerDevice))
     check turnings(controllerDevice) == (ord(keyboardDevice), dataSection.targetOf)
+
+  test "swaps the buttons of a controller for now and for later":
+    let folder = newFolder()
+    let clicks = [toOptions, controlsSection.targetOf, ord(controllerDevice), swapTarget]
+    for isSwapped in [true, false]:
+      let clicker = folder.playUntilClosed(newAutosave(""), [], clicks,
+                                           gameFolder = inventedFolder).clicker
+      check clicker.exchange.readPage.swapsButtons == isSwapped
+      check (swappedButtons in newGameStore(folder).settings.preferences) == isSwapped
 
   test "begins with what the player uses":
     let folder = newFolder()

@@ -88,7 +88,7 @@ suite "a window with a game":
   test "tells it whether the player uses a controller, so that it can say how to type":
     let window = new GameWindow
     window.openUsual
-    for help in [controllerHelp(otherController), keyboardHelp]:
+    for help in [controllerHelp(ControllerLayout()), keyboardHelp]:
       if help != keyboardHelp: pushGamepadButton(GAMEPAD_BUTTON_START, isDown = true)
       else: pushKey(SDLK_RETURN)
       let session = startSession(openGameFiles(newFolder()), Random(state: 1), typeOneText)

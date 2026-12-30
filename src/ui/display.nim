@@ -50,7 +50,7 @@ type
   TypingHelp* = object
     ## What the page for a text says about how to type it.
     device*: Option[InputDevice] ## with which the player types
-    controller*: ControllerKind ## if it is one
+    controller*: ControllerLayout ## if it is one
   TypedKeyKind* = enum
     addsLetter, takesLetter, accepts, givesUp
     needsOtherHelp ## The player has begun to use another device.
@@ -104,6 +104,11 @@ method forget*(display: Display; number: int) {.base, gcsafe.} =
 
 method window*(display: Display): WindowState {.base, gcsafe.} = WindowState()
   ## What the window is like now. The player can change it at any time.
+
+func controllerLayout*(display: Display): ControllerLayout =
+  ## What the buttons of the controller are called, and what the player wants them to do.
+  ControllerLayout(kind: display.window.controller,
+                   isSwapped: swappedButtons in display.settings.preferences)
 
 method fillScreen*(display: Display; fills: bool) {.base, gcsafe.} =
   ## Let the game fill the screen, or give it back its window.
@@ -259,8 +264,8 @@ const
   noHelp* = TypingHelp() ## The page has no buttons and no cursor either, as in the original.
   keyboardHelp* = TypingHelp(device: some(keyboardDevice))
 
-func controllerHelp*(kind: ControllerKind): TypingHelp =
-  TypingHelp(device: some(controllerDevice), controller: kind)
+func controllerHelp*(layout: ControllerLayout): TypingHelp =
+  TypingHelp(device: some(controllerDevice), controller: layout)
 
 method typingHelp*(display: Display): TypingHelp {.base, gcsafe.} = noHelp
   ## What the page for a text says, for the device that the player uses now.

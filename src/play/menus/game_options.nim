@@ -76,13 +76,16 @@ proc showOptions(display: Display; store: GameStore; game: Game; section: Option
 proc showControls(display: Display; sections: Sections): int =
   ## Tell how the game is controlled, first with what the player holds in their hands, in the same
   ## way.
-  var help = InputHelp(device: display.window.device, controller: display.window.controller,
+  var help = InputHelp(device: display.window.device, controller: display.controllerLayout,
                        isMac: defined(macosx), pictureFolder: display.pictureFolder.readable)
   while true:
     display.show(inputHelpPage(display.lettering, optionsTitle(), sections, help))
     result = display.ask
     if result == doneTarget or sections.has(result): return
-    help.device = InputDevice.clicked(result)
+    if result != swapTarget: help.device = InputDevice.clicked(result)
+    else:
+      display.settings.preferences.change(swappedButtons, {})
+      help.controller = display.controllerLayout
 
 proc showGameOptions*(display: Display; store: GameStore; game: Game; isInGame: bool;
                       importMore: proc () {.gcsafe.} = nil) =

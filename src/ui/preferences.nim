@@ -11,6 +11,7 @@ type
     crowdSounds ## The crowd and the referee can be heard in a match.
     spokenComments ## Somebody comments on it.
     extraComments ## They also say what was recorded for older versions, but never used.
+    swappedButtons ## Those of a controller, see `ControllerLayout`.
   MatchSpeed* = enum
     ## How fast a match goes that somebody watches, with its comments.
     normalSpeed = "Normal", fastSpeed = "Fast (2x)", fasterSpeed = "Faster (4x)",
