@@ -78,13 +78,16 @@ func findPresence(contest: var Contest; call: Call; shirt, bonus: int): int =
   let leansLeft = leaningLeft in contest.mistakes
   let (staying, running) = (presence(spot.place, call.zone, leansLeft),
                             presence(spot.run, call.zone, leansLeft))
-  if staying == running: return running * player.condition div mostCondition + bonus
-  let sense = player.attributes[positioning] + player.attributes[offTheBall]
-  let isRight = contest.random.upTo(80) < sense and
-    contest.random.upTo(5 * mostCondition div 4) < player.condition
-  let nearest = if isRight: max(staying, running) else: min(staying, running)
+  let runs = staying != running
+  var nearest = staying
+  if runs:
+    let sense = player.attributes[positioning] + player.attributes[offTheBall]
+    let isRight = contest.random.upTo(80) < sense and
+      contest.random.upTo(5 * mostCondition div 4) < player.condition
+    nearest = if isRight: max(staying, running) else: min(staying, running)
   result = nearest * player.condition div mostCondition + bonus
-  if call.task in headerDuels: result = player.attributes[heading] * result div 10
+  if call.task in headerDuels and (runs or headersOnTheRun notin contest.mistakes):
+    result = player.attributes[heading] * result div 10
 
 proc findNearest(contest: var Contest; call: Call; search: Search): Option[int] =
   ## The shirt of the man who gets there first.

@@ -26,7 +26,7 @@ const
     leaningLeft: Bug.leaningLeft, staminaByExperience: Bug.staminaByExperience,
     blamelessKeepers: Bug.blamelessKeepers, oneSidedFreeKicks: Bug.oneSidedFreeKicks,
     strangersAtHome: Bug.strangersAtHome, penaltiesByDuel: Bug.penaltiesByDuel,
-    leaderByNumber: Bug.leaderByNumber]
+    leaderByNumber: Bug.leaderByNumber, headersOnTheRun: Bug.headersOnTheRun]
 
 func newTeamPages*(world: World; display: Display; doors: Doors; kept: set[Bug] = {}): TeamPages =
   TeamPages(world: world, display: display, doors: doors, kept: kept)

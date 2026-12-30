@@ -108,6 +108,7 @@ type
     strangersAtHome ## only Asians feel at home in the team of their country
     penaltiesByDuel ## a penalty is harder or easier by what came before the foul
     leaderByNumber ## a leader only steadies those whose shirts have higher numbers
+    headersOnTheRun ## heading only helps those who run to another place to reach a high ball
   Contest* = object
     game*: Game
     match*: Match

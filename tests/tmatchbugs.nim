@@ -5,7 +5,7 @@
 import std/[math, options, sequtils]
 import helpers/[invented_worlds, suites]
 import sim/[players, teams]
-import sim/matches/[deliveries, fouls, pitch, shots]
+import sim/matches/[deliveries, duels, fouls, match_tasks, pitch, shots]
 import sim/players/skills
 import sim/teams/[formations, team_sheets]
 import sim/matches/contests
@@ -14,7 +14,9 @@ import sim/matches/contests
 # What the original gets wrong about the balance of matches, and the port does not. There is no
 # original behind these games.
 
-const tries = 1000
+const
+  tries = 1000
+  inFront = Zone(22) ## of the goal
 
 proc findCondition(age: int; mistakes: set[OldMistake]): int =
   ## The condition of a whole team after a match, if all are of one age and have much stamina.
@@ -73,6 +75,19 @@ proc measureTeam(leader: int; mistakes: set[OldMistake]): int =
     contest.prepare(homeSide)
     for shirt in 1 .. 5: result += contest.team(homeSide).appearances[shirt].ownLevel
 
+proc countHeaders(skill: int; mistakes: set[OldMistake]): int =
+  ## How often a man without a run gets to a high ball before all others, if he heads so well.
+  const target = 9
+  var contest = newContest(mistakes)
+  for shirt in contest.clubOf(homeSide).shirts.mitems: shirt.run = shirt.place
+  for shirt in 1 .. lineupSize: contest.wearerOf(homeSide, shirt).attributes[heading] = 10
+  contest.wearerOf(homeSide, target).attributes[heading] = skill
+  result = 0
+  for _ in 1 .. tries:
+    let duelist = contest.findDuelist(Call(side: homeSide, zone: inFront, start: centerSpot,
+                                           task: receiveHighBall, restart: playOn))
+    if duelist.shirt == some(target): inc result
+
 func countStrangers(game: Game; strangersAtHome: bool): int =
   ## How many first teams of countries think that their own players are from elsewhere?
   result = 0
@@ -108,6 +123,12 @@ suite "the balance of matches":
     let all = {OldMistake.leaderByNumber}
     check measureTeam(last, {}) > measureTeam(last, all)
     check measureTeam(first, {}) == measureTeam(first, all)
+
+  test "lets good headers win high balls also where they stand":
+    const (poor, good) = (1, mostSkill)
+    check countHeaders(good, {}) > countHeaders(poor, {})
+    check countHeaders(good, {OldMistake.headersOnTheRun}) ==
+      countHeaders(poor, {OldMistake.headersOnTheRun})
 
   test "lets players feel at home in the team of their country":
     let contest = newContest({})
