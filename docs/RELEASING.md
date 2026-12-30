@@ -7,10 +7,10 @@ publication: nothing here publishes anything by itself.
 
 | System | File, after `ChampyToo-0.9.0-` | Size | Made with |
 |---|---|---|---|
-| Mac, from macOS 11, Apple and Intel | `macos.dmg` | 6.3 MB | `sh tools/packages/macos.sh`, on a Mac |
-| Linux, x86-64 | `linux-x86_64.AppImage` | 4.4 MB | `sh tools/packages/linux.sh amd64` |
-| Linux, ARM64 | `linux-aarch64.AppImage` | 4.4 MB | `sh tools/packages/linux.sh arm64` |
-| Windows 10 or later, x86-64 | `windows.zip` | 3.5 MB | `sh tools/packages/windows.sh` |
+| Mac, from macOS 11, Apple and Intel | `macos.dmg` | 7.7 MB | `sh tools/packages/macos.sh`, on a Mac |
+| Linux, x86-64 | `linux-x86_64.AppImage` | 5.1 MB | `sh tools/packages/linux.sh amd64` |
+| Linux, ARM64 | `linux-aarch64.AppImage` | 5.1 MB | `sh tools/packages/linux.sh arm64` |
+| Windows 10 or later, x86-64 | `windows.zip` | 4.3 MB | `sh tools/packages/windows.sh` |
 | Android 8 or later, ARM64 | `android.apk` | 12 MB | `sh tools/packages/android.sh` |
 
 The last four need Docker, on any computer. The packages come to `work/release/`. Each has one program with everything
@@ -26,22 +26,45 @@ of the original's kinds, or a path of the computer that it was made on.
   [Google's terms](https://developer.android.com/studio/terms) for them.
 - SDL, Nim, the compiler for Windows and Google's tools have a fixed version and a checksum, in `build_sdl.sh`,
   `tools/setup.sh`, `windows.Dockerfile` and `android.Dockerfile`.
+- The containers always begin with the same Debian, and take its packages from an archive as they were on one day. To
+  move to a newer one, change the checksum of the image and the day together, in the three files `*.Dockerfile`.
+
+`sh tools/packages/try.sh PACKAGE` starts a finished one for ten seconds, without a window, and says whether it runs. It
+takes the package of the system that it runs on, but none for Android.
 
 ## A release, step by step
 
-1. Raise the version in `champytoo.nimble`. Put the same version with today's date into `<releases>` of
-   `tools/packages/io.github.champytoo.champytoo.metainfo.xml`.
-2. Run `sh tools/check.sh` with a copy of the original, commit and push.
-3. If you like, try the packages first: on GitHub under Actions, "Release", "Run workflow". This only makes them.
-4. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. `.github/workflows/release.yml` then makes all
-   packages and puts them on a **draft** of a release, with their checksums. Only you see the draft.
-5. Download the packages from the draft and start each one that you can. Write what is new.
-6. Press "Publish release".
+1. Raise the version in `champytoo.nimble`. Put the same version, with today's date and the address of its page, into
+   `<releases>` of `tools/packages/io.github.champytoo.champytoo.metainfo.xml`.
+2. Write what is new for players into [CHANGES.md](CHANGES.md), and what nobody has tried. `git log v0.9.0..` lists all
+   changes since a version. `python3 tools/packages/notes.py 0.9.0` shows what will be on the page of the release.
+3. Run `sh tools/check.sh` with a copy of the original, commit and push.
+4. Try the packages first: on GitHub under Actions, "Release", "Run workflow". This makes all of them, runs the tests
+   that need no original on each system, and starts each package. It publishes nothing. The packages are at the bottom
+   of the page of that run, for three days.
+5. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. `.github/workflows/release.yml` does the same
+   again. If all went well, it puts the packages on a **draft** of a release, with their checksums and what CHANGES.md
+   says. Only you see the draft.
+6. Download the packages from the draft and play with each one that you can. The workflow only sees that a program
+   starts, and not what it shows or how it sounds. It does not start the one for Android.
+7. Press "Publish release".
+
+If something fails after the tag is there, repair it, and use the next version. A tag that others may have seen should
+not move.
 
 While the repository is private, a minute costs $0.062 on a Mac and $0.006 on Linux
-([prices](https://docs.github.com/en/billing/reference/actions-runner-pricing)). A release should cost about $1 of
-the $12 that GitHub gives a free account each month. In a public repository it costs nothing. The workflow has not run
-yet, so this is an estimate.
+([prices](https://docs.github.com/en/billing/reference/actions-runner-pricing)). Each run of the workflow for releases
+should cost about $1.50 of the $12 that GitHub gives a free account each month, and the check of a push to `main` less
+than $0.10. In a public repository both cost nothing. They have not run yet, so these are estimates.
+
+## When the repository becomes public
+
+Some things are settings on GitHub, and only its owner can change them:
+
+- **Settings, Advanced Security, "Private vulnerability reporting": press "Enable".** [SECURITY.md](SECURITY.md) sends
+  people there. GitHub only offers it for public repositories.
+- **Settings, Actions, General:** let GitHub ask you before it runs the checks for somebody who has never contributed.
+- `.github/workflows/check.yml` then checks each push and each pull request on a Mac too, without a change to it.
 
 ## What players see, and what signing would change
 
@@ -68,8 +91,18 @@ The Microsoft Store signs packages itself, but its rules were not looked at.
 **Android.** The player has to allow the program that opens the file, such as the browser, to install others. Every
 package needs a signature, but anybody can make the key. `android.sh` makes one for tests in `work/android-key`. A
 player can only install a new version over the old one if both have the same key. So releases need one of their own,
-which must never be lost or published: name its folder with `ANDROID_KEY`. The user has not decided about it yet, and
-the workflow for releases makes no package for Android until then.
+which must never be lost or published. The user has not made it yet. Until then the workflow for releases says that it
+has no key, and leaves out the package for Android. This makes a key, and gives it to the workflow:
+
+```sh
+ANDROID_KEY=~/champytoo-android-key sh tools/packages/android.sh     # makes the key first, and then a package with it
+base64 -i ~/champytoo-android-key/key | gh secret set ANDROID_KEY
+gh secret set ANDROID_KEY_PASSWORD < ~/champytoo-android-key/password
+```
+
+The folder has the key and its password. Keep a copy of it where it is safe, such as in a program for passwords. GitHub
+keeps both as secrets of the repository: nobody can read them there again, not even you, but whoever may push to the
+repository can use them.
 
 Google wants to know who makes a program, also outside of its store. It began on 30 September 2026 in Brazil,
 Indonesia, Singapore and Thailand, and other countries follow from 2027. This is only for devices that Google has

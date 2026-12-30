@@ -70,8 +70,8 @@ Nobody has tried these yet:
 - **Saved games of CM2 96/97 with the leagues of Scotland**, or from the summer of a World Cup that 96/97 has drawn. The
   import was tried with both for 95/96, but for 96/97 only with games of the leagues of England.
 - **A whole match with sound.** The recordings were only measured. 14 of the 142 kinds of comments have none.
-- **The look of a CRT on a Steam Deck**, on Windows, or with a graphics card other than a Mac's. The user also wants to
-  compare on a Steam Deck how sharp the picture should be at sizes between whole steps (`--light-mixing=0` to `1`).
+- **The look of a CRT on Windows**, or with the graphics card of a PC. The user also wants to compare on a Steam Deck
+  how sharp the picture should be at sizes between whole steps (`--light-mixing=0` to `1`).
 
 ## Left as in the original
 
@@ -114,14 +114,15 @@ match go from 2.6 to 2.4. The wages in Italy and Spain sink by about a third, as
 `tools/packages/` makes packages for Macs, Windows, Linux and Android, and `docs/RELEASING.md` says how to release them.
 Still open:
 
-- Nobody has played on a real computer with Windows or Linux, or on a Steam Deck. The packages were only started with
-  Wine and in containers, where no sound can be heard and no controller is connected.
+- The user has played on a Steam Deck, and on a Retroid Pocket Nova with Pocknix, which is a Linux. Nobody has played on
+  a PC with Windows or Linux, or on a Mac with an Intel processor. The packages for PCs were only started with Wine and
+  in containers, where no sound can be heard and no controller is connected.
 - The package for Android has only run in an emulator with Android 13: the pages, a virtual controller, an import and
-  the beginning of a game. On a real device the speed, the sound and the look have to be tried. The user has a
-  Retroid Pocket Nova.
-- Releases for Android need a key that the user keeps, see `docs/RELEASING.md`. Then the workflow has to make that
-  package too, and `README.md` has to say how to install it.
-- The workflow for releases has never run on GitHub.
+  the beginning of a game. On a real device the speed, the sound and the look have to be tried.
+- Releases for Android need a key that the user keeps. `docs/RELEASING.md` says how to make it. The workflow for
+  releases makes that package as soon as it has the key. Then `README.md` has to say how to install it, and
+  `docs/CHANGES.md` no longer that there is none.
+- The workflow for releases has never run on GitHub, nor the one that checks each push.
 - The user decides when the repository becomes public, and about a tap for Homebrew.
 - Parked by the user until the project has more players: Flathub, and everything that needs an account with Apple.
   `docs/RELEASING.md` keeps what was found out.

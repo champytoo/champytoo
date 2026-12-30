@@ -1,5 +1,6 @@
-# Make the packages for players. With a tag such as v0.9.0 they go on a draft of a release, which
-# nobody sees until somebody publishes it by hand. Started by hand on a branch, they are only made.
+# Make the packages for players, test them and try them. With a tag such as v0.9.0 they go on a draft
+# of a release, which nobody sees until somebody publishes it by hand. When this is started by hand on
+# a branch, they are only made and tried.
 #
 # Never on each push: minutes on a Mac are dear. See `docs/RELEASING.md`.
 name: Release
@@ -13,68 +14,187 @@ jobs:
   version:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      has-android-key: ${{ steps.android.outputs.has-key }}
     steps:
       - uses: actions/checkout@v7
-      - name: The tag has to be the version of the program
+      - name: The tag has to be the version of the program, with something to say about it
         if: github.ref_type == 'tag'
         run: |
           grep -qxF "version = \"${GITHUB_REF_NAME#v}\"" champytoo.nimble
           grep -qF "<release version=\"${GITHUB_REF_NAME#v}\"" tools/packages/*.metainfo.xml
+          python3 tools/packages/notes.py "${GITHUB_REF_NAME#v}"
+      - name: Is there a key for Android?
+        id: android
+        run: |
+          if [ -n "$KEY" ]; then echo "has-key=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=No package for Android::There is no secret ANDROID_KEY to sign it" \
+              "with. docs/RELEASING.md says how to make one."
+          fi
+        env:
+          KEY: ${{ secrets.ANDROID_KEY }}
 
-  linux-and-windows:
+  linux:
     needs: version
     strategy:
       matrix:
         include:
-          - { name: linux-x86_64, runner: ubuntu-latest, script: linux.sh }
-          - { name: linux-aarch64, runner: ubuntu-24.04-arm, script: linux.sh }
-          - { name: windows, runner: ubuntu-latest, script: windows.sh }
+          - { processor: x86_64, runner: ubuntu-latest }
+          - { processor: aarch64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - run: sh tools/packages/${{ matrix.script }}
+      - run: sh tools/packages/linux.sh
       - name: The tests that need nothing of the original
-        if: startsWith(matrix.name, 'linux')
         run: docker build -f tools/packages/linux.Dockerfile --target tests .
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.name }}
-          path: work/release/ChampyToo-*.*
+          name: package-linux-${{ matrix.processor }}
+          path: work/release/ChampyToo-*.AppImage
           if-no-files-found: error
           retention-days: 3
+
+  windows:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh tools/packages/windows.sh
+      - run: sh tools/packages/windows.sh tests
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-windows
+          path: work/release/ChampyToo-*.zip
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tests-for-windows
+          path: work/release/free_tests.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  windows-tests:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: tests-for-windows
+          path: work
+      - name: The tests that need nothing of the original
+        shell: bash
+        # They look for their recordings where they were compiled, which was in /build.
+        run: |
+          mkdir /c/build
+          cp -r tests /c/build/
+          cp work/free_tests.exe /c/build/
+          cd /c/build
+          ./free_tests.exe
+        env:
+          CM9798: no-game
+          SDL_VIDEO_DRIVER: dummy
+          SDL_AUDIO_DRIVER: dummy
 
   macos:
     needs: version
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: brew install pkg-config
       - run: sh tools/packages/macos.sh
+      - name: The tests that need nothing of the original
+        run: PKG_CONFIG_LIBDIR="$PWD/work/sdl/macos/lib/pkgconfig" sh tools/check.sh 3
       - uses: actions/upload-artifact@v7
         with:
-          name: macos
+          name: package-macos
           path: work/release/ChampyToo-*.dmg
           if-no-files-found: error
           retention-days: 3
 
+  android:
+    needs: version
+    # Not for other branches: they may have changes by somebody who should not get at the key.
+    if: >-
+      needs.version.outputs.has-android-key == 'yes'
+      && (github.ref_type == 'tag' || github.ref_name == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make the package, and sign it with the key for releases
+        run: |
+          export ANDROID_KEY="$RUNNER_TEMP/android-key"
+          mkdir -m 700 "$ANDROID_KEY"
+          echo "$KEY" | base64 --decode > "$ANDROID_KEY/key"
+          echo "$PASSWORD" > "$ANDROID_KEY/password"
+          sh tools/packages/android.sh
+        env:
+          KEY: ${{ secrets.ANDROID_KEY }}
+          PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-android
+          path: work/release/ChampyToo-*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # Does each package start, on a computer that has not made it?
+  try:
+    needs: [linux, windows, macos]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { package: linux-x86_64, runner: ubuntu-latest }
+          - { package: linux-aarch64, runner: ubuntu-24.04-arm }
+          - { package: windows, runner: windows-latest }
+          - { package: macos, runner: macos-latest }
+          - { package: macos, runner: macos-26-intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-${{ matrix.package }}
+          path: package
+      - name: On an old Linux with nothing installed
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD:/here:ro" -w /here debian:bullseye-slim \
+            sh tools/packages/try.sh package/*
+      - name: On this computer
+        if: runner.os != 'Linux'
+        shell: bash
+        run: sh tools/packages/try.sh package/*
+
   draft:
-    if: github.ref_type == 'tag'
-    needs: [linux-and-windows, macos]
+    needs: [version, linux, windows, windows-tests, macos, android, try]
+    # Android may have been skipped, but nothing may have failed.
+    if: ${{ github.ref_type == 'tag' && !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: packages
+          pattern: package-*
           merge-multiple: true
       - name: Put them on a draft
         run: |
-          (cd packages && sha256sum * > SHA256SUMS.txt)
+          (cd packages && sha256sum -- * > SHA256SUMS.txt)
+          python3 tools/packages/notes.py "${GITHUB_REF_NAME#v}" > notes.md
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "ChampyToo ${GITHUB_REF_NAME#v}" --generate-notes packages/*
+            --title "ChampyToo ${GITHUB_REF_NAME#v}" --notes-file notes.md packages/*
         env:
           GH_TOKEN: ${{ github.token }}

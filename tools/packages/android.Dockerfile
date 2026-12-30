@@ -2,8 +2,14 @@
 # larger ones, such as Gradle and Android Studio, as there is only one Java file of our own.
 #
 # Whoever builds this accepts Google's terms: https://developer.android.com/studio/terms
-FROM debian:trixie-slim AS tools
-RUN apt-get update -q \
+#
+# Debian's packages are those of one day, from an archive that keeps them all.
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS tools
+RUN rm /etc/apt/sources.list.d/* \
+ && for source in "debian/20261218T000000Z trixie" "debian-security/20261218T000000Z trixie-security"; do \
+      echo "deb [check-valid-until=no] http://snapshot.debian.org/archive/$source main"; \
+    done > /etc/apt/sources.list \
+ && apt-get update -q \
  && apt-get install -qy --no-install-recommends ca-certificates cmake curl gcc git libc6-dev make \
     openjdk-21-jdk-headless perl pkgconf python3 unzip xz-utils zip
 ENV ANDROID_HOME=/opt/android

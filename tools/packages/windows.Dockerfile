@@ -2,9 +2,15 @@
 # computer with Windows is neither needed nor easier.
 #
 # The program uses the C library that is a part of Windows since version 10.
-FROM debian:trixie-slim AS setup
+#
+# Debian's packages are those of one day, from an archive that keeps them all.
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS setup
 ARG compiler=20261215
-RUN apt-get update -q \
+RUN rm /etc/apt/sources.list.d/* \
+ && for source in "debian/20261218T000000Z trixie" "debian-security/20261218T000000Z trixie-security"; do \
+      echo "deb [check-valid-until=no] http://snapshot.debian.org/archive/$source main"; \
+    done > /etc/apt/sources.list \
+ && apt-get update -q \
  && apt-get install -qy --no-install-recommends ca-certificates cmake curl gcc git libc6-dev make \
     ninja-build perl pkgconf python3 xz-utils zip
 RUN case $(uname -m) in \
