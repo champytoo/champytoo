@@ -2,7 +2,7 @@
 
 import std/[algorithm, math, options, sequtils, sets, strutils, unicode]
 import ../io/[database_fields, databases, game_files, official_databases]
-import ../sim/name_book
+import ../sim/[calendar, name_book]
 import ../sim/start/[entries, team_intake]
 import game_library
 
@@ -12,37 +12,82 @@ type
   DatabaseDraft* = ref object
     files*: array[DatabaseKind, Database]
     isChanged*: bool
-  RecordNote* = object
-    ## What a list says of a record.
-    name*, country*, club*: string ## of a team, `club` is its division
 
 const
   fileNames: array[DatabaseKind, string] = databaseFiles
+  nameFields: array[DatabaseKind, string] = ["UK Long Name", "Second Name", "Second Name"]
+  usualColumns: array[DatabaseKind, array[2, string]] = [
+    ["Nation", "Division"], ["Nation", "Current Club"], ["Nation", "Current Club"]]
 
 proc openDraft*(readOfficial: ReadOfficial): DatabaseDraft =
   ## Everything in the files of a game. Raises a `DatabaseError` if one of them cannot be read.
   result = DatabaseDraft()
   for kind, file in fileNames: result.files[kind] = readOfficial(file).readAnyDatabase
 
-func describe*(draft: DatabaseDraft; kind: DatabaseKind; row: int): RecordNote =
+func nameOf*(draft: DatabaseDraft; kind: DatabaseKind; row: int): string =
+  ## What a record is called.
   template database: untyped = draft.files[kind]
-  if kind == teamRecords:
-    RecordNote(name: database.text(row, "UK Long Name"), country: database.text(row, "Nation"),
-               club: database.text(row, "Division"))
-  else:
-    let names = database.text(row, "First Name") & " " & database.text(row, "Second Name")
-    RecordNote(name: strutils.strip(names), country: database.text(row, "Nation"),
-               club: database.text(row, "Current Club"))
+  result = database.text(row, nameFields[kind])
+  if kind != teamRecords: result = strutils.strip(database.text(row, "First Name") & " " & result)
+
+func nameField*(draft: DatabaseDraft; kind: DatabaseKind): string =
+  ## The field with the name of a team, or with the family name.
+  draft.files[kind].nameInFile(nameFields[kind])
+
+func usualFields*(draft: DatabaseDraft; kind: DatabaseKind): seq[string] =
+  ## What a list shows of a record behind its name, until the player chooses other fields.
+  usualColumns[kind].mapIt(draft.files[kind].nameInFile(it))
+
+# --- Lists of records ---
+# Which records a list shows, and in which order.
 
 func search*(draft: DatabaseDraft; kind: DatabaseKind; text: string): seq[int] =
-  ## The records with a text in the name, the country, or the club or division. Without a text these
-  ## are all.
-  result = @[]
+  ## The records with a text in their name or in any field. Without a text these are all.
+  template database: untyped = draft.files[kind]
+  if text == "": return toSeq(0 ..< database.len)
   let wanted = unicode.toLower(text)
-  for row in 0 ..< draft.files[kind].len:
-    let note = draft.describe(kind, row)
-    if wanted == "" or
-        [note.name, note.country, note.club].anyIt(wanted in unicode.toLower(it)): result.add row
+  let fields = database.listFields.filterIt(database.isText(it))
+  result = @[]
+  for row in 0 ..< database.len:
+    if wanted in unicode.toLower(draft.nameOf(kind, row)) or
+        fields.anyIt(wanted in unicode.toLower(database.text(row, it))): result.add row
+
+func sort*(draft: DatabaseDraft; kind: DatabaseKind; rows: var seq[int]; field: string;
+           fromHighest: bool) =
+  ## Sort records by a field. Those with the same in it stay in the order that they had, so that one
+  ## can sort by several fields one after the other. People with the same family name follow each
+  ## other by their first names.
+  template database: untyped = draft.files[kind]
+  let isNumber = not database.isText(field)
+  let rule = database.ruleOf(kind, field)
+  func keyOf(row: int): tuple[number: int; text: string] =
+    if isNumber: return (database.number(row, field).get(notSet), "")
+    let text = database.text(row, field)
+    case rule.kind
+    of date:
+      let day = text.toDate.get(Date())
+      (400 * day.year + 32 * day.month + day.day, "")
+    of month:
+      let month = text.toMonth.get(Month())
+      (12 * month.year + month.month, "")
+    else:
+      let hasFirst = kind != teamRecords and field == draft.nameField(kind)
+      (0, unicode.toLower(if hasFirst: text & " " & database.text(row, "First Name") else: text))
+  var keys = rows.mapIt((key: it.keyOf, row: it))
+  keys.sort(proc (one, other: auto): int = cmp(one.key, other.key),
+            if fromHighest: Descending else: Ascending)
+  rows = keys.mapIt(it.row)
+
+func without*(rows, deleted: seq[int]): seq[int] =
+  ## What is left of a list when some records have been deleted: the ones behind them move up.
+  let gone = deleted.sorted
+  result = @[]
+  for row in rows:
+    let before = gone.lowerBound(row)
+    if before == gone.len or gone[before] != row: result.add row - before
+
+# --- Changes ---
+# What the player can do with the records, and what follows from it.
 
 func listTexts(database: Database; field: string): HashSet[string] =
   ## Everything but nothing that is in a field.
@@ -101,11 +146,11 @@ func change*(draft: DatabaseDraft; kind: DatabaseKind; row: int; field, text: st
 func add*(draft: DatabaseDraft; kind: DatabaseKind; name: string): int =
   ## A new record with only a name. Raises a `ValueError` as before.
   result = draft.files[kind].add
-  draft.files[kind].write(result, if kind == teamRecords: "UK Long Name" else: "Second Name", name)
+  draft.files[kind].write(result, nameFields[kind], name)
   draft.isChanged = true
 
-func delete*(draft: DatabaseDraft; kind: DatabaseKind; row: int) =
-  draft.files[kind].delete(row)
+func delete*(draft: DatabaseDraft; kind: DatabaseKind; rows: varargs[int]) =
+  draft.files[kind].delete(rows)
   draft.isChanged = true
 
 func moveClubs*(draft: DatabaseDraft): seq[MovedClub] =

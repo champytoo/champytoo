@@ -23,8 +23,13 @@ proc openInvented(): DatabaseDraft = openDraft(openOfficial(inventedFolder))
 proc rowOf(draft: DatabaseDraft; kind: DatabaseKind; name: string): int =
   ## The record with exactly this name.
   for row in draft.search(kind, name):
-    if draft.describe(kind, row).name == name: return row
+    if draft.nameOf(kind, row) == name: return row
   -1
+
+proc fieldOf(name: string): int =
+  ## The button of a field of the players, where one chooses what the list shows.
+  let fields = openInvented().files[playerRecords].listFields.filterIt(it != "Second Name")
+  firstRow + fields.find(name)
 
 proc countEnglish(draft: DatabaseDraft): CountryCount =
   draft.countByCountry.filterIt(it.name == "England")[0]
@@ -85,20 +90,54 @@ suite "the records of a database":
 suite "a draft of a database":
   test "finds records by a part of a name, in small or large letters":
     let draft = openInvented()
-    let team = draft.describe(teamRecords, draft.files[teamRecords].len - 1)
-    check draft.search(teamRecords, team.name).len > 0
+    let team = draft.nameOf(teamRecords, draft.files[teamRecords].len - 1)
+    check draft.search(teamRecords, team).len > 0
     check draft.search(teamRecords, "ENGLAND") == draft.search(teamRecords, "england")
     check draft.search(teamRecords, "").len == draft.files[teamRecords].len
+
+  test "finds records by anything that is written in them":
+    let draft = openInvented()
+    draft.change(playerRecords, 7, "Date of Birth", "13.8.70")
+    check 7 in draft.search(playerRecords, "13.8.70")
+    draft.change(teamRecords, 3, "Stadium Name", "The Meadow")
+    check draft.search(teamRecords, "the meadow") == @[3]
+
+  test "sorts records by one field after the other":
+    let draft = openInvented()
+    for row, (first, second, born, ability) in [("Bo", "Ask", "1.2.71", "90"),
+                                                ("Al", "Ask", "13.8.70", "120"),
+                                                ("Cy", "Åkers", "2.2.70", "120")]:
+      draft.change(playerRecords, row, "First Name", first)
+      draft.change(playerRecords, row, "Second Name", second)
+      draft.change(playerRecords, row, "Date of Birth", born)
+      draft.change(playerRecords, row, "Ability", ability)
+    var rows = @[0, 1, 2]
+    draft.sort(playerRecords, rows, "Second Name", fromHighest = false)
+    check rows == @[1, 0, 2]
+    draft.sort(playerRecords, rows, "Ability", fromHighest = true)
+    check rows == @[1, 2, 0] # The two with 120 stay in the order of their names.
+    draft.sort(playerRecords, rows, "Date of Birth", fromHighest = false)
+    check rows == @[2, 1, 0]
+
+  test "deletes several records, and the rest of a list stays right":
+    let draft = openInvented()
+    let count = draft.files[playerRecords].len
+    let rows = @[9, 2, 5, 0, 7]
+    let names = rows.mapIt(draft.nameOf(playerRecords, it))
+    draft.delete(playerRecords, 2, 5)
+    check draft.files[playerRecords].len == count - 2
+    check rows.without(@[2, 5]).mapIt(draft.nameOf(playerRecords, it)) ==
+      @[names[0], names[3], names[4]]
 
   test "lets everybody go along when a club gets another name":
     let draft = openInvented()
     let row = draft.search(teamRecords, "EPR")[0]
-    let before = draft.describe(teamRecords, row).name
+    let before = draft.nameOf(teamRecords, row)
     proc countPeople(name: string): int =
       result = 0
       for kind in [playerRecords, managerRecords]:
         for person in 0 ..< draft.files[kind].len:
-          if draft.describe(kind, person).club == name: inc result
+          if draft.files[kind].text(person, "Current Club") == name: inc result
     let people = countPeople(before)
     draft.change(teamRecords, row, "UK Short Name", "Athletic")
     draft.change(teamRecords, row, "UK Long Name", "Athletic Club")
@@ -167,7 +206,7 @@ suite "the database editor":
     # The first field is the long name, and all letters of the old one go away.
     let old = openInvented()
     let row = old.search(teamRecords, "EPR")[0]
-    let name = old.describe(teamRecords, row).name
+    let name = old.nameOf(teamRecords, row)
     discard folder.change(["EPR", '\b'.repeat(name.len) & "Athletic Club", ""], edit, teams,
                           firstRow, firstRow, doneTarget, doneTarget, doneTarget)
     let read = openOfficial(folder.changedIn)
@@ -185,12 +224,38 @@ suite "the database editor":
 
   test "adds a player and deletes one":
     let folder = newFolder()
-    let first = openInvented().describe(playerRecords, 0).name
+    let first = openInvented().nameOf(playerRecords, 0)
     discard folder.change(["", "Newman", ""], edit, players, cornerTarget, doneTarget, firstRow,
                           cornerTarget, yes, doneTarget, doneTarget)
     let draft = openDraft(openOfficial(folder.changedIn))
     check draft.rowOf(playerRecords, "Newman") == draft.files[playerRecords].len - 1
-    check draft.describe(playerRecords, 0).name != first
+    check draft.nameOf(playerRecords, 0) != first
+
+  test "sorts a list by a column, and changes a value there":
+    let folder = newFolder()
+    var best = openInvented()
+    var rows = best.search(playerRecords, "")
+    best.sort(playerRecords, rows, "Ability", fromHighest = true)
+    # Instead of the club, the list shows the ability, behind the country.
+    discard folder.change(["", "\b\b\b77", ""], edit, players, fieldsTarget,
+                          fieldOf("Current Club"), fieldOf("Ability"), doneTarget, firstHeadTarget +
+                              2, valueTarget(1, 1),
+                          doneTarget, doneTarget, doneTarget)
+    let draft = openDraft(openOfficial(folder.changedIn))
+    check draft.files[playerRecords].number(rows[1], "Ability") == some(77)
+    check draft.files[playerRecords].number(rows[0], "Ability") ==
+      best.files[playerRecords].number(rows[0], "Ability")
+
+  test "deletes the records between two numbers of a list, if the player is sure":
+    let folder = newFolder()
+    let before = openInvented()
+    let played = folder.change(["", "3-2", "3-5", ""], edit, players, deleteTarget, doneTarget,
+                               deleteTarget, yes, doneTarget, doneTarget)
+    check played.clicker.findPages("The list has the numbers from 1 to").len == 1
+    let draft = openDraft(openOfficial(folder.changedIn))
+    check draft.files[playerRecords].len == before.files[playerRecords].len - 3
+    check draft.nameOf(playerRecords, 1) == before.nameOf(playerRecords, 1)
+    check draft.nameOf(playerRecords, 2) == before.nameOf(playerRecords, 5)
 
   test "says what cannot be in a field, and asks again":
     let folder = newFolder()

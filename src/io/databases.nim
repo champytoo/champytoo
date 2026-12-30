@@ -221,11 +221,15 @@ func add*(database: var Database): int =
   database.count(result + 1)
   if uniqueNumber in database.columns: database.write(result, uniqueNumber, some(next))
 
-func delete*(database: var Database; row: int) =
-  ## Take out one record.
-  let start = database.start + row * database.recordSize
-  database.data.delete(start ..< start + database.recordSize)
-  database.count(database.len - 1)
+func delete*(database: var Database; rows: varargs[int]) =
+  ## Take out some records.
+  let gone = rows.toHashSet
+  var data = database.data[0 ..< database.start]
+  for row in 0 ..< database.len:
+    let start = database.start + row * database.recordSize
+    if row notin gone: data.add database.data[start ..< start + database.recordSize]
+  database.data = data
+  database.count(database.len - gone.len)
 
 func contents*(database: Database): string = database.data
   ## All of the file.
@@ -257,6 +261,13 @@ func findOlderYear*(players: Database): Option[int] =
   if not players.isOlder: none(int)
   elif players.has("Reputation"): some(1996)
   else: some(1995)
+
+func nameInFile*(database: Database; field: string): string =
+  ## What the file itself calls a field with this name of 1997/98.
+  result = field
+  if field in database.fields: return
+  for (name, before) in otherNames:
+    if name == field and before in database.fields: return before
 
 func readAnyDatabase*(data: string): Database =
   ## The database in the contents of a file of either version, with the names for 1997/98.

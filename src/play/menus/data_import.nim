@@ -78,7 +78,7 @@ proc tellMoves(display: Display; draft: DatabaseDraft; moves: seq[MovedClub]) =
   var view = PickView(title: title(), subtitle: tr"Moved Clubs",
     advice: tr"The divisions had other sizes than in 1997/98, so some clubs have moved.")
   for club in moves:
-    view.rows.add PickRow(name: draft.describe(teamRecords, club.entry).name,
+    view.rows.add PickRow(name: draft.nameOf(teamRecords, club.entry),
                           note: club.after.nameDivision)
   while display.pick(view).isSome: discard
 

@@ -6,9 +6,19 @@ import ../../ui/[database_pages, display, languages, list_pages, menus, page, pa
 import ../../world/[database_drafts, game_library]
 import data_import, menus
 
-type Editor = object
-  display: Display
-  draft: DatabaseDraft
+type
+  Editor = ref object
+    display: Display
+    draft: DatabaseDraft
+    columns: array[DatabaseKind, seq[string]] ## the fields that a list shows behind the names
+  RecordList = object
+    ## Some records of a kind, as the player looks at them.
+    kind: DatabaseKind
+    words: string ## that were searched for
+    rows: seq[int]
+    sortedBy: Option[int] ## the column, where 0 is that of the names
+    fromHighest: bool
+    pages: Pages
 
 const
   mostNameLetters = 30
@@ -22,9 +32,6 @@ proc tell(editor: Editor; heading, text: string) =
 func rowsOn[T](pages: Pages; rows: seq[T]; perPage: int): seq[T] =
   rows[pages.rowsShown(rows.len, perPage)]
 
-func toRow(note: RecordNote): RecordRow =
-  RecordRow(name: note.name, country: note.country, club: note.club)
-
 func colorOf(word: string): Option[PaletteColor] =
   if word in colorsOfWords: some(PaletteColor(colorsOfWords[word])) else: none(PaletteColor)
 
@@ -35,7 +42,7 @@ proc askForWords(editor: Editor; kind: DatabaseKind): Option[string] =
               of playerRecords: tr"Search Players"
               of managerRecords: tr"Search Managers"
   editor.display.askForText(TextRequest(title: title, mostLetters: mostNameLetters,
-    prompt: tr"Part of a name, a country, a club or a division. Nothing finds all"))
+    prompt: tr"A part of anything that is written there. Nothing finds all"))
 
 func describeSearch(kind: DatabaseKind; words: string): string =
   if words != "": return tr("Search: {words}", words = words)
@@ -44,33 +51,59 @@ func describeSearch(kind: DatabaseKind; words: string): string =
   of playerRecords: tr"All Players"
   of managerRecords: tr"All Managers"
 
-proc chooseRecord(editor: Editor; kind: DatabaseKind; words, corner: string;
-                  pages: var Pages): Option[int] =
-  ## A record out of those with some words; -1 for the button in the corner, none to go back.
-  let found = editor.draft.search(kind, words)
-  pages.count = found.len.countPages
-  pages.shown = min(pages.shown, pages.count)
+# --- Lists of records ---
+# The player looks at some records, sorts them, and picks what to change.
+
+proc search(editor: Editor; kind: DatabaseKind; words: string): RecordList =
+  RecordList(kind: kind, words: words, rows: editor.draft.search(kind, words),
+             pages: Pages(shown: 1))
+
+proc sort(editor: Editor; list: var RecordList; column: int) =
+  ## Sort a list by a column, or turn its order round if it is sorted by that already. Numbers begin
+  ## with the highest one.
+  let field = if column == 0: editor.draft.nameField(list.kind) else: editor.columns[list.kind][
+      column - 1]
+  list.fromHighest = if list.sortedBy == some(column): not list.fromHighest
+                     else: not editor.draft.files[list.kind].isText(field)
+  list.sortedBy = some(column)
+  editor.draft.sort(list.kind, list.rows, field, list.fromHighest)
+
+func toWord(field, value: string): WordRow =
+  WordRow(text: value, color: if field in colorFields: value.colorOf else: none(PaletteColor))
+
+proc readRow(editor: Editor; kind: DatabaseKind; row: int): RecordRow =
+  RecordRow(name: editor.draft.nameOf(kind, row),
+            values: editor.columns[kind].mapIt(it.toWord(editor.draft.files[kind].show(row, it))))
+
+proc ask(editor: Editor; list: var RecordList; isChoice = false): int =
+  ## Show a list, in the order that the player wants, until they click something else.
   while true:
-    let shown = pages.rowsOn(found, rowsPerPage)
-    let rows = shown.mapIt(editor.draft.describe(kind, it).toRow)
-    editor.display.show(recordsPage(editor.display.lettering, kind.trName,
-                                    kind.describeSearch(words), corner, rows, pages))
-    let number = editor.display.ask
-    if pages.turn(editor.display, number): continue
-    case number
-    of doneTarget: return none(int)
-    of cornerTarget: return some(-1)
-    else: return some(shown[number - firstRowTarget])
+    list.pages.count = list.rows.len.countPages
+    list.pages.shown = min(list.pages.shown, list.pages.count)
+    let rows = list.pages.rowsOn(list.rows, rowsPerPage).mapIt(editor.readRow(list.kind, it))
+    editor.display.show(recordsPage(editor.display.lettering, RecordsShown(
+      title: list.kind.trName, subtitle: list.kind.describeSearch(list.words),
+      fields: editor.columns[list.kind], sortedBy: list.sortedBy, rows: rows, pages: list.pages,
+      isChoice: isChoice)))
+    result = editor.display.ask
+    if result in firstHeadTarget .. firstHeadTarget + mostColumns:
+      editor.sort(list, result - firstHeadTarget)
+    elif not list.pages.turn(editor.display, result): return
+
+func rowAt(list: RecordList; place: int): int =
+  ## The record in a line of the page.
+  list.rows[(list.pages.shown - 1) * rowsPerPage + place]
 
 proc chooseClub(editor: Editor): Option[string] =
   ## The name of a club, "" for none, or nothing if the player gives up.
   let words = editor.askForWords(teamRecords)
   if words.isNone: return none(string)
-  var pages = Pages(shown: 1)
-  let row = editor.chooseRecord(teamRecords, words.get, tr("None", context = "no club"), pages)
-  if row.isNone: none(string)
-  elif row.get < 0: some("")
-  else: some(editor.draft.describe(teamRecords, row.get).name)
+  var list = editor.search(teamRecords, words.get)
+  let number = editor.ask(list, isChoice = true)
+  case number
+  of doneTarget: none(string)
+  of cornerTarget: some("")
+  else: some(editor.draft.nameOf(teamRecords, list.rowAt(number - firstRowTarget)))
 
 proc chooseWord(editor: Editor; field: string; words: seq[string]): Option[string] =
   ## The same for a field with only a few possibilities.
@@ -170,19 +203,24 @@ proc askForValue(editor: Editor; kind: DatabaseKind; row: int; field: string): O
       let next = before.parseInt + 1
       some($(if next in rule.numbers: next else: rule.numbers.a))
 
-proc delete(editor: Editor; kind: DatabaseKind; row: int): bool =
-  ## Take a record out, if the player is sure.
-  let name = editor.draft.describe(kind, row).name
+proc delete(editor: Editor; kind: DatabaseKind; rows: seq[int]): bool =
+  ## Take records out, if the player is sure.
+  let (first, last) = (editor.draft.nameOf(kind, rows[0]), editor.draft.nameOf(kind, rows[^1]))
+  let isOne = rows.len == 1
   let question = case kind
-                 of teamRecords: tr"Delete Team"
-                 of playerRecords: tr"Delete Player"
-                 of managerRecords: tr"Delete Manager"
-  result = editor.display.confirm(Message(heading: title(), title: question, isLine: true,
-                                          text: tr("Delete <{name}> ?", name = name)))
-  if result: editor.draft.delete(kind, row)
+                 of teamRecords: (if isOne: tr"Delete Team" else: tr"Delete Teams")
+                 of playerRecords: (if isOne: tr"Delete Player" else: tr"Delete Players")
+                 of managerRecords: (if isOne: tr"Delete Manager" else: tr"Delete Managers")
+  let text = if isOne: tr("Delete <{name}> ?", name = first)
+             else: tr("Delete {number} records, from <{first}> to <{last}> ?",
+                      number = rows.len.groupDigits, first = first, last = last)
+  result = editor.display.confirm(Message(heading: title(), title: question, isLine: isOne,
+                                          text: text))
+  if result: editor.draft.delete(kind, rows)
 
-proc editRecord(editor: Editor; kind: DatabaseKind; row: int) =
-  ## Show one record until the player goes back or deletes it.
+proc editRecord(editor: Editor; kind: DatabaseKind; row: int): bool =
+  ## Show one record until the player goes back or deletes it. Is it still there then?
+  result = true
   let fields = editor.draft.files[kind].listFields
   var pages = Pages(shown: 1, count: fields.len.countPages(fieldsPerPage))
   template database: untyped = editor.draft.files[kind]
@@ -195,34 +233,92 @@ proc editRecord(editor: Editor; kind: DatabaseKind; row: int) =
                         color: if field in colorFields: value.colorOf
                                                           else: none(PaletteColor))
     editor.display.show(recordPage(editor.display.lettering, kind.trName,
-                                   editor.draft.describe(kind, row).name, rows, pages))
+                                   editor.draft.nameOf(kind, row), rows, pages))
     let number = editor.display.ask
     if pages.turn(editor.display, number): continue
     case number
     of doneTarget: return
     of cornerTarget:
-      if editor.delete(kind, row): return
+      if editor.delete(kind, @[row]): return false
     else:
       let field = shown[number - firstRowTarget]
       let value = editor.askForValue(kind, row, field)
       if value.isSome: editor.draft.change(kind, row, field, value.get)
 
-proc addRecord(editor: Editor; kind: DatabaseKind) =
+proc addRecord(editor: Editor; list: var RecordList) =
   ## Begin with a name, and let the player fill in the rest.
-  let rule = FieldRule(kind: freeText)
-  let field = if kind == teamRecords: "UK Long Name" else: "Second Name"
-  let name = editor.typeValue(kind, field, "", rule).get("")
-  if name != "": editor.editRecord(kind, editor.draft.add(kind, name))
+  let name = editor.typeValue(list.kind, editor.draft.nameField(list.kind), "", FieldRule(
+      kind: freeText))
+  if name.get("") == "": return
+  let row = editor.draft.add(list.kind, name.get)
+  if editor.editRecord(list.kind, row): list.rows.add row
+
+proc chooseColumns(editor: Editor; kind: DatabaseKind) =
+  ## Let the player say which fields a list shows.
+  template columns: untyped = editor.columns[kind]
+  let fields = editor.draft.files[kind].listFields.filterIt(it != editor.draft.nameField(kind))
+  var pages = Pages(shown: 1, count: fields.len.countPages(wordsPerPage))
+  while true:
+    let shown = pages.rowsOn(fields, wordsPerPage)
+    editor.display.show(wordsPage(editor.display.lettering, kind.trName, tr"Fields in the List",
+                                  shown.mapIt(WordRow(text: it, isChosen: it in columns)), pages))
+    let number = editor.display.ask
+    if pages.turn(editor.display, number): continue
+    if number == doneTarget: return
+    if number == cornerTarget: columns.setLen(0)
+    else:
+      let field = shown[number - firstRowTarget]
+      if field in columns: columns.keepItIf(it != field)
+      elif columns.len < mostColumns: columns.add field
+      else: editor.tell(tr"Not Possible", tr("The list has room for {number} fields. Take " &
+                                             "another one out first.", number = mostColumns))
+
+func readRange(text: string; most: int): Option[Slice[int]] =
+  ## Two numbers of a list such as `3-20`, or only one of them.
+  let parts = text.split('-').mapIt(it.strip)
+  if parts.len > 2 or not parts.allIt(it.len in 1 .. 9 and it.allCharsInSet(Digits)): return
+  let numbers = parts[0].parseInt .. parts[^1].parseInt
+  if numbers.a >= 1 and numbers.a <= numbers.b and numbers.b <= most: some(numbers)
+  else: none(Slice[int])
+
+proc deleteSeveral(editor: Editor; list: var RecordList) =
+  ## Ask for the numbers of the first and the last one.
+  const mostLetters = 15
+  if list.rows.len == 0: return
+  let typed = editor.display.askForText(TextRequest(
+    title: tr"Delete Several", mostLetters: mostLetters,
+    prompt: tr"The numbers of the first and the last one, such as 3-20"))
+  if typed.get("").strip == "": return
+  let numbers = typed.get.readRange(list.rows.len)
+  if numbers.isNone:
+    editor.tell(tr"Not Possible", tr("The list has the numbers from 1 to {most}.",
+                                     most = list.rows.len))
+    return
+  let rows = list.rows[numbers.get.a - 1 .. numbers.get.b - 1]
+  if editor.delete(list.kind, rows): list.rows = list.rows.without(rows)
 
 proc editRecords(editor: Editor; kind: DatabaseKind) =
   ## Let the player find records and change them.
   let words = editor.askForWords(kind)
   if words.isNone: return
-  var pages = Pages(shown: 1)
+  var list = editor.search(kind, words.get)
   while true:
-    let row = editor.chooseRecord(kind, words.get, tr"Add", pages)
-    if row.isNone: return
-    if row.get < 0: editor.addRecord(kind) else: editor.editRecord(kind, row.get)
+    let number = editor.ask(list)
+    case number
+    of doneTarget: return
+    of cornerTarget: editor.addRecord(list)
+    of deleteTarget: editor.deleteSeveral(list)
+    of fieldsTarget:
+      editor.chooseColumns(kind)
+      list.sortedBy = none(int)
+    elif number >= firstValueTarget:
+      let (place, column) = number.placeOfValue
+      let (row, field) = (list.rowAt(place), editor.columns[kind][column])
+      let value = editor.askForValue(kind, row, field)
+      if value.isSome: editor.draft.change(kind, row, field, value.get)
+    else:
+      let row = list.rowAt(number - firstRowTarget)
+      if not editor.editRecord(kind, row): list.rows = list.rows.without(@[row])
 
 # --- Statistics ---
 # Tables about what is in the database.
@@ -328,11 +424,12 @@ proc save(editor: Editor; library: Library; before: Collection) =
 
 proc editDatabase*(display: Display; library: Library; database: Collection) =
   ## Let the player change teams, players and managers until they are done.
-  var editor = Editor(display: display)
+  let editor = Editor(display: display)
   try: editor.draft = openDraft(openOfficial(database.folder))
   except DatabaseError as error:
     display.tell(error[].tellUnreadable(title(), database.folder.readable))
     return
+  for kind, columns in editor.columns.mpairs: columns = editor.draft.usualFields(kind)
   while true:
     display.show(databaseMenu(display.lettering, toSeq(DatabaseKind).mapIt(it.trName)))
     let number = display.ask

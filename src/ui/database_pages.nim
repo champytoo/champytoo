@@ -51,9 +51,6 @@ func tellFaults*(faults: seq[DatabaseFault]; heading, folder: string): Message =
 # The pages of the database editor.
 
 type
-  RecordRow* = object
-    ## Somebody in a list, or a team.
-    name*, country*, club*: string
   FieldRow* = object
     ## A field of a record, and what is in it.
     name*, value*: string
@@ -62,11 +59,31 @@ type
     ## Something that can be chosen for a field.
     text*: string
     color*: Option[PaletteColor]
+    isChosen*: bool ## already, where several can be
+  RecordRow* = object
+    ## Somebody in a list, or a team, and what is in some fields.
+    name*: string
+    values*: seq[WordRow]
+  RecordsShown* = object
+    ## A page of a list of records.
+    title*, subtitle*: string
+    fields*: seq[string] ## the headings of the columns behind the names
+    sortedBy*: Option[int] ## the column, where 0 is that of the names
+    rows*: seq[RecordRow]
+    pages*: Pages
+    isChoice*: bool ## One of them is wanted for a field, so that nothing can be changed here.
 
 const
   statisticsTarget* = 10 ## on the menu, after what can be changed
   firstRowTarget* = 2
-  recordWeights = [6, 4, 4]
+  firstHeadTarget* = 20 ## of the names, and then those of the other columns
+  (fieldsTarget*, deleteTarget*) = (30, 31)
+  firstValueTarget* = 200
+  mostColumns* = 5 ## behind the names
+  listButtons = area(0, 57, 240, 21)
+  fieldsArea = area(539, 57, 101, 21)
+  adviceArea = area(20, 423, 601, 20)
+  (numberWeight, recordWeight, otherWeight) = (6, 28, 52)
   fieldColumns = 2
   fieldLines = 16
   fieldsPerPage* = fieldColumns * fieldLines
@@ -86,18 +103,6 @@ func databaseMenu*(lettering: Lettering; kinds: openArray[string]): Page =
   menu.items.add MenuItem(text: tr"Statistics", number: statisticsTarget)
   menuPage(lettering, Game(), menu)
 
-func recordsPage*(lettering: Lettering; title, subtitle, corner: string; rows: seq[RecordRow];
-                  pages: Pages): Page =
-  ## Some records, of which these rows are on this page.
-  result = listPage(lettering, Game(), title, titleColors, subtitle, pages)
-  result.addCorner(corner)
-  for i, row in rows:
-    let cells = recordWeights.cells(i)
-    result.addTarget(firstRowTarget + i, cells[0].upTo(cells[2]))
-    result.writeLeft(cells[0], " " & row.name, style(large, silver))
-    result.writeLeft(cells[1], row.country, style(small, softYellow))
-    result.writeLeft(cells[2], row.club, style(small, orange))
-  result.opening.start = some(firstRowTarget)
 
 func gridPage(lettering: Lettering; title, subtitle, corner: string; pages: Pages): Page =
   ## A page for many small things in columns.
@@ -125,6 +130,46 @@ func writeValue(page: var Page; place: Area; text: string; color: Option[Palette
     place.width -= sampleWidth + gap
   page.writeLeft(place, text, style)
 
+func valueTarget*(row, column: int): int = firstValueTarget + mostColumns * row + column
+  ## That of a value in a list.
+
+func placeOfValue*(number: int): tuple[row, column: int] =
+  ((number - firstValueTarget) div mostColumns, (number - firstValueTarget) mod mostColumns)
+
+func addButtons(page: var Page; shown: RecordsShown) =
+  ## What can be done with the list, and how to do the rest.
+  if shown.isChoice:
+    page.addCorner(tr("None", context = "no club"))
+    return
+  page.addBar(listButtons, [barButton(some(cornerTarget), @[tr"Add"], tiny),
+                            barButton(some(deleteTarget), @[tr"Delete Several"], tiny)])
+  page.addBar(fieldsArea, [barButton(some(fieldsTarget), @[tr"Fields"], tiny)])
+  page.writeCentered(adviceArea, [tr("Choose a name to see all fields, a value to change it, or " &
+                                     "a heading to sort the list.")], style(small, white))
+
+func recordsPage*(lettering: Lettering; shown: RecordsShown): Page =
+  ## Some records in columns, which the player has chosen.
+  result = listPage(lettering, Game(), shown.title, titleColors, shown.subtitle, shown.pages)
+  result.addButtons(shown)
+  let count = max(shown.fields.len, 1)
+  let weights = @[numberWeight * count, recordWeight * count] & repeat(otherWeight, count)
+  let first = shown.pages.rowsShown(int.high).a + 1
+  let headSize = if count > 3: tiny else: small
+  for i, cell in weights.headerCells(rowsPerPage + 1)[1 .. shown.fields.len + 1]:
+    result.addTarget(firstHeadTarget + i, cell)
+    result.writeLeft(cell, if i == 0: tr("Name", context = "heading of a column")
+                           else: shown.fields[i - 1],
+                     style(headSize, if shown.sortedBy == some(i): white else: softYellow))
+  for i, row in shown.rows:
+    let cells = weights.headerCells(rowsPerPage + 1, i + 1)
+    result.addNumber(cells[0].inside(2), $(first + i))
+    result.addTarget(firstRowTarget + i, if shown.isChoice: cells[1].upTo(cells[^1]) else: cells[1])
+    result.writeLeft(cells[1], row.name, style(large, silver))
+    for column, value in row.values:
+      if not shown.isChoice: result.addTarget(valueTarget(i, column), cells[column + 2])
+      result.writeValue(cells[column + 2], value.text, value.color, style(small, orange))
+  result.opening.start = some(firstRowTarget)
+
 func recordPage*(lettering: Lettering; title, subtitle: string; fields: seq[FieldRow];
                  pages: Pages): Page =
   ## The fields of a record that are on this page. Each can be changed.
@@ -144,7 +189,8 @@ func wordsPage*(lettering: Lettering; title, subtitle: string; words: seq[WordRo
   for i, word in words:
     let place = gridCell(i, wordColumns, wordLines)
     result.addTarget(firstRowTarget + i, place)
-    result.writeValue(place, word.text, word.color, style(small, silver))
+    result.writeValue(place, word.text, word.color,
+                      style(small, if word.isChosen: softYellow else: silver))
 
 # --- Statistics ---
 

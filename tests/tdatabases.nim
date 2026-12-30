@@ -268,13 +268,19 @@ suite "a database for 1996/97":
     let (folder, library) = (newFolder(), openLibrary(newFolder()))
     folder.writeOlderGame
     let draft = openDraft(openOfficial(folder))
+    check draft.usualFields(playerRecords) == @["Nation", "Club"]
+    for kind in DatabaseKind:
+      for field in draft.usualFields(kind) & draft.nameField(kind):
+        check field in draft.files[kind].listFields
+        var rows = draft.search(kind, "")
+        draft.sort(kind, rows, field, fromHighest = false)
     let row = draft.add(playerRecords, "Newman")
-    draft.change(playerRecords, row, "Club", draft.describe(teamRecords, 0).name)
+    draft.change(playerRecords, row, "Club", draft.nameOf(teamRecords, 0))
     draft.change(managerRecords, 0, "Ability", "77")
     library.keep("Changed", draft, openOfficial(folder), usualSeason)
     let read = openOfficial(library.listDatabases[0].folder)
     let again = openDraft(read)
-    check again.describe(playerRecords, row) == draft.describe(playerRecords, row)
+    check again.nameOf(playerRecords, row) == draft.nameOf(playerRecords, row)
     check again.files[managerRecords].number(0, "Judgement") == some(77)
     check read.findFaults({england}).len == 0
 
