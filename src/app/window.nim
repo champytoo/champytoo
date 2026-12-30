@@ -297,6 +297,10 @@ func swapButtons*(window: var GameWindow; areSwapped: bool) =
   ## Let some buttons of a controller do what others do, or not.
   window.devices.swapsButtons = areSwapped
 
+func allowTouch*(window: var GameWindow; touch: TouchInput) =
+  ## Follow a finger on the screen from now on, or not.
+  window.devices.touch = touch
+
 proc useCrt*(window: var GameWindow; effects: CrtEffects) =
   ## Show the picture as on a monitor of the time, if the graphics card can do that.
   if effects == window.crtEffects: return

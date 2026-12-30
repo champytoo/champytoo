@@ -1,7 +1,7 @@
 ## The mouse, the keyboard and the controller: what their events mean for the game.
 
 import std/[math, options, os, unicode]
-import ../ui/[controls, pictures]
+import ../ui/[controls, pictures, preferences]
 import player_input, sdl
 
 type
@@ -20,6 +20,7 @@ type
     controller*: ControllerKind ## that is connected, or was used last
     swapsButtons*: bool ## as in a `ControllerLayout`
     swapped: set[uint8] ## the buttons that are held and went down while that was so
+    touch*: TouchInput
     finger: Option[(TouchID, FingerID)] ## that is on a touch screen; any others do not count
     isAtEdge: bool ## Did it come down there?
     stick: StickPosition
@@ -230,6 +231,14 @@ func usesGamepad*(devices: InputDevices): bool = devices.device == controllerDev
 
 func usesFinger*(devices: InputDevices): bool = devices.device == touchDevice
 
+func allowsTouch(devices: InputDevices): bool =
+  ## Does a touch mean something now? With a controller it does until one of the buttons is pressed.
+  ## It is not enough that there is one, as some phones report a controller that nobody can hold.
+  case devices.touch
+  of touchWithoutController: not devices.usesGamepad
+  of alwaysTouch: true
+  of neverTouch: false
+
 proc isOnScreen(finger: TouchFingerEvent): bool =
   ## Not on a trackpad, and no mouse or pen either: SDL also reports those as what they are.
   finger.touchID notin [MOUSE_TOUCHID, PEN_TOUCHID] and getTouchDeviceType(finger.touchID) notin
@@ -240,6 +249,7 @@ proc beginsTouch*(devices: var InputDevices; event: Event): bool =
   ## on the screen, from 0 to 1.
   if event.`type` != EVENT_FINGER_DOWN or devices.finger.isSome or not event.tfinger.isOnScreen:
     return false
+  if not devices.allowsTouch: return false
   devices.finger = some((event.tfinger.touchID, event.tfinger.fingerID))
   devices.isAtEdge = event.tfinger.x < edge or event.tfinger.x > 1 - edge
   devices.device = touchDevice

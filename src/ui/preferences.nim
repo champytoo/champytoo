@@ -17,6 +17,11 @@ type
     normalSpeed = "Normal", fastSpeed = "Fast (2x)", fasterSpeed = "Faster (4x)",
     fastestSpeed = "Fastest (8x)"
 
+  TouchInput* = enum
+    ## When the game follows a finger on the screen. Who holds a device with a controller can touch
+    ## its screen without wanting to.
+    touchWithoutController = "On without a controller", alwaysTouch = "On", neverTouch = "Off"
+
 const
   soundPreferences* = {crowdSounds, spokenComments} ## They need the files of an older version.
   speedUps*: array[MatchSpeed, int] = [1, 2, 4, 8] ## so many times as fast
@@ -30,6 +35,9 @@ func faster*(speed: MatchSpeed): MatchSpeed =
 
 func slower*(speed: MatchSpeed): MatchSpeed =
   if speed == low(MatchSpeed): speed else: pred(speed)
+
+func next*(touch: TouchInput): TouchInput =
+  if touch == high(TouchInput): low(TouchInput) else: succ(touch)
 
 func change*(preferences: var set[Preference]; preference: Preference;
              sounds: set[Preference]) =
@@ -91,6 +99,7 @@ type
   Settings* = object
     preferences*: set[Preference] = {skillColors}
     matchSpeed*: MatchSpeed ## which the player can also change during a match
+    touch*: TouchInput
     crt*: CrtSettings
     photos*: string ## the name of the collection behind the pages; another one if it is not there
     choices*: set[GameChoice] ## for the next new game

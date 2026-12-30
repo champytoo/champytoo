@@ -47,6 +47,7 @@ type
     opening*: Opening
     crtEffects*: CrtEffects ## which the window shows
     swapsButtons*: bool ## those of a controller
+    touch*: TouchInput ## what the player wants it to do
 
 func middle*(control: Control): tuple[x, y: int] =
   ## The middle of a control.

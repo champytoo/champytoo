@@ -1,12 +1,13 @@
 ## The page that tells how the game is controlled, for each of the devices that can do it.
 
 import std/options
-import controls, languages, page, page_parts
+import controls, languages, page, page_parts, preferences
 
 type
   InputHelp* = object
     device*: InputDevice ## which the page is about
     controller*: ControllerLayout
+    touch*: TouchInput
     isMac*: bool ## Its keyboard has no Delete key, and the system uses Ctrl with the arrows.
     pictureFolder*: string
   HelpRow = tuple[input, result: string]
@@ -16,8 +17,8 @@ type
 
 const
   (devicesBar, tableArea) = (area(32, 97, 340, 21), area(32, 123, 576, 299))
-  swapArea = area(378, 97, 230, 21)
-  swapTarget* = 10
+  switchArea = area(378, 97, 230, 21)
+  (swapTarget*, touchTarget*) = (10, 11)
   mostRows = 14
   noteArea = area(32, 425, 576, 16)
   tableWeights = [5, 8]
@@ -123,13 +124,22 @@ func describe(help: InputHelp): string =
     else: tr"Select is the small button left of the middle, and Start the one right of it."
   of touchDevice: tr"To hold something, let your finger rest on it for half a second."
 
-func describeSwap(controller: ControllerLayout): string =
-  ## What the button says that swaps those of a controller.
-  let buttons = case controller.kind
-    of playStationController: tr"Swap Cross/Circle and Square/Triangle"
-    of otherController, xboxController, nintendoController, steamController: tr"Swap A/B and X/Y"
-  buttons & ": " & (if controller.isSwapped: tr("On", context = "an option")
-                    else: tr("Off", context = "an option"))
+func addSwitch(page: var Page; number: int; text, value: string) =
+  ## Something about a device that the player can change.
+  page.addButton(switchArea, [text & ": " & value], some(number), style(tiny, silver),
+                 box(darkBlue))
+
+func addSwitch(page: var Page; help: InputHelp) =
+  case help.device
+  of controllerDevice:
+    let buttons = case help.controller.kind
+      of playStationController: tr"Swap Cross/Circle and Square/Triangle"
+      of otherController, xboxController, nintendoController, steamController: tr"Swap A/B and X/Y"
+    page.addSwitch(swapTarget, buttons, if help.controller.isSwapped: tr("On",
+        context = "an option")
+                                        else: tr("Off", context = "an option"))
+  of touchDevice: page.addSwitch(touchTarget, tr"Touch input", help.touch.trName)
+  of mouseDevice, keyboardDevice: discard
 
 func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;
                     help: InputHelp): Page =
@@ -146,9 +156,7 @@ func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;
                      previousPage = if device > 0: some(device - 1) else: none(int),
                      nextPage = if device < ord(high(InputDevice)): some(device + 1)
                                 else: none(int))
-  if help.device == controllerDevice:
-    result.addButton(swapArea, [help.controller.describeSwap], some(swapTarget),
-                     style(tiny, silver), box(darkBlue))
+  result.addSwitch(help)
   let rows = case help.device
              of mouseDevice: listMouseRows()
              of keyboardDevice: listKeyboardRows(help.isMac)

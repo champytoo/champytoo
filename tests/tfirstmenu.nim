@@ -382,6 +382,7 @@ suite "the page about the controls":
             check not stroke.text.endsWith(".")
         var others = [doneTarget].toSeq
         if device == controllerDevice: others.add swapTarget
+        if device == touchDevice: others.add touchTarget
         check page.targets.len == InputDevice.toSeq.len + OptionsSection.toSeq.len + others.len
 
   test "calls the buttons of a controller what they are called there":
@@ -413,6 +414,24 @@ suite "the page about the controls":
                                            gameFolder = inventedFolder).clicker
       check clicker.exchange.readPage.swapsButtons == isSwapped
       check (swappedButtons in newGameStore(folder).settings.preferences) == isSwapped
+
+  test "lets the player choose when a touch counts, but asks before a finger turns it off":
+    const toTouch = @[toOptions, controlsSection.targetOf, ord(touchDevice)]
+    proc choose(device: InputDevice; clicks: varargs[int]): (TouchInput, int) =
+      let folder = newFolder()
+      let all = toTouch & @clicks & doneTarget
+      proc prepare(clicker: Clicker; world: World) =
+        clicker.exchange.tell(WindowState(device: device))
+        clicker.numbers = all.toDeque
+        clicker.leaves = true
+      let clicker = folder.playWith(newAutosave(""), luck.Random(state: 1997), prepare,
+                                    gameFolder = inventedFolder).clicker
+      (newGameStore(folder).settings.touch, clicker.findPages("You can only turn it on again").len)
+    check Settings().touch == touchWithoutController
+    check choose(controllerDevice, touchTarget) == (alwaysTouch, 0)
+    check choose(controllerDevice, touchTarget, touchTarget) == (neverTouch, 0)
+    check choose(touchDevice, touchTarget, touchTarget, yesTarget) == (neverTouch, 1)
+    check choose(touchDevice, touchTarget, touchTarget, noTarget) == (touchWithoutController, 1)
 
   test "begins with what the player uses":
     let folder = newFolder()

@@ -125,6 +125,7 @@ proc showNews(playing: var Playing) =
   playing.window[].paint(news.drawings)
   playing.window[].useCrt(news.page.crtEffects)
   playing.window[].swapButtons(news.page.swapsButtons)
+  playing.window[].allowTouch(news.page.touch)
   if isNew or playing.session.silence == DurationZero: # else the page is an old one
     playing.act(playing.controller.rest(playing.screen, playing.use.isController))
   playing.showWhatIsNext

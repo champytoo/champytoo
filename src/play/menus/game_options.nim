@@ -4,7 +4,7 @@
 import std/[options, sequtils, setutils, strutils, times]
 import ../../io/texts
 import ../../sim/games
-import ../../ui/[controls, display, input_help, page_parts]
+import ../../ui/[controls, display, input_help, languages, page_parts]
 import ../../ui/game_options as option_pages
 import ../../world/game_store
 import data_import, menus
@@ -73,19 +73,30 @@ proc showOptions(display: Display; store: GameStore; game: Game; section: Option
     if number.get == doneTarget or number.get.sectionOf.isSome: return number.get
     display.change(store, game, GameOption.clicked(number.get), sounds)
 
+proc changeTouch(display: Display) =
+  ## Turn touch input on or off. Who taps on `Off` could never tap on it again, so they are asked.
+  let touch = display.settings.touch.next
+  if touch == neverTouch and display.window.device == touchDevice and
+      not display.confirm(Message(heading: optionsTitle(), title: tr"Touch Input Off",
+        text: tr("You can only turn it on again with a controller, a mouse or a keyboard. Turn " &
+                 "it off ?"))):
+    display.settings.touch = touch.next
+  else: display.settings.touch = touch
+
 proc showControls(display: Display; sections: Sections): int =
   ## Tell how the game is controlled, first with what the player holds in their hands, in the same
   ## way.
-  var help = InputHelp(device: display.window.device, controller: display.controllerLayout,
-                       isMac: defined(macosx), pictureFolder: display.pictureFolder.readable)
+  var help = InputHelp(device: display.window.device, isMac: defined(macosx),
+                       pictureFolder: display.pictureFolder.readable)
   while true:
+    (help.controller, help.touch) = (display.controllerLayout, display.settings.touch)
     display.show(inputHelpPage(display.lettering, optionsTitle(), sections, help))
     result = display.ask
     if result == doneTarget or sections.has(result): return
-    if result != swapTarget: help.device = InputDevice.clicked(result)
-    else:
-      display.settings.preferences.change(swappedButtons, {})
-      help.controller = display.controllerLayout
+    case result
+    of swapTarget: display.settings.preferences.change(swappedButtons, {})
+    of touchTarget: display.changeTouch
+    else: help.device = InputDevice.clicked(result)
 
 proc showGameOptions*(display: Display; store: GameStore; game: Game; isInGame: bool;
                       importMore: proc () {.gcsafe.} = nil) =

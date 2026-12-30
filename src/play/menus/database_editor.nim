@@ -44,6 +44,10 @@ proc askForWords(editor: Editor; kind: DatabaseKind): Option[string] =
   editor.display.askForText(TextRequest(title: title, mostLetters: mostNameLetters,
     prompt: tr"A part of anything that is written there. Nothing finds all"))
 
+func toWord(field, value: string): WordRow =
+  ## What is in a field, or can be.
+  WordRow(text: value, color: if field in colorFields: value.colorOf else: none(PaletteColor))
+
 func describeSearch(kind: DatabaseKind; words: string): string =
   if words != "": return tr("Search: {words}", words = words)
   case kind
@@ -61,15 +65,12 @@ proc search(editor: Editor; kind: DatabaseKind; words: string): RecordList =
 proc sort(editor: Editor; list: var RecordList; column: int) =
   ## Sort a list by a column, or turn its order round if it is sorted by that already. Numbers begin
   ## with the highest one.
-  let field = if column == 0: editor.draft.nameField(list.kind) else: editor.columns[list.kind][
-      column - 1]
+  let fields = editor.draft.nameField(list.kind) & editor.columns[list.kind]
+  let field = fields[column]
   list.fromHighest = if list.sortedBy == some(column): not list.fromHighest
                      else: not editor.draft.files[list.kind].isText(field)
   list.sortedBy = some(column)
   editor.draft.sort(list.kind, list.rows, field, list.fromHighest)
-
-func toWord(field, value: string): WordRow =
-  WordRow(text: value, color: if field in colorFields: value.colorOf else: none(PaletteColor))
 
 proc readRow(editor: Editor; kind: DatabaseKind; row: int): RecordRow =
   RecordRow(name: editor.draft.nameOf(kind, row),
@@ -110,9 +111,8 @@ proc chooseWord(editor: Editor; field: string; words: seq[string]): Option[strin
   var pages = Pages(shown: 1, count: words.len.countPages(wordsPerPage))
   while true:
     let shown = pages.rowsOn(words, wordsPerPage)
-    let rows = shown.mapIt(WordRow(text: it, color: if field in colorFields: it.colorOf
-                                                    else: none(PaletteColor)))
-    editor.display.show(wordsPage(editor.display.lettering, title(), field, rows, pages))
+    editor.display.show(wordsPage(editor.display.lettering, title(), field,
+                                  shown.mapIt(field.toWord(it)), pages))
     let number = editor.display.ask
     if pages.turn(editor.display, number): continue
     case number

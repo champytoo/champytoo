@@ -189,6 +189,7 @@ suite "the window":
     check not window[].state.fillsScreen
 
   test "knows what the player has used last":
+    window[].allowTouch(alwaysTouch)
     for device in InputDevice:
       case device
       of mouseDevice:
@@ -200,6 +201,7 @@ suite "the window":
         for change in [EVENT_FINGER_DOWN, EVENT_FINGER_UP]: pushTouch(change, 5, 5)
       discard window[].nextEvents
       check window[].state.device == device
+    window[].allowTouch(touchWithoutController)
 
   test "the keys that stand for a controller are known when they go down and come up":
     pushKey(SDLK_UP)
@@ -226,6 +228,26 @@ suite "the window":
     check touches.mapIt(it.isDown) == [true, true, false, true, false]
     check touches.mapIt(it.isTaken) == [false, false, true, false, false]
     check touches.mapIt(it.isAtEdge) == [false, false, false, true, true]
+
+  test "a finger means nothing while a controller is used, unless the player wants that":
+    proc countTouches(): int =
+      for change in [EVENT_FINGER_DOWN, EVENT_FINGER_UP]: pushTouch(change, 5, 5)
+      window[].nextEvents.countIt(it.kind == touchEvent)
+    for (touch, afterKey, afterButton) in [(touchWithoutController, 2, 0), (alwaysTouch, 2, 2),
+                                           (neverTouch, 0, 0)]:
+      window[].allowTouch(touch)
+      pushKey(SDLK_UP)
+      discard window[].nextEvents
+      check countTouches() == afterKey
+      pushGamepadButton(GAMEPAD_BUTTON_DPAD_UP, isDown = true)
+      discard window[].nextEvents
+      check countTouches() == afterButton
+      if afterButton == 0: # The screen stays off for as long as nothing else is used.
+        check countTouches() == 0
+        check (window[].state.device == controllerDevice)
+    window[].allowTouch(touchWithoutController)
+    pushKey(SDLK_UP)
+    discard window[].nextEvents
 
   test "the button of Android devices to go back does only that, whatever the player uses":
     for change in [EVENT_FINGER_DOWN, EVENT_FINGER_UP]: pushTouch(change, 5, 5)
